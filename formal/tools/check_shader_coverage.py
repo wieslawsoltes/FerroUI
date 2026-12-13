@@ -3,9 +3,9 @@
 
 Verifies:
 1. 100.0% of standalone shader files in FerroUI (excluding third_party/benchmarks/external)
-   are registered in `formal/shader_manifest.json` and `formal/FerroLean/Shaders/AllShaders.lean`.
+   are registered in `formal/shader_manifest.json` and `formal/FerroLean/Catalogs/ShaderCatalog.lean`.
 2. 100.0% of inline shader modules in `shader_manifest.json` exist on disk and contain shader code.
-3. Every shader entry maps to a kernel-audited theorem in `formal/laws-manifest.json`.
+3. Every shader entry maps to a kernel-audited theorem in `formal/build/laws-manifest.json`.
 """
 
 from __future__ import annotations
@@ -27,7 +27,10 @@ def main() -> int:
     repo_root = formal_dir.parent
 
     manifest = json.loads((formal_dir / "shader_manifest.json").read_text(encoding="utf-8"))
-    laws_manifest = json.loads((formal_dir / "laws-manifest.json").read_text(encoding="utf-8"))
+    laws_path = formal_dir / "build" / "laws-manifest.json"
+    if not laws_path.is_file():
+        laws_path = formal_dir / "laws-manifest.json"
+    laws_manifest = json.loads(laws_path.read_text(encoding="utf-8"))
     lean_catalog = (formal_dir / "FerroLean" / "Catalogs" / "ShaderCatalog.lean").read_text(encoding="utf-8")
 
     audited_laws = {entry["theorem"] for entry in laws_manifest.get("laws", [])}
@@ -56,7 +59,7 @@ def main() -> int:
         if not full.is_file():
             failures.append(f"Missing shader source on disk: {rel}")
         if f'"{rel}"' not in lean_catalog:
-            failures.append(f"Shader missing from FerroLean/Shaders/AllShaders.lean: {rel}")
+            failures.append(f"Shader missing from FerroLean/Catalogs/ShaderCatalog.lean: {rel}")
         if entry["primaryLaw"] not in audited_laws:
             failures.append(f"Shader {rel} references unaudited law: {entry['primaryLaw']}")
 

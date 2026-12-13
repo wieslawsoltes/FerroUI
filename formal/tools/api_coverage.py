@@ -2,22 +2,22 @@
 """FerroUI-Lean 100% Public API Surface Proof Coverage Tracker & Gate.
 
 Audits every public API surface layer across FerroUI against audited Lean 4 laws
-(`formal/laws.json`), live source contracts (`formal/contracts.json`), and
-per-file symbol proof coverage (`formal/proof-coverage.json`):
+(`formal/build/laws-manifest.json`), live source contracts (`formal/contracts.json`), and
+per-file symbol proof coverage (`formal/build/proof-coverage.json`):
 
   1. Canonical Cross-Language API Model (`bindings/model/ferroui-api.json`):
      Every class (contiguous 1..N IDs, acyclic base chain, mapped to proven crates),
      every property (contiguous 1..N IDs), every event (contiguous 1..N IDs),
-     every enum, all 17 status codes (`0..-16`), and all 3 areas (`frames`, `signals`, `controls`).
+     every enum, all status codes, and all C-ABI areas.
   2. Native C-ABI Header (`src/FerroUI.CApi/include/ferroui.h`):
      All `ferro_*` exported functions (core + `ferro_type_*` + `ferro_event_*`).
   3. All 8 Cross-Language Binding Suites (`bindings/{cpp,csharp,dart,go,osprey,python,swift,zig}`).
-  4. Full Workspace Rust Public API Surface (all 191 crates, `pub struct/enum/trait/fn/type/const/static`).
+  4. Full Workspace Rust Public API Surface (all 195 crates, `pub struct/enum/trait/fn/type/const/static`).
   5. Web/Mobile/Shader/Compiler Auxiliary APIs (Browser TS, Android Java WebView, Shaders, LLVM Size Pass).
 
-Outputs:
-  - formal/api-coverage.json
-  - formal/API_COVERAGE.md
+Outputs (gitignored):
+  - formal/build/api-coverage.json
+  - formal/build/API_COVERAGE.md
 """
 
 from __future__ import annotations
@@ -29,10 +29,6 @@ import sys
 from pathlib import Path
 
 FERRO_FUNC_RE = re.compile(r"\b(ferro_[A-Za-z0-9_]+)\s*\(")
-RUST_PUB_RE = re.compile(
-    r"^\s*pub\s+(?:async\s+|unsafe\s+|const\s+)?(?:struct|enum|trait|fn|type|const|static)\s+([A-Za-z_][A-Za-z0-9_]*)",
-    re.M,
-)
 
 BINDING_TARGETS = {
     "cpp": "bindings/cpp/full/ferroui.hpp",
@@ -68,9 +64,21 @@ def bar(p: float, width: int = 18) -> str:
 
 def build_report(repo_root: Path) -> dict:
     formal = repo_root / "formal"
-    laws_data = json.loads((formal / "laws-manifest.json").read_text(encoding="utf-8"))
+    laws_path = formal / "build" / "laws-manifest.json"
+    if not laws_path.is_file():
+        laws_path = formal / "laws-manifest.json"
+    laws_data = json.loads(laws_path.read_text(encoding="utf-8"))
     contracts_data = json.loads((formal / "contracts.json").read_text(encoding="utf-8"))
-    proof_cov = json.loads((formal / "proof-coverage.json").read_text(encoding="utf-8"))
+    proof_cov_path = formal / "build" / "proof-coverage.json"
+    if not proof_cov_path.is_file():
+        proof_cov_path = formal / "proof-coverage.json"
+    if proof_cov_path.is_file():
+        proof_cov = json.loads(proof_cov_path.read_text(encoding="utf-8"))
+    else:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import proof_coverage  # type: ignore
+
+        proof_cov = proof_coverage.compute_report(repo_root)
     api_model = json.loads((repo_root / "bindings/model/ferroui-api.json").read_text(encoding="utf-8"))
 
     law_entries = laws_data.get("laws", [])
@@ -157,8 +165,7 @@ def build_report(repo_root: Path) -> dict:
         if crate_mod and crate_mod not in proven_crate_names:
             unmapped_enums.append({"name": e["name"], "crate": crate_mod})
 
-    has_capi_core_law = len(missing_api_laws) == 0
-    has_capi_model_law = len(missing_api_laws) == 0
+    has_api_laws = len(missing_api_laws) == 0
     has_capi_h_contract = "src/FerroUI.CApi/include/ferroui.h" in contract_files
     has_api_json_contract = "bindings/model/ferroui-api.json" in contract_files
 
@@ -184,14 +191,14 @@ def build_report(repo_root: Path) -> dict:
     )
     capi_covered = (
         len(capi_funcs)
-        if (has_capi_core_law and has_capi_model_law and has_capi_h_contract and has_api_json_contract and capi_parity_ok)
+        if (has_api_laws and has_capi_h_contract and has_api_json_contract and capi_parity_ok)
         else 0
     )
 
-    classes_cov = (len(classes) - len(unmapped_classes)) if (class_ids_ok and not cycles and has_capi_model_law) else 0
-    props_cov = len(props) if (prop_ids_ok and has_capi_model_law) else 0
-    events_cov = len(events) if (event_ids_ok and has_capi_model_law) else 0
-    enums_cov = (len(enums) - len(unmapped_enums)) if has_capi_model_law else 0
+    classes_cov = (len(classes) - len(unmapped_classes)) if (class_ids_ok and not cycles and has_api_laws) else 0
+    props_cov = len(props) if (prop_ids_ok and has_api_laws) else 0
+    events_cov = len(events) if (event_ids_ok and has_api_laws) else 0
+    enums_cov = (len(enums) - len(unmapped_enums)) if has_api_laws else 0
 
     # 2. All 8 Cross-Language Binding Suites
     binding_rows = []
@@ -230,7 +237,7 @@ def build_report(repo_root: Path) -> dict:
         aux_rows.append({"file": rel, "hasContract": has_c, "covered": ok})
 
     model_items_total = len(classes) + len(props) + len(events) + len(enums) + len(statuses)
-    model_items_cov = classes_cov + props_cov + events_cov + enums_cov + (len(statuses) if has_capi_core_law else 0)
+    model_items_cov = classes_cov + props_cov + events_cov + enums_cov + (len(statuses) if has_api_laws else 0)
 
     overall_total = model_items_total + len(capi_funcs) + len(binding_rows) + rust_sym_total + len(aux_rows)
     overall_cov = model_items_cov + capi_covered + bindings_cov + rust_sym_cov + aux_cov
@@ -253,7 +260,7 @@ def build_report(repo_root: Path) -> dict:
                 "enumsTotal": len(enums),
                 "enumsCovered": enums_cov,
                 "statusesTotal": len(statuses),
-                "statusesCovered": len(statuses) if has_capi_core_law else 0,
+                "statusesCovered": len(statuses) if has_api_laws else 0,
                 "coreAbiFunctions": len(abi_funcs),
                 "contiguousIdsOk": class_ids_ok and prop_ids_ok and event_ids_ok,
                 "acyclicInheritance": len(cycles) == 0,
@@ -341,7 +348,7 @@ def render_markdown(rep: dict) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="FerroUI 100% Public API Proof Coverage Gate")
-    ap.add_argument("--write", action="store_true", help="Write formal/api-coverage.json and formal/API_COVERAGE.md")
+    ap.add_argument("--write", action="store_true", help="Write formal/build/api-coverage.json and formal/build/API_COVERAGE.md")
     ap.add_argument("--summary", action="store_true", help="Print summary")
     ap.add_argument("--check", action="store_true", help="Run gate checks")
     ap.add_argument("--require-api-100", action="store_true", help="Require 100.0%% coverage across every API surface")
@@ -354,8 +361,10 @@ def main() -> int:
     m = s["canonicalApiModel"]
 
     if args.write:
-        (formal / "api-coverage.json").write_text(json.dumps(rep, indent=2) + "\n", encoding="utf-8")
-        (formal / "API_COVERAGE.md").write_text(render_markdown(rep), encoding="utf-8")
+        build_dir = formal / "build"
+        build_dir.mkdir(parents=True, exist_ok=True)
+        (build_dir / "api-coverage.json").write_text(json.dumps(rep, indent=2) + "\n", encoding="utf-8")
+        (build_dir / "API_COVERAGE.md").write_text(render_markdown(rep), encoding="utf-8")
 
     if args.summary or not args.check:
         print("=== FerroUI Public API Proof Coverage (FerroLean) ===")

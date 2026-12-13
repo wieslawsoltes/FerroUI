@@ -14,9 +14,9 @@ Every change that **adds, modifies, or refactors shipped FerroUI code** (all pub
 ## Three Enforced Gates
 
 1. **100% Direct Shipped Crate Inventory Audit** (always runs):
-   Every publishable crate and shipped native library must be registered in `formal/codebase_manifest.json` and `formal/FerroLean/CodebaseCatalog.lean`, linked to a **self-anchored** kernel-audited Lean 4 `primaryLaw` in `formal/laws-manifest.json` (`sourceFile` inside that exact crate — zero proxy/borrowed laws, `0 sorry`, `0` custom axioms), AND covered by ≥ 1 direct live source contract in `formal/contracts.json`.
+   Every publishable crate and shipped native library must be registered in `formal/codebase_manifest.json` and `formal/FerroLean/CodebaseCatalog.lean`, linked to a **self-anchored** kernel-audited Lean 4 `primaryLaw` in `formal/build/laws-manifest.json` (`sourceFile` inside that exact crate — zero proxy/borrowed laws, `0 sorry`, `0` custom axioms), AND covered by ≥ 1 direct live source contract in `formal/contracts.json`.
 2. **Zero-Stale Proof Pointer Audit** (always runs):
-   Every `sourceFile` in `formal/laws-manifest.json`, `file` in `formal/contracts.json`, and `files` entry in `formal/proof_attestations.json` must exist on disk. Renaming or deleting a proven file without updating its proof anchor fails immediately.
+   Every `sourceFile` in `formal/build/laws-manifest.json`, `file` in `formal/contracts.json`, and `files` entry in `formal/proof_attestations.json` must exist on disk. Renaming or deleting a proven file without updating its proof anchor fails immediately.
 3. **Added / Changed / Refactored Shipped-Code Diff Gate** (`--base-ref <ref>`):
    For every shipped crate modified in the diff, the PR must include **at least one crate-linked formal verification update**:
    - **Substantive Lean 4 proof update** (preferred for new features, bug fixes, or behavioral changes): add or update a theorem/proof in a `.lean` module under `formal/FerroLean/` that defines an audited law anchored to that crate (comment-only or unrelated-module edits are rejected).
@@ -25,12 +25,12 @@ Every change that **adds, modifies, or refactors shipped FerroUI code** (all pub
 
 ## Adding a Brand-New Shipped Crate
 
-1. Add Lean 4 proofs for its core invariants under `formal/FerroLean/` and register the theorems in `formal/FerroLean/Registry.lean`.
+1. Add Lean 4 proofs for its core invariants under the matching aligned path in `formal/FerroLean/` (`<= 300` lines per proof file) and register the theorems in `formal/FerroLean/Registry/*.lean` (imported by `formal/FerroLean/Registry.lean`).
 2. Add the crate to `formal/codebase_manifest.json` and `formal/FerroLean/CodebaseCatalog.lean` (maintaining strict alphabetical order).
 3. Add live source contract(s) in `formal/contracts.json` and oracle vector(s) in `formal/Oracle.lean` + `formal/tools/verify.py`.
 4. Run full verification locally:
    ```bash
-   python3 formal/tools/verify.py --all --write-laws --base-ref origin/main
+   python3 formal/tools/verify.py --all --base-ref origin/main
    ```
 
 ## Pure Refactor Attestation Schema (`formal/proof_attestations.json`)
@@ -49,4 +49,4 @@ Every change that **adds, modifies, or refactors shipped FerroUI code** (all pub
 }
 ```
 
-Attestations are diff-scoped (an attestation from an earlier PR does not exempt future changes to the same file) and strictly checked against `formal/laws-manifest.json` and live paths on disk.
+Attestations are diff-scoped (an attestation from an earlier PR does not exempt future changes to the same file) and strictly checked against `formal/build/laws-manifest.json` and live paths on disk.

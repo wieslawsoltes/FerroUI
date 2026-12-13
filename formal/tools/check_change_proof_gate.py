@@ -56,7 +56,6 @@ NON_SHIPPED_TOP_DIRS = {
     ".github", "artifacts", "third_party", "eng",
 }
 TEST_DIR_PARTS = {"tests", "test", "benches", "examples", "samples", "benchmarks"}
-SKIP_PARTS = {"target", "bin", "obj", "node_modules", ".lake", "__pycache__", "build"}
 
 LEAN_DECL_RE = re.compile(r"^\s*(?:private\s+|protected\s+)?(?:theorem|lemma)\s+([A-Za-z0-9_'.]+)")
 LEAN_NS_RE = re.compile(r"^\s*namespace\s+([A-Za-z0-9_'.]+)")
@@ -525,7 +524,10 @@ def check_gate(
     pkg_prefix = "FerroLean"
 
     manifest = json.loads((formal_dir / "codebase_manifest.json").read_text(encoding="utf-8"))
-    laws_manifest = json.loads((formal_dir / "laws-manifest.json").read_text(encoding="utf-8"))
+    laws_path = formal_dir / "build" / "laws-manifest.json"
+    if not laws_path.is_file():
+        laws_path = formal_dir / "laws-manifest.json"
+    laws_manifest = json.loads(laws_path.read_text(encoding="utf-8"))
     contracts_data = json.loads((formal_dir / "contracts.json").read_text(encoding="utf-8"))
     catalog_text = (formal_dir / pkg_prefix / "CodebaseCatalog.lean").read_text(encoding="utf-8")
 

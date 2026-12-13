@@ -2,7 +2,7 @@ import Lean
 import FerroLean.Registry
 
 /-!
-  # FerroLean Kernel Axiom Auditor & Law Catalog Generator (`ferroui-audit`)
+  # FerroLean Kernel Axiom Auditor & Law Catalog Generator (`Audit.lean`)
 
   Inspired by Dashbit's Lynx (`ExportModules.lean` + kernel check):
   1. Imports the compiled `FerroLean` Lean 4 environment.
@@ -11,7 +11,7 @@ import FerroLean.Registry
      over EVERY theorem in the `FerroLean` namespace.
   4. FAILS with exit code 1 if ANY theorem depends on `sorryAx`, `Lean.trustCompiler`,
      `Lean.ofReduceBool`, or any non-standard custom axiom.
-  5. Writes deterministic `laws-manifest.json` and `LAWS.md` when `--write` is passed.
+  5. Writes deterministic `build/laws-manifest.json` and `build/LAWS.md` when `write` / `--write` is passed.
 -/
 
 open Lean
@@ -108,7 +108,7 @@ private def formatManifestJson (rows : Array (FerroLean.LawEntry × String × Li
 private def formatLawsMarkdown (rows : Array (FerroLean.LawEntry × String × List String)) : String := Id.run do
   let mut out :=
     "# FerroLean Verified Laws Catalog\n\n" ++
-    s!"> Auto-generated and kernel-audited by `ferroui-audit` (`Lean 4.14.0`). Total registered laws: **{rows.size}** (0 `sorry`, 0 custom axioms).\n\n" ++
+    s!"> Auto-generated and kernel-audited by `formal/Audit.lean` (`Lean 4.14.0`). Total registered laws: **{rows.size}** (0 `sorry`, 0 custom axioms).\n\n" ++
     "| Subsystem | Theorem | Proof Module | Rust Anchor | Axioms | Summary |\n" ++
     "|---|---|---|---|---|---|\n"
   for (law, modName, axs) in rows do
@@ -171,9 +171,10 @@ def main (args : List String) : IO UInt32 := do
     return 1
 
   if args.contains "write" || args.contains "--write" then
-    IO.FS.writeFile "laws-manifest.json" (formatManifestJson auditedRows totalEnvTheorems)
-    IO.FS.writeFile "LAWS.md" (formatLawsMarkdown auditedRows)
-    IO.println "[ferroui-audit] Wrote laws-manifest.json and LAWS.md"
+    IO.FS.createDirAll "build"
+    IO.FS.writeFile "build/laws-manifest.json" (formatManifestJson auditedRows totalEnvTheorems)
+    IO.FS.writeFile "build/LAWS.md" (formatLawsMarkdown auditedRows)
+    IO.println "[ferroui-audit] Wrote build/laws-manifest.json and build/LAWS.md"
 
   IO.println s!"[ferroui-audit] PASS: {auditedRows.size} registered laws audited ({totalEnvTheorems} total FerroLean theorems), 0 sorry, 0 forbidden axioms."
   return 0
