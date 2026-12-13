@@ -76,3 +76,4 @@ import FerroLean.Src.Skia.FerroUISkia.BandQueueConcurrencyDeep
 import FerroLean.Src.Markup.FerroUIMarkupSyntax.CharacterReaderDeep
 import FerroLean.Src.Browser.FerroUIBrowser.BrowserRenderResizeDeep
 import FerroLean.Src.FerroUI.Vulkan.SwapchainFenceDeep
+import FerroLean.Native.FerroUINative.MetalLiveResizeDeep
