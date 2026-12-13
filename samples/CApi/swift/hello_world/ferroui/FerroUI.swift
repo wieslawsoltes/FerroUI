@@ -289,8 +289,8 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = -289949477949417170
-let ferroSelectionFingerprintOfBindings: Int64 = 3295420037624152715
+let ferroApiFingerprintOfBindings: Int64 = 1773927416240753104
+let ferroSelectionFingerprintOfBindings: Int64 = -1639394672677633436
 
 func ferroRegisterTypes() {
     _ = Library.function("ferro_type_button", (@convention(c) () -> Int64).self)()
@@ -1338,6 +1338,12 @@ public struct TopLevel: TopLevelProtocol, Hashable {
     public static let typeId: Int64 = 496
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
+    /// TopLevel.AutoInputPanePadding (attached). Defines the AutoInputPanePadding attached
+    /// property: whether the main view of the top-level gets bottom padding for the part of it the
+    /// input pane (the soft keyboard) covers, so that the focused element can be scrolled above it
+    /// (#1810). Not in the original.
+    public static func getAutoInputPanePadding(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 1163) }
+    public static func setAutoInputPanePadding(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 1163, newValue) }
     /// TopLevel.AutoSafeAreaPadding (attached). Defines the AutoSafeAreaPadding attached property.
     public static func getAutoSafeAreaPadding(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 1031) }
     public static func setAutoSafeAreaPadding(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 1031, newValue) }

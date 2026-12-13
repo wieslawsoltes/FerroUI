@@ -1993,6 +1993,20 @@ pub mod enums {
             8 => Ok(::ferroui_base::input::text_input::TextInputContentType::Password),
             9 => Ok(::ferroui_base::input::text_input::TextInputContentType::Social),
             10 => Ok(::ferroui_base::input::text_input::TextInputContentType::Search),
+            11 => Ok(::ferroui_base::input::text_input::TextInputContentType::UserName),
+            12 => Ok(::ferroui_base::input::text_input::TextInputContentType::NewPassword),
+            13 => Ok(::ferroui_base::input::text_input::TextInputContentType::OneTimeCode),
+            14 => Ok(::ferroui_base::input::text_input::TextInputContentType::TelephoneNumber),
+            15 => Ok(::ferroui_base::input::text_input::TextInputContentType::GivenName),
+            16 => Ok(::ferroui_base::input::text_input::TextInputContentType::MiddleName),
+            17 => Ok(::ferroui_base::input::text_input::TextInputContentType::FamilyName),
+            18 => Ok(::ferroui_base::input::text_input::TextInputContentType::StreetAddress),
+            19 => Ok(::ferroui_base::input::text_input::TextInputContentType::AddressLine1),
+            20 => Ok(::ferroui_base::input::text_input::TextInputContentType::AddressLine2),
+            21 => Ok(::ferroui_base::input::text_input::TextInputContentType::AddressCity),
+            22 => Ok(::ferroui_base::input::text_input::TextInputContentType::AddressState),
+            23 => Ok(::ferroui_base::input::text_input::TextInputContentType::PostalCode),
+            24 => Ok(::ferroui_base::input::text_input::TextInputContentType::CountryName),
             _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
         }
     }
@@ -2011,6 +2025,20 @@ pub mod enums {
             ::ferroui_base::input::text_input::TextInputContentType::Password => 8,
             ::ferroui_base::input::text_input::TextInputContentType::Social => 9,
             ::ferroui_base::input::text_input::TextInputContentType::Search => 10,
+            ::ferroui_base::input::text_input::TextInputContentType::UserName => 11,
+            ::ferroui_base::input::text_input::TextInputContentType::NewPassword => 12,
+            ::ferroui_base::input::text_input::TextInputContentType::OneTimeCode => 13,
+            ::ferroui_base::input::text_input::TextInputContentType::TelephoneNumber => 14,
+            ::ferroui_base::input::text_input::TextInputContentType::GivenName => 15,
+            ::ferroui_base::input::text_input::TextInputContentType::MiddleName => 16,
+            ::ferroui_base::input::text_input::TextInputContentType::FamilyName => 17,
+            ::ferroui_base::input::text_input::TextInputContentType::StreetAddress => 18,
+            ::ferroui_base::input::text_input::TextInputContentType::AddressLine1 => 19,
+            ::ferroui_base::input::text_input::TextInputContentType::AddressLine2 => 20,
+            ::ferroui_base::input::text_input::TextInputContentType::AddressCity => 21,
+            ::ferroui_base::input::text_input::TextInputContentType::AddressState => 22,
+            ::ferroui_base::input::text_input::TextInputContentType::PostalCode => 23,
+            ::ferroui_base::input::text_input::TextInputContentType::CountryName => 24,
         }
     }
 
@@ -4285,6 +4313,23 @@ pub mod enums {
             ::ferroui_base::platform::SurfaceOrientation::Rotation90 => 1,
             ::ferroui_base::platform::SurfaceOrientation::Rotation180 => 2,
             ::ferroui_base::platform::SurfaceOrientation::Rotation270 => 3,
+        }
+    }
+
+    /// The member of `ferroui_base::platform::TextMenuKind` with the value `value`.
+    pub fn text_menu_kind_from(value: i32) -> Outcome<::ferroui_base::platform::TextMenuKind> {
+        match value {
+            0 => Ok(::ferroui_base::platform::TextMenuKind::Touch),
+            1 => Ok(::ferroui_base::platform::TextMenuKind::Context),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::TextMenuKind`.
+    pub fn text_menu_kind_to(value: ::ferroui_base::platform::TextMenuKind) -> i32 {
+        match value {
+            ::ferroui_base::platform::TextMenuKind::Touch => 0,
+            ::ferroui_base::platform::TextMenuKind::Context => 1,
         }
     }
 
@@ -8375,6 +8420,44 @@ impl FerroBaseAccentColorShades {
     }
 }
 
+/// `ferroui_base::platform::AutofillFieldId` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroBaseAutofillFieldId {
+    pub field0: u64,
+}
+
+impl FerroBaseAutofillFieldId {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_base::platform::AutofillFieldId> {
+        Ok(::ferroui_base::platform::AutofillFieldId(self.field0))
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_base::platform::AutofillFieldId) -> Self {
+        Self { field0: value.0 }
+    }
+}
+
+/// `ferroui_base::platform::AutofillSessionId` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroBaseAutofillSessionId {
+    pub field0: u64,
+}
+
+impl FerroBaseAutofillSessionId {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_base::platform::AutofillSessionId> {
+        Ok(::ferroui_base::platform::AutofillSessionId(self.field0))
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_base::platform::AutofillSessionId) -> Self {
+        Self { field0: value.0 }
+    }
+}
+
 /// `ferroui_base::platform::EffectRasterRegion` as a C struct.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -10963,6 +11046,30 @@ pub unsafe extern "C" fn ferro_raw_pointer_event_type_to_update_kind(this: i32, 
         let receiver = crate::enums::raw_pointer_event_type_from(this)?;
         let result = ::ferroui_base::input::raw::RawPointerEventType::to_update_kind(receiver);
         out.set(crate::enums::pointer_update_kind_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::text_input::TextInputContentType::keyboard_content_type` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_input_content_type_keyboard_content_type(this: i32, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::enums::text_input_content_type_from(this)?;
+        let result = ::ferroui_base::input::text_input::TextInputContentType::keyboard_content_type(receiver);
+        out.set(crate::enums::text_input_content_type_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::text_input::TextInputContentType::is_password` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_input_content_type_is_password(this: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::enums::text_input_content_type_from(this)?;
+        let result = ::ferroui_base::input::text_input::TextInputContentType::is_password(receiver);
+        out.set(result);
         Ok(())
     })
 }

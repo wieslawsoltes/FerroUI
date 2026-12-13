@@ -2,7 +2,7 @@
  "format": 2,
  "generated_by": "scripts/generate_api_model.py",
  "abi_version": 1,
- "fingerprint": -289949477949417170,
+ "fingerprint": 1773927416240753104,
  "naming": "Names are the names of the framework; `words` are their words in lower case, for each backend to apply the casing of its language.",
  "abi": {
   "functions": [
@@ -20740,6 +20740,7 @@
     "ClientSize",
     "FrameSize",
     "SystemBackdrop",
+    "TopLevel.AutoInputPanePadding",
     "TopLevel.AutoSafeAreaPadding",
     "TopLevel.SystemBarColor",
     "TransparencyBackgroundFallback",
@@ -56382,6 +56383,102 @@
      "doc": "Defines the `ScrollPhysics` attached property: the fling and the overscroll physics of the touch scrolling of a scroll viewer (not upstream, #1840). Inherited."
     }
    ]
+  },
+  {
+   "id": 1160,
+   "name": "Autofill.Group",
+   "words": [
+    "autofill",
+    "group"
+   ],
+   "declarations": [
+    {
+     "owner": "Autofill",
+     "kind": "attached",
+     "value": {
+      "rust": "Option<String>",
+      "nullable": true,
+      "kind": "string"
+     },
+     "default": "None",
+     "read_only": false,
+     "doc": "Defines the `Group` attached property."
+    }
+   ]
+  },
+  {
+   "id": 1161,
+   "name": "Autofill.IsEnabled",
+   "words": [
+    "autofill",
+    "is",
+    "enabled"
+   ],
+   "declarations": [
+    {
+     "owner": "Autofill",
+     "kind": "attached",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": "true",
+     "read_only": false,
+     "doc": "Defines the `IsEnabled` attached property."
+    }
+   ]
+  },
+  {
+   "id": 1162,
+   "name": "TextMenu.UseSystemMenu",
+   "words": [
+    "text",
+    "menu",
+    "use",
+    "system",
+    "menu"
+   ],
+   "declarations": [
+    {
+     "owner": "TextMenu",
+     "kind": "attached",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": "true",
+     "read_only": false,
+     "doc": "Defines the `UseSystemMenu` attached property."
+    }
+   ]
+  },
+  {
+   "id": 1163,
+   "name": "TopLevel.AutoInputPanePadding",
+   "words": [
+    "top",
+    "level",
+    "auto",
+    "input",
+    "pane",
+    "padding"
+   ],
+   "declarations": [
+    {
+     "owner": "TopLevel",
+     "kind": "attached",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": "true",
+     "read_only": false,
+     "doc": "Defines the AutoInputPanePadding attached property: whether the main view of the top-level gets bottom padding for the part of it the input pane (the soft keyboard) covers, so that the focused element can be scrolled above it (#1810). Not in the original."
+    }
+   ]
   }
  ],
  "events": [
@@ -69312,9 +69409,136 @@
      ],
      "value": 10,
      "doc": "Display a keyboard for entering a search keyword."
+    },
+    {
+     "name": "UserName",
+     "words": [
+      "user",
+      "name"
+     ],
+     "value": 11,
+     "doc": "The user name or account of a sign-in form."
+    },
+    {
+     "name": "NewPassword",
+     "words": [
+      "new",
+      "password"
+     ],
+     "value": 12,
+     "doc": "A new password, for a sign-up form or a password change: the platform can suggest a strong one and offer to save it."
+    },
+    {
+     "name": "OneTimeCode",
+     "words": [
+      "one",
+      "time",
+      "code"
+     ],
+     "value": 13,
+     "doc": "A one-time code, as received in a message or an email."
+    },
+    {
+     "name": "TelephoneNumber",
+     "words": [
+      "telephone",
+      "number"
+     ],
+     "value": 14,
+     "doc": "A whole telephone number."
+    },
+    {
+     "name": "GivenName",
+     "words": [
+      "given",
+      "name"
+     ],
+     "value": 15,
+     "doc": "The given (first) name of a person."
+    },
+    {
+     "name": "MiddleName",
+     "words": [
+      "middle",
+      "name"
+     ],
+     "value": 16,
+     "doc": "The middle name of a person."
+    },
+    {
+     "name": "FamilyName",
+     "words": [
+      "family",
+      "name"
+     ],
+     "value": 17,
+     "doc": "The family (last) name of a person."
+    },
+    {
+     "name": "StreetAddress",
+     "words": [
+      "street",
+      "address"
+     ],
+     "value": 18,
+     "doc": "The whole street address, in one (multiline) input."
+    },
+    {
+     "name": "AddressLine1",
+     "words": [
+      "address",
+      "line1"
+     ],
+     "value": 19,
+     "doc": "The first line of the street address."
+    },
+    {
+     "name": "AddressLine2",
+     "words": [
+      "address",
+      "line2"
+     ],
+     "value": 20,
+     "doc": "The second line of the street address."
+    },
+    {
+     "name": "AddressCity",
+     "words": [
+      "address",
+      "city"
+     ],
+     "value": 21,
+     "doc": "The city or town of an address."
+    },
+    {
+     "name": "AddressState",
+     "words": [
+      "address",
+      "state"
+     ],
+     "value": 22,
+     "doc": "The state, province or region of an address."
+    },
+    {
+     "name": "PostalCode",
+     "words": [
+      "postal",
+      "code"
+     ],
+     "value": 23,
+     "doc": "The postal code of an address."
+    },
+    {
+     "name": "CountryName",
+     "words": [
+      "country",
+      "name"
+     ],
+     "value": 24,
+     "doc": "The name of the country of an address."
     }
    ],
-   "doc": "The kind of content a text input expects, which lets the platform show an appropriate (on-screen) keyboard."
+   "doc": "The kind of content a text input expects, which lets the platform show an appropriate (on-screen) keyboard and tells the autofill of the platform what the input holds (docs/porting/native-os-integration.md, #1817). The values from `UserName` on are the autofill kinds the platforms share (Android's autofill hints, the text content types of iOS and macOS, the `autocomplete` tokens of the browser); each also chooses a keyboard, the one of [`keyboard_content_type`](Self::keyboard_content_type)."
   },
   {
    "name": "TextInputReturnKeyType",
@@ -70438,7 +70662,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": -677066009339471264,
+ "model_fingerprint": -3549228673481260804,
  "generated_areas": [
   {
    "name": "base",
@@ -70554,6 +70778,8 @@
     "FerroBaseVector3",
     "FerroBaseVector4",
     "FerroBaseAccentColorShades",
+    "FerroBaseAutofillFieldId",
+    "FerroBaseAutofillSessionId",
     "FerroBaseEffectRasterRegion",
     "FerroBaseLtrbPixelRect",
     "FerroBaseLtrbRect",
@@ -70732,6 +70958,8 @@
     "ferro_xy_focus_helpers_is_allowed_xy_navigation_mode",
     "ferro_xy_focus_helpers_find_xy_search_root",
     "ferro_raw_pointer_event_type_to_update_kind",
+    "ferro_text_input_content_type_keyboard_content_type",
+    "ferro_text_input_content_type_is_password",
     "ferro_text_selection_new",
     "ferro_text_input_method_text_bounds_new",
     "ferro_text_input_method_text_bounds_with_transform",
@@ -73266,6 +73494,7 @@
     "ferro_control_ensure_initialized",
     "ferro_control_bring_into_view",
     "ferro_control_bring_into_view_rect",
+    "ferro_credential_manager_is_supported",
     "ferro_decorator_new",
     "ferro_decorator_child",
     "ferro_decorator_padding",
@@ -73335,6 +73564,8 @@
     "ferro_event_size_changed_event_args_width_changed",
     "ferro_top_level_visual_layer_manager",
     "ferro_top_level_enable_visual_layer_manager_layers",
+    "ferro_top_level_enable_input_pane_padding",
+    "ferro_top_level_enable_insets_padding",
     "ferro_top_level_client_size",
     "ferro_top_level_set_client_size",
     "ferro_top_level_frame_size",
@@ -73343,6 +73574,8 @@
     "ferro_top_level_get_system_bar_color",
     "ferro_top_level_set_auto_safe_area_padding",
     "ferro_top_level_get_auto_safe_area_padding",
+    "ferro_top_level_set_auto_input_pane_padding",
+    "ferro_top_level_get_auto_input_pane_padding",
     "ferro_top_level_render_scaling",
     "ferro_top_level_get_top_level",
     "ferro_top_level_start_rendering",
@@ -74719,6 +74952,12 @@
     "ferro_popup_flyout_base_set_overlay_dismiss_event_pass_through",
     "ferro_popup_flyout_base_overlay_input_pass_through_element",
     "ferro_popup_flyout_base_show_at_with",
+    "ferro_autofill_get_is_enabled",
+    "ferro_autofill_set_is_enabled",
+    "ferro_autofill_get_group",
+    "ferro_autofill_set_group",
+    "ferro_autofill_commit",
+    "ferro_autofill_cancel",
     "ferro_text_box_new",
     "ferro_text_box_is_inactive_selection_highlight_enabled",
     "ferro_text_box_set_is_inactive_selection_highlight_enabled",
@@ -74792,6 +75031,8 @@
     "ferro_text_box_undo",
     "ferro_text_box_redo",
     "ferro_text_box_is_restoring_text_history",
+    "ferro_text_menu_get_use_system_menu",
+    "ferro_text_menu_set_use_system_menu",
     "ferro_masked_text_box_new",
     "ferro_masked_text_box_ascii_only",
     "ferro_masked_text_box_set_ascii_only",

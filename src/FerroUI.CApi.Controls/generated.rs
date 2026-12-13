@@ -17298,6 +17298,18 @@ pub extern "C" fn ferro_control_bring_into_view_rect(object: FerroHandle, rect: 
     })
 }
 
+/// Calls `ferroui_controls::CredentialManager::is_supported` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_credential_manager_is_supported(top_level: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let top_level = shim::object::<::ferroui_controls::TopLevel>(top_level)?;
+        let result = ::ferroui_controls::CredentialManager::is_supported(&top_level);
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::Decorator::new` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_decorator_new(out: *mut FerroHandle) -> FerroStatus {
@@ -18111,6 +18123,26 @@ pub extern "C" fn ferro_top_level_enable_visual_layer_manager_layers(object: Fer
     })
 }
 
+/// Calls `ferroui_controls::TopLevel::enable_input_pane_padding` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_top_level_enable_input_pane_padding() -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_controls::TopLevel::enable_input_pane_padding();
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TopLevel::enable_insets_padding` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_top_level_enable_insets_padding() -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_controls::TopLevel::enable_insets_padding();
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::TopLevel::client_size` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_top_level_client_size(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseSize) -> FerroStatus {
@@ -18203,6 +18235,30 @@ pub unsafe extern "C" fn ferro_top_level_get_auto_safe_area_padding(control: Fer
         shim::ui()?;
         let control = shim::object::<::ferroui_controls::Control>(control)?;
         let result = ::ferroui_controls::TopLevel::get_auto_safe_area_padding(&control);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TopLevel::set_auto_input_pane_padding` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_top_level_set_auto_input_pane_padding(control: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        ::ferroui_controls::TopLevel::set_auto_input_pane_padding(&control, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TopLevel::get_auto_input_pane_padding` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_top_level_get_auto_input_pane_padding(control: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        let result = ::ferroui_controls::TopLevel::get_auto_input_pane_padding(&control);
         out.set(result);
         Ok(())
     })
@@ -33903,6 +33959,72 @@ pub extern "C" fn ferro_popup_flyout_base_show_at_with(object: FerroHandle, plac
     })
 }
 
+/// Calls `ferroui_controls::Autofill::get_is_enabled` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_autofill_get_is_enabled(element: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        let result = ::ferroui_controls::Autofill::get_is_enabled(&element);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::Autofill::set_is_enabled` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_autofill_set_is_enabled(element: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        ::ferroui_controls::Autofill::set_is_enabled(&element, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::Autofill::get_group` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_autofill_get_group(element: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        let result = ::ferroui_controls::Autofill::get_group(&element);
+        buffer.set_optional(result.as_deref(), present)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::Autofill::set_group` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_autofill_set_group(element: FerroHandle, has_value: bool, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        let value = if has_value { Some(unsafe { shim::text(value, value_length_) }?) } else { None };
+        ::ferroui_controls::Autofill::set_group(&element, value.map(str::to_owned));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::Autofill::commit` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_autofill_commit(has_group: bool, group: *const c_char, group_length: i64) -> FerroStatus {
+    shim::run(|| {
+        let group = if has_group { Some(unsafe { shim::text(group, group_length) }?) } else { None };
+        ::ferroui_controls::Autofill::commit(group);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::Autofill::cancel` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_autofill_cancel(has_group: bool, group: *const c_char, group_length: i64) -> FerroStatus {
+    shim::run(|| {
+        let group = if has_group { Some(unsafe { shim::text(group, group_length) }?) } else { None };
+        ::ferroui_controls::Autofill::cancel(group);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::TextBox::new` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_box_new(out: *mut FerroHandle) -> FerroStatus {
@@ -34707,6 +34829,28 @@ pub unsafe extern "C" fn ferro_text_box_is_restoring_text_history(object: FerroH
         let receiver = shim::object::<::ferroui_controls::TextBox>(object)?;
         let result = ::ferroui_controls::TextBox::is_restoring_text_history(&receiver);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TextMenu::get_use_system_menu` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_menu_get_use_system_menu(element: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        let result = ::ferroui_controls::TextMenu::get_use_system_menu(&element);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TextMenu::set_use_system_menu` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_text_menu_set_use_system_menu(element: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        ::ferroui_controls::TextMenu::set_use_system_menu(&element, value);
         Ok(())
     })
 }

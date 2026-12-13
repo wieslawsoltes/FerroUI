@@ -5836,6 +5836,10 @@ FerroStatus ferro_control_bring_into_view(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_bring_into_view_rect(FerroHandle object, FerroBaseRect rect);
 
+// Calls `ferroui_controls::CredentialManager::is_supported`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_credential_manager_is_supported(FerroHandle top_level, bool* out);
+
 // Calls `ferroui_controls::Decorator::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_decorator_new(FerroHandle* out);
@@ -6112,6 +6116,14 @@ FerroStatus ferro_top_level_visual_layer_manager(FerroHandle object, FerroHandle
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_enable_visual_layer_manager_layers(FerroHandle object);
 
+// Calls `ferroui_controls::TopLevel::enable_input_pane_padding`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_top_level_enable_input_pane_padding(void);
+
+// Calls `ferroui_controls::TopLevel::enable_insets_padding`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_top_level_enable_insets_padding(void);
+
 // Calls `ferroui_controls::TopLevel::client_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_client_size(FerroHandle object, FerroBaseSize* out);
@@ -6143,6 +6155,14 @@ FerroStatus ferro_top_level_set_auto_safe_area_padding(FerroHandle control, bool
 // Calls `ferroui_controls::TopLevel::get_auto_safe_area_padding`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_get_auto_safe_area_padding(FerroHandle control, bool* out);
+
+// Calls `ferroui_controls::TopLevel::set_auto_input_pane_padding`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_top_level_set_auto_input_pane_padding(FerroHandle control, bool value);
+
+// Calls `ferroui_controls::TopLevel::get_auto_input_pane_padding`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_top_level_get_auto_input_pane_padding(FerroHandle control, bool* out);
 
 // Calls `ferroui_controls::TopLevel::render_scaling`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -11648,6 +11668,30 @@ FerroStatus ferro_popup_flyout_base_overlay_input_pass_through_element(FerroHand
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_flyout_base_show_at_with(FerroHandle object, FerroHandle placement_target, bool show_at_pointer);
 
+// Calls `ferroui_controls::Autofill::get_is_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_autofill_get_is_enabled(FerroHandle element, bool* out);
+
+// Calls `ferroui_controls::Autofill::set_is_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_autofill_set_is_enabled(FerroHandle element, bool value);
+
+// Calls `ferroui_controls::Autofill::get_group`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_autofill_get_group(FerroHandle element, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_controls::Autofill::set_group`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_autofill_set_group(FerroHandle element, bool has_value, const char* value, int64_t value_length_);
+
+// Calls `ferroui_controls::Autofill::commit`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_autofill_commit(bool has_group, const char* group, int64_t group_length);
+
+// Calls `ferroui_controls::Autofill::cancel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_autofill_cancel(bool has_group, const char* group, int64_t group_length);
+
 // Calls `ferroui_controls::TextBox::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_new(FerroHandle* out);
@@ -11939,6 +11983,14 @@ FerroStatus ferro_text_box_redo(FerroHandle object);
 // Calls `ferroui_controls::TextBox::is_restoring_text_history`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_is_restoring_text_history(FerroHandle object, bool* out);
+
+// Calls `ferroui_controls::TextMenu::get_use_system_menu`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_get_use_system_menu(FerroHandle element, bool* out);
+
+// Calls `ferroui_controls::TextMenu::set_use_system_menu`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_set_use_system_menu(FerroHandle element, bool value);
 
 // Calls `ferroui_controls::MaskedTextBox::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

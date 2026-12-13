@@ -1360,7 +1360,7 @@ namespace FerroUI.Bindings
     {
         internal const int AbiVersion = 1;
         internal const int BufferTooSmall = -14;
-        internal const long ApiFingerprint = -289949477949417170L;
+        internal const long ApiFingerprint = 1773927416240753104L;
         internal const long SelectionFingerprint = 0L;
 
         internal static void RegisterTypes()
@@ -9196,6 +9196,11 @@ namespace FerroUI.Bindings
         public static implicit operator FerroObject(TopLevel self) => new FerroObject(self.Handle);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+        /// <summary>The attached property TopLevel.AutoInputPanePadding. Defines the AutoInputPanePadding attached property: whether the main view of the top-level gets bottom padding for the part of it the input pane (the soft keyboard) covers, so that the focused element can be scrolled above it (#1810). Not in the original.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool GetAutoInputPanePadding(FerroObject self) => Native.GetBool(self.Handle, 1163);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetAutoInputPanePadding(FerroObject target, bool value) { Native.SetBool(target.Handle, 1163, value); }
         /// <summary>The attached property TopLevel.AutoSafeAreaPadding. Defines the AutoSafeAreaPadding attached property.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static bool GetAutoSafeAreaPadding(FerroObject self) => Native.GetBool(self.Handle, 1031);

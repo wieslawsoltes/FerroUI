@@ -803,6 +803,20 @@ FerroStatus ferro_slice_release(int64_t token);
 #define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_PASSWORD 8
 #define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_SOCIAL 9
 #define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_SEARCH 10
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_USER_NAME 11
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_NEW_PASSWORD 12
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_ONE_TIME_CODE 13
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_TELEPHONE_NUMBER 14
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_GIVEN_NAME 15
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_MIDDLE_NAME 16
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_FAMILY_NAME 17
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_STREET_ADDRESS 18
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_ADDRESS_LINE1 19
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_ADDRESS_LINE2 20
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_ADDRESS_CITY 21
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_ADDRESS_STATE 22
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_POSTAL_CODE 23
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_COUNTRY_NAME 24
 
 /* The members of `ferroui_base::input::text_input::TextInputMethodError`. */
 #define FERRO_BASE_TEXT_INPUT_METHOD_ERROR_UNAVAILABLE 0
@@ -1592,6 +1606,10 @@ FerroStatus ferro_slice_release(int64_t token);
 #define FERRO_BASE_SURFACE_ORIENTATION_ROTATION90 1
 #define FERRO_BASE_SURFACE_ORIENTATION_ROTATION180 2
 #define FERRO_BASE_SURFACE_ORIENTATION_ROTATION270 3
+
+/* The members of `ferroui_base::platform::TextMenuKind`. */
+#define FERRO_BASE_TEXT_MENU_KIND_TOUCH 0
+#define FERRO_BASE_TEXT_MENU_KIND_CONTEXT 1
 
 /* The members of `ferroui_base::platform::jump_list::JumpListItemKind`. */
 #define FERRO_BASE_JUMP_LIST_ITEM_KIND_ARGUMENTS 0
@@ -2944,6 +2962,16 @@ typedef struct FerroBaseAccentColorShades {
     FerroBaseColor light3;
 } FerroBaseAccentColorShades;
 
+/* `ferroui_base::platform::AutofillFieldId` as a C struct. */
+typedef struct FerroBaseAutofillFieldId {
+    uint64_t field0;
+} FerroBaseAutofillFieldId;
+
+/* `ferroui_base::platform::AutofillSessionId` as a C struct. */
+typedef struct FerroBaseAutofillSessionId {
+    uint64_t field0;
+} FerroBaseAutofillSessionId;
+
 /* `ferroui_base::platform::EffectRasterRegion` as a C struct. */
 typedef struct FerroBaseEffectRasterRegion {
     FerroBasePixelPoint origin;
@@ -3806,6 +3834,14 @@ FerroStatus ferro_xy_focus_helpers_find_xy_search_root(FerroHandle visual, bool 
 // Calls `ferroui_base::input::raw::RawPointerEventType::to_update_kind`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_raw_pointer_event_type_to_update_kind(int32_t this, int32_t* out);
+
+// Calls `ferroui_base::input::text_input::TextInputContentType::keyboard_content_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_input_content_type_keyboard_content_type(int32_t this, int32_t* out);
+
+// Calls `ferroui_base::input::text_input::TextInputContentType::is_password`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_input_content_type_is_password(int32_t this, bool* out);
 
 // Calls `ferroui_base::input::text_input::TextSelection::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

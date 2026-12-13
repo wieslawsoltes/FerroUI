@@ -263,6 +263,9 @@ fn windowStartupLocation(value) = AttrText { attrTextProperty: 1137, attrTextVal
 fn windowState(value) = AttrText { attrTextProperty: 1138, attrTextValue: windowStateName(value: value) }
 // zIndex(value: int) -> Attr<M>: sets ZIndex (Visual).
 fn zIndex(value) = AttrInteger { attrIntegerProperty: 1151, attrIntegerValue: value }
+// topLevelAutoInputPanePadding(value: bool) -> Attr<M>: sets TopLevel.AutoInputPanePadding
+// (TopLevel).
+fn topLevelAutoInputPanePadding(value) = AttrBool { attrBoolProperty: 1163, attrBoolValue: value }
 
 // ---- attributes of events ------------------------------------------------------------------
 

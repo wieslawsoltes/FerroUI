@@ -24100,7 +24100,7 @@
       "id": "p9-src_ferro_ui_base_markup_types_enums_rs-111014",
       "file": "src/FerroUI.Base/markup_types/enums.rs",
       "law": "FerroLean.Src.FerroUI.Base.MarkupTypesP9Files.markup_types_enums_color_premul8_bounds",
-      "pattern": "Normal,\\ Alpha,\\ Digits,\\ Pin,\\ Number,\\ Email,\\ Url,\\ Name,\\ Password,\\ Social,\\ Search,",
+      "pattern": "ferro_markup_enum!\\(ContextMenuAction \\{ Copy, Cut, Paste, SelectAll \\}",
       "note": "L225: enums.rs: 8-bit premultiplied color channels never exceed alpha, source channel, or 255."
     },
     {
@@ -66415,6 +66415,634 @@
       "file": "src/Headless/FerroUI.Headless/headless_clock.rs",
       "pattern": "MANUAL\\.load\\(Ordering::Relaxed\\)\\.then\\(",
       "law": "FerroLean.Src.Headless.FerroUI.Headless.HeadlessClockP16.headless_clock_manual_time_gated"
+    },
+    {
+      "id": "p17-base-keyboard-new-password",
+      "file": "src/FerroUI.Base/input/text_input/text_input_content_type.rs",
+      "pattern": "Self::NewPassword => Self::Password,",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.content_type_keyboard_kind_idempotent_and_privacy",
+      "description": "NewPassword is typed with the Password keyboard."
+    },
+    {
+      "id": "p17-base-keyboard-digits",
+      "file": "src/FerroUI.Base/input/text_input/text_input_content_type.rs",
+      "pattern": "Self::OneTimeCode \\| Self::TelephoneNumber => Self::Digits,",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.content_type_keyboard_kind_idempotent_and_privacy"
+    },
+    {
+      "id": "p17-base-is-password",
+      "file": "src/FerroUI.Base/input/text_input/text_input_content_type.rs",
+      "pattern": "matches!\\(self, Self::Password \\| Self::NewPassword\\)",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.content_type_keyboard_kind_idempotent_and_privacy"
+    },
+    {
+      "id": "p17-base-content-type-markup-enum",
+      "file": "src/FerroUI.Base/input/text_input/text_input_content_type.rs",
+      "pattern": "Normal, Alpha, Digits, Pin, Number, Email, Url, Name, Password, Social, Search,\\s*UserName, NewPassword, OneTimeCode,",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.content_type_codes_roundtrip",
+      "description": "The markup enum of TextInputContentType moved here from markup_types/enums.rs with the autofill kinds."
+    },
+    {
+      "id": "p17-base-content-type-last-code",
+      "file": "src/FerroUI.Base/input/text_input/text_input_content_type.rs",
+      "pattern": "CountryName = 24,",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.content_type_codes_roundtrip"
+    },
+    {
+      "id": "p17-base-text-menu-delete-bit",
+      "file": "src/FerroUI.Base/platform/i_text_menu_impl.rs",
+      "pattern": "pub const DELETE: Self = Self\\(1 << 6\\);",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.text_menu_commands_single_bits_and_with"
+    },
+    {
+      "id": "p17-base-text-menu-contains",
+      "file": "src/FerroUI.Base/platform/i_text_menu_impl.rs",
+      "pattern": "self\\.0 & other\\.0 == other\\.0",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.text_menu_commands_single_bits_and_with"
+    },
+    {
+      "id": "p17-base-text-menu-with",
+      "file": "src/FerroUI.Base/platform/i_text_menu_impl.rs",
+      "pattern": "if condition \\{ Self\\(self\\.0 \\| other\\.0\\) \\} else \\{ self \\}",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.text_menu_commands_single_bits_and_with"
+    },
+    {
+      "id": "p17-base-text-menu-kind-default",
+      "file": "src/FerroUI.Base/platform/i_text_menu_impl.rs",
+      "pattern": "#\\[default\\]\\s*Touch,",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.text_menu_kind_default_touch_and_codes"
+    },
+    {
+      "id": "p17-base-autofill-debug-redacts",
+      "file": "src/FerroUI.Base/platform/i_autofill_impl.rs",
+      "pattern": "Some\\(_\\) if self\\.is_password => &\"<password>\",",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.autofill_field_debug_redacts_passwords"
+    },
+    {
+      "id": "p17-base-autofill-not-password-service",
+      "file": "src/FerroUI.Base/platform/i_autofill_impl.rs",
+      "pattern": "fn is_password_service\\(&self\\) -> bool \\{\\s*false\\s*\\}",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.autofill_field_debug_redacts_passwords"
+    },
+    {
+      "id": "p17-base-json-string-controls",
+      "file": "src/FerroUI.Base/platform/i_credential_impl.rs",
+      "pattern": "c if \\(c as u32\\) < 0x20 => out\\.push_str\\(&format!\\(\\\"\\\\\\\\u\\{:04x\\}\\\", c as u32\\)\\),",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformCredentialsP17.json_string_escapes_controls_and_quotes"
+    },
+    {
+      "id": "p17-base-is-base64url",
+      "file": "src/FerroUI.Base/platform/i_credential_impl.rs",
+      "pattern": "!text\\.is_empty\\(\\) && text\\.bytes\\(\\)\\.all\\(\\|b\\| b\\.is_ascii_alphanumeric\\(\\) \\|\\| b == b'-' \\|\\| b == b'_'\\)",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformCredentialsP17.is_base64url_alphabet_only"
+    },
+    {
+      "id": "p17-base-creation-required-members",
+      "file": "src/FerroUI.Base/platform/i_credential_impl.rs",
+      "pattern": "for member in \\[\"\\\\\"rp\\\\\"\", \"\\\\\"user\\\\\"\", \"\\\\\"challenge\\\\\"\"\\]",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformCredentialsP17.passkey_options_validate_fail_closed"
+    },
+    {
+      "id": "p17-base-request-challenge",
+      "file": "src/FerroUI.Base/platform/i_credential_impl.rs",
+      "pattern": "if !self\\.json\\.contains\\(\"\\\\\"challenge\\\\\"\"\\)",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformCredentialsP17.passkey_options_validate_fail_closed"
+    },
+    {
+      "id": "p17-base-assertion-shape",
+      "file": "src/FerroUI.Base/platform/i_credential_impl.rs",
+      "pattern": "if !is_base64url\\(&self\\.credential_id\\) \\|\\| !user_handle_ok \\|\\| !is_json_object\\(&self\\.response_json\\)",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformCredentialsP17.passkey_results_checked_for_shape"
+    },
+    {
+      "id": "p17-base-conditional-default",
+      "file": "src/FerroUI.Base/platform/i_credential_impl.rs",
+      "pattern": "Box::pin\\(std::future::ready\\(Err\\(CredentialError::NotSupported\\)\\)\\)",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformCredentialsP17.credential_impl_defaults_modal_only"
+    },
+    {
+      "id": "p17-controls-text-menu-choice",
+      "file": "src/FerroUI.Controls/text_menu.rs",
+      "pattern": "if !Self::get_use_system_menu\\(control\\) \\{\\s*return None;",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.text_menu_platform_menu_choice"
+    },
+    {
+      "id": "p17-controls-text-menu-own-flyout",
+      "file": "src/FerroUI.Controls/text_menu.rs",
+      "pattern": "control\\.get_local_value\\(Control::context_flyout_property\\(\\)\\)\\.flatten\\(\\)\\.is_some\\(\\)",
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.text_menu_platform_menu_choice"
+    },
+    {
+      "id": "p17-controls-text-menu-read-only",
+      "file": "src/FerroUI.Controls/text_menu.rs",
+      "pattern": "\\.with\\(TextMenuCommands::COPY, can_copy\\)\\s*\\.with\\(TextMenuCommands::SELECT_ALL, true\\)",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.text_menu_read_only_target_and_first_answer"
+    },
+    {
+      "id": "p17-controls-text-menu-holding",
+      "file": "src/FerroUI.Controls/text_menu.rs",
+      "pattern": "let kind = if e\\.is_holding\\(\\) \\{ TextMenuKind::Touch \\} else \\{ TextMenuKind::Context \\};",
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.text_menu_read_only_target_and_first_answer"
+    },
+    {
+      "id": "p17-controls-autofill-is-field",
+      "file": "src/FerroUI.Controls/autofill.rs",
+      "pattern": "Self::get_is_enabled\\(text_box\\) && !text_box\\.is_read_only\\(\\)",
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.autofill_fields_and_password_values"
+    },
+    {
+      "id": "p17-controls-autofill-password-value",
+      "file": "src/FerroUI.Controls/autofill.rs",
+      "pattern": "let value = if is_password && !self\\.gives_passwords \\{ None \\}",
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.autofill_fields_and_password_values"
+    },
+    {
+      "id": "p17-controls-autofill-end-partition",
+      "file": "src/FerroUI.Controls/autofill.rs",
+      "pattern": "partition\\(\\|session\\| matches\\(&session\\.form\\) \\|\\| session\\.form\\.top_level\\.upgrade\\(\\)\\.is_none\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.autofill_end_partitions_sessions"
+    },
+    {
+      "id": "p17-controls-autofill-filling",
+      "file": "src/FerroUI.Controls/autofill.rs",
+      "pattern": "if FILLING\\.with\\(Cell::get\\) \\{\\s*return;",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.autofill_end_partitions_sessions"
+    },
+    {
+      "id": "p17-controls-credential-not-supported",
+      "file": "src/FerroUI.Controls/credential_manager.rs",
+      "pattern": "provider\\.try_get::<dyn ICredentialImpl>\\(\\)\\.filter\\(\\|credentials\\| credentials\\.is_supported\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.credential_manager_fails_closed"
+    },
+    {
+      "id": "p17-controls-credential-validate-result",
+      "file": "src/FerroUI.Controls/credential_manager.rs",
+      "pattern": "registration\\.validate\\(\\)\\?;",
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.credential_manager_fails_closed"
+    },
+    {
+      "id": "p17-android-hint-otp",
+      "file": "src/Android/FerroUI.Android/platform/android_autofill.rs",
+      "pattern": "OneTimeCode => hints::SMS_OTP,",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformTextServicesP17.android_autofill_hints_and_input_types"
+    },
+    {
+      "id": "p17-android-hint-pin",
+      "file": "src/Android/FerroUI.Android/platform/android_autofill.rs",
+      "pattern": "Pin => return None,",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformTextServicesP17.android_autofill_hints_and_input_types"
+    },
+    {
+      "id": "p17-android-secret-input-type",
+      "file": "src/Android/FerroUI.Android/platform/android_autofill.rs",
+      "pattern": "return if numeric \\{ CLASS_NUMBER \\| NUMBER_VARIATION_PASSWORD \\} else \\{ CLASS_TEXT \\| TEXT_VARIATION_PASSWORD \\};",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformTextServicesP17.android_autofill_hints_and_input_types"
+    },
+    {
+      "id": "p17-android-virtual-id-wrap",
+      "file": "src/Android/FerroUI.Android/platform/android_autofill.rs",
+      "pattern": "self\\.next_virtual_id\\.checked_add\\(1\\)\\.unwrap_or\\(1\\)",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformTextServicesP17.android_autofill_virtual_ids_positive_i32"
+    },
+    {
+      "id": "p17-android-text-menu-refuse-empty",
+      "file": "src/Android/FerroUI.Android/platform/android_text_menu.rs",
+      "pattern": "if items == 0 && request\\.selected_text\\.is_none\\(\\) \\{\\s*return false;",
+      "dotall": true,
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformTextServicesP17.android_text_menu_items_and_commands"
+    },
+    {
+      "id": "p17-android-text-menu-item-bits",
+      "file": "src/Android/FerroUI.Android/platform/android_text_menu.rs",
+      "pattern": "items \\|= 1 << item;",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformTextServicesP17.android_text_menu_items_and_commands"
+    },
+    {
+      "id": "p17-android-credential-last-segment",
+      "file": "src/Android/FerroUI.Android/platform/android_credentials.rs",
+      "pattern": "let name = kind\\.rsplit\\(\\['\\.', '/'\\]\\)\\.next\\(\\)\\.unwrap_or\\(kind\\);",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformTextServicesP17.android_credential_errors_by_last_segment"
+    },
+    {
+      "id": "p17-android-credential-invalid-state",
+      "file": "src/Android/FerroUI.Android/platform/android_credentials.rs",
+      "pattern": "\"TYPE_INVALID_STATE_ERROR\" => CredentialError::AlreadyRegistered,",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformTextServicesP17.android_credential_errors_by_last_segment"
+    },
+    {
+      "id": "p17-android-credential-min-sdk",
+      "file": "src/Android/FerroUI.Android/platform/android_credentials.rs",
+      "pattern": "pub\\(crate\\) const MIN_SDK: i32 = 34;",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformTextServicesP17.android_credential_results_and_ids"
+    },
+    {
+      "id": "p17-android-credential-ids-split",
+      "file": "src/Android/FerroUI.Android/platform/android_credentials.rs",
+      "pattern": "match ids\\.split_once\\(' '\\)",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformTextServicesP17.android_credential_results_and_ids"
+    },
+    {
+      "id": "p17-ios-base64url-alphabet",
+      "file": "src/iOS/FerroUI.iOS/webauthn_json.rs",
+      "pattern": "const ALPHABET: &\\[u8; 64\\] = b\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_\";",
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.WebAuthnJsonP17.ios_base64url_alphabet_value_inverse"
+    },
+    {
+      "id": "p17-ios-base64url-lone-symbol",
+      "file": "src/iOS/FerroUI.iOS/webauthn_json.rs",
+      "pattern": "if text\\.len\\(\\) % 4 == 1 \\{\\s*return None;",
+      "dotall": true,
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.WebAuthnJsonP17.ios_base64url_roundtrip_and_lengths"
+    },
+    {
+      "id": "p17-ios-attachment-names",
+      "file": "src/iOS/FerroUI.iOS/webauthn_json.rs",
+      "pattern": "0 => Some\\(\"platform\"\\),\\s*1 => Some\\(\"cross-platform\"\\),",
+      "dotall": true,
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.WebAuthnJsonP17.ios_webauthn_defaults_and_attachment"
+    },
+    {
+      "id": "p17-ios-error-cancelled",
+      "file": "src/iOS/FerroUI.iOS/webauthn_json.rs",
+      "pattern": "1001 => CredentialError::Cancelled,",
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.WebAuthnJsonP17.ios_authorization_errors_map"
+    },
+    {
+      "id": "p17-ios-error-excluded",
+      "file": "src/iOS/FerroUI.iOS/webauthn_json.rs",
+      "pattern": "1006 => CredentialError::AlreadyRegistered,",
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.WebAuthnJsonP17.ios_authorization_errors_map"
+    },
+    {
+      "id": "p17-ios-autofill-commit-focused",
+      "file": "src/iOS/FerroUI.iOS/ios_autofill.rs",
+      "pattern": "if self\\.focused_session\\.get\\(\\) != Some\\(session\\) \\{\\s*return;",
+      "dotall": true,
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.TextServicesP17.ios_autofill_commit_ends_focused_editing_once"
+    },
+    {
+      "id": "p17-ios-text-menu-can-perform",
+      "file": "src/iOS/FerroUI.iOS/ios_text_menu.rs",
+      "pattern": "can_perform\\(action\\)\\.unwrap_or_else\\(answer_of_superclass\\)",
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.TextServicesP17.ios_text_menu_responder_answers"
+    },
+    {
+      "id": "p17-ios-credentials-dropped-cancelled",
+      "file": "src/iOS/FerroUI.iOS/ios_credentials.rs",
+      "pattern": "outcome\\.await\\.unwrap_or\\(Err\\(CredentialError::Cancelled\\)\\)",
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.TextServicesP17.ios_passkey_request_single_outcome"
+    },
+    {
+      "id": "p17-browser-token-password",
+      "file": "src/Browser/FerroUI.Browser/browser_autofill.rs",
+      "pattern": "return is_password\\.then_some\\(\"current-password\"\\);",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.AutofillP17.browser_autocomplete_tokens_and_password_inputs"
+    },
+    {
+      "id": "p17-browser-mirror-password",
+      "file": "src/Browser/FerroUI.Browser/browser_autofill.rs",
+      "pattern": "if is_password \\|\\| content_type\\.is_password\\(\\) \\{\\s*return \"password\";",
+      "dotall": true,
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.AutofillP17.browser_autocomplete_tokens_and_password_inputs"
+    },
+    {
+      "id": "p17-browser-webauthn-strip",
+      "file": "src/Browser/FerroUI.Browser/browser_autofill.rs",
+      "pattern": "let token = token\\.strip_suffix\\(\" webauthn\"\\)\\.unwrap_or\\(token\\);",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.AutofillP17.browser_webauthn_token_roundtrip"
+    },
+    {
+      "id": "p17-browser-form-number",
+      "file": "src/Browser/FerroUI.Browser/browser_autofill.rs",
+      "pattern": "let number = self\\.last_form\\.get\\(\\)\\.wrapping_add\\(1\\)\\.max\\(1\\);",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.AutofillP17.browser_page_form_numbers"
+    },
+    {
+      "id": "p17-browser-empty-form-id",
+      "file": "src/Browser/FerroUI.Browser/browser_autofill.rs",
+      "pattern": "\\(!id\\.is_empty\\(\\)\\)\\.then_some\\(id\\)",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.AutofillP17.autofill_helper_empty_id_is_no_form"
+    },
+    {
+      "id": "p17-browser-helper-create-form",
+      "file": "src/Browser/FerroUI.Browser/interop/autofill_helper.rs",
+      "pattern": "pub fn create_form\\(container: &JsObject, top_level_id: i32, form: u32\\) -> String;",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.AutofillP17.autofill_helper_empty_id_is_no_form"
+    },
+    {
+      "id": "p17-browser-ts-field-name",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/autofill.ts",
+      "pattern": "return token\\.trim\\(\\)\\.split\\(/\\\\s\\+/\\)\\[0\\];",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.AutofillP17.autofill_ts_fill_detection_and_attributes"
+    },
+    {
+      "id": "p17-browser-ts-autofill-input",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/autofill.ts",
+      "pattern": "return event\\.inputType === \"insertReplacementText\" && matchesAutofill\\(element\\);",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.AutofillP17.autofill_ts_fill_detection_and_attributes"
+    },
+    {
+      "id": "p17-browser-rejection-invalid-state",
+      "file": "src/Browser/FerroUI.Browser/browser_credential_impl.rs",
+      "pattern": "\"InvalidStateError\" if operation == PasskeyOperation::Create => CredentialError::AlreadyRegistered,",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.CredentialsP17.browser_rejections_map_to_errors"
+    },
+    {
+      "id": "p17-browser-conditional-begin",
+      "file": "src/Browser/FerroUI.Browser/browser_credential_impl.rs",
+      "pattern": "match self\\.waiting\\.replace\\(Some\\(request\\)\\) \\{\\s*Some\\(previous\\) => self\\.page\\.abort\\(previous\\),\\s*None => self\\.page\\.waiting_changed\\(true\\),",
+      "dotall": true,
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.CredentialsP17.browser_conditional_mediation_single_waiter"
+    },
+    {
+      "id": "p17-browser-conditional-stale-end",
+      "file": "src/Browser/FerroUI.Browser/browser_credential_impl.rs",
+      "pattern": "if self\\.waiting\\.get\\(\\) != Some\\(request\\) \\{\\s*return;",
+      "dotall": true,
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.CredentialsP17.browser_conditional_mediation_single_waiter"
+    },
+    {
+      "id": "p17-browser-helper-abort",
+      "file": "src/Browser/FerroUI.Browser/interop/passkeys_helper.rs",
+      "pattern": "pub fn abort_conditional\\(request: u32\\);",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.CredentialsP17.passkeys_helper_request_numbers"
+    },
+    {
+      "id": "p17-browser-helper-get-conditional",
+      "file": "src/Browser/FerroUI.Browser/interop/passkeys_helper.rs",
+      "pattern": "await_promise\\(&get_conditional_raw\\(options_json, request\\)\\)",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.CredentialsP17.passkeys_helper_request_numbers"
+    },
+    {
+      "id": "p17-browser-ts-padding",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/passkeys.ts",
+      "pattern": "\"===\"\\.slice\\(\\(text\\.length \\+ 3\\) % 4\\)",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.CredentialsP17.passkeys_ts_padding_and_user_handle"
+    },
+    {
+      "id": "p17-browser-ts-settle",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/passkeys.ts",
+      "pattern": "if \\(conditionalRequests\\.get\\(request\\) === controller\\) conditionalRequests\\.delete\\(request\\);",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.CredentialsP17.passkeys_helper_request_numbers"
+    },
+    {
+      "id": "p17-mac-error-invalid-options",
+      "file": "src/FerroUI.Native/mac_os_credentials.rs",
+      "pattern": "FrnPasskeyError::FrnPasskeyErrorInvalidOptions => CredentialError::InvalidOptions\\(message\\),",
+      "law": "FerroLean.Src.FerroUI.Native.MacOsCredentialsP17.mac_native_errors_map_one_to_one"
+    },
+    {
+      "id": "p17-mac-first-outcome",
+      "file": "src/FerroUI.Native/mac_os_credentials.rs",
+      "pattern": "if completion\\.outcome\\.is_some\\(\\) \\{\\s*return;",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.Native.MacOsCredentialsP17.mac_completion_first_outcome_wins"
+    },
+    {
+      "id": "p17-native-mm-error-codes",
+      "file": "native/FerroUI.Native/src/OSX/FrnPasskeys.mm",
+      "pattern": "case 1006: kind = FrnPasskeyErrorAlreadyRegistered; break;",
+      "law": "FerroLean.Native.FerroUINative.OSXPasskeysP17.native_passkey_error_kinds"
+    },
+    {
+      "id": "p17-native-mm-invalid-object",
+      "file": "native/FerroUI.Native/src/OSX/FrnPasskeys.mm",
+      "pattern": "return Fail\\(events, FrnPasskeyErrorInvalidOptions, @\"the options are not a JSON object\"\\);",
+      "law": "FerroLean.Native.FerroUINative.OSXPasskeysP17.native_passkey_start_fails_closed"
+    },
+    {
+      "id": "p17-native-mm-not-supported",
+      "file": "native/FerroUI.Native/src/OSX/FrnPasskeys.mm",
+      "pattern": "return Fail\\(events, FrnPasskeyErrorNotSupported, @\"AuthenticationServices has no passkeys on this system\"\\);",
+      "law": "FerroLean.Native.FerroUINative.OSXPasskeysP17.native_passkey_start_fails_closed"
+    },
+    {
+      "id": "p17-native-mm-cancel-drops-events",
+      "file": "native/FerroUI.Native/src/OSX/FrnPasskeys.mm",
+      "pattern": "- \\(void\\)cancel\\s*\\{\\s*_events = nullptr;",
+      "dotall": true,
+      "law": "FerroLean.Native.FerroUINative.OSXPasskeysP17.native_passkey_single_report"
+    },
+    {
+      "id": "p17-native-mm-padding",
+      "file": "native/FerroUI.Native/src/OSX/FrnPasskeys.mm",
+      "pattern": "while \\(text\\.length % 4 != 0\\)",
+      "law": "FerroLean.Native.FerroUINative.OSXPasskeysP17.native_base64url_padding_and_attachment"
+    },
+    {
+      "id": "p17-win32-base64url-lone-symbol",
+      "file": "src/Windows/FerroUI.Win32/win32_credentials.rs",
+      "pattern": "if text\\.len\\(\\) % 4 == 1 \\{\\s*return None;",
+      "dotall": true,
+      "law": "FerroLean.Src.Windows.FerroUI.Win32.CredentialsP17.win32_base64url_roundtrip"
+    },
+    {
+      "id": "p17-win32-challenge-16",
+      "file": "src/Windows/FerroUI.Win32/win32_credentials.rs",
+      "pattern": "if bytes\\.len\\(\\) < 16 \\{",
+      "law": "FerroLean.Src.Windows.FerroUI.Win32.CredentialsP17.win32_options_constants"
+    },
+    {
+      "id": "p17-win32-user-id-64",
+      "file": "src/Windows/FerroUI.Win32/win32_credentials.rs",
+      "pattern": "const MAX_USER_ID_BYTES: usize = 64;",
+      "law": "FerroLean.Src.Windows.FerroUI.Win32.CredentialsP17.win32_options_constants"
+    },
+    {
+      "id": "p17-win32-timeout-default",
+      "file": "src/Windows/FerroUI.Win32/win32_credentials.rs",
+      "pattern": "const DEFAULT_TIMEOUT_MS: u32 = 60_000;",
+      "law": "FerroLean.Src.Windows.FerroUI.Win32.CredentialsP17.win32_options_constants"
+    },
+    {
+      "id": "p17-win32-option-versions",
+      "file": "src/Windows/FerroUI.Win32/win32_credentials.rs",
+      "pattern": "if api_version >= 3 \\{\\s*\\(4, 5\\)\\s*\\} else \\{\\s*\\(3, 4\\)",
+      "dotall": true,
+      "law": "FerroLean.Src.Windows.FerroUI.Win32.CredentialsP17.win32_transports_attachment_versions"
+    },
+    {
+      "id": "p17-win32-hresult-cancelled",
+      "file": "src/Windows/FerroUI.Win32/win32_credentials.rs",
+      "pattern": "NTE_USER_CANCELLED \\| ERROR_CANCELLED => CredentialError::Cancelled,",
+      "law": "FerroLean.Src.Windows.FerroUI.Win32.CredentialsP17.win32_hresults_map_to_errors"
+    },
+    {
+      "id": "p17-win32-imm32-keyboard-kind",
+      "file": "src/Windows/FerroUI.Win32/input/imm32_input_options.rs",
+      "pattern": "matches!\\(options\\.content_type\\.keyboard_content_type\\(\\), TextInputContentType::Password \\| TextInputContentType::Pin\\)",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.content_type_keyboard_kind_idempotent_and_privacy",
+      "description": "IMM32 privacy follows the keyboard kind of an autofill content type."
+    },
+    {
+      "id": "p17-build-scan-on-first-use",
+      "file": "src/FerroUI.Build.Scan/scanner/declarations.rs",
+      "pattern": "\\} else if cursor\\.eat_ident\\(\"on_first_use\"\\) \\{",
+      "law": "FerroLean.Src.FerroUI.Build.Scan.DeclarationsP17.build_scan_properties_head_forms"
+    },
+    {
+      "id": "p17-build-scan-also-on-first-use",
+      "file": "src/FerroUI.Build.Scan/scanner/declarations.rs",
+      "pattern": "if !cursor\\.eat_ident\\(\"on_first_use\"\\) \\{\\s*return cursor\\.error\\(\"`on_first_use \\[\\.\\.\\]`\"\\);",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.Build.Scan.DeclarationsP17.build_scan_properties_head_forms"
+    },
+    {
+      "id": "p17-ferroboard-keyboard-kind",
+      "file": "components/FerroBoard/src/FerroBoard.Controls/input/text_box_input_target.rs",
+      "pattern": "TextInputOptions::get_content_type\\(text_box\\)\\.keyboard_content_type\\(\\)",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.content_type_keyboard_kind_idempotent_and_privacy",
+      "description": "FerroBoard maps an autofill content type by its keyboard kind."
+    },
+    {
+      "id": "p17-freedesktop-fcitx-keyboard-kind",
+      "file": "src/FerroUI.FreeDesktop/dbus_ime/fcitx/fcitx_x11_text_input_method.rs",
+      "pattern": "let content_type = options\\.content_type\\.keyboard_content_type\\(\\);",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.content_type_keyboard_kind_idempotent_and_privacy",
+      "description": "Fcitx capability flags follow the keyboard kind."
+    },
+    {
+      "id": "p17-freedesktop-ibus-private",
+      "file": "src/FerroUI.FreeDesktop/dbus_ime/ibus/ibus_input_options.rs",
+      "pattern": "matches!\\(options\\.content_type\\.keyboard_content_type\\(\\), TextInputContentType::Password \\| TextInputContentType::Pin\\)",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.content_type_keyboard_kind_idempotent_and_privacy",
+      "description": "IBus privacy follows the keyboard kind."
+    },
+    {
+      "id": "p17-wayland-new-password-hidden",
+      "file": "src/FerroUI.Wayland/text_input_options_converter.rs",
+      "pattern": "TextInputContentType::Password \\| TextInputContentType::NewPassword => \\{\\s*purpose = ContentPurpose::Password;",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.content_type_keyboard_kind_idempotent_and_privacy",
+      "description": "A new password is a hidden password on Wayland."
+    },
+    {
+      "id": "p17-wayland-keyboard-kind-secret",
+      "file": "src/FerroUI.Wayland/text_input_options_converter.rs",
+      "pattern": "options\\.content_type\\.keyboard_content_type\\(\\) == TextInputContentType::Password",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.content_type_keyboard_kind_idempotent_and_privacy"
+    },
+    {
+      "id": "p17-winui-keyboard-kind-scope",
+      "file": "src/Windows/FerroUI.WinUI/core_text_input_options.rs",
+      "pattern": "match options\\.content_type\\.keyboard_content_type\\(\\) \\{",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.content_type_keyboard_kind_idempotent_and_privacy",
+      "description": "The WinUI input scope follows the keyboard kind."
+    },
+    {
+      "id": "p17-winui-keyboard-kind-legacy",
+      "file": "src/Windows/FerroUI.WinUI/win_ui_text_input_method.rs",
+      "pattern": "legacy_scope\\(options\\.content_type\\.keyboard_content_type\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.content_type_keyboard_kind_idempotent_and_privacy"
+    },
+    {
+      "id": "p17-capi-base-content-type-24",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "24 => Ok\\(::ferroui_base::input::text_input::TextInputContentType::CountryName\\),",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.content_type_codes_roundtrip",
+      "description": "The C ABI reads the content type discriminants 11..24 of the autofill kinds."
+    },
+    {
+      "id": "p17-capi-base-text-menu-kind",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "0 => Ok\\(::ferroui_base::platform::TextMenuKind::Touch\\),\\s*1 => Ok\\(::ferroui_base::platform::TextMenuKind::Context\\),",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.Base.PlatformTextServicesP17.text_menu_kind_default_touch_and_codes"
+    },
+    {
+      "id": "p17-capi-controls-credential-supported",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "pattern": "let result = ::ferroui_controls::CredentialManager::is_supported\\(&top_level\\);",
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.credential_manager_fails_closed"
+    },
+    {
+      "id": "p17-capi-controls-text-menu-get",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "pattern": "pub unsafe extern \"C\" fn ferro_text_menu_get_use_system_menu\\(",
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.text_menu_platform_menu_choice"
+    },
+    {
+      "id": "p17-capi-property-names-autofill",
+      "file": "src/FerroUI.CApi/api_ids.rs",
+      "pattern": "\"Autofill\\.Group\",\\s*\"Autofill\\.IsEnabled\",\\s*\"TextMenu\\.UseSystemMenu\",",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.text_menu_platform_menu_choice",
+      "description": "The property IDs of Autofill and TextMenu in the C ABI."
+    },
+    {
+      "id": "p17-view-builder-autofill",
+      "file": "src/FerroUI.View/generated/builders.rs",
+      "pattern": "fn autofill_is_enabled<M>\\(self, value: impl IntoProp<bool, M>\\) -> Self \\{",
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.autofill_fields_and_password_values"
+    },
+    {
+      "id": "p17-view-builder-text-menu",
+      "file": "src/FerroUI.View/generated/builders.rs",
+      "pattern": "fn text_menu_use_system_menu<M>\\(self, value: impl IntoProp<bool, M>\\) -> Self \\{",
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.text_menu_platform_menu_choice"
+    },
+    {
+      "id": "p17-desktop-feature-passkeys",
+      "file": "src/FerroUI.Desktop/Cargo.toml",
+      "pattern": "^passkeys = \\[\"ferroui-native/passkeys\", \"ferroui-win32/passkeys\"\\]",
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.credential_manager_fails_closed",
+      "description": "Without the passkeys feature CredentialManager answers NotSupported."
+    },
+    {
+      "id": "p17-desktop-feature-text-menu",
+      "file": "src/FerroUI.Desktop/Cargo.toml",
+      "pattern": "^text-menu = \\[\"ferroui-native/text-menu\", \"ferroui-win32/text-menu\"\\]",
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.text_menu_platform_menu_choice"
+    },
+    {
+      "id": "p17-facade-feature-text-menu",
+      "file": "src/FerroUI/Cargo.toml",
+      "pattern": "^text-menu = \\[\"ferroui-desktop\\?/text-menu\"\\]",
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.text_menu_platform_menu_choice",
+      "description": "The facade forwards the opt-in text menus of the desktop."
+    },
+    {
+      "id": "p17-facade-feature-passkeys",
+      "file": "src/FerroUI/Cargo.toml",
+      "pattern": "^passkeys = \\[\"ferroui-desktop\\?/passkeys\", \"ferroui-browser\\?/passkeys\"\\]",
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.credential_manager_fails_closed"
+    },
+    {
+      "id": "p17-themes-macos-touch-flyout",
+      "file": "src/FerroUI.Themes.MacOS/keys.rs",
+      "pattern": "\\bTouchTextBoxContextFlyout\\b",
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.text_menu_platform_menu_choice",
+      "description": "The framework touch menu keys used when the platform menu is not."
+    },
+    {
+      "id": "p17-themes-material-touch-flyout",
+      "file": "src/FerroUI.Themes.Material/keys.rs",
+      "pattern": "\\bTouchTextBoxContextFlyout\\b",
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.text_menu_platform_menu_choice"
+    },
+    {
+      "id": "p17-themes-simple-touch-flyout",
+      "file": "src/FerroUI.Themes.Simple/keys.rs",
+      "pattern": "\\bTouchTextBoxContextFlyout\\b",
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.text_menu_platform_menu_choice"
+    },
+    {
+      "id": "p17-themes-winui-touch-menu-item",
+      "file": "src/FerroUI.Themes.WinUI/keys.rs",
+      "pattern": "\\bTouchMenuItem\\b",
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.text_menu_platform_menu_choice"
+    },
+    {
+      "id": "p17-themes-simple-select-all-string",
+      "file": "src/FerroUI.Themes.Simple/keys.rs",
+      "pattern": "\\bStringTextFlyoutSelectAllText\\b",
+      "law": "FerroLean.Src.FerroUI.Controls.TextServicesP17.text_menu_read_only_target_and_first_answer"
     }
   ]
 }

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "unitCount": 48,
   "implementationCount": 19,
-  "totalSourceFiles": 884,
+  "totalSourceFiles": 886,
   "units": [
     {
       "path": "src/Android/FerroUI.Android/platform/input/text",
@@ -67,7 +67,7 @@
     {
       "path": "src/FerroUI.Controls/text_controls",
       "implementation": "controlsText",
-      "fileCount": 60,
+      "fileCount": 62,
       "primaryLaw": "FerroLean.Text.password_select_word_isolates_secret"
     },
     {
