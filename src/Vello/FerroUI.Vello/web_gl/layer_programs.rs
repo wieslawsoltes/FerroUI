@@ -188,8 +188,11 @@ vec3 light_at(vec2 fragment) {
         }
         vec4 kind = LIGHT(i, 0);
         vec3 point = vec3(coord, 1.0);
-        vec2 p = vec2(dot(LIGHT(i, 7).xyz, point), dot(LIGHT(i, 8).xyz, point))
-            / dot(LIGHT(i, 9).xyz, point);
+        float w = dot(LIGHT(i, 9).xyz, point);
+        if (abs(w) < 1.0e-12) {
+            continue;
+        }
+        vec2 p = vec2(dot(LIGHT(i, 7).xyz, point), dot(LIGHT(i, 8).xyz, point)) / w;
         vec3 pos = LIGHT(i, 3).xyz;
         vec3 to_light = vec3(pos.xy - p, pos.z);
         float d = length(to_light);

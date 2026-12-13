@@ -1351,6 +1351,7 @@ pub extern "C" fn ferro_type_native_control_host_peer() -> i64 {
 /// Registers `NativeMenu` (with its default constructor) and returns its type ID, 240. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_native_menu() -> i64 {
+    crate::tree::install_menus();
     entry::<::ferroui_controls::NativeMenu>(240, units!())
 }
 
@@ -1369,18 +1370,21 @@ pub extern "C" fn ferro_type_native_menu_bar_automation_peer() -> i64 {
 /// Registers `NativeMenuItem` (with its default constructor) and returns its type ID, 244. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_native_menu_item() -> i64 {
+    crate::tree::install_menus();
     entry::<::ferroui_controls::NativeMenuItem>(244, units!())
 }
 
 /// Registers `NativeMenuItemBase` (without a constructor) and returns its type ID, 245. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_native_menu_item_base() -> i64 {
+    crate::tree::install_menus();
     entry_static::<::ferroui_controls::NativeMenuItemBase>(245, units!())
 }
 
 /// Registers `NativeMenuItemSeparator` (with its default constructor) and returns its type ID, 247. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_type_native_menu_item_separator() -> i64 {
+    crate::tree::install_menus();
     entry::<::ferroui_controls::NativeMenuItemSeparator>(247, units!())
 }
 
