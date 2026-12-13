@@ -273,6 +273,16 @@ public sealed unsafe class FerroSharedRing
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void FlushIfPending()
+    {
+        var inst = Volatile.Read(ref _instance);
+        if (inst != null && inst._pos != 0)
+        {
+            inst.Flush();
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void WriteHeader(byte* p, ushort op, ushort flags, uint size)
     {
         Unsafe.WriteUnaligned(p, (ulong)op | ((ulong)flags << 16) | ((ulong)size << 32));
@@ -284,9 +294,15 @@ public sealed unsafe class FerroSharedRing
         if (!FerroNative.IsUiThread)
             return null;
         uint cap = _ring->Capacity;
-        if (size > cap - _pos)
+        if (size > cap)
+            return null;
+        int retries = 0;
+        while (size > cap - _pos)
         {
+            if (retries++ >= 4)
+                return null;
             Flush();
+            cap = _ring->Capacity;
             if (size > cap)
                 return null;
         }

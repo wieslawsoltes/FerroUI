@@ -712,7 +712,18 @@ namespace Avalonia.Media
             CenterY = centerY;
         }
 
-        public override Matrix Value => Matrix.CreateRotation(Angle * (Math.PI / 180.0));
+        public override Matrix Value
+        {
+            get
+            {
+                var rad = Angle * (Math.PI / 180.0);
+                var cx = CenterX;
+                var cy = CenterY;
+                if (cx == 0.0 && cy == 0.0)
+                    return Matrix.CreateRotation(rad);
+                return Matrix.CreateTranslation(-cx, -cy) * Matrix.CreateRotation(rad) * Matrix.CreateTranslation(cx, cy);
+            }
+        }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
@@ -809,6 +820,7 @@ namespace Avalonia.Media
     public sealed partial class TransformGroup
     {
         private Transforms? _children;
+        private readonly List<Transform> _subscribed = new();
 
         public TransformGroup()
         {
@@ -823,16 +835,11 @@ namespace Avalonia.Media
             set
             {
                 if (_children != null)
-                {
                     _children.CollectionChanged -= OnChildrenChanged;
-                    foreach (var c in _children) c.Changed -= OnChildTransformChanged;
-                }
+                ResubscribeChildren(value);
                 _children = value;
                 if (_children != null)
-                {
                     _children.CollectionChanged += OnChildrenChanged;
-                    foreach (var c in _children) c.Changed += OnChildTransformChanged;
-                }
                 SetValue(ChildrenProperty, value);
                 RaiseChanged();
             }
@@ -845,14 +852,55 @@ namespace Avalonia.Media
             return t;
         }
 
+        private void ResubscribeChildren(Transforms? list)
+        {
+            for (int i = 0; i < _subscribed.Count; i++)
+                _subscribed[i].Changed -= OnChildTransformChanged;
+            _subscribed.Clear();
+            if (list != null)
+            {
+                foreach (var c in list)
+                {
+                    if (c is Transform tr)
+                    {
+                        tr.Changed += OnChildTransformChanged;
+                        _subscribed.Add(tr);
+                    }
+                }
+            }
+        }
+
         private void OnChildrenChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            if (e.OldItems != null)
-                foreach (var o in e.OldItems)
-                    if (o is Transform tr) tr.Changed -= OnChildTransformChanged;
-            if (e.NewItems != null)
-                foreach (var o in e.NewItems)
-                    if (o is Transform tr) tr.Changed += OnChildTransformChanged;
+            if (e.Action == NotifyCollectionChangedAction.Reset)
+            {
+                ResubscribeChildren(_children);
+            }
+            else
+            {
+                if (e.OldItems != null)
+                {
+                    foreach (var o in e.OldItems)
+                    {
+                        if (o is Transform tr)
+                        {
+                            tr.Changed -= OnChildTransformChanged;
+                            _subscribed.Remove(tr);
+                        }
+                    }
+                }
+                if (e.NewItems != null)
+                {
+                    foreach (var o in e.NewItems)
+                    {
+                        if (o is Transform tr)
+                        {
+                            tr.Changed += OnChildTransformChanged;
+                            _subscribed.Add(tr);
+                        }
+                    }
+                }
+            }
             RaiseChanged();
         }
 

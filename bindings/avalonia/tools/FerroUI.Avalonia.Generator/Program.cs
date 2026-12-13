@@ -56,6 +56,7 @@ internal static class Program
         string? repoRoot = null;
         string? skiaDll = null;
         bool checkOnly = false;
+        bool cratesOnly = false;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -65,6 +66,7 @@ internal static class Program
                 case "--repo": repoRoot = args[++i]; break;
                 case "--skia": skiaDll = args[++i]; break;
                 case "--check": checkOnly = true; break;
+                case "--crates-only": cratesOnly = true; break;
                 default:
                     Console.Error.WriteLine($"Unknown argument: {args[i]}");
                     return 2;
@@ -73,6 +75,29 @@ internal static class Program
 
         repoRoot ??= Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", ".."));
 
+        if (cratesOnly)
+        {
+            var avRoot = Path.Combine(repoRoot, "bindings", "avalonia");
+            var cratesIn = Path.Combine(avRoot, "model", "ferroui-crates.json");
+            var cratesOutOnly = Path.Combine(avRoot, "src", "FerroUI.Avalonia.Crates", "Generated", "FerroCrates.g.cs");
+            int cratesStale = 0;
+            if (!checkOnly)
+            {
+                CrateCatalogEmitter.Emit(cratesIn, cratesOutOnly);
+                Console.WriteLine($"Generated {cratesOutOnly}");
+            }
+            else
+            {
+                var tmp = Path.GetTempFileName();
+                CrateCatalogEmitter.Emit(cratesIn, tmp);
+                var expected = File.ReadAllText(tmp);
+                File.Delete(tmp);
+                WriteOrCheck(cratesOutOnly, expected, true, ref cratesStale);
+                if (cratesStale > 0) return 1;
+            }
+            return 0;
+        }
+
         if (skiaDll is not null)
         {
             return GenerateSkiaSharp(repoRoot, skiaDll, checkOnly);
@@ -80,7 +105,7 @@ internal static class Program
 
         if (upstreamDir is null)
         {
-            Console.Error.WriteLine("Usage: FerroUI.Avalonia.Generator --upstream <avalonia-dlls-dir> [--repo <ferroui-root>] [--check] | --skia <SkiaSharp.dll>");
+            Console.Error.WriteLine("Usage: FerroUI.Avalonia.Generator --upstream <avalonia-dlls-dir> [--repo <ferroui-root>] [--check] | --skia <SkiaSharp.dll> | --crates-only [--repo <ferroui-root>] [--check]");
             return 2;
         }
 

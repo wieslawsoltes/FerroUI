@@ -143,30 +143,30 @@ public static unsafe class FerroForeignClassBridge
         bool hasKey)
     {
         if (!FerroNative.IsAvailable) return 0;
-        return s_registeredTypes.GetOrAdd(clrType, t =>
+        if (s_registeredTypes.TryGetValue(clrType, out var existing))
+            return existing;
+        FerroNative.EnsureUiInitialized();
+        var rawName = clrType.FullName ?? clrType.Name;
+        var name = rawName.Replace('.', '_').Replace('+', '_').Replace('`', '_');
+        var utf8 = Encoding.UTF8.GetBytes(name);
+        long typeId;
+        fixed (byte* ptr = utf8)
         {
-            FerroNative.EnsureUiInitialized();
-            var rawName = t.FullName ?? t.Name;
-            var name = rawName.Replace('.', '_').Replace('+', '_').Replace('`', '_');
-            var utf8 = Encoding.UTF8.GetBytes(name);
-            long typeId;
-            fixed (byte* ptr = utf8)
-            {
-                typeId = FerroNative.Api->ClassRegister(ptr, utf8.Length, (int)baseKind);
-            }
-            if (typeId <= 0) return 0;
-            if (hasMeasure)
-                FerroNative.Api->ClassOnMeasure(typeId, (void*)(delegate* unmanaged[Cdecl]<void*, ulong, double, double, double*, double*, int>)&OnMeasure);
-            if (hasArrange)
-                FerroNative.Api->ClassOnArrange(typeId, (void*)(delegate* unmanaged[Cdecl]<void*, ulong, double, double, double*, double*, int>)&OnArrange);
-            if (hasRender)
-                FerroNative.Api->ClassOnRender(typeId, (void*)(delegate* unmanaged[Cdecl]<void*, ulong, long, int>)&OnRender);
-            if (hasPointer)
-                FerroNative.Api->ClassOnPointer(typeId, (void*)(delegate* unmanaged[Cdecl]<void*, ulong, int, double, double, long, int>)&OnPointer);
-            if (hasKey)
-                FerroNative.Api->ClassOnKey(typeId, (void*)(delegate* unmanaged[Cdecl]<void*, ulong, int, long, long, int>)&OnKey);
-            return typeId;
-        });
+            typeId = FerroNative.Api->ClassRegister(ptr, utf8.Length, (int)baseKind);
+        }
+        if (typeId <= 0) return 0;
+        if (hasMeasure)
+            FerroNative.Api->ClassOnMeasure(typeId, (void*)(delegate* unmanaged[Cdecl]<void*, ulong, double, double, double*, double*, int>)&OnMeasure);
+        if (hasArrange)
+            FerroNative.Api->ClassOnArrange(typeId, (void*)(delegate* unmanaged[Cdecl]<void*, ulong, double, double, double*, double*, int>)&OnArrange);
+        if (hasRender)
+            FerroNative.Api->ClassOnRender(typeId, (void*)(delegate* unmanaged[Cdecl]<void*, ulong, long, int>)&OnRender);
+        if (hasPointer)
+            FerroNative.Api->ClassOnPointer(typeId, (void*)(delegate* unmanaged[Cdecl]<void*, ulong, int, double, double, long, int>)&OnPointer);
+        if (hasKey)
+            FerroNative.Api->ClassOnKey(typeId, (void*)(delegate* unmanaged[Cdecl]<void*, ulong, int, long, long, int>)&OnKey);
+        s_registeredTypes[clrType] = typeId;
+        return typeId;
     }
 
     public static void AttachInstance(ulong handle, IFerroForeignCallbacks instance)

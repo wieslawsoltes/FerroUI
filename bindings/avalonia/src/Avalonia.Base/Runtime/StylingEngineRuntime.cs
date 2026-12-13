@@ -1471,10 +1471,14 @@ namespace Avalonia.Input
             return fm.Focus(this, method, keyModifiers);
         }
 
+        internal virtual FocusManager? GetLocalFocusManager() => null;
+
         private FocusManager GetFocusManager()
         {
             for (Visual? cur = this; cur != null; cur = cur.VisualParent)
             {
+                if (cur is InputElement ie && ie.GetLocalFocusManager() is { } lfm)
+                    return lfm;
                 if (cur is IInputRoot root && root.FocusManager is FocusManager rfm)
                     return rfm;
             }

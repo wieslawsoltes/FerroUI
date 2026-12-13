@@ -6,7 +6,8 @@ AVALONIA_ROOT="$REPO_ROOT/bindings/avalonia"
 CONFIG="${FERRO_CONFIG:-Release}"
 VERSION="${FERRO_PACKAGE_VERSION:-12.2.1-ferroui.1}"
 OUT_DIR="${1:-$AVALONIA_ROOT/artifacts/nuget}"
-NATIVE_PROFILE="${FERRO_NATIVE_PROFILE:-release}"
+NATIVE_PROFILE="${FERRO_NATIVE_PROFILE:-release-unwind}"
+NATIVE_FEATURES="${FERRO_NATIVE_FEATURES:-all-linux}"
 DOTNET_BIN="${DOTNET_BIN:-dotnet}"
 
 mkdir -p "$OUT_DIR"
@@ -18,19 +19,22 @@ echo "[FerroUI.Avalonia] Building managed solution ($CONFIG)..."
 
 NATIVE_SO="$REPO_ROOT/target/$NATIVE_PROFILE/libferroui_avalonia.so"
 NATIVE_A="$REPO_ROOT/target/$NATIVE_PROFILE/libferroui_avalonia.a"
-if [[ ! -f "$NATIVE_SO" ]]; then
-  echo "[FerroUI.Avalonia] Building native crate ferroui-avalonia-native ($NATIVE_PROFILE)..."
-  if [[ "$NATIVE_PROFILE" == "release" ]]; then
-    cargo build --release -p ferroui-avalonia-native --manifest-path "$REPO_ROOT/Cargo.toml"
-  else
-    cargo build -p ferroui-avalonia-native --manifest-path "$REPO_ROOT/Cargo.toml"
-  fi
+echo "[FerroUI.Avalonia] Building native crate ferroui-avalonia-native ($NATIVE_PROFILE, features=$NATIVE_FEATURES)..."
+CARGO_ARGS=(build --locked -p ferroui-avalonia-native --manifest-path "$REPO_ROOT/Cargo.toml")
+if [[ -n "$NATIVE_FEATURES" ]]; then
+  CARGO_ARGS+=(--features "$NATIVE_FEATURES")
 fi
+if [[ "$NATIVE_PROFILE" == "release" ]]; then
+  CARGO_ARGS+=(--release)
+elif [[ "$NATIVE_PROFILE" != "debug" ]]; then
+  CARGO_ARGS+=(--profile "$NATIVE_PROFILE")
+fi
+cargo "${CARGO_ARGS[@]}"
 
 # Strip a copy of the release shared library for lean NuGet payload
 STAGED_SO="$WORK_DIR/libferroui_avalonia.so"
 cp "$NATIVE_SO" "$STAGED_SO"
-if command -v strip >/dev/null 2>&1 && [[ "$NATIVE_PROFILE" == "release" ]]; then
+if command -v strip >/dev/null 2>&1 && [[ "$NATIVE_PROFILE" != "debug" ]]; then
   strip --strip-unneeded "$STAGED_SO" || true
 fi
 
@@ -164,7 +168,6 @@ DESKTOP_ASMS=(
         <dependency id="FerroUI.Avalonia" version="$VERSION" />
         <dependency id="FerroUI.Avalonia.Native.linux-x64" version="$VERSION" />
         <dependency id="FerroUI.SkiaSharp" version="$SKIA_VERSION" />
-        <dependency id="HarfBuzzSharp" version="8.3.1.1" />
         <dependency id="Tmds.DBus.Protocol" version="0.94.1" />
       </group>
     </dependencies>

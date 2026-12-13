@@ -23,8 +23,7 @@ namespace Avalonia.Media.Imaging
 
         ~Bitmap()
         {
-            var id = _nativeBitmapId;
-            _nativeBitmapId = 0;
+            var id = System.Threading.Interlocked.Exchange(ref _nativeBitmapId, 0);
             if (id != 0 && FerroNative.IsAvailable)
             {
                 if (FerroNative.IsUiThread)
@@ -41,11 +40,9 @@ namespace Avalonia.Media.Imaging
             if (!FerroNative.IsAvailable || _pixelSize.Width <= 0 || _pixelSize.Height <= 0)
                 return 0;
 
-            if (_nativeBitmapId != 0)
-            {
-                FerroNative.BitmapRelease(_nativeBitmapId);
-                _nativeBitmapId = 0;
-            }
+            var oldId = System.Threading.Interlocked.Exchange(ref _nativeBitmapId, 0);
+            if (oldId != 0)
+                FerroNative.BitmapRelease(oldId);
 
             bool isOpaque = _alphaFormat == Platform.AlphaFormat.Opaque;
             if (_ownedPixels != null && _ownedPixels.Length > 0)
@@ -56,7 +53,7 @@ namespace Avalonia.Media.Imaging
             }
             else if (_externalPtr != 0 && _stride > 0)
             {
-                int len = _stride * _pixelSize.Height;
+                int len = checked(_stride * _pixelSize.Height);
                 unsafe
                 {
                     var span = new ReadOnlySpan<byte>((void*)_externalPtr, len);
@@ -68,14 +65,36 @@ namespace Avalonia.Media.Imaging
             return _nativeBitmapId;
         }
 
-        public Bitmap(PixelFormat format, AlphaFormat alphaFormat, nint data, PixelSize size, Vector dpi, int stride)
+        public unsafe Bitmap(PixelFormat format, AlphaFormat alphaFormat, nint data, PixelSize size, Vector dpi, int stride)
         {
             _format = format;
             _alphaFormat = alphaFormat;
-            _externalPtr = data;
             _pixelSize = size;
             _dpi = dpi;
-            _stride = stride;
+            int minStride = size.Width > 0 ? checked((format.BitsPerPixel * size.Width + 7) / 8) : 0;
+            if (size.Width > 0 && size.Height > 0 && stride < minStride)
+                throw new ArgumentOutOfRangeException(nameof(stride));
+
+            int bpp = Math.Max(1, (format.BitsPerPixel + 7) / 8);
+            _stride = Math.Max(bpp, minStride);
+            int rows = Math.Max(1, size.Height);
+            _ownedPixels = new byte[checked(_stride * rows)];
+            if (data != 0 && size.Width > 0 && size.Height > 0 && minStride > 0)
+            {
+                fixed (byte* dstBase = _ownedPixels)
+                {
+                    byte* srcBase = (byte*)data;
+                    for (int y = 0; y < size.Height; y++)
+                    {
+                        Buffer.MemoryCopy(
+                            srcBase + (long)y * stride,
+                            dstBase + (long)y * _stride,
+                            _stride,
+                            minStride);
+                    }
+                }
+            }
+            _nativeDirty = true;
         }
 
         public Bitmap(string fileName)
@@ -100,10 +119,23 @@ namespace Avalonia.Media.Imaging
 
         public virtual void CopyPixels(PixelRect sourceRect, nint buffer, int bufferSize, int stride)
         {
-            if (buffer == 0 || _pixelSize.Width <= 0 || _pixelSize.Height <= 0) return;
+            if (buffer == 0 || bufferSize <= 0 || stride <= 0 || _stride <= 0 || _pixelSize.Width <= 0 || _pixelSize.Height <= 0) return;
+            if (sourceRect.X < 0 || sourceRect.Y < 0 || sourceRect.Width <= 0 || sourceRect.Height <= 0) return;
+            if (sourceRect.X >= _pixelSize.Width || sourceRect.Y >= _pixelSize.Height) return;
+
+            int bpp = Math.Max(1, (_format.BitsPerPixel + 7) / 8);
+            int maxWidth = Math.Min(sourceRect.Width, _pixelSize.Width - sourceRect.X);
             int rows = Math.Min(sourceRect.Height, _pixelSize.Height - sourceRect.Y);
-            int rowBytes = Math.Min(stride, Math.Min(_stride, sourceRect.Width * 4));
+            long srcXOff = (long)sourceRect.X * bpp;
+            long availSrcRow = _stride - srcXOff;
+            if (availSrcRow <= 0) return;
+            int rowBytes = (int)Math.Min(stride, Math.Min(availSrcRow, (long)maxWidth * bpp));
             if (rows <= 0 || rowBytes <= 0) return;
+            if ((long)(rows - 1) * stride + rowBytes > bufferSize)
+            {
+                rows = Math.Min(rows, bufferSize / stride);
+                if (rows <= 0) return;
+            }
 
             unsafe
             {
@@ -113,17 +145,20 @@ namespace Avalonia.Media.Imaging
                     byte* dst = (byte*)buffer;
                     for (int y = 0; y < rows; y++)
                     {
-                        Buffer.MemoryCopy(src + (sourceRect.Y + y) * _stride + sourceRect.X * 4, dst + y * stride, rowBytes, rowBytes);
+                        Buffer.MemoryCopy(src + (long)(sourceRect.Y + y) * _stride + srcXOff, dst + (long)y * stride, rowBytes, rowBytes);
                     }
                 }
                 else if (_ownedPixels != null)
                 {
+                    long ownedLen = _ownedPixels.Length;
                     fixed (byte* src = _ownedPixels)
                     {
                         byte* dst = (byte*)buffer;
                         for (int y = 0; y < rows; y++)
                         {
-                            Buffer.MemoryCopy(src + (sourceRect.Y + y) * _stride + sourceRect.X * 4, dst + y * stride, rowBytes, rowBytes);
+                            long sOff = (long)(sourceRect.Y + y) * _stride + srcXOff;
+                            if (sOff < 0 || sOff + rowBytes > ownedLen) break;
+                            Buffer.MemoryCopy(src + sOff, dst + (long)y * stride, rowBytes, rowBytes);
                         }
                     }
                 }
@@ -146,10 +181,14 @@ namespace Avalonia.Media.Imaging
 
         public virtual void Dispose()
         {
-            var id = _nativeBitmapId;
-            _nativeBitmapId = 0;
+            var id = System.Threading.Interlocked.Exchange(ref _nativeBitmapId, 0);
             if (id != 0 && FerroNative.IsAvailable)
-                FerroNative.BitmapRelease(id);
+            {
+                if (FerroNative.IsUiThread)
+                    FerroNative.BitmapRelease(id);
+                else
+                    FerroNative.PostToUiThread(() => FerroNative.BitmapRelease(id));
+            }
             GC.SuppressFinalize(this);
         }
     }
@@ -162,8 +201,9 @@ namespace Avalonia.Media.Imaging
             _dpi = dpi;
             _format = format ?? PixelFormats.Rgba8888;
             _alphaFormat = alphaFormat ?? Platform.AlphaFormat.Unpremul;
-            _stride = Math.Max(4, size.Width * 4);
-            _ownedPixels = new byte[_stride * Math.Max(1, size.Height)];
+            int bpp = Math.Max(1, (_format.BitsPerPixel + 7) / 8);
+            _stride = Math.Max(bpp, size.Width * bpp);
+            _ownedPixels = new byte[checked(_stride * Math.Max(1, size.Height))];
             _nativeDirty = true;
         }
 
@@ -187,6 +227,7 @@ namespace Avalonia.Media.Imaging
         private sealed class FerroLockedFramebuffer(Bitmap owner, nint address, PixelSize size, int rowBytes, Vector dpi, PixelFormat format, AlphaFormat alphaFormat, GCHandle pin) : ILockedFramebuffer
         {
             private GCHandle _pin = pin;
+            private int _disposed;
             public nint Address => address;
             public PixelSize Size => size;
             public int RowBytes => rowBytes;
@@ -195,6 +236,7 @@ namespace Avalonia.Media.Imaging
             public AlphaFormat AlphaFormat => alphaFormat;
             public void Dispose()
             {
+                if (System.Threading.Interlocked.Exchange(ref _disposed, 1) != 0) return;
                 if (_pin.IsAllocated) _pin.Free();
                 owner._nativeDirty = true;
             }

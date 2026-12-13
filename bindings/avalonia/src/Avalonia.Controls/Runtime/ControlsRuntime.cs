@@ -121,8 +121,6 @@ namespace Avalonia.Controls
             return (hasRender || hasMeasure || hasArrange, hasMeasure, hasArrange, hasRender);
         }
 
-        public void Focus() => SetPseudoClass(":focus", true);
-
         internal void SetPseudoClass(string name, bool active)
         {
             var h = FerroHandle;
@@ -1613,6 +1611,7 @@ namespace Avalonia.Controls
         internal double? OverrideRenderScaling;
         internal readonly List<Avalonia.Controls.Primitives.Popup> _openedPopups = new();
         private Screens? _screens;
+        private Avalonia.Input.FocusManager? _focusManager;
 
         internal static Func<bool>? SupportsWindowPositioningProvider;
         internal static Func<bool>? UseLogicalDesktopCoordinatesProvider;
@@ -1620,6 +1619,9 @@ namespace Avalonia.Controls
         double Avalonia.Layout.ILayoutRoot.LayoutScaling => RenderScaling;
         Avalonia.Layout.ILayoutManager Avalonia.Layout.ILayoutRoot.LayoutManager => LayoutManager;
         Avalonia.Layout.Layoutable? Avalonia.Layout.ILayoutRoot.RootVisual => this;
+
+        internal override Avalonia.Input.FocusManager? GetLocalFocusManager() => _focusManager ??= new Avalonia.Input.FocusManager();
+        public Avalonia.Input.IFocusManager FocusManager => GetLocalFocusManager()!;
 
         internal Avalonia.Layout.ILayoutManager LayoutManager =>
             _layoutManager ??= new Avalonia.Layout.FerroLayoutManager(this, () =>
@@ -2080,6 +2082,9 @@ namespace Avalonia.Controls.Primitives
             if (ReferenceEquals(element.TemplatedParent, owner))
                 element.TemplatedParent = null;
 
+            if (element is ContentPresenter || element is ItemsPresenter)
+                return;
+
             var lc = ((ILogical)element).LogicalChildren;
             for (int i = 0; i < lc.Count; i++)
             {
@@ -2112,6 +2117,10 @@ namespace Avalonia.Controls.Primitives
         {
             if (element.TemplatedParent == null)
                 element.TemplatedParent = owner;
+
+            // User content hosted by ContentPresenter/ItemsPresenter belongs to the consumer, not the template!
+            if (element is ContentPresenter || element is ItemsPresenter)
+                return;
 
             var lc = ((ILogical)element).LogicalChildren;
             for (int i = 0; i < lc.Count; i++)

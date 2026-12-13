@@ -250,7 +250,10 @@ namespace Avalonia.Automation.Peers
             var vc = parent.VisualChildren;
             for (int i = 0; i < vc.Count; i++)
             {
-                if (vc[i] is Control c && c.IsVisible)
+                var child = vc[i];
+                if (!child.IsVisible)
+                    continue;
+                if (child is Control c)
                 {
                     var peer = CreatePeerForElement(c);
                     if (peer is NoneAutomationPeer || !peer.IsControlElement())
@@ -260,7 +263,7 @@ namespace Avalonia.Automation.Peers
                 }
                 else
                 {
-                    CollectChildPeers(vc[i], result);
+                    CollectChildPeers(child, result);
                 }
             }
         }
@@ -371,7 +374,8 @@ namespace Avalonia.Automation.Peers
         {
             if (!IsEnabled()) throw new ElementNotEnabledException();
             var oldState = ToggleState;
-            Owner.IsChecked = Owner.IsChecked == true ? (Owner.IsThreeState ? null : false) : (Owner.IsChecked == null ? false : true);
+            bool? next = Owner.IsChecked == true ? (Owner.IsThreeState ? null : false) : (Owner.IsChecked == null ? false : true);
+            Owner.SetCurrentValue(ToggleButton.IsCheckedProperty, next);
             RaisePropertyChangedEvent(TogglePatternIdentifiers.ToggleStateProperty, oldState, ToggleState);
         }
     }
@@ -465,19 +469,44 @@ namespace Avalonia.Automation.Peers
         protected internal TextBoxAutomationPeer() : base() { }
         public new TextBox Owner => (TextBox)base.Owner;
         public bool IsReadOnly => Owner.IsReadOnly;
-        public string? Value => Owner.Text;
+
+        private static string? MaskText(string? text, char passwordChar, bool reveal)
+            => (passwordChar != '\0' && !reveal && !string.IsNullOrEmpty(text))
+                ? new string(passwordChar, text.Length)
+                : text;
+
+        public string? Value => MaskText(Owner.Text, Owner.PasswordChar, Owner.RevealPassword);
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Edit;
         protected override string? GetPlaceholderTextCore() => Owner.PlaceholderText ?? Owner.Watermark;
         public void SetValue(string? value)
         {
             if (!IsEnabled()) throw new ElementNotEnabledException();
             if (IsReadOnly) throw new InvalidOperationException("TextBox is read-only.");
-            Owner.Text = value!;
+            Owner.SetCurrentValue(TextBox.TextProperty, value!);
         }
         protected virtual void OwnerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
         {
             if (e.Property == TextBox.TextProperty)
-                RaisePropertyChangedEvent(ValuePatternIdentifiers.ValueProperty, e.OldValue, e.NewValue);
+            {
+                var oldMasked = MaskText(e.GetOldValue<string?>(), Owner.PasswordChar, Owner.RevealPassword);
+                var newMasked = MaskText(e.GetNewValue<string?>(), Owner.PasswordChar, Owner.RevealPassword);
+                if (!string.Equals(oldMasked, newMasked, StringComparison.Ordinal))
+                    RaisePropertyChangedEvent(ValuePatternIdentifiers.ValueProperty, oldMasked, newMasked);
+            }
+            else if (e.Property == TextBox.PasswordCharProperty)
+            {
+                var oldMasked = MaskText(Owner.Text, e.GetOldValue<char>(), Owner.RevealPassword);
+                var newMasked = MaskText(Owner.Text, e.GetNewValue<char>(), Owner.RevealPassword);
+                if (!string.Equals(oldMasked, newMasked, StringComparison.Ordinal))
+                    RaisePropertyChangedEvent(ValuePatternIdentifiers.ValueProperty, oldMasked, newMasked);
+            }
+            else if (e.Property == TextBox.RevealPasswordProperty)
+            {
+                var oldMasked = MaskText(Owner.Text, Owner.PasswordChar, e.GetOldValue<bool>());
+                var newMasked = MaskText(Owner.Text, Owner.PasswordChar, e.GetNewValue<bool>());
+                if (!string.Equals(oldMasked, newMasked, StringComparison.Ordinal))
+                    RaisePropertyChangedEvent(ValuePatternIdentifiers.ValueProperty, oldMasked, newMasked);
+            }
             else if (e.Property == TextBox.IsReadOnlyProperty)
                 RaisePropertyChangedEvent(ValuePatternIdentifiers.IsReadOnlyProperty, e.OldValue, e.NewValue);
         }
@@ -500,7 +529,7 @@ namespace Avalonia.Automation.Peers
         public void SetValue(double value)
         {
             if (!IsEnabled()) throw new ElementNotEnabledException();
-            Owner.Value = Math.Clamp(value, Owner.Minimum, Owner.Maximum);
+            Owner.SetCurrentValue(RangeBase.ValueProperty, Math.Clamp(value, Owner.Minimum, Owner.Maximum));
         }
         protected virtual void OwnerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
         {
@@ -532,17 +561,17 @@ namespace Avalonia.Automation.Peers
             {
                 if (e.Property == NumericUpDown.ValueProperty)
                 {
-                    double oldV = ClampToDouble((decimal?)e.OldValue, owner.Minimum, owner.Maximum);
-                    double newV = ClampToDouble((decimal?)e.NewValue, owner.Minimum, owner.Maximum);
+                    double oldV = ClampToDouble(e.GetOldValue<decimal?>(), owner.Minimum, owner.Maximum);
+                    double newV = ClampToDouble(e.GetNewValue<decimal?>(), owner.Minimum, owner.Maximum);
                     RaisePropertyChangedEvent(RangeValuePatternIdentifiers.ValueProperty, oldV, newV);
                 }
                 else if (e.Property == NumericUpDown.MinimumProperty)
                 {
-                    RaisePropertyChangedEvent(RangeValuePatternIdentifiers.MinimumProperty, (double)(decimal)e.OldValue!, (double)(decimal)e.NewValue!);
+                    RaisePropertyChangedEvent(RangeValuePatternIdentifiers.MinimumProperty, (double)e.GetOldValue<decimal>(), (double)e.GetNewValue<decimal>());
                 }
                 else if (e.Property == NumericUpDown.MaximumProperty)
                 {
-                    RaisePropertyChangedEvent(RangeValuePatternIdentifiers.MaximumProperty, (double)(decimal)e.OldValue!, (double)(decimal)e.NewValue!);
+                    RaisePropertyChangedEvent(RangeValuePatternIdentifiers.MaximumProperty, (double)e.GetOldValue<decimal>(), (double)e.GetNewValue<decimal>());
                 }
                 else if (e.Property == NumericUpDown.IsReadOnlyProperty)
                 {
@@ -597,8 +626,8 @@ namespace Avalonia.Automation.Peers
                     RaisePropertyChangedEvent(ValuePatternIdentifiers.ValueProperty, e.OldValue, e.NewValue);
                 else if (e.Property == AutoCompleteBox.IsDropDownOpenProperty)
                     RaisePropertyChangedEvent(ExpandCollapsePatternIdentifiers.ExpandCollapseStateProperty,
-                        (bool)e.OldValue! ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed,
-                        (bool)e.NewValue! ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed);
+                        e.GetOldValue<bool>() ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed,
+                        e.GetNewValue<bool>() ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed);
             };
         }
         protected internal AutoCompleteBoxAutomationPeer() : base() { }
@@ -606,12 +635,12 @@ namespace Avalonia.Automation.Peers
         public bool IsReadOnly => !Owner.IsEffectivelyEnabled;
         public bool ShowsMenu => true;
         public ExpandCollapseState ExpandCollapseState => Owner.IsDropDownOpen ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed;
-        public string? Value { get => Owner.Text; set => Owner.Text = value!; }
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.ComboBox;
+        public string? Value { get => Owner.Text; set => Owner.SetCurrentValue(AutoCompleteBox.TextProperty, value!); }
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Group;
         protected override string GetClassNameCore() => "AutoCompleteBox";
-        public void Expand() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.IsDropDownOpen = true; }
-        public void Collapse() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.IsDropDownOpen = false; }
-        void IValueProvider.SetValue(string? value) { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.Text = value!; }
+        public void Expand() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(AutoCompleteBox.IsDropDownOpenProperty, true); }
+        public void Collapse() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(AutoCompleteBox.IsDropDownOpenProperty, false); }
+        void IValueProvider.SetValue(string? value) { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(AutoCompleteBox.TextProperty, value!); }
     }
 
     public partial class CalendarAutomationPeer
@@ -628,7 +657,7 @@ namespace Avalonia.Automation.Peers
         public IReadOnlyList<AutomationPeer> GetSelection() => Array.Empty<AutomationPeer>();
         public void SetValue(string? value)
         {
-            if (DateTime.TryParse(value, out var dt)) Owner.SelectedDate = dt;
+            if (DateTime.TryParse(value, out var dt)) Owner.SetCurrentValue(Calendar.SelectedDateProperty, dt);
         }
     }
 
@@ -642,8 +671,8 @@ namespace Avalonia.Automation.Peers
                     RaisePropertyChangedEvent(ValuePatternIdentifiers.ValueProperty, e.OldValue, e.NewValue);
                 else if (e.Property == CalendarDatePicker.IsDropDownOpenProperty)
                     RaisePropertyChangedEvent(ExpandCollapsePatternIdentifiers.ExpandCollapseStateProperty,
-                        (bool)e.OldValue! ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed,
-                        (bool)e.NewValue! ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed);
+                        e.GetOldValue<bool>() ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed,
+                        e.GetNewValue<bool>() ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed);
             };
         }
         protected internal CalendarDatePickerAutomationPeer() : base() { }
@@ -656,15 +685,15 @@ namespace Avalonia.Automation.Peers
         protected override string GetClassNameCore() => "CalendarDatePicker";
         protected override bool IsContentElementCore() => true;
         protected override bool IsControlElementCore() => true;
-        public void Expand() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.IsDropDownOpen = true; }
-        public void Collapse() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.IsDropDownOpen = false; }
+        public void Expand() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(CalendarDatePicker.IsDropDownOpenProperty, true); }
+        public void Collapse() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(CalendarDatePicker.IsDropDownOpenProperty, false); }
         public void SetValue(string? value)
         {
             if (!IsEnabled()) throw new ElementNotEnabledException();
-            Owner.Text = value!;
-            if (DateTime.TryParse(value, out var dt)) Owner.SelectedDate = dt;
+            Owner.SetCurrentValue(CalendarDatePicker.TextProperty, value!);
+            if (DateTime.TryParse(value, out var dt)) Owner.SetCurrentValue(CalendarDatePicker.SelectedDateProperty, dt);
         }
-        public void Invoke() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.IsDropDownOpen = !Owner.IsDropDownOpen; }
+        public void Invoke() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(CalendarDatePicker.IsDropDownOpenProperty, !Owner.IsDropDownOpen); }
     }
 
     public partial class DatePickerAutomationPeer
@@ -764,23 +793,23 @@ namespace Avalonia.Automation.Peers
         public ExpandCollapseState ExpandCollapseState => Owner.IsDropDownOpen ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed;
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.ComboBox;
         protected override IReadOnlyList<AutomationPeer> GetSelectionCore() => base.GetSelectionCore();
-        public void Expand() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.IsDropDownOpen = true; }
-        public void Collapse() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.IsDropDownOpen = false; }
+        public void Expand() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(ComboBox.IsDropDownOpenProperty, true); }
+        public void Collapse() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(ComboBox.IsDropDownOpenProperty, false); }
         bool IValueProvider.IsReadOnly => !Owner.IsEditable || !Owner.IsEffectivelyEnabled;
         string? IValueProvider.Value => Owner.IsEditable ? Owner.Text : Owner.SelectedItem?.ToString();
         void IValueProvider.SetValue(string? value)
         {
             if (!IsEnabled()) throw new ElementNotEnabledException();
             if (!Owner.IsEditable) throw new InvalidOperationException("ComboBox is not editable.");
-            Owner.Text = value!;
+            Owner.SetCurrentValue(ComboBox.TextProperty, value!);
         }
         protected override void OwnerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
         {
             base.OwnerPropertyChanged(sender, e);
             if (e.Property == ComboBox.IsDropDownOpenProperty)
                 RaisePropertyChangedEvent(ExpandCollapsePatternIdentifiers.ExpandCollapseStateProperty,
-                    (bool)e.OldValue! ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed,
-                    (bool)e.NewValue! ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed);
+                    e.GetOldValue<bool>() ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed,
+                    e.GetNewValue<bool>() ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed);
             else if (e.Property == ComboBox.TextProperty)
                 RaisePropertyChangedEvent(ValuePatternIdentifiers.ValueProperty, e.OldValue, e.NewValue);
         }
@@ -788,7 +817,17 @@ namespace Avalonia.Automation.Peers
 
     public partial class TreeViewAutomationPeer
     {
-        public TreeViewAutomationPeer(TreeView owner) : base(owner) { }
+        public TreeViewAutomationPeer(TreeView owner) : base(owner)
+        {
+            owner.AddHandler(SelectingItemsControl.SelectionChangedEvent, (_, _) =>
+                RaisePropertyChangedEvent(SelectionPatternIdentifiers.SelectionProperty, null, GetSelection()),
+                handledEventsToo: true);
+            owner.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == TreeView.SelectedItemProperty)
+                    RaisePropertyChangedEvent(SelectionPatternIdentifiers.SelectionProperty, null, GetSelection());
+            };
+        }
         protected internal TreeViewAutomationPeer() : base() { }
         public new TreeView Owner => (TreeView)base.Owner;
         public bool CanSelectMultiple => Owner.SelectionMode.HasFlag(SelectionMode.Multiple);
@@ -797,9 +836,23 @@ namespace Avalonia.Automation.Peers
         public IReadOnlyList<AutomationPeer> GetSelection()
         {
             var list = new List<AutomationPeer>();
-            if (Owner.SelectedItem is Control c)
-                list.Add(CreatePeerForElement(c));
+            CollectSelectedTreeViewItems(Owner, list);
             return list;
+        }
+
+        private static void CollectSelectedTreeViewItems(ItemsControl container, List<AutomationPeer> result)
+        {
+            int count = container.ItemCount;
+            for (int i = 0; i < count; i++)
+            {
+                var item = container.ContainerFromIndex(i) as TreeViewItem
+                    ?? (i < container.Items.Count ? container.Items[i] as TreeViewItem : null);
+                if (item == null || !item.IsVisible) continue;
+                if (item.IsSelected)
+                    result.Add(CreatePeerForElement(item));
+                if (item.IsExpanded)
+                    CollectSelectedTreeViewItems(item, result);
+            }
         }
     }
 
@@ -811,8 +864,8 @@ namespace Avalonia.Automation.Peers
             {
                 if (e.Property == TreeViewItem.IsExpandedProperty)
                     RaisePropertyChangedEvent(ExpandCollapsePatternIdentifiers.ExpandCollapseStateProperty,
-                        (bool)e.OldValue! ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed,
-                        (bool)e.NewValue! ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed);
+                        e.GetOldValue<bool>() ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed,
+                        e.GetNewValue<bool>() ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed);
                 else if (e.Property == TreeViewItem.IsSelectedProperty)
                     RaisePropertyChangedEvent(SelectionItemPatternIdentifiers.IsSelectedProperty, e.OldValue, e.NewValue);
             };
@@ -837,11 +890,21 @@ namespace Avalonia.Automation.Peers
             }
         }
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.TreeItem;
-        public void Expand() { if (!IsEnabled()) throw new ElementNotEnabledException(); if (Owner.ItemCount > 0) Owner.IsExpanded = true; }
-        public void Collapse() { if (!IsEnabled()) throw new ElementNotEnabledException(); if (Owner.ItemCount > 0) Owner.IsExpanded = false; }
-        public void Select() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.IsSelected = true; }
+        public void Expand()
+        {
+            if (!IsEnabled()) throw new ElementNotEnabledException();
+            if (ExpandCollapseState == ExpandCollapseState.LeafNode) throw new InvalidOperationException("Cannot expand a leaf TreeViewItem.");
+            Owner.SetCurrentValue(TreeViewItem.IsExpandedProperty, true);
+        }
+        public void Collapse()
+        {
+            if (!IsEnabled()) throw new ElementNotEnabledException();
+            if (ExpandCollapseState == ExpandCollapseState.LeafNode) throw new InvalidOperationException("Cannot collapse a leaf TreeViewItem.");
+            Owner.SetCurrentValue(TreeViewItem.IsExpandedProperty, false);
+        }
+        public void Select() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(TreeViewItem.IsSelectedProperty, true); }
         void ISelectionItemProvider.AddToSelection() => Select();
-        void ISelectionItemProvider.RemoveFromSelection() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.IsSelected = false; }
+        void ISelectionItemProvider.RemoveFromSelection() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(TreeViewItem.IsSelectedProperty, false); }
     }
 
 
@@ -854,10 +917,10 @@ namespace Avalonia.Automation.Peers
         public ExpandCollapseState ExpandCollapseState => Owner.ItemCount == 0 ? ExpandCollapseState.LeafNode : (Owner.IsSubMenuOpen ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed);
         public ToggleState ToggleState => Owner.IsChecked ? ToggleState.On : ToggleState.Off;
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.MenuItem;
-        public void Expand() => Owner.IsSubMenuOpen = true;
-        public void Collapse() => Owner.IsSubMenuOpen = false;
+        public void Expand() => Owner.SetCurrentValue(MenuItem.IsSubMenuOpenProperty, true);
+        public void Collapse() => Owner.SetCurrentValue(MenuItem.IsSubMenuOpenProperty, false);
         void IInvokeProvider.Invoke() => Owner.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, Owner));
-        void IToggleProvider.Toggle() => Owner.IsChecked = !Owner.IsChecked;
+        void IToggleProvider.Toggle() => Owner.SetCurrentValue(MenuItem.IsCheckedProperty, !Owner.IsChecked);
     }
 
     public partial class PipsPagerAutomationPeer
@@ -929,8 +992,8 @@ namespace Avalonia.Automation.Peers
             {
                 if (e.Property == DrawerPage.IsOpenProperty)
                     RaisePropertyChangedEvent(ExpandCollapsePatternIdentifiers.ExpandCollapseStateProperty,
-                        (bool)e.OldValue! ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed,
-                        (bool)e.NewValue! ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed);
+                        e.GetOldValue<bool>() ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed,
+                        e.GetNewValue<bool>() ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed);
             };
         }
         protected internal DrawerPageAutomationPeer() : base() { }
@@ -940,8 +1003,8 @@ namespace Avalonia.Automation.Peers
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Pane;
         protected override string? GetNameCore() => base.GetNameCore() ?? Owner.Header?.ToString();
         protected override string GetClassNameCore() => "DrawerPage";
-        public void Expand() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.IsOpen = true; }
-        public void Collapse() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.IsOpen = false; }
+        public void Expand() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(DrawerPage.IsOpenProperty, true); }
+        public void Collapse() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(DrawerPage.IsOpenProperty, false); }
     }
 
     public partial class WindowBaseAutomationPeer
@@ -1007,8 +1070,8 @@ namespace Avalonia.Controls.Automation.Peers
             {
                 if (e.Property == Expander.IsExpandedProperty)
                     RaisePropertyChangedEvent(ExpandCollapsePatternIdentifiers.ExpandCollapseStateProperty,
-                        (bool)e.OldValue! ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed,
-                        (bool)e.NewValue! ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed);
+                        e.GetOldValue<bool>() ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed,
+                        e.GetNewValue<bool>() ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed);
             };
         }
         protected internal ExpanderAutomationPeer() : base() { }
@@ -1018,8 +1081,8 @@ namespace Avalonia.Controls.Automation.Peers
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Expander;
         protected override bool IsContentElementCore() => true;
         protected override bool IsControlElementCore() => true;
-        public void Expand() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.IsExpanded = true; }
-        public void Collapse() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.IsExpanded = false; }
+        public void Expand() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(Expander.IsExpandedProperty, true); }
+        public void Collapse() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(Expander.IsExpandedProperty, false); }
     }
 
     public partial class ProgressBarAutomationPeer
@@ -1070,9 +1133,9 @@ namespace Avalonia.Controls.Automation.Peers
         public ISelectionProvider? SelectionContainer => null;
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.RadioButton;
         protected override string GetClassNameCore() => "RadioButton";
-        public void Select() => Owner.IsChecked = true;
+        public void Select() => Owner.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
         public void AddToSelection() => Select();
-        public void RemoveFromSelection() => Owner.IsChecked = false;
+        public void RemoveFromSelection() => Owner.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
     }
 
     public partial class LabelAutomationPeer

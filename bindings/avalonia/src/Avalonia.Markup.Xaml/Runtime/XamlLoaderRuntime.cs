@@ -870,8 +870,50 @@ namespace Avalonia.Markup.Xaml
                         if (c is IResourceProvider rp) rd.MergedDictionaries.Add(rp);
                     return;
                 case TextBlock tb:
-                    tb.Text = string.Concat(children.Select(c => c.ToString()));
+                {
+                    bool hasInline = false;
+                    foreach (var c in children)
+                    {
+                        if (c is Controls.Documents.Inline or Control)
+                        {
+                            hasInline = true;
+                            break;
+                        }
+                    }
+                    if (hasInline)
+                    {
+                        var inlines = tb.Inlines ??= new Controls.Documents.InlineCollection();
+                        foreach (var c in children)
+                        {
+                            if (c is Controls.Documents.Inline inl) inlines.Add(inl);
+                            else if (c is Control ctrl) inlines.Add(new Controls.Documents.InlineUIContainer { Child = ctrl });
+                            else if (c != null) inlines.Add(new Controls.Documents.Run(c.ToString()));
+                        }
+                    }
+                    else
+                    {
+                        tb.Text = string.Concat(children.Select(c => c.ToString()));
+                    }
                     return;
+                }
+                case Controls.Documents.Span span:
+                {
+                    var inlines = span.Inlines ??= new Controls.Documents.InlineCollection();
+                    foreach (var c in children)
+                    {
+                        if (c is Controls.Documents.Inline inl) inlines.Add(inl);
+                        else if (c is Control ctrl) inlines.Add(new Controls.Documents.InlineUIContainer { Child = ctrl });
+                        else if (c != null) inlines.Add(new Controls.Documents.Run(c.ToString()));
+                    }
+                    return;
+                }
+                case SolidColorBrush scb:
+                {
+                    var text = string.Concat(children).Trim();
+                    if (!string.IsNullOrEmpty(text))
+                        scb.Color = Color.Parse(text);
+                    return;
+                }
                 case MultiBinding mb:
                     foreach (var c in children)
                         if (c is BindingBase bb) mb.Bindings.Add(bb);
@@ -1093,7 +1135,13 @@ namespace Avalonia.Markup.Xaml
                     if (val is BindingBase bb)
                     {
                         AttachBindingContext(bb, ctx, ctxEl);
-                        ao.Bind(ap, bb);
+                        var clrProp = ao.GetType().GetProperty(name, BindingFlags.Public | BindingFlags.Instance);
+                        bool assignDirectly = typeof(BindingBase).IsAssignableFrom(ap.PropertyType)
+                            || (clrProp != null && clrProp.IsDefined(typeof(AssignBindingAttribute), true));
+                        if (assignDirectly)
+                            ao.SetValue(ap, bb);
+                        else
+                            ao.Bind(ap, bb);
                         return;
                     }
                     ao.SetValue(ap, ConvertValue(val, ap.PropertyType, ctxEl, ctx));
@@ -1181,8 +1229,10 @@ namespace Avalonia.Markup.Xaml
             {
                 return ParseMarkupExtension(trimmed[1..^1].Trim(), targetType, instance, ctxEl, ctx);
             }
-            if (trimmed.StartsWith("{}", StringComparison.Ordinal))
-                trimmed = trimmed[2..];
+            if (rawValue.StartsWith("{}", StringComparison.Ordinal))
+                rawValue = rawValue[2..];
+            if (targetType == typeof(string) || targetType == typeof(object))
+                return rawValue;
             return ConvertValue(trimmed, targetType, ctxEl, ctx);
         }
 
@@ -1862,8 +1912,49 @@ namespace Avalonia.Markup.Xaml
                 {
                     int start = i;
                     i++;
-                    while (i < s.Length && !char.IsWhiteSpace(s[i]) && s[i] is not ('.' or ':' or '#' or '[' or '>' or '/')) i++;
-                    cur = cur.Class(s[start..i]);
+                    while (i < s.Length && !char.IsWhiteSpace(s[i]) && s[i] is not ('.' or ':' or '#' or '[' or '>' or '/' or '(')) i++;
+                    var pseudo = s[start..i];
+                    if (i < s.Length && s[i] == '(')
+                    {
+                        int depth = 1;
+                        int argStart = i + 1;
+                        i++;
+                        while (i < s.Length && depth > 0)
+                        {
+                            if (s[i] == '(') depth++;
+                            else if (s[i] == ')') depth--;
+                            i++;
+                        }
+                        var arg = (depth == 0 ? s[argStart..(i - 1)] : s[argStart..]).Trim();
+                        if (string.Equals(pseudo, ":is", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var t = ResolveTypeName(arg.Replace('|', ':'), ctxEl, localAsm);
+                            if (t != null) cur = cur.Is(t);
+                        }
+                        else if (string.Equals(pseudo, ":not", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var inner = ParseSelectorString(arg, ctxEl, localAsm);
+                            if (inner != null) cur = cur.Not(inner);
+                        }
+                        else if (string.Equals(pseudo, ":nth-child", StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (TryParseNthExpression(arg, out int step, out int offset))
+                                cur = cur.NthChild(step, offset);
+                        }
+                        else if (string.Equals(pseudo, ":nth-last-child", StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (TryParseNthExpression(arg, out int step, out int offset))
+                                cur = cur.NthLastChild(step, offset);
+                        }
+                        else
+                        {
+                            cur = cur.Class($"{pseudo}({arg})");
+                        }
+                    }
+                    else
+                    {
+                        cur = cur.Class(pseudo);
+                    }
                     continue;
                 }
                 if (s[i] == '#')
@@ -2218,6 +2309,32 @@ namespace Avalonia.Markup.Xaml
             return Activator.CreateInstance(type, nonPublic: true);
         }
 
+        private static bool TryParseNthExpression(string expr, out int step, out int offset)
+        {
+            step = 0;
+            offset = 0;
+            var s = expr.Replace(" ", "").ToLowerInvariant();
+            if (string.IsNullOrEmpty(s)) return false;
+            if (s == "odd") { step = 2; offset = 1; return true; }
+            if (s == "even") { step = 2; offset = 0; return true; }
+            int nIdx = s.IndexOf('n');
+            if (nIdx < 0)
+            {
+                return int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out offset);
+            }
+            var aStr = s[..nIdx];
+            var bStr = s[(nIdx + 1)..];
+            step = aStr switch
+            {
+                "" or "+" => 1,
+                "-" => -1,
+                _ => int.TryParse(aStr, NumberStyles.Integer, CultureInfo.InvariantCulture, out var a) ? a : 0,
+            };
+            if (!string.IsNullOrEmpty(bStr))
+                int.TryParse(bStr, NumberStyles.Integer, CultureInfo.InvariantCulture, out offset);
+            return true;
+        }
+
         private sealed class SimpleTypeDescriptorContext(IServiceProvider sp) : ITypeDescriptorContext
         {
             public IContainer? Container => null;
@@ -2234,23 +2351,69 @@ namespace Avalonia.Markup.Xaml.Styling
 {
     public partial class StyleInclude
     {
+        private readonly Uri? _baseUri;
         internal IStyle? LoadedStyle { get; set; }
-        public StyleInclude(Uri? baseUri) { }
-        public StyleInclude(IServiceProvider? serviceProvider) { }
+
+        public StyleInclude(Uri? baseUri) { _baseUri = baseUri; }
+        public StyleInclude(IServiceProvider? serviceProvider)
+        {
+            _baseUri = (serviceProvider?.GetService(typeof(IUriContext)) as IUriContext)?.BaseUri;
+        }
+
         public Uri? Source { get; set; }
-        public IStyle Loaded => LoadedStyle ?? new Style();
+
+        public IStyle Loaded
+        {
+            get
+            {
+                if (LoadedStyle == null && Source != null)
+                {
+                    try
+                    {
+                        if (AvaloniaXamlLoader.Load(Source, _baseUri) is IStyle st)
+                            LoadedStyle = st;
+                    }
+                    catch { }
+                }
+                return LoadedStyle ?? new Style();
+            }
+        }
     }
 
     public partial class ResourceInclude
     {
+        private readonly Uri? _baseUri;
         internal IResourceDictionary? LoadedDictionary { get; set; }
-        public ResourceInclude(Uri? baseUri) { }
-        public ResourceInclude(IServiceProvider? serviceProvider) { }
+
+        public ResourceInclude(Uri? baseUri) { _baseUri = baseUri; }
+        public ResourceInclude(IServiceProvider? serviceProvider)
+        {
+            _baseUri = (serviceProvider?.GetService(typeof(IUriContext)) as IUriContext)?.BaseUri;
+        }
+
         public Uri? Source { get; set; }
-        public IResourceDictionary Loaded => LoadedDictionary ?? new ResourceDictionary();
+
+        public IResourceDictionary Loaded
+        {
+            get
+            {
+                if (LoadedDictionary == null && Source != null)
+                {
+                    try
+                    {
+                        if (AvaloniaXamlLoader.Load(Source, _baseUri) is IResourceDictionary rd)
+                            LoadedDictionary = rd;
+                    }
+                    catch { }
+                }
+                return LoadedDictionary ?? new ResourceDictionary();
+            }
+        }
+
         public bool TryGetResource(object key, ThemeVariant? theme, out object? value)
         {
-            if (LoadedDictionary != null) return LoadedDictionary.TryGetResource(key, theme, out value);
+            var dict = Loaded;
+            if (dict != null) return dict.TryGetResource(key, theme, out value);
             value = null;
             return false;
         }

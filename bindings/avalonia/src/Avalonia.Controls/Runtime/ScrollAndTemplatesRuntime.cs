@@ -102,7 +102,7 @@ namespace Avalonia.Controls
             {
                 Length = length;
                 Min = double.IsNaN(min) || min < 0 ? 0 : min;
-                Max = double.IsNaN(max) || max <= 0 ? double.PositiveInfinity : max;
+                Max = double.IsNaN(max) || max < 0 ? double.PositiveInfinity : max;
                 if (Max < Min) Max = Min;
             }
             public double Clamp(double v) => Math.Max(Min, Math.Min(Max, v));
@@ -149,23 +149,63 @@ namespace Avalonia.Controls
 
             double totalSpacing = specs.Length > 1 ? spacing * (specs.Length - 1) : 0;
             double fixedUsed = totalSpacing;
-            double totalStarWeight = 0;
+            var locked = new bool[specs.Length];
+            int openStars = 0;
             for (int i = 0; i < specs.Length; i++)
             {
                 if (specs[i].Length.GridUnitType == GridUnitType.Star)
-                    totalStarWeight += Math.Max(0, specs[i].Length.Value);
+                {
+                    if (specs[i].Length.Value <= 0)
+                    {
+                        sizes[i] = specs[i].Clamp(0);
+                        fixedUsed += sizes[i];
+                        locked[i] = true;
+                    }
+                    else
+                    {
+                        openStars++;
+                    }
+                }
                 else
+                {
                     fixedUsed += sizes[i];
+                    locked[i] = true;
+                }
             }
-            if (totalStarWeight <= 0)
+            if (openStars == 0)
                 return;
 
-            double remaining = Math.Max(0, totalAvailable - fixedUsed);
-            double unit = remaining / totalStarWeight;
-            for (int i = 0; i < specs.Length; i++)
+            // Iterative redistribution: clamp any star track hitting Min/Max, lock it, and redistribute remaining space.
+            while (openStars > 0)
             {
-                if (specs[i].Length.GridUnitType == GridUnitType.Star)
-                    sizes[i] = specs[i].Clamp(unit * specs[i].Length.Value);
+                double totalStarWeight = 0;
+                for (int i = 0; i < specs.Length; i++)
+                    if (!locked[i]) totalStarWeight += specs[i].Length.Value;
+                if (totalStarWeight <= 0) break;
+
+                double remaining = Math.Max(0, totalAvailable - fixedUsed);
+                double unit = remaining / totalStarWeight;
+                bool anyClamped = false;
+                for (int i = 0; i < specs.Length; i++)
+                {
+                    if (locked[i]) continue;
+                    double ideal = unit * specs[i].Length.Value;
+                    double clamped = specs[i].Clamp(ideal);
+                    if (clamped != ideal)
+                    {
+                        sizes[i] = clamped;
+                        fixedUsed += clamped;
+                        locked[i] = true;
+                        openStars--;
+                        anyClamped = true;
+                    }
+                }
+                if (!anyClamped)
+                {
+                    for (int i = 0; i < specs.Length; i++)
+                        if (!locked[i]) sizes[i] = specs[i].Clamp(unit * specs[i].Length.Value);
+                    break;
+                }
             }
         }
 

@@ -25,7 +25,10 @@ pub use ring::*;
 #[cfg(feature = "skia")]
 pub use ferroui_skia_capi::ferro_skia_api_table;
 
-use ferroui_capi::{ferro_create, ferro_release, ferro_type_id, FerroHandle, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK};
+use ferroui_capi::{
+    ferro_create, ferro_is_ui_thread, ferro_release, ferro_type_id, FerroHandle,
+    FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK, FERRO_WRONG_THREAD,
+};
 use std::ffi::c_char;
 
 /// Creates `count` FerroUI objects in a single C ABI call from `type_ids[0..count]`
@@ -44,13 +47,21 @@ pub unsafe extern "C" fn ferro_avalonia_batch_create(
     if type_ids.is_null() || out_handles.is_null() {
         return i64::from(FERRO_NULL_POINTER);
     }
-    let n = count as usize;
-    let ids = unsafe { std::slice::from_raw_parts(type_ids, n) };
-    let out = unsafe { std::slice::from_raw_parts_mut(out_handles, n) };
+    if !ferro_is_ui_thread() {
+        return i64::from(FERRO_WRONG_THREAD);
+    }
+    let max_elems = (isize::MAX as usize) / std::mem::size_of::<i64>();
+    let Ok(n) = usize::try_from(count) else {
+        return i64::from(FERRO_INVALID_ARGUMENT);
+    };
+    if n > max_elems {
+        return i64::from(FERRO_INVALID_ARGUMENT);
+    }
     let mut ok = 0i64;
     for i in 0..n {
-        let h = ferro_create(ids[i]);
-        out[i] = h;
+        let tid = unsafe { type_ids.add(i).read() };
+        let h = ferro_create(tid);
+        unsafe { out_handles.add(i).write(h) };
         if h != 0 {
             ok += 1;
         }
@@ -73,10 +84,19 @@ pub unsafe extern "C" fn ferro_avalonia_batch_release(
     if handles.is_null() {
         return i64::from(FERRO_NULL_POINTER);
     }
-    let n = count as usize;
-    let slice = unsafe { std::slice::from_raw_parts(handles, n) };
+    if !ferro_is_ui_thread() {
+        return i64::from(FERRO_WRONG_THREAD);
+    }
+    let max_elems = (isize::MAX as usize) / std::mem::size_of::<FerroHandle>();
+    let Ok(n) = usize::try_from(count) else {
+        return i64::from(FERRO_INVALID_ARGUMENT);
+    };
+    if n > max_elems {
+        return i64::from(FERRO_INVALID_ARGUMENT);
+    }
     let mut ok = 0i64;
-    for &h in slice {
+    for i in 0..n {
+        let h = unsafe { handles.add(i).read() };
         if h != 0 {
             ferro_avalonia_release_transform_cache(h);
             if ferro_release(h) == FERRO_OK {

@@ -8,7 +8,17 @@ namespace Avalonia.Automation.Peers
 {
     public partial class ColorSpectrumAutomationPeer
     {
-        public ColorSpectrumAutomationPeer(ColorSpectrum owner) : base(owner) { }
+        public ColorSpectrumAutomationPeer(ColorSpectrum owner) : base(owner)
+        {
+            owner.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == ColorSpectrum.ColorProperty)
+                    RaisePropertyChangedEvent(
+                        Avalonia.Automation.ValuePatternIdentifiers.ValueProperty,
+                        e.OldValue?.ToString(),
+                        e.NewValue?.ToString());
+            };
+        }
         protected internal ColorSpectrumAutomationPeer() : base() { }
 
         public new ColorSpectrum Owner => (ColorSpectrum)base.Owner;
@@ -21,8 +31,8 @@ namespace Avalonia.Automation.Peers
         public void SetValue(string? value)
         {
             if (!IsEnabled()) throw new ElementNotEnabledException();
-            if (!string.IsNullOrWhiteSpace(value) && Color.TryParse(value, out var color))
-                Owner.Color = color;
+            var color = Color.Parse(value!);
+            Owner.SetCurrentValue(ColorSpectrum.ColorProperty, color);
         }
     }
 }

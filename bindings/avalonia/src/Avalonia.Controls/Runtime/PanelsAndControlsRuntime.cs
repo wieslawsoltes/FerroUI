@@ -550,7 +550,7 @@ namespace Avalonia.Controls
             if (t.EndsWith("%", StringComparison.Ordinal))
             {
                 if (double.TryParse(t[..^1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pct))
-                    return new FlexBasis(pct, FlexBasisKind.Relative);
+                    return new FlexBasis(pct / 100.0, FlexBasisKind.Relative);
             }
             if (double.TryParse(t, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var px))
                 return new FlexBasis(px, FlexBasisKind.Absolute);
@@ -563,7 +563,7 @@ namespace Avalonia.Controls
         public override string ToString() => _kind switch
         {
             FlexBasisKind.Auto => "auto",
-            FlexBasisKind.Relative => _value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "%",
+            FlexBasisKind.Relative => (_value * 100.0).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%",
             _ => _value.ToString(System.Globalization.CultureInfo.InvariantCulture),
         };
         public static bool operator ==(FlexBasis left, FlexBasis right) => left.Equals(right);
@@ -615,7 +615,7 @@ namespace Avalonia.Controls
                 if (basis.IsAbsolute)
                     baseMain = basis.Value;
                 else if (basis.IsRelative && !double.IsInfinity(maxMain))
-                    baseMain = maxMain * (basis.Value / 100.0);
+                    baseMain = maxMain * basis.Value;
                 else
                     baseMain = double.NaN;
 
@@ -650,7 +650,7 @@ namespace Avalonia.Controls
             foreach (var item in items)
             {
                 double nextMain = cur.Items.Count > 0 ? cur.MainSize + mainSpacing + item.BaseMain : item.BaseMain;
-                if (canWrap && cur.Items.Count > 0 && nextMain > maxMain + LayoutHelper.LayoutEpsilon)
+                if (canWrap && cur.Items.Count > 0 && nextMain >= maxMain - LayoutHelper.LayoutEpsilon)
                 {
                     lines.Add(cur);
                     cur = new FlexLine();
@@ -815,7 +815,6 @@ namespace Avalonia.Controls
         private Size _childActualSize;
         private readonly MatrixTransform _matrixTransform = new();
         private Matrix _transformation = Matrix.Identity;
-        private IDisposable? _renderTransformChangedEvent;
 
         static LayoutTransformControl()
         {
@@ -823,6 +822,11 @@ namespace Avalonia.Controls
             LayoutTransformProperty.Changed.AddClassHandler<LayoutTransformControl>((x, e) => x.OnLayoutTransformChanged(e));
             ChildProperty.Changed.AddClassHandler<LayoutTransformControl>((x, _) => x.OnChildChanged());
             UseRenderTransformProperty.Changed.AddClassHandler<LayoutTransformControl>((x, e) => x.OnUseRenderTransformPropertyChanged(e));
+            RenderTransformProperty.Changed.AddClassHandler<LayoutTransformControl>((x, _) =>
+            {
+                if (x.UseRenderTransform)
+                    x.LayoutTransform = x.RenderTransform;
+            });
         }
 
         public ITransform? LayoutTransform
@@ -843,7 +847,8 @@ namespace Avalonia.Controls
         {
             if (TransformRoot == null || LayoutTransform == null)
             {
-                SetCurrentValue(LayoutTransformProperty, RenderTransform);
+                if (UseRenderTransform)
+                    SetCurrentValue(LayoutTransformProperty, RenderTransform);
                 return base.ArrangeOverride(finalSize);
             }
 
@@ -894,32 +899,15 @@ namespace Avalonia.Controls
             UnsubscribeLayoutTransform(LayoutTransform as Transform);
         }
 
-        private sealed class ActionObserver<T> : IObserver<T>
-        {
-            private readonly Action<T> _action;
-            public ActionObserver(Action<T> action) => _action = action;
-            public void OnCompleted() { }
-            public void OnError(Exception error) { }
-            public void OnNext(T value) => _action(value);
-        }
-
         private void OnUseRenderTransformPropertyChanged(AvaloniaPropertyChangedEventArgs e)
         {
             var shouldUse = e.NewValue is bool b && b;
             if (shouldUse)
             {
-                _renderTransformChangedEvent?.Dispose();
-                _renderTransformChangedEvent = RenderTransformProperty.Changed.Subscribe(
-                    new ActionObserver<AvaloniaPropertyChangedEventArgs>(x =>
-                    {
-                        if (x.Sender is LayoutTransformControl target2)
-                            target2.LayoutTransform = target2.RenderTransform;
-                    }));
+                LayoutTransform = RenderTransform;
             }
             else
             {
-                _renderTransformChangedEvent?.Dispose();
-                _renderTransformChangedEvent = null;
                 ClearValue(LayoutTransformProperty);
             }
         }
@@ -1496,6 +1484,13 @@ namespace Avalonia.Controls
                 else OnPaneClosed(doneArgs);
                 RaiseEvent(doneArgs);
             }
+            else if (change.Property == PaneProperty)
+            {
+                if (change.OldValue is ILogical oldLogical) LogicalChildren.Remove(oldLogical);
+                if (change.OldValue is Visual oldVisual) VisualChildren.Remove(oldVisual);
+                if (change.NewValue is ILogical newLogical && !LogicalChildren.Contains(newLogical)) LogicalChildren.Add(newLogical);
+                if (change.NewValue is Visual newVisual && newVisual.VisualParent == null) VisualChildren.Add(newVisual);
+            }
             else if (change.Property == DisplayModeProperty || change.Property == CompactPaneLengthProperty ||
                      change.Property == OpenPaneLengthProperty || change.Property == PanePlacementProperty)
             {
@@ -1510,6 +1505,20 @@ namespace Avalonia.Controls
         {
             if (IsPaneOpen && IsLightDismissableMode && !e.Handled)
             {
+                if (Pane is Visual pane)
+                {
+                    var p = e.GetPosition(this);
+                    double paneLen = OpenPaneLength;
+                    bool overPane = PanePlacement switch
+                    {
+                        SplitViewPanePlacement.Left => p.X >= 0 && p.X <= paneLen,
+                        SplitViewPanePlacement.Right => Bounds.Width > 0 && p.X >= Bounds.Width - paneLen,
+                        SplitViewPanePlacement.Top => p.Y >= 0 && p.Y <= paneLen,
+                        SplitViewPanePlacement.Bottom => Bounds.Height > 0 && p.Y >= Bounds.Height - paneLen,
+                        _ => false,
+                    };
+                    if (overPane) return;
+                }
                 IsPaneOpen = false;
                 e.Handled = true;
             }

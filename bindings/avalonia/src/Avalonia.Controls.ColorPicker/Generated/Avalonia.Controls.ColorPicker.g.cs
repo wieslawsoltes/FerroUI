@@ -786,7 +786,7 @@ namespace Avalonia.Controls.Primitives
     [global::Avalonia.Controls.Metadata.PseudoClassesAttribute(new string[] { ":pressed", ":large-selector", ":dark-selector", ":light-selector" })]
     public partial class ColorSpectrum : global::Avalonia.Controls.Primitives.TemplatedControl
     {
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.Color> ColorProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Media.Color>("Color");
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.Color> ColorProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Media.Color>("Color", defaultValue: global::Avalonia.Media.Colors.White);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.ColorSpectrumComponents> ComponentsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Controls.ColorSpectrumComponents>("Components");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.HsvColor> HsvColorProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, global::Avalonia.Media.HsvColor>("HsvColor");
         public static readonly global::Avalonia.StyledProperty<int> MaxHueProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.ColorSpectrum, int>("MaxHue");

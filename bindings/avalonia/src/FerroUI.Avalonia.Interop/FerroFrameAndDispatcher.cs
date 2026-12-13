@@ -104,9 +104,10 @@ public sealed unsafe class FerroSharedFrameBuffer
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Text16(long propertyId, string text)
+    public void Text16(long propertyId, string? text)
     {
-        int units = text.Length;
+        var s = text ?? string.Empty;
+        int units = s.Length;
         int byteLen = units * 2;
         int size = (24 + byteLen + 7) & ~7;
         Ensure(size);
@@ -117,7 +118,12 @@ public sealed unsafe class FerroSharedFrameBuffer
         Unsafe.WriteUnaligned(ref Unsafe.Add(ref b, _pos + 16), (long)units);
         if (units > 0)
         {
-            MemoryMarshal.AsBytes(text.AsSpan()).CopyTo(_buffer.AsSpan(_pos + 24, byteLen));
+            MemoryMarshal.AsBytes(s.AsSpan()).CopyTo(_buffer.AsSpan(_pos + 24, byteLen));
+        }
+        int pad = size - (24 + byteLen);
+        if (pad > 0)
+        {
+            _buffer.AsSpan(_pos + 24 + byteLen, pad).Clear();
         }
         _pos += size;
     }
@@ -178,11 +184,17 @@ public sealed unsafe class FerroSharedFrameBuffer
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Commit(ulong rootHandle)
     {
-        fixed (byte* ptr = _buffer)
+        try
         {
-            FerroNative.Check(FerroNative.Api->FrameCommitBytes(rootHandle, ptr, _pos));
+            fixed (byte* ptr = _buffer)
+            {
+                FerroNative.Check(FerroNative.Api->FrameCommitBytes(rootHandle, ptr, _pos));
+            }
         }
-        _pos = 0;
+        finally
+        {
+            _pos = 0;
+        }
     }
 }
 
@@ -194,6 +206,7 @@ public static unsafe class FerroDispatcher
 {
     private static readonly Lock s_lock = new();
     private static Action<ulong, long>?[] _handlers = new Action<ulong, long>?[256];
+    private static long[] _subIds = new long[256];
     private static int[] _freeSlots = new int[256];
     private static int _freeCount;
     private static int _nextSlot = 1;
@@ -208,7 +221,7 @@ public static unsafe class FerroDispatcher
             var arr = Volatile.Read(ref _handlers);
             if ((uint)idx < (uint)arr.Length)
             {
-                arr[idx]?.Invoke(sender, arg);
+                Volatile.Read(ref arr[idx])?.Invoke(sender, arg);
             }
         }
         catch (Exception ex)
@@ -245,41 +258,92 @@ public static unsafe class FerroDispatcher
                 slot = _nextSlot++;
                 if (slot >= _handlers.Length)
                 {
-                    var grown = new Action<ulong, long>?[_handlers.Length * 2];
+                    int newLen = _handlers.Length * 2;
+                    var grown = new Action<ulong, long>?[newLen];
                     Array.Copy(_handlers, grown, _handlers.Length);
+                    var grownIds = new long[newLen];
+                    Array.Copy(_subIds, grownIds, _subIds.Length);
+                    _subIds = grownIds;
                     Volatile.Write(ref _handlers, grown);
                 }
             }
-            _handlers[slot] = handler;
+            Volatile.Write(ref _handlers[slot], handler);
+            _subIds[slot] = -1; // reserved pending native SubscribeDispatch
         }
         var subId = FerroNative.Api->SubscribeDispatch(handle, eventId, slot);
         if (subId <= 0)
         {
             lock (s_lock)
             {
-                _handlers[slot] = null;
+                Volatile.Write(ref _handlers[slot], null);
+                _subIds[slot] = 0;
                 ReleaseSlotLocked(slot);
             }
             FerroNative.Check((int)subId);
+        }
+        lock (s_lock)
+        {
+            if ((uint)slot < (uint)_subIds.Length && _subIds[slot] == -1)
+                _subIds[slot] = subId;
         }
         return new FerroEventSubscription(subId, slot);
     }
 
     internal static void Unsubscribe(long subId, int slot)
     {
-        bool shouldUnsub;
+        if (subId <= 0) return;
+        bool owned;
         lock (s_lock)
         {
-            shouldUnsub = (uint)slot < (uint)_handlers.Length && _handlers[slot] != null;
-            if (shouldUnsub)
+            owned = (uint)slot < (uint)_handlers.Length && _subIds[slot] == subId;
+            if (owned)
             {
-                _handlers[slot] = null;
-                ReleaseSlotLocked(slot);
+                // Detach callback immediately so no further events fire; keep slot reserved
+                // until native Unsubscribe completes on the UI thread to prevent ABA reuse!
+                Volatile.Write(ref _handlers[slot], null);
+                _subIds[slot] = -2;
             }
         }
-        if (shouldUnsub && subId > 0 && FerroNative.IsAvailable)
+        if (!owned) return;
+        if (FerroNative.IsAvailable)
         {
-            FerroNative.Api->Unsubscribe(subId);
+            if (FerroNative.IsUiThread)
+            {
+                CompleteUnsubscribeOnUi(subId, slot);
+            }
+            else
+            {
+                FerroNative.PostToUiThread(() => CompleteUnsubscribeOnUi(subId, slot));
+            }
+        }
+        else
+        {
+            ReleaseSlotAfterUnsub(slot);
+        }
+    }
+
+    private static void CompleteUnsubscribeOnUi(long subId, int slot)
+    {
+        try
+        {
+            if (FerroNative.IsAvailable)
+                FerroNative.Api->Unsubscribe(subId);
+        }
+        finally
+        {
+            ReleaseSlotAfterUnsub(slot);
+        }
+    }
+
+    private static void ReleaseSlotAfterUnsub(int slot)
+    {
+        lock (s_lock)
+        {
+            if ((uint)slot < (uint)_subIds.Length && _subIds[slot] == -2)
+            {
+                _subIds[slot] = 0;
+                ReleaseSlotLocked(slot);
+            }
         }
     }
 
@@ -313,6 +377,7 @@ public static unsafe class FerroHandleRegistry
 {
     private static readonly ConcurrentDictionary<ulong, WeakReference<object>> s_live = new();
     private static readonly ConcurrentQueue<ulong> s_pendingRelease = new();
+    private static int s_drainPosted;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Register(ulong handle, object managed)
@@ -333,8 +398,11 @@ public static unsafe class FerroHandleRegistry
     {
         if (handle == 0) return;
         s_live.TryRemove(handle, out _);
-        if (FerroNative.IsAvailable && FerroNative.Api->IsUiThread() != 0)
+        FerroNative.RemoveScrollCallbackForHandle(handle);
+        if (FerroNative.IsUiThread)
         {
+            // Flush any ring records that still reference this handle before releasing it!
+            FerroSharedRing.FlushIfPending();
             var api = FerroNative.Api;
             api->ReleaseTransformCache(handle);
             api->Release(handle);
@@ -342,13 +410,30 @@ public static unsafe class FerroHandleRegistry
         else
         {
             s_pendingRelease.Enqueue(handle);
+            if (FerroNative.IsAvailable && Interlocked.Exchange(ref s_drainPosted, 1) == 0)
+            {
+                FerroNative.PostToUiThread(DrainFromPost);
+            }
+        }
+    }
+
+    private static void DrainFromPost()
+    {
+        Interlocked.Exchange(ref s_drainPosted, 0);
+        DrainPendingReleases();
+        // Re-check in case handles arrived between final dequeue and clearing the flag
+        if (!s_pendingRelease.IsEmpty && Interlocked.Exchange(ref s_drainPosted, 1) == 0)
+        {
+            DrainPendingReleases();
+            Interlocked.Exchange(ref s_drainPosted, 0);
         }
     }
 
     public static int DrainPendingReleases()
     {
-        if (s_pendingRelease.IsEmpty || !FerroNative.IsAvailable || FerroNative.Api->IsUiThread() == 0)
+        if (s_pendingRelease.IsEmpty || !FerroNative.IsUiThread)
             return 0;
+        FerroSharedRing.FlushIfPending();
         int count = 0;
         var api = FerroNative.Api;
         if (FerroNative.HasV4)

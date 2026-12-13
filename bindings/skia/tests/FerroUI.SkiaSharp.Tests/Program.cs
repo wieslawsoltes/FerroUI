@@ -628,7 +628,139 @@ internal static class Program
             Assert(renderTask != null && renderTask.IsCompletedSuccessfully, "DrawingContextHelper.RenderAsync");
         });
 
+        // 14. Round 3: Panic safety, REUSE_LAST_PAINT after skip, sequential Lease(), borrowed SaveCount clamp, non-4bpp SetPixel, SKCanvas(SKBitmap) auto-flush
+        RunTest("Round3_SafetyMemoryAndLeaseRegressions", () =>
+        {
+            // Non-panicking null-surface snapshot & NaN color matrix
+            using var nullSurf = SKSurface.CreateNull(32, 32)!;
+            Assert(nullSurf.Snapshot() == null, "Null surface Snapshot returns null safely");
+            Assert(nullSurf.Snapshot(new SKRectI(0, 0, 16, 16)) == null, "Null surface Snapshot(bounds) returns null safely");
+            float[] nanMatrix = new float[20];
+            nanMatrix[0] = float.NaN;
+            Assert(SKColorFilter.CreateColorMatrix(nanMatrix) == null, "NaN ColorMatrix returns null safely");
+
+            // REUSE_LAST_PAINT after skipped empty DrawPoints must still apply paint color
+            using var reuseSurf = SKSurface.Create(new SKImageInfo(32, 32, SKColorType.Rgba8888, SKAlphaType.Premul))!;
+            reuseSurf.Canvas.Clear(SKColors.Black);
+            using var redPaint = new SKPaint { Color = SKColors.Red, Style = SKPaintStyle.Fill };
+            using var limePaint = new SKPaint { Color = new SKColor(0, 255, 0, 255), Style = SKPaintStyle.Fill };
+            reuseSurf.Canvas.DrawRect(0, 0, 16, 32, redPaint);
+            reuseSurf.Canvas.DrawPoints(SKPointMode.Polygon, Array.Empty<SKPoint>(), limePaint); // skipped op, must still update last_paint!
+            reuseSurf.Canvas.DrawRect(16, 0, 16, 32, limePaint); // reuses last_paint!
+            using (var pm = reuseSurf.PeekPixels()!)
+            {
+                AssertColorClose(pm.GetPixelColor(8, 16), SKColors.Red, 1, "Pre-skip red rect");
+                AssertColorClose(pm.GetPixelColor(24, 16), new SKColor(0, 255, 0, 255), 1, "Post-skip REUSE_LAST_PAINT green rect");
+            }
+
+            // Borrowed SKCanvas SaveCount clamp + sequential ISkiaSharpApiLeaseFeature.Lease() via public ICustomDrawOperation!
+            using var leaseSurf = SKSurface.Create(new SKImageInfo(64, 64, SKColorType.Rgba8888, SKAlphaType.Premul))!;
+            leaseSurf.Canvas.Clear(SKColors.Black);
+            int baseSave = leaseSurf.Canvas.Save();
+            leaseSurf.Canvas.Translate(10, 10);
+            var seqControl = new SequentialLeaseTestControl { Width = 64, Height = 64 };
+            var leaseTask = DrawingContextHelper.RenderAsync(leaseSurf.Canvas, seqControl);
+            Assert(leaseTask != null && leaseTask.IsCompletedSuccessfully, "Sequential lease RenderAsync");
+            leaseSurf.Canvas.RestoreToCount(baseSave);
+            Assert(seqControl.LeasesCompleted == 2, $"Expected 2 sequential leases, got {seqControl.LeasesCompleted}");
+            using (var pm = leaseSurf.PeekPixels()!)
+            {
+                AssertColorClose(pm.GetPixelColor(15, 15), SKColors.Cyan, 1, "Sequential Lease 1 + borrowed save clamp");
+                AssertColorClose(pm.GetPixelColor(35, 35), SKColors.Magenta, 1, "Sequential Lease 2");
+                AssertColorClose(pm.GetPixelColor(2, 2), SKColors.Black, 1, "Host translate preserved");
+            }
+
+            // Non-4bpp SetPixel / GetPixelColor boundary check (last pixel must not OOB write!)
+            using var gray8 = new SKBitmap(4, 4, SKColorType.Gray8, SKAlphaType.Opaque);
+            gray8.Erase(SKColors.Black);
+            gray8.SetPixel(3, 3, new SKColor(180, 180, 180, 255));
+            AssertColorClose(gray8.GetPixel(3, 3), new SKColor(180, 180, 180, 255), 2, "Gray8 last pixel");
+            using var rg88 = new SKBitmap(4, 4, SKColorType.Rg88, SKAlphaType.Opaque);
+            rg88.Erase(SKColors.Black);
+            rg88.SetPixel(3, 3, new SKColor(200, 100, 0, 255));
+            var rgRead = rg88.GetPixel(3, 3);
+            Assert(Math.Abs(rgRead.Red - 200) <= 2 && Math.Abs(rgRead.Green - 100) <= 2, $"Rg88 last pixel={rgRead}");
+            using var r8 = new SKBitmap(4, 4, SKColorType.R8Unorm, SKAlphaType.Opaque);
+            r8.Erase(SKColors.Black);
+            r8.SetPixel(3, 3, new SKColor(210, 0, 0, 255));
+            Assert(Math.Abs(r8.GetPixel(3, 3).Red - 210) <= 2, $"R8Unorm last pixel={r8.GetPixel(3, 3)}");
+
+            // SKCanvas(SKBitmap) auto-flush on GetPixel & SKImage.FromBitmap BEFORE Dispose!
+            using var liveBmp = new SKBitmap(24, 24, SKColorType.Rgba8888, SKAlphaType.Premul);
+            using (var liveCanvas = new SKCanvas(liveBmp))
+            {
+                liveCanvas.Clear(new SKColor(12, 34, 200, 255));
+                AssertColorClose(liveBmp.GetPixel(12, 12), new SKColor(12, 34, 200, 255), 1, "SKCanvas(SKBitmap) auto-flush on GetPixel");
+                using var snapImg = SKImage.FromBitmap(liveBmp)!;
+                using var snapBmp = SKBitmap.FromImage(snapImg)!;
+                AssertColorClose(snapBmp.GetPixel(12, 12), new SKColor(12, 34, 200, 255), 1, "SKCanvas(SKBitmap) auto-flush on FromBitmap");
+            }
+
+            // SKBitmap.CopyTo(self) + SKPath.Transform(m, self) preserves FillType
+            Assert(liveBmp.CopyTo(liveBmp), "SKBitmap.CopyTo(self)");
+            AssertColorClose(liveBmp.GetPixel(12, 12), new SKColor(12, 34, 200, 255), 1, "CopyTo(self) preserved pixels");
+            using var eoPath = new SKPath { FillType = SKPathFillType.EvenOdd };
+            eoPath.AddRect(new SKRect(0, 0, 10, 10));
+            eoPath.Transform(SKMatrix.CreateTranslation(5, 5), eoPath);
+            Assert(eoPath.FillType == SKPathFillType.EvenOdd && MathF.Abs(eoPath.Bounds.Left - 5f) < 0.01f, "Path.Transform(m, self) FillType & bounds");
+
+            // SKRect.Contains(Empty) == false, SKColorF clamp/NaN, SKData.Create(MemoryStream) position advance
+            var nonEmpty = new SKRect(0, 0, 20, 20);
+            Assert(!nonEmpty.Contains(SKRect.Empty), "SKRect.Contains(Empty) must be false");
+            Assert(!new SKRectI(0, 0, 20, 20).Contains(SKRectI.Empty), "SKRectI.Contains(Empty) must be false");
+            var nanColor = (SKColor)new SKColorF(float.NaN, -5f, 5f, float.PositiveInfinity);
+            Assert(nanColor.Red == 0 && nanColor.Green == 0 && nanColor.Blue == 255 && nanColor.Alpha == 255, $"SKColorF clamp={nanColor}");
+            new SKColorF(0f, 0f, 0f, 1f).ToHsl(out float h0, out float s0, out float l0);
+            Assert(float.IsFinite(h0) && float.IsFinite(s0) && float.IsFinite(l0), "SKColorF.ToHsl finite at black");
+            using var ms = new MemoryStream(new byte[] { 10, 20, 30, 40, 50 });
+            ms.Position = 2;
+            using var msData = SKData.Create(ms)!;
+            Assert(msData.Size == 3 && ms.Position == 5 && msData.ToArray()[0] == 30, "SKData.Create(MemoryStream) advances Position");
+        });
+
         Console.WriteLine($"=== Summary: {s_passed} passed, {s_failed} failed ===");
         return s_failed == 0 ? 0 : 1;
+    }
+
+    private sealed class SequentialLeaseTestControl : Control
+    {
+        public int LeasesCompleted { get; private set; }
+
+        public override void Render(DrawingContext context)
+        {
+            context.Custom(new SequentialLeaseOp(this, new Rect(0, 0, 64, 64)));
+        }
+
+        private sealed class SequentialLeaseOp(SequentialLeaseTestControl owner, Rect bounds) : ICustomDrawOperation
+        {
+            public Rect Bounds => bounds;
+            public void Dispose() { }
+            public bool Equals(ICustomDrawOperation? other) => ReferenceEquals(this, other);
+            public bool HitTest(Point p) => bounds.Contains(p);
+
+            public void Render(ImmediateDrawingContext context)
+            {
+                var feat = context.TryGetFeature(typeof(ISkiaSharpApiLeaseFeature)) as ISkiaSharpApiLeaseFeature;
+                if (feat == null) return;
+
+                using (var lease1 = feat.Lease())
+                {
+                    lease1.SkCanvas.Save();
+                    lease1.SkCanvas.RestoreToCount(0); // Must clamp to borrowed minSaveCount
+                    lease1.SkCanvas.Restore();         // Must also clamp
+                    using var cyan = new SKPaint { Color = SKColors.Cyan, Style = SKPaintStyle.Fill };
+                    lease1.SkCanvas.DrawRect(0, 0, 10, 10, cyan);
+                    owner.LeasesCompleted++;
+                }
+
+                // Sequential second Lease() on same feature must succeed!
+                using (var lease2 = feat.Lease())
+                {
+                    using var mag = new SKPaint { Color = SKColors.Magenta, Style = SKPaintStyle.Fill };
+                    lease2.SkCanvas.DrawRect(20, 20, 10, 10, mag);
+                    owner.LeasesCompleted++;
+                }
+            }
+        }
     }
 }

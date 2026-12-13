@@ -740,9 +740,20 @@ namespace Avalonia
         void ILogical.NotifyResourcesChanged(ResourcesChangedEventArgs e)
         {
             ResourcesChanged?.Invoke(this, e);
-            if (_logicalChildren == null) return;
-            for (int i = 0; i < _logicalChildren.Count; i++)
-                _logicalChildren[i].NotifyResourcesChanged(e);
+            if (_logicalChildren != null)
+            {
+                for (int i = 0; i < _logicalChildren.Count; i++)
+                    _logicalChildren[i].NotifyResourcesChanged(e);
+            }
+            if (this is Visual v && v.VisualChildren.Count > 0)
+            {
+                var vc = v.VisualChildren;
+                for (int i = 0; i < vc.Count; i++)
+                {
+                    if (_logicalChildren == null || !_logicalChildren.Contains(vc[i]))
+                        ((ILogical)vc[i]).NotifyResourcesChanged(e);
+                }
+            }
         }
 
         public INameScope? FindNameScope()
@@ -1341,6 +1352,18 @@ namespace Avalonia.Interactivity
             _event.InvokeRouteFinished(e);
         }
 
+        private static void InvokeDelegate(Delegate handler, Interactive target, RoutedEventArgs e)
+        {
+            try
+            {
+                handler.DynamicInvoke(target, e);
+            }
+            catch (System.Reflection.TargetInvocationException tie) when (tie.InnerException != null)
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(tie.InnerException).Throw();
+            }
+        }
+
         private void InvokeTargets(RoutingStrategies phase, bool reverse, Interactive source, RoutedEventArgs e)
         {
             // Group items by target in route order (source -> root for Bubble/Direct, root -> source for Tunnel).
@@ -1368,7 +1391,7 @@ namespace Avalonia.Interactivity
                     if (e.Handled && !ch.HandledToo) continue;
                     if (!ch.TargetType.IsInstanceOfType(target)) continue;
                     if (ch.Adapter != null) ch.Adapter(ch.Handler, target, e);
-                    else ch.Handler.DynamicInvoke(target, e);
+                    else InvokeDelegate(ch.Handler, target, e);
                 }
                 if (_event.HasRaisedSubscriptions)
                     _event.InvokeRaised(target, e);
@@ -1381,7 +1404,7 @@ namespace Avalonia.Interactivity
                     if ((item.Routes & phase) == 0) continue;
                     if (e.Handled && !item.HandledToo) continue;
                     if (item.Adapter != null) item.Adapter(item.Handler!, target, e);
-                    else item.Handler?.DynamicInvoke(target, e);
+                    else if (item.Handler != null) InvokeDelegate(item.Handler, target, e);
                 }
             }
         }
@@ -1419,11 +1442,13 @@ namespace Avalonia.Interactivity
                 if (!_nativeSubs.ContainsKey(routedEvent.FerroEventId))
                 {
                     var ev = routedEvent;
+                    var weakSelf = new WeakReference<Interactive>(this);
                     try
                     {
                         _nativeSubs[ev.FerroEventId] = FerroDispatcher.Subscribe(handle, ev.FerroEventId, (_, _) =>
                         {
-                            RaiseEvent(new RoutedEventArgs(ev, this));
+                            if (weakSelf.TryGetTarget(out var self))
+                                self.RaiseEvent(new RoutedEventArgs(ev, self));
                         });
                     }
                     catch (FerroInteropException)
@@ -1444,6 +1469,10 @@ namespace Avalonia.Interactivity
             if (_handlers.TryGetValue(routedEvent, out var list))
             {
                 list.RemoveAll(x => Equals(x.Handler, handler));
+                if (list.Count == 0 && routedEvent.FerroEventId > 0 && _nativeSubs != null && _nativeSubs.Remove(routedEvent.FerroEventId, out var sub))
+                {
+                    sub.Dispose();
+                }
             }
         }
 
@@ -1590,6 +1619,8 @@ namespace Avalonia.Controls
 
     public static partial class ResourceNodeExtensions
     {
+        public static bool TryGetResource(this IResourceHost control, object key, out object? value)
+            => control.TryGetResource(key, (control as IThemeVariantHost)?.ActualThemeVariant, out value);
         public static bool TryFindResource(this IResourceHost control, object key, out object? value)
             => control.TryFindResource(key, null, out value);
         public static bool TryFindResource(this IResourceHost control, object key, ThemeVariant? theme, out object? value)
@@ -1601,6 +1632,136 @@ namespace Avalonia.Controls
             => control.TryFindResource(key, null, out var v) ? v : null;
         public static object? FindResource(this IResourceHost control, ThemeVariant? theme, object key)
             => control.TryFindResource(key, theme, out var v) ? v : null;
+
+        public static IObservable<object?> GetResourceObservable(this IResourceHost control, object key, Func<object?, object?>? converter = null)
+            => new ResourceHostObservable(control, key, converter);
+
+        public static IObservable<object?> GetResourceObservable(this IResourceProvider resourceProvider, object key, Func<object?, object?>? converter = null)
+            => new ResourceProviderObservable(resourceProvider, key, null, converter);
+
+        public static IObservable<object?> GetResourceObservable(this IResourceProvider resourceProvider, object key, ThemeVariant? defaultThemeVariant, Func<object?, object?>? converter = null)
+            => new ResourceProviderObservable(resourceProvider, key, defaultThemeVariant, converter);
+
+        private sealed class ResourceHostObservable(IResourceHost host, object key, Func<object?, object?>? converter) : IObservable<object?>
+        {
+            public IDisposable Subscribe(IObserver<object?> observer)
+            {
+                if (observer is null) throw new ArgumentNullException(nameof(observer));
+                var sub = new Subscription(host, key, converter, observer);
+                sub.Publish();
+                return sub;
+            }
+
+            private sealed class Subscription : IDisposable
+            {
+                private readonly IResourceHost _host;
+                private readonly object _key;
+                private readonly Func<object?, object?>? _converter;
+                private readonly IObserver<object?> _observer;
+                private StyledElement? _templatedParent;
+                private bool _disposed;
+
+                public Subscription(IResourceHost host, object key, Func<object?, object?>? converter, IObserver<object?> observer)
+                {
+                    _host = host;
+                    _key = key;
+                    _converter = converter;
+                    _observer = observer;
+                    _host.ResourcesChanged += OnChanged;
+                    if (_host is StyledElement se)
+                    {
+                        se.ActualThemeVariantChanged += OnThemeChanged;
+                        se.AttachedToLogicalTree += OnTreeChanged;
+                        se.PropertyChanged += OnPropertyChanged;
+                        HookTemplatedParent(se.TemplatedParent as StyledElement);
+                    }
+                    if (_host is Visual vis)
+                        vis.AttachedToVisualTree += OnVisualAttached;
+                }
+
+                private void HookTemplatedParent(StyledElement? tp)
+                {
+                    if (ReferenceEquals(_templatedParent, tp)) return;
+                    if (_templatedParent != null)
+                        _templatedParent.ResourcesChanged -= OnChanged;
+                    _templatedParent = tp;
+                    if (_templatedParent != null)
+                        _templatedParent.ResourcesChanged += OnChanged;
+                }
+
+                private void OnChanged(object? sender, ResourcesChangedEventArgs e) => Publish();
+                private void OnThemeChanged(object? sender, EventArgs e) => Publish();
+                private void OnTreeChanged(object? sender, LogicalTreeAttachmentEventArgs e) => Publish();
+                private void OnVisualAttached(object? sender, VisualTreeAttachmentEventArgs e)
+                {
+                    if (_host is StyledElement se)
+                        HookTemplatedParent(se.TemplatedParent as StyledElement);
+                    Publish();
+                }
+                private void OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+                {
+                    if (e.Property == StyledElement.TemplatedParentProperty)
+                    {
+                        HookTemplatedParent(e.NewValue as StyledElement);
+                        Publish();
+                    }
+                }
+
+                public void Publish()
+                {
+                    if (_disposed) return;
+                    bool found = _host.TryFindResource(_key, (_host as IThemeVariantHost)?.ActualThemeVariant, out var val);
+                    if (!found && _host is StyledElement se && se.TemplatedParent is StyledElement tp)
+                        found = tp.TryFindResource(_key, se.ActualThemeVariant, out val);
+                    object? resolved = found ? val : AvaloniaProperty.UnsetValue;
+                    if (_converter != null && !ReferenceEquals(resolved, AvaloniaProperty.UnsetValue))
+                        resolved = _converter(resolved);
+                    _observer.OnNext(resolved);
+                }
+
+                public void Dispose()
+                {
+                    if (_disposed) return;
+                    _disposed = true;
+                    _host.ResourcesChanged -= OnChanged;
+                    HookTemplatedParent(null);
+                    if (_host is StyledElement se)
+                    {
+                        se.ActualThemeVariantChanged -= OnThemeChanged;
+                        se.AttachedToLogicalTree -= OnTreeChanged;
+                        se.PropertyChanged -= OnPropertyChanged;
+                    }
+                    if (_host is Visual vis)
+                        vis.AttachedToVisualTree -= OnVisualAttached;
+                }
+            }
+        }
+
+        private sealed class ResourceProviderObservable(IResourceProvider provider, object key, ThemeVariant? theme, Func<object?, object?>? converter) : IObservable<object?>
+        {
+            public IDisposable Subscribe(IObserver<object?> observer)
+            {
+                if (observer is null) throw new ArgumentNullException(nameof(observer));
+                void Emit()
+                {
+                    bool found = provider.TryGetResource(key, theme, out var val);
+                    object? resolved = found ? val : AvaloniaProperty.UnsetValue;
+                    if (converter != null && !ReferenceEquals(resolved, AvaloniaProperty.UnsetValue))
+                        resolved = converter(resolved);
+                    observer.OnNext(resolved);
+                }
+                EventHandler onOwnerChanged = (_, _) => Emit();
+                provider.OwnerChanged += onOwnerChanged;
+                Emit();
+                return new ActionDisposable(() => provider.OwnerChanged -= onOwnerChanged);
+            }
+
+            private sealed class ActionDisposable(Action dispose) : IDisposable
+            {
+                private Action? _dispose = dispose;
+                public void Dispose() => System.Threading.Interlocked.Exchange(ref _dispose, null)?.Invoke();
+            }
+        }
     }
 }
 
@@ -2358,6 +2519,12 @@ namespace Avalonia.Platform
         {
             stream = null;
             asm = null;
+            var svc = AvaloniaLocator.Current.GetService<IAssetLoader>();
+            if (svc != null && svc.Exists(uri, baseUri))
+            {
+                (stream, asm) = svc.OpenAndGetAssembly(uri, baseUri);
+                return stream != null;
+            }
             var fullUri = uri.IsAbsoluteUri ? uri : (baseUri != null ? new Uri(baseUri, uri) : uri);
             string? asmName = fullUri.IsAbsoluteUri && fullUri.Scheme == "avares" ? fullUri.Host : s_defaultAssembly?.GetName().Name;
             string relPath = (fullUri.IsAbsoluteUri ? fullUri.AbsolutePath : fullUri.OriginalString).TrimStart('/');

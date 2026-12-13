@@ -1009,10 +1009,6 @@ namespace Avalonia.Controls
     }
     public static partial class ResourceNodeExtensions
     {
-        public static global::System.IObservable<object> GetResourceObservable(this global::Avalonia.Controls.IResourceHost control, object key, global::System.Func<object, object> converter = null) { return default!; }
-        public static global::System.IObservable<object> GetResourceObservable(this global::Avalonia.Controls.IResourceProvider resourceProvider, object key, global::System.Func<object, object> converter = null) { return default!; }
-        public static global::System.IObservable<object> GetResourceObservable(this global::Avalonia.Controls.IResourceProvider resourceProvider, object key, global::Avalonia.Styling.ThemeVariant defaultThemeVariant, global::System.Func<object, object> converter = null) { return default!; }
-        public static bool TryGetResource(this global::Avalonia.Controls.IResourceHost control, object key, out object value) { value = default!; return default!; }
     }
     public abstract partial class ResourceProvider : global::Avalonia.AvaloniaObject, global::Avalonia.Controls.IResourceProvider, global::Avalonia.Controls.IResourceNode
     {
@@ -2580,12 +2576,13 @@ namespace Avalonia.Input
     }
     public partial class TappedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs, global::Avalonia.Input.IKeyModifiersEventArgs
     {
-        public TappedEventArgs(global::Avalonia.Interactivity.RoutedEvent routedEvent, global::Avalonia.Input.PointerEventArgs lastPointerEventArgs) { }
+        private readonly global::Avalonia.Input.PointerEventArgs? _lastPointerEventArgs;
+        public TappedEventArgs(global::Avalonia.Interactivity.RoutedEvent routedEvent, global::Avalonia.Input.PointerEventArgs lastPointerEventArgs) : base(routedEvent) { _lastPointerEventArgs = lastPointerEventArgs; }
         protected internal TappedEventArgs() { }
-        public global::Avalonia.Input.KeyModifiers KeyModifiers { get => default!; }
-        public global::Avalonia.Input.IPointer Pointer { get => default!; }
-        public ulong Timestamp { get => default!; }
-        public global::Avalonia.Point GetPosition(global::Avalonia.Visual relativeTo) { return default!; }
+        public global::Avalonia.Input.KeyModifiers KeyModifiers => _lastPointerEventArgs?.KeyModifiers ?? global::Avalonia.Input.KeyModifiers.None;
+        public global::Avalonia.Input.IPointer Pointer => _lastPointerEventArgs?.Pointer!;
+        public ulong Timestamp => _lastPointerEventArgs?.Timestamp ?? 0;
+        public global::Avalonia.Point GetPosition(global::Avalonia.Visual relativeTo) => _lastPointerEventArgs?.GetPosition(relativeTo) ?? default;
     }
     public partial class TextInputEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
@@ -3082,8 +3079,8 @@ namespace Avalonia.Interactivity
     public partial class CancelRoutedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
         public CancelRoutedEventArgs() { }
-        public CancelRoutedEventArgs(global::Avalonia.Interactivity.RoutedEvent routedEvent) { }
-        public CancelRoutedEventArgs(global::Avalonia.Interactivity.RoutedEvent routedEvent, object source) { }
+        public CancelRoutedEventArgs(global::Avalonia.Interactivity.RoutedEvent routedEvent) : base(routedEvent) { }
+        public CancelRoutedEventArgs(global::Avalonia.Interactivity.RoutedEvent routedEvent, object source) : base(routedEvent, source) { }
         public bool Cancel { get; set; }
     }
     public partial class EventRoute : global::System.IDisposable

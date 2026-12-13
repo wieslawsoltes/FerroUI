@@ -249,7 +249,7 @@ fn run_custom_render(inst: &CustomInstance, context: &mut DrawingContext<'_>) {
     let Some(cb) = inst.render.get() else {
         return;
     };
-    let ptr = context as *mut DrawingContext<'_> as *mut DrawingContext<'static>;
+    let ptr: *mut DrawingContext<'static> = (context as *mut DrawingContext<'_>).cast();
     let token = NEXT_DRAW_TOKEN.with(|c| {
         let t = c.get();
         let next = t.checked_sub(1).unwrap_or(-1);
@@ -479,6 +479,9 @@ pub unsafe extern "C" fn ferro_avalonia_custom_create(
     arrange: FerroCustomLayoutFn,
     render: FerroCustomRenderFn,
 ) -> FerroHandle {
+    if !ferroui_capi::ferro_is_ui_thread() {
+        return 0;
+    }
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match base_kind {
         2 => AvaloniaCustomPanel::create_with(data, release, measure, arrange, render),
         3 => AvaloniaCustomDecorator::create_with(data, release, measure, arrange, render),

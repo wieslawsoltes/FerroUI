@@ -150,18 +150,25 @@ public static unsafe class FerroBackendHost
     public static void ShowWindow(ulong windowHandle)
     {
         if (windowHandle != 0 && FerroNative.IsAvailable)
+        {
+            FerroSharedRing.FlushIfPending();
             FerroNative.Check(FerroNative.Api->WindowShow(windowHandle));
+        }
     }
 
     public static void LayoutWindow(ulong windowHandle, double width, double height)
     {
         if (windowHandle != 0 && FerroNative.IsAvailable)
+        {
+            FerroSharedRing.FlushIfPending();
             FerroNative.Check(FerroNative.Api->WindowLayout(windowHandle, width, height));
+        }
     }
 
     public static (double X, double Y, double Width, double Height) GetElementBounds(ulong handle)
     {
         if (handle == 0 || !FerroNative.IsAvailable) return default;
+        FerroSharedRing.FlushIfPending();
         double x = 0, y = 0, w = 0, h = 0;
         if (FerroNative.Api->ElementBounds(handle, &x, &y, &w, &h) == 0)
             return (x, y, w, h);
@@ -171,6 +178,7 @@ public static unsafe class FerroBackendHost
     public static (double Width, double Height) GetElementDesiredSize(ulong handle)
     {
         if (handle == 0 || !FerroNative.IsAvailable) return default;
+        FerroSharedRing.FlushIfPending();
         double w = 0, h = 0;
         if (FerroNative.Api->ElementDesiredSize(handle, &w, &h) == 0)
             return (w, h);
@@ -181,6 +189,7 @@ public static unsafe class FerroBackendHost
     {
         framebuffer = default;
         if (windowHandle == 0 || !FerroNative.IsAvailable) return false;
+        FerroSharedRing.FlushIfPending();
         FerroHandleRegistry.DrainPendingReleases();
         fixed (FerroAvaloniaFramebufferNative* ptr = &framebuffer)
         {
@@ -192,6 +201,7 @@ public static unsafe class FerroBackendHost
     {
         framebuffer = default;
         if (windowHandle == 0 || !FerroNative.IsAvailable) return false;
+        FerroSharedRing.FlushIfPending();
         FerroHandleRegistry.DrainPendingReleases();
         fixed (FerroAvaloniaFramebufferNative* ptr = &framebuffer)
         {
@@ -210,7 +220,10 @@ public static unsafe class FerroBackendHost
     public static void HeadlessMouse(ulong windowHandle, int kind, double x, double y, int button = 1, uint modifiers = 0)
     {
         if (windowHandle != 0 && FerroNative.IsAvailable)
+        {
+            FerroSharedRing.FlushIfPending();
             FerroNative.Check(FerroNative.Api->HeadlessMouse(windowHandle, kind, x, y, button, modifiers));
+        }
     }
 
     private static int HeadlessTextInputCore(byte* ptr, int len, ulong win) => FerroNative.Api->HeadlessTextInput(win, ptr, len);
@@ -218,13 +231,17 @@ public static unsafe class FerroBackendHost
     public static void HeadlessTextInput(ulong windowHandle, string text)
     {
         if (windowHandle == 0 || string.IsNullOrEmpty(text) || !FerroNative.IsAvailable) return;
+        FerroSharedRing.FlushIfPending();
         FerroNative.Check(FerroNative.WithUtf8(text, windowHandle, &HeadlessTextInputCore));
     }
 
     public static void HeadlessTick(int count = 1)
     {
         if (FerroNative.IsAvailable)
+        {
+            FerroSharedRing.FlushIfPending();
             FerroNative.Check(FerroNative.Api->HeadlessTick(count));
+        }
     }
 
     private static ulong LoadMarkupCore(byte* ptr, int len, int _) => FerroNative.Api->MarkupLoad(ptr, len);

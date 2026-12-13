@@ -19,15 +19,18 @@ namespace SkiaSharp
         private SKBitmap? _pinnedBitmap;
         private SKSurface? _parentSurface;
         private int _saveCount;
+        private int _minSaveCount = 1;
 
         protected internal SKCanvas() : base(IntPtr.Zero, owns: false) { }
 
         internal SKCanvas(nint handle, bool owns, SKSurface? parentSurface = null) : base(handle, owns)
         {
             _parentSurface = parentSurface;
-            _saveCount = handle != IntPtr.Zero
+            int sc = handle != IntPtr.Zero
                 ? (parentSurface != null ? 1 : FerroSkiaNative.Api->CanvasSaveCount((void*)handle))
                 : 0;
+            _saveCount = sc;
+            _minSaveCount = Math.Max(1, sc);
         }
 
         internal void AttachOwnedBackingSurface(SKSurface surface)
@@ -36,6 +39,8 @@ namespace SkiaSharp
             Handle = (nint)FerroSkiaNative.Api->SurfaceCanvas((void*)surface.Handle);
             OwnsHandle = false;
             _saveCount = 1;
+            _minSaveCount = 1;
+            GC.ReRegisterForFinalize(this);
         }
 
         /// <summary>Creates a lightweight borrowed SKCanvas wrapping a live FerroUI `skia_safe::Canvas*`.</summary>
@@ -46,7 +51,9 @@ namespace SkiaSharp
         internal void RebindBorrowed(nint rawCanvasPtr)
         {
             Handle = rawCanvasPtr;
-            _saveCount = rawCanvasPtr != IntPtr.Zero ? FerroSkiaNative.Api->CanvasSaveCount((void*)rawCanvasPtr) : 0;
+            int sc = rawCanvasPtr != IntPtr.Zero ? FerroSkiaNative.Api->CanvasSaveCount((void*)rawCanvasPtr) : 0;
+            _saveCount = sc;
+            _minSaveCount = Math.Max(1, sc);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -54,12 +61,12 @@ namespace SkiaSharp
         {
             Handle = IntPtr.Zero;
             _saveCount = 0;
+            _minSaveCount = 1;
         }
 
-        public SKCanvas(SKBitmap bitmap)
+        public SKCanvas(SKBitmap bitmap) : base(IntPtr.Zero, owns: false)
         {
             if (bitmap is null) throw new ArgumentNullException(nameof(bitmap));
-            OwnsHandle = false;
             var info = bitmap.Info;
             var pixels = bitmap.GetPixels();
             int rb = bitmap.RowBytes;
@@ -71,6 +78,9 @@ namespace SkiaSharp
                 {
                     Handle = (nint)FerroSkiaNative.Api->SurfaceCanvas((void*)_ownedBackingSurface.Handle);
                     _saveCount = 1;
+                    _minSaveCount = 1;
+                    bitmap._attachedCanvasHandle = Handle;
+                    GC.ReRegisterForFinalize(this);
                 }
             }
         }
@@ -192,7 +202,7 @@ namespace SkiaSharp
         public int Save()
         {
             if (Handle == IntPtr.Zero) return 0;
-            int prev = _saveCount > 0 ? _saveCount : 1;
+            int prev = _saveCount > 0 ? _saveCount : _minSaveCount;
             _saveCount = prev + 1;
             FerroSkiaRing.Current.EnqueueSave((void*)Handle);
             return prev;
@@ -202,19 +212,23 @@ namespace SkiaSharp
         public int SaveLayer(SKPaint? paint)
         {
             if (Handle == IntPtr.Zero) return 0;
-            int prev = _saveCount > 0 ? _saveCount : 1;
+            int prev = _saveCount > 0 ? _saveCount : _minSaveCount;
             _saveCount = prev + 1;
+            var ring = FerroSkiaRing.Current;
             void* p = paint != null ? paint.EnsureNativePaintSynced() : null;
-            FerroSkiaRing.Current.EnqueueSaveLayer((void*)Handle, false, 0, 0, 0, 0, p);
+            if (p != null) ring.Retain(paint);
+            ring.EnqueueSaveLayer((void*)Handle, false, 0, 0, 0, 0, p);
             return prev;
         }
         public int SaveLayer(SKRect limit, SKPaint? paint)
         {
             if (Handle == IntPtr.Zero) return 0;
-            int prev = _saveCount > 0 ? _saveCount : 1;
+            int prev = _saveCount > 0 ? _saveCount : _minSaveCount;
             _saveCount = prev + 1;
+            var ring = FerroSkiaRing.Current;
             void* p = paint != null ? paint.EnsureNativePaintSynced() : null;
-            FerroSkiaRing.Current.EnqueueSaveLayer((void*)Handle, true, limit.Left, limit.Top, limit.Right, limit.Bottom, p);
+            if (p != null) ring.Retain(paint);
+            ring.EnqueueSaveLayer((void*)Handle, true, limit.Left, limit.Top, limit.Right, limit.Bottom, p);
             return prev;
         }
         public int SaveLayer(in SKCanvasSaveLayerRec rec)
@@ -223,8 +237,8 @@ namespace SkiaSharp
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Restore()
         {
-            if (Handle == IntPtr.Zero) return;
-            if (_saveCount > 1) _saveCount--;
+            if (Handle == IntPtr.Zero || _saveCount <= _minSaveCount) return;
+            _saveCount--;
             FerroSkiaRing.Current.EnqueueRestore((void*)Handle);
         }
 
@@ -232,7 +246,7 @@ namespace SkiaSharp
         public void RestoreToCount(int count)
         {
             if (Handle == IntPtr.Zero) return;
-            int target = Math.Max(1, count);
+            int target = Math.Max(_minSaveCount, count);
             if (_saveCount > 0 && target < _saveCount) _saveCount = target;
             FerroSkiaRing.Current.EnqueueRestoreToCount((void*)Handle, target);
         }
@@ -311,10 +325,20 @@ namespace SkiaSharp
             FerroSkiaRing.Current.EnqueueClipRRect((void*)Handle, rect._rect.Left, rect._rect.Top, rect._rect.Right, rect._rect.Bottom, rad, (byte)operation, antialias);
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static void* ResolvePaintForRing(FerroSkiaRing ring, SKPaint paint, out FerroSkiaInlinePaintNative pod)
+        {
+            void* np = paint.ResolveNativePaintIfNeeded(out pod);
+            if (np != null) ring.Retain(paint);
+            return np;
+        }
+
         public void ClipPath(SKPath path, SKClipOperation operation = SKClipOperation.Intersect, bool antialias = false)
         {
             if (Handle == IntPtr.Zero || path is null) return;
-            FerroSkiaRing.Current.EnqueueClipPath((void*)Handle, path.SyncNativeHandle(), (byte)operation, antialias);
+            var ring = FerroSkiaRing.Current;
+            ring.Retain(path);
+            ring.EnqueueClipPath((void*)Handle, path.SyncNativeHandle(), (byte)operation, antialias);
         }
 
         public void ClipRegion(SKRegion region, SKClipOperation operation = SKClipOperation.Intersect)
@@ -328,16 +352,18 @@ namespace SkiaSharp
         public void DrawPaint(SKPaint paint)
         {
             if (Handle == IntPtr.Zero || paint is null) return;
-            void* np = paint.ResolveNativePaintIfNeeded(out var pod);
-            FerroSkiaRing.Current.EnqueueDrawPaint((void*)Handle, in pod, np);
+            var ring = FerroSkiaRing.Current;
+            void* np = ResolvePaintForRing(ring, paint, out var pod);
+            ring.EnqueueDrawPaint((void*)Handle, in pod, np);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void DrawRect(SKRect rect, SKPaint paint)
         {
             if (Handle == IntPtr.Zero || paint is null) return;
-            void* np = paint.ResolveNativePaintIfNeeded(out var pod);
-            FerroSkiaRing.Current.EnqueueDrawRect((void*)Handle, rect.Left, rect.Top, rect.Right, rect.Bottom, in pod, np);
+            var ring = FerroSkiaRing.Current;
+            void* np = ResolvePaintForRing(ring, paint, out var pod);
+            ring.EnqueueDrawRect((void*)Handle, rect.Left, rect.Top, rect.Right, rect.Bottom, in pod, np);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -348,8 +374,9 @@ namespace SkiaSharp
         public void DrawRoundRect(SKRect rect, float rx, float ry, SKPaint paint)
         {
             if (Handle == IntPtr.Zero || paint is null) return;
-            void* np = paint.ResolveNativePaintIfNeeded(out var pod);
-            FerroSkiaRing.Current.EnqueueDrawRoundRect((void*)Handle, rect.Left, rect.Top, rect.Right, rect.Bottom, rx, ry, in pod, np);
+            var ring = FerroSkiaRing.Current;
+            void* np = ResolvePaintForRing(ring, paint, out var pod);
+            ring.EnqueueDrawRoundRect((void*)Handle, rect.Left, rect.Top, rect.Right, rect.Bottom, rx, ry, in pod, np);
         }
         public void DrawRoundRect(float x, float y, float w, float h, float rx, float ry, SKPaint paint)
             => DrawRoundRect(new SKRect(x, y, x + w, y + h), rx, ry, paint);
@@ -360,8 +387,9 @@ namespace SkiaSharp
             if (Handle == IntPtr.Zero || rect is null || paint is null) return;
             Span<float> rad = stackalloc float[8];
             for (int i = 0; i < 4; i++) { rad[i * 2] = rect._radii[i].X; rad[i * 2 + 1] = rect._radii[i].Y; }
-            void* np = paint.ResolveNativePaintIfNeeded(out var pod);
-            FerroSkiaRing.Current.EnqueueDrawRRectRadii((void*)Handle, rect._rect.Left, rect._rect.Top, rect._rect.Right, rect._rect.Bottom, rad, in pod, np);
+            var ring = FerroSkiaRing.Current;
+            void* np = ResolvePaintForRing(ring, paint, out var pod);
+            ring.EnqueueDrawRRectRadii((void*)Handle, rect._rect.Left, rect._rect.Top, rect._rect.Right, rect._rect.Bottom, rad, in pod, np);
         }
 
         public void DrawRoundRectDifference(SKRoundRect outer, SKRoundRect inner, SKPaint paint)
@@ -388,8 +416,9 @@ namespace SkiaSharp
         public void DrawOval(SKRect rect, SKPaint paint)
         {
             if (Handle == IntPtr.Zero || paint is null) return;
-            void* np = paint.ResolveNativePaintIfNeeded(out var pod);
-            FerroSkiaRing.Current.EnqueueDrawOval((void*)Handle, rect.Left, rect.Top, rect.Right, rect.Bottom, in pod, np);
+            var ring = FerroSkiaRing.Current;
+            void* np = ResolvePaintForRing(ring, paint, out var pod);
+            ring.EnqueueDrawOval((void*)Handle, rect.Left, rect.Top, rect.Right, rect.Bottom, in pod, np);
         }
         public void DrawOval(float cx, float cy, float rx, float ry, SKPaint paint)
             => DrawOval(new SKRect(cx - rx, cy - ry, cx + rx, cy + ry), paint);
@@ -400,8 +429,9 @@ namespace SkiaSharp
         public void DrawCircle(float cx, float cy, float radius, SKPaint paint)
         {
             if (Handle == IntPtr.Zero || paint is null) return;
-            void* np = paint.ResolveNativePaintIfNeeded(out var pod);
-            FerroSkiaRing.Current.EnqueueDrawCircle((void*)Handle, cx, cy, radius, in pod, np);
+            var ring = FerroSkiaRing.Current;
+            void* np = ResolvePaintForRing(ring, paint, out var pod);
+            ring.EnqueueDrawCircle((void*)Handle, cx, cy, radius, in pod, np);
         }
         public void DrawCircle(SKPoint c, float radius, SKPaint paint) => DrawCircle(c.X, c.Y, radius, paint);
 
@@ -409,34 +439,38 @@ namespace SkiaSharp
         public void DrawLine(float x0, float y0, float x1, float y1, SKPaint paint)
         {
             if (Handle == IntPtr.Zero || paint is null) return;
-            void* np = paint.ResolveNativePaintIfNeeded(out var pod);
-            FerroSkiaRing.Current.EnqueueDrawLine((void*)Handle, x0, y0, x1, y1, in pod, np);
+            var ring = FerroSkiaRing.Current;
+            void* np = ResolvePaintForRing(ring, paint, out var pod);
+            ring.EnqueueDrawLine((void*)Handle, x0, y0, x1, y1, in pod, np);
         }
         public void DrawLine(SKPoint p0, SKPoint p1, SKPaint paint) => DrawLine(p0.X, p0.Y, p1.X, p1.Y, paint);
 
         public void DrawArc(SKRect oval, float startAngle, float sweepAngle, bool useCenter, SKPaint paint)
         {
             if (Handle == IntPtr.Zero || paint is null) return;
-            void* np = paint.ResolveNativePaintIfNeeded(out var pod);
-            FerroSkiaRing.Current.EnqueueDrawArc((void*)Handle, oval.Left, oval.Top, oval.Right, oval.Bottom, startAngle, sweepAngle, useCenter, in pod, np);
+            var ring = FerroSkiaRing.Current;
+            void* np = ResolvePaintForRing(ring, paint, out var pod);
+            ring.EnqueueDrawArc((void*)Handle, oval.Left, oval.Top, oval.Right, oval.Bottom, startAngle, sweepAngle, useCenter, in pod, np);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void DrawPoints(SKPointMode mode, SKPoint[] points, SKPaint paint)
         {
             if (Handle == IntPtr.Zero || points is null || points.Length == 0 || paint is null) return;
-            void* np = paint.ResolveNativePaintIfNeeded(out var pod);
+            var ring = FerroSkiaRing.Current;
+            void* np = ResolvePaintForRing(ring, paint, out var pod);
             var floats = MemoryMarshal.Cast<SKPoint, float>(points.AsSpan());
-            FerroSkiaRing.Current.EnqueueDrawPoints((void*)Handle, (uint)mode, floats, points.Length, in pod, np);
+            ring.EnqueueDrawPoints((void*)Handle, (uint)mode, floats, points.Length, in pod, np);
         }
 
         public void DrawPoint(float x, float y, SKPaint paint)
         {
             if (Handle == IntPtr.Zero || paint is null) return;
-            void* np = paint.ResolveNativePaintIfNeeded(out var pod);
+            var ring = FerroSkiaRing.Current;
+            void* np = ResolvePaintForRing(ring, paint, out var pod);
             Span<float> xy = stackalloc float[2];
             xy[0] = x; xy[1] = y;
-            FerroSkiaRing.Current.EnqueueDrawPoints((void*)Handle, (uint)SKPointMode.Points, xy, 1, in pod, np);
+            ring.EnqueueDrawPoints((void*)Handle, (uint)SKPointMode.Points, xy, 1, in pod, np);
         }
         public void DrawPoint(SKPoint p, SKPaint paint) => DrawPoint(p.X, p.Y, paint);
         public void DrawPoint(float x, float y, SKColor color)
@@ -459,23 +493,28 @@ namespace SkiaSharp
         public void DrawPath(SKPath path, SKPaint paint)
         {
             if (Handle == IntPtr.Zero || path is null || paint is null) return;
-            void* np = paint.ResolveNativePaintIfNeeded(out var pod);
+            var ring = FerroSkiaRing.Current;
+            void* np = ResolvePaintForRing(ring, paint, out var pod);
             // Fast-path: single-contour polylines (e.g. sparklines & charts!) stream directly into FerroSkiaRing
             // with ZERO native skia_safe::Path heap allocation; oversized polylines fall back seamlessly!
             if (path.TryGetSimplePolyline(out var xy, out int count, out bool closed))
             {
-                if (FerroSkiaRing.Current.EnqueueDrawPolyline((void*)Handle, closed, xy, count, in pod, np))
+                if (ring.EnqueueDrawPolyline((void*)Handle, closed, xy, count, in pod, np))
                     return;
             }
-            FerroSkiaRing.Current.EnqueueDrawPath((void*)Handle, path.SyncNativeHandle(), in pod, np);
+            ring.Retain(path);
+            ring.EnqueueDrawPath((void*)Handle, path.SyncNativeHandle(), in pod, np);
         }
 
         public void DrawImage(SKImage image, float x, float y, SKSamplingOptions sampling, SKPaint? paint = null)
         {
             if (Handle == IntPtr.Zero || image is null || image.Handle == IntPtr.Zero) return;
+            var ring = FerroSkiaRing.Current;
             var samp = sampling.ToNative();
             void* np = paint != null ? paint.EnsureNativePaintSynced() : null;
-            FerroSkiaRing.Current.EnqueueDrawImageAt((void*)Handle, (void*)image.Handle, x, y, in samp, np);
+            ring.Retain(image);
+            if (np != null) ring.Retain(paint);
+            ring.EnqueueDrawImageAt((void*)Handle, (void*)image.Handle, x, y, in samp, np);
         }
         public void DrawImage(SKImage image, float x, float y, SKPaint? paint = null) => DrawImage(image, x, y, SKSamplingOptions.Default, paint);
         public void DrawImage(SKImage image, SKPoint p, SKPaint? paint = null) => DrawImage(image, p.X, p.Y, SKSamplingOptions.Default, paint);
@@ -484,28 +523,38 @@ namespace SkiaSharp
         public void DrawImage(SKImage image, SKRect source, SKRect dest, SKSamplingOptions sampling, SKPaint? paint = null)
         {
             if (Handle == IntPtr.Zero || image is null || image.Handle == IntPtr.Zero) return;
+            var ring = FerroSkiaRing.Current;
             var samp = sampling.ToNative();
             void* np = paint != null ? paint.EnsureNativePaintSynced() : null;
-            FerroSkiaRing.Current.EnqueueDrawImageRect((void*)Handle, (void*)image.Handle, true, source.Left, source.Top, source.Right, source.Bottom, dest.Left, dest.Top, dest.Right, dest.Bottom, in samp, np);
+            ring.Retain(image);
+            if (np != null) ring.Retain(paint);
+            ring.EnqueueDrawImageRect((void*)Handle, (void*)image.Handle, true, source.Left, source.Top, source.Right, source.Bottom, dest.Left, dest.Top, dest.Right, dest.Bottom, in samp, np);
         }
         public void DrawImage(SKImage image, SKRect source, SKRect dest, SKPaint? paint = null) => DrawImage(image, source, dest, SKSamplingOptions.Default, paint);
         public void DrawImage(SKImage image, SKRect dest, SKSamplingOptions sampling, SKPaint? paint = null)
         {
             if (Handle == IntPtr.Zero || image is null || image.Handle == IntPtr.Zero) return;
+            var ring = FerroSkiaRing.Current;
             var samp = sampling.ToNative();
             void* np = paint != null ? paint.EnsureNativePaintSynced() : null;
-            FerroSkiaRing.Current.EnqueueDrawImageRect((void*)Handle, (void*)image.Handle, false, 0, 0, 0, 0, dest.Left, dest.Top, dest.Right, dest.Bottom, in samp, np);
+            ring.Retain(image);
+            if (np != null) ring.Retain(paint);
+            ring.EnqueueDrawImageRect((void*)Handle, (void*)image.Handle, false, 0, 0, 0, 0, dest.Left, dest.Top, dest.Right, dest.Bottom, in samp, np);
         }
         public void DrawImage(SKImage image, SKRect dest, SKPaint? paint = null) => DrawImage(image, dest, SKSamplingOptions.Default, paint);
 
         public void DrawBitmap(SKBitmap bitmap, float x, float y, SKPaint? paint = null)
         {
             if (Handle == IntPtr.Zero || bitmap is null || bitmap.Handle == IntPtr.Zero) return;
+            bitmap.FlushAttachedCanvas();
             if (FerroSkiaNative.HasV2)
             {
+                var ring = FerroSkiaRing.Current;
                 var samp = SKSamplingOptions.FromFilterQuality(paint?.FilterQuality ?? SKFilterQuality.None).ToNative();
                 void* np = paint != null ? paint.EnsureNativePaintSynced() : null;
-                FerroSkiaRing.Current.EnqueueDrawBitmap((void*)Handle, (void*)bitmap.Handle, x, y, in samp, np);
+                ring.Retain(bitmap);
+                if (np != null) ring.Retain(paint);
+                ring.EnqueueDrawBitmap((void*)Handle, (void*)bitmap.Handle, x, y, in samp, np);
                 return;
             }
             using var img = SKImage.FromBitmap(bitmap);
@@ -515,11 +564,15 @@ namespace SkiaSharp
         public void DrawBitmap(SKBitmap bitmap, SKRect dest, SKPaint? paint = null)
         {
             if (Handle == IntPtr.Zero || bitmap is null || bitmap.Handle == IntPtr.Zero) return;
+            bitmap.FlushAttachedCanvas();
             if (FerroSkiaNative.HasV2)
             {
+                var ring = FerroSkiaRing.Current;
                 var samp = SKSamplingOptions.FromFilterQuality(paint?.FilterQuality ?? SKFilterQuality.None).ToNative();
                 void* np = paint != null ? paint.EnsureNativePaintSynced() : null;
-                FerroSkiaRing.Current.EnqueueDrawBitmapRect((void*)Handle, (void*)bitmap.Handle, false, 0, 0, 0, 0, dest.Left, dest.Top, dest.Right, dest.Bottom, in samp, np);
+                ring.Retain(bitmap);
+                if (np != null) ring.Retain(paint);
+                ring.EnqueueDrawBitmapRect((void*)Handle, (void*)bitmap.Handle, false, 0, 0, 0, 0, dest.Left, dest.Top, dest.Right, dest.Bottom, in samp, np);
                 return;
             }
             using var img = SKImage.FromBitmap(bitmap);
@@ -528,11 +581,15 @@ namespace SkiaSharp
         public void DrawBitmap(SKBitmap bitmap, SKRect source, SKRect dest, SKPaint? paint = null)
         {
             if (Handle == IntPtr.Zero || bitmap is null || bitmap.Handle == IntPtr.Zero) return;
+            bitmap.FlushAttachedCanvas();
             if (FerroSkiaNative.HasV2)
             {
+                var ring = FerroSkiaRing.Current;
                 var samp = SKSamplingOptions.FromFilterQuality(paint?.FilterQuality ?? SKFilterQuality.None).ToNative();
                 void* np = paint != null ? paint.EnsureNativePaintSynced() : null;
-                FerroSkiaRing.Current.EnqueueDrawBitmapRect((void*)Handle, (void*)bitmap.Handle, true, source.Left, source.Top, source.Right, source.Bottom, dest.Left, dest.Top, dest.Right, dest.Bottom, in samp, np);
+                ring.Retain(bitmap);
+                if (np != null) ring.Retain(paint);
+                ring.EnqueueDrawBitmapRect((void*)Handle, (void*)bitmap.Handle, true, source.Left, source.Top, source.Right, source.Bottom, dest.Left, dest.Top, dest.Right, dest.Bottom, in samp, np);
                 return;
             }
             using var img = SKImage.FromBitmap(bitmap);
@@ -550,9 +607,11 @@ namespace SkiaSharp
         public void DrawText(string text, float x, float y, SKFont font, SKPaint paint)
         {
             if (Handle == IntPtr.Zero || string.IsNullOrEmpty(text) || paint is null) return;
-            void* np = paint.ResolveNativePaintIfNeeded(out var pod);
+            var ring = FerroSkiaRing.Current;
+            void* np = ResolvePaintForRing(ring, paint, out var pod);
             void* fp = font != null ? font.EnsureNativeSynced() : null;
-            if (!FerroSkiaRing.Current.EnqueueDrawText((void*)Handle, fp, x, y, text.AsSpan(), in pod, np))
+            if (fp != null) ring.Retain(font);
+            if (!ring.EnqueueDrawText((void*)Handle, fp, x, y, text.AsSpan(), in pod, np))
             {
                 // Oversized string fallback (> ring capacity): build SKTextBlob directly so text is never dropped.
                 using var tempFont = font == null ? new SKFont() : null;
@@ -583,22 +642,30 @@ namespace SkiaSharp
         public void DrawText(SKTextBlob text, float x, float y, SKPaint paint)
         {
             if (Handle == IntPtr.Zero || text is null || text.Handle == IntPtr.Zero || paint is null) return;
-            void* np = paint.ResolveNativePaintIfNeeded(out var pod);
-            FerroSkiaRing.Current.EnqueueDrawTextBlob((void*)Handle, (void*)text.Handle, x, y, in pod, np);
+            var ring = FerroSkiaRing.Current;
+            void* np = ResolvePaintForRing(ring, paint, out var pod);
+            ring.Retain(text);
+            ring.EnqueueDrawTextBlob((void*)Handle, (void*)text.Handle, x, y, in pod, np);
         }
 
         public void DrawPicture(SKPicture picture, SKPaint? paint = null)
         {
             if (Handle == IntPtr.Zero || picture is null || picture.Handle == IntPtr.Zero) return;
+            var ring = FerroSkiaRing.Current;
             void* np = paint != null ? paint.EnsureNativePaintSynced() : null;
-            FerroSkiaRing.Current.EnqueueDrawPicture((void*)Handle, (void*)picture.Handle, false, ReadOnlySpan<float>.Empty, np);
+            ring.Retain(picture);
+            if (np != null) ring.Retain(paint);
+            ring.EnqueueDrawPicture((void*)Handle, (void*)picture.Handle, false, ReadOnlySpan<float>.Empty, np);
         }
         public void DrawPicture(SKPicture picture, in SKMatrix matrix, SKPaint? paint = null)
         {
             if (Handle == IntPtr.Zero || picture is null || picture.Handle == IntPtr.Zero) return;
             Span<float> m = stackalloc float[9]; matrix.CopyTo(m);
+            var ring = FerroSkiaRing.Current;
             void* np = paint != null ? paint.EnsureNativePaintSynced() : null;
-            FerroSkiaRing.Current.EnqueueDrawPicture((void*)Handle, (void*)picture.Handle, true, m, np);
+            ring.Retain(picture);
+            if (np != null) ring.Retain(paint);
+            ring.EnqueueDrawPicture((void*)Handle, (void*)picture.Handle, true, m, np);
         }
         public void DrawPicture(SKPicture picture, float x, float y, SKPaint? paint = null)
         {
@@ -610,13 +677,17 @@ namespace SkiaSharp
         public void DrawRegion(SKRegion region, SKPaint paint)
         {
             if (Handle == IntPtr.Zero || region is null || region.Handle == IntPtr.Zero || paint is null) return;
-            void* np = paint.ResolveNativePaintIfNeeded(out var pod);
-            FerroSkiaRing.Current.EnqueueDrawRegion((void*)Handle, (void*)region.Handle, in pod, np);
+            var ring = FerroSkiaRing.Current;
+            void* np = ResolvePaintForRing(ring, paint, out var pod);
+            ring.Retain(region);
+            ring.EnqueueDrawRegion((void*)Handle, (void*)region.Handle, in pod, np);
         }
 
         private void CleanupBackingSurface()
         {
             Flush();
+            if (_pinnedBitmap != null && _pinnedBitmap._attachedCanvasHandle == Handle)
+                _pinnedBitmap._attachedCanvasHandle = IntPtr.Zero;
             if (_ownedBackingSurface != null)
             {
                 _ownedBackingSurface.Dispose();
@@ -625,6 +696,7 @@ namespace SkiaSharp
             _pinnedBitmap = null;
             Handle = IntPtr.Zero;
             _saveCount = 0;
+            _minSaveCount = 1;
         }
 
         protected override void DisposeManaged() => CleanupBackingSurface();
@@ -770,9 +842,9 @@ namespace SkiaSharp
         private nint _addr;
         private int _rowBytes;
 
-        public SKPixmap() { }
+        public SKPixmap() : base(IntPtr.Zero, owns: false) { }
         public SKPixmap(SKImageInfo info, nint addr) : this(info, addr, info.RowBytes) { }
-        public SKPixmap(SKImageInfo info, nint addr, int rowBytes)
+        public SKPixmap(SKImageInfo info, nint addr, int rowBytes) : base(IntPtr.Zero, owns: false)
         {
             _info = info; _addr = addr; _rowBytes = Math.Max(0, rowBytes);
         }
@@ -810,6 +882,8 @@ namespace SkiaSharp
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static SKColor UnpremultiplyIfNeeded(byte r, byte g, byte b, byte a, SKAlphaType alphaType)
         {
+            if (alphaType == SKAlphaType.Opaque)
+                return new SKColor(r, g, b, 255);
             if (alphaType == SKAlphaType.Premul && a > 0 && a < 255)
             {
                 r = (byte)Math.Min(255, (r * 255 + (a >> 1)) / a);
@@ -832,19 +906,42 @@ namespace SkiaSharp
 
         public SKColor GetPixelColor(int x, int y)
         {
-            if (_addr == IntPtr.Zero || x < 0 || y < 0 || x >= Width || y >= Height) return SKColors.Empty;
+            if (_addr == IntPtr.Zero || x < 0 || y < 0 || x >= Width || y >= Height || _info.BytesPerPixel <= 0) return SKColors.Empty;
             byte* p = (byte*)GetPixels(x, y);
-            return _info.ColorType switch
+            switch (_info.ColorType)
             {
-                SKColorType.Rgba8888 or SKColorType.Srgba8888 => UnpremultiplyIfNeeded(p[0], p[1], p[2], p[3], _info.AlphaType),
-                SKColorType.Bgra8888 => UnpremultiplyIfNeeded(p[2], p[1], p[0], p[3], _info.AlphaType),
-                SKColorType.Rgb888x => new SKColor(p[0], p[1], p[2], 255),
-                SKColorType.Gray8 => new SKColor(p[0], p[0], p[0], 255),
-                SKColorType.Alpha8 => new SKColor(0, 0, 0, p[0]),
-                SKColorType.Rgb565 => DecodeRgb565(*(ushort*)p),
-                SKColorType.Argb4444 => DecodeArgb4444(*(ushort*)p, _info.AlphaType),
-                _ => UnpremultiplyIfNeeded(p[2], p[1], p[0], p[3], _info.AlphaType),
-            };
+                case SKColorType.Rgba8888:
+                case SKColorType.Srgba8888:
+                    return UnpremultiplyIfNeeded(p[0], p[1], p[2], p[3], _info.AlphaType);
+                case SKColorType.Bgra8888:
+                    return UnpremultiplyIfNeeded(p[2], p[1], p[0], p[3], _info.AlphaType);
+                case SKColorType.Rgb888x:
+                    return new SKColor(p[0], p[1], p[2], 255);
+                case SKColorType.Gray8:
+                    return new SKColor(p[0], p[0], p[0], 255);
+                case SKColorType.Alpha8:
+                    return new SKColor(0, 0, 0, p[0]);
+                case SKColorType.R8Unorm:
+                    return new SKColor(p[0], 0, 0, 255);
+                case SKColorType.Rg88:
+                    return new SKColor(p[0], p[1], 0, 255);
+                case SKColorType.Rgb565:
+                    return DecodeRgb565(*(ushort*)p);
+                case SKColorType.Argb4444:
+                    return DecodeArgb4444(*(ushort*)p, _info.AlphaType);
+                default:
+                {
+                    // Fallback through Skia pixel conversion so non-4-byte formats never read OOB!
+                    uint rgba = 0;
+                    var onePx = new SKImageInfo(1, 1, SKColorType.Rgba8888, SKAlphaType.Unpremul);
+                    if (ReadPixels(onePx, (nint)(&rgba), 4, x, y))
+                    {
+                        byte* q = (byte*)&rgba;
+                        return new SKColor(q[0], q[1], q[2], q[3]);
+                    }
+                    return SKColors.Empty;
+                }
+            }
         }
 
         private static SKColor DecodeRgb565(ushort v)
@@ -960,6 +1057,7 @@ namespace SkiaSharp
         public static SKImage? FromBitmap(SKBitmap bitmap)
         {
             if (bitmap is null || bitmap.Handle == IntPtr.Zero) return null;
+            bitmap.FlushAttachedCanvas();
             void* h = FerroSkiaNative.Api->BitmapToImage((void*)bitmap.Handle);
             return h != null ? new SKImage((nint)h, true) : null;
         }
@@ -985,8 +1083,11 @@ namespace SkiaSharp
             if (stream is null) return null;
             if (stream is MemoryStream existingMs && existingMs.TryGetBuffer(out var seg))
             {
-                int pos = (int)existingMs.Position;
-                int rem = Math.Max(0, seg.Count - pos);
+                long pos64 = existingMs.Position;
+                if (pos64 < 0 || pos64 >= seg.Count) return null;
+                int pos = (int)pos64;
+                int rem = seg.Count - pos;
+                existingMs.Position = seg.Count;
                 return FromEncodedData(seg.AsSpan(pos, rem));
             }
             using var ms = new MemoryStream();
@@ -1084,6 +1185,7 @@ namespace SkiaSharp
         private SKImageInfo _cachedInfo;
         private int _cachedRowBytes;
         private bool _infoValid;
+        internal nint _attachedCanvasHandle;
 
         public SKBitmap()
         {
@@ -1100,6 +1202,13 @@ namespace SkiaSharp
             : this(new SKImageInfo(width, height, colorType, alphaType)) { }
         public SKBitmap(int width, int height, SKColorType colorType, SKAlphaType alphaType, SKColorSpace? colorspace)
             : this(new SKImageInfo(width, height, colorType, alphaType, colorspace)) { }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void FlushAttachedCanvas()
+        {
+            if (_attachedCanvasHandle != IntPtr.Zero)
+                FerroSkiaRing.FlushCurrentIfCanvas((void*)_attachedCanvasHandle);
+        }
 
         private void RefreshInfoCache()
         {
@@ -1135,8 +1244,9 @@ namespace SkiaSharp
         }
         public bool TryAllocPixels(SKImageInfo info, int rowBytes)
         {
-            if (rowBytes < 0) return false;
-            if (Handle == IntPtr.Zero) Handle = (nint)FerroSkiaNative.Api->BitmapNew();
+            if (IsDisposed || rowBytes < 0) return false;
+            FlushAttachedCanvas();
+            if (Handle == IntPtr.Zero) AdoptOwnedNativeHandle((nint)FerroSkiaNative.Api->BitmapNew());
             else FerroSkiaRing.FlushCurrentIfNativeRefs();
             _infoValid = false;
             var ni = info.ToNative();
@@ -1168,10 +1278,17 @@ namespace SkiaSharp
         }
         public int ByteCount => RowBytes * Height;
         public bool IsEmpty => Width <= 0 || Height <= 0;
-        public bool IsNull => GetPixels() == IntPtr.Zero;
+        public bool IsNull => GetPixelsRaw() == IntPtr.Zero;
         public bool ReadyToDraw => !IsNull && !IsEmpty;
 
-        public nint GetPixels() => Handle != IntPtr.Zero ? (nint)FerroSkiaNative.Api->BitmapGetPixels((void*)Handle) : IntPtr.Zero;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private nint GetPixelsRaw() => Handle != IntPtr.Zero ? (nint)FerroSkiaNative.Api->BitmapGetPixels((void*)Handle) : IntPtr.Zero;
+
+        public nint GetPixels()
+        {
+            FlushAttachedCanvas();
+            return GetPixelsRaw();
+        }
         public nint GetPixels(out nint length) { length = (nint)((long)RowBytes * Height); return GetPixels(); }
         public Span<byte> GetPixelSpan()
         {
@@ -1181,27 +1298,33 @@ namespace SkiaSharp
         }
         public byte[] Bytes => GetPixelSpan().ToArray();
 
-        public SKColor GetPixel(int x, int y) => Handle != IntPtr.Zero ? new SKColor(FerroSkiaNative.Api->BitmapGetPixel((void*)Handle, x, y)) : SKColors.Empty;
+        public SKColor GetPixel(int x, int y)
+        {
+            if (Handle == IntPtr.Zero) return SKColors.Empty;
+            FlushAttachedCanvas();
+            return new SKColor(FerroSkiaNative.Api->BitmapGetPixel((void*)Handle, x, y));
+        }
         public void SetPixel(int x, int y, SKColor color)
         {
             var info = Info;
             var px = GetPixels();
-            if (px == IntPtr.Zero || x < 0 || y < 0 || x >= info.Width || y >= info.Height) return;
+            if (px == IntPtr.Zero || x < 0 || y < 0 || x >= info.Width || y >= info.Height || info.BytesPerPixel <= 0) return;
             FerroSkiaRing.FlushCurrentIfNativeRefs();
             byte* p = (byte*)((long)px + (long)y * RowBytes + (long)x * info.BytesPerPixel);
             byte r = color.Red, g = color.Green, b = color.Blue, a = color.Alpha;
             SKPixmap.PremultiplyIfNeeded(ref r, ref g, ref b, a, info.AlphaType);
+            byte effectiveA = info.AlphaType == SKAlphaType.Opaque ? (byte)255 : a;
             switch (info.ColorType)
             {
                 case SKColorType.Rgba8888:
                 case SKColorType.Srgba8888:
-                    p[0] = r; p[1] = g; p[2] = b; p[3] = a;
+                    p[0] = r; p[1] = g; p[2] = b; p[3] = effectiveA;
                     break;
                 case SKColorType.Rgb888x:
                     p[0] = r; p[1] = g; p[2] = b; p[3] = 255;
                     break;
                 case SKColorType.Bgra8888:
-                    p[0] = b; p[1] = g; p[2] = r; p[3] = a;
+                    p[0] = b; p[1] = g; p[2] = r; p[3] = effectiveA;
                     break;
                 case SKColorType.Alpha8:
                     p[0] = a;
@@ -1209,14 +1332,23 @@ namespace SkiaSharp
                 case SKColorType.Gray8:
                     p[0] = (byte)((r * 77 + g * 150 + b * 29) >> 8);
                     break;
+                case SKColorType.R8Unorm:
+                    p[0] = r;
+                    break;
+                case SKColorType.Rg88:
+                    p[0] = r; p[1] = g;
+                    break;
                 case SKColorType.Rgb565:
                     *(ushort*)p = (ushort)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
                     break;
                 case SKColorType.Argb4444:
-                    *(ushort*)p = (ushort)(((r >> 4) << 12) | ((g >> 4) << 8) | ((b >> 4) << 4) | (a >> 4));
+                    *(ushort*)p = (ushort)(((r >> 4) << 12) | ((g >> 4) << 8) | ((b >> 4) << 4) | (effectiveA >> 4));
                     break;
                 default:
-                    p[0] = b; p[1] = g; p[2] = r; p[3] = a;
+                    if (info.BytesPerPixel >= 4)
+                    {
+                        p[0] = b; p[1] = g; p[2] = r; p[3] = effectiveA;
+                    }
                     break;
             }
         }
@@ -1224,13 +1356,14 @@ namespace SkiaSharp
         {
             if (Handle != IntPtr.Zero)
             {
+                FlushAttachedCanvas();
                 FerroSkiaRing.FlushCurrentIfNativeRefs();
                 FerroSkiaNative.Api->BitmapErase((void*)Handle, color._color);
             }
         }
 
         public SKPixmap PeekPixels() => new(Info, GetPixels(), RowBytes);
-        public bool PeekPixels(SKPixmap pixmap) { if (pixmap is null) return false; pixmap.Reset(Info, GetPixels(), RowBytes); return !IsNull; }
+        public bool PeekPixels(SKPixmap pixmap) { if (pixmap is null) return false; var px = GetPixels(); pixmap.Reset(Info, px, RowBytes); return px != IntPtr.Zero; }
 
         public bool CanCopyTo(SKColorType colorType) => !IsEmpty && colorType != SKColorType.Unknown;
 
@@ -1247,10 +1380,15 @@ namespace SkiaSharp
         public bool CopyTo(SKBitmap destination, SKColorType colorType)
         {
             if (destination is null || IsEmpty || IsNull) return false;
-            var targetInfo = Info.WithColorType(colorType);
-            if (!destination.TryAllocPixels(targetInfo)) return false;
+            // Snapshot BEFORE allocating destination so self-copy (`bmp.CopyTo(bmp, ...)`) preserves source pixels!
             using var img = SKImage.FromBitmap(this);
-            return img != null && img.ReadPixels(destination.Info, destination.GetPixels(), destination.RowBytes);
+            if (img == null) return false;
+            var targetAlpha = colorType is SKColorType.Rgb565 or SKColorType.Rgb888x or SKColorType.Gray8 or SKColorType.R8Unorm or SKColorType.Rg88
+                ? SKAlphaType.Opaque
+                : Info.AlphaType;
+            var targetInfo = Info.WithColorType(colorType).WithAlphaType(targetAlpha);
+            if (!destination.TryAllocPixels(targetInfo)) return false;
+            return img.ReadPixels(destination.Info, destination.GetPixels(), destination.RowBytes);
         }
 
         public SKBitmap? Resize(SKSizeI size, SKSamplingOptions sampling)
@@ -1273,6 +1411,8 @@ namespace SkiaSharp
         {
             if (Handle == IntPtr.Zero || destination is null || destination.Handle == IntPtr.Zero) return false;
             if (!FerroSkiaNative.HasV2) return false;
+            FlushAttachedCanvas();
+            destination.FlushAttachedCanvas();
             FerroSkiaRing.FlushCurrentIfNativeRefs();
             var samp = sampling.ToNative();
             return FerroSkiaNative.Api->BitmapScalePixels((void*)Handle, (void*)destination.Handle, &samp) != 0;
@@ -1282,10 +1422,12 @@ namespace SkiaSharp
         public bool ScalePixels(SKPixmap destination, SKSamplingOptions sampling)
         {
             if (Handle == IntPtr.Zero || destination is null || destination.GetPixels() == IntPtr.Zero) return false;
+            FlushAttachedCanvas();
             FerroSkiaRing.FlushCurrentIfNativeRefs();
             using var surf = SKSurface.Create(destination);
             using var img = SKImage.FromBitmap(this);
             if (surf == null || img == null) return false;
+            surf.Canvas.Clear(SKColors.Empty);
             surf.Canvas.DrawImage(img, new SKRect(0, 0, destination.Width, destination.Height), sampling);
             surf.Flush();
             return true;
@@ -1332,8 +1474,11 @@ namespace SkiaSharp
             if (stream is null) return null;
             if (stream is MemoryStream existingMs && existingMs.TryGetBuffer(out var seg))
             {
-                int pos = (int)existingMs.Position;
-                int rem = Math.Max(0, seg.Count - pos);
+                long pos64 = existingMs.Position;
+                if (pos64 < 0 || pos64 >= seg.Count) return null;
+                int pos = (int)pos64;
+                int rem = seg.Count - pos;
+                existingMs.Position = seg.Count;
                 return Decode(seg.AsSpan(pos, rem));
             }
             using var ms = new MemoryStream();
@@ -1376,6 +1521,7 @@ namespace SkiaSharp
         public SKShader? ToShader(SKShaderTileMode tmx, SKShaderTileMode tmy, SKSamplingOptions sampling)
         {
             if (Handle == IntPtr.Zero) return null;
+            FlushAttachedCanvas();
             var samp = sampling.ToNative();
             void* h = FerroSkiaNative.Api->BitmapToShader((void*)Handle, (int)tmx, (int)tmy, &samp, null);
             return h != null ? new SKShader((nint)h, true) : null;
@@ -1383,6 +1529,7 @@ namespace SkiaSharp
         public SKShader? ToShader(SKShaderTileMode tmx, SKShaderTileMode tmy, SKSamplingOptions sampling, SKMatrix localMatrix)
         {
             if (Handle == IntPtr.Zero) return null;
+            FlushAttachedCanvas();
             var samp = sampling.ToNative();
             Span<float> m = stackalloc float[9]; localMatrix.CopyTo(m);
             fixed (float* mp = m)

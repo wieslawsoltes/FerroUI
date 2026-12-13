@@ -166,7 +166,7 @@ fn brush_or_zero(argb: u32) -> i64 {
 
 #[inline]
 fn pen_or_zero(argb: u32, thickness: f64) -> i64 {
-    if argb == 0 || thickness <= 0.0 {
+    if argb == 0 || !thickness.is_finite() || thickness <= 0.0 {
         0
     } else {
         ferro_draw_pen(i64::from(argb), thickness)
@@ -192,10 +192,10 @@ pub extern "C" fn ferro_avalonia_ring_init(capacity: u32) -> *const FerroAvaloni
             layout: FERRO_RING_LAYOUT,
             capacity: cap as u32,
             buffer: leaked_ptr,
-            write_pos: (write_pos as *const AtomicU32).cast_mut().cast::<u32>(),
-            applied_count: (applied_count as *const AtomicU64).cast_mut().cast::<u64>(),
-            error_count: (error_count as *const AtomicU64).cast_mut().cast::<u64>(),
-            last_status: (last_status as *const AtomicI32).cast_mut().cast::<i32>(),
+            write_pos: write_pos.as_ptr(),
+            applied_count: applied_count.as_ptr(),
+            error_count: error_count.as_ptr(),
+            last_status: last_status.as_ptr(),
         };
         SharedRing { header, buffer_ptr: leaked_ptr, capacity: cap, write_pos, applied_count, error_count, last_status }
     });
@@ -310,7 +310,7 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
             let prop = read_i64(rec, 16);
             let units = read_u32(rec, 24) as usize;
             let byte_len = units.saturating_mul(2);
-            if 32 + byte_len > rec.len() {
+            if byte_len > rec.len() - 32 {
                 return FERRO_INVALID_ARGUMENT;
             }
             // SAFETY: `scratch` is 8-byte aligned and offset 32 is 8-byte aligned (>= 2-byte aligned for u16).
@@ -335,7 +335,7 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
         FERRO_RING_OP_STYLE_CLASS_ADD | FERRO_RING_OP_STYLE_CLASS_REMOVE if rec.len() >= 24 => {
             let handle: FerroHandle = read_u64(rec, 8);
             let byte_len = read_u32(rec, 16) as usize;
-            if 24 + byte_len > rec.len() {
+            if byte_len > rec.len() - 24 {
                 return FERRO_INVALID_ARGUMENT;
             }
             let ptr = unsafe { rec.as_ptr().add(24).cast::<c_char>() };
@@ -349,7 +349,7 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
             let handle: FerroHandle = read_u64(rec, 8);
             let byte_len = read_u32(rec, 16) as usize;
             let active = flags != 0;
-            if 24 + byte_len > rec.len() {
+            if byte_len > rec.len() - 24 {
                 return FERRO_INVALID_ARGUMENT;
             }
             let ptr = unsafe { rec.as_ptr().add(24).cast::<c_char>() };
@@ -489,7 +489,7 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
             let font_size = read_f64(rec, 32);
             let color_argb = read_u32(rec, 40);
             let byte_len = read_u32(rec, 44) as usize;
-            if 48 + byte_len > rec.len() {
+            if byte_len > rec.len() - 48 {
                 return FERRO_INVALID_ARGUMENT;
             }
             let ptr = unsafe { rec.as_ptr().add(48).cast::<c_char>() };
@@ -505,7 +505,7 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
             let stroke_argb = read_u32(rec, 20);
             let thickness = read_f64(rec, 24);
             let byte_len = read_u32(rec, 32) as usize;
-            if 40 + byte_len > rec.len() {
+            if byte_len > rec.len() - 40 {
                 return FERRO_INVALID_ARGUMENT;
             }
             let ptr = unsafe { rec.as_ptr().add(40).cast::<c_char>() };

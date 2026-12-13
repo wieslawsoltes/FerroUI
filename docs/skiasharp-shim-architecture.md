@@ -57,11 +57,11 @@ flowchart LR
 | `bindings/skia/src/FerroUI.SkiaSharp.Interop/` | Low-level .NET 11 `FerroSkiaNative` loader/binder (`BindApiTable` unified + standalone `libferroui_skia_capi`) and `FerroSkiaRing` encoder |
 | `bindings/skia/src/SkiaSharp/` | 100% API & binary-compatible `SkiaSharp` assembly (`Generated/SkiaSharp.g.cs` + `Runtime/*.cs`, signed with `keys/SkiaSharpPublicKey.snk`) |
 | `bindings/skia/packages/` | Bait-and-switch `PackHost.csproj` and `buildTransitive/FerroUI.SkiaSharp.{props,targets}` |
-| `bindings/skia/tests/FerroUI.SkiaSharp.Tests/` | Standalone SkiaSharp unit/pixel/encode/decode/font/path/region/Round 2 regression tests (`13/13` pass) + live `Avalonia.Skia` `ICustomDrawOperation` pixel test |
+| `bindings/skia/tests/FerroUI.SkiaSharp.Tests/` | Standalone SkiaSharp unit/pixel/encode/decode/font/path/region/Round 2 & Round 3 regression tests (`14/14` pass) + live `Avalonia.Skia` `ICustomDrawOperation` pixel test |
 | `bindings/skia/tests/FerroUI.SkiaSharp.BinaryCompatTest/` | True binary drop-in test: `UpstreamSkiaPlugin.dll` compiled strictly against official NuGet `SkiaSharp 3.119.4`, run unmodified on packed `FerroUI.SkiaSharp` |
 | `bindings/avalonia/native/src/custom_draw.rs` | Zero-touch `AvaloniaCustomControl` + `FerroManagedCustomDrawOp` leasing FerroUI's `ISkiaApiLeaseFeature` (`*mut skia_safe::Canvas`) |
-| `bindings/avalonia/src/Avalonia.Skia/Runtime/SkiaRuntime.cs` | Unified Skia API table binding + pooled `ISkiaSharpApiLeaseFeature` / `ISkiaSharpApiLease` + `SkiaSharpExtensions` / helpers |
-| `scripts/pack_skiasharp_shim.sh` | Builds and packs `FerroUI.SkiaSharp.<ver>.nupkg` + `FerroUI.SkiaSharp.Native.linux-x64.<ver>.nupkg` |
+| `bindings/avalonia/src/Avalonia.Skia/Runtime/SkiaRuntime.cs` | Unified Skia API table binding + pooled `ISkiaSharpApiLeaseFeature` / `ISkiaSharpApiLease` + `DrawingContextHelper.RenderAsync` (`SkiaDirectDrawingContext`) + `SkiaSharpExtensions` |
+| `scripts/pack_skiasharp_shim.sh` | Builds (`release-unwind`) and packs `FerroUI.SkiaSharp.<ver>.nupkg` + `FerroUI.SkiaSharp.Native.linux-x64.<ver>.nupkg` |
 
 ---
 
@@ -74,56 +74,55 @@ Verified via `FerroUI.Avalonia.ApiCompat --prefix SkiaSharp` against official Nu
 | `lib/net11.0/SkiaSharp.dll` | `SkiaSharp v3.119.0.0`, `PKT=0738eb9f132ed756` | **205 / 205 (100.00%)** | **3,149 / 3,149 (100.00%)** | **0** |
 | `ref/net11.0/SkiaSharp.dll` | `SkiaSharp v3.119.0.0`, `PKT=0738eb9f132ed756` | **205 / 205 (100.00%)** | **3,141 / 3,141 (100.00%)** | **0** |
 
-### NuGet Package Payloads
+### NuGet Package Payloads & Publish Cleanliness Gate
 
 | Package | Size | Contents |
 |---|---:|---|
-| `FerroUI.SkiaSharp.3.119.4-ferroui.1.nupkg` | **493 KB** | Bait `ref/net11.0/`, switch `lib/net11.0/` + `runtimes/{linux-x64,win-x64,osx-arm64}/lib/net11.0/` (`SkiaSharp.dll` + `FerroUI.SkiaSharp.Interop.dll`), `buildTransitive/FerroUI.SkiaSharp.{props,targets}` |
-| `FerroUI.SkiaSharp.Native.linux-x64.3.119.4-ferroui.1.nupkg` | **1.8 MB** | Stripped `runtimes/linux-x64/native/libferroui_skia_capi.so` (4.0 MB uncompressed; vs ~11 MB upstream `libSkiaSharp.so`) |
+| `FerroUI.SkiaSharp.3.119.4-ferroui.1.nupkg` | **499 KB** | Bait `ref/net11.0/`, switch `lib/net11.0/` + `runtimes/{linux-x64,win-x64,osx-arm64}/lib/net11.0/` (`SkiaSharp.dll` + `FerroUI.SkiaSharp.Interop.dll`), `buildTransitive/FerroUI.SkiaSharp.{props,targets}` |
+| `FerroUI.SkiaSharp.Native.linux-x64.3.119.4-ferroui.1.nupkg` | **1.8 MB** | Stripped `release-unwind` `runtimes/linux-x64/native/libferroui_skia_capi.so` (4.0 MB uncompressed; vs ~11 MB upstream `libSkiaSharp.so`) |
+
+> **Publish Cleanliness Gate (Verified Round 3):** Even in a project explicitly referencing upstream `SkiaSharp 3.119.0`, `SkiaSharp.NativeAssets.Linux.NoDependencies 3.119.0`, and `Avalonia 12.2.1` alongside `FerroUI.Avalonia.Desktop` + `FerroUI.SkiaSharp`, `dotnet build`, portable `dotnet publish`, and `dotnet publish -r linux-x64` all produce **zero `libSkiaSharp.so`** and resolve `SkiaSharp.dll` + `Avalonia.Controls.dll` exclusively to the FerroUI shims.
 
 ---
 
-## 5. Benchmarks (Round 2 Verified, Uncontended .NET 11 Release)
+## 5. Benchmarks (Round 3 Verified, Uncontended .NET 11 Release, `release-unwind` Native)
 
 ### 5.1 Standalone Skia C ABI Microbenchmarks (512×512 RGBA8888, .NET 11 Release)
 
-| Workload | Official `SkiaSharp 3.119.4` (`libSkiaSharp.so`) Mean / P50 | `FerroUI.SkiaSharp` (`FerroSkiaRing` v2) Mean / P50 | Speedup | Pixel Parity |
+| Workload | Official `SkiaSharp 3.119.4` (`libSkiaSharp.so`) Mean / P50 | `FerroUI.SkiaSharp` (`FerroSkiaRing` v2, R3) Mean / P50 | Speedup | Pixel Parity |
 |---|---:|---:|---:|---|
-| `DrawRect_10k` (10k rects + color mutate) | 10,403.5 / 10,131.5 µs | **6,790.8 / 6,744.2 µs** | **1.53× faster** | Bit-identical (`0x755FF96B7A2BA879`) |
-| `DrawRoundRect_5k` (5k AA rounded rects) | 21,329.0 / 21,111.6 µs | **12,975.7 / 12,766.2 µs** | **1.64× faster** | Skia AA verified |
-| `DrawCircle_10k` (10k AA circles) | 35,753.7 / 35,193.6 µs | **22,413.2 / 22,288.9 µs** | **1.60× faster** | Skia AA verified |
-| `SparklineWall_60x120` (60×120pt `SKPath`) | 11,555.7 / 11,511.2 µs | **9,289.2 / 9,129.1 µs** | **1.24× faster** | Skia AA verified |
-| `TransformStack_5k` (5k Save/Translate/Rotate/Draw/Restore) | 13,176.8 / 12,932.7 µs | **8,196.9 / 8,063.0 µs** | **1.61× faster** | Bit-identical (`0xCA4C8A1D2366CE43`) |
-| `PaintMutate_DrawLine_20k` (20k paint mutates + lines) | 65,905.6 / 65,747.5 µs | **43,961.9 / 43,465.4 µs** | **1.50× faster** | Bit-identical (`0x8181FA94E8964EA5`) |
-| `Record_TransformStack_10k` (`SKPictureRecorder` P50) | 6,519.2 µs | **5,146.3 µs** | **1.27× faster** | Recorded `SKPicture` |
-| `Record_SparklineWall_60x120` (`SKPictureRecorder` P50) | 382.7 µs | **238.6 µs** | **1.60× faster** | Recorded `SKPicture` |
+| `DrawRect_10k` (10k rects + color mutate) | 10,582.3 / 10,246.3 µs | **7,197.9 / 6,911.9 µs** | **1.47× faster** | Bit-identical (`0x755FF96B7A2BA879`) |
+| `DrawRoundRect_5k` (5k AA rounded rects) | 21,273.1 / 21,028.9 µs | **13,096.5 / 12,860.0 µs** | **1.62× faster** | Skia AA verified |
+| `DrawCircle_10k` (10k AA circles) | 36,126.4 / 35,653.5 µs | **24,236.3 / 23,373.0 µs** | **1.49× faster** | Skia AA verified |
+| `SparklineWall_60x120` (60×120pt `SKPath`) | 12,124.1 / 11,848.0 µs | **9,637.0 / 9,337.3 µs** | **1.26× faster** | Skia AA verified |
+| `TransformStack_5k` (5k Save/Translate/Rotate/Restore) | 13,154.5 / 12,894.2 µs | **8,909.8 / 8,784.6 µs** | **1.48× faster** | Bit-identical (`0xCA4C8A1D2366CE43`) |
+| `PaintMutate_DrawLine_20k` (20k paint mutates + lines) | 67,154.4 / 66,220.1 µs | **45,066.4 / 43,874.0 µs** | **1.49× faster** | Bit-identical (`0x8181FA94E8964EA5`) |
+| `Record_TransformStack_10k` (`SKPictureRecorder` Mean / P50) | 7,456.8 / 6,925.3 µs | **4,764.3 / 4,789.5 µs** | **1.57× faster** | Recorded `SKPicture` |
+| `Record_SparklineWall_60x120` (`SKPictureRecorder` Mean / P50) | 394.8 / 388.1 µs | **255.7 / 243.1 µs** | **1.54× faster** | Recorded `SKPicture` |
 
 > Ring batching efficiency across the full microbenchmark run: **5,154,740 Skia draw operations executed across 985 flushes (~5,233 ops/flush)**.
 
 ### 5.2 Cranpose Skia `ICustomDrawOperation` + `ISkiaSharpApiLeaseFeature` Benchmark (Xvfb 1280×820×24, 120 Completed Rendered Frames)
 
-Identical C# Avalonia application executed head-to-head on **Original Avalonia 12.2.1 + Official `SkiaSharp 3.119.4`** vs **`FerroUI.Avalonia 12.2.1-ferroui.1` (Skia) + `FerroUI.SkiaSharp 3.119.4-ferroui.1`** (verified **0 `libSkiaSharp.so`** in output):
+Identical C# Avalonia application executed head-to-head on **Original Avalonia 12.2.1 + Official `SkiaSharp 3.119.4`** vs **`FerroUI.Avalonia 12.2.1-ferroui.1` (`all-linux`, Skia) + `FerroUI.SkiaSharp 3.119.4-ferroui.1`** (verified **0 `libSkiaSharp.so`** in output):
 
-| Scene | Metric | Original Avalonia + Official `SkiaSharp` | **`FerroUI.Avalonia` + `FerroUI.SkiaSharp` (Round 2)** | Improvement |
+| Scene | Metric | Original Avalonia + Official `SkiaSharp` | **`FerroUI.Avalonia` + `FerroUI.SkiaSharp` (Round 3)** | Improvement |
 |---|---|---:|---:|---:|
-| **Cranpose Skia Gauntlet** (60 Sparkline Cards, ~9,000 Skia ops/frame) | **Sustained FPS** | 37.05 FPS | **56.49 FPS** | **+52.5% (1.52×)** |
-| | Mean / P50 / P95 / P99 Frame Time | 26.99 / 24.06 / 48.98 / 55.08 ms | **17.70 / 17.39 / 20.57 / 23.16 ms** | **-34.4% mean, -58.0% P95, -57.9% P99** |
-| | In-Lease Skia Draw Time (Mean / P50) | 14.52 / 12.86 ms | **12.05 / 11.69 ms** | **-17.0% faster** |
-| | Time to First Frame (TTFF) | 451.82 ms | **200.39 ms** | **2.25× faster** |
-| **Cranpose Skia Patchwork** (2,000 Rotating Vector Tiles, 12,000 ops/frame) | **Sustained FPS** | 30.78 FPS | **41.18 FPS** | **+33.8% (1.34×)** |
-| | Mean / P50 / P95 / P99 Frame Time | 32.49 / 31.56 / 38.42 / 64.12 ms | **24.28 / 23.57 / 28.20 / 40.77 ms** | **-25.3% mean, -26.6% P95, -36.4% P99** |
-| | In-Lease Skia Draw Time (Mean / P50) | 20.99 / 20.31 ms | **18.27 / 17.71 ms** | **-13.0% faster** |
-| | Time to First Frame (TTFF) | 457.03 ms | **201.99 ms** | **2.26× faster** |
+| **Cranpose Skia Gauntlet** (60 Sparkline Cards, ~9,000 Skia ops/frame) | **Sustained FPS** | 38.31 FPS | **53.15 FPS** | **+38.7% (1.39×)** |
+| | Mean / P50 / P95 / P99 Frame Time | 26.10 / 23.45 / 43.46 / 57.01 ms | **18.82 / 17.85 / 22.80 / 37.23 ms** | **-27.9% mean, -47.5% P95, -34.7% P99** |
+| | In-Lease Skia Draw Time (Mean / P50) | 14.38 / 12.95 ms | **12.81 / 12.07 ms** | **-10.9% faster** |
+| | Time to First Frame (TTFF) | 428.39 ms | **225.92 ms** | **1.90× faster** |
+| **Cranpose Skia Patchwork** (2,000 Rotating Vector Tiles, 12,000 ops/frame) | **Sustained FPS** | 30.41 FPS | **40.92 FPS** | **+34.6% (1.35×)** |
+| | Mean / P50 / P95 / P99 Frame Time | 32.89 / 30.93 / 47.25 / 61.85 ms | **24.44 / 23.82 / 28.04 / 34.66 ms** | **-25.7% mean, -40.7% P95, -44.0% P99** |
+| | In-Lease Skia Draw Time (Mean / P50) | 21.35 / 20.34 ms | **18.32 / 17.94 ms** | **-14.2% faster** |
+| | Time to First Frame (TTFF) | 426.65 ms | **232.41 ms** | **1.84× faster** |
 
-### 5.3 Unmodified Official Cranpose Round 2 Verification (Zero `libSkiaSharp.so`)
+### 5.3 Unmodified Official Cranpose Round 3 Verification (Zero `libSkiaSharp.so`)
 
-Rebuilt unmodified official `PerfAvalonia` strictly against packed `FerroUI.Avalonia.Desktop 12.2.1-ferroui.1` (transitively referencing `FerroUI.SkiaSharp 3.119.4-ferroui.1`, **0 `libSkiaSharp.so`**) and benchmarked head-to-head against Official Avalonia 12.2.1 (mean of 2 alternating 6 s rounds on Xvfb 1280×820×24, 0 errors):
+Rebuilt unmodified official `PerfAvalonia` strictly against packed Round 3 `FerroUI.Avalonia.Desktop 12.2.1-ferroui.1` (`all-linux` + `release-unwind`, transitively referencing `FerroUI.SkiaSharp 3.119.4-ferroui.1`, **0 `libSkiaSharp.so`**) and benchmarked head-to-head against Official Avalonia 12.2.1 (mean of 2 alternating 8.0 s rounds on Xvfb 1280×820×24, 0 errors):
 
-| Official Cranpose Scenario | Orig Avalonia Steady FPS (P50 / P95 ms) | **`FerroUI.Avalonia` + `FerroUI.SkiaSharp` Steady FPS (P50 / P95 ms)** | Speedup | Xvfb Pixel Check |
-|---|---:|---:|---:|---|
-| `Still Wall t=5` | 39.15 FPS (21.29 / 49.31 ms) | **59.37 FPS (16.68 / 18.17 ms)** | **1.52×** | 98.0% non-black |
-| `Still Wall t=10` | 17.80 FPS (52.27 / 98.76 ms) | **59.87 FPS (16.68 / 17.88 ms)** | **3.36×** | Verified |
-| `Gauntlet t=5` | 14.49 FPS (63.40 / 105.52 ms) | **55.97 FPS (16.71 / 24.82 ms)** | **3.86×** | 98.0% non-black |
-| `Gauntlet t=10` | 7.33 FPS (121.09 / 230.00 ms) | **30.66 FPS (29.89 / 50.57 ms)** | **4.18×** | Verified |
-| `Patchwork t=5` | 20.69 FPS (44.93 / 78.05 ms) | **61.93 FPS (16.65 / 18.23 ms)** | **2.99×** | 97.94% non-black |
-| `Patchwork t=10` | 8.17 FPS (112.85 / 184.16 ms) | **42.27 FPS (22.44 / 31.53 ms)** | **5.17×** | Verified |
+| Official Cranpose Scenario | Orig Avalonia Steady FPS (P50 / P95 ms) | **`FerroUI.Avalonia` + `FerroUI.SkiaSharp` (R3) Steady FPS (P50 / P95 ms)** | Steady Speedup | Overall Speedup |
+|---|---:|---:|---:|---:|
+| `Still Wall t=10` | 15.38 FPS (55.82 / 105.07 ms) | **60.39 FPS (16.67 / 16.99 ms)** | **3.93×** | **4.64×** (40.94 vs 8.82 FPS) |
+| `Gauntlet t=10` | 8.36 FPS (105.24 / 245.43 ms) | **31.34 FPS (29.55 / 46.77 ms)** | **3.75×** | **4.59×** (27.23 vs 5.93 FPS) |
+| `Patchwork t=10` | 8.55 FPS (104.56 / 172.69 ms) | **42.57 FPS (22.66 / 29.09 ms)** | **4.98×** | **5.82×** (33.63 vs 5.78 FPS) |

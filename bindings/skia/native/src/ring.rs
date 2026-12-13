@@ -137,6 +137,16 @@ impl ThreadRingState {
         let current_bytes = self.buf.len() * 8;
         if aligned > current_bytes {
             let mut next = vec![0u64; aligned / 8].into_boxed_slice();
+            let wp = (unsafe { (*self.write_pos).load(Ordering::Acquire) } as usize).min(current_bytes);
+            if wp > 0 {
+                unsafe {
+                    std::ptr::copy_nonoverlapping(
+                        self.buf.as_ptr().cast::<u8>(),
+                        next.as_mut_ptr().cast::<u8>(),
+                        wp,
+                    );
+                }
+            }
             let next_ptr = next.as_mut_ptr().cast::<u8>();
             let old = std::mem::replace(&mut self.buf, next);
             self.retired_bufs.push(old);
@@ -247,12 +257,12 @@ unsafe fn read_rect(ptr: *const u8, off: usize) -> sk::Rect {
 }
 
 #[inline(always)]
-unsafe fn resolve_paint<'a>(
+unsafe fn resolve_paint(
     ptr: *const u8,
     paint_off: usize,
     flags: u16,
-    scratch: &'a mut ReplayScratch,
-) -> &'a sk::Paint {
+    scratch: &mut ReplayScratch,
+) -> &sk::Paint {
     if (flags & FERRO_SKIA_FLAG_REUSE_LAST_PAINT) != 0 {
         return &scratch.inline_paint;
     }
@@ -504,8 +514,8 @@ unsafe fn replay_buffer(
             SKOP_CLIP_RRECT if size >= 64 => {
                 let rect = read_rect(rec, 8);
                 let mut radii = [sk::Vector::new(0.0, 0.0); 4];
-                for i in 0..4 {
-                    radii[i] = sk::Vector::new(read_f32(rec, 24 + i * 8), read_f32(rec, 28 + i * 8));
+                for (i, r) in radii.iter_mut().enumerate() {
+                    *r = sk::Vector::new(read_f32(rec, 24 + i * 8), read_f32(rec, 28 + i * 8));
                 }
                 let clip_op = clip_op_from_u8(*rec.add(56));
                 let aa = *rec.add(57) != 0;
@@ -550,8 +560,8 @@ unsafe fn replay_buffer(
             SKOP_DRAW_RRECT_RADII if size >= 56 + paint_payload_size(flags) => {
                 let rect = read_rect(rec, 8);
                 let mut radii = [sk::Vector::new(0.0, 0.0); 4];
-                for i in 0..4 {
-                    radii[i] = sk::Vector::new(read_f32(rec, 24 + i * 8), read_f32(rec, 28 + i * 8));
+                for (i, r) in radii.iter_mut().enumerate() {
+                    *r = sk::Vector::new(read_f32(rec, 24 + i * 8), read_f32(rec, 28 + i * 8));
                 }
                 let rrect = sk::RRect::new_rect_radii(rect, &radii);
                 let p = resolve_paint(rec, 56, flags, scratch);
@@ -595,13 +605,13 @@ unsafe fn replay_buffer(
                 let count = read_u32(rec, 12) as usize;
                 let pts_off = 16 + paint_payload_size(flags);
                 let pts_bytes = count.saturating_mul(8);
+                let p = resolve_paint(rec, 16, flags, scratch);
                 if count > 0 && pts_bytes <= size - pts_off {
                     let mode = match mode_i {
                         0 => sk::canvas::PointMode::Points,
                         1 => sk::canvas::PointMode::Lines,
                         _ => sk::canvas::PointMode::Polygon,
                     };
-                    let p = resolve_paint(rec, 16, flags, scratch);
                     // SAFETY: base is 8-byte aligned, pos and pts_off are multiples of 8,
                     // sk::Point is repr(C) { f32, f32 } (4-byte aligned, 8 bytes).
                     let pts = std::slice::from_raw_parts(rec.add(pts_off).cast::<sk::Point>(), count);
@@ -615,7 +625,6 @@ unsafe fn replay_buffer(
                 let pts_off = 16 + paint_payload_size(flags);
                 let pts_bytes = count.saturating_mul(8);
                 if count >= 2 && pts_bytes <= size - pts_off {
-                    // Resolve paint first, then borrow polyline_builder disjointly via raw ptr/split.
                     let pts = std::slice::from_raw_parts(rec.add(pts_off).cast::<sk::Point>(), count);
                     scratch.polyline_builder.reset();
                     scratch.polyline_builder.add_polygon(pts, closed);
@@ -623,12 +632,14 @@ unsafe fn replay_buffer(
                     let p = resolve_paint(rec, 16, flags, scratch);
                     canvas.draw_path(&path, p);
                     ops += 1;
+                } else {
+                    let _ = resolve_paint(rec, 16, flags, scratch);
                 }
             }
             SKOP_DRAW_PATH if size >= 16 + paint_payload_size(flags) => {
                 let path_ptr = read_u64(rec, 8) as *const sk::Path;
+                let p = resolve_paint(rec, 16, flags, scratch);
                 if !path_ptr.is_null() {
-                    let p = resolve_paint(rec, 16, flags, scratch);
                     canvas.draw_path(&*path_ptr, p);
                     ops += 1;
                 }
@@ -727,6 +738,7 @@ unsafe fn replay_buffer(
                 let y = read_f32(rec, 20);
                 let byte_len = read_u32(rec, 24) as usize;
                 let str_off = 32 + paint_payload_size(flags);
+                let _ = resolve_paint(rec, 32, flags, scratch);
                 if byte_len > 0 && byte_len <= size - str_off {
                     let bytes = std::slice::from_raw_parts(rec.add(str_off), byte_len);
                     if let Ok(text) = std::str::from_utf8(bytes) {
@@ -735,7 +747,6 @@ unsafe fn replay_buffer(
                             canvas.draw_str(text, (x, y), &*font_ptr, p);
                         } else {
                             let _ = scratch.default_font();
-                            let _ = resolve_paint(rec, 32, flags, scratch);
                             let p: &sk::Paint = if (flags & FERRO_SKIA_FLAG_REUSE_LAST_PAINT) == 0
                                 && (flags & FERRO_SKIA_FLAG_NATIVE_PAINT) != 0
                             {
@@ -758,10 +769,10 @@ unsafe fn replay_buffer(
             }
             SKOP_DRAW_TEXT_BLOB if size >= 24 + paint_payload_size(flags) => {
                 let blob_ptr = read_u64(rec, 8) as *const sk::TextBlob;
-                let x = read_f32(rec, 16);
-                let y = read_f32(rec, 20);
+                let p = resolve_paint(rec, 24, flags, scratch);
                 if !blob_ptr.is_null() {
-                    let p = resolve_paint(rec, 24, flags, scratch);
+                    let x = read_f32(rec, 16);
+                    let y = read_f32(rec, 20);
                     canvas.draw_text_blob(&*blob_ptr, (x, y), p);
                     ops += 1;
                 }
@@ -782,8 +793,8 @@ unsafe fn replay_buffer(
             }
             SKOP_DRAW_REGION if size >= 16 + paint_payload_size(flags) => {
                 let rgn_ptr = read_u64(rec, 8) as *const sk::Region;
+                let p = resolve_paint(rec, 16, flags, scratch);
                 if !rgn_ptr.is_null() {
-                    let p = resolve_paint(rec, 16, flags, scratch);
                     canvas.draw_region(&*rgn_ptr, p);
                     ops += 1;
                 }

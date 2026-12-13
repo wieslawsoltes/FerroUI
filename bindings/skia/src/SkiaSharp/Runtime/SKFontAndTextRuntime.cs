@@ -197,9 +197,10 @@ namespace SkiaSharp
 
         internal void* EnsureNativeSynced()
         {
+            ThrowIfDisposed();
             if (Handle == IntPtr.Zero)
             {
-                Handle = (nint)FerroSkiaNative.Api->FontNew(_typeface != null ? (void*)_typeface.Handle : null, _size, _scaleX, _skewX);
+                AdoptOwnedNativeHandle((nint)FerroSkiaNative.Api->FontNew(_typeface != null ? (void*)_typeface.Handle : null, _size, _scaleX, _skewX));
                 _dirty = true;
             }
             if (_dirty)
@@ -218,13 +219,16 @@ namespace SkiaSharp
             get => _typeface;
             set
             {
+                ThrowIfDisposed();
                 _typeface = value;
                 if (Handle != IntPtr.Zero)
                 {
                     FerroSkiaRing.FlushCurrentIfNativeRefs();
-                    FerroSkiaNative.Api->FontDestroy((void*)Handle);
+                    var old = Handle;
+                    Handle = IntPtr.Zero;
+                    FerroSkiaNative.Api->FontDestroy((void*)old);
                 }
-                Handle = (nint)FerroSkiaNative.Api->FontNew(value != null ? (void*)value.Handle : null, _size, _scaleX, _skewX);
+                AdoptOwnedNativeHandle((nint)FerroSkiaNative.Api->FontNew(value != null ? (void*)value.Handle : null, _size, _scaleX, _skewX));
                 _dirty = true;
             }
         }
@@ -248,6 +252,11 @@ namespace SkiaSharp
             return sp;
         }
 
+        private static void* ResolvePaintForMeasure(SKPaint? paint)
+            => paint != null && (paint.HasNativeEffects || paint.Style != SKPaintStyle.Fill)
+                ? paint.EnsureNativePaintSynced()
+                : null;
+
         public float MeasureText(ReadOnlySpan<char> text, out SKRect bounds, SKPaint? paint = null)
         {
             bounds = SKRect.Empty;
@@ -258,7 +267,7 @@ namespace SkiaSharp
             try
             {
                 int n = Encoding.UTF8.GetBytes(text, utf8);
-                void* p = paint != null ? paint.EnsureNativePaintSynced() : null;
+                void* p = ResolvePaintForMeasure(paint);
                 FerroSkiaRectNative b;
                 fixed (byte* bp = utf8)
                 {
@@ -324,7 +333,7 @@ namespace SkiaSharp
         {
             if (glyphs.IsEmpty) return Array.Empty<float>();
             var widths = new float[glyphs.Length];
-            void* p = paint != null ? paint.EnsureNativePaintSynced() : null;
+            void* p = ResolvePaintForMeasure(paint);
             fixed (ushort* gp = glyphs)
             fixed (float* wp = widths)
                 FerroSkiaNative.Api->FontGetGlyphWidths(EnsureNativeSynced(), gp, glyphs.Length, wp, p);
@@ -385,7 +394,7 @@ namespace SkiaSharp
             int charIdx = 0, cpCount = 0;
             while (charIdx < text.Length && cpCount < fittedGlyphs)
             {
-                charIdx += char.IsHighSurrogate(text[charIdx]) && charIdx + 1 < text.Length ? 2 : 1;
+                charIdx += charIdx + 1 < text.Length && char.IsSurrogatePair(text[charIdx], text[charIdx + 1]) ? 2 : 1;
                 cpCount++;
             }
             return charIdx;

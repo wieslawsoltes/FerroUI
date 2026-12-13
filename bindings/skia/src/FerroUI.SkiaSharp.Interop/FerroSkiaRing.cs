@@ -59,13 +59,14 @@ public sealed unsafe class FerroSkiaRing
     private static FerroSkiaRing? s_current;
 
     private readonly FerroSkiaRingNative* _ring;
-    private readonly byte* _buf;
-    private readonly uint _cap;
+    private byte* _buf;
+    private uint _cap;
     private uint _pos;
     private void* _activeCanvas;
     private bool _hasNativeRefs;
     private FerroSkiaInlinePaintNative _lastPod;
     private bool _hasLastPod;
+    private readonly System.Collections.Generic.List<object> _retained = new(64);
 
     private FerroSkiaRing(FerroSkiaRingNative* ring)
     {
@@ -87,6 +88,13 @@ public sealed unsafe class FerroSkiaRing
             if (r != null) return r;
             return InitThreadRing(256 * 1024);
         }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Retain(object? obj)
+    {
+        if (obj != null)
+            _retained.Add(obj);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -147,10 +155,24 @@ public sealed unsafe class FerroSkiaRing
         _hasNativeRefs = false;
         // Reset per-batch paint cache so every flush batch is 100% self-contained.
         _hasLastPod = false;
-        if (bytes == 0 || target == null)
-            return 0;
-        Volatile.Write(ref *_ring->WritePos, bytes);
-        return FerroSkiaNative.Api->RingFlush(target);
+        try
+        {
+            if (bytes == 0 || target == null)
+                return 0;
+            Volatile.Write(ref *_ring->WritePos, bytes);
+            return FerroSkiaNative.Api->RingFlush(target);
+        }
+        finally
+        {
+            if (_retained.Count > 0)
+                _retained.Clear();
+            // Refresh pointer & capacity after flush in case native ring grew via RingInit.
+            if (_pos == 0 && _ring != null)
+            {
+                _buf = _ring->Buffer;
+                _cap = _ring->Capacity;
+            }
+        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -163,8 +185,13 @@ public sealed unsafe class FerroSkiaRing
             _activeCanvas = canvas;
             _hasLastPod = false;
         }
-        if (sizeAligned > _cap - _pos)
+        if (sizeAligned > _cap)
+            return null;
+        int retries = 0;
+        while (sizeAligned > _cap - _pos)
         {
+            if (retries++ >= 4)
+                return null;
             if (_pos != 0)
                 FlushCore();
             if (sizeAligned > _cap)
@@ -219,8 +246,11 @@ public sealed unsafe class FerroSkiaRing
                 totalSize = baseSize + 16u;
             }
         }
-        if (totalSize > _cap - _pos)
+        int retries = 0;
+        while (totalSize > _cap - _pos)
         {
+            if (retries++ >= 4)
+                return null;
             if (_pos != 0)
                 FlushCore();
             // After a flush, _hasLastPod is false — re-encode inline POD cleanly!

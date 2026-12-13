@@ -196,10 +196,34 @@ namespace Avalonia.Media
         public override Geometry Clone()
         {
             var clone = new PathGeometry { FillRule = FillRule, Transform = Transform };
-            if (_figures != null)
+            if (_figures != null && clone.Figures != null)
             {
                 foreach (var f in _figures)
-                    clone.Figures?.Add(f);
+                {
+                    var cf = new PathFigure
+                    {
+                        StartPoint = f.StartPoint,
+                        IsClosed = f.IsClosed,
+                        IsFilled = f.IsFilled,
+                    };
+                    if (f.Segments != null && cf.Segments != null)
+                    {
+                        foreach (var seg in f.Segments)
+                        {
+                            PathSegment clonedSeg = seg switch
+                            {
+                                LineSegment ls => new LineSegment { Point = ls.Point },
+                                BezierSegment bs => new BezierSegment { Point1 = bs.Point1, Point2 = bs.Point2, Point3 = bs.Point3 },
+                                QuadraticBezierSegment qs => new QuadraticBezierSegment { Point1 = qs.Point1, Point2 = qs.Point2 },
+                                ArcSegment arc => new ArcSegment { Point = arc.Point, Size = arc.Size, RotationAngle = arc.RotationAngle, IsLargeArc = arc.IsLargeArc, SweepDirection = arc.SweepDirection },
+                                PolyLineSegment pls => new PolyLineSegment(pls.Points != null ? new Points(pls.Points) : new Points()),
+                                _ => seg,
+                            };
+                            cf.Segments.Add(clonedSeg);
+                        }
+                    }
+                    clone.Figures.Add(cf);
+                }
             }
             return clone;
         }

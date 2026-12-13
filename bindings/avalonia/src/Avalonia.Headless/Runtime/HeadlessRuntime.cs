@@ -108,7 +108,7 @@ namespace Avalonia.Headless
                         PixelFormats.Bgra8888,
                         AlphaFormat.Unpremul);
                 }
-                // Zero-copy WriteableBitmap directly wrapping FerroUI's shared-memory framebuffer pointer!
+                // Copy FerroUI's shared-memory framebuffer into an owned WriteableBitmap snapshot
                 return new WriteableBitmap(
                     PixelFormats.Bgra8888,
                     AlphaFormat.Unpremul,

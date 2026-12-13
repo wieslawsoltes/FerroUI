@@ -1,5 +1,5 @@
 //! Versioned function-pointer table (`FerroSkiaApiTable`) exported by both
-//! standalone `libferroui_skia.so` AND unified `libferroui_avalonia.so` so
+//! standalone `libferroui_skia_capi.so` AND unified `libferroui_avalonia.so` so
 //! .NET 11 resolves every Skia C ABI entry point in a single call and invokes
 //! leaf functions via `delegate* unmanaged[Cdecl, SuppressGCTransition]`.
 

@@ -139,13 +139,13 @@ public static class FerroWorkspace
     }
 
     // Domain crate groups for discoverability across all 184 FerroUI crates
-    public static IReadOnlyList<FerroCrateDescriptor> DockCrates => FindCratesByPrefix("ferrodock");
-    public static IReadOnlyList<FerroCrateDescriptor> EditorCrates => FindCratesByPrefix("ferroedit");
+    public static IReadOnlyList<FerroCrateDescriptor> DockCrates => FerroCratesCatalog.All.Where(c => c.CrateName.StartsWith("ferrodock", StringComparison.OrdinalIgnoreCase) || c.CrateName.StartsWith("ferroui-dock", StringComparison.OrdinalIgnoreCase)).ToList();
+    public static IReadOnlyList<FerroCrateDescriptor> EditorCrates => FindCratesByCategory("editor");
     public static IReadOnlyList<FerroCrateDescriptor> TreeDataGridCrates => FerroCratesCatalog.All.Where(c => c.CrateName.Contains("treedatagrid", StringComparison.OrdinalIgnoreCase)).ToList();
     public static IReadOnlyList<FerroCrateDescriptor> ChartCrates => FerroCratesCatalog.All.Where(c => c.CrateName.Contains("chart", StringComparison.OrdinalIgnoreCase)).ToList();
     public static IReadOnlyList<FerroCrateDescriptor> ThemeCrates => FindCratesByPrefix("ferroui-themes");
     public static IReadOnlyList<FerroCrateDescriptor> RenderingCrates => FerroCratesCatalog.All.Where(c => c.Category == "rendering-backend").ToList();
     public static IReadOnlyList<FerroCrateDescriptor> PlatformCrates => FerroCratesCatalog.All.Where(c => c.Category == "windowing-backend").ToList();
     public static IReadOnlyList<FerroCrateDescriptor> ReactiveCrates => FerroCratesCatalog.All.Where(c => c.CrateName.Contains("reactive", StringComparison.OrdinalIgnoreCase) || c.CrateName.Contains("dynamic", StringComparison.OrdinalIgnoreCase)).ToList();
-    public static IReadOnlyList<FerroCrateDescriptor> DiagnosticsCrates => FerroCratesCatalog.All.Where(c => c.CrateName.Contains("devtools", StringComparison.OrdinalIgnoreCase) || c.CrateName.Contains("diagnostics", StringComparison.OrdinalIgnoreCase) || c.CrateName.Contains("mcp", StringComparison.OrdinalIgnoreCase) || c.CrateName.Contains("hotreload", StringComparison.OrdinalIgnoreCase)).ToList();
+    public static IReadOnlyList<FerroCrateDescriptor> DiagnosticsCrates => FindCratesByCategory("tooling-and-diagnostics");
 }

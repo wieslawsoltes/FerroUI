@@ -120,49 +120,49 @@ namespace Avalonia.Controls
 
             if (change.Property == ValueProperty)
             {
-                var oldVal = (decimal?)change.OldValue;
-                var newVal = (decimal?)change.NewValue;
+                var oldVal = change.GetOldValue<decimal?>();
+                var newVal = change.GetNewValue<decimal?>();
                 OnValueChanged(oldVal, newVal);
                 SyncTextFromValue();
                 RaiseValueChangedEvent(oldVal, newVal);
             }
             else if (change.Property == FormatStringProperty)
             {
-                OnFormatStringChanged((string?)change.OldValue!, (string?)change.NewValue!);
+                OnFormatStringChanged(change.GetOldValue<string?>()!, change.GetNewValue<string?>()!);
                 SyncTextFromValue();
             }
             else if (change.Property == NumberFormatProperty)
             {
-                OnNumberFormatChanged((NumberFormatInfo?)change.OldValue!, (NumberFormatInfo?)change.NewValue!);
+                OnNumberFormatChanged(change.GetOldValue<NumberFormatInfo?>()!, change.GetNewValue<NumberFormatInfo?>()!);
                 SyncTextFromValue();
             }
             else if (change.Property == TextConverterProperty)
             {
-                OnTextConverterChanged((IValueConverter?)change.OldValue!, (IValueConverter?)change.NewValue!);
+                OnTextConverterChanged(change.GetOldValue<IValueConverter?>()!, change.GetNewValue<IValueConverter?>()!);
                 SyncTextFromValue();
             }
             else if (change.Property == TextProperty)
             {
-                var newText = (string?)change.NewValue;
-                OnTextChanged((string?)change.OldValue!, newText!);
+                var newText = change.GetNewValue<string?>();
+                OnTextChanged(change.GetOldValue<string?>()!, newText!);
                 if (_textBox != null && _textBox.Text != newText)
                     _textBox.Text = newText!;
             }
             else if (change.Property == MinimumProperty)
             {
-                OnMinimumChanged((decimal)change.OldValue!, (decimal)change.NewValue!);
+                OnMinimumChanged(change.GetOldValue<decimal>(), change.GetNewValue<decimal>());
             }
             else if (change.Property == MaximumProperty)
             {
-                OnMaximumChanged((decimal)change.OldValue!, (decimal)change.NewValue!);
+                OnMaximumChanged(change.GetOldValue<decimal>(), change.GetNewValue<decimal>());
             }
             else if (change.Property == IncrementProperty)
             {
-                OnIncrementChanged((decimal)change.OldValue!, (decimal)change.NewValue!);
+                OnIncrementChanged(change.GetOldValue<decimal>(), change.GetNewValue<decimal>());
             }
             else if (change.Property == IsReadOnlyProperty)
             {
-                OnIsReadOnlyChanged((bool)change.OldValue!, (bool)change.NewValue!);
+                OnIsReadOnlyChanged(change.GetOldValue<bool>(), change.GetNewValue<bool>());
             }
             else if (change.Property == TabIndexProperty)
             {
@@ -494,11 +494,119 @@ namespace Avalonia.Controls.Shapes
             SetValue(PointsProperty, new Points(), BindingPriority.Template);
         }
 
+        private void OnPointsCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+            => InvalidateGeometry();
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == PointsProperty)
+            {
+                if (change.OldValue is System.Collections.Specialized.INotifyCollectionChanged oldCol)
+                    oldCol.CollectionChanged -= OnPointsCollectionChanged;
+                if (change.NewValue is System.Collections.Specialized.INotifyCollectionChanged newCol)
+                    newCol.CollectionChanged += OnPointsCollectionChanged;
+                InvalidateGeometry();
+            }
+        }
+
         protected override Geometry CreateDefiningGeometry()
         {
             var isFilled = Fill != null;
             var pts = Points ?? new Points();
             return new PolylineGeometry(pts, isFilled, FillRule) { Points = pts };
+        }
+    }
+
+    public partial class Polygon
+    {
+        static Polygon()
+        {
+            StrokeThicknessProperty.OverrideDefaultValue<Polygon>(1.0);
+            AffectsGeometry<Polygon>(PointsProperty, FillRuleProperty);
+        }
+
+        public Polygon()
+        {
+            SetValue(PointsProperty, new Points(), BindingPriority.Template);
+        }
+
+        private void OnPointsCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+            => InvalidateGeometry();
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == PointsProperty)
+            {
+                if (change.OldValue is System.Collections.Specialized.INotifyCollectionChanged oldCol)
+                    oldCol.CollectionChanged -= OnPointsCollectionChanged;
+                if (change.NewValue is System.Collections.Specialized.INotifyCollectionChanged newCol)
+                    newCol.CollectionChanged += OnPointsCollectionChanged;
+                InvalidateGeometry();
+            }
+        }
+
+        protected override Geometry CreateDefiningGeometry()
+        {
+            var pts = Points ?? new Points();
+            return new PolylineGeometry(pts, isFilled: true, FillRule) { Points = pts };
+        }
+    }
+}
+
+namespace Avalonia.Controls.Primitives
+{
+    public partial class ToggleButton
+    {
+        public static readonly StyledProperty<bool?> IsCheckedProperty =
+            AvaloniaProperty.Register<ToggleButton, bool?>(
+                nameof(IsChecked),
+                defaultValue: false,
+                defaultBindingMode: BindingMode.TwoWay);
+
+        public ToggleButton()
+        {
+            UpdatePseudoClasses(IsChecked);
+        }
+
+        private void UpdatePseudoClasses(bool? isChecked)
+        {
+            PseudoClasses.Set(":checked", isChecked == true);
+            PseudoClasses.Set(":unchecked", isChecked == false);
+            PseudoClasses.Set(":indeterminate", isChecked == null);
+        }
+
+        protected override void OnClick()
+        {
+            Toggle();
+            base.OnClick();
+        }
+
+        protected virtual void Toggle()
+        {
+            bool? next = IsChecked switch
+            {
+                true => IsThreeState ? null : false,
+                false => true,
+                null => false,
+            };
+            SetCurrentValue(IsCheckedProperty, next);
+        }
+
+        protected virtual void OnIsCheckedChanged(global::Avalonia.Interactivity.RoutedEventArgs e)
+        {
+            RaiseEvent(e);
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == IsCheckedProperty)
+            {
+                UpdatePseudoClasses(change.GetNewValue<bool?>());
+                OnIsCheckedChanged(new global::Avalonia.Interactivity.RoutedEventArgs(IsCheckedChangedEvent, this));
+            }
         }
     }
 }

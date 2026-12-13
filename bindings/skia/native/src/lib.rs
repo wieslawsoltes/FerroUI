@@ -7,7 +7,7 @@
 //!   POD encoding and bulk polyline/point streaming (zero P/Invoke per draw call).
 //! - Zero-lock direct pointer handles (`*mut c_void`) sharing the exact `*mut skia_safe::Canvas`
 //!   representation between owned `SKSurface` canvases and borrowed FerroUI `ISkiaApiLease` canvases.
-//! - Compiled as `rlib` + `cdylib` (`libferroui_skia.so`) + `staticlib` (`libferroui_skia.a`)
+//! - Compiled as `rlib` + `cdylib` (`libferroui_skia_capi.so`) + `staticlib` (`libferroui_skia_capi.a`)
 //!   and linked directly into `ferroui-avalonia-native` so Avalonia + SkiaSharp share ONE
 //!   Skia C++ runtime in-process.
 
@@ -284,4 +284,81 @@ mod tests {
             (t.surface_destroy)(surf);
         }
     }
+
+    #[test]
+    fn skia_round3_panic_safety_and_reuse_last_paint_after_skip() {
+        let table = ferro_skia_api_table();
+        assert!(!table.is_null());
+        let t = unsafe { &*table };
+
+        // 1. Null-surface snapshot & bounds snapshot must return null cleanly without aborting.
+        let null_surf = unsafe { (t.surface_new_null)(16, 16) };
+        assert!(!null_surf.is_null());
+        assert!(unsafe { (t.surface_snapshot)(null_surf) }.is_null());
+        let sub_bounds = FerroSkiaIRect { left: 0, top: 0, right: 8, bottom: 8 };
+        assert!(unsafe { (t.surface_snapshot_bounds)(null_surf, &sub_bounds) }.is_null());
+        unsafe { (t.surface_destroy)(null_surf) };
+
+        // 2. Non-finite color matrix must return null cleanly without aborting.
+        let mut bad_matrix = [0.0f32; 20];
+        bad_matrix[0] = f32::NAN;
+        assert!(unsafe { (t.color_filter_new_color_matrix)(bad_matrix.as_ptr()) }.is_null());
+        bad_matrix[0] = f32::INFINITY;
+        assert!(unsafe { (t.color_filter_new_color_matrix)(bad_matrix.as_ptr()) }.is_null());
+
+        // 3. REUSE_LAST_PAINT after a skipped empty polyline with a new inline paint must
+        //    update replay state so subsequent REUSE_LAST_PAINT draws use the new color.
+        let info = FerroSkiaImageInfo {
+            width: 32,
+            height: 32,
+            color_type: 4, // RGBA8888
+            alpha_type: 2, // Premul
+            color_space: std::ptr::null_mut(),
+        };
+        let mut pixels = vec![0u8; 32 * 32 * 4];
+        let surf = unsafe { (t.surface_new_raster_direct)(&info, pixels.as_mut_ptr(), 32 * 4) };
+        assert!(!surf.is_null());
+        let canvas = unsafe { (t.surface_canvas)(surf) };
+
+        let ring = (t.ring_init)(16384);
+        let r = unsafe { &*ring };
+        unsafe {
+            let buf = r.buffer;
+            let mut off = 0usize;
+
+            // Record 0: Empty polyline with inline GREEN paint (skipped for draw, MUST still resolve paint!)
+            let green_paint = FerroSkiaInlinePaint {
+                color: 0xFF00_FF00,
+                flags: (3 << 6) | (1 << 12), // SrcOver + Fill
+                stroke_width: 0.0,
+                stroke_miter: 4.0,
+            };
+            let rec0_len = 8 + 8 + std::mem::size_of::<FerroSkiaInlinePaint>();
+            std::ptr::write_unaligned(buf.add(off).cast::<u16>(), SKOP_DRAW_POLYLINE);
+            std::ptr::write_unaligned(buf.add(off + 2).cast::<u16>(), 0u16);
+            std::ptr::write_unaligned(buf.add(off + 4).cast::<u32>(), rec0_len as u32);
+            std::ptr::write_unaligned(buf.add(off + 8).cast::<u32>(), 0u32); // open
+            std::ptr::write_unaligned(buf.add(off + 12).cast::<u32>(), 0u32); // 0 points -> skipped!
+            std::ptr::write_unaligned(buf.add(off + 16).cast::<FerroSkiaInlinePaint>(), green_paint);
+            off += rec0_len;
+
+            // Record 1: DRAW_RECT with REUSE_LAST_PAINT must draw GREEN, not prior stale paint!
+            std::ptr::write_unaligned(buf.add(off).cast::<u16>(), SKOP_DRAW_RECT);
+            std::ptr::write_unaligned(buf.add(off + 2).cast::<u16>(), FERRO_SKIA_FLAG_REUSE_LAST_PAINT);
+            std::ptr::write_unaligned(buf.add(off + 4).cast::<u32>(), 24u32);
+            std::ptr::write_unaligned(buf.add(off + 8).cast::<f32>(), 0.0);
+            std::ptr::write_unaligned(buf.add(off + 12).cast::<f32>(), 0.0);
+            std::ptr::write_unaligned(buf.add(off + 16).cast::<f32>(), 16.0);
+            std::ptr::write_unaligned(buf.add(off + 20).cast::<f32>(), 16.0);
+            off += 24;
+
+            std::ptr::write_volatile(r.write_pos, off as u32);
+        }
+
+        let _ = unsafe { (t.ring_flush)(canvas) };
+        assert_eq!(&pixels[(8 * 32 + 8) * 4..(8 * 32 + 8) * 4 + 4], &[0, 255, 0, 255]);
+
+        unsafe { (t.surface_destroy)(surf) };
+    }
 }
+

@@ -148,7 +148,11 @@ pub unsafe extern "C" fn ferro_skia_surface_snapshot(surface: *mut c_void) -> *m
     }
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let s = &mut *(surface as *mut sk::Surface);
-        box_ptr(s.image_snapshot())
+        let bounds = sk::IRect::from_wh(s.width(), s.height());
+        match s.image_snapshot_with_bounds(bounds) {
+            Some(i) => box_ptr(i),
+            None => std::ptr::null_mut(),
+        }
     }))
     .unwrap_or(std::ptr::null_mut())
 }
@@ -163,12 +167,12 @@ pub unsafe extern "C" fn ferro_skia_surface_snapshot_bounds(
     }
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let s = &mut *(surface as *mut sk::Surface);
-        let img = if bounds.is_null() {
-            Some(s.image_snapshot())
+        let rect = if bounds.is_null() {
+            sk::IRect::from_wh(s.width(), s.height())
         } else {
-            s.image_snapshot_with_bounds(sk::IRect::from(*bounds))
+            sk::IRect::from(*bounds)
         };
-        match img {
+        match s.image_snapshot_with_bounds(rect) {
             Some(i) => box_ptr(i),
             None => std::ptr::null_mut(),
         }
@@ -605,16 +609,28 @@ pub unsafe extern "C" fn ferro_skia_path_set_verbs_points(
     }
     let mut pb = sk::PathBuilder::new_with_fill_type(fill_type_from_i32(fill_type));
     if !verbs.is_null() && verb_count > 0 {
-        let vs = std::slice::from_raw_parts(verbs, verb_count as usize);
+        let vc = verb_count as usize;
+        if vc > (isize::MAX as usize) {
+            return;
+        }
+        let vs = std::slice::from_raw_parts(verbs, vc);
         let pts = if points.is_null() || point_count <= 0 {
             &[]
         } else {
-            std::slice::from_raw_parts(points.cast::<sk::Point>(), point_count as usize)
+            let pc = point_count as usize;
+            if pc > (isize::MAX as usize) / std::mem::size_of::<sk::Point>() {
+                return;
+            }
+            std::slice::from_raw_parts(points.cast::<sk::Point>(), pc)
         };
         let ws = if conic_weights.is_null() || conic_count <= 0 {
             &[]
         } else {
-            std::slice::from_raw_parts(conic_weights, conic_count as usize)
+            let wc = conic_count as usize;
+            if wc > (isize::MAX as usize) / std::mem::size_of::<f32>() {
+                return;
+            }
+            std::slice::from_raw_parts(conic_weights, wc)
         };
         let mut pi = 0usize;
         let mut wi = 0usize;
@@ -633,7 +649,7 @@ pub unsafe extern "C" fn ferro_skia_path_set_verbs_points(
                     pi += 2;
                 }
                 3 if pi + 1 < pts.len() => {
-                    let w = ws.get(wi).copied().unwrap_or(0.70710678);
+                    let w = ws.get(wi).copied().unwrap_or(std::f32::consts::FRAC_1_SQRT_2);
                     pb.conic_to(pts[pi], pts[pi + 1], w);
                     pi += 2;
                     wi += 1;
@@ -865,7 +881,8 @@ pub unsafe extern "C" fn ferro_skia_path_get_points(
     if out_xy.is_null() || max_points <= 0 {
         return pts.len() as i32;
     }
-    let cap = (max_points as usize).min(pts.len());
+    let max_elems = (isize::MAX as usize) / std::mem::size_of::<sk::Point>();
+    let cap = (max_points as usize).min(pts.len()).min(max_elems);
     let dst = std::slice::from_raw_parts_mut(out_xy.cast::<sk::Point>(), cap);
     dst.copy_from_slice(&pts[..cap]);
     cap as i32
@@ -1560,6 +1577,9 @@ pub unsafe extern "C" fn ferro_skia_color_filter_new_color_matrix(matrix_20: *co
     }
     let mut m = [0.0f32; 20];
     std::ptr::copy_nonoverlapping(matrix_20, m.as_mut_ptr(), 20);
+    if !m.iter().all(|v| v.is_finite()) {
+        return std::ptr::null_mut();
+    }
     box_ptr::<sk::ColorFilter>(sk::color_filters::matrix_row_major(&m, None))
 }
 
@@ -1718,7 +1738,7 @@ pub unsafe extern "C" fn ferro_skia_path_effect_new_dash(
     count: i32,
     phase: f32,
 ) -> *mut c_void {
-    if intervals.is_null() || count <= 0 {
+    if intervals.is_null() || count <= 0 || (count as usize) > (isize::MAX as usize) / std::mem::size_of::<f32>() {
         return std::ptr::null_mut();
     }
     let sl = std::slice::from_raw_parts(intervals, count as usize);
@@ -2029,7 +2049,12 @@ pub unsafe extern "C" fn ferro_skia_font_get_glyph_widths(
     out_widths: *mut f32,
     paint: *mut c_void,
 ) {
-    if font.is_null() || glyphs.is_null() || out_widths.is_null() || count <= 0 {
+    if font.is_null()
+        || glyphs.is_null()
+        || out_widths.is_null()
+        || count <= 0
+        || (count as usize) > (isize::MAX as usize) / std::mem::size_of::<f32>()
+    {
         return;
     }
     let f = &*(font as *const sk::Font);
@@ -2048,7 +2073,12 @@ pub unsafe extern "C" fn ferro_skia_font_get_glyph_positions(
     origin_x: f32,
     origin_y: f32,
 ) {
-    if font.is_null() || glyphs.is_null() || out_xy.is_null() || count <= 0 {
+    if font.is_null()
+        || glyphs.is_null()
+        || out_xy.is_null()
+        || count <= 0
+        || (count as usize) > (isize::MAX as usize) / std::mem::size_of::<sk::Point>()
+    {
         return;
     }
     let f = &*(font as *const sk::Font);

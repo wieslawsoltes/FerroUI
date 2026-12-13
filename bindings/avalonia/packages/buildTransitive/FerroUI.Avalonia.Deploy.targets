@@ -1,24 +1,17 @@
 <Project>
-  <!-- Optional deployment presets for .NET 11 CoreCLR Composite R2R, Partial R2R, and NativeAOT -->
-  <PropertyGroup Condition="'$(FerroDeployMode)' == 'CompositeR2R'">
-    <PublishReadyToRun>true</PublishReadyToRun>
-    <PublishReadyToRunComposite>true</PublishReadyToRunComposite>
-    <PublishSingleFile Condition="'$(PublishSingleFile)' == ''">true</PublishSingleFile>
-    <SelfContained Condition="'$(SelfContained)' == ''">true</SelfContained>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(FerroDeployMode)' == 'PartialR2R'">
-    <PublishReadyToRun>true</PublishReadyToRun>
-    <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(FerroDeployMode)' == 'NativeAOT'">
-    <PublishAot>true</PublishAot>
-    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">false</InvariantGlobalization>
-  </PropertyGroup>
-
-  <!-- When publishing NativeAOT, statically link libferroui_avalonia.a via DirectPInvoke when available -->
-  <ItemGroup Condition="'$(PublishAot)' == 'true'">
-    <DirectPInvoke Include="ferroui_avalonia" />
-  </ItemGroup>
+  <!-- When publishing NativeAOT and a static archive is packaged, link libferroui_avalonia.a via DirectPInvoke -->
+  <Target Name="FerroUIConfigureNativeAotStaticLink"
+          BeforeTargets="SetupOSSpecificProps;LinkNative"
+          Condition="'$(PublishAot)' == 'true'">
+    <ItemGroup>
+      <_FerroStaticLib Include="@(NativeCopyLocalItems)"
+                       Condition="'%(NativeCopyLocalItems.Filename)%(NativeCopyLocalItems.Extension)' == 'libferroui_avalonia.a' and Exists('%(NativeCopyLocalItems.FullPath)')" />
+      <_FerroStaticLib Include="@(RuntimeTargetsCopyLocalItems)"
+                       Condition="'%(RuntimeTargetsCopyLocalItems.Filename)%(RuntimeTargetsCopyLocalItems.Extension)' == 'libferroui_avalonia.a' and Exists('%(RuntimeTargetsCopyLocalItems.FullPath)')" />
+    </ItemGroup>
+    <ItemGroup Condition="'@(_FerroStaticLib)' != ''">
+      <DirectPInvoke Include="ferroui_avalonia" />
+      <NativeLibrary Include="@(_FerroStaticLib)" />
+    </ItemGroup>
+  </Target>
 </Project>

@@ -61,6 +61,7 @@ internal static class Program
         Run("18. Transforms, LinearGradient, BoxShadow, StreamGeometry & Bitmap", TestMediaTransformsAndBitmaps);
         Run("19. Virtualizing ItemsControl, Container Recycling & ScrollViewer", TestVirtualizingItemsControl);
         Run("20. TextBlock Inlines, Run, TextElement & MultiBinding Live INPC", TestInlinesAndMultiBindingInpc);
+        Run("21. Round 3: BatchRelease, Focus, Popup, Themes, Crates, EventRoute & XAML Inlines", TestRound3Regressions);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -631,5 +632,102 @@ internal static class Program
         expr.Dispose();
         vm.Count = 99;
         Assert(target.Text == "A-42", $"Disposed MultiBinding must stop updating: '{target.Text}'");
+    }
+
+    private sealed class ActionObserver<T>(Action<T> onNext) : IObserver<T>
+    {
+        public void OnCompleted() { }
+        public void OnError(Exception error) { }
+        public void OnNext(T value) => onNext(value);
+    }
+
+    private static unsafe void TestRound3Regressions()
+    {
+        // 1. BatchRelease ABI signature (<ulong*, long, long>)
+        ulong* handles = stackalloc ulong[4];
+        for (int i = 0; i < 4; i++)
+            handles[i] = FerroNative.Create(FerroIds.Types.Button);
+        Assert(handles[0] != 0 && handles[3] != 0, "BatchRelease test object creation");
+        long released = FerroNative.Api->BatchRelease(handles, 4);
+        Assert(released == 4, $"BatchRelease expected 4, got {released}");
+
+        // 2. Control.Focus() returns bool (no void shadow!), integrates with FocusManager & GotFocus
+        var btn = new Button { Content = "Focusable", Focusable = true };
+        var focusWin = new Window { Width = 200, Height = 120, Content = btn };
+        focusWin.Show();
+        bool gotFocusFired = false;
+        btn.GotFocus += (_, _) => gotFocusFired = true;
+        bool focused = btn.Focus();
+        Assert(focused && btn.IsFocused && gotFocusFired, $"Control.Focus() failed: focused={focused} isFocused={btn.IsFocused} gotFocus={gotFocusFired}");
+        Assert(ReferenceEquals(focusWin.FocusManager?.GetFocusedElement(), btn), "FocusManager must report focused button");
+
+        // 3. Popup.SetValue(IsOpenProperty, true/false) opens and closes without re-entrancy failure
+        var popup = new global::Avalonia.Controls.Primitives.Popup { Child = new TextBlock { Text = "Pop" } };
+        popup.SetValue(global::Avalonia.Controls.Primitives.Popup.IsOpenProperty, true);
+        Assert(popup.IsOpen, "Popup.SetValue(IsOpenProperty, true) must open popup");
+        popup.SetValue(global::Avalonia.Controls.Primitives.Popup.IsOpenProperty, false);
+        Assert(!popup.IsOpen, "Popup.SetValue(IsOpenProperty, false) must close popup");
+
+        // 4. RotateTransform honors CenterX / CenterY
+        var rot = new RotateTransform(90, 10, 20);
+        var pCenter = rot.Value.Transform(new Point(10, 20));
+        var pArm = rot.Value.Transform(new Point(20, 20));
+        Assert(Math.Abs(pCenter.X - 10) < 1e-6 && Math.Abs(pCenter.Y - 20) < 1e-6, $"RotateTransform center drift: {pCenter}");
+        Assert(Math.Abs(pArm.X - 10) < 1e-6 && Math.Abs(pArm.Y - 30) < 1e-6, $"RotateTransform 90deg arm: {pArm}");
+
+        // 5. FerroWorkspace crate category accessors populated cleanly
+        Assert(FerroWorkspace.EditorCrates.Count > 0, $"EditorCrates empty: {FerroWorkspace.EditorCrates.Count}");
+        Assert(FerroWorkspace.DiagnosticsCrates.Count > 0, $"DiagnosticsCrates empty: {FerroWorkspace.DiagnosticsCrates.Count}");
+        Assert(FerroWorkspace.DockCrates.Count > 0, $"DockCrates empty: {FerroWorkspace.DockCrates.Count}");
+
+        // 6. EventRoute Direct-only handler must NOT catch Bubble events; Direct event invokes Direct handler
+        var bubbleEv = RoutedEvent.Register<Button, RoutedEventArgs>("Round3BubbleTest", RoutingStrategies.Bubble);
+        var directEv = RoutedEvent.Register<Button, RoutedEventArgs>("Round3DirectTest", RoutingStrategies.Direct);
+        bool directHitOnBubble = false, bubbleHit = false, directHitOnDirect = false;
+        btn.AddHandler(bubbleEv, (_, _) => directHitOnBubble = true, RoutingStrategies.Direct);
+        btn.AddHandler(bubbleEv, (_, _) => bubbleHit = true, RoutingStrategies.Bubble);
+        btn.AddHandler(directEv, (_, _) => directHitOnDirect = true, RoutingStrategies.Direct);
+        btn.RaiseEvent(new RoutedEventArgs(bubbleEv, btn));
+        btn.RaiseEvent(new RoutedEventArgs(directEv, btn));
+        Assert(!directHitOnBubble && bubbleHit && directHitOnDirect, $"EventRoute Direct/Bubble isolation failed: directOnBubble={directHitOnBubble} bubble={bubbleHit} directOnDirect={directHitOnDirect}");
+
+        // 7. Typed AvaloniaProperty<T>.Changed fires when untyped SetValue(AvaloniaProperty, object) is used
+        string? typedObserved = null;
+        using var sub = TextBlock.TextProperty.Changed.Subscribe(
+            new ActionObserver<AvaloniaPropertyChangedEventArgs<string?>>(e => typedObserved = e.NewValue.Value));
+        var tbTyped = new TextBlock();
+        tbTyped.SetValue((AvaloniaProperty)TextBlock.TextProperty, "TypedFromUntyped");
+        Assert(typedObserved == "TypedFromUntyped", $"Typed Changed did not fire from untyped SetValue: '{typedObserved}'");
+
+        // 8. Bitmap(PixelFormat, AlphaFormat, nint, ...) copies pixels safely (no dangling pointer!)
+        byte[] srcBuf = [11, 22, 33, 255, 44, 55, 66, 255, 77, 88, 99, 255, 100, 110, 120, 255];
+        WriteableBitmap copiedWb;
+        fixed (byte* pSrc = srcBuf)
+        {
+            copiedWb = new WriteableBitmap(PixelFormats.Rgba8888, AlphaFormat.Unpremul, (nint)pSrc, new PixelSize(2, 2), new Vector(96, 96), 8);
+        }
+        Array.Clear(srcBuf);
+        using (var lk = copiedWb.Lock())
+        {
+            byte* pDst = (byte*)lk.Address;
+            Assert(pDst[0] == 11 && pDst[1] == 22 && pDst[2] == 33 && pDst[12] == 100, $"Bitmap did not copy source buffer: {pDst[0]},{pDst[1]},{pDst[2]},{pDst[12]}");
+        }
+
+        // 9. XAML TextBlock with <Run> children populates Inlines instead of Run.ToString()
+        var xamlTb = (TextBlock)AvaloniaRuntimeXamlLoader.Load(
+            "<TextBlock xmlns=\"https://github.com/avaloniaui\"><Run Text=\"Hello \"/><Run Text=\"FerroUI\"/></TextBlock>");
+        Assert(xamlTb.Inlines != null && xamlTb.Inlines.Count == 2, $"Expected 2 Inlines, got {xamlTb.Inlines?.Count}");
+        Assert((xamlTb.Inlines![0] as Run)?.Text == "Hello " && (xamlTb.Inlines[1] as Run)?.Text == "FerroUI", "XAML Run texts");
+
+        // 10. All 5 themes compiled with all-linux return FERRO_OK!
+        Assert(FerroBackendHost.Capabilities.HasFlag(FerroCapabilities.ThemeWinUI), "ThemeWinUI capability required in all-linux build");
+        Assert(FerroBackendHost.Capabilities.HasFlag(FerroCapabilities.ThemeMaterial), "ThemeMaterial capability required in all-linux build");
+        Assert(FerroBackendHost.Capabilities.HasFlag(FerroCapabilities.ThemeMacOS), "ThemeMacOS capability required in all-linux build");
+        Assert(FerroNative.Api->SetTheme((int)FerroThemeKind.WinUI) == 0, "WinUI theme SetTheme FERRO_OK");
+        Assert(FerroNative.Api->SetTheme((int)FerroThemeKind.Material) == 0, "Material theme SetTheme FERRO_OK");
+        Assert(FerroNative.Api->SetTheme((int)FerroThemeKind.MacOS) == 0, "MacOS theme SetTheme FERRO_OK");
+        Assert(FerroNative.Api->SetTheme((int)FerroThemeKind.Simple) == 0, "Simple theme SetTheme FERRO_OK");
+        Assert(FerroNative.Api->SetTheme((int)FerroThemeKind.Fluent) == 0, "Fluent theme SetTheme FERRO_OK");
+        FerroBackendHost.SetThemeVariant(dark: false);
     }
 }

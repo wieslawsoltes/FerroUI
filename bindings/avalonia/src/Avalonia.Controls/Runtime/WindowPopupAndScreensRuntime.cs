@@ -193,6 +193,7 @@ namespace Avalonia.Controls.Primitives
         private TopLevel? _ownerTopLevel;
         private Popup? _parentPopup;
         private readonly List<Popup> _nestedPopups = new();
+        private bool _updatingIsOpen;
 
         public IReadOnlyList<Popup> OpenedPopups => _nestedPopups;
 
@@ -202,17 +203,18 @@ namespace Avalonia.Controls.Primitives
         public bool IsOpen
         {
             get => GetValue(IsOpenProperty);
-            set
-            {
-                if (value) Open();
-                else Close();
-            }
+            set => SetValue(IsOpenProperty, value);
         }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
-            if (change.Property == ChildProperty)
+            if (change.Property == IsOpenProperty && !_updatingIsOpen)
+            {
+                if (change.GetNewValue<bool>()) Open();
+                else Close();
+            }
+            else if (change.Property == ChildProperty)
             {
                 if (change.OldValue is Control oldChild)
                     LogicalChildren.Remove(oldChild);
@@ -236,8 +238,16 @@ namespace Avalonia.Controls.Primitives
 
         public void Open()
         {
-            if (GetValue(IsOpenProperty) && _popupRoot != null)
+            if (_popupRoot != null)
+            {
+                if (!GetValue(IsOpenProperty))
+                {
+                    _updatingIsOpen = true;
+                    try { SetValue(IsOpenProperty, true); }
+                    finally { _updatingIsOpen = false; }
+                }
                 return;
+            }
 
             var anchor = PlacementTarget ?? (Parent as Control);
             var parentTopLevel = TopLevel.GetTopLevel(anchor) ?? TopLevel.GetTopLevel(this);
@@ -264,14 +274,24 @@ namespace Avalonia.Controls.Primitives
                 parentTopLevel._openedPopups.Add(this);
 
             UpdatePositionAndScaling();
-            SetValue(IsOpenProperty, true);
+            _updatingIsOpen = true;
+            try { SetValue(IsOpenProperty, true); }
+            finally { _updatingIsOpen = false; }
             Opened?.Invoke(this, EventArgs.Empty);
         }
 
         public void Close()
         {
-            if (!GetValue(IsOpenProperty) && _popupRoot == null)
+            if (_popupRoot == null)
+            {
+                if (GetValue(IsOpenProperty))
+                {
+                    _updatingIsOpen = true;
+                    try { SetValue(IsOpenProperty, false); }
+                    finally { _updatingIsOpen = false; }
+                }
                 return;
+            }
 
             foreach (var nested in _nestedPopups.ToArray())
                 nested.Close();
@@ -300,7 +320,9 @@ namespace Avalonia.Controls.Primitives
             if (child != null && !LogicalChildren.Contains(child))
                 LogicalChildren.Add(child);
 
-            SetValue(IsOpenProperty, false);
+            _updatingIsOpen = true;
+            try { SetValue(IsOpenProperty, false); }
+            finally { _updatingIsOpen = false; }
             Closed?.Invoke(this, EventArgs.Empty);
         }
 

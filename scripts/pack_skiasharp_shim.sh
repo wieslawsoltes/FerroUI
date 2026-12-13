@@ -6,7 +6,7 @@ SKIA_ROOT="$REPO_ROOT/bindings/skia"
 CONFIG="${FERRO_CONFIG:-Release}"
 VERSION="${FERRO_SKIA_PACKAGE_VERSION:-3.119.4-ferroui.1}"
 OUT_DIR="${1:-$SKIA_ROOT/artifacts/nuget}"
-NATIVE_PROFILE="${FERRO_NATIVE_PROFILE:-release}"
+NATIVE_PROFILE="${FERRO_NATIVE_PROFILE:-release-unwind}"
 DOTNET_BIN="${DOTNET_BIN:-dotnet}"
 
 mkdir -p "$OUT_DIR"
@@ -18,19 +18,19 @@ echo "[FerroUI.SkiaSharp] Building managed assemblies ($CONFIG)..."
 
 NATIVE_SO="$REPO_ROOT/target/$NATIVE_PROFILE/libferroui_skia_capi.so"
 NATIVE_A="$REPO_ROOT/target/$NATIVE_PROFILE/libferroui_skia_capi.a"
-if [[ ! -f "$NATIVE_SO" ]]; then
-  echo "[FerroUI.SkiaSharp] Building native crate ferroui-skia-capi ($NATIVE_PROFILE)..."
-  if [[ "$NATIVE_PROFILE" == "release" ]]; then
-    cargo build --release -p ferroui-skia-capi --manifest-path "$REPO_ROOT/Cargo.toml"
-  else
-    cargo build -p ferroui-skia-capi --manifest-path "$REPO_ROOT/Cargo.toml"
-  fi
+echo "[FerroUI.SkiaSharp] Building native crate ferroui-skia-capi ($NATIVE_PROFILE)..."
+CARGO_ARGS=(build --locked -p ferroui-skia-capi --manifest-path "$REPO_ROOT/Cargo.toml")
+if [[ "$NATIVE_PROFILE" == "release" ]]; then
+  CARGO_ARGS+=(--release)
+elif [[ "$NATIVE_PROFILE" != "debug" ]]; then
+  CARGO_ARGS+=(--profile "$NATIVE_PROFILE")
 fi
+cargo "${CARGO_ARGS[@]}"
 
 # Strip a copy of the release shared library for lean NuGet payload
 STAGED_SO="$WORK_DIR/libferroui_skia_capi.so"
 cp "$NATIVE_SO" "$STAGED_SO"
-if command -v strip >/dev/null 2>&1 && [[ "$NATIVE_PROFILE" == "release" ]]; then
+if command -v strip >/dev/null 2>&1 && [[ "$NATIVE_PROFILE" != "debug" ]]; then
   strip --strip-unneeded "$STAGED_SO" || true
 fi
 

@@ -1150,7 +1150,7 @@ namespace Avalonia
 
         private void RaiseUntypedChanged(AvaloniaProperty property, object? oldValue, object? newValue, BindingPriority priority)
         {
-            var args = new UntypedPropertyChangedEventArgs(this, property, oldValue, newValue, priority);
+            var args = property.CreateChangedEventArgs(this, oldValue, newValue, priority);
             RaiseChanged(property, args);
         }
 
@@ -1913,7 +1913,7 @@ namespace Avalonia
             }
         }
 
-        private sealed class UntypedPropertyChangedEventArgs(AvaloniaObject sender, AvaloniaProperty prop, object? oldVal, object? newVal, BindingPriority prio)
+        internal sealed class UntypedPropertyChangedEventArgs(AvaloniaObject sender, AvaloniaProperty prop, object? oldVal, object? newVal, BindingPriority prio)
             : AvaloniaPropertyChangedEventArgs(sender, prio)
         {
             protected override AvaloniaProperty GetProperty() => prop;

@@ -67,13 +67,13 @@ def classify_crate(name: str, rel_dir: str) -> tuple[str, str]:
                 "ferroui-markup-xaml-winui", "ferroui-dialogs", "ferroui-designer-support",
                 "ferroui-microcom", "ferroui-system", "ferroui-capi", "ferroui-remote-protocol"):
         return "core", "FerroUI.Avalonia"
-    if name.startswith("ferroui-controls-") or name.startswith("ferroui-dock") or "treedatagrid" in name or "livecharts" in name:
+    if name.startswith("ferroui-controls-") or name.startswith("ferroui-dock") or name.startswith("ferrodock") or "treedatagrid" in name or "livecharts" in name:
         return "controls-extra", "FerroUI.Avalonia.Crates"
     if name.startswith("ferroui-media") or name.startswith("ferroui-render3d") or name.startswith("ferroui-rendering3d") or name.startswith("ferroui-pretext") or name.startswith("ferroui-protranslate") or name.startswith("ferroui-svg") or name.startswith("ferroui-pdf") or name.startswith("ferroui-motion") or name.startswith("ferroui-animated-visuals"):
         return "media-and-text", "FerroUI.Avalonia.Crates"
     if name.startswith("ferroui-reactive") or name.startswith("ferroui-dynamic-data") or name.startswith("ferroui-splat") or name.startswith("ferroui-behaviors") or name.startswith("ferroui-dependency-injection") or name.startswith("ferroui-view") or name.startswith("ferroui-static-view-locator"):
         return "framework", "FerroUI.Avalonia.Crates"
-    if name.startswith("ferroui-edit") or name.startswith("ferroui-textmate"):
+    if name.startswith("ferroui-edit") or name.startswith("ferroedit") or name.startswith("ferroui-textmate"):
         return "editor", "FerroUI.Avalonia.Crates"
     if name.startswith("ferroui-designer") or name.startswith("ferroui-devtools") or name.startswith("ferroui-diagnostics") or name.startswith("ferroui-hot") or name.startswith("ferroui-inspect") or name.startswith("ferroui-mcp") or name.startswith("ferroui-reload"):
         return "tooling-and-diagnostics", "FerroUI.Avalonia.Crates"

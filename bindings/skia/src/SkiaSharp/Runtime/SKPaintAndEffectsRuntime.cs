@@ -51,9 +51,9 @@ namespace SkiaSharp
 
         private bool _podDirty = true;
 
-        public SKPaint() { }
+        public SKPaint() : base(IntPtr.Zero, owns: false) { }
 
-        public SKPaint(SKFont font)
+        public SKPaint(SKFont font) : base(IntPtr.Zero, owns: false)
         {
             if (font != null)
             {
@@ -93,9 +93,10 @@ namespace SkiaSharp
 
         internal void* EnsureNativePaintSynced(in FerroSkiaInlinePaintNative pod)
         {
+            ThrowIfDisposed();
             if (Handle == IntPtr.Zero)
             {
-                Handle = (nint)FerroSkiaNative.Api->PaintNew();
+                AdoptOwnedNativeHandle((nint)FerroSkiaNative.Api->PaintNew());
                 _podDirty = true;
                 SyncEffectsToNative();
             }
@@ -111,9 +112,10 @@ namespace SkiaSharp
 
         private void EnsureNativeHandleForEffect()
         {
+            ThrowIfDisposed();
             if (Handle == IntPtr.Zero)
             {
-                Handle = (nint)FerroSkiaNative.Api->PaintNew();
+                AdoptOwnedNativeHandle((nint)FerroSkiaNative.Api->PaintNew());
                 _podDirty = true;
             }
             else
@@ -556,7 +558,7 @@ namespace SkiaSharp
         private bool _closed;
         private bool _verbAfterClose;
 
-        public SKPath() { }
+        public SKPath() : base(IntPtr.Zero, owns: false) { }
 
         internal SKPath(nint nativeHandle, bool owns) : base(nativeHandle, owns)
         {
@@ -566,7 +568,7 @@ namespace SkiaSharp
                 _fillType = (SKPathFillType)FerroSkiaNative.Api->PathGetFillType((void*)nativeHandle);
         }
 
-        public SKPath(SKPath path)
+        public SKPath(SKPath path) : base(IntPtr.Zero, owns: false)
         {
             if (path is null) return;
             _fillType = path._fillType;
@@ -588,7 +590,7 @@ namespace SkiaSharp
             else
             {
                 void* src = path.SyncNativeHandle();
-                Handle = (nint)FerroSkiaNative.Api->PathClone(src);
+                AdoptOwnedNativeHandle((nint)FerroSkiaNative.Api->PathClone(src));
                 _managedOnly = false;
                 _nativeDirty = false;
             }
@@ -636,9 +638,10 @@ namespace SkiaSharp
 
         internal void* SyncNativeHandle()
         {
+            ThrowIfDisposed();
             if (Handle == IntPtr.Zero)
             {
-                Handle = (nint)FerroSkiaNative.Api->PathNew();
+                AdoptOwnedNativeHandle((nint)FerroSkiaNative.Api->PathNew());
                 _nativeDirty = true;
             }
             if (_nativeDirty && _managedOnly)
@@ -995,10 +998,11 @@ namespace SkiaSharp
         public void Transform(in SKMatrix matrix, SKPath destination)
         {
             if (destination is null) return;
+            var ft = _fillType;
             using var copy = new SKPath(this);
             copy.Transform(in matrix);
             destination.Reset();
-            destination.FillType = _fillType;
+            destination.FillType = ft;
             destination.AddPath(copy);
         }
         public void Transform(SKMatrix matrix, SKPath destination) => Transform(in matrix, destination);

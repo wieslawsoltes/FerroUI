@@ -411,10 +411,12 @@ public static unsafe class FerroSkiaNative
                 foreach (var c in candidates)
                     if (TryLoad(c)) return;
 
-                // 3. Walk up for workspace target/{release,debug}
+                // 3. Walk up for workspace target/{release-unwind,release,debug}
                 var dir = new DirectoryInfo(baseDir);
                 for (int i = 0; i < 10 && dir != null; i++, dir = dir.Parent)
                 {
+                    if (TryLoad(Path.Combine(dir.FullName, "target", "release-unwind", avaloniaLib))) return;
+                    if (TryLoad(Path.Combine(dir.FullName, "target", "release-unwind", skiaLib))) return;
                     if (TryLoad(Path.Combine(dir.FullName, "target", "release", avaloniaLib))) return;
                     if (TryLoad(Path.Combine(dir.FullName, "target", "release", skiaLib))) return;
                     if (TryLoad(Path.Combine(dir.FullName, "target", "debug", avaloniaLib))) return;

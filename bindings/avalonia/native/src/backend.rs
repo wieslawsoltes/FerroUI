@@ -115,7 +115,7 @@ static ACTIVE_WINDOWING: AtomicI32 = AtomicI32::new(FERRO_WINDOWING_AUTO);
 static ACTIVE_RENDERER: AtomicI32 = AtomicI32::new(FERRO_RENDERER_AUTO);
 static ACTIVE_THEME: AtomicI32 = AtomicI32::new(FERRO_THEME_NONE);
 static FRAME_GEN: AtomicU64 = AtomicU64::new(0);
-static LOOP_STOP: Mutex<Option<CancellationToken>> = Mutex::new(None);
+static LOOP_STOP: Mutex<Vec<CancellationToken>> = Mutex::new(Vec::new());
 
 /// Animation-frame callback signature invoked by FerroUI's native compositor tick.
 pub type FerroAnimFrameFn = Option<unsafe extern "C" fn(token: i64, ticks: i64)>;
@@ -175,6 +175,8 @@ ferroui_base::ferro_thread_local! {
     static BITMAP_TABLE: RefCell<HashMap<u64, Rc<dyn IImage>>> = RefCell::new(HashMap::new());
     static NEXT_BITMAP_ID: Cell<u64> = const { Cell::new(1) };
     static FONT_COLLECTIONS: RefCell<HashMap<String, Rc<DynamicFontCollection>>> = RefCell::new(HashMap::new());
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    static LINUXFB_LIFETIME: RefCell<Option<Rc<ferroui_linuxframebuffer::LinuxFramebufferLifetime>>> = const { RefCell::new(None) };
 }
 
 #[inline]
@@ -252,11 +254,11 @@ pub extern "C" fn ferro_avalonia_capabilities() -> u64 {
     {
         caps |= FERRO_CAP_LINUX_FB;
     }
-    #[cfg(all(windows, any(feature = "desktop", feature = "ferroui-win32")))]
+    #[cfg(all(windows, feature = "ferroui-win32"))]
     {
         caps |= FERRO_CAP_WIN32;
     }
-    #[cfg(all(target_os = "macos", any(feature = "desktop", feature = "ferroui-native")))]
+    #[cfg(all(target_os = "macos", feature = "ferroui-native"))]
     {
         caps |= FERRO_CAP_MACOS_NATIVE;
     }
@@ -310,6 +312,23 @@ pub extern "C" fn ferro_avalonia_active_theme() -> i32 {
     ACTIVE_THEME.load(Ordering::Relaxed)
 }
 
+fn is_theme_available(theme: i32) -> bool {
+    match theme {
+        FERRO_THEME_NONE => true,
+        #[cfg(feature = "themes-fluent")]
+        FERRO_THEME_FLUENT => true,
+        #[cfg(feature = "themes-simple")]
+        FERRO_THEME_SIMPLE => true,
+        #[cfg(feature = "themes-winui")]
+        FERRO_THEME_WINUI => true,
+        #[cfg(feature = "themes-material")]
+        FERRO_THEME_MATERIAL => true,
+        #[cfg(feature = "themes-macos")]
+        FERRO_THEME_MACOS => true,
+        _ => false,
+    }
+}
+
 fn attach_theme(app: &Application, theme: i32) {
     #[cfg(feature = "themes-fluent")]
     if theme == FERRO_THEME_FLUENT {
@@ -345,6 +364,9 @@ fn attach_theme(app: &Application, theme: i32) {
         ACTIVE_THEME.store(FERRO_THEME_MACOS, Ordering::Relaxed);
         return;
     }
+    if theme == FERRO_THEME_NONE {
+        ACTIVE_THEME.store(FERRO_THEME_NONE, Ordering::Relaxed);
+    }
     let _ = (app, theme);
 }
 
@@ -354,6 +376,9 @@ pub extern "C" fn ferro_avalonia_set_theme(theme: i32) -> FerroStatus {
     let Some(app) = Application::current() else {
         return FERRO_INVALID_STATE;
     };
+    if !is_theme_available(theme) {
+        return FERRO_NOT_SUPPORTED;
+    }
     app.styles().clear();
     attach_theme(&app, theme);
     FERRO_OK
@@ -365,6 +390,7 @@ fn resolve_windowing_auto() -> i32 {
             "headless" => return FERRO_WINDOWING_HEADLESS,
             "x11" => return FERRO_WINDOWING_X11,
             "wayland" => return FERRO_WINDOWING_WAYLAND,
+            "linuxfb" | "fbdev" => return FERRO_WINDOWING_LINUX_FRAMEBUFFER,
             _ => {}
         }
     }
@@ -459,6 +485,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
         renderer
     };
 
+    let active_win: i32;
     match chosen_win {
         FERRO_WINDOWING_HEADLESS => {
             #[cfg(feature = "headless")]
@@ -470,7 +497,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
                     ..FerroHeadlessPlatformOptions::default()
                 };
                 builder = builder.use_headless(opts);
-                ACTIVE_WINDOWING.store(FERRO_WINDOWING_HEADLESS, Ordering::Relaxed);
+                active_win = FERRO_WINDOWING_HEADLESS;
             }
             #[cfg(not(feature = "headless"))]
             return FERRO_NOT_SUPPORTED;
@@ -479,13 +506,24 @@ pub extern "C" fn ferro_avalonia_init_backend(
         FERRO_WINDOWING_WAYLAND => {
             use ferroui_wayland::FerroWaylandPlatformExtensions;
             builder = builder.use_wayland_with_fallback();
-            ACTIVE_WINDOWING.store(FERRO_WINDOWING_WAYLAND, Ordering::Relaxed);
+            active_win = FERRO_WINDOWING_WAYLAND;
+        }
+        #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+        FERRO_WINDOWING_LINUX_FRAMEBUFFER => {
+            use ferroui_linuxframebuffer::output::FbdevOutput;
+            use ferroui_linuxframebuffer::LinuxFramebufferPlatformExtensions;
+            let Ok(output) = FbdevOutput::with_format(None, None) else {
+                return FERRO_NOT_SUPPORTED;
+            };
+            let lifetime = builder.use_linux_framebuffer(output, None);
+            LINUXFB_LIFETIME.with(|slot| *slot.borrow_mut() = Some(lifetime));
+            active_win = FERRO_WINDOWING_LINUX_FRAMEBUFFER;
         }
         #[cfg(all(target_os = "linux", feature = "desktop"))]
         FERRO_WINDOWING_X11 => {
             use ferroui_x11::FerroX11PlatformExtensions;
             builder = builder.use_x11();
-            ACTIVE_WINDOWING.store(FERRO_WINDOWING_X11, Ordering::Relaxed);
+            active_win = FERRO_WINDOWING_X11;
         }
         _ => {
             #[cfg(feature = "headless")]
@@ -495,26 +533,27 @@ pub extern "C" fn ferro_avalonia_init_backend(
                     use_headless_drawing: chosen_ren == FERRO_RENDERER_HEADLESS_STUB,
                     ..FerroHeadlessPlatformOptions::default()
                 });
-                ACTIVE_WINDOWING.store(FERRO_WINDOWING_HEADLESS, Ordering::Relaxed);
+                active_win = FERRO_WINDOWING_HEADLESS;
             }
             #[cfg(not(feature = "headless"))]
             return FERRO_NOT_SUPPORTED;
         }
     }
 
+    let active_ren: i32;
     match chosen_ren {
         FERRO_RENDERER_SKIA => {
             #[cfg(feature = "skia")]
             {
                 use ferroui_skia::SkiaApplicationExtensions;
                 builder = builder.use_skia();
-                ACTIVE_RENDERER.store(FERRO_RENDERER_SKIA, Ordering::Relaxed);
+                active_ren = FERRO_RENDERER_SKIA;
             }
             #[cfg(all(not(feature = "skia"), feature = "vello"))]
             {
                 use ferroui_vello::VelloApplicationExtensions;
                 builder = builder.use_vello();
-                ACTIVE_RENDERER.store(FERRO_RENDERER_VELLO_CPU, Ordering::Relaxed);
+                active_ren = FERRO_RENDERER_VELLO_CPU;
             }
             #[cfg(all(not(feature = "skia"), not(feature = "vello")))]
             return FERRO_NOT_SUPPORTED;
@@ -524,7 +563,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
             {
                 use ferroui_vello::VelloApplicationExtensions;
                 builder = builder.use_vello();
-                ACTIVE_RENDERER.store(chosen_ren, Ordering::Relaxed);
+                active_ren = chosen_ren;
             }
             #[cfg(not(feature = "vello"))]
             return FERRO_NOT_SUPPORTED;
@@ -534,7 +573,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
             {
                 use ferroui_progpu::ProGpuApplicationExtensions;
                 builder = builder.use_progpu();
-                ACTIVE_RENDERER.store(FERRO_RENDERER_PROGPU, Ordering::Relaxed);
+                active_ren = FERRO_RENDERER_PROGPU;
             }
             #[cfg(not(feature = "progpu"))]
             return FERRO_NOT_SUPPORTED;
@@ -544,27 +583,29 @@ pub extern "C" fn ferro_avalonia_init_backend(
             {
                 use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
                 builder = builder.use_progpu_rust();
-                ACTIVE_RENDERER.store(FERRO_RENDERER_PROGPU_RUST, Ordering::Relaxed);
+                active_ren = FERRO_RENDERER_PROGPU_RUST;
             }
             #[cfg(not(feature = "progpu-rust"))]
             return FERRO_NOT_SUPPORTED;
         }
         FERRO_RENDERER_HEADLESS_STUB => {
-            ACTIVE_RENDERER.store(FERRO_RENDERER_HEADLESS_STUB, Ordering::Relaxed);
+            active_ren = FERRO_RENDERER_HEADLESS_STUB;
         }
         _ => {
             #[cfg(feature = "skia")]
             {
                 use ferroui_skia::SkiaApplicationExtensions;
                 builder = builder.use_skia();
-                ACTIVE_RENDERER.store(FERRO_RENDERER_SKIA, Ordering::Relaxed);
+                active_ren = FERRO_RENDERER_SKIA;
             }
             #[cfg(all(not(feature = "skia"), feature = "vello"))]
             {
                 use ferroui_vello::VelloApplicationExtensions;
                 builder = builder.use_vello();
-                ACTIVE_RENDERER.store(FERRO_RENDERER_VELLO_CPU, Ordering::Relaxed);
+                active_ren = FERRO_RENDERER_VELLO_CPU;
             }
+            #[cfg(all(not(feature = "skia"), not(feature = "vello")))]
+            return FERRO_NOT_SUPPORTED;
         }
     }
 
@@ -574,6 +615,8 @@ pub extern "C" fn ferro_avalonia_init_backend(
         builder = builder.use_harfbuzz();
     }
 
+    ACTIVE_WINDOWING.store(active_win, Ordering::Relaxed);
+    ACTIVE_RENDERER.store(active_ren, Ordering::Relaxed);
     builder.setup_without_starting();
 
     if let Some(app) = Application::current() {
@@ -602,12 +645,12 @@ pub extern "C" fn ferro_avalonia_run_loop(window: FerroHandle) -> FerroStatus {
     impl Drop for LoopStopGuard {
         fn drop(&mut self) {
             if let Ok(mut guard) = LOOP_STOP.lock() {
-                *guard = None;
+                guard.pop();
             }
         }
     }
     if let Ok(mut guard) = LOOP_STOP.lock() {
-        *guard = Some(stop.clone());
+        guard.push(stop.clone());
     }
     let _loop_guard = LoopStopGuard;
 
@@ -639,7 +682,7 @@ pub extern "C" fn ferro_avalonia_run_loop(window: FerroHandle) -> FerroStatus {
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_stop_loop() -> FerroStatus {
     if let Ok(guard) = LOOP_STOP.lock() {
-        if let Some(tok) = guard.as_ref() {
+        if let Some(tok) = guard.last() {
             tok.cancel();
         }
     }
@@ -837,7 +880,7 @@ pub unsafe extern "C" fn ferro_avalonia_set_linear_gradient(
     let Some(obj) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };
-    if stop_count < 0 || stop_count > 4096 || (stop_count > 0 && (offsets.is_null() || argb_colors.is_null())) {
+    if !(0..=4096).contains(&stop_count) || (stop_count > 0 && (offsets.is_null() || argb_colors.is_null())) {
         return FERRO_INVALID_ARGUMENT;
     }
     let sp = RelativePoint::new(
@@ -1176,10 +1219,10 @@ pub extern "C" fn ferro_avalonia_canvas_set_pos(child: FerroHandle, left: f64, t
         return FERRO_BAD_HANDLE;
     };
     if !left.is_nan() {
-        Canvas::set_left(&*obj, left);
+        Canvas::set_left(&obj, left);
     }
     if !top.is_nan() {
-        Canvas::set_top(&*obj, top);
+        Canvas::set_top(&obj, top);
     }
     FERRO_OK
 }
@@ -1315,7 +1358,7 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_create_rgba(
             Some(if is_opaque { AlphaFormat::Opaque } else { AlphaFormat::Unpremul }),
         );
         let locked = bitmap.lock();
-        let dst_stride = locked.row_bytes() as usize;
+        let dst_stride = locked.row_bytes().max(0) as usize;
         locked.with_data(&mut |dst| {
             for y in 0..(height as usize) {
                 let s0 = y * src_stride;
@@ -1548,10 +1591,13 @@ pub extern "C" fn ferro_avalonia_window_layout(window: FerroHandle, width: f64, 
     let Some(lay) = obj.cast::<Layoutable>() else {
         return FERRO_TYPE_MISMATCH;
     };
-    lay.measure(Size::new(width, height));
-    lay.arrange(Rect::new(0.0, 0.0, width, height));
-    Dispatcher::ui_thread().run_jobs(None);
-    FERRO_OK
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        lay.measure(Size::new(width, height));
+        lay.arrange(Rect::new(0.0, 0.0, width, height));
+        Dispatcher::ui_thread().run_jobs(None);
+    }))
+    .map(|_| FERRO_OK)
+    .unwrap_or(ferroui_capi::FERRO_ERROR)
 }
 
 /// Runs native `Layoutable::measure(Size::new(width, height))` on any `Layoutable` handle.
@@ -1664,8 +1710,8 @@ fn fnv1a_and_non_blank(bytes: &[u8], width: usize, height: usize, stride: usize)
         if end > bytes.len() {
             break;
         }
-        for chunk in bytes[start..end].chunks_exact(4) {
-            let px = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+        for chunk in bytes[start..end].as_chunks::<4>().0 {
+            let px = u32::from_le_bytes(*chunk);
             if px != 0 {
                 non_blank += 1;
             }
@@ -1805,8 +1851,12 @@ pub unsafe extern "C" fn ferro_avalonia_save_last_png(path: *const c_char, lengt
         if width == 0 || height == 0 {
             return FERRO_INVALID_STATE;
         }
-        let row_bytes = (width as usize).saturating_mul(4);
-        let expected = row_bytes.saturating_mul(height as usize);
+        let Some(row_bytes) = (width as usize).checked_mul(4) else {
+            return ferroui_capi::FERRO_INVALID_ARGUMENT;
+        };
+        let Some(expected) = row_bytes.checked_mul(height as usize) else {
+            return ferroui_capi::FERRO_INVALID_ARGUMENT;
+        };
         let Ok(file) = std::fs::File::create(path_str) else {
             return ferroui_capi::FERRO_ERROR;
         };
@@ -1832,22 +1882,26 @@ pub unsafe extern "C" fn ferro_avalonia_save_last_png(path: *const c_char, lengt
             if format == 2 {
                 // RGBA8888 with stride padding: copy rows directly without swizzle.
                 for row in 0..(height as usize) {
-                    let row_start = row * (stride as usize);
-                    if row_start + row_bytes <= src.len() {
-                        rgba.extend_from_slice(&src[row_start..row_start + row_bytes]);
+                    let Some(row_start) = row.checked_mul(stride as usize) else { break; };
+                    if let Some(end) = row_start.checked_add(row_bytes) {
+                        if end <= src.len() {
+                            rgba.extend_from_slice(&src[row_start..end]);
+                        }
                     }
                 }
             } else {
                 // BGRA8888 -> RGBA8888 swizzle.
                 for row in 0..(height as usize) {
-                    let row_start = row * (stride as usize);
+                    let Some(row_start) = row.checked_mul(stride as usize) else { break; };
                     for col in 0..(width as usize) {
-                        let i = row_start + col * 4;
-                        if i + 4 <= src.len() {
-                            rgba.push(src[i + 2]);
-                            rgba.push(src[i + 1]);
-                            rgba.push(src[i]);
-                            rgba.push(src[i + 3]);
+                        let Some(i) = row_start.checked_add(col * 4) else { break; };
+                        if let Some(end) = i.checked_add(4) {
+                            if end <= src.len() {
+                                rgba.push(src[i + 2]);
+                                rgba.push(src[i + 1]);
+                                rgba.push(src[i]);
+                                rgba.push(src[i + 3]);
+                            }
                         }
                     }
                 }
@@ -1882,6 +1936,9 @@ pub extern "C" fn ferro_avalonia_headless_mouse(
         use ferroui_base::Point;
         use ferroui_headless::HeadlessWindowExtensions;
 
+        if !x.is_finite() || !y.is_finite() {
+            return FERRO_INVALID_ARGUMENT;
+        }
         let Some(obj) = object_of(window) else {
             return FERRO_BAD_HANDLE;
         };

@@ -5,4 +5,22 @@
     <FerroUIGenerateXamlCodeBehind Condition="'$(FerroUIGenerateXamlCodeBehind)' == ''">true</FerroUIGenerateXamlCodeBehind>
     <FerroDeployMode Condition="'$(FerroDeployMode)' == ''">Default</FerroDeployMode>
   </PropertyGroup>
+
+  <!-- Optional deployment presets for .NET 11 CoreCLR Composite R2R, Partial R2R, and NativeAOT -->
+  <PropertyGroup Condition="'$(FerroDeployMode)' == 'CompositeR2R'">
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishReadyToRunComposite>true</PublishReadyToRunComposite>
+    <PublishSingleFile Condition="'$(PublishSingleFile)' == ''">true</PublishSingleFile>
+    <SelfContained Condition="'$(SelfContained)' == ''">true</SelfContained>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(FerroDeployMode)' == 'PartialR2R'">
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(FerroDeployMode)' == 'NativeAOT'">
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">false</InvariantGlobalization>
+  </PropertyGroup>
 </Project>

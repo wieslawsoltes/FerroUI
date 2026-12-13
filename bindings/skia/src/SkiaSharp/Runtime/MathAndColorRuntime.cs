@@ -185,7 +185,8 @@ namespace SkiaSharp
             if (d <= 0f) { h = 0f; s = 0f; }
             else
             {
-                s = d / (1f - MathF.Abs(2f * l - 1f));
+                float denom = 1f - MathF.Abs(2f * l - 1f);
+                s = denom > 0f ? Math.Clamp(d / denom, 0f, 1f) : 0f;
                 h = max == _r ? 60f * (((_g - _b) / d) % 6f)
                   : max == _g ? 60f * (((_b - _r) / d) + 2f)
                   : 60f * (((_r - _g) / d) + 4f);
@@ -219,11 +220,12 @@ namespace SkiaSharp
         public static bool operator ==(SKColorF left, SKColorF right) => left.Equals(right);
         public static bool operator !=(SKColorF left, SKColorF right) => !left.Equals(right);
         public static implicit operator SKColorF(SKColor color) => new(color.Red / 255f, color.Green / 255f, color.Blue / 255f, color.Alpha / 255f);
+        private static byte FloatToByte(float v) => float.IsNaN(v) ? (byte)0 : (byte)MathF.Round(Math.Clamp(v, 0f, 1f) * 255f);
         public static explicit operator SKColor(SKColorF color) => new(
-            (byte)Math.Clamp((int)MathF.Round(color._r * 255f), 0, 255),
-            (byte)Math.Clamp((int)MathF.Round(color._g * 255f), 0, 255),
-            (byte)Math.Clamp((int)MathF.Round(color._b * 255f), 0, 255),
-            (byte)Math.Clamp((int)MathF.Round(color._a * 255f), 0, 255));
+            FloatToByte(color._r),
+            FloatToByte(color._g),
+            FloatToByte(color._b),
+            FloatToByte(color._a));
     }
 
     public partial struct SKColors
@@ -487,7 +489,7 @@ namespace SkiaSharp
 
         public bool Contains(float x, float y) => x >= _left && x < _right && y >= _top && y < _bottom;
         public bool Contains(SKPoint pt) => Contains(pt.X, pt.Y);
-        public bool Contains(SKRect rect) => _left <= rect._left && _top <= rect._top && _right >= rect._right && _bottom >= rect._bottom;
+        public bool Contains(SKRect rect) => !IsEmpty && !rect.IsEmpty && _left <= rect._left && _top <= rect._top && _right >= rect._right && _bottom >= rect._bottom;
         public void Inflate(float x, float y) { _left -= x; _top -= y; _right += x; _bottom += y; }
         public void Inflate(SKSize size) => Inflate(size.Width, size.Height);
         public static SKRect Inflate(SKRect rect, float x, float y) { rect.Inflate(x, y); return rect; }
@@ -551,7 +553,7 @@ namespace SkiaSharp
         public static SKRectI Truncate(SKRect value) => new((int)value.Left, (int)value.Top, (int)value.Right, (int)value.Bottom);
         public bool Contains(int x, int y) => x >= _left && x < _right && y >= _top && y < _bottom;
         public bool Contains(SKPointI pt) => Contains(pt.X, pt.Y);
-        public bool Contains(SKRectI rect) => _left <= rect._left && _top <= rect._top && _right >= rect._right && _bottom >= rect._bottom;
+        public bool Contains(SKRectI rect) => !IsEmpty && !rect.IsEmpty && _left <= rect._left && _top <= rect._top && _right >= rect._right && _bottom >= rect._bottom;
         public void Inflate(int width, int height) { _left -= width; _top -= height; _right += width; _bottom += height; }
         public void Inflate(SKSizeI size) => Inflate(size.Width, size.Height);
         public static SKRectI Inflate(SKRectI rect, int x, int y) { rect.Inflate(x, y); return rect; }

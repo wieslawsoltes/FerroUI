@@ -388,12 +388,14 @@ namespace Avalonia.Utilities
         private sealed class Subscription
         {
             private readonly WeakEvent<TSender, TEventArgs> _ev;
+            private readonly WeakReference<TSender> _targetRef;
             private readonly List<WeakReference<IWeakEventSubscriber<TEventArgs>>> _list = new();
             private readonly Action _unsubscribe;
 
             public Subscription(WeakEvent<TSender, TEventArgs> ev, TSender target)
             {
                 _ev = ev;
+                _targetRef = new WeakReference<TSender>(target);
                 _unsubscribe = ev._subscribe(target, OnEvent);
             }
 
@@ -417,7 +419,6 @@ namespace Avalonia.Utilities
             private void OnEvent(object? sender, TEventArgs e)
             {
                 IWeakEventSubscriber<TEventArgs>[] live;
-                bool empty;
                 lock (_ev._subscriptions)
                 {
                     var items = new List<IWeakEventSubscriber<TEventArgs>>(_list.Count);
@@ -426,8 +427,14 @@ namespace Avalonia.Utilities
                         if (_list[i].TryGetTarget(out var t)) items.Add(t);
                         else _list.RemoveAt(i);
                     }
-                    empty = _list.Count == 0;
-                    if (empty) _unsubscribe();
+                    if (_list.Count == 0)
+                    {
+                        _unsubscribe();
+                        if (_targetRef.TryGetTarget(out var target))
+                            _ev._subscriptions.Remove(target);
+                        else if (sender is TSender ts)
+                            _ev._subscriptions.Remove(ts);
+                    }
                     items.Reverse();
                     live = items.ToArray();
                 }

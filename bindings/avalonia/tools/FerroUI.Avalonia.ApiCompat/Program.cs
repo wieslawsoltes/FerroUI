@@ -30,15 +30,20 @@ internal static class Program
 
         for (int i = 0; i < args.Length; i++)
         {
+            static string NextArg(string[] a, ref int idx, string opt)
+            {
+                if (idx + 1 >= a.Length) throw new ArgumentException($"Missing value for {opt}");
+                return a[++idx];
+            }
             switch (args[i])
             {
-                case "--baseline": baselineDir = args[++i]; break;
-                case "--target": targetDir = args[++i]; break;
-                case "--report": reportPath = args[++i]; break;
-                case "--prefix": prefix = args[++i]; break;
+                case "--baseline": baselineDir = NextArg(args, ref i, "--baseline"); break;
+                case "--target": targetDir = NextArg(args, ref i, "--target"); break;
+                case "--report": reportPath = NextArg(args, ref i, "--report"); break;
+                case "--prefix": prefix = NextArg(args, ref i, "--prefix"); break;
                 case "--no-strong-name": checkStrongName = false; break;
                 case "--skip":
-                    foreach (var s in args[++i].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    foreach (var s in NextArg(args, ref i, "--skip").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                         skipAssemblies.Add(s);
                     break;
                 default:
@@ -238,7 +243,9 @@ internal static class Program
             if (dll.Contains("/obj/", StringComparison.Ordinal) || dll.Contains("\\obj\\", StringComparison.Ordinal))
                 continue;
             var name = Path.GetFileNameWithoutExtension(dll);
-            if (!map.ContainsKey(name) || dll.Contains("/lib/", StringComparison.Ordinal))
+            if (!map.ContainsKey(name)
+                || dll.Contains("/lib/", StringComparison.Ordinal)
+                || dll.Contains("\\lib\\", StringComparison.Ordinal))
                 map[name] = dll;
         }
         return map;

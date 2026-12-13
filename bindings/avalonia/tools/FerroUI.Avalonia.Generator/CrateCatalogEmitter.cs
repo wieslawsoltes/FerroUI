@@ -51,7 +51,7 @@ internal static class CrateCatalogEmitter
         sb.AppendLine("    int PublicFunctionCount,");
         sb.AppendLine("    string[] SampleTypes)");
         sb.AppendLine("{");
-        sb.AppendLine("    public ulong CreateNativeType(string typeName) => FerroNative.IsAvailable ? FerroNative.CreateByName(typeName) : 0UL;");
+        sb.AppendLine("    public ulong CreateNativeType(string typeName) { if (!FerroNative.IsAvailable) return 0UL; FerroNative.EnsureUiInitialized(); return FerroNative.CreateByName(typeName); }");
         sb.AppendLine("}");
         sb.AppendLine();
         sb.AppendLine("/// <summary>Complete catalog of every Rust crate in FerroUI accessible from .NET 11.</summary>");

@@ -500,6 +500,7 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
                 {
                     se.ResourcesChanged += OnResourcesChanged;
                     se.AttachedToLogicalTree += OnTreeChanged;
+                    se.ActualThemeVariantChanged += OnThemeChanged;
                 }
                 if (_target is Visual vis)
                     vis.AttachedToVisualTree += OnVisualTreeChanged;
@@ -509,13 +510,14 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
             private void OnResourcesChanged(object? sender, ResourcesChangedEventArgs e) => UpdateTarget();
             private void OnTreeChanged(object? sender, LogicalTree.LogicalTreeAttachmentEventArgs e) => UpdateTarget();
             private void OnVisualTreeChanged(object? sender, VisualTreeAttachmentEventArgs e) => UpdateTarget();
+            private void OnThemeChanged(object? sender, EventArgs e) => UpdateTarget();
 
             public override void UpdateTarget()
             {
                 if (_disposed || _key == null || _targetProperty == null) return;
                 object? found = null;
                 bool ok = (_target is StyledElement se && se.TryFindResource(_key, se.ActualThemeVariant, out found))
-                    || FerroAppResourceRegistry.TryGetGlobalResource(_key, null, out found);
+                    || FerroAppResourceRegistry.TryGetGlobalResource(_key, (_target as StyledElement)?.ActualThemeVariant, out found);
                 var val = ok ? found : AvaloniaProperty.UnsetValue;
                 if (_valueSink != null) _valueSink(val);
                 else _target.ApplyUntypedBindingValueInternal(_targetProperty, val, _priority);
@@ -529,9 +531,15 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
                 {
                     se.ResourcesChanged -= OnResourcesChanged;
                     se.AttachedToLogicalTree -= OnTreeChanged;
+                    se.ActualThemeVariantChanged -= OnThemeChanged;
                 }
                 if (_target is Visual vis)
                     vis.AttachedToVisualTree -= OnVisualTreeChanged;
+                if (_targetProperty != null)
+                {
+                    if (_valueSink != null) _valueSink(AvaloniaProperty.UnsetValue);
+                    else _target.ApplyUntypedBindingValueInternal(_targetProperty, AvaloniaProperty.UnsetValue, _priority);
+                }
             }
         }
     }

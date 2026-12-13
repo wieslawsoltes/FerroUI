@@ -278,6 +278,8 @@ namespace Avalonia
 
         internal virtual object? GetDefaultValueUntyped(Type type) => _propertyType.IsValueType ? Activator.CreateInstance(_propertyType) : null;
         internal virtual object? CoerceAndValidateUntyped(AvaloniaObject instance, object? value) => value;
+        internal virtual AvaloniaPropertyChangedEventArgs CreateChangedEventArgs(AvaloniaObject sender, object? oldValue, object? newValue, BindingPriority priority)
+            => new AvaloniaObject.UntypedPropertyChangedEventArgs(sender, this, oldValue, newValue, priority);
         internal virtual void NotifyChanged(AvaloniaPropertyChangedEventArgs e) => _changed.OnNext(e);
 
         public static StyledProperty<TValue> Register<TOwner, TValue>(
@@ -366,6 +368,17 @@ namespace Avalonia
     {
         internal readonly FerroSubject<AvaloniaPropertyChangedEventArgs<TValue>> _typedChanged = new();
         public new IObservable<AvaloniaPropertyChangedEventArgs<TValue>> Changed => _typedChanged;
+
+        internal override AvaloniaPropertyChangedEventArgs CreateChangedEventArgs(AvaloniaObject sender, object? oldValue, object? newValue, BindingPriority priority)
+        {
+            var oldOpt = ReferenceEquals(oldValue, UnsetValue)
+                ? Optional<TValue>.Empty
+                : (oldValue is TValue ov ? new Optional<TValue>(ov) : (oldValue is null ? new Optional<TValue>(default!) : Optional<TValue>.Empty));
+            var newVal = ReferenceEquals(newValue, UnsetValue)
+                ? BindingValue<TValue>.Unset
+                : (newValue is TValue nv ? new BindingValue<TValue>(nv) : (newValue is null ? new BindingValue<TValue>(default!) : BindingValue<TValue>.Unset));
+            return new AvaloniaPropertyChangedEventArgs<TValue>(sender, this, oldOpt, newVal, priority);
+        }
 
         internal override void NotifyChanged(AvaloniaPropertyChangedEventArgs e)
         {
@@ -641,6 +654,7 @@ namespace Avalonia
         public AvaloniaProperty? FindRegistered(AvaloniaObject o, string name) => FindRegistered(o.GetType(), name);
         public AvaloniaProperty? FindRegistered(Type type, string name)
         {
+            if (type is null || string.IsNullOrEmpty(name)) return null;
             for (var t = type; t != null; t = t.BaseType)
             {
                 if (_byOwnerAndName.TryGetValue($"{t.FullName}.{name}", out var p))
@@ -649,8 +663,9 @@ namespace Avalonia
                 if (_byOwnerAndName.TryGetValue($"{t.FullName}.{name}", out p))
                     return p;
             }
-            if (_byName.TryGetValue(name, out var byName))
-                return byName;
+            // Check qualified attached property name (e.g. "Grid.Row") if caller passed one
+            if (name.IndexOf('.') >= 0 && _byName.TryGetValue(name, out var qualified))
+                return qualified;
             return null;
         }
 
@@ -658,10 +673,21 @@ namespace Avalonia
         public IReadOnlyList<AvaloniaProperty> GetRegistered(Type type)
         {
             var result = new List<AvaloniaProperty>();
+            var seen = new HashSet<int>();
             for (var t = type; t != null; t = t.BaseType)
             {
+                System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(t.TypeHandle);
                 if (_registered.TryGetValue(t, out var list))
-                    lock (list) result.AddRange(list);
+                {
+                    lock (list)
+                    {
+                        for (int i = 0; i < list.Count; i++)
+                        {
+                            if (seen.Add(list[i].Id))
+                                result.Add(list[i]);
+                        }
+                    }
+                }
             }
             return result;
         }
@@ -669,10 +695,21 @@ namespace Avalonia
         public IReadOnlyList<AvaloniaProperty> GetRegisteredAttached(Type type)
         {
             var result = new List<AvaloniaProperty>();
+            var seen = new HashSet<int>();
             for (var t = type; t != null; t = t.BaseType)
             {
+                System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(t.TypeHandle);
                 if (_attached.TryGetValue(t, out var list))
-                    lock (list) result.AddRange(list);
+                {
+                    lock (list)
+                    {
+                        for (int i = 0; i < list.Count; i++)
+                        {
+                            if (seen.Add(list[i].Id))
+                                result.Add(list[i]);
+                        }
+                    }
+                }
             }
             return result;
         }

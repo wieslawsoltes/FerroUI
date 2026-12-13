@@ -20,6 +20,22 @@ namespace SkiaSharp
         {
             _handle = handle;
             _ownsHandle = owns;
+            if (!owns || handle == IntPtr.Zero)
+                GC.SuppressFinalize(this);
+        }
+
+        internal void AdoptOwnedNativeHandle(nint handle)
+        {
+            _handle = handle;
+            _ownsHandle = true;
+            if (handle != IntPtr.Zero)
+                GC.ReRegisterForFinalize(this);
+        }
+
+        internal void ThrowIfDisposed()
+        {
+            if (IsDisposed)
+                throw new ObjectDisposedException(GetType().Name);
         }
 
         public virtual nint Handle
@@ -255,8 +271,12 @@ namespace SkiaSharp
             if (stream is null) return null;
             if (stream is MemoryStream existingMs && existingMs.TryGetBuffer(out var seg))
             {
-                int pos = (int)existingMs.Position;
-                int rem = Math.Max(0, seg.Count - pos);
+                long pos64 = existingMs.Position;
+                if (pos64 < 0 || pos64 >= seg.Count)
+                    return CreateCopy(ReadOnlySpan<byte>.Empty);
+                int pos = (int)pos64;
+                int rem = seg.Count - pos;
+                existingMs.Position = seg.Count;
                 return CreateCopy(seg.AsSpan(pos, rem));
             }
             using var ms = new MemoryStream();
