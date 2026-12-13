@@ -399,6 +399,7 @@ fn wrap_texture(
 /// The `bands` bands of a layer of the given size as equal strips, which is what a layer begins with
 /// ([`BandBalance`]): the index of each band and the rows it draws, from the top. The bands are disjoint and
 /// cover the layer.
+#[cfg(test)]
 pub(crate) fn band_clips(size: (i32, i32), bands: usize) -> Vec<(usize, IRect)> {
     let (width, height) = size;
     BandBalance::new(height, bands).clips(width)
@@ -611,14 +612,15 @@ impl BandBalance {
     }
 
     /// The index of each band and the rows it draws in a layer `width` pixels wide, from the top.
+    #[cfg(test)]
     fn clips(&self, width: i32) -> Vec<(usize, IRect)> {
         let mut clips = Vec::with_capacity(self.bands());
         self.clips_into(width, &mut clips);
         clips
     }
 
-    /// [`clips`](Self::clips) into `clips`, which is emptied first: a frame reuses the vector of
-    /// the frame before.
+    /// The index of each band and the rows it draws in a layer `width` pixels wide, from the top,
+    /// into `clips`, which is emptied first: a frame reuses the vector of the frame before.
     fn clips_into(&self, width: i32, clips: &mut Vec<(usize, IRect)>) {
         clips.clear();
         let mut top = 0;
@@ -1788,11 +1790,13 @@ impl PipelinedLayer {
             // it made that the picture draws. It comes after the bands of
             // other layers that were told to insert (`wait_for_released`).
             pool.wait_for_released();
+            let _pool = AutoReleasePool::new();
             let Some(mut pending) = recorder.snap() else {
                 return Err(Fallback::MainRecording);
             };
             let inserted = insert(&mut context.lock(), &mut pending);
             drop(pending);
+            drop(_pool);
             if !inserted {
                 *recording_failed = true;
                 return Err(Fallback::MainRecording);
@@ -1958,8 +1962,8 @@ impl PipelinedLayerSurface {
 }
 
 impl PipelinedLayerSurface {
-    /// How many bands the layer was made to divide a pipelined frame into.
-    #[cfg(test)]
+    /// How many bands the layer was made to divide a pipelined frame into (the Metal tests).
+    #[cfg(all(test, target_os = "macos", not(ferro_skia_apple_ganesh)))]
     pub(crate) fn bands(&self) -> usize {
         self.0.bands
     }
@@ -2035,10 +2039,10 @@ impl ISkiaSurface for PipelinedLayerSurface {
 
         let (width, height) = layer.size;
         let bounds = Rect::new(0.0, 0.0, width as f32, height as f32);
-        // Enable Skia's R-tree BBH so each band worker replays only draws intersecting its band
-        // clip instead of linearly walking every command in the frame picture.
+        // Disable Skia's R-tree BBH on the pipelined frame picture: building the R-tree on every
+        // animated frame costs more on the render thread than band clip rejection saves.
         let mut recorder = crate::drawing_context_impl::take_picture_recorder();
-        recorder.begin_recording(bounds, true);
+        recorder.begin_recording(bounds, false);
         let kept = layer.leases.borrow_mut().take().filter(|leases| Rc::strong_count(leases) == 1);
         let leases = match kept {
             Some(leases) => {

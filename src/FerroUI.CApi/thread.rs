@@ -71,6 +71,12 @@ pub(crate) fn on_ui_thread() -> bool {
     token != 0 && token == thread_token()
 }
 
+/// Whether a thread has been made the UI thread (any thread).
+#[cfg(feature = "lifetimes")]
+pub(crate) fn initialized() -> bool {
+    UI_THREAD.get().is_some()
+}
+
 /// Fails unless the calling thread is the UI thread.
 #[inline]
 pub(crate) fn check() -> Result<()> {
@@ -201,7 +207,7 @@ pub extern "C" fn ferro_init() -> FerroStatus {
     status(init)
 }
 
-/// Whether the calling thread is the UI thread. Any thread.
+/// Whether the calling thread is the UI thread. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_is_ui_thread() -> bool {
     guard(false, || check().is_ok())
@@ -248,7 +254,8 @@ impl UserData {
 
 /// [`ferro_post`] with a `void *` for the work in place of a token: runs `function(user_data)` on
 /// the UI thread once. Work that is still queued when the application ends does not run, and its
-/// user data is not released.
+/// user data is not released. Any thread, the UI thread included (the work then runs later, not
+/// inside the call).
 #[no_mangle]
 pub extern "C" fn ferro_post_data(function: FerroPostDataFn, user_data: *mut c_void) -> FerroStatus {
     status(|| {

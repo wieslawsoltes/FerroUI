@@ -297,6 +297,21 @@ static library alone, as in docs/c-abi.md section 16.3, gives programs within 1.
 - **The static flags of each toolchain** (`-dead_strip`, `--gc-sections`, `/OPT:REF /OPT:ICF`,
   SwiftPM, cgo) are in docs/c-abi-languages.md, section 7.
 
+**The size gate of the C ABI** (#2119; docs/c-abi.md, section 17.2) measures, with the same
+script and the same dispatch of `Performance`, the cases a change of the ABI must not grow, by
+the bytes of their sections (the file size, which moves in pages of 16 KiB on macOS arm64, is
+reported beside them):
+
+- the per-application libraries of the sample manifests (`hello_world`, `gauge`, Osprey `counter`
+  and `temperature_signals`): +0 against the baseline, unless the manifest uses the change
+  (`capi_growth`);
+- the static `hello_world.c` and `gauge.c` against the by-use library: +0 in the same way;
+- the full and the by-use library: growth reported, the full one by crate;
+- pay for use: the growth each area of the model adds to the hello world classes, within its
+  budget (`areas[].budget_bytes`);
+- the root check: each per-application library exports its selection exactly (`nm`) and links no
+  call of an unselected area (its link map).
+
 ## 4. The changes
 
 ### 4.1 The themes of the catalog
@@ -2103,6 +2118,35 @@ data shrinks too: each `MarkupType` is 8 bytes smaller and an associated list of
 longer copied into each crate that reads it (`__DATA_CONST,__const` -4,480 B), against the
 tables and their arrays (`__TEXT,__const` +2,688 B). A property is 8 bytes smaller (its members
 are one pointer).
+
+### 4.37 LLVM IRPGO and hybrid thin-LTO + PGO release builds (#2235)
+
+An `llvm-profdata` cold-function census on `ferroui-gui-bench` (`quartz` raster, `rustc 1.90.0` /
+LLVM 20.1.8) showed that **86.1 %** (`113,303 / 131,563`) of functions are never executed during
+startup (`app:30`), and **69.1 %** (`141,569 / 204,933`) remain cold even across the full
+`app:30+300+3000+list:1M` corpus. Because LLVM IRPGO (`-C profile-use`) automatically shifts
+zero-count cold functions toward size optimization while keeping hot layout, text-shaping, and
+rendering loops aggressively inlined, thin-LTO + IRPGO matches `fat_lto_dist` `__text` density at a
+fraction of the build time:
+
+| Build profile (`ferroui-gui-bench`, `quartz` raster, macOS arm64) | Stripped size | `__text` | `__text` vs baseline | Build time |
+|---|---:|---:|---:|---:|
+| `baseline_thin_lto` (`release`, thin-LTO) | 19.56 MB | 15.18 MB | — | ~154 s |
+| `pgo_thin_lto` (`release` + `-C profile-use`) | 18.23 MB | 13.56 MB | **-10.7 %** | ~154 s (stage 3) |
+| `hybrid_pgo_order` (thin-LTO + PGO + cold theme crates `opt-level="z"`) | 17.85 MB | **13.15 MB** | **-13.4 %** | **3.0×–7.8× faster** than `dist` |
+| `fat_lto_dist` (`dist`, fat-LTO, `codegen-units=1`) | 17.61 MB | 13.15 MB | -13.4 % | 1,204 s |
+
+Run the 3-stage pipeline locally (supporting `fcargo` via `--cargo` and automatic `.profraw` /
+Stage 1 cleanup):
+
+```sh
+python3 scripts/perf/pgo_build.py \
+  --package ferroui-gui-bench --bin ferroui-gui-bench \
+  --no-default-features --features quartz \
+  --lto thin --hybrid-cold-crates default \
+  --startup-cmd '{bin} --backend quartz --surface raster --only app:30' \
+  --train-cmd '{bin} --backend quartz --surface raster --only app:300'
+```
 
 
 ## 5. What an executable is made of
