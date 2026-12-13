@@ -413,6 +413,8 @@ export class ProGpuWebGpuBridge {
     private cachedViewOffset = -1;
     private cachedViewLength = -1;
     private uploadScratch: Uint8Array = new Uint8Array(0);
+    private uploadScratchIdleFrames = 0;
+    private directSabUpload = false;
     private readonly submitScratch: any[] = [];
     private readonly dynOffsetsScratch: number[] = [];
 
@@ -453,6 +455,8 @@ export class ProGpuWebGpuBridge {
         }
         const gpu = getNavigatorGpu();
         if (gpu == null) {
+            this.deviceLost = true;
+            this.pendingPackets = [];
             return await Promise.resolve(false);
         }
         this.preferredCanvasFormat = gpu.getPreferredCanvasFormat() === "rgba8unorm" ? "rgba8unorm" : "bgra8unorm";
@@ -487,6 +491,8 @@ export class ProGpuWebGpuBridge {
                     }
                     if (adapter == null) {
                         console.error("[ProGPU.WebGPU] navigator.gpu.requestAdapter returned null");
+                        this.deviceLost = true;
+                        this.pendingPackets = [];
                         return false;
                     }
                     this.fallbackAdapter = isSoftwareAdapter(adapter.info, usedFallback);
@@ -505,14 +511,19 @@ export class ProGpuWebGpuBridge {
                 }
                 if (device == null) {
                     console.error("[ProGPU.WebGPU] adapter.requestDevice returned null");
+                    this.deviceLost = true;
+                    this.pendingPackets = [];
                     return false;
                 }
                 this.device = device;
                 this.deviceLost = false;
+                this.directSabUpload = this.probeDirectSabUpload(device);
                 if (typeof device.addEventListener === "function") {
                     device.addEventListener("uncapturederror", (ev: any) => {
                         const msg = String(ev?.error?.message ?? ev?.message ?? "unknown WebGPU error");
-                        this.validationErrors.push(msg);
+                        if (this.validationErrors.length < 256) {
+                            this.validationErrors.push(msg);
+                        }
                         console.error(`[ProGPU.WebGPU] uncapturederror: ${msg}`);
                     });
                 }
@@ -528,6 +539,8 @@ export class ProGpuWebGpuBridge {
                         this.readbackPipeline = undefined;
                         this.readbackGpuCanvas = undefined;
                         this.readbackGpuContext = undefined;
+                        this.readback2dCanvas = undefined;
+                        this.readback2dContext = undefined;
                         this.releaseResizeSnapshot();
                         for (const entry of this.canvases.values()) {
                             entry.configuredDevice = undefined;
@@ -544,6 +557,8 @@ export class ProGpuWebGpuBridge {
                 return true;
             } catch (err) {
                 console.error("[ProGPU.WebGPU] initialization failed:", err);
+                this.deviceLost = true;
+                this.pendingPackets = [];
                 this.initPromise = undefined;
                 return false;
             }
@@ -786,12 +801,40 @@ export class ProGpuWebGpuBridge {
                 console.error(`[ProGPU.WebGPU] invalid PGPU packet header magic=0x${magic.toString(16)} ver=${version} len=${totalLen}/${length}`);
                 return false;
             }
+            if (this.pendingPackets.length >= 64) {
+                console.error("[ProGPU.WebGPU] pending packet queue overflow (>= 64) before device init; failing closed");
+                this.deviceLost = true;
+                this.pendingPackets = [];
+                return false;
+            }
             this.pendingPackets.push({ targetId, bytes: heap.slice(ptr, ptr + totalLen) });
             void this.ensureInitialized();
             return true;
         }
         this.flushPendingPackets();
         return this.executePacket(device, targetId, ptr, length, heap);
+    }
+
+    private probeDirectSabUpload(device: GpuDeviceLike): boolean {
+        if (typeof SharedArrayBuffer === "undefined") {
+            return false;
+        }
+        try {
+            const sab = new SharedArrayBuffer(4);
+            const view = new Uint8Array(sab);
+            const probeBuf = device.createBuffer({
+                size: 4,
+                usage: 0x0008 /* COPY_DST */
+            });
+            try {
+                device.queue.writeBuffer(probeBuf, 0, view, 0, 4);
+                return true;
+            } finally {
+                probeBuf.destroy();
+            }
+        } catch {
+            return false;
+        }
     }
 
     private ensureUploadScratch(length: number): Uint8Array {
@@ -801,14 +844,21 @@ export class ProGpuWebGpuBridge {
                 cap = cap < (8 * 1024 * 1024) ? (cap * 2) : (length + 1048576);
             }
             this.uploadScratch = new Uint8Array(cap);
+            this.uploadScratchIdleFrames = 0;
+        } else if (length > 262144) {
+            this.uploadScratchIdleFrames = 0;
         }
         return this.uploadScratch;
     }
 
     private getUploadView(heapU8: Uint8Array, offset: number, length: number): Uint8Array {
-        // SharedArrayBuffer cannot be passed directly to writeBuffer/writeTexture in some browsers;
-        // reuse one scratch buffer instead of allocating a fresh ArrayBuffer per upload.
-        if (typeof SharedArrayBuffer !== "undefined" && heapU8.buffer instanceof SharedArrayBuffer) {
+        // SharedArrayBuffer cannot be passed directly to writeBuffer/writeTexture in older browsers;
+        // reuse one scratch buffer when direct SAB upload is not supported.
+        if (
+            !this.directSabUpload &&
+            typeof SharedArrayBuffer !== "undefined" &&
+            heapU8.buffer instanceof SharedArrayBuffer
+        ) {
             const scratch = this.ensureUploadScratch(length);
             scratch.set(heapU8.subarray(offset, offset + length), 0);
             return scratch.subarray(0, length);
@@ -833,7 +883,11 @@ export class ProGpuWebGpuBridge {
         }
         const heap = heapU8 ?? FerroExports.heapU8();
         this.bytesUploaded += size;
-        if (typeof SharedArrayBuffer !== "undefined" && heap.buffer instanceof SharedArrayBuffer) {
+        if (
+            !this.directSabUpload &&
+            typeof SharedArrayBuffer !== "undefined" &&
+            heap.buffer instanceof SharedArrayBuffer
+        ) {
             const scratch = this.ensureUploadScratch(size);
             scratch.set(heap.subarray(ptr, ptr + size), 0);
             device.queue.writeBuffer(buf, bufferOffset, scratch, 0, size);
@@ -909,6 +963,12 @@ export class ProGpuWebGpuBridge {
             this.asyncPipelineMode = prevAsyncMode;
         }
         this.packetsSubmitted++;
+        if (this.uploadScratch.byteLength > 1048576) {
+            if (++this.uploadScratchIdleFrames >= 60) {
+                this.uploadScratch = new Uint8Array(0);
+                this.uploadScratchIdleFrames = 0;
+            }
+        }
         return true;
     }
 

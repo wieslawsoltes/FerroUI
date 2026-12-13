@@ -861,6 +861,27 @@ opt-level = "s"
 [profile.browser.package.ferroui-controls]
 opt-level = "s"
 
+[profile.browser.package.ferroui-system]
+opt-level = "s"
+
+[profile.browser.package.ferroui-browser]
+opt-level = "s"
+
+[profile.browser.package.ferroui-treedatagrid-core]
+opt-level = "s"
+
+[profile.browser.package.ferroui-progpu]
+opt-level = 3
+
+[profile.browser.package.ferroui-skia]
+opt-level = "s"
+
+[profile.browser.package.ferroui-browser-brotli]
+opt-level = 3
+
+[profile.browser.package.brotli-decompressor]
+opt-level = 3
+
 [profile.browser.package.xamlx]
 opt-level = 3
 

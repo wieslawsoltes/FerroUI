@@ -371,18 +371,29 @@ internal static class Program
         var kind = FerroHost.LoopKind();
         Check(kind == FerroLoopKind.System || kind == FerroLoopKind.Pumped, "FerroHost.LoopKind valid");
 
-        // Drain the queue as a host does before it waits (docs/c-abi.md, section 19): pump while
-        // NextWake() is 0. One pump is not enough: a job that posts another job leaves the queue
-        // signaled, so a post from another thread finds it busy and needs no wake. Such a job is
-        // queued here on purpose, so the drain is exercised on every run.
-        Ferro.Post(static () => Ferro.Post(static () => { }));
-        for (var drain = 0; drain < 100 && FerroHost.NextWake() == 0; drain++)
-        {
-            FerroHost.Pump(0);
-        }
-        Check(FerroHost.NextWake() != 0, "FerroHost drained before waiting");
+        // As a host does (docs/c-abi.md, section 19): set the wake callback first, then pump while
+        // NextWake() is 0, and wait only then. Work that another thread posts before the callback
+        // is set (the render thread, for example) calls no callback; the drain finds it, since
+        // NextWake() is 0 until it ran. One pump is not enough either: a job that posts another
+        // job leaves the queue signaled, so such a job is queued here on purpose.
         var wakes = 0;
         FerroHost.SetWake(() => System.Threading.Interlocked.Increment(ref wakes));
+        Ferro.Post(static () => Ferro.Post(static () => { }));
+        // The wakes counted while the host was waiting: read before NextWake() each time, so a
+        // post from another thread after the read is either seen by NextWake() (its signal comes
+        // before its wake) or counts a wake after the read.
+        var waiting = -1;
+        for (var drain = 0; drain < 100; drain++)
+        {
+            var seen = System.Threading.Volatile.Read(ref wakes);
+            if (FerroHost.NextWake() != 0)
+            {
+                waiting = seen;
+                break;
+            }
+            FerroHost.Pump(0);
+        }
+        Check(waiting >= 0, "FerroHost drained before waiting");
         var pumped = false;
         var worker = new System.Threading.Thread(() => Ferro.Post(() => pumped = true));
         worker.Start();
@@ -391,7 +402,7 @@ internal static class Program
         Check(wakeMs >= 0, "FerroHost.NextWake non-negative");
         FerroHost.Pump(0);
         Check(pumped, "FerroHost.Pump executed posted work");
-        Check(wakes >= 1, "FerroHost wake callback fired");
+        Check(System.Threading.Volatile.Read(ref wakes) > waiting, "FerroHost wake callback fired");
         FerroHost.SetWake(null);
         _ = FerroHost.TryGetWaitHandle(out _);
     }
