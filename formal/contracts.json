@@ -66415,6 +66415,657 @@
       "file": "src/Headless/FerroUI.Headless/headless_clock.rs",
       "pattern": "MANUAL\\.load\\(Ordering::Relaxed\\)\\.then\\(",
       "law": "FerroLean.Src.Headless.FerroUI.Headless.HeadlessClockP16.headless_clock_manual_time_gated"
+    },
+    {
+      "id": "p17-pickers-base-kind-enum",
+      "file": "src/FerroUI.Base/platform/i_platform_picker_impl.rs",
+      "pattern": "pub enum PlatformPickerKind \\{\\s*Date,\\s*Time,\\s*Color,\\s*Font,\\s*Item,\\s*\\}",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformPickersP17.picker_kind_codes_roundtrip",
+      "description": "The five kinds, in the order of their values."
+    },
+    {
+      "id": "p17-pickers-base-default-pick-date",
+      "file": "src/FerroUI.Base/platform/i_platform_picker_impl.rs",
+      "pattern": "fn pick_date\\(&self, request: DatePickRequest\\) -> bool \\{\\s*let _ = request;\\s*false\\s*\\}",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformPickersP17.default_pick_fails_closed",
+      "description": "The default pick shows nothing and drops the request."
+    },
+    {
+      "id": "p17-pickers-base-default-pick-item",
+      "file": "src/FerroUI.Base/platform/i_platform_picker_impl.rs",
+      "pattern": "fn pick_item\\(&self, request: ItemPickRequest\\) -> bool \\{\\s*let _ = request;\\s*false\\s*\\}",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformPickersP17.default_pick_fails_closed"
+    },
+    {
+      "id": "p17-pickers-base-completed-once",
+      "file": "src/FerroUI.Base/platform/i_platform_picker_impl.rs",
+      "pattern": "pub completed: Box<dyn FnOnce\\(Option<usize>\\)>,",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformPickersP17.picker_completed_at_most_once",
+      "description": "A completed is an FnOnce: it runs at most once."
+    },
+    {
+      "id": "p17-pickers-base-dismiss",
+      "file": "src/FerroUI.Base/platform/i_platform_picker_impl.rs",
+      "pattern": "fn dismiss\\(&self\\);\\s*fn is_open\\(&self\\) -> bool;",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformPickersP17.picker_completed_at_most_once"
+    },
+    {
+      "id": "p17-pickers-controls-uses",
+      "file": "src/FerroUI.Controls/platform_picker.rs",
+      "pattern": "pickers\\.is_supported\\(kind\\) && choice\\.unwrap_or_else\\(\\|\\| pickers\\.is_default\\(kind\\)\\)",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.system_picker_choice",
+      "description": "The picker is used when supported and chosen or, unset, the default."
+    },
+    {
+      "id": "p17-pickers-controls-choice-false",
+      "file": "src/FerroUI.Controls/platform_picker.rs",
+      "pattern": "if choice == Some\\(false\\) \\{\\s*return None;",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.system_picker_choice"
+    },
+    {
+      "id": "p17-pickers-controls-choice-inherits",
+      "file": "src/FerroUI.Controls/platform_picker.rs",
+      "pattern": "StyledPropertyOptions::new\\(None\\)\\.inherits\\(true\\)",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.system_picker_choice",
+      "description": "UseSystemPicker is unset by default and inherited."
+    },
+    {
+      "id": "p17-pickers-controls-menu-radio-only",
+      "file": "src/FerroUI.Controls/platform_picker.rs",
+      "pattern": "if item\\.toggle_type\\(\\) != MenuItemToggleType::Radio \\|\\| item\\.has_sub_menu\\(\\) \\{\\s*return false;",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.menu_request_radio_items_of_one_group"
+    },
+    {
+      "id": "p17-pickers-controls-menu-one-group",
+      "file": "src/FerroUI.Controls/platform_picker.rs",
+      "pattern": "if entries\\.iter\\(\\)\\.any\\(\\|\\(item, _\\)\\| item\\.group_name\\(\\) != group\\)",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.menu_request_radio_items_of_one_group"
+    },
+    {
+      "id": "p17-pickers-controls-menu-selection",
+      "file": "src/FerroUI.Controls/platform_picker.rs",
+      "pattern": "let selected_index = entries\\.iter\\(\\)\\.position\\(\\|\\(item, _\\)\\| item\\.is_checked\\(\\)\\);",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.menu_request_radio_items_of_one_group"
+    },
+    {
+      "id": "p17-pickers-controls-menu-uncheck-others",
+      "file": "src/FerroUI.Controls/platform_picker.rs",
+      "pattern": "if !item\\.ptr_eq\\(&picked\\) && item\\.is_checked\\(\\) \\{\\s*item\\.set_current_value\\(MenuItem::is_checked_property\\(\\), false\\);",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.menu_completion_checks_picked_only"
+    },
+    {
+      "id": "p17-pickers-controls-menu-check-picked",
+      "file": "src/FerroUI.Controls/platform_picker.rs",
+      "pattern": "picked\\.set_current_value\\(MenuItem::is_checked_property\\(\\), true\\);",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.menu_completion_checks_picked_only"
+    },
+    {
+      "id": "p17-pickers-controls-flyout-show-at",
+      "file": "src/FerroUI.Controls/flyouts/flyout.rs",
+      "pattern": "if !crate::PlatformPicker::try_show_for_flyout\\(placement_target, this\\) \\{\\s*Self::parent_show_at\\(this, placement_target\\);",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.system_picker_choice",
+      "description": "A Flyout opens only when no platform picker stands for it."
+    },
+    {
+      "id": "p17-pickers-controls-menu-flyout-show-at",
+      "file": "src/FerroUI.Controls/flyouts/menu_flyout.rs",
+      "pattern": "if !crate::PlatformPicker::try_show_for_menu_flyout\\(placement_target, this\\) \\{\\s*Self::parent_show_at\\(this, placement_target\\);",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.menu_request_radio_items_of_one_group"
+    },
+    {
+      "id": "p17-pickers-controls-combo-editable",
+      "file": "src/FerroUI.Controls/combo_box.rs",
+      "pattern": "if self\\.is_editable\\(\\) \\{\\s*return false;\\s*\\}\\s*let Some\\(pickers\\) = PlatformPicker::get_system_picker\\(self, PlatformPickerKind::Item\\)",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.combo_request_needs_texts"
+    },
+    {
+      "id": "p17-pickers-controls-combo-selection",
+      "file": "src/FerroUI.Controls/combo_box.rs",
+      "pattern": "selected_index: usize::try_from\\(self\\.selected_index\\(\\)\\)\\.ok\\(\\),",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.combo_request_needs_texts"
+    },
+    {
+      "id": "p17-pickers-controls-time-step",
+      "file": "src/FerroUI.Controls/date_time_pickers/time_picker.rs",
+      "pattern": "minute_increment: u8::try_from\\(self\\.minute_increment\\(\\)\\.clamp\\(1, 59\\)\\)\\.unwrap_or\\(1\\),",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.time_picker_minute_step_clamped"
+    },
+    {
+      "id": "p17-pickers-controls-time-seconds",
+      "file": "src/FerroUI.Controls/date_time_pickers/time_picker.rs",
+      "pattern": "if self\\.use_seconds\\(\\) \\{\\s*return false;",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.time_picker_minute_step_clamped"
+    },
+    {
+      "id": "p17-pickers-controls-date-whole",
+      "file": "src/FerroUI.Controls/date_time_pickers/date_picker.rs",
+      "pattern": "if !\\(self\\.day_visible\\(\\) && self\\.month_visible\\(\\) && self\\.year_visible\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.date_picker_keeps_time_of_day"
+    },
+    {
+      "id": "p17-pickers-controls-date-time-of-day",
+      "file": "src/FerroUI.Controls/date_time_pickers/date_picker.rs",
+      "pattern": "date\\.date\\(\\)\\.add\\(current\\.time_of_day\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.date_picker_keeps_time_of_day"
+    },
+    {
+      "id": "p17-pickers-controls-date-max",
+      "file": "src/FerroUI.Controls/date_time_pickers/date_picker.rs",
+      "pattern": "max_date: DateTime::try_new\\(self\\.max_year\\(\\)\\.year\\(\\), 12, 31\\),",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.date_picker_keeps_time_of_day"
+    },
+    {
+      "id": "p17-pickers-controls-calendar-blackout",
+      "file": "src/FerroUI.Controls/calendar_date_picker/calendar_date_picker.rs",
+      "pattern": "if self\\.blackout_dates\\(\\)\\.is_some_and\\(\\|dates\\| !dates\\.is_empty\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.calendar_picker_closed_once"
+    },
+    {
+      "id": "p17-pickers-controls-calendar-opened",
+      "file": "src/FerroUI.Controls/calendar_date_picker/calendar_date_picker.rs",
+      "pattern": "if shown \\{\\s*self\\.on_calendar_opened\\(\\);",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.calendar_picker_closed_once"
+    },
+    {
+      "id": "p17-pickers-colorview-register",
+      "file": "src/FerroUI.Controls.ColorPicker/color_view/color_view.rs",
+      "pattern": "PlatformPicker::register_flyout_content::<ColorView>\\(PlatformPickerKind::Color, Self::show_platform_picker\\);",
+      "law": "FerroLean.Src.FerroUI.ControlsColorPicker.ColorViewPickerP17.color_view_platform_pick"
+    },
+    {
+      "id": "p17-pickers-colorview-completed",
+      "file": "src/FerroUI.Controls.ColorPicker/color_view/color_view.rs",
+      "pattern": "if let \\(Some\\(view\\), Some\\(color\\)\\) = \\(weak\\.upgrade\\(\\), color\\)",
+      "law": "FerroLean.Src.FerroUI.ControlsColorPicker.ColorViewPickerP17.color_view_platform_pick"
+    },
+    {
+      "id": "p17-pickers-android-callback-year",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "let year = \\(number / 10000\\) as i32;\\s*let month = \\(\\(number / 100\\) % 100\\) as i32;\\s*let day = \\(number % 100\\) as i32;",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformPickersP17.callback_date_unpacks"
+    },
+    {
+      "id": "p17-pickers-android-picked-time-range",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "if !\\(0\\.\\.24 \\* 60\\)\\.contains\\(&minutes\\)",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformPickersP17.picked_time_snapped"
+    },
+    {
+      "id": "p17-pickers-android-picked-time-snap",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "Some\\(SignedDuration::from_hms\\(hour, minute - minute % increment, 0\\)\\)",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformPickersP17.picked_time_snapped"
+    },
+    {
+      "id": "p17-pickers-android-date-empty-range",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "\\(Some\\(min\\), Some\\(max\\)\\) if min > max => \\(Some\\(min\\), Some\\(min\\)\\),",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformPickersP17.date_dialog_inside_range"
+    },
+    {
+      "id": "p17-pickers-android-date-clamp",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "date = date\\.max\\(min\\);",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformPickersP17.date_dialog_inside_range"
+    },
+    {
+      "id": "p17-pickers-android-time-dialog",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "rem_euclid\\(24 \\* 60\\) as i32;\\s*TimeDialog \\{ hour: minutes / 60, minute: minutes % 60,",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformPickersP17.time_dialog_hour_minute"
+    },
+    {
+      "id": "p17-pickers-android-item-enabled",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "\\.filter\\(\\|index\\| enabled\\.get\\(\\*index\\)\\.copied\\(\\)\\.unwrap_or\\(false\\)\\)",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformPickersP17.item_popup_and_completion"
+    },
+    {
+      "id": "p17-pickers-android-item-selected",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "selected: request\\.selected_index\\.filter\\(\\|index\\| \\*index < request\\.items\\.len\\(\\)\\),",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformPickersP17.item_popup_and_completion"
+    },
+    {
+      "id": "p17-pickers-android-stale-generation",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "if generation != self\\.generation\\.get\\(\\) \\{\\s*return;",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformPickersP17.generations_drop_stale_results"
+    },
+    {
+      "id": "p17-pickers-android-refused-drops",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "self\\.generation\\.set\\(self\\.generation\\.get\\(\\) \\+ 1\\);\\s*drop\\(self\\.pending\\.borrow_mut\\(\\)\\.take\\(\\)\\);",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformPickersP17.generations_drop_stale_results"
+    },
+    {
+      "id": "p17-pickers-android-kinds",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_pickers.rs",
+      "pattern": "matches!\\(kind, PlatformPickerKind::Date \\| PlatformPickerKind::Time \\| PlatformPickerKind::Item\\)",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformPickersP17.android_kinds"
+    },
+    {
+      "id": "p17-pickers-android-feature-default",
+      "file": "src/Android/FerroUI.Android/Cargo.toml",
+      "pattern": "^default = \\[\\\"skia\\\", \\\"alerts\\\", \\\"system-pickers\\\"\\]",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformPickersP17.android_kinds",
+      "description": "The pickers of Android are on by default."
+    },
+    {
+      "id": "p17-pickers-android-top-level-pickers",
+      "file": "src/Android/FerroUI.Android/platform/skia_platform/top_level_impl.rs",
+      "pattern": "self\\.pickers\\.get_or_init\\(\\|\\| self\\.create_pickers\\(\\)\\)",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformPickersP17.generations_drop_stale_results"
+    },
+    {
+      "id": "p17-pickers-ios-epoch-ticks",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "const UNIX_EPOCH_TICKS: i64 = 621_355_968_000_000_000;",
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.PlatformPickerP17.date_seconds_roundtrip"
+    },
+    {
+      "id": "p17-pickers-ios-seconds-floor-days",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "let days = \\(seconds / SECONDS_PER_DAY\\)\\.floor\\(\\);",
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.PlatformPickerP17.date_seconds_roundtrip"
+    },
+    {
+      "id": "p17-pickers-ios-time-reference",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "const TIME_REFERENCE_SECONDS: f64 = 978_307_200\\.0;",
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.PlatformPickerP17.time_seconds_roundtrip"
+    },
+    {
+      "id": "p17-pickers-ios-time-of-day",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "TIME_REFERENCE_SECONDS \\+ \\(minutes \\* 60\\.0\\)\\.rem_euclid\\(SECONDS_PER_DAY\\)",
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.PlatformPickerP17.time_seconds_roundtrip"
+    },
+    {
+      "id": "p17-pickers-ios-divisors",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "const DIVISORS: \\[u8; 11\\] = \\[1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30\\];",
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.PlatformPickerP17.minute_interval_largest_divisor"
+    },
+    {
+      "id": "p17-pickers-ios-divisor-find",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "DIVISORS\\.iter\\(\\)\\.rev\\(\\)\\.copied\\(\\)\\.find\\(\\|divisor\\| \\*divisor <= increment\\)\\.map_or\\(1, isize::from\\)",
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.PlatformPickerP17.minute_interval_largest_divisor"
+    },
+    {
+      "id": "p17-pickers-ios-calendar-dangi",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "\\\"KoreanLunarCalendar\\\" => \\\"dangi\\\",\\s*_ => \\\"gregorian\\\",",
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.PlatformPickerP17.calendars_locales_weekdays"
+    },
+    {
+      "id": "p17-pickers-ios-first-weekday",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "day as usize \\+ 1",
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.PlatformPickerP17.calendars_locales_weekdays"
+    },
+    {
+      "id": "p17-pickers-ios-wheel-near",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "\\[row\\.checked_sub\\(distance\\), row\\.checked_add\\(distance\\)\\]",
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.PlatformPickerP17.item_wheel_settles_on_enabled"
+    },
+    {
+      "id": "p17-pickers-ios-wheel-row",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "if enabled\\.get\\(row\\)\\.copied\\(\\)\\.unwrap_or\\(false\\) \\{\\s*return Some\\(row\\);",
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.PlatformPickerP17.item_wheel_settles_on_enabled"
+    },
+    {
+      "id": "p17-pickers-ios-session-once",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "let completed = self\\.completed\\.borrow_mut\\(\\)\\.take\\(\\);\\s*if let Some\\(completed\\) = completed \\{\\s*completed\\(value\\);",
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.PlatformPickerP17.session_reports_once"
+    },
+    {
+      "id": "p17-pickers-ios-time-changed",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "\\(time != initial\\)\\.then_some\\(PickedValue::Time\\(time\\)\\)",
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.PlatformPickerP17.session_reports_once"
+    },
+    {
+      "id": "p17-pickers-ios-item-changed",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_picker.rs",
+      "pattern": "selected\\.filter\\(\\|selected\\| Some\\(\\*selected\\) != initial\\)\\.map\\(PickedValue::Item\\)",
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.PlatformPickerP17.session_reports_once"
+    },
+    {
+      "id": "p17-pickers-ios-feature-default",
+      "file": "src/iOS/FerroUI.iOS/Cargo.toml",
+      "pattern": "^default = \\[\\\"skia\\\", \\\"alerts\\\", \\\"system-pickers\\\"\\]",
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.PlatformPickerP17.session_reports_once",
+      "description": "The pickers of UIKit are on by default."
+    },
+    {
+      "id": "p17-pickers-ios-top-level-picker",
+      "file": "src/iOS/FerroUI.iOS/ferro_view.rs",
+      "pattern": "self\\.picker\\.get_or_init\\(\\|\\| IosPlatformPicker::new\\(self\\.view\\.clone\\(\\)\\)\\)",
+      "law": "FerroLean.Src.IOS.FerroUI.IOS.PlatformPickerP17.session_reports_once"
+    },
+    {
+      "id": "p17-pickers-browser-format-date",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "format!\\(\\\"\\{:04\\}-\\{:02\\}-\\{:02\\}\\\", date\\.year\\(\\), date\\.month\\(\\), date\\.day\\(\\)\\)",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.PickersP17.date_value_roundtrip"
+    },
+    {
+      "id": "p17-pickers-browser-format-time",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "format!\\(\\\"\\{:02\\}:\\{:02\\}\\\", minutes / 60, minutes % 60\\)",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.PickersP17.time_value_roundtrip"
+    },
+    {
+      "id": "p17-pickers-browser-parse-time-range",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "\\(\\(0\\.\\.24\\)\\.contains\\(&hours\\) && \\(0\\.\\.60\\)\\.contains\\(&minutes\\)\\)",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.PickersP17.time_value_roundtrip"
+    },
+    {
+      "id": "p17-pickers-browser-format-color",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "format!\\(\\\"#\\{:02x\\}\\{:02x\\}\\{:02x\\}\\\", color\\.r, color\\.g, color\\.b\\)",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.PickersP17.color_value_roundtrip"
+    },
+    {
+      "id": "p17-pickers-browser-parse-color-length",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "if hex\\.len\\(\\) != 6 \\|\\| !hex\\.is_ascii\\(\\)",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.PickersP17.color_value_roundtrip"
+    },
+    {
+      "id": "p17-pickers-browser-parse-color-alpha",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "Color::from_argb\\(alpha, channel\\(0\\)\\?, channel\\(2\\)\\?, channel\\(4\\)\\?\\)",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.PickersP17.color_value_roundtrip"
+    },
+    {
+      "id": "p17-pickers-browser-select-enabled",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "\\.filter\\(\\|\\(_, item\\)\\| item\\.is_enabled\\)",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.PickersP17.select_options_enabled_only"
+    },
+    {
+      "id": "p17-pickers-browser-parse-item",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "items\\.get\\(index\\)\\.copied\\(\\)\\.unwrap_or\\(false\\)\\.then_some\\(index\\)",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.PickersP17.select_options_enabled_only"
+    },
+    {
+      "id": "p17-pickers-browser-time-step",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "if request\\.minute_increment > 1 \\{",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.PickersP17.select_options_enabled_only"
+    },
+    {
+      "id": "p17-pickers-browser-no-font",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "kind != PlatformPickerKind::Font",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.PickersP17.default_asked_once"
+    },
+    {
+      "id": "p17-pickers-browser-coarse-cached",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "self\\.coarse_pointer\\.set\\(Some\\(coarse\\)\\);",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.PickersP17.default_asked_once"
+    },
+    {
+      "id": "p17-pickers-browser-number",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "let number = self\\.last\\.get\\(\\)\\.wrapping_add\\(1\\);",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.PickersP17.picker_numbers_and_completion"
+    },
+    {
+      "id": "p17-pickers-browser-closed-number",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "if open\\.as_ref\\(\\)\\.is_some_and\\(\\|open\\| open\\.number == number\\)",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.PickersP17.picker_numbers_and_completion"
+    },
+    {
+      "id": "p17-pickers-browser-committed",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_picker.rs",
+      "pattern": "\\(completion == BrowserElementCompletion::Committed\\)\\.then\\(\\|\\| value\\.borrow_mut\\(\\)\\.take\\(\\)\\)",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.PickersP17.picker_numbers_and_completion"
+    },
+    {
+      "id": "p17-pickers-browser-helper-binding",
+      "file": "src/Browser/FerroUI.Browser/interop/picker_helper.rs",
+      "pattern": "#\\[wasm_bindgen\\(js_namespace = PickerHelper, js_name = isCoarsePointer\\)\\]\\s*pub fn is_coarse_pointer\\(\\) -> bool;",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.PickersP17.helper_default_is_coarse_pointer"
+    },
+    {
+      "id": "p17-pickers-browser-ts-coarse",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/pickers.ts",
+      "pattern": "typeof globalThis\\.matchMedia === \\\"function\\\" && globalThis\\.matchMedia\\(\\\"\\(pointer: coarse\\)\\\"\\)\\.matches",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.PickersP17.ts_coarse_pointer"
+    },
+    {
+      "id": "p17-pickers-browser-feature",
+      "file": "src/Browser/FerroUI.Browser/Cargo.toml",
+      "pattern": "^system-pickers = \\[\\]",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.PickersP17.default_asked_once",
+      "description": "The pickers of the page are opt-in."
+    },
+    {
+      "id": "p17-pickers-browser-top-level-picker",
+      "file": "src/Browser/FerroUI.Browser/browser_top_level_impl.rs",
+      "pattern": "self\\.platform_picker\\.get_or_init\\(\\|\\| BrowserPlatformPicker::new\\(self\\.top_level_id\\)\\)",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.PickersP17.default_asked_once"
+    },
+    {
+      "id": "p17-pickers-browser-bridge-move-anchor",
+      "file": "src/Browser/FerroUI.Browser/browser_element_bridge.rs",
+      "pattern": "Some\\(slot\\) if slot\\.anchor\\.is_some\\(\\) => \\{",
+      "law": "FerroLean.Src.Browser.FerroUI.Browser.PickersP17.picker_numbers_and_completion"
+    },
+    {
+      "id": "p17-pickers-mac-font-family",
+      "file": "src/FerroUI.Native/mac_os_platform_pickers.rs",
+      "pattern": "let family_name = family_name\\.filter\\(\\|name\\| changed && !name\\.is_empty\\(\\)\\)\\?;",
+      "law": "FerroLean.Src.FerroUI.Native.MacOsPickersP17.mac_picked_font_needs_change_and_family"
+    },
+    {
+      "id": "p17-pickers-mac-font-size",
+      "file": "src/FerroUI.Native/mac_os_platform_pickers.rs",
+      "pattern": "size: \\(size\\.is_finite\\(\\) && size > 0\\.0\\)\\.then_some\\(size\\)",
+      "law": "FerroLean.Src.FerroUI.Native.MacOsPickersP17.mac_picked_font_needs_change_and_family"
+    },
+    {
+      "id": "p17-pickers-mac-panel-size",
+      "file": "src/FerroUI.Native/mac_os_platform_pickers.rs",
+      "pattern": "let size = request\\.size\\.filter\\(\\|size\\| size\\.is_finite\\(\\) && \\*size > 0\\.0\\)\\.unwrap_or\\(0\\.0\\);",
+      "law": "FerroLean.Src.FerroUI.Native.MacOsPickersP17.mac_picked_font_needs_change_and_family"
+    },
+    {
+      "id": "p17-pickers-mac-stale-generation",
+      "file": "src/FerroUI.Native/mac_os_platform_pickers.rs",
+      "pattern": "if generation != self\\.generation\\.get\\(\\) \\{\\s*return None;",
+      "law": "FerroLean.Src.FerroUI.Native.MacOsPickersP17.mac_panels_complete_once"
+    },
+    {
+      "id": "p17-pickers-mac-color-changed",
+      "file": "src/FerroUI.Native/mac_os_platform_pickers.rs",
+      "pattern": "Some\\(Pending::Color\\(completed\\)\\) => completed\\(changed\\.then\\(\\|\\| Color::from_uint32\\(argb\\)\\)\\),",
+      "law": "FerroLean.Src.FerroUI.Native.MacOsPickersP17.mac_panels_complete_once"
+    },
+    {
+      "id": "p17-pickers-mac-other-dismissed",
+      "file": "src/FerroUI.Native/mac_os_platform_pickers.rs",
+      "pattern": "Some\\(other\\) => other\\.dismiss\\(\\),",
+      "law": "FerroLean.Src.FerroUI.Native.MacOsPickersP17.mac_panels_complete_once"
+    },
+    {
+      "id": "p17-pickers-mac-kinds",
+      "file": "src/FerroUI.Native/mac_os_platform_pickers.rs",
+      "pattern": "matches!\\(kind, PlatformPickerKind::Color \\| PlatformPickerKind::Font\\)",
+      "law": "FerroLean.Src.FerroUI.Native.MacOsPickersP17.mac_panels_optional"
+    },
+    {
+      "id": "p17-pickers-mac-not-default",
+      "file": "src/FerroUI.Native/mac_os_platform_pickers.rs",
+      "pattern": "fn is_default\\(&self, _kind: PlatformPickerKind\\) -> bool \\{\\s*false",
+      "law": "FerroLean.Src.FerroUI.Native.MacOsPickersP17.mac_panels_optional"
+    },
+    {
+      "id": "p17-pickers-mac-top-level-cast",
+      "file": "src/FerroUI.Native/top_level_impl.rs",
+      "pattern": "let native = self\\.native\\(\\)\\?\\.cast::<IFrnPickerPanels>\\(\\)\\.ok\\(\\)\\?;",
+      "law": "FerroLean.Src.FerroUI.Native.MacOsPickersP17.mac_panels_complete_once"
+    },
+    {
+      "id": "p17-pickers-mac-idl-closed",
+      "file": "src/FerroUI.Native/frn.idl",
+      "pattern": "void ColorPanelClosed\\(bool changed, uint argb\\);",
+      "law": "FerroLean.Src.FerroUI.Native.MacOsPickersP17.mac_panels_complete_once"
+    },
+    {
+      "id": "p17-pickers-mac-build-define",
+      "file": "src/FerroUI.Native/build.rs",
+      "pattern": "b\\.define\\(\\\"FRN_SYSTEM_PICKERS\\\", \\\"1\\\"\\);",
+      "law": "FerroLean.Src.FerroUI.Native.MacOsPickersP17.mac_panels_optional"
+    },
+    {
+      "id": "p17-pickers-mac-feature",
+      "file": "src/FerroUI.Native/Cargo.toml",
+      "pattern": "^system-pickers = \\[\\]",
+      "law": "FerroLean.Src.FerroUI.Native.MacOsPickersP17.mac_panels_optional",
+      "description": "The panels are opt-in."
+    },
+    {
+      "id": "p17-pickers-native-mm-pack",
+      "file": "native/FerroUI.Native/src/OSX/FrnPickerPanels.mm",
+      "pattern": "return \\(channel\\(alpha\\) << 24\\) \\| \\(channel\\(red\\) << 16\\) \\| \\(channel\\(green\\) << 8\\) \\| channel\\(blue\\);",
+      "law": "FerroLean.Native.FerroUINative.OSXPickersP17.to_argb_channels_roundtrip"
+    },
+    {
+      "id": "p17-pickers-native-mm-clamp",
+      "file": "native/FerroUI.Native/src/OSX/FrnPickerPanels.mm",
+      "pattern": "lround\\(fmin\\(fmax\\(value, 0\\.0\\), 1\\.0\\) \\* 255\\.0\\)",
+      "law": "FerroLean.Native.FerroUINative.OSXPickersP17.to_argb_channels_roundtrip"
+    },
+    {
+      "id": "p17-pickers-native-mm-color-own-panel",
+      "file": "native/FerroUI.Native/src/OSX/FrnPickerPanels.mm",
+      "pattern": "if \\(_panel != PickerPanel::Color\\)\\s*return;",
+      "law": "FerroLean.Native.FerroUINative.OSXPickersP17.color_panel_tells_once"
+    },
+    {
+      "id": "p17-pickers-native-mm-font-own-panel",
+      "file": "native/FerroUI.Native/src/OSX/FrnPickerPanels.mm",
+      "pattern": "if \\(_panel != PickerPanel::Font \\|\\| _font == nil\\)\\s*return;",
+      "law": "FerroLean.Native.FerroUINative.OSXPickersP17.color_panel_tells_once"
+    },
+    {
+      "id": "p17-pickers-native-mm-will-close",
+      "file": "native/FerroUI.Native/src/OSX/FrnPickerPanels.mm",
+      "pattern": "- \\(void\\)panelWillClose:\\(NSNotification\\*\\)notification\\s*\\{\\s*\\[self finish\\];",
+      "law": "FerroLean.Native.FerroUINative.OSXPickersP17.color_panel_tells_once"
+    },
+    {
+      "id": "p17-pickers-native-mm-show-finishes",
+      "file": "native/FerroUI.Native/src/OSX/FrnPickerPanels.mm",
+      "pattern": "events:\\(IFrnPickerPanelEvents\\*\\)events\\s*\\{\\s*\\[self finish\\];\\s*NSColorPanel\\* panel",
+      "law": "FerroLean.Native.FerroUINative.OSXPickersP17.shared_panels_tell_each_picker_once"
+    },
+    {
+      "id": "p17-pickers-native-h-shared",
+      "file": "native/FerroUI.Native/src/OSX/FrnPickerPanels.h",
+      "pattern": "\\+\\(nonnull FrnPickerPanels\\*\\) shared;",
+      "law": "FerroLean.Native.FerroUINative.OSXPickersP17.shared_panels_tell_each_picker_once"
+    },
+    {
+      "id": "p17-pickers-native-h-close",
+      "file": "native/FerroUI.Native/src/OSX/FrnPickerPanels.h",
+      "pattern": "-\\(void\\) close;",
+      "law": "FerroLean.Native.FerroUINative.OSXPickersP17.shared_panels_tell_each_picker_once"
+    },
+    {
+      "id": "p17-pickers-native-toplevel-unpack",
+      "file": "native/FerroUI.Native/src/OSX/TopLevelImpl.mm",
+      "pattern": "colorWithSRGBRed:\\(\\(argb >> 16\\) & 0xFF\\) / 255\\.0",
+      "law": "FerroLean.Native.FerroUINative.OSXPickersP17.to_argb_channels_roundtrip"
+    },
+    {
+      "id": "p17-pickers-native-toplevel-close",
+      "file": "native/FerroUI.Native/src/OSX/TopLevelImpl.mm",
+      "pattern": "\\[\\[FrnPickerPanels shared\\] close\\];",
+      "law": "FerroLean.Native.FerroUINative.OSXPickersP17.shared_panels_tell_each_picker_once"
+    },
+    {
+      "id": "p17-pickers-native-toplevel-interface",
+      "file": "native/FerroUI.Native/src/OSX/TopLevelImpl.h",
+      "pattern": "INTERFACE_MAP_ENTRY\\(IFrnPickerPanels, IID_IFrnPickerPanels\\)",
+      "law": "FerroLean.Native.FerroUINative.OSXPickersP17.shared_panels_tell_each_picker_once"
+    },
+    {
+      "id": "p17-pickers-capi-base-kind-from",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "4 => Ok\\(::ferroui_base::platform::PlatformPickerKind::Item\\),",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformPickersP17.picker_kind_codes_roundtrip",
+      "description": "The C ABI reads the kind values 0..4."
+    },
+    {
+      "id": "p17-pickers-capi-base-kind-to",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "::ferroui_base::platform::PlatformPickerKind::Font => 3,",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformPickersP17.picker_kind_codes_roundtrip"
+    },
+    {
+      "id": "p17-pickers-capi-base-header-kind",
+      "file": "src/FerroUI.CApi.Base/include/ferroui_base.h",
+      "pattern": "#define FERRO_BASE_PLATFORM_PICKER_KIND_ITEM 4",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformPickersP17.picker_kind_codes_roundtrip"
+    },
+    {
+      "id": "p17-pickers-capi-controls-set-choice",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "pattern": "::ferroui_controls::PlatformPicker::set_use_system_picker\\(&element, has_value\\.then_some\\(value\\)\\);",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.system_picker_choice",
+      "description": "The C ABI sets UseSystemPicker to None, Some(true) or Some(false)."
+    },
+    {
+      "id": "p17-pickers-capi-controls-get-choice",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "pattern": "let result = ::ferroui_controls::PlatformPicker::get_use_system_picker\\(&element\\);",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.system_picker_choice"
+    },
+    {
+      "id": "p17-pickers-capi-controls-header-set",
+      "file": "src/FerroUI.CApi.Controls/include/ferroui_controls.h",
+      "pattern": "FerroStatus ferro_platform_picker_set_use_system_picker\\(FerroHandle element, bool has_value, bool value\\);",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.system_picker_choice"
+    },
+    {
+      "id": "p17-pickers-capi-property-name",
+      "file": "src/FerroUI.CApi/api_ids.rs",
+      "pattern": "\\\"ScrollViewer\\.ScrollPhysics\\\",\\s*\\\"PlatformPicker\\.UseSystemPicker\\\",",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.system_picker_choice",
+      "description": "The property ID of PlatformPicker.UseSystemPicker in the C ABI."
+    },
+    {
+      "id": "p17-pickers-view-builder-choice",
+      "file": "src/FerroUI.View/generated/builders.rs",
+      "pattern": "fn platform_picker_use_system_picker<M>\\(self, value: impl IntoProp<Option<bool>, M>\\) -> Self \\{",
+      "law": "FerroLean.Src.FerroUI.Controls.PlatformPickerP17.system_picker_choice"
+    },
+    {
+      "id": "p17-pickers-desktop-feature",
+      "file": "src/FerroUI.Desktop/Cargo.toml",
+      "pattern": "^system-pickers = \\[\\\"ferroui-native/system-pickers\\\"\\]",
+      "law": "FerroLean.Src.FerroUI.Native.MacOsPickersP17.mac_panels_optional",
+      "description": "The panels of macOS are opt-in on the desktop."
+    },
+    {
+      "id": "p17-pickers-facade-feature",
+      "file": "src/FerroUI/Cargo.toml",
+      "pattern": "^system-pickers = \\[\\\"ferroui-desktop\\?/system-pickers\\\", \\\"ferroui-browser\\?/system-pickers\\\"\\]",
+      "law": "FerroLean.Src.FerroUI.Base.PlatformPickersP17.default_pick_fails_closed",
+      "description": "Without the feature the controls keep their drawn flyouts."
     }
   ]
 }
