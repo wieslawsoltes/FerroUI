@@ -80,6 +80,25 @@
 
 #![allow(clippy::missing_safety_doc)]
 
+/// The platform [`ferro_app_run`] sets its application up on (`app.rs`, `platform`). Without the
+/// feature `headless` the platform of the operating system, as the plain chain.
+#[cfg(not(feature = "headless"))]
+#[cfg_attr(not(all(feature = "desktop", not(target_os = "android"))), allow(unused_macros))]
+macro_rules! app_platform {
+    ($builder:expr) => {
+        $builder.use_platform_detect()
+    };
+}
+
+/// With `headless`: the platform of `app::platform`.
+#[cfg(feature = "headless")]
+#[cfg_attr(not(all(feature = "desktop", not(target_os = "android"))), allow(unused_macros))]
+macro_rules! app_platform {
+    ($builder:expr) => {
+        crate::app::platform(&$builder)
+    };
+}
+
 // Times and easings the animation areas share (#2078).
 #[cfg(any(feature = "animations", feature = "transitions", feature = "composition-animations"))]
 mod animation_values;
@@ -203,6 +222,8 @@ pub use host_types::*;
 #[cfg(feature = "compiled-markup")]
 pub use compiled::ferro_compiled_load;
 pub use app::{ferro_app_run, ferro_close, ferro_quit, ferro_show};
+#[cfg(feature = "headless")]
+pub use app::ferro_window_capture_png;
 pub use hosted::{
     ferro_app_init_hosted, ferro_app_loop_kind, ferro_app_next_wake, ferro_app_pump, ferro_app_set_wake,
     ferro_app_wait_handle, ferro_view_close, ferro_view_create, ferro_view_native_handle, ferro_view_set_bounds,

@@ -83,6 +83,8 @@ GROUPS = {
     "transitions": ("ferro_transition_",),
     # Animations of the composition visual, run by the compositor (section 36).
     "composition-animations": ("ferro_composition_",),
+    # The PNG capture of a window on the headless platform (section 37).
+    "headless": ("ferro_window_capture_png",),
 }
 
 
@@ -171,6 +173,11 @@ AREAS = [
     {"name": "composition-animations", "prefixes": list(GROUPS["composition-animations"]), "crate": None,
      "features": ["composition-animations"], "default": False, "budget_bytes": 12288,
      "budget_rule": "7,818 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    # Its feature brings the headless platform, Skia on the CPU and the embedded Inter family; it is a default
+    # feature of its own, not one of `areas`, whose builds have no renderer.
+    {"name": "headless", "prefixes": list(GROUPS["headless"]), "crate": None, "features": ["headless"],
+     "default": False, "budget_bytes": 2199552,
+     "budget_rule": "1,998,686 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.
