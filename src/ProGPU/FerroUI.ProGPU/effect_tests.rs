@@ -687,7 +687,7 @@ fn masked_source_bitmap_blend_preserves_unclipped_corners() {
     use ferroui_base::platform::{AlphaFormat, PixelFormat};
     use ferroui_base::{PixelSize, Vector};
 
-    let black_pixels = vec![0u8, 0, 0, 255].repeat(96 * 96);
+    let black_pixels = [0u8, 0, 0, 255].repeat(96 * 96);
     let black = ProGpuBitmap::from_pixels(
         PixelFormat::RGBA8888,
         AlphaFormat::Premul,
