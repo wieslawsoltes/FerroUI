@@ -808,6 +808,9 @@ export class InputHelper {
             if (!(target instanceof Element) || target === element) {
                 return false;
             }
+            if (target.parentElement === element && target.tagName === "CANVAS") {
+                return false;
+            }
             const nativeHost = target.closest(".ferroui-native-host, .ferroui-element-bridge");
             return nativeHost !== null && nativeHost !== target && element.contains(nativeHost);
         };
@@ -822,13 +825,16 @@ export class InputHelper {
                 return;
             }
             const box = viewBoxOf(element);
-            moveBoxes.set(args, box);
+            const hasCoalesced = args.buttons !== 0 || args.pointerType !== "mouse";
+            if (hasCoalesced) {
+                moveBoxes.set(args, box);
+            }
             const [x, y] = viewPoint(box, args.clientX, args.clientY);
             FerroExports.InputHelper?.OnPointerMove(
                 topLevelId, args.pointerType, args.pointerId, x, y,
                 args.pressure, args.tiltX, args.tiltY, args.twist ?? 0,
                 args.width ?? 0, args.height ?? 0,
-                this.getModifiers(args), eventAge(args), args);
+                this.getModifiers(args), eventAge(args), hasCoalesced ? args : null);
             args.preventDefault();
         };
 
@@ -1130,9 +1136,12 @@ export class InputHelper {
             return;
         }
 
+        const prevValue = input.value;
         writeTextInputState(input, text, anchor, active, revision);
-        input.style.width = "20px";
-        input.style.width = `${input.scrollWidth}px`;
+        if (input.value !== prevValue) {
+            input.style.width = "20px";
+            input.style.width = `${input.scrollWidth}px`;
+        }
     }
 
     public static setInputOptions(input: TextInputElement, inputMode: string, enterKeyHint: string,
@@ -1184,12 +1193,15 @@ export class InputHelper {
         // A single-line input strips line breaks from its value. Preserve
         // one proxy character for every UTF-16 unit in a line delimiter.
         const projected = text.replace(/[\r\n]/g, " ");
-        if (inputElement.value !== projected) inputElement.value = projected;
+        const valueChanged = inputElement.value !== projected;
+        if (valueChanged) inputElement.value = projected;
         writeTextSelection(inputElement, start, end);
         this.surroundingProjections.set(inputElement, { value: projected, selection: readTextSelection(inputElement) });
         rememberMaskedText(inputElement, projected, start, end);
-        inputElement.style.width = "20px";
-        inputElement.style.width = `${inputElement.scrollWidth}px`;
+        if (valueChanged) {
+            inputElement.style.width = "20px";
+            inputElement.style.width = `${inputElement.scrollWidth}px`;
+        }
     }
 
     public static setInputMasked(inputElement: HTMLInputElement, masked: boolean) {

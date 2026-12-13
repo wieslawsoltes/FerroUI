@@ -98,6 +98,8 @@ impl Decoder {
 pub struct DecoderBuffers {
     decoder: Decoder,
     input: Vec<u8>,
+    input_pos: usize,
+    input_len: usize,
     output: Vec<u8>,
     input_used: usize,
     output_len: usize,
@@ -106,7 +108,15 @@ pub struct DecoderBuffers {
 /// A new stream; free it with [`ferroui_brotli_free`].
 #[no_mangle]
 pub extern "C" fn ferroui_brotli_new() -> *mut DecoderBuffers {
-    Box::into_raw(Box::new(DecoderBuffers { decoder: Decoder::new(), input: Vec::new(), output: Vec::new(), input_used: 0, output_len: 0 }))
+    Box::into_raw(Box::new(DecoderBuffers {
+        decoder: Decoder::new(),
+        input: Vec::new(),
+        input_pos: 0,
+        input_len: 0,
+        output: Vec::new(),
+        input_used: 0,
+        output_len: 0,
+    }))
 }
 
 /// Frees a stream.
@@ -121,8 +131,8 @@ pub unsafe extern "C" fn ferroui_brotli_free(stream: *mut DecoderBuffers) {
     }
 }
 
-/// The input buffer of the stream, made `len` bytes long: the script side writes the next chunk
-/// there. The address is valid until the next call into the module.
+/// The input buffer of the stream, made at least `len` bytes long: the script side writes the next
+/// chunk there. The address is valid until the next call into the module.
 ///
 /// # Safety
 ///
@@ -130,8 +140,11 @@ pub unsafe extern "C" fn ferroui_brotli_free(stream: *mut DecoderBuffers) {
 #[no_mangle]
 pub unsafe extern "C" fn ferroui_brotli_input(stream: *mut DecoderBuffers, len: usize) -> *mut u8 {
     let stream = &mut *stream;
-    stream.input.clear();
-    stream.input.resize(len, 0);
+    if stream.input.len() < len {
+        stream.input.resize(len, 0);
+    }
+    stream.input_pos = 0;
+    stream.input_len = len;
     stream.input.as_mut_ptr()
 }
 
@@ -145,12 +158,27 @@ pub unsafe extern "C" fn ferroui_brotli_input(stream: *mut DecoderBuffers, len: 
 #[no_mangle]
 pub unsafe extern "C" fn ferroui_brotli_decode(stream: *mut DecoderBuffers, input_len: usize, output_capacity: usize) -> u32 {
     let stream = &mut *stream;
+    stream.input_pos = 0;
+    stream.input_len = input_len.min(stream.input.len());
+    ferroui_brotli_decode_next(stream, output_capacity)
+}
+
+/// Continues decoding the unread tail of the input buffer loaded by [`ferroui_brotli_input`]
+/// without re-copying the input across the JS/WASM boundary on `NeedsMoreOutput`.
+///
+/// # Safety
+///
+/// `stream` is a live stream of [`ferroui_brotli_new`].
+#[no_mangle]
+pub unsafe extern "C" fn ferroui_brotli_decode_next(stream: *mut DecoderBuffers, output_capacity: usize) -> u32 {
+    let stream = &mut *stream;
     let capacity = output_capacity.max(1);
     if stream.output.len() < capacity {
         stream.output.resize(capacity, 0);
     }
-    let input_len = input_len.min(stream.input.len());
-    let (code, used, written) = stream.decoder.decode(&stream.input[..input_len], &mut stream.output[..capacity]);
+    let start = stream.input_pos.min(stream.input_len);
+    let (code, used, written) = stream.decoder.decode(&stream.input[start..stream.input_len], &mut stream.output[..capacity]);
+    stream.input_pos = start + used;
     stream.input_used = used;
     stream.output_len = written;
     code
