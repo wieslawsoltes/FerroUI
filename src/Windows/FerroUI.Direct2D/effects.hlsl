@@ -91,7 +91,7 @@ float3 lightAt(float2 pixel) {
 float4 conic(float2 pixel) {
     float3 p=float3(pixel,1);float2 local=float2(dot(v[0].xyz,p),dot(v[1].xyz,p));
     float2 q=local-v[2].xy;float t=frac(atan2(q.x,-q.y)/(2*3.141592653589793)-v[2].z/360+1);
-    uint stops=(uint)v[2].w;float4 c=v[4];
+    uint stops=(uint)v[2].w;if(stops==0)return 0;float4 c=v[4];if(t<=v[5].x){c.rgb*=c.a;return c;}
     for(uint i=1;i<stops;++i){float offset=v[5+i*2].x;if(t<=offset){float previous=v[5+(i-1)*2].x;float f=offset>previous?saturate((t-previous)/(offset-previous)):1;c=lerp(v[4+(i-1)*2],v[4+i*2],f);c.rgb*=c.a;return c;}}
     c=v[4+(stops-1)*2];c.rgb*=c.a;return c;
 }
@@ -104,7 +104,7 @@ void main(uint3 id:SV_DispatchThreadID) {
         float2 uv=(local-v[2].xy)/v[2].zw;float3 factors=secondary.SampleLevel(linearClamp,uv,0).rgb*v[1].z;
         color.rgb=min(color.rgb*factors,color.a);if(any(uv<0)||any(uv>1))color=0;
     } else if(kind==4) {
-        uint kw=(uint)v[0].x,kh=(uint)v[0].y;float4 sum=0;int4 bounds=(int4)v[2];
+        uint kw=clamp((uint)v[0].x,1u,5u),kh=clamp((uint)v[0].y,1u,5u);float4 sum=0;int4 bounds=(int4)v[2];
         for(uint y=0;y<kh;++y)for(uint x=0;x<kw;++x) {
             int2 at=(int2)p+int2(x,y)-int2(kw/2,kh/2);
             if(v[1].x>0)at=clamp(at,bounds.xy,bounds.zw-1);
