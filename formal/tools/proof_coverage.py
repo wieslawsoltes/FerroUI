@@ -155,7 +155,7 @@ def collect_unit_prod_files(
         parts = rel_u.parts
         if any(seg.lower() in SKIP_DIR_PARTS for seg in parts[:-1]):
             continue
-        if is_shipped and is_test_or_non_prod_file(rel_repo):
+        if is_shipped and is_test_or_non_prod_file(rel_repo, repo_root):
             continue
         eff = parts[1:] if (len(parts) > 1 and parts[0] == "src") else parts
         sub = eff[0] if len(eff) > 1 else "(root)"
