@@ -255,6 +255,9 @@ jobs:
         run: make -C samples/CApi test
       - name: PNG captures on the headless platform
         run: make -C samples/CApi test-capture
+      # A shown window captured from the renderer that drew it on the GPU (section 37.11, #2257).
+      - name: The capture of a shown window
+        run: make -C samples/CApi test-capture-window
       # The headless API (docs/c-abi.md, section 37): the golden scenes compared exactly with
       # samples/CApi/goldens, which the macOS, Linux and Windows jobs all check, so the same scene
       # gives the same pixels on the three. A difference writes what rendered to the artefact.
@@ -486,6 +489,10 @@ jobs:
       # No display: the headless platform needs none (docs/c-abi.md, section 37).
       - name: PNG captures on the headless platform
         run: make -C samples/CApi test-capture
+      # A shown window under Xvfb, captured from the renderer that drew it (section 37.11, #2257); the test
+      # says it skipped where that renderer cannot read its frame back.
+      - name: The capture of a shown window
+        run: xvfb-run -a make -C samples/CApi test-capture-window
       - name: The headless API and its golden scenes
         env:
           FERROUI_HEADLESS_OUT: ${{ runner.temp }}/headless-out
