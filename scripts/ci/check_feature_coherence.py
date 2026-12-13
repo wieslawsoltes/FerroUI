@@ -56,10 +56,14 @@ WASM_FORBIDDEN_FEATURES: dict[str, set[str]] = {
 }
 
 
+ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
+
 def parse_tree_features(output: str) -> dict[str, set[str]]:
     """Parse `cargo tree --prefix none -f "{p} || {f}"` into `{pkg_spec: {feat_csv}}`."""
     features: dict[str, set[str]] = {}
-    for line in output.splitlines():
+    for raw_line in output.splitlines():
+        line = ANSI_ESCAPE_RE.sub("", raw_line)
         if " || " not in line:
             continue
         pkg, feat = line.split(" || ", 1)
@@ -91,7 +95,7 @@ def run_cargo_tree(
     locked: bool = True,
 ) -> dict[str, set[str]]:
     cargo = os.environ.get("CARGO", "cargo")
-    cmd = [cargo, "tree"]
+    cmd = [cargo, "tree", "--color=never"]
     if locked:
         cmd.append("--locked")
     cmd.extend(["-e", edges, "--prefix", "none", "-f", "{p} || {f}"])
