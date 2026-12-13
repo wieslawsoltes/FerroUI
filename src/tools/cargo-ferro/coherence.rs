@@ -159,7 +159,8 @@ pub fn parse_group_spec(spec: &str) -> Result<(String, Vec<String>), String> {
 
 pub fn parse_tree_features(output: &str) -> TreeFeatures {
     let mut map: TreeFeatures = BTreeMap::new();
-    for line in output.lines() {
+    for raw_line in output.lines() {
+        let line = strip_ansi_escapes(raw_line);
         let Some((raw_pkg, raw_feat)) = line.split_once(" || ") else {
             continue;
         };
@@ -171,6 +172,27 @@ pub fn parse_tree_features(output: &str) -> TreeFeatures {
         map.entry(pkg).or_default().insert(feat.to_string());
     }
     map
+}
+
+fn strip_ansi_escapes(input: &str) -> String {
+    if !input.contains('\x1b') {
+        return input.to_string();
+    }
+    let mut out = String::with_capacity(input.len());
+    let mut chars = input.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\x1b' && chars.peek() == Some(&'[') {
+            chars.next();
+            for next in chars.by_ref() {
+                if next.is_ascii_alphabetic() {
+                    break;
+                }
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }
 
 fn clean_package_spec(raw: &str) -> String {
@@ -293,7 +315,7 @@ fn cargo_tree(
 ) -> Result<TreeFeatures, String> {
     let cargo = env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
     let mut cmd = Command::new(&cargo);
-    cmd.arg("tree");
+    cmd.args(["tree", "--color=never"]);
     if locked {
         cmd.arg("--locked");
     }
