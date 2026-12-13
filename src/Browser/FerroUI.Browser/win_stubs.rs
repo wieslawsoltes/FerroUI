@@ -1,4 +1,3 @@
-use ferroui_base::platform::IBitmapImpl;
 use ferroui_controls::platform::{IPlatformIconLoader, IWindowIconImpl};
 use std::io;
 use std::rc::Rc;

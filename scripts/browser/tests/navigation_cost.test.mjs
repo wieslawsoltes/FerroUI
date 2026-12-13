@@ -5,7 +5,8 @@
 // drawn under a clip of several rectangles has Skia's WebGL backend rasterise a mask on the
 // processor and upload it for every draw, which made a page switch several times as expensive as
 // the same frame under one rectangle; the counts do not depend on the machine, so they are checked
-// against a budget here (`BUDGET` in ../navigation-cost.mjs), and the times are only printed. On
+// against a budget here (`BUDGET` in ../navigation-cost.mjs), and the times are only printed (also
+// those of the accessibility mirror, measured in a second run with the mirror on). On
 // WebGPU (a ProGPU site) no switch links a pipeline it had linked before (the pipelines are kept);
 // a pipeline linked for the first time is printed with what it is, also when a page shown again
 // links it, since a pipeline that only a state of an animation needs is linked by whichever switch
@@ -110,5 +111,19 @@ await run([
                     `the switch back to ${text} uploaded ${numbers.masks} masks, its first visit ${first[text].masks}`);
             }
         }
+    }],
+    // A page switch is a large mount and tear-down for the accessibility mirror (#2215): each switch
+    // is measured again with the mirror on. Its frames are counted, and their time is printed only.
+    ["with the accessibility mirror on, a page switch updates the mirror and its frames are measured", async () => {
+        const mirrored = await measure(site, { rounds: 2, accessibility: true });
+        for (const line of table(mirrored)) { measured(`accessibility on: ${line}`); }
+        for (const navigation of mirrored.navigations) {
+            assert(navigation.accessibilityFrames >= 1 && navigation.accessibilityElements >= 1,
+                `the switch to ${navigation.page} did not update the mirror: ${JSON.stringify(navigation)}`);
+        }
+        const total = mirrored.navigations.reduce((sum, navigation) => sum + navigation.accessibilityMs, 0);
+        measured(`accessibility on: ${mirrored.navigations.length} switches, `
+            + `${mirrored.navigations.reduce((sum, navigation) => sum + navigation.accessibilityFrames, 0)} mirror frames, `
+            + `${total.toFixed(1)} ms in the framework`);
     }],
 ]);
