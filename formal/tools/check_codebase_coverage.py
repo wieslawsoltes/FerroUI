@@ -113,7 +113,10 @@ def main() -> int:
     repo_root = formal_dir.parent
 
     manifest = json.loads((formal_dir / "codebase_manifest.json").read_text(encoding="utf-8"))
-    laws_manifest = json.loads((formal_dir / "laws-manifest.json").read_text(encoding="utf-8"))
+    laws_path = formal_dir / "build" / "laws-manifest.json"
+    if not laws_path.is_file():
+        laws_path = formal_dir / "laws-manifest.json"
+    laws_manifest = json.loads(laws_path.read_text(encoding="utf-8"))
     contracts_data = json.loads((formal_dir / "contracts.json").read_text(encoding="utf-8"))
     catalog_text = (formal_dir / "FerroLean" / "CodebaseCatalog.lean").read_text(encoding="utf-8")
 

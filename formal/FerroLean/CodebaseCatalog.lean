@@ -4,7 +4,7 @@ import FerroLean.Catalogs.TextStackCatalog
   # FerroLean.CodebaseCatalog
 
   Machine-checked 100.0% direct self-anchored codebase coverage catalog enumerating
-  ALL 195 FerroUI crates (11782 live source files) across ALL 10 domains.
+  ALL 195 FerroUI crates (11783 live source files) across ALL 10 domains.
   Every single crate's `primaryLaw` is anchored directly to a source file inside that crate.
 -/
 

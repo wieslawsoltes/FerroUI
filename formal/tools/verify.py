@@ -1,19 +1,26 @@
 #!/usr/bin/env python3
 """FerroLean Production Verification CLI.
 
-Inspired by Dashbit's Lynx workflow:
-  - `--build`:       Run `lake build --wfail` with wall-clock timing
-  - `--audit`:       Run `ferroui-audit` (kernel axiom check, 0 sorry, 0 custom axioms)
-  - `--write-laws`:  Update `formal/laws-manifest.json` and `formal/LAWS.md`
-  - `--contracts`:   Run source-code drift checker (`check_contracts.py`)
-  - `--oracle-test`: Exercise compiled native `ferroui-oracle` across core subsystems
-  - `--clean`:       Remove `.lake/build` temporary outputs to save disk space
-  - `--all`:         Run build + audit + contracts + oracle-test end-to-end
+Runs the full Lean 4 formal verification pipeline:
+  - `--build`:             Run `lake build --wfail` with wall-clock timing
+  - `--audit`:             Run `Audit.lean` (kernel axiom check, 0 sorry, 0 custom axioms)
+  - `--write-laws`:        Write generated manifests/reports into `formal/build/`
+  - `--contracts`:         Run source-code drift checker (`check_contracts.py`)
+  - `--shader-coverage`:   Run 100% shader coverage gate (`check_shader_coverage.py`)
+  - `--text-coverage`:     Run 100% text-stack coverage gate (`check_text_stack_coverage.py`)
+  - `--codebase-coverage`: Run 100% codebase coverage gate (`check_codebase_coverage.py`)
+  - `--proof-coverage`:    Run proof coverage & module hygiene gate (`proof_coverage.py`)
+  - `--api-coverage`:      Run 100% public API proof coverage gate (`api_coverage.py`)
+  - `--change-gate`:       Run shipped-code change-proof gate (`check_change_proof_gate.py`) & unit tests
+  - `--oracle-test`:       Exercise `Oracle.lean` across all verified oracle commands
+  - `--clean`:             Remove `formal/.lake` and `formal/build` caches
+  - `--all`:               Run the full verification pipeline end-to-end
 """
 
 from __future__ import annotations
 
 import argparse
+import shutil
 import subprocess
 import sys
 import time
@@ -211,7 +218,7 @@ def run_oracle_tests(formal_dir: Path) -> float:
         cwd=str(formal_dir),
     )
     if proc.returncode != 0:
-        raise RuntimeError(f"ferroui-oracle exited with {proc.returncode}: {proc.stderr}")
+        raise RuntimeError(f"Oracle.lean exited with {proc.returncode}: {proc.stderr}")
     lines = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip()]
     if len(lines) != len(ORACLE_VECTORS):
         raise RuntimeError(f"Expected {len(ORACLE_VECTORS)} oracle responses, got {len(lines)}")
@@ -225,10 +232,10 @@ def run_oracle_tests(formal_dir: Path) -> float:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="FerroLean formal verification runner")
-    parser.add_argument("--build", action="store_true", help="Build Lean 4 proofs and binaries (--wfail)")
+    parser.add_argument("--build", action="store_true", help="Build Lean 4 proofs (--wfail)")
     parser.add_argument("--audit", action="store_true", help="Run kernel axiom audit (0 sorry, 0 custom axioms)")
-    parser.add_argument("--write-laws", action="store_true", help="Regenerate laws-manifest.json and LAWS.md")
-    parser.add_argument("--contracts", action="store_true", help="Run Rust source-contract drift check")
+    parser.add_argument("--write-laws", action="store_true", help="Write generated manifests/reports into formal/build/")
+    parser.add_argument("--contracts", action="store_true", help="Run source-contract drift check")
     parser.add_argument("--shader-coverage", action="store_true", help="Run 100%% shader coverage & drift gate")
     parser.add_argument("--text-coverage", action="store_true", help="Run 100%% full text stack coverage & drift gate")
     parser.add_argument("--codebase-coverage", action="store_true", help="Run 100%% full codebase coverage & drift gate")
@@ -237,8 +244,8 @@ def main() -> int:
     parser.add_argument("--change-gate", action="store_true", help="Run shipped-code change-proof gate and gate unit tests")
     parser.add_argument("--base-ref", default=None, help="Git base ref for shipped-code change-proof diff gate")
     parser.add_argument("--head-ref", default="HEAD", help="Git head ref for shipped-code change-proof diff gate")
-    parser.add_argument("--oracle-test", action="store_true", help="Run compiled Lean oracle self-tests")
-    parser.add_argument("--clean", action="store_true", help="Remove formal/.lake build cache")
+    parser.add_argument("--oracle-test", action="store_true", help="Run Lean oracle self-tests")
+    parser.add_argument("--clean", action="store_true", help="Remove formal/.lake and formal/build caches")
     parser.add_argument("--all", action="store_true", help="Run full verification pipeline")
     args = parser.parse_args()
 
@@ -252,9 +259,7 @@ def main() -> int:
         if args.all or args.build:
             timings.append(("lake build --wfail", run_step("lake build --wfail", ["lake", "build", "--wfail"], formal_dir)))
         if args.all or args.audit or args.write_laws:
-            cmd = ["lake", "env", "lean", "--run", "Audit.lean"]
-            if args.write_laws:
-                cmd.append("write")
+            cmd = ["lake", "env", "lean", "--run", "Audit.lean", "write"]
             timings.append(("kernel axiom audit", run_step("kernel axiom audit", cmd, formal_dir)))
         if args.all or args.contracts:
             timings.append((
@@ -286,9 +291,8 @@ def main() -> int:
                 "--require-files-100",
                 "--require-all-units-100",
                 "--require-aligned",
+                "--write",
             ]
-            if args.write_laws:
-                pc_cmd.append("--write")
             timings.append((
                 "proof coverage & hygiene",
                 run_step("proof coverage & hygiene", pc_cmd, formal_dir),
@@ -300,9 +304,8 @@ def main() -> int:
                 "--summary",
                 "--check",
                 "--require-api-100",
+                "--write",
             ]
-            if args.write_laws:
-                api_cmd.append("--write")
             timings.append((
                 "100% public API coverage",
                 run_step("100% public API coverage", api_cmd, formal_dir),
@@ -325,6 +328,9 @@ def main() -> int:
             timings.append(("oracle self-test", run_oracle_tests(formal_dir)))
         if args.clean:
             timings.append(("lake clean", run_step("lake clean", ["lake", "clean"], formal_dir)))
+            build_dir = formal_dir / "build"
+            if build_dir.exists():
+                shutil.rmtree(build_dir)
     except RuntimeError as exc:
         print(f"[ferroui-verify] ERROR: {exc}", file=sys.stderr)
         return 1
