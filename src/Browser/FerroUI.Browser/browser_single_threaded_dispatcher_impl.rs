@@ -202,14 +202,14 @@ impl IDispatcherImpl for BrowserSingleThreadedDispatcherImpl {
     }
 
     fn update_timer(&self, due_time_in_ms: Option<i64>) {
-        if self.timer_set.get() {
-            self.scheduling.clear_timer();
-            self.timer_set.set(false);
-        }
-
         if let Some(due_time) = due_time_in_ms {
+            // `SingleThreadedDispatcherHelper.setTimer` already clears any existing timeout, so avoid
+            // an extra WASM->JS `clearTimer()` roundtrip before re-arming.
             self.scheduling.set_timer((due_time - self.now()).clamp(0, i32::MAX as i64) as i32);
             self.timer_set.set(true);
+        } else if self.timer_set.get() {
+            self.scheduling.clear_timer();
+            self.timer_set.set(false);
         }
     }
 
@@ -414,7 +414,7 @@ mod tests {
         impl_.update_timer(None);
         impl_.update_timer(None);
 
-        assert_eq!(vec!["setTimer(5)", "clearTimer", "setTimer(2)", "clearTimer"], *calls.borrow());
+        assert_eq!(vec!["setTimer(5)", "setTimer(2)", "clearTimer"], *calls.borrow());
     }
 
     #[test]

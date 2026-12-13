@@ -30,11 +30,13 @@ url.workspace = true
 # What the example shows its content with. Optional, behind the feature the example requires.
 ferroui-themes-simple = { workspace = true, optional = true }
 
-# The platform selects Skia/HarfBuzz by default, or opt-in Quartz/Core Text. Not in
-# the documentation build of docs.rs, which sets the `ferroui_docsrs` configuration (`rustc-args`
-# for Cargo and the compiler, `rustdoc-args` for the sources): on its Linux host neither HarfBuzz
-# nor Skia builds for an iOS target, and the documentation needs neither (docs/release.md, section 7).
-[target.'cfg(not(ferroui_docsrs))'.dependencies]
+# The platform selects Skia/HarfBuzz by default, or opt-in Quartz/Core Text. Only for iOS, where
+# the platform that installs them is built (the logic the tests run on the development machine
+# needs neither). Not in the documentation build of docs.rs, which sets the `ferroui_docsrs`
+# configuration (`rustc-args` for Cargo and the compiler, `rustdoc-args` for the sources): on its
+# Linux host neither HarfBuzz nor Skia builds for an iOS target, and the documentation needs neither
+# (docs/release.md, section 7).
+[target.'cfg(all(target_os = "ios", not(ferroui_docsrs)))'.dependencies]
 ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }
 ferroui-quartz = { workspace = true, optional = true }
@@ -152,9 +154,11 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIGraphics",
     "UIGraphicsImageRenderer",
     "UIGraphicsRenderer",
+    "UIHoverStyle",
     "UIImage",
     "UIImagePickerController",
     "UIImpactFeedbackGenerator",
+    "UIInteraction",
     "UIInterface",
     "UIKey",
     "UIKeyConstants",
@@ -165,6 +169,9 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIPanGestureRecognizer",
     "UIPasteboard",
     "UIPickerView",
+    "UIPointerInteraction",
+    "UIPointerRegion",
+    "UIPointerStyle",
     "UIPopoverPresentationController",
     "UIPresentationController",
     "UIPress",
