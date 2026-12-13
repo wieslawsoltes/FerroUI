@@ -1,25 +1,13 @@
 import FerroLean
 
 /-!
-  # FerroLean Executable Native Oracle (`ferroui-oracle`)
+  # FerroLean Executable Lean Oracle (`Oracle.lean`)
 
-  Runs formally verified FerroLean core functions over a simple line-delimited
-  command protocol (stdin -> stdout) so Rust differential tests in `ferroui-base`
-  and `ferroui-view` can cross-check thousands of edge cases and randomized inputs
-  directly against the Lean-proven specification in milliseconds!
-
-  Protocol (one query per line, space-separated tokens, single-line response):
-  - `frame_priority <prioI32> <frameType0..2>` -> `<encodedInt> <decodedPrioI32> <decodedType>`
-  - `reeval_fixed <vLocal> <vAnim>`            -> `<value> <prioI32> <basePrioI32>`
-  - `min_max <val> <min> <max>`                -> `<lo> <hi>` (values: `nan`, `inf`, or signed int)
-  - `align <mode0..3> <avail> <size>`          -> `<offset>`
-  - `grid_clamp <idx> <span> <count>`          -> `<clampedIdx> <clampedSpan>`
-  - `grid_classify <starU0|1> <autoU0|1> <starV0|1>` -> `<group1..4>`
-  - `grid_stars <avail> <w1,w2,...>`           -> `<a1,a2,...>`
-  - `patch_list <old1,old2,...> <new1,new2,...>` -> `<res1,res2,...>`
-  - `selector_meet <r1:0..4> <r2:0..4>`        -> `<rank0..4>`
-  - `nth_child <idx1> <step> <offset>`         -> `<0|1>`
-  - `can_focus <f0|1> <e0|1> <v0|1>`           -> `<0|1>`
+  Runs formally verified FerroLean functions via `lake env lean --run Oracle.lean`
+  over a line-delimited command protocol (stdin -> stdout) so Rust differential
+  tests in `ferroui-base` and `ferroui-view` (`FERROUI_REQUIRE_LEAN_ORACLE=1`)
+  and `formal/tools/verify.py --oracle-test` can cross-check production code
+  directly against the kernel-proven Lean 4 specifications.
 -/
 
 open FerroLean
@@ -350,6 +338,38 @@ private def handleLine (line : String) : String :=
   | ["scratch_next_cap", cap, len] =>
     toString (FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf.scratchNextCap
       (cap.toNat?.getD 0) (len.toNat?.getD 0))
+  | ["headless_clock_advance", nanos, step] =>
+    toString (FerroLean.Src.Headless.FerroUI.Headless.HeadlessClockP16.advance
+      (nanos.toNat?.getD 0) (step.toNat?.getD 0))
+  | ["headless_init_accent", theme, accent] =>
+    match FerroLean.Src.FerroUI.CApi.HeadlessP16.initArguments
+      (theme.toInt?.getD (-1)) (accent.toInt?.getD (-1)) with
+    | some a => toString a
+    | none => "err"
+  | ["capture_timeout"] =>
+    toString FerroLean.Src.FerroUI.CApi.CaptureP17.timeoutSeconds
+  | ["capture_step", answer, atOnce, expired] =>
+    let a : Option FerroLean.Src.FerroUI.CApi.CaptureP17.Answer :=
+      match answer with
+      | "frame" => some .frame
+      | "not_ready" => some .notReady
+      | "not_supported" => some .notSupported
+      | "other" => some .other
+      | "pending" => some .pending
+      | _ => none
+    match a with
+    | none => "err"
+    | some a =>
+      match FerroLean.Src.FerroUI.CApi.CaptureP17.stepResult ⟨a, atOnce == "1", expired == "1"⟩ with
+      | some status => toString status
+      | none => "retry"
+  | ["capture_shown", visible, compositing, loops] =>
+    match FerroLean.Src.FerroUI.CApi.CaptureP17.shownChecks (visible == "1") (compositing == "1") (loops == "1") with
+    | some status => toString status
+    | none => "wait"
+  | ["headless_render_number", frames] =>
+    toString (FerroLean.Src.FerroUI.CApi.HeadlessP16.renderResult
+      (FerroLean.Src.FerroUI.CApi.HeadlessP16.lastFrameAfter (frames.toNat?.getD 0)))
   | ["uses_edit_context", avail, masked, textInput] =>
     if FerroLean.Interconnected.EditContextAndModalFocusBridge.usesEditContext
       (avail == "1") (masked == "1") (textInput == "1") then "1" else "0"

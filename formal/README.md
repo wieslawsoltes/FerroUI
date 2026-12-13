@@ -1,35 +1,56 @@
-# FerroLean — Lean 4 Formal Verification Suite for FerroUI
+# FerroLean: Lean 4 Formal Verification Suite for FerroUI
 
-`FerroLean` formally verifies core FerroUI invariants using **Lean 4.14.0**, connected directly to production Rust code through source-contract drift guards, an automated kernel axiom auditor, an auto-generated law catalog (`LAWS.md`), and a compiled native Lean 4 executable oracle (`ferroui-oracle`) cross-validated against live Rust differential tests.
-
-Inspired by Dashbit's [Formal verification of Elixir's set-theoretic types](https://dashbit.co/blog/formal-verification-of-elixir-set-theoretic-types) and [Lynx](https://github.com/josevalim/lynx).
+Machine-checked **Lean 4 (`v4.14.0`)** formal verification suite connected directly to FerroUI's Rust, C-ABI, shader, browser TypeScript, and cross-language bindings codebase via live source-contract drift detection, kernel axiom auditing, coverage & shipped-code proof gates, and executable Lean-to-Rust differential testing.
 
 ## Quickstart
 
+Requires [Lean 4 / elan](https://github.com/leanprover/elan) (auto-selects `leanprover/lean4:v4.14.0` from `formal/lean-toolchain`) and Python 3.
+
 ```bash
-# Full verification pipeline (build with --wfail, kernel axiom audit, contract drift check, oracle tests)
-python3 formal/tools/verify.py --all
+# Run full formal verification pipeline (build, axiom audit, contracts, coverage, change-proof gate, oracle tests)
+python3 formal/tools/verify.py --all --base-ref origin/main
 
-# Regenerate LAWS.md and laws-manifest.json
-python3 formal/tools/verify.py --write-laws
+# Run Rust differential tests against the live Lean 4 oracle
+FERROUI_REQUIRE_LEAN_ORACLE=1 cargo test -p ferroui-base --lib lean_formal_tests
+FERROUI_REQUIRE_LEAN_ORACLE=1 cargo test -p ferroui-view --lib lean_formal_tests
 
-# Run Rust differential tests against the compiled Lean 4 oracle (using fcargo on macOS)
-CARGO_TARGET_DIR=/Volumes/1TB-macOS/ferroui-target-val /Volumes/1TB-macOS/fcargo test -p ferroui-base --lib lean_formal
-CARGO_TARGET_DIR=/Volumes/1TB-macOS/ferroui-target-val /Volumes/1TB-macOS/fcargo test -p ferroui-view --lib lean_formal
-
-# Clean temporary Lean build artifacts
+# Clean local Lean and generated report build artifacts
 python3 formal/tools/verify.py --clean
 ```
 
-## Covered Core Subsystems
+Generated reports (`laws-manifest.json`, `LAWS.md`, `proof-coverage.json`, `PROOF_COVERAGE.md`, `api-coverage.json`, `API_COVERAGE.md`) are written into the gitignored `formal/build/` directory on every run.
 
-| Subsystem | Lean Module | Production Rust Targets |
-|---|---|---|
-| Property System | `FerroLean/Core/Types.lean`, `FerroLean/Properties/ValueStore.lean` | `binding_priority.rs`, `frame_priority.rs`, `effective_value.rs`, `value_store.rs`, `ferro_property.rs` |
-| Layout Engine | `FerroLean/Layout/Core.lean`, `FerroLean/Layout/Panels.lean` | `min_max.rs`, `measure_hold.rs`, `layout_helper.rs`, `layoutable.rs`, `layout_queue.rs`, `layout_manager.rs`, `stack_panel.rs`, `dock_panel.rs`, `grid.rs` |
-| Data Binding | `FerroLean/Binding/Engine.lean` | `binding_value.rs`, `binding_expression.rs`, `multi_binding_expression.rs`, `binding_expression_grammar.rs` |
-| Reactive & Reconciler | `FerroLean/Reactive/SignalsAndReconciler.lean` | `FerroUI.View/reactive.rs`, `FerroUI.View/mount.rs` |
-| XAML, Styling & Resources | `FerroLean/Xaml/MarkupAndStyling.lean` | `selector_match.rs`, `nth_child_selector.rs`, `resource_dictionary.rs`, `XamlX/parsers/*` |
-| Trees & Routed Events | `FerroLean/Architecture/TreeAndEvents.lean` | `visual.rs`, `styled_element.rs`, `routed_event.rs`, `event_route.rs`, `focus_manager.rs`, `pointer.rs` |
+## Architecture & Verification Loop
 
-See [`ARCHITECTURE.md`](ARCHITECTURE.md), [`LAWS.md`](LAWS.md), and [`EXTENDING.md`](EXTENDING.md).
+1. **Kernel-Checked Lean 4 Proofs (`formal/FerroLean/`)**: Pure `lean4:v4.14.0` core + stdlib (zero external Mathlib dependencies), compiled with `lake build --wfail`.
+2. **Kernel Axiom Auditor (`formal/Audit.lean`)**: Runs via `lake env lean --run Audit.lean write`, rejecting `sorryAx`, `Lean.trustCompiler`, custom axioms, duplicate registrations, and non-theorems across every registered law and every theorem in `FerroLean.*`.
+3. **Live Source Contracts (`formal/contracts.json`, `formal/tools/check_contracts.py`)**: Verifies comment-stripped and `#[cfg(test)]`-stripped executable Rust, WGSL/HLSL/Metal, C-ABI, and TS/Java code tokens against audited Lean theorems.
+4. **100% Coverage & Hygiene Gates (`formal/tools/`)**:
+   - `check_shader_coverage.py` — 100% standalone & inline shader coverage (`shader_manifest.json` & `Catalogs/ShaderCatalog.lean`).
+   - `check_text_stack_coverage.py` — 100% text-stack unit coverage across all 19 implementations (`text_stack_manifest.json` & `Catalogs/TextStackCatalog.lean`).
+   - `check_codebase_coverage.py` — 100% crate coverage with self-anchored laws and strict file counts (`codebase_manifest.json` & `CodebaseCatalog.lean`).
+   - `proof_coverage.py` — 100% shipped submodule/file/symbol proof coverage and `<= 300`-line aligned module hygiene.
+   - `api_coverage.py` — 100% public API coverage across `bindings/model/ferroui-api.json`, `src/FerroUI.CApi/include/ferroui.h` (`ferro_*` cross-file parity), all 8 cross-language bindings, all workspace Rust crates, and auxiliary APIs.
+   - `check_change_proof_gate.py` (+ `test_change_proof_gate.py`) — shipped-code diff gate enforcing proof/contract/attestation updates on every PR (see [PROOF_GATE.md](PROOF_GATE.md)).
+5. **Executable Lean Oracle (`formal/Oracle.lean`)**: Runs via `lake env lean --run Oracle.lean` for both `verify.py --oracle-test` and Rust differential tests in `src/FerroUI.Base/lean_formal_tests.rs` and `src/FerroUI.View/lean_formal_tests.rs`.
+
+## Directory Layout & Adding Proofs
+
+Proof modules must follow the aligned directory prefixes enforced by `proof_coverage.py --require-aligned` and stay within the **300-line** per-file budget:
+
+| Prefix | Purpose |
+|---|---|
+| `formal/FerroLean/Core/Models/` | Shared foundational models (properties, layout, panels, binding, reactive, markup/styling, text, shaders, file invariants) |
+| `formal/FerroLean/Src/`, `Components/`, `External/`, `Native/`, `Tools/` | Crate-aligned proofs mirroring `src/`, `components/`, `external/`, `native/`, `tools/` |
+| `formal/FerroLean/Bindings/` | Cross-language C-ABI and bindings proofs mirroring `bindings/` |
+| `formal/FerroLean/Api/`, `Interconnected/`, `Performance/` | Public API, cross-subsystem soundness, and complexity/memory/rendering proofs |
+| `formal/FerroLean/Catalogs/`, `CodebaseCatalog.lean` | Machine-checked shader, text-stack, and codebase catalogs |
+| `formal/FerroLean/Registry/` | Sharded law registries imported by `formal/FerroLean/Registry.lean` (`<= 350` lines each) |
+
+To add a proof for new or changed code:
+1. Place the `.lean` module under the matching aligned directory (e.g., `formal/FerroLean/Src/<Crate>/...`, `<= 300` lines) and import it from `formal/FerroLean.lean`.
+2. Register each theorem in a sharded registry module under `formal/FerroLean/Registry/` (imported by `Registry.lean`).
+3. Add or update executable source contract(s) in `formal/contracts.json` (and oracle commands in `formal/Oracle.lean` + `formal/tools/verify.py` where applicable).
+4. Run `python3 formal/tools/verify.py --all --base-ref origin/main`.
+
+See [PROOF_GATE.md](PROOF_GATE.md) for the full shipped-code proof gate specification and pure-refactor attestation schema.
