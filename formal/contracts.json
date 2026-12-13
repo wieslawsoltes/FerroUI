@@ -16707,6 +16707,13 @@
       "pattern": "ferro_class,\\ ferro_class_info,\\ ferro_properties,\\ instantiate,\\ AttachedProperty,\\ FerroObject,"
     },
     {
+      "id": "src.ferro_ui_controls_repeater.bounded_recycle_pool",
+      "file": "src/FerroUI.Controls.Repeater/recycle_pool.rs",
+      "law": "FerroLean.Src.FerroUIControlsRepeater.RootPart01.controls_repeater_index_path_rejects_negative",
+      "pattern": "const\\s+MAX_POOLED_PER_KEY:\\s*usize\\s*=\\s*64;",
+      "note": "ItemsRepeater RecyclePool caps per-key buckets at 64 entries and prunes dead owners."
+    },
+    {
       "id": "src.ferro_ui_controls_repeater.recycling_element_factory_property_slot_precedence",
       "file": "src/FerroUI.Controls.Repeater/recycling_element_factory.rs",
       "law": "FerroLean.Src.FerroUIControlsRepeater.RootFilesPart01.recycling_element_factory_property_slot_precedence",
@@ -43421,6 +43428,13 @@
       "pattern": "pub\\ trait\\ TreeDataGridElementFactoryImpl\\ \\{"
     },
     {
+      "id": "src.ferro_ui_controls_tree_data_grid.weak_parent_and_bounded_factory",
+      "file": "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_element_factory.rs",
+      "law": "FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Primitives.tdg_items_replaced_overlap_captured",
+      "pattern": "parent:\\s*Option<WeakRef<StyledElement>>,",
+      "note": "TreeDataGridElementFactory stores weak parent references and bounds per-key recycle buckets at 64 entries to prevent strong Rc cycles."
+    },
+    {
       "id": "src.ferro_ui_controls_tree_data_grid.primitives_tree_data_grid_expander_cell_property_slot_precedence",
       "file": "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_expander_cell.rs",
       "law": "FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.PrimitivesFiles.primitives_tree_data_grid_expander_cell_property_slot_precedence",
@@ -56157,6 +56171,13 @@
       "file": "src/FerroUI.Controls/virtualizing_stack_panel.rs",
       "law": "FerroLean.Src.FerroUIControls.RootPart03.extended_viewport_containment_and_width",
       "pattern": "pub\\ struct\\ VirtualizingStackPanel\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls.vsp_bounded_recycle_pool",
+      "file": "src/FerroUI.Controls/virtualizing_stack_panel.rs",
+      "law": "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds",
+      "pattern": "const\\s+MAX_RECYCLED_PER_KEY:\\s*usize\\s*=\\s*64;",
+      "note": "VirtualizingStackPanel caps per-key container recycle buckets at 64 entries and clears pooled containers on detach."
     },
     {
       "id": "src.ferro_ui_controls.doc_total_length_append_para",
