@@ -761,7 +761,10 @@ class ManifestTests(unittest.TestCase):
         samples = os.path.join(MODEL.ROOT, "samples", "CApi")
         cases = [([os.path.join(samples, "hello_world.c")], os.path.join(samples, "hello_world.ferroui.json")),
                  ([os.path.join(samples, "gauge.c"), os.path.join(samples, "gauge.h")],
-                  os.path.join(samples, "gauge.ferroui.json"))]
+                  os.path.join(samples, "gauge.ferroui.json")),
+                 ([os.path.join(samples, "pixels.c")], os.path.join(samples, "pixels.ferroui.json")),
+                 ([os.path.join(samples, "knob.c"), os.path.join(samples, "knob.h")],
+                  os.path.join(samples, "knob.ferroui.json"))]
         for manifest in glob.glob(os.path.join(samples, "cpp", "*", "ferroui.json")):
             if "hello_world" in manifest:
                 cases.append(([os.path.dirname(manifest)], manifest))
@@ -864,6 +867,16 @@ class SelectionTests(unittest.TestCase):
             group = area["name"]
             names = [function["name"] for function in self.model["abi"]["functions"]
                      if ferroui_selection.group_of(function["name"]) == group]
+            if area.get("calls") is False:
+                # An area without calls of its own: its feature changes existing calls, and a manifest
+                # that names one of its classes has it.
+                self.assertEqual(names, [], f"the area {group} has no calls")
+                self.assertTrue(area.get("classes"), f"the area {group} is selected by its classes")
+                by_class = ferroui_selection.AppSelection(self.model, {"classes": ["Button", area["classes"][0]]})
+                self.assertIn(group, by_class.groups)
+                self.assertEqual(by_class.features, ferroui_selection.area_features(area))
+                self.assertNotIn(group, plain.groups)
+                continue
             self.assertTrue(names, f"the group {group} has calls")
             for name in names:
                 self.assertNotIn(name, plain.exports, f"{name} of the optional group {group}")
