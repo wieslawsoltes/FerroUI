@@ -22,7 +22,7 @@ use crate::{
 use crate::collections::FerroList;
 use crate::utilities::OptionCell;
 use std::cell::{Cell, OnceCell};
-use std::rc::{Rc, Weak};
+use std::rc::Rc;
 
 /// Implements input-related functionality for a control.
 ///

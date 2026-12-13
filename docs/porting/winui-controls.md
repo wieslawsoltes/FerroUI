@@ -50,7 +50,7 @@ The work comes from pull request #286 (branch `feat/winui-gallery-compat`), whic
 | Automation peers of the controls above | `controls/dev/*/*AutomationPeer.cpp` | | New peers in `ferroui_controls::automation::peers`. | W4 to W8 |
 | WinUI XAML importer, `x:Bind` | (FerroUI) | | `ferroui-markup-xaml-winui` (the importer); `x:Bind` is the x:Bind core of `ferroui-markup-xaml` since #525 ([x-bind.md](x-bind.md)). | W9 |
 
-Gallery pages that use existing FerroUI controls (ColorPicker as `ColorView`, FlipView as `Carousel` with `PipsPager`, `ConnectedAnimationService`) add no control.
+Gallery pages that use existing FerroUI controls (FlipView as `Carousel` with `PipsPager`, `ConnectedAnimationService`) add no control. WinUI's inline ColorPicker is FerroUI's `ColorPicker` with `DisplayMode="Inline"` (#1266): the drop down stays the default, and the inline template has WinUI's layout and its `IsMoreButtonVisible`, `IsAlphaSliderVisible` and `IsAlphaTextInputVisible`. WinUI's `Orientation` (vertical by default, the editors beside the spectrum when horizontal) and `PreviousColor` (the preview split between the color and the previous color while it is set) followed in #1449, in the Fluent and the Simple template; the importer maps WinUI's `ColorPicker` to that control.
 
 ## 4. Where WinUI compatibility lives
 
@@ -401,7 +401,7 @@ The crate `ferroui-markup-xaml-winui` (`src/Markup/FerroUI.Markup.Xaml.WinUI`; t
 - **Importer** (`importer/`): `migrate_winui_xaml(xaml, &WinUIXamlOptions)` rewrites a WinUI document into FerroUI's XAML.
   - The edits are namespace-aware, keep the byte ranges of the original, and never reserialize the document (roxmltree).
   - The WinUI namespaces map to FerroUI's (`Microsoft.UI.Xaml.Controls` to `FerroUI.Controls`, `Microsoft.UI.Xaml.Navigation` to `FerroUI.Navigation`, and so on).
-  - Audited type and member mappings with a diagnostic replace the rest, such as WinUI's inline `ColorPicker` adapted to `ColorView`.
+  - Audited type and member mappings with a diagnostic replace the rest, such as WinUI's `ColorPicker`, which becomes FerroUI's `ColorPicker` with `DisplayMode="Inline"`, the `#AARRGGBB` hex input and WinUI's default of no alpha editors, with `IsAlphaEnabled` as `IsAlphaVisible` (#1449). An explicit type mapping can still name `ColorView`.
   - A `Grid`, `StackPanel` or `RelativePanel` with `BorderThickness`, `BorderBrush`, `CornerRadius` or `Padding`, which the FerroUI panels do not have, is wrapped in a `Border` that takes them, with the background and the members that place the panel in its parent; the panel keeps its name and its other members (`WXAML2007`). A root with `x:Class` and the property element form are reported (`WXAML1013`).
   - What has no implementation is reported, not hidden, with the codes `WXAML0001` to `WXAML2007` and the source span of the original (`WinUIXamlMigration`, `WinUIXamlDiagnostic`).
 - **Loading** (`load.rs`): `load_winui`, `parse_winui` and `parse_winui_as` migrate the document, then load it with the run-time loader. A fresh root is loaded inside `xaml_error_scope::with_xaml_errors` (W2), so a deferred resource error comes back as `Err` (without unwinding, so with `panic = "abort"` too). The entry points register the crate's types. A build-time compiler is fed the same migrated document.
@@ -557,7 +557,7 @@ Phase G4 completes the pages that had native examples for a reviewed subset only
 
 | Page | Examples | State | Rust | Tests |
 |---|---:|---|---|---|
-| AccessibilityColorContrast | the page (no catalog example): partial, no WinUI ColorPicker (a ColorView) | partial | `accessibility_samples.rs`, `contrast.rs` | `tests.rs` |
+| AccessibilityColorContrast | the page (no catalog example): ported, the flyouts hold the inline ColorPicker (#1266) | ported | `accessibility_samples.rs`, `contrast.rs` | `tests.rs` |
 | AccessibilityKeyboard | 5 ported, 1 partial: no accelerator tooltips | partial | `accessibility_samples.rs` | `accessibility_samples_tests.rs` |
 | AccessibilityScreenReader | 9 ported, 2 partial: no FullDescription (HelpText), no Custom landmark or LocalizedLandmarkType, no TextBox Header (LabeledBy) | partial | `accessibility_samples.rs` | `accessibility_samples_tests.rs` |
 | WebView2 | 1 partial: the native control, engines not yet validated on each platform (#555) | partial | `examples.rs` | `tests.rs` |
