@@ -27,6 +27,7 @@
     "ferro_app_pump",
     "ferro_app_run",
     "ferro_app_set_clock",
+    "ferro_app_set_name",
     "ferro_app_set_wake",
     "ferro_app_wait_handle",
     "ferro_app_wants_frame",

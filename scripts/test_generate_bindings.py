@@ -867,6 +867,16 @@ class SelectionTests(unittest.TestCase):
             group = area["name"]
             names = [function["name"] for function in self.model["abi"]["functions"]
                      if ferroui_selection.group_of(function["name"]) == group]
+            if area.get("calls") is False:
+                # An area without calls of its own: its feature changes existing calls, and a manifest
+                # that names one of its classes has it.
+                self.assertEqual(names, [], f"the area {group} has no calls")
+                self.assertTrue(area.get("classes"), f"the area {group} is selected by its classes")
+                by_class = ferroui_selection.AppSelection(self.model, {"classes": ["Button", area["classes"][0]]})
+                self.assertIn(group, by_class.groups)
+                self.assertEqual(by_class.features, ferroui_selection.area_features(area))
+                self.assertNotIn(group, plain.groups)
+                continue
             self.assertTrue(names, f"the group {group} has calls")
             for name in names:
                 self.assertNotIn(name, plain.exports, f"{name} of the optional group {group}")

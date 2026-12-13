@@ -1923,6 +1923,18 @@ extern fn ferro_quit() -> int32
 // without the desktop platform (the feature `desktop` of `ferroui-capi`) returns
 // [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED).
 extern fn ferro_app_run(options: Ptr, onStart: fn(int) -> int, token: int) -> int32
+// Names the application: the name the system shows for it (on macOS the application menu, its
+// About, Hide and Quit items, and the process name), instead of "FerroUI Application". `name`
+// is UTF-8 of `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text, and holds
+// more than white space ([`FERRO_INVALID_ARGUMENT`]). Called before [`ferro_app_run`] or
+// [`ferro_app_init_hosted`](crate::ferro_app_init_hosted), the name is given to the
+// application they set up (the process name and the default application menu of macOS are made
+// with it); called on the UI thread of an application that is set up, it renames it at once
+// (what the system made with the earlier name stays). A call on another thread while one of
+// them sets the application up can come too late for that setup: the name is then given by the
+// next call on the UI thread. Any thread. # Safety `name` points to `length` bytes, as for
+// [`ferro_set_str`](crate::ferro_set_str).
+extern fn ferro_app_set_name(name: string, length: int) -> int32
 // Ends request `request`, which its loader returned [`FERRO_ASSET_PENDING`] for: `code` `0`
 // makes the bytes added to it the content of the asset, a negative status is its failure
 // (`message`, as UTF-8 with a length, is recorded; it may be `NULL`). The shape of the
@@ -3088,7 +3100,9 @@ extern fn ferro_event_drag_effects() -> int
 // thread only.
 extern fn ferro_event_set_drag_effects(effects: int) -> int32
 // Adds the control `child` to the children of `parent`: at the end of the `Children` of a
-// panel or of the `Items` of an items control; as the one `Content` of a content control (a
+// panel or of the `Items` of an items control, or the `NativeMenuItem` or
+// `NativeMenuItemSeparator` `child` at the end of the `Items` of a `NativeMenu` (an item
+// belongs to one menu: [`FERRO_INVALID_STATE`]); as the one `Content` of a content control (a
 // window) or of a content presenter, or the `Child` of a decorator or a popup, which must not
 // hold one yet ([`FERRO_INVALID_STATE`]). A control cannot be added to itself or below itself
 // ([`FERRO_INVALID_VALUE`]). The parent holds its own reference: the handle of the child can

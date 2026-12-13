@@ -2367,6 +2367,8 @@ typedef struct {
     FerroStatus (*composition_stop)(FerroHandle object, const char *property, int64_t length);
     // [`ferro_window_capture_png`](crate::ferro_window_capture_png).
     FerroStatus (*window_capture_png)(FerroHandle window, const char *path, int64_t length);
+    // [`ferro_app_set_name`](crate::ferro_app_set_name).
+    FerroStatus (*app_set_name)(const char *name, int64_t length);
 } FerroApi;
 
 // The call succeeded.
@@ -2604,6 +2606,21 @@ FerroStatus ferro_quit(void);
 // A build without the desktop platform (the feature `desktop` of `ferroui-capi`) returns
 // [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED).
 FerroStatus ferro_app_run(const void *options, FerroStartFn on_start, int64_t token);
+
+// Names the application: the name the system shows for it (on macOS the application menu, its
+// About, Hide and Quit items, and the process name), instead of "FerroUI Application". `name` is
+// UTF-8 of `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text, and holds more
+// than white space ([`FERRO_INVALID_ARGUMENT`]). Called before [`ferro_app_run`] or
+// [`ferro_app_init_hosted`](crate::ferro_app_init_hosted), the name is given to the application
+// they set up (the process name and the default application menu of macOS are made with it);
+// called on the UI thread of an application that is set up, it renames it at once (what the
+// system made with the earlier name stays). A call on another thread while one of them sets the
+// application up can come too late for that setup: the name is then given by the next call on
+// the UI thread. Any thread.
+//
+// # Safety
+// `name` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
+FerroStatus ferro_app_set_name(const char *name, int64_t length);
 
 // Creates the root of the compiled document `uri` (its absolute URI, `ferres://<assembly>/<path>`,
 // as the generated `ferroui_app.h` names it) and returns its handle with one reference counted,
@@ -6146,12 +6163,14 @@ int64_t ferro_event_drag_effects(void);
 FerroStatus ferro_event_set_drag_effects(int64_t effects);
 
 // Adds the control `child` to the children of `parent`: at the end of the `Children` of a panel
-// or of the `Items` of an items control; as the one `Content` of a content control (a window)
+// or of the `Items` of an items control, or the `NativeMenuItem` or `NativeMenuItemSeparator` `child` at
+// the end of the `Items` of a `NativeMenu` (an item belongs to one menu: [`FERRO_INVALID_STATE`]); as the one `Content` of a content control (a window)
 // or of a content presenter, or the `Child` of a decorator or a popup, which must not hold one
 // yet ([`FERRO_INVALID_STATE`]). A control cannot be added to itself or below itself
 // ([`FERRO_INVALID_VALUE`]). The parent holds its own reference: the handle of the child can be
 // released afterwards. UI thread only.
-FerroStatus ferro_add_child(FerroHandle parent, FerroHandle child);
+FerroStatus ferro_add_child(FerroHandle parent,
+                            FerroHandle child);
 
 // Removes the control `child` from the children of `parent` (see [`ferro_add_child`]);
 // [`FERRO_NOT_FOUND`] if it is not one of them. UI thread only.

@@ -269,7 +269,7 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
 #[cfg(all(feature = "desktop", not(any(target_os = "android", target_os = "ios", target_family = "wasm"))))]
 fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
     use ferroui_controls::{AppBuilder, Application};
-    #[cfg(not(feature = "headless"))]
+    #[cfg(not(any(feature = "headless", feature = "app-name")))]
     use ferroui_desktop::AppBuilderDesktopExtensions;
 
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -298,20 +298,25 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
 }
 
 /// The platform [`ferro_app_run`] sets the application of `builder` up on: the platform of the
-/// operating system, or the headless one with `FERROUI_HEADLESS=1`. Only with the feature
-/// `headless`: without it the variable is not read and the library has no
-/// `ferro_window_capture_png`.
-#[cfg(all(feature = "headless", not(target_os = "android")))]
+/// operating system, or the headless one with `FERROUI_HEADLESS=1` and the feature `headless`
+/// (without the feature the variable is not read, and the library has no
+/// `ferro_window_capture_png`); and the name of `ferro_app_set_name`, if one was set.
+#[cfg(all(any(feature = "headless", feature = "app-name"), feature = "desktop", not(target_os = "android")))]
 #[inline(always)]
 pub(crate) fn platform(builder: &ferroui_controls::AppBuilder) -> ferroui_controls::AppBuilder {
     use ferroui_desktop::AppBuilderDesktopExtensions;
 
-    if headless_requested() {
+    #[cfg(feature = "headless")]
+    let builder = if headless_requested() {
         APP.with(|app| app.headless.set(true));
         headless_platform(builder)
     } else {
         builder.use_platform_detect()
-    }
+    };
+    #[cfg(not(feature = "headless"))]
+    let builder = builder.use_platform_detect();
+    name_application!(&builder);
+    builder
 }
 
 /// Whether the environment asks for the headless platform: `FERROUI_HEADLESS=1`.
