@@ -668,8 +668,18 @@ impl BrowserAccessibility {
         if let Some(node) = self.nodes.borrow().get(&key) {
             return node.id;
         }
-        let id = self.next_id.get();
-        self.next_id.set(id + 1);
+        let ids = self.ids.borrow();
+        let mut id = self.next_id.get();
+        if id == 0 {
+            id = 1;
+        }
+        while ids.contains_key(&id) {
+            let next = id.wrapping_add(1);
+            id = if next == 0 { 1 } else { next };
+        }
+        drop(ids);
+        let next = id.wrapping_add(1);
+        self.next_id.set(if next == 0 { 1 } else { next });
         let weak = self.this.clone();
         let children_changed = peer.children_changed(move || {
             if let Some(this) = weak.upgrade() {

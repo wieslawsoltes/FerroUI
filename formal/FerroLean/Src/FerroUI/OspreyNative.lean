@@ -1,0 +1,17 @@
+/-!
+  # FerroLean.Src.FerroUI.OspreyNative
+-/
+
+namespace FerroLean.Platform
+
+/-- `OspreyNative::Placement::of` zoom cap: scale never exceeds positive `zoom` or `wholeFit`. -/
+def ospreyEffectiveScale (wholeFit zoom : Nat) : Nat :=
+  if zoom > 0 then min wholeFit zoom else wholeFit
+
+theorem osprey_placement_respects_zoom_cap (wholeFit zoom : Nat) (hZ : zoom > 0) :
+    ospreyEffectiveScale wholeFit zoom ≤ zoom ∧ ospreyEffectiveScale wholeFit zoom ≤ wholeFit := by
+  unfold ospreyEffectiveScale
+  rw [if_pos hZ]
+  omega
+
+end FerroLean.Platform

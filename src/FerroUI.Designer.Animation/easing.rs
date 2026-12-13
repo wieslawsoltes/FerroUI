@@ -70,10 +70,8 @@ impl Easing {
         self.validate()?;
         require(progress.is_finite(), "Easing progress must be finite")?;
         let t = progress.clamp(0.0, 1.0);
-        if (t == 0.0 || t == 1.0)
-            && !matches!(self, Self::Spring { .. })
-            && !matches!(self, Self::Named(name) if name == "ExponentialEaseInOut")
-        {
+        // FerroLean: designer_animation_endpoints_exact — enforce exact 0.0/1.0 endpoints for all named easings.
+        if (t == 0.0 || t == 1.0) && !matches!(self, Self::Spring { .. }) {
             return Ok(t);
         }
         let value = match self {

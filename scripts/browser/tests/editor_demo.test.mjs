@@ -575,16 +575,28 @@ async function checkBrowserCorrection(page) {
     const original = prefix + line;
     await replaceDocument(page, original);
     await waitState(page, `s => s.caret === ${original.length}`);
-    // An EditContext reports a correction as a trusted textupdate of a range away from the
-    // selection, which only the browser raises (no DOM event a page dispatches reaches the
-    // context). Its classification is covered by webapp/tests/edit-context.test.mjs; this replays
-    // the DOM sequence of the input element.
-    if ((await proxy(page))?.kind !== "input") return;
-
+    // A browser autocorrection replaces a range away from the editor caret. The input element
+    // route replays its DOM sequence. An EditContext reports it as a textupdate of that range,
+    // which no key or CDP input raises outside a composition: the update is applied to the context
+    // and its event dispatched there, through the handler of the platform.
+    const editContext = (await proxy(page))?.kind === "editContext";
     for (const [replacement, hasBeforeInput] of [["the", true], ["their", false]]) {
-        const proxy = await page.evaluate(`(() => {
+        const corrected = `prefix ${replacement} 🙂 suffix`;
+        const localCaret = 7 + replacement.length;
+        const mirrored = await page.evaluate(`(() => {
             const input = document.activeElement;
-            if (!input.classList.contains('ferroui-input-element') || input.value !== ${JSON.stringify(line)}) return null;
+            const context = input?.editContext;
+            if (context) {
+                if (context.text !== ${JSON.stringify(line)}) return null;
+                context.updateText(7, 10, ${JSON.stringify(replacement)});
+                context.updateSelection(${localCaret}, ${localCaret});
+                context.dispatchEvent(new TextUpdateEvent('textupdate', {
+                    updateRangeStart: 7, updateRangeEnd: 10, text: ${JSON.stringify(replacement)},
+                    selectionStart: ${localCaret}, selectionEnd: ${localCaret},
+                }));
+                return { value: context.text, position: context.selectionEnd };
+            }
+            if (!input?.classList.contains('ferroui-input-element') || input.value !== ${JSON.stringify(line)}) return null;
             const event = { inputType: 'insertReplacementText', data: ${JSON.stringify(replacement)}, bubbles: true };
             // Replay the DOM sequence outside any native IME session. The
             // editor caret begins at line end, well beyond the corrected word.
@@ -593,11 +605,11 @@ async function checkBrowserCorrection(page) {
             input.dispatchEvent(new InputEvent('input', event));
             return { value: input.value, position: input.selectionEnd };
         })()`);
-        const corrected = `prefix ${replacement} 🙂 suffix`;
-        const localCaret = 7 + replacement.length;
-        assert(proxy?.value === corrected && proxy.position === localCaret,
-            `the browser proxy did not mirror the correction: ${JSON.stringify(proxy)}`);
+        // The context goes back to the published text at once; the input element keeps the edit.
+        assert(editContext ? mirrored !== null : mirrored?.value === corrected && mirrored.position === localCaret,
+            `the browser proxy did not mirror the correction: ${JSON.stringify(mirrored)}`);
         await waitState(page, `s => s.text === ${JSON.stringify(prefix + corrected)} && s.caret === ${prefix.length + localCaret}`);
+        await waitProxy(page, `p => p.value === ${JSON.stringify(corrected)} && p.start === ${localCaret} && p.end === ${localCaret}`);
         await page.press("z", ["ctrl"]);
         await waitState(page, `s => s.text === ${JSON.stringify(original)} && s.caret === ${original.length}`);
     }
