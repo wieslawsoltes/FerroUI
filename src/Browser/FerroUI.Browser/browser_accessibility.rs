@@ -13,11 +13,13 @@
 //! What changes is sent once per animation frame, and only what changed:
 //!
 //! - a peer whose children changed has its subtree walked again; the rest
-//!   of the tree is not walked;
+//!   of the tree is not walked, and a subtree under another one that is
+//!   walked is not walked a second time;
 //! - a peer whose properties changed has its attributes read again;
 //! - a layout pass reads the bounds of the known peers and nothing else;
 //! - each element is sent only the fields that differ from what the page
-//!   has.
+//!   has;
+//! - a frame in which nothing changed does no work.
 //!
 //! A page cannot tell whether a screen reader runs, so by default the mirror
 //! is built on demand, as Flutter and Uno Platform do on the web: the host
@@ -331,6 +333,11 @@ pub struct BrowserAccessibility {
     focused: Cell<u32>,
     requested: Cell<bool>,
     subscriptions: RefCell<Vec<Subscription>>,
+    // The peers walked and the nodes gone through in tree order, for the tests of a frame's work.
+    #[cfg(test)]
+    walked: Cell<usize>,
+    #[cfg(test)]
+    ordered: Cell<usize>,
 }
 
 impl BrowserAccessibility {
@@ -362,6 +369,10 @@ impl BrowserAccessibility {
             focused: Cell::new(0),
             requested: Cell::new(false),
             subscriptions: RefCell::new(Vec::new()),
+            #[cfg(test)]
+            walked: Cell::new(0),
+            #[cfg(test)]
+            ordered: Cell::new(0),
         });
         TREES.with(|trees| trees.borrow_mut().insert(top_level_id, Rc::downgrade(&this)));
         match mode {
@@ -447,17 +458,46 @@ impl BrowserAccessibility {
     /// page asked for with `request`).
     pub(crate) fn on_frame(&self) {
         self.requested.set(false);
-        if !self.enabled.get() {
-            return;
+        if let Some(batch) = self.frame_batch() {
+            accessibility_helper::apply(&self.host, &batch);
         }
-        let Some(root) = self.root.borrow().clone() else {
-            return;
-        };
+    }
+
+    /// What changed since the last frame, as a batch of changes for the page (see
+    /// `accessibility.ts`); `None` when the page has nothing to change.
+    fn frame_batch(&self) -> Option<String> {
+        if !self.enabled.get() {
+            return None;
+        }
+        let root = self.root.borrow().clone()?;
+        // A frame in which nothing changed does no work (#2215): without this, it would go through
+        // every node of the tree to find that nothing is to be sent.
+        if self.structure_dirty.borrow().is_empty()
+            && self.attributes_dirty.borrow().is_empty()
+            && !self.layout_dirty.get()
+            && !self.focus_dirty.get()
+        {
+            return None;
+        }
         let root_key = peer_key(&root);
         let mut changes: Vec<String> = Vec::new();
 
-        // The subtrees whose children changed: walked again from the highest dirty peer.
-        let dirty: Vec<usize> = self.structure_dirty.borrow_mut().drain().collect();
+        // The subtrees whose children changed, each walked again once: from the highest dirty
+        // peers only (#2215).
+        let dirty: Vec<usize> = {
+            let structure_dirty = std::mem::take(&mut *self.structure_dirty.borrow_mut());
+            let nodes = self.nodes.borrow();
+            let ids = self.ids.borrow();
+            highest_dirty(structure_dirty, root_key, nodes.len(), |key| {
+                // The root's children have the parent 0, the id of the root, which has no element.
+                let parent = nodes.get(&key)?.parent;
+                if parent == 0 {
+                    None
+                } else {
+                    ids.get(&parent).copied()
+                }
+            })
+        };
         let mut placed: Vec<usize> = Vec::new();
         let mut reached: HashSet<usize> = HashSet::new();
         let mut released: Vec<usize> = Vec::new();
@@ -502,12 +542,16 @@ impl BrowserAccessibility {
             }
         }
 
-        // Attributes of new and changed peers, bounds after a layout pass, in tree order.
-        let attributes_dirty: HashSet<usize> = self.attributes_dirty.borrow_mut().drain().collect();
+        // Attributes of new and changed peers, bounds after a layout pass, in tree order. A node
+        // that was not sent yet was placed by a walk of this frame. Without a walk, a changed peer
+        // or a layout pass (a frame for the focus alone), no node has anything to send.
+        let attributes_dirty: HashSet<usize> = std::mem::take(&mut *self.attributes_dirty.borrow_mut());
         let placed: HashSet<usize> = placed.into_iter().collect();
         let layout = self.layout_dirty.replace(false);
         let mut order: Vec<usize> = Vec::new();
-        self.tree_order(root_key, &mut order);
+        if layout || !placed.is_empty() || !attributes_dirty.is_empty() {
+            self.tree_order(root_key, &mut order);
+        }
         let mut nodes = self.nodes.borrow_mut();
         let root_bounds = root.get_bounding_rectangle();
         for key in order {
@@ -562,7 +606,7 @@ impl BrowserAccessibility {
             }
         }
         if changes.is_empty() && focus.is_empty() {
-            return;
+            return None;
         }
         let mut batch = String::with_capacity(changes.iter().map(String::len).sum::<usize>() + 16);
         batch.push_str("{\"c\":[");
@@ -575,7 +619,7 @@ impl BrowserAccessibility {
         batch.push(']');
         batch.push_str(&focus);
         batch.push('}');
-        accessibility_helper::apply(&self.host, &batch);
+        Some(batch)
     }
 
     /// Walks a peer and its descendants, creating the nodes it does not
@@ -590,6 +634,8 @@ impl BrowserAccessibility {
     ) -> usize {
         let key = peer_key(peer);
         let id = self.node_for(peer, key);
+        #[cfg(test)]
+        self.walked.set(self.walked.get() + 1);
         {
             let mut nodes = self.nodes.borrow_mut();
             let node = nodes.get_mut(&key).expect("node_for made the node");
@@ -705,6 +751,8 @@ impl BrowserAccessibility {
 
     /// The keys of the tree, parents before children.
     fn tree_order(&self, key: usize, out: &mut Vec<usize>) {
+        #[cfg(test)]
+        self.ordered.set(self.ordered.get() + 1);
         out.push(key);
         let children = self.nodes.borrow().get(&key).map(|node| node.children.clone()).unwrap_or_default();
         for child in children {
@@ -753,6 +801,49 @@ impl BrowserAccessibility {
     pub fn element_count(&self) -> usize {
         self.nodes.borrow().values().filter(|node| node.id != 0).count()
     }
+}
+
+/// The dirty peers to walk in a frame (#2215): a dirty peer under a dirty ancestor is left out, the
+/// walk of the ancestor goes through its subtree. In a large mount or tear-down an ancestor and many
+/// of its descendants report changed children in the same frame; walking each of them would walk
+/// the same subtrees again. The root, when it is dirty, is the only one: its walk is the whole tree.
+///
+/// `parent_of` answers the parent a peer had at the last frame (`None` for a child of the root, for
+/// a peer without a node and for a parent that has none). A dirty peer is kept when its chain of
+/// recorded parents ends without a dirty one, so a peer that is not known is walked as before. A
+/// peer that moved since the last frame has a new parent that reported changed children too (or is
+/// new and under such a parent): that parent's walk reaches it, whatever its recorded parent is. The
+/// chain is followed at most `limit` steps (the number of nodes), so recorded parents that a frame
+/// left inconsistent cannot make it loop.
+fn highest_dirty(
+    dirty: HashSet<usize>,
+    root_key: usize,
+    limit: usize,
+    parent_of: impl Fn(usize) -> Option<usize>,
+) -> Vec<usize> {
+    if dirty.contains(&root_key) {
+        return vec![root_key];
+    }
+    if dirty.len() < 2 {
+        return dirty.into_iter().collect();
+    }
+    dirty
+        .iter()
+        .copied()
+        .filter(|&key| {
+            let mut ancestor = parent_of(key);
+            for _ in 0..limit {
+                let Some(parent) = ancestor else {
+                    return true;
+                };
+                if dirty.contains(&parent) {
+                    return false;
+                }
+                ancestor = parent_of(parent);
+            }
+            true
+        })
+        .collect()
 }
 
 impl Drop for BrowserAccessibility {
