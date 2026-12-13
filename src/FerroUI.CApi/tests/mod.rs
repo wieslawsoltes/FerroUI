@@ -14,6 +14,10 @@ mod assets_tests;
 mod api_tests;
 #[cfg(feature = "compiled-markup")]
 mod compiled_tests;
+#[cfg(any(feature = "animations", feature = "transitions", feature = "composition-animations"))]
+mod animations_tests;
+#[cfg(feature = "accessibility")]
+mod automation_tests;
 mod events_tests;
 mod foreign_tests;
 mod frame_tests;
@@ -23,6 +27,12 @@ mod host_frames_tests;
 mod hosted_tests;
 #[cfg(feature = "lifetimes")]
 mod lifetimes_tests;
+#[cfg(feature = "images")]
+mod images_tests;
+#[cfg(feature = "input")]
+mod input_tests;
+#[cfg(feature = "images")]
+mod memory_renderer;
 mod markup_tests;
 #[cfg(feature = "operations")]
 mod operation_tests;
@@ -38,6 +48,8 @@ mod system_tests;
 mod theming_tests;
 #[cfg(feature = "values")]
 mod tagged_tests;
+#[cfg(feature = "drawing")]
+mod text_geometry_tests;
 mod tree_tests;
 mod types_tests;
 mod values_tests;

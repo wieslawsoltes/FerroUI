@@ -435,9 +435,9 @@ export function progpuJsPendingAsyncPipelineCount() {
                         timer.stop();
                         return;
                     }
-                    // Backpressure: wait for in-flight async pipeline compilations to finish
-                    // before dispatching the next batch so slower GPUs never build a backlog.
-                    if js_pending_async_pipeline_count() > 0 {
+                    // Backpressure: allow up to 8 pipelines compiling concurrently so WebGPU
+                    // shader prewarm finishes rapidly without saturating slow GPUs.
+                    if js_pending_async_pipeline_count() >= 8 {
                         return;
                     }
                     prewarm_cb.enqueue_new_custom_effects();
@@ -447,7 +447,7 @@ export function progpuJsPendingAsyncPipelineCount() {
                         progpu_native_browser_bridge_set_async_pipelines(1);
                     }
                     if !prewarm_cb.builtin_done.get() {
-                        match engine_cb.prewarm_step(2) {
+                        match engine_cb.prewarm_step(4) {
                             Some(0) | None => prewarm_cb.builtin_done.set(true),
                             Some(_) => {}
                         }
@@ -458,7 +458,7 @@ export function progpuJsPendingAsyncPipelineCount() {
                         if gpu_cb.has_offscreen() {
                             match gpu_cb.offscreen() {
                                 Some(offscreen) if !Rc::ptr_eq(offscreen, &engine_cb) => {
-                                    match offscreen.prewarm_step(2) {
+                                    match offscreen.prewarm_step(4) {
                                         Some(0) | None => prewarm_cb.offscreen_done.set(true),
                                         Some(_) => {}
                                     }

@@ -69,6 +69,15 @@
 mod hand_written;
 #[path = "call_overhead/harness.rs"]
 mod harness;
+#[cfg(feature = "input")]
+#[path = "call_overhead/input.rs"]
+mod input;
+#[cfg(feature = "images")]
+#[path = "call_overhead/buffers.rs"]
+mod buffers;
+#[cfg(feature = "images")]
+#[path = "../tests/memory_renderer.rs"]
+mod memory_renderer;
 #[path = "call_overhead/registered.rs"]
 mod registered;
 #[cfg(feature = "collections")]
@@ -77,6 +86,9 @@ mod collections;
 #[cfg(feature = "operations")]
 #[path = "call_overhead/operations.rs"]
 mod operations;
+#[cfg(feature = "drawing")]
+#[path = "call_overhead/text.rs"]
+mod text;
 
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventArgs};
