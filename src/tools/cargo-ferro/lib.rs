@@ -282,7 +282,9 @@ mod tests {
     #[test]
     fn coherence_helpers_match_ci_semantics() {
         let parsed = parse_tree_features(
-            "ferroui-base v0.7.0 (/repo/src/FerroUI.Base) || markup-functions (*)\n\
+            "ferroui-base v0.7.0 (/repo/src/FerroUI.Base) || markup-functions\n\
+             ferroui-base v0.7.0 (/repo/src/FerroUI.Base) || markup-functions (*)\n\
+             ferroui-base v0.7.0 (/repo/src/FerroUI.Base) || markup-functions \x1b[33m\x1b[2m(*)\x1b[39m\x1b[22m\n\
              bitflags v2.13.2 || std\n\
              displaydoc v0.2.7 (proc-macro) || default,std\n",
         );
