@@ -101,17 +101,15 @@ pub extern "C" fn ferro_show(window: FerroHandle) -> FerroStatus {
 
 /// Writes the frame the shown window `window` renders now to the file at `path` (UTF-8, `length` bytes, as
 /// [`ferro_set_str`](crate::ferro_set_str) takes text) as a PNG of the window's size in device pixels,
-/// replacing the file. The frame holds every change made before the call. Two platforms
-/// (docs/c-abi.md, section 37.6):
-///
-/// - on the headless platform ([`ferro_app_run`] with `FERROUI_HEADLESS=1`, or `ferro_headless_init`) the
-///   call lays the window out and renders it, and the pixels are the same for the same operating system
-///   version, processor architecture and fonts; in a library built with the feature `headless`;
-/// - on the platform of the operating system the frame is read back from the renderer that drew it on
-///   the GPU, never drawn again by another renderer; in a library built with the feature `capture`
-///   (the area `capture`). The call waits for the render thread in a `DispatcherFrame` inside the call,
-///   so the loop keeps running (timers, events and other callbacks can run before it returns), for at
-///   most 10 seconds.
+/// replacing the file. The frame holds every change made before the call (docs/c-abi.md, section 37.6).
+/// On the headless platform ([`ferro_app_run`] with `FERROUI_HEADLESS=1`, or `ferro_headless_init`)
+/// the call lays the window out and renders it, and the pixels are the same for the same operating
+/// system version, processor architecture and fonts; in a library built with the feature `headless`.
+/// On the platform of the operating system the frame is read back from the renderer that drew it on
+/// the GPU, never drawn again by another renderer, in a library built with the feature `capture` (the
+/// area `capture`, section 37.11): the call waits for the render thread in a `DispatcherFrame` inside
+/// the call, for at most 10 seconds, so the loop keeps running and timers, events and other callbacks
+/// can run before it returns.
 ///
 /// [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) when the renderer of the window cannot read
 /// its frame back, or when the library has no capture for the platform the window is on;

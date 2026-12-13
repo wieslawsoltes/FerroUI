@@ -1192,7 +1192,15 @@ generator adds in a crate of its own, `ferroui-capi-<area>`, an optional depende
 is compiled only when they are on: the library of a manifest is built with the features of the
 areas it names (`app_library.py`, `selection.json`), and with no others, so an application that
 does not select an area does not compile it. The full library has every area (the feature
-`areas`, one of its default features).
+`areas`, one of its default features, and the features `headless` and `capture`, default features of
+their own because they need a renderer).
+
+An area may have no calls of its own (`"calls": false`) and change what existing calls do instead:
+`native-menus` (section 4), which a manifest also gets by naming one of its classes, and `capture`
+(section 37.11), which names the calls of another area it extends (`extends`:
+`ferro_window_capture_png` of `headless`). A manifest that names such an area exports the calls it
+extends, and their entries of the function table (section 28) are compiled with the feature of either
+area.
 
 ### 17.2 The size and dependency gate
 
@@ -2679,8 +2687,9 @@ step by step (frames, the clock, input), hands its frames out through the shared
 section 32.1 without a copy, and compares them.
 
 The calls (`ferro_headless_*` and `ferro_window_capture_png`) are the area `headless` (section
-17.1): the library of a manifest that names it (`"abi": ["headless"]`) is built with the feature
-`headless` and exports them, and a manifest without `abi` leaves it out, so an application that
+17.1); the area `capture` extends `ferro_window_capture_png` to the shown windows of the platform of
+the operating system, read back from their GPU renderer (37.11). The library of a manifest that names
+`headless` (`"abi": ["headless"]`) is built with the feature `headless` and exports them, and a manifest without `abi` leaves it out, so an application that
 ships asks for it by name and the per-application libraries do not carry it. The headless platform,
 Skia on the CPU and the embedded Inter family are in the library built with the feature `headless`,
 which the full library has (a default feature). The calls exist only in such a library, as the calls
@@ -2811,16 +2820,16 @@ for a bitmap. Before the first frame a lock is `FERRO_INVALID_STATE`.
 | `ferro_headless_png_write(object, path, length)` | writes a frame or a bitmap as a PNG file |
 | `ferro_headless_png_encode(object, data, capacity, &length)` | the same into the caller's bytes, with the too-small rule of `ferro_get_str` |
 | `ferro_headless_png_read(path, length)` | a bitmap of an image file, a golden to compare with |
-| `ferro_window_capture_png(window, path, length)` | lays the shown window out, renders it and writes the frame to the file at `path` (UTF-8, as `ferro_set_str` takes text) as a PNG of the window's size, replacing the file, in one call (#2115) |
+| `ferro_window_capture_png(window, path, length)` | lays the shown window out, renders it and writes the frame to the file at `path` (UTF-8, as `ferro_set_str` takes text) as a PNG of the window's size, replacing the file, in one call (#2115); with the area `capture` also a window on the desktop (37.11) |
 
 PNG encoding is the one copy of the pixels, made only when a file or bytes are asked for; the same
 pixels give the same bytes.
 
 `ferro_window_capture_png` refuses a `NULL` path (`FERRO_NULL_POINTER`), an empty one
 (`FERRO_INVALID_ARGUMENT`), a handle that is not a window (`FERRO_TYPE_MISMATCH`), a window that is
-not shown (`FERRO_INVALID_STATE`) and any platform other than the headless one
-(`FERRO_NOT_SUPPORTED`: neither `ferro_headless_init` nor `FERROUI_HEADLESS=1`). A file that cannot
-be written is `FERRO_ERROR` with the reason in `ferro_last_error`. `samples/CApi/capture_test.c`
+not shown (`FERRO_INVALID_STATE`) and, in a library without the area `capture`, any platform other
+than the headless one (`FERRO_NOT_SUPPORTED`: neither `ferro_headless_init` nor `FERROUI_HEADLESS=1`).
+A file that cannot be written is `FERRO_ERROR` with the reason in `ferro_last_error`. `samples/CApi/capture_test.c`
 (`make -C samples/CApi test-capture`) captures a window under `FERROUI_HEADLESS=1`, captures it
 again unchanged, changes its text and its width, and checks each refusal.
 
@@ -2893,3 +2902,50 @@ Shift+Tab and gamepad keys; the clock; an element captured alone; the accessibil
 stability. It also renders the golden scenes of `samples/CApi/goldens` and compares them exactly:
 the workflow `capi.yml` runs it on macOS, Linux and Windows, so a golden made on one machine is
 proved on the three.
+
+### 37.11 Shown windows: the frame of the GPU renderer
+
+A test of an application as it runs on the desktop (native menus, detached windows, views a GPU
+draws) needs the frame the window shows, as its renderer drew it (#2257). The area `capture`
+(section 17.1: `"abi": ["capture"]`, the feature `capture`, in the full library) extends
+`ferro_window_capture_png` to the shown windows of the platform of the operating system. The call is
+the same: on the headless platform it captures as 37.6 describes, and on any other platform it reads
+the frame back from the renderer that drew it. The area has no calls of its own, so a binding has
+nothing new to declare, and a library without it keeps the refusal of 37.6 for a window on the
+desktop.
+
+**What is captured.** The call asks the composition target of the window for the frame of the next
+batch, which carries every change made before the call (a layout pass runs first), and writes it as a
+PNG of the size of the window in device pixels: a window of 320 by 200 units at a scaling of `2.0`
+gives a PNG of 640 by 400 pixels (`ferro_window_client_size`, section 25, reads both). The pixels are
+read back from the renderer that drew them: from the layer of the target on the GPU device of the
+Skia GPU backends (Metal with Graphite, OpenGL, Vulkan), or, for a target drawn directly on its
+surface, from the same backend drawing into an offscreen target on the same device. The frame is never
+drawn again by another renderer, and never on the CPU where the GPU drew: a backend that cannot read
+its frames back is `FERRO_NOT_SUPPORTED` with the reason in `ferro_last_error`. A window drawn in
+memory by a backend without a device is captured from that backend.
+
+**Waiting.** The frame is drawn on the render thread. The call runs the loop of the UI thread in a
+`DispatcherFrame` inside the call until the frame is read back: the window keeps drawing and taking
+input, and posted work, timers and event handlers of the application can run before the call
+returns, as in any modal loop. A target that has no frame yet (its surface is not ready, it has not
+drawn its new size) is asked again for the next batch. The call waits at most 10 seconds:
+
+| Result | When |
+| --- | --- |
+| `FERRO_OK` | the PNG is written |
+| `FERRO_INVALID_STATE` | the window is not shown, it drew no frame within 10 seconds (a minimized window), or the application stopped while the call waited |
+| `FERRO_NOT_SUPPORTED` | the renderer of the window cannot read its frame back, or the loop of the platform cannot run inside a call |
+| `FERRO_ERROR` | the file cannot be written, or the render thread did not answer within 10 seconds |
+
+**Goldens.** The pixels are those of the GPU and its driver on that machine: goldens of shown windows
+are kept per platform and per GPU or driver, in a pinned environment or compared with a tolerance
+(`ferro_headless_png_read` and `ferro_headless_compare`, 37.7, in a library with the area `headless`).
+Compared with the headless capture of the same window, a capture shows what only the GPU path changes.
+
+**Tests.** `src/FerroUI.CApi/tests/capture_tests.rs` checks the refusals and how the call waits for the
+frame and maps the answers of the renderer. `samples/CApi/capture_window_test.c`
+(`make -C samples/CApi test-capture-window`) runs an application on the desktop, shows a window,
+captures it from a timer, checks that the PNG has the size of the window in device pixels, changes its
+text and checks that the next capture shows it; without a display, or where the renderer cannot read
+its frame back, it says it skipped. The workflow `capi.yml` runs it on macOS and on Linux under Xvfb.
