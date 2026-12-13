@@ -804,6 +804,53 @@ fn the_navigation_controls_get_their_parts_from_the_theme() {
     window.close();
 }
 
+/// The icon presenter uses an unscaled theme for ordinary path icons and honors a theme supplied
+/// by the application, such as a stroked path inside an icon-sized viewbox.
+#[test]
+fn navigation_view_respects_an_explicit_path_icon_theme() {
+    use ferroui_base::media::{StreamGeometry, Stretch};
+    use ferroui_base::Visual;
+    use ferroui_controls::shapes::Path;
+    use ferroui_controls::templates::{FuncControlTemplate, IControlTemplate};
+    use ferroui_controls::{NavigationView, NavigationViewItem, NavigationViewPaneDisplayMode, PathIcon};
+
+    let _app = start_themed_application();
+    let default_icon = PathIcon::new();
+    default_icon.set_data(StreamGeometry::parse("M2,2H22V22H2Z").unwrap());
+    let custom_icon = PathIcon::new();
+    let theme = ControlTheme::for_type::<PathIcon>();
+    let template: Rc<dyn IControlTemplate> = FuncControlTemplate::new(|_, _| {
+        let marker = Border::new();
+        marker.set_name(Some("CustomIconRoot".to_owned()));
+        marker.upcast()
+    });
+    theme.add_setter(Setter::new(TemplatedControl::template_property(), Some(template)));
+    theme.add_setter(Setter::new(Layoutable::width_property(), 14.0));
+    custom_icon.set_theme(Some(theme));
+
+    let navigation = NavigationView::new();
+    navigation.set_pane_display_mode(NavigationViewPaneDisplayMode::Left);
+    for icon in [&default_icon, &custom_icon] {
+        let item = NavigationViewItem::new();
+        item.set_content(Some(Rc::new("Item".to_string())));
+        item.set_icon(Some(icon.clone().upcast()));
+        navigation.menu_items().add(Some(Control::boxed(&item)));
+    }
+    let window = Window::new();
+    window.set_content(Some(Control::boxed(&navigation)));
+    window.show();
+    window.update_layout();
+
+    assert!(default_icon.width().is_nan());
+    let visual: &Visual = &default_icon;
+    let path = visual.get_visual_descendants().find_map(|child| child.cast::<Path>()).unwrap();
+    assert_eq!(Stretch::None, path.stretch());
+    assert_eq!(14.0, custom_icon.width());
+    let visual: &Visual = &custom_icon;
+    assert!(visual.get_visual_descendants().any(|child| child.name().as_deref() == Some("CustomIconRoot")));
+    window.close();
+}
+
 /// The pointer-over state of a NavigationViewItem is that of its row (`LayoutRoot`), as the
 /// presenter of WinUI has it: an item is under the pointer while one of the items it shows below
 /// its row is, and that must not light the row of the parent.

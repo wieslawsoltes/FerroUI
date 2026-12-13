@@ -217,7 +217,7 @@ fi
 if [ -n "$THREADS" ]; then
   BUILD_DIR="$TARGET_DIR/threads"
   OUT="${OUT:-$TARGET_DIR/browser-threads$SITE_SUFFIX/$APPLICATION}"
-  THREAD_POOL_SIZE="${FERROUI_BROWSER_THREAD_POOL_SIZE:-2}"
+  THREAD_POOL_SIZE="${FERROUI_BROWSER_THREAD_POOL_SIZE:-1}"
   case "$THREAD_POOL_SIZE" in
     ''|*[!0-9]*) echo "FERROUI_BROWSER_THREAD_POOL_SIZE is not a number: $THREAD_POOL_SIZE" >&2; exit 2;;
   esac
@@ -409,7 +409,7 @@ if [ -n "$THREADS" ]; then
   # the wasm-bindgen glue there (docs/porting/browser-render-worker.md, "B2.1"). The paths go into
   # a TOML string as they are: a repository path with a quote or a backslash in it would break it.
   THREADS_DIR="$ROOT/scripts/browser/threads"
-  FLAGS+=(--config "target.wasm32-unknown-emscripten.rustflags=[\"-Ctarget-feature=+atomics,+bulk-memory\", \"-Clink-arg=-pthread\", $NO_CHECK_FEATURES\"-Clink-arg=-sPTHREAD_POOL_SIZE=$THREAD_POOL_SIZE\", \"-Clink-arg=-sENVIRONMENT=web,worker\", \"-Clink-arg=-sEXPORTED_RUNTIME_METHODS=GL,HEAPU8,wasmMemory,PThread\", \"-Clink-arg=-sALLOW_MEMORY_GROWTH=0\", \"-Clink-arg=-sINITIAL_MEMORY=${THREAD_MEMORY_MB}MB\", \"-Clink-arg=--extern-pre-js=$THREADS_DIR/ferroui-worker-import.js\", \"-Clink-arg=--post-js=$THREADS_DIR/ferroui-worker-attach.js\"]")
+  FLAGS+=(--config "target.wasm32-unknown-emscripten.rustflags=[\"-Ctarget-feature=+atomics,+bulk-memory,+mutable-globals,+sign-ext,+nontrapping-fptoint\", \"-Clink-arg=-pthread\", $NO_CHECK_FEATURES\"-Clink-arg=-sPTHREAD_POOL_SIZE=$THREAD_POOL_SIZE\", \"-Clink-arg=-sENVIRONMENT=web,worker\", \"-Clink-arg=-sEXPORTED_RUNTIME_METHODS=GL,HEAPU8,wasmMemory,PThread\", \"-Clink-arg=-sALLOW_MEMORY_GROWTH=0\", \"-Clink-arg=-sINITIAL_MEMORY=${THREAD_MEMORY_MB}MB\", \"-Clink-arg=--extern-pre-js=$THREADS_DIR/ferroui-worker-import.js\", \"-Clink-arg=--post-js=$THREADS_DIR/ferroui-worker-attach.js\"]")
 fi
 # The messages of the build name the output directories of the build scripts.
 MESSAGES="$(mktemp)"
