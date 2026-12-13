@@ -163,8 +163,9 @@ fn check_control(name: &str) {
 }
 
 macro_rules! control_tests {
-    ($($test:ident => $name:literal $(, ignore = $reason:literal)?;)*) => {
+    ($($(#[$meta:meta])* $test:ident => $name:literal $(, ignore = $reason:literal)?;)*) => {
         $(
+            $(#[$meta])*
             #[test]
             $(#[ignore = $reason])?
             fn $test() {
@@ -173,7 +174,7 @@ macro_rules! control_tests {
         )*
 
         /// The controls with a test.
-        const TESTED: &[&str] = &[$($name),*];
+        const TESTED: &[&str] = &[$( $(#[$meta])* $name ),*];
     };
 }
 
@@ -213,7 +214,9 @@ control_tests! {
     label => "Label";
     list_box => "ListBox";
     list_box_item => "ListBoxItem";
+    #[cfg(feature = "dialogs")]
     managed_file_chooser => "ManagedFileChooser";
+    #[cfg(feature = "dialogs")]
     managed_file_chooser_overwrite_prompt => "ManagedFileChooserOverwritePrompt";
     menu => "Menu";
     menu_flyout_presenter => "MenuFlyoutPresenter";
@@ -355,6 +358,7 @@ fn command_bar_presents_its_command_lists() {
 
 /// Not from upstream: the file chooser of the theme presents its view model:
 /// the quick links, the entries of the folder and the selection.
+#[cfg(feature = "dialogs")]
 #[test]
 fn managed_file_chooser_presents_its_view_model() {
     use ferroui_base::metadata::from_markup_value;
@@ -416,6 +420,7 @@ fn managed_file_chooser_presents_its_view_model() {
 /// Not from upstream: a press on a quick link navigates to it, a double press
 /// on an entry of the folder opens it (a folder) or completes with it (a
 /// file), and a single press on an entry only selects it.
+#[cfg(feature = "dialogs")]
 #[test]
 fn managed_file_chooser_opens_quick_links_and_double_pressed_entries() {
     use ferroui_base::input::{
