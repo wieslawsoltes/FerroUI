@@ -801,12 +801,50 @@ pub struct FerroApi {
     pub composition_animate: Option<unsafe extern "C" fn(object: FerroHandle, property: *const c_char, length: i64, keys: *const f64, values: *const f64, count: i32, duration: f64, iterations: i32, easing: *const c_char, easing_length: i64) -> FerroStatus>,
     /// [`ferro_composition_stop`](crate::ferro_composition_stop).
     pub composition_stop: Option<unsafe extern "C" fn(object: FerroHandle, property: *const c_char, length: i64) -> FerroStatus>,
+    /// [`ferro_window_capture_png`](crate::ferro_window_capture_png).
+    pub window_capture_png: Option<unsafe extern "C" fn(window: FerroHandle, path: *const c_char, length: i64) -> FerroStatus>,
+    /// [`ferro_app_set_name`](crate::ferro_app_set_name).
+    pub app_set_name: Option<unsafe extern "C" fn(name: *const c_char, length: i64) -> FerroStatus>,
+    /// [`ferro_headless_init`](crate::ferro_headless_init).
+    pub headless_init: Option<unsafe extern "C" fn(theme: i32, accent: i64) -> FerroStatus>,
+    /// [`ferro_headless_resize`](crate::ferro_headless_resize).
+    pub headless_resize: Option<unsafe extern "C" fn(window: FerroHandle, width: f64, height: f64, scale: f64) -> FerroStatus>,
+    /// [`ferro_headless_render`](crate::ferro_headless_render).
+    pub headless_render: Option<unsafe extern "C" fn(window: FerroHandle) -> i64>,
+    /// [`ferro_headless_advance`](crate::ferro_headless_advance).
+    pub headless_advance: Option<unsafe extern "C" fn(seconds: f64) -> FerroStatus>,
+    /// [`ferro_headless_time`](crate::ferro_headless_time).
+    pub headless_time: Option<unsafe extern "C" fn() -> f64>,
+    /// [`ferro_headless_pointer`](crate::ferro_headless_pointer).
+    pub headless_pointer: Option<unsafe extern "C" fn(window: FerroHandle, action: i32, x: f64, y: f64, button: i64, modifiers: i64) -> FerroStatus>,
+    /// [`ferro_headless_wheel`](crate::ferro_headless_wheel).
+    pub headless_wheel: Option<unsafe extern "C" fn(window: FerroHandle, x: f64, y: f64, delta_x: f64, delta_y: f64, modifiers: i64) -> FerroStatus>,
+    /// [`ferro_headless_touch`](crate::ferro_headless_touch).
+    pub headless_touch: Option<unsafe extern "C" fn(window: FerroHandle, action: i32, contact: i64, x: f64, y: f64, modifiers: i64) -> FerroStatus>,
+    /// [`ferro_headless_key`](crate::ferro_headless_key).
+    pub headless_key: Option<unsafe extern "C" fn(window: FerroHandle, action: i32, key: i64, physical_key: i64, modifiers: i64, device: i64) -> FerroStatus>,
+    /// [`ferro_headless_text`](crate::ferro_headless_text).
+    pub headless_text: Option<unsafe extern "C" fn(window: FerroHandle, text: *const c_char, length: i64) -> FerroStatus>,
+    /// [`ferro_headless_focused`](crate::ferro_headless_focused).
+    pub headless_focused: Option<unsafe extern "C" fn(window: FerroHandle, focused: *mut FerroHandle) -> FerroStatus>,
+    /// [`ferro_headless_accessibility`](crate::ferro_headless_accessibility).
+    pub headless_accessibility: Option<unsafe extern "C" fn(window: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus>,
+    /// [`ferro_headless_png_write`](crate::ferro_headless_png_write).
+    pub headless_png_write: Option<unsafe extern "C" fn(object: FerroHandle, path: *const c_char, length: i64) -> FerroStatus>,
+    /// [`ferro_headless_png_encode`](crate::ferro_headless_png_encode).
+    pub headless_png_encode: Option<unsafe extern "C" fn(object: FerroHandle, data: *mut u8, capacity: i64, length: *mut i64) -> FerroStatus>,
+    /// [`ferro_headless_png_read`](crate::ferro_headless_png_read).
+    pub headless_png_read: Option<unsafe extern "C" fn(path: *const c_char, length: i64) -> FerroHandle>,
+    /// [`ferro_headless_capture`](crate::ferro_headless_capture).
+    pub headless_capture: Option<unsafe extern "C" fn(element: FerroHandle, scale: f64) -> FerroHandle>,
+    /// [`ferro_headless_compare`](crate::ferro_headless_compare).
+    pub headless_compare: Option<unsafe extern "C" fn(actual: FerroHandle, expected: FerroHandle, tolerance: i32, diff: *mut FerroHandle) -> i64>,
     // ---- end of the entries ----
 }
 
 /// The number of entries of [`FerroApi`].
 #[cfg(feature = "api-table")]
-pub(crate) const ENTRIES: i32 = 378;
+pub(crate) const ENTRIES: i32 = 397;
 
 /// Fills the entries of the calls this library has and selects.
 #[cfg(feature = "api-table")]
@@ -1426,4 +1464,42 @@ pub(crate) fn fill(table: &mut FerroApi) {
     entry!(table, composition_animate, ferro_composition_animate);
     #[cfg(feature = "composition-animations")]
     entry!(table, composition_stop, ferro_composition_stop);
+    #[cfg(feature = "headless")]
+    entry!(table, window_capture_png, ferro_window_capture_png);
+    #[cfg(feature = "app-name")]
+    entry!(table, app_set_name, ferro_app_set_name);
+    #[cfg(feature = "headless")]
+    entry!(table, headless_init, ferro_headless_init);
+    #[cfg(feature = "headless")]
+    entry!(table, headless_resize, ferro_headless_resize);
+    #[cfg(feature = "headless")]
+    entry!(table, headless_render, ferro_headless_render);
+    #[cfg(feature = "headless")]
+    entry!(table, headless_advance, ferro_headless_advance);
+    #[cfg(feature = "headless")]
+    entry!(table, headless_time, ferro_headless_time);
+    #[cfg(feature = "headless")]
+    entry!(table, headless_pointer, ferro_headless_pointer);
+    #[cfg(feature = "headless")]
+    entry!(table, headless_wheel, ferro_headless_wheel);
+    #[cfg(feature = "headless")]
+    entry!(table, headless_touch, ferro_headless_touch);
+    #[cfg(feature = "headless")]
+    entry!(table, headless_key, ferro_headless_key);
+    #[cfg(feature = "headless")]
+    entry!(table, headless_text, ferro_headless_text);
+    #[cfg(feature = "headless")]
+    entry!(table, headless_focused, ferro_headless_focused);
+    #[cfg(feature = "headless")]
+    entry!(table, headless_accessibility, ferro_headless_accessibility);
+    #[cfg(feature = "headless")]
+    entry!(table, headless_png_write, ferro_headless_png_write);
+    #[cfg(feature = "headless")]
+    entry!(table, headless_png_encode, ferro_headless_png_encode);
+    #[cfg(feature = "headless")]
+    entry!(table, headless_png_read, ferro_headless_png_read);
+    #[cfg(feature = "headless")]
+    entry!(table, headless_capture, ferro_headless_capture);
+    #[cfg(feature = "headless")]
+    entry!(table, headless_compare, ferro_headless_compare);
 }

@@ -2349,8 +2349,12 @@ impl TextBox {
         let max_length = self.max_length();
 
         if max_length > 0 && new_length > max_length {
-            let length = (input.len() as i32 - (new_length - max_length)).max(0);
-            input.truncate(length as usize);
+            let mut length = (input.len() as i32 - (new_length - max_length)).max(0) as usize;
+            // FerroLean: max_length_truncate_bounded — never split a UTF-16 surrogate pair.
+            if length > 0 && length < input.len() && (0xD800..=0xDBFF).contains(&input[length - 1]) {
+                length -= 1;
+            }
+            input.truncate(length);
         }
 
         if !input.is_empty() {
@@ -2574,10 +2578,12 @@ impl TextBox {
 
     fn select_word(&self, text: &[u16], caret_index: i32, mut selection_start: i32, mut selection_end: i32) {
         if self.is_password_box() {
+            // FerroLean: password_select_word_isolates_secret — never leak unmasked password word boundaries.
             // Double-clicking in a cloaked single-line password box selects all text.
             self.state.word_selection_start.set(-1);
 
             self.select_all();
+            return;
         }
 
         if !StringUtils::is_start_of_word(text, caret_index) {
