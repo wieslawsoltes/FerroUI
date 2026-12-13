@@ -128,7 +128,10 @@ class SccacheEnvTests(unittest.TestCase):
 
             self.assertEqual(env["RUSTC_WRAPPER"], "/usr/local/bin/sccache")
             self.assertEqual(env["CARGO_INCREMENTAL"], "0")
-            self.assertEqual(env["SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS"], "1")
+            self.assertEqual(
+                env["SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS"],
+                "CARGO_MANIFEST_DIR,CARGO_MANIFEST_PATH",
+            )
             self.assertEqual(env["SCCACHE_IGNORE_SERVER_IO_ERROR"], "1")
             self.assertEqual(env["SCCACHE_BASEDIRS"], f"{ws}:{td}:{ferro}")
             self.assertEqual(env["SCCACHE_DIR"], str(cache))

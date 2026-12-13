@@ -101,16 +101,16 @@ counts the compilations sccache passed through to rustc unchanged.
 ## Sharing the cache across git worktrees
 
 Set `SCCACHE_BASEDIRS` to the workspace and target directories (plus the FerroUI submodule when
-building an application repository), enable `SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS=1` so crates whose
-build scripts embed `OUT_DIR` or manifest paths still share entries across worktrees, and set
-`SCCACHE_IGNORE_SERVER_IO_ERROR=1` so a transient daemon restart falls back to direct `rustc`
-instead of aborting a build:
+building an application repository), set
+`SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS=CARGO_MANIFEST_DIR,CARGO_MANIFEST_PATH` so Cargo manifest env
+vars stay coherent across worktrees, and set `SCCACHE_IGNORE_SERVER_IO_ERROR=1` so a transient
+daemon restart falls back to direct `rustc` instead of aborting a build:
 
 ```sh
 export RUSTC_WRAPPER=sccache
 export CARGO_INCREMENTAL=0
 export SCCACHE_BASEDIRS="$PWD:$PWD/target"
-export SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS=1
+export SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS=CARGO_MANIFEST_DIR,CARGO_MANIFEST_PATH
 export SCCACHE_IGNORE_SERVER_IO_ERROR=1
 ```
 

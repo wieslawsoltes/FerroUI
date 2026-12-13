@@ -13,8 +13,9 @@ and `.github/workflows/app.yml`:
   concurrent self-hosted runners.
 - `sccache-env`: Export worktree-safe sccache environment variables
   (`RUSTC_WRAPPER`, `CARGO_INCREMENTAL=0`, `SCCACHE_BASEDIRS`,
-  `SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS=1`, `SCCACHE_IGNORE_SERVER_IO_ERROR=1`,
-  plus optional cache directory, size limit, and Unix domain socket).
+  `SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS=CARGO_MANIFEST_DIR,CARGO_MANIFEST_PATH`,
+  `SCCACHE_IGNORE_SERVER_IO_ERROR=1`, plus optional cache directory, size limit,
+  and Unix domain socket).
 - `wasm-fingerprint`: Compute a deterministic SHA-256 fingerprint over browser
   build options, FerroUI revision, and workspace build inputs (with optional
   exclusion globs for files that do not affect the compiled WebAssembly bundle).
@@ -194,7 +195,7 @@ def build_sccache_env(
         "RUSTC_WRAPPER": wrapper,
         "CARGO_INCREMENTAL": "0",
         "SCCACHE_BASEDIRS": sep.join(basedirs),
-        "SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS": "1",
+        "SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS": "CARGO_MANIFEST_DIR,CARGO_MANIFEST_PATH",
         "SCCACHE_IGNORE_SERVER_IO_ERROR": "1",
     }
     if cache_dir is not None:
