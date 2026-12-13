@@ -3924,6 +3924,7 @@ dependencies = [
 name = "ferroui-skia-capi"
 version = "0.7.0-preview.1"
 dependencies = [
+ "skia-bindings",
  "skia-safe",
 ]
 

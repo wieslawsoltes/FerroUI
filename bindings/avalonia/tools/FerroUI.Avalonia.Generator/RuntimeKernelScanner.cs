@@ -19,15 +19,19 @@ internal sealed class RuntimeKernelIndex
     public HashSet<string> ExplicitMembers { get; } = new(StringComparer.Ordinal);
     public HashSet<string> TypesWithCtorParamCounts { get; } = new(StringComparer.Ordinal);
 
-    public static RuntimeKernelIndex ScanDirectory(string runtimeDir)
+    public static RuntimeKernelIndex ScanDirectory(string runtimeDir, params string[] preprocessorSymbols)
     {
         var idx = new RuntimeKernelIndex();
         if (!Directory.Exists(runtimeDir))
             return idx;
 
+        var parseOpts = preprocessorSymbols.Length > 0
+            ? new CSharpParseOptions(preprocessorSymbols: preprocessorSymbols)
+            : CSharpParseOptions.Default;
+
         foreach (var file in Directory.GetFiles(runtimeDir, "*.cs", SearchOption.AllDirectories))
         {
-            var tree = CSharpSyntaxTree.ParseText(File.ReadAllText(file));
+            var tree = CSharpSyntaxTree.ParseText(File.ReadAllText(file), parseOpts);
             var root = tree.GetCompilationUnitRoot();
             WalkNode(root, "", idx);
         }

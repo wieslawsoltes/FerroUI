@@ -513,6 +513,7 @@ def main() -> None:
     ap.add_argument("--config", default=os.environ.get("FERRO_CONFIG", "Release"))
     ap.add_argument("--avalonia-version", default=None)
     ap.add_argument("--skia-version", default=None)
+    ap.add_argument("--skia-v4-version", default=None)
     ap.add_argument("--dotnet", default=os.environ.get("DOTNET_BIN", "dotnet"))
     ap.add_argument("--require-rids", default=None, help="'desktop', 'all', or comma-separated RIDs required in stage")
     ap.add_argument("--native-only", action="store_true", help="Pack ONLY native & native meta-packages (skip managed build/pack)")
@@ -523,6 +524,7 @@ def main() -> None:
     matrix = load_matrix()
     av_version = args.avalonia_version or os.environ.get("FERRO_PACKAGE_VERSION") or matrix["avalonia_package_version"]
     sk_version = args.skia_version or os.environ.get("FERRO_SKIA_PACKAGE_VERSION") or matrix["skia_package_version"]
+    sk_v4_version = args.skia_v4_version or os.environ.get("FERRO_SKIA_V4_PACKAGE_VERSION") or matrix.get("skia_v4_package_version", "4.159.0-ferroui.1")
 
     stage_root = Path(args.native_stage).resolve()
     out_dir = Path(args.out).resolve()
@@ -545,19 +547,19 @@ def main() -> None:
             if missing:
                 raise SystemExit(f"Missing required staged RIDs for '{ck}/full': {', '.join(missing)}")
 
-    # Build managed .NET 11 assemblies if needed
+    # Build managed .NET 11 assemblies if needed (v3 default track)
     if not args.native_only and not args.skip_managed_build:
         if args.skia_only:
-            print(f"[pack_nuget_suite] Building managed SkiaSharp ({args.config})...", flush=True)
+            print(f"[pack_nuget_suite] Building managed SkiaSharp v3 ({args.config})...", flush=True)
             subprocess.run(
-                [args.dotnet, "build", str(SKIA_ROOT / "src" / "SkiaSharp" / "SkiaSharp.csproj"), "-c", args.config, "-v", "minimal", "--nologo"],
+                [args.dotnet, "build", str(SKIA_ROOT / "src" / "SkiaSharp" / "SkiaSharp.csproj"), "-c", args.config, "-p:FerroSkiaApiMajor=3", "-v", "minimal", "--nologo"],
                 cwd=REPO_ROOT,
                 check=True,
             )
         else:
             print(f"[pack_nuget_suite] Building managed FerroUI.Avalonia.slnx ({args.config})...", flush=True)
             subprocess.run(
-                [args.dotnet, "build", str(AVALONIA_ROOT / "FerroUI.Avalonia.slnx"), "-c", args.config, "-v", "minimal", "--nologo"],
+                [args.dotnet, "build", str(AVALONIA_ROOT / "FerroUI.Avalonia.slnx"), "-c", args.config, "-p:FerroSkiaApiMajor=3", "-v", "minimal", "--nologo"],
                 cwd=REPO_ROOT,
                 check=True,
             )
@@ -600,7 +602,7 @@ def main() -> None:
 
         if not args.native_only:
             def emit_managed(pack_host: Path, pkg_id: str, version: str, desc: str, dep_groups: dict[str, list[tuple[str, str]]], files: list[tuple[str, str]], crate_tag: str) -> None:
-                ns = work_dir / f"{pkg_id}.nuspec"
+                ns = work_dir / f"{pkg_id}.{version}.nuspec"
                 ns.write_text(render_nuspec(pkg_id, version, desc, dep_groups, files), encoding="utf-8")
                 nupkg = pack_nuspec(args.dotnet, pack_host, ns, args.config, out_dir)
                 push_order.append(nupkg.name)
@@ -617,27 +619,72 @@ def main() -> None:
                     }
                 )
 
-            # Managed FerroUI.SkiaSharp
+            # Managed FerroUI.SkiaSharp v3 (3.119.4-ferroui.1, SkiaSharp.dll v3.119.0.0)
             skia_deps: list[tuple[str, str]] = []
             if skia_info["umbrella_pkg"]:
                 skia_deps.append((skia_info["umbrella_pkg"], sk_version))
+            skia_targets = [
+                (str(SKIA_ROOT / "packages/buildTransitive/FerroUI.SkiaSharp.props"), "buildTransitive/FerroUI.SkiaSharp.props"),
+                (str(SKIA_ROOT / "packages/buildTransitive/FerroUI.SkiaSharp.targets"), "buildTransitive/FerroUI.SkiaSharp.targets"),
+                (str(SKIA_ROOT / "packages/buildTransitive/FerroUI.SkiaSharp.props"), "build/FerroUI.SkiaSharp.props"),
+                (str(SKIA_ROOT / "packages/buildTransitive/FerroUI.SkiaSharp.targets"), "build/FerroUI.SkiaSharp.targets"),
+            ]
             skia_files = (
                 bait_switch_files(SKIA_ROOT, "FerroUI.SkiaSharp.Interop", args.config)
                 + bait_switch_files(SKIA_ROOT, "SkiaSharp", args.config)
-                + [
-                    (str(SKIA_ROOT / "packages/buildTransitive/FerroUI.SkiaSharp.props"), "buildTransitive/FerroUI.SkiaSharp.props"),
-                    (str(SKIA_ROOT / "packages/buildTransitive/FerroUI.SkiaSharp.targets"), "buildTransitive/FerroUI.SkiaSharp.targets"),
-                    (str(SKIA_ROOT / "packages/buildTransitive/FerroUI.SkiaSharp.props"), "build/FerroUI.SkiaSharp.props"),
-                    (str(SKIA_ROOT / "packages/buildTransitive/FerroUI.SkiaSharp.targets"), "build/FerroUI.SkiaSharp.targets"),
-                ]
+                + skia_targets
             )
             emit_managed(
                 SKIA_ROOT / "packages" / "PackHost.csproj",
                 "FerroUI.SkiaSharp",
                 sk_version,
-                "100% API- and binary-compatible SkiaSharp 3.119.4 drop-in for .NET 11 backed by FerroUI's optimized shared-memory Skia C ABI (FerroSkiaRing) with multi-platform prebuilt native dependencies and zero upstream libSkiaSharp.",
+                "100% API- and binary-compatible SkiaSharp 3.119.4 drop-in for .NET 11 backed by FerroUI's optimized shared-memory Skia C ABI v3 (FerroSkiaRing v2) with additive v4/Graphite APIs, multi-platform prebuilt native dependencies, and zero upstream libSkiaSharp.",
                 {"net11.0": skia_deps} if skia_deps else {},
                 skia_files,
+                "skia",
+            )
+
+            # Managed FerroUI.SkiaSharp v4 (4.159.0-ferroui.1, SkiaSharp.dll v4.159.0.0 + full Skia Graphite)
+            v4_bin = work_dir / "skia_v4_bin"
+            v4_obj = work_dir / "skia_v4_obj"
+            v4_bin.mkdir(parents=True, exist_ok=True)
+            v4_obj.mkdir(parents=True, exist_ok=True)
+            print(f"[pack_nuget_suite] Building managed SkiaSharp v4 ({args.config}, FerroSkiaApiMajor=4)...", flush=True)
+            subprocess.run(
+                [
+                    args.dotnet, "build",
+                    str(SKIA_ROOT / "src" / "SkiaSharp" / "SkiaSharp.csproj"),
+                    "-c", args.config,
+                    "--no-dependencies",
+                    "-p:FerroSkiaApiMajor=4",
+                    f"-p:FerroSkiaOutDir={v4_bin}{os.sep}",
+                    f"-p:FerroSkiaIntDir={v4_obj}{os.sep}",
+                    "--no-incremental",
+                    "-v", "quiet", "--nologo",
+                ],
+                cwd=REPO_ROOT,
+                check=True,
+            )
+            v4_lib = v4_bin / "SkiaSharp.dll"
+            v4_ref = v4_bin / "ref" / "SkiaSharp.dll"
+            if not v4_lib.is_file() or not v4_ref.is_file():
+                raise RuntimeError(f"Missing built v4 SkiaSharp assembly: {v4_lib} / {v4_ref}")
+            v4_skia_entries = [
+                (str(v4_ref), "ref/net11.0/SkiaSharp.dll"),
+                (str(v4_lib), "lib/net11.0/SkiaSharp.dll"),
+            ] + [(str(v4_lib), f"runtimes/{rid}/lib/net11.0/SkiaSharp.dll") for rid in MANAGED_BAIT_RIDS]
+            skia_v4_files = (
+                bait_switch_files(SKIA_ROOT, "FerroUI.SkiaSharp.Interop", args.config)
+                + v4_skia_entries
+                + skia_targets
+            )
+            emit_managed(
+                SKIA_ROOT / "packages" / "PackHost.csproj",
+                "FerroUI.SkiaSharp",
+                sk_v4_version,
+                "100% API- and binary-compatible SkiaSharp 4.159.0 drop-in for .NET 11 with full Skia Graphite GPU, SKPathBuilder, SKMesh*, SKWebpEncoder, variable fonts, and FerroUI's optimized shared-memory Skia C ABI v3 (FerroSkiaRing v2), zero upstream libSkiaSharp.",
+                {"net11.0": skia_deps} if skia_deps else {},
+                skia_v4_files,
                 "skia",
             )
 
@@ -784,6 +831,7 @@ def main() -> None:
         "schema_version": 1,
         "avalonia_version": av_version,
         "skia_version": sk_version,
+        "skia_v4_version": sk_v4_version,
         "package_count": len(pkg_records),
         "push_order": push_order,
         "skia_native": skia_info,

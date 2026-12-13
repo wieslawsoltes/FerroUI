@@ -424,6 +424,8 @@ namespace Avalonia.Skia.Helpers
             private double _opacity = 1.0;
             private readonly System.Collections.Generic.Stack<double> _opacityStack = new();
             private readonly System.Collections.Generic.Stack<bool> _stateIsOpacity = new();
+            private readonly SKPaint _fillPaint = new() { Style = SKPaintStyle.Fill, IsAntialias = true };
+            private readonly SKPaint _strokePaint = new() { Style = SKPaintStyle.Stroke, IsAntialias = true };
 
             private SKColor? ResolveColor(IBrush? brush)
             {
@@ -443,16 +445,29 @@ namespace Avalonia.Skia.Helpers
                 bool rounded = rrect.RadiiTopLeft.X > 0 || rrect.RadiiTopLeft.Y > 0;
                 if (ResolveColor(brush) is { } fill)
                 {
-                    using var paint = new SKPaint { Color = fill, Style = SKPaintStyle.Fill, IsAntialias = true };
-                    if (rounded) canvas.DrawRoundRect(r, (float)rrect.RadiiTopLeft.X, (float)rrect.RadiiTopLeft.Y, paint);
-                    else canvas.DrawRect(r, paint);
+                    _fillPaint.Color = fill;
+                    if (rounded) canvas.DrawRoundRect(r, (float)rrect.RadiiTopLeft.X, (float)rrect.RadiiTopLeft.Y, _fillPaint);
+                    else canvas.DrawRect(r, _fillPaint);
                 }
                 if (pen != null && ResolveColor(pen.Brush) is { } stroke)
                 {
-                    using var paint = new SKPaint { Color = stroke, Style = SKPaintStyle.Stroke, StrokeWidth = (float)pen.Thickness, IsAntialias = true };
-                    if (TryCreateDashEffect(pen, out var dash)) paint.PathEffect = dash;
-                    if (rounded) canvas.DrawRoundRect(r, (float)rrect.RadiiTopLeft.X, (float)rrect.RadiiTopLeft.Y, paint);
-                    else canvas.DrawRect(r, paint);
+                    _strokePaint.Color = stroke;
+                    _strokePaint.StrokeWidth = (float)pen.Thickness;
+                    if (TryCreateDashEffect(pen, out var dash))
+                    {
+                        using (dash)
+                        {
+                            _strokePaint.PathEffect = dash;
+                            if (rounded) canvas.DrawRoundRect(r, (float)rrect.RadiiTopLeft.X, (float)rrect.RadiiTopLeft.Y, _strokePaint);
+                            else canvas.DrawRect(r, _strokePaint);
+                            _strokePaint.PathEffect = null;
+                        }
+                    }
+                    else
+                    {
+                        if (rounded) canvas.DrawRoundRect(r, (float)rrect.RadiiTopLeft.X, (float)rrect.RadiiTopLeft.Y, _strokePaint);
+                        else canvas.DrawRect(r, _strokePaint);
+                    }
                 }
             }
 
@@ -461,22 +476,35 @@ namespace Avalonia.Skia.Helpers
                 var r = rect.ToSKRect();
                 if (ResolveColor(brush) is { } fill)
                 {
-                    using var paint = new SKPaint { Color = fill, Style = SKPaintStyle.Fill, IsAntialias = true };
-                    canvas.DrawOval(r, paint);
+                    _fillPaint.Color = fill;
+                    canvas.DrawOval(r, _fillPaint);
                 }
                 if (pen != null && ResolveColor(pen.Brush) is { } stroke)
                 {
-                    using var paint = new SKPaint { Color = stroke, Style = SKPaintStyle.Stroke, StrokeWidth = (float)pen.Thickness, IsAntialias = true };
-                    canvas.DrawOval(r, paint);
+                    _strokePaint.Color = stroke;
+                    _strokePaint.StrokeWidth = (float)pen.Thickness;
+                    canvas.DrawOval(r, _strokePaint);
                 }
             }
 
             protected override void DrawLineCore(IPen pen, Point p1, Point p2)
             {
                 if (pen is null || ResolveColor(pen.Brush) is not { } stroke) return;
-                using var paint = new SKPaint { Color = stroke, Style = SKPaintStyle.Stroke, StrokeWidth = (float)pen.Thickness, IsAntialias = true };
-                if (TryCreateDashEffect(pen, out var dash)) paint.PathEffect = dash;
-                canvas.DrawLine((float)p1.X, (float)p1.Y, (float)p2.X, (float)p2.Y, paint);
+                _strokePaint.Color = stroke;
+                _strokePaint.StrokeWidth = (float)pen.Thickness;
+                if (TryCreateDashEffect(pen, out var dash))
+                {
+                    using (dash)
+                    {
+                        _strokePaint.PathEffect = dash;
+                        canvas.DrawLine((float)p1.X, (float)p1.Y, (float)p2.X, (float)p2.Y, _strokePaint);
+                        _strokePaint.PathEffect = null;
+                    }
+                }
+                else
+                {
+                    canvas.DrawLine((float)p1.X, (float)p1.Y, (float)p2.X, (float)p2.Y, _strokePaint);
+                }
             }
 
             protected override void DrawGeometryCore(IBrush? brush, IPen? pen, Platform.IGeometryImpl geometry) { }
@@ -488,13 +516,14 @@ namespace Avalonia.Skia.Helpers
                 if (path == null) return;
                 if (ResolveColor(brush) is { } fill)
                 {
-                    using var paint = new SKPaint { Color = fill, Style = SKPaintStyle.Fill, IsAntialias = true };
-                    canvas.DrawPath(path, paint);
+                    _fillPaint.Color = fill;
+                    canvas.DrawPath(path, _fillPaint);
                 }
                 if (pen != null && ResolveColor(pen.Brush) is { } stroke)
                 {
-                    using var paint = new SKPaint { Color = stroke, Style = SKPaintStyle.Stroke, StrokeWidth = (float)pen.Thickness, IsAntialias = true };
-                    canvas.DrawPath(path, paint);
+                    _strokePaint.Color = stroke;
+                    _strokePaint.StrokeWidth = (float)pen.Thickness;
+                    canvas.DrawPath(path, _strokePaint);
                 }
             }
 
@@ -575,7 +604,11 @@ namespace Avalonia.Skia.Helpers
                     _opacity = _opacityStack.Pop();
                 canvas.Restore();
             }
-            protected override void DisposeCore() { }
+            protected override void DisposeCore()
+            {
+                _fillPaint.Dispose();
+                _strokePaint.Dispose();
+            }
         }
 
         public static bool TryCreateDashEffect(IPen? pen, out SKPathEffect? effect)

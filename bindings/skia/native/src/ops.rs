@@ -19,19 +19,19 @@ pub(crate) fn with_font_mgr<R>(f: impl FnOnce(&sk::FontMgr) -> R) -> R {
 }
 
 #[inline]
-fn box_ptr<T>(val: T) -> *mut c_void {
+pub(crate) fn box_ptr<T>(val: T) -> *mut c_void {
     Box::into_raw(Box::new(val)).cast::<c_void>()
 }
 
 #[inline]
-unsafe fn drop_ptr<T>(ptr: *mut c_void) {
+pub(crate) unsafe fn drop_ptr<T>(ptr: *mut c_void) {
     if !ptr.is_null() {
         drop(Box::from_raw(ptr.cast::<T>()));
     }
 }
 
 #[inline]
-fn checked_pixel_bytes(info: &sk::ImageInfo, row_bytes: usize) -> Option<usize> {
+pub(crate) fn checked_pixel_bytes(info: &sk::ImageInfo, row_bytes: usize) -> Option<usize> {
     if info.width() <= 0 || info.height() <= 0 {
         return None;
     }
@@ -47,7 +47,7 @@ fn checked_pixel_bytes(info: &sk::ImageInfo, row_bytes: usize) -> Option<usize> 
 }
 
 #[inline]
-unsafe fn utf8_slice<'a>(ptr: *const c_char, len: i32) -> &'a str {
+pub(crate) unsafe fn utf8_slice<'a>(ptr: *const c_char, len: i32) -> &'a str {
     if ptr.is_null() || len == 0 {
         return "";
     }
@@ -60,7 +60,7 @@ unsafe fn utf8_slice<'a>(ptr: *const c_char, len: i32) -> &'a str {
 }
 
 #[inline]
-unsafe fn write_utf8_out(s: &str, out_buf: *mut u8, cap: i32) -> i32 {
+pub(crate) unsafe fn write_utf8_out(s: &str, out_buf: *mut u8, cap: i32) -> i32 {
     let bytes = s.as_bytes();
     if !out_buf.is_null() && cap > 0 {
         let n = bytes.len().min(cap as usize);
@@ -421,7 +421,7 @@ pub unsafe extern "C" fn ferro_skia_canvas_clip_region(
 }
 
 #[inline]
-unsafe fn rrect_from_c(rect: &FerroSkiaRect, radii_xy8: *const f32) -> sk::RRect {
+pub(crate) unsafe fn rrect_from_c(rect: &FerroSkiaRect, radii_xy8: *const f32) -> sk::RRect {
     if radii_xy8.is_null() {
         sk::RRect::new_rect(sk::Rect::from(*rect))
     } else {
@@ -607,62 +607,129 @@ pub unsafe extern "C" fn ferro_skia_path_set_verbs_points(
     if path.is_null() {
         return;
     }
-    let mut pb = sk::PathBuilder::new_with_fill_type(fill_type_from_i32(fill_type));
-    if !verbs.is_null() && verb_count > 0 {
-        let vc = verb_count as usize;
-        if vc > (isize::MAX as usize) {
+    let ft = fill_type_from_i32(fill_type);
+    if verbs.is_null() || verb_count <= 0 {
+        *(path as *mut sk::Path) = sk::Path::new().with_fill_type(ft);
+        return;
+    }
+    let vc = verb_count as usize;
+    if vc > (isize::MAX as usize) {
+        return;
+    }
+    let vs = std::slice::from_raw_parts(verbs, vc);
+    let pts = if points.is_null() || point_count <= 0 {
+        &[]
+    } else {
+        let pc = point_count as usize;
+        if pc > (isize::MAX as usize) / std::mem::size_of::<sk::Point>() {
             return;
         }
-        let vs = std::slice::from_raw_parts(verbs, vc);
-        let pts = if points.is_null() || point_count <= 0 {
-            &[]
-        } else {
-            let pc = point_count as usize;
-            if pc > (isize::MAX as usize) / std::mem::size_of::<sk::Point>() {
-                return;
+        std::slice::from_raw_parts(points.cast::<sk::Point>(), pc)
+    };
+    let ws = if conic_weights.is_null() || conic_count <= 0 {
+        &[]
+    } else {
+        let wc = conic_count as usize;
+        if wc > (isize::MAX as usize) / std::mem::size_of::<f32>() {
+            return;
+        }
+        std::slice::from_raw_parts(conic_weights, wc)
+    };
+
+    // Fast path: verify exact verb/point/conic correspondence and call single-shot `sk::Path::raw`!
+    let mut expected_pts = 0usize;
+    let mut expected_conics = 0usize;
+    let mut all_valid = true;
+    let mut has_move = false;
+    for &v in vs {
+        match v {
+            0 => {
+                expected_pts += 1;
+                has_move = true;
             }
-            std::slice::from_raw_parts(points.cast::<sk::Point>(), pc)
-        };
-        let ws = if conic_weights.is_null() || conic_count <= 0 {
-            &[]
-        } else {
-            let wc = conic_count as usize;
-            if wc > (isize::MAX as usize) / std::mem::size_of::<f32>() {
-                return;
+            1 => {
+                if !has_move {
+                    all_valid = false;
+                    break;
+                }
+                expected_pts += 1;
             }
-            std::slice::from_raw_parts(conic_weights, wc)
-        };
-        let mut pi = 0usize;
-        let mut wi = 0usize;
+            2 => {
+                if !has_move {
+                    all_valid = false;
+                    break;
+                }
+                expected_pts += 2;
+            }
+            3 => {
+                if !has_move {
+                    all_valid = false;
+                    break;
+                }
+                expected_pts += 2;
+                expected_conics += 1;
+            }
+            4 => {
+                if !has_move {
+                    all_valid = false;
+                    break;
+                }
+                expected_pts += 3;
+            }
+            5 => {}
+            _ => {
+                all_valid = false;
+                break;
+            }
+        }
+    }
+    if all_valid && expected_pts == pts.len() && expected_conics == ws.len() {
+        let mut pverbs = Vec::with_capacity(vc);
         for &v in vs {
-            match v {
-                0 if pi < pts.len() => {
-                    pb.move_to(pts[pi]);
-                    pi += 1;
-                }
-                1 if pi < pts.len() => {
-                    pb.line_to(pts[pi]);
-                    pi += 1;
-                }
-                2 if pi + 1 < pts.len() => {
-                    pb.quad_to(pts[pi], pts[pi + 1]);
-                    pi += 2;
-                }
-                3 if pi + 1 < pts.len() => {
-                    let w = ws.get(wi).copied().unwrap_or(std::f32::consts::FRAC_1_SQRT_2);
-                    pb.conic_to(pts[pi], pts[pi + 1], w);
-                    pi += 2;
-                    wi += 1;
-                }
-                4 if pi + 2 < pts.len() => {
-                    pb.cubic_to(pts[pi], pts[pi + 1], pts[pi + 2]);
-                    pi += 3;
-                }
-                5 => {
-                    pb.close();
-                }
-                _ => {}
+            pverbs.push(match v {
+                0 => sk::PathVerb::Move,
+                1 => sk::PathVerb::Line,
+                2 => sk::PathVerb::Quad,
+                3 => sk::PathVerb::Conic,
+                4 => sk::PathVerb::Cubic,
+                _ => sk::PathVerb::Close,
+            });
+        }
+        *(path as *mut sk::Path) = sk::Path::raw(pts, &pverbs, ws, ft, false);
+        return;
+    }
+
+    let mut pb = sk::PathBuilder::new_with_fill_type(ft);
+    let mut pi = 0usize;
+    let mut wi = 0usize;
+    for &v in vs {
+        match v {
+            0 if pi < pts.len() => {
+                pb.move_to(pts[pi]);
+                pi += 1;
             }
+            1 if pi < pts.len() => {
+                pb.line_to(pts[pi]);
+                pi += 1;
+            }
+            2 if pi + 1 < pts.len() => {
+                pb.quad_to(pts[pi], pts[pi + 1]);
+                pi += 2;
+            }
+            3 if pi + 1 < pts.len() => {
+                let w = ws.get(wi).copied().unwrap_or(std::f32::consts::FRAC_1_SQRT_2);
+                pb.conic_to(pts[pi], pts[pi + 1], w);
+                pi += 2;
+                wi += 1;
+            }
+            4 if pi + 2 < pts.len() => {
+                pb.cubic_to(pts[pi], pts[pi + 1], pts[pi + 2]);
+                pi += 3;
+            }
+            5 => {
+                pb.close();
+            }
+            _ => {}
         }
     }
     *(path as *mut sk::Path) = pb.detach();
@@ -1127,10 +1194,19 @@ pub unsafe extern "C" fn ferro_skia_image_encode(img: *mut c_void, format: i32, 
             return std::ptr::null_mut();
         };
         let q = quality.clamp(0, 100) as u32;
-        match sk::encode::image(None, &raster, fmt, q) {
-            Some(d) if !d.is_empty() => box_ptr::<sk::Data>(d),
-            _ => std::ptr::null_mut(),
+        if let Some(d) = sk::encode::image(None, &raster, fmt, q) {
+            if !d.is_empty() {
+                return box_ptr::<sk::Data>(d);
+            }
         }
+        if format == 6 {
+            if let Some(pm) = raster.peek_pixels() {
+                if let Some(d) = crate::effects_v4::encode_pixmap_to_data(&pm, format, quality) {
+                    return box_ptr::<sk::Data>(d);
+                }
+            }
+        }
+        std::ptr::null_mut()
     }))
     .unwrap_or(std::ptr::null_mut())
 }

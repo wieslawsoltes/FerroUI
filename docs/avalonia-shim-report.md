@@ -461,5 +461,40 @@ Full architecture, 11-RID matrix, package dependency graph, consumer recipes, an
   7. Upstream Conflict Bait-and-Switch + `FerroUIPruneStandaloneSkiaNative=true` + `FerroUINativeRids=win-x64`: **PASS** (0 `libSkiaSharp.so`; 0 `libferroui_skia_capi.so` with prune flag while Avalonia + `SKSurface` both run via single unified `libferroui_avalonia.so`; `FerroUINativeRids=win-x64` pruned all `linux-x64` `.so`).
 - **Full Regression & Gate Re-Verification on Packed Round 5 NuGets:** `ApiCompat` **30 / 30 assemblies (100.00%, 0 issues, `lib/` & `ref/`)**, `FerroUI.Avalonia.Tests` **22 / 22**, `FerroUI.SkiaSharp.Tests` **15 / 15**, `FerroUI.Avalonia.BinaryCompatTest` **PASS**, `FerroUI.SkiaSharp.BinaryCompatTest` **PASS**, `ControlCatalog --validate-headless` **23 / 23**, Rust bridge unit tests **5 / 5**, and **all 19 / 19 FerroUI & CI gates PASS**.
 
+---
+
+## 12. Round 6 — SkiaSharp Ring v2, C ABI v3, Dual v3/v4 Parity & Full Skia Graphite GPU
+
+Full architecture and complete 19-workload benchmark breakdowns are in [`docs/skiasharp-shim-architecture.md`](skiasharp-shim-architecture.md).
+
+### 12.1 Key Engineering Achievements
+- **FerroSkiaRing v2 (`0x534B4942`, `'SKIB'`, 1 MB Default) & Zero-FFI Direct `SkPaint` Mutation:** Compact 4-byte record headers (`[op, flags, size_words]` + extended escape), 45 opcodes, `FlagColorOnly` (4 B ARGB delta), `FlagReuseLastPaint` (0 B), inline paint on `SaveLayer`/`DrawImage`/`DrawBitmap`/`DrawSurface`/`DrawPicture`, peephole transform fusion (`Save+Translate`, `Save+Translate+Rotate` single-`concat`, `Save+Translate+Scale`), zero-alloc `SKOP_DRAW_RAW_PATH` curved path streaming, `ArrayPool` capacity-hinted `SKPathBuilder`/`SKPath` pooling, hot/cold Rust replay loop split, single-branch constant-header C# encoders, and runtime-self-verified zero-FFI direct `SkPaint` field mutation (eliminating 100% of `set_color`/`set_stroke_width`/`set_stroke_cap`/`set_style` C++ FFI calls). Reduced total flushes across 5.15M ops from **985 → 540 (-45.2%, ~9,546 ops/flush)**.
+- **Complete Skia C ABI v3 (`FerroSkiaApiTable` v3) Covering Full SkiaSharp v3 (`3.119.4`) + v4 (`4.159.0`) + Skia Graphite:**
+  - All **20 `SKGraphite*` types** (`SKGraphiteContext`, `SKGraphiteRecorder`, `SKGraphiteRecording`, `SKGraphiteBackendTexture`, `SKGraphiteTextureInfo`, `SKGraphiteImageCache`, Vulkan/Metal/Dawn backend contexts & options, `RequestReadPixels`) wired to C ABI v3 with real `skia_safe::gpu::graphite` support on Apple Metal & `graphite-vulkan` builds and safe runtime backend probing everywhere.
+  - Full **Ganesh GPU (`GR*`)**, **`SKPathBuilder`** (52 members), **`SKPathMeasure`**, SkSL **`SKRuntimeEffect`** (shader/colorFilter/blender + uniform/children builders), **`SKBlender`**, **`SKVertices`**, all **12 `SKMesh*` types** + `SKCanvas.DrawMesh`, v4 **`SKColorFilter`/`SKImageFilter`/`SKMaskFilter`/`SKPathEffect`/`SKShader`** factories, **`SKColorSpace`** CICP/ICC/gamma, **Variable Fonts** (`SKFontArguments`, `SKFourByteTag`, `SKFontVariationAxis`, `SKTypeface.Empty`, table APIs), **`SKTextBlobBuilder`**, **`SKCodec`**, **`SKWebpEncoder`**, **`SKDocument.CreatePdf`** + **`SKSvgCanvas`**, **`SKStream`/`SKWStream`**, **`SKPicture`** serialize/deserialize/ToShader, **`SKDrawable`**, real `SKPictureRecorder`-backed **`SKNWayCanvas`** fan-out, **`SKGraphics`**, and **`SKColor.Parse(ReadOnlySpan<char>)`**.
+- **Dual-Track 100.00% `ApiCompat` & True Binary Drop-In Proofs (`0` Issues, `0` `libSkiaSharp.so`):**
+  - `FerroUI.SkiaSharp.3.119.4-ferroui.1.nupkg` (`SkiaSharp v3.119.0.0`, `PKT=0738eb9f132ed756`): **`lib/` 205/205 types, 3,149/3,149 members; `ref/` 205/205 types, 3,141/3,141 members; 0 issues**.
+  - `FerroUI.SkiaSharp.4.159.0-ferroui.1.nupkg` (`SkiaSharp v4.159.0.0`, `PKT=0738eb9f132ed756`): **`lib/` 253/253 types, 3,657/3,657 members; `ref/` 251/251 types, 3,502/3,502 members; 0 issues**.
+  - Unmodified precompiled `SkiaSharp 3.119.4`, `SkiaSharp 4.159.0 + Graphite`, and `Avalonia 12.2.1` plugins all executed cleanly on packed NuGets with **0 upstream `libSkiaSharp.so`**.
+
+### 12.2 Round 6 Highlight Benchmarks (19 / 19 Workloads Beat Official `SkiaSharp 3.119.4` & `4.159.0`)
+
+| Benchmark | Official `SkiaSharp` | Round 4 FerroUI | **Round 6 FerroUI** | Improvement |
+|---|---:|---:|---:|---|
+| `DrawRect_10k` (bit-identical) | 10,253.1 µs | 7,218.4 µs | **6,789.4 µs** | **1.51× vs Official (-5.9% vs R4)** |
+| `Record_DrawRect_20k` | 2,425.3 µs | 2,863.5 µs | **2,336.7 µs** | **1.04× vs Official (-18.4% vs R4)** |
+| `Record_TransformStack_10k` | 7,435.7 µs | 6,047.8 µs | **3,873.3 µs** | **1.92× vs Official (-36.0% vs R4)** |
+| `Record_SparklineWall_60x120` | 395.3 µs | 249.7 µs | **198.1 µs** | **2.00× vs Official (-20.7% vs R4)** |
+| `DrawImage_InlinePaint_5k` (vs v4 `4.159.0`, bit-identical) | 20,327.3 µs | — | **8,143.0 µs** | **2.50× faster** |
+| `Record_CurvedPaths_Cubic_1k` (vs v4 `4.159.0`) | 688.5 µs | — | **281.7 µs** | **2.44× faster** |
+| `Record_TextDraw_Ascii_5k` (vs v4 `4.159.0`) | 10,541.1 µs | — | **5,044.1 µs** | **2.09× faster** |
+| `CurvedPaths_Cubic_500` (vs v4 `4.159.0`, bit-identical) | 11,207.9 µs | — | **6,303.0 µs** | **1.78× faster** |
+| `SaveLayer_InlinePaint_1k` (vs v4 `4.159.0`, bit-identical) | 7,240.8 µs | — | **4,108.9 µs** | **1.76× faster** |
+| `TransformStack_Scale_5k` (vs v4 `4.159.0`, bit-identical) | 7,495.4 µs | — | **4,347.6 µs** | **1.72× faster** |
+| `V4_Record_PathBuilder_60x120` (vs v4 `4.159.0`) | 246.3 µs | — | **219.3 µs** | **1.12× faster (1.15× P50)** |
+| **Cranpose Skia Gauntlet** (1280×820 Xvfb, 120f) | 38.51 FPS (P95 46.84 ms) | 42.99 FPS | **52.89 FPS (P95 23.25 ms)** | **1.37× FPS, 2.01× P95, 2.16× TTFF** |
+| **Cranpose Skia Patchwork** (1280×820 Xvfb, 120f) | 29.06 FPS (P95 44.68 ms) | 35.88 FPS | **39.81 FPS (P95 29.68 ms)** | **1.37× FPS, -33.6% P95, 2.07× TTFF** |
+
+
 
 

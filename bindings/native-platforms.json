@@ -2,6 +2,7 @@
   "schema_version": 1,
   "avalonia_package_version": "12.2.1-ferroui.1",
   "skia_package_version": "3.119.4-ferroui.1",
+  "skia_v4_package_version": "4.159.0-ferroui.1",
   "target_framework": "net11.0",
   "crates": {
     "avalonia": {
@@ -16,7 +17,7 @@
       "lib_stem": "ferroui_skia_capi",
       "package_prefix": "FerroUI.SkiaSharp.Native",
       "abi_symbol": "ferro_skia_api_table",
-      "abi_version": 2
+      "abi_version": 3
     }
   },
   "os_groups": {

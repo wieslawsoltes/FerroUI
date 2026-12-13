@@ -1,14 +1,15 @@
 //! Blittable `#[repr(C)]` POD value types and enum conversions shared between
-//! `ferroui-skia-capi` (Rust) and `FerroUI.SkiaSharp` (.NET 11).
+//! `ferroui-skia-capi` (Rust) and `FerroUI.SkiaSharp` v3/v4 (.NET 11).
 //!
-//! All numeric enum values match official `SkiaSharp 3.119.4` exactly so managed
-//! callers pass enum discriminants with zero translation overhead.
+//! All numeric enum values match official `SkiaSharp 3.119.4` and `4.159.0`
+//! exactly so managed callers pass enum discriminants with zero translation overhead.
 
 use skia_safe as sk;
+use std::ffi::c_void;
 
 /// Compact 16-byte inline paint POD encoded directly inside `FerroSkiaRing`
 /// records when an `SKPaint` has no shader, color filter, image filter, mask
-/// filter, or path effect attached (99% of UI/chart/sparkline draws).
+/// filter, path effect, or custom blender attached (99% of UI/chart/sparkline draws).
 ///
 /// `flags` bit layout:
 /// - bits 0..2:   `SKPaintStyle` (0=Fill, 1=Stroke, 2=StrokeAndFill)
@@ -60,7 +61,7 @@ pub struct FerroSkiaImageInfo {
     pub height: i32,
     pub color_type: i32,
     pub alpha_type: i32,
-    pub color_space: *mut std::ffi::c_void,
+    pub color_space: *mut c_void,
 }
 
 #[repr(C)]
@@ -215,6 +216,104 @@ impl FerroSkiaSampling {
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FerroSkiaVariationAxis {
+    pub tag: u32,
+    pub min: f32,
+    pub def: f32,
+    pub max: f32,
+    pub hidden: u8,
+    pub _pad0: u8,
+    pub _pad1: u8,
+    pub _pad2: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FerroSkiaVariationCoord {
+    pub axis: u32,
+    pub value: f32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FerroSkiaPaletteOverride {
+    pub index: u16,
+    pub _pad: u16,
+    pub color: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FerroSkiaRuntimeUniformInfo {
+    pub offset: i32,
+    pub size_in_bytes: i32,
+    pub count: i32,
+    pub uniform_type: i32,
+    pub flags: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FerroSkiaGraphiteContextOptions {
+    pub disable_driver_correctness_workarounds: u8,
+    pub require_ordered_recordings: u8,
+    pub set_backend_labels: u8,
+    pub _pad: u8,
+    pub internal_multisample_count: i32,
+    pub gpu_budget_in_bytes: i64,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FerroSkiaGraphiteVkTextureInfo {
+    pub sample_count: i32,
+    pub mipmapped: u8,
+    pub _pad0: u8,
+    pub _pad1: u8,
+    pub _pad2: u8,
+    pub flags: u32,
+    pub format: i32,
+    pub image_tiling: i32,
+    pub image_usage_flags: u32,
+    pub sharing_mode: i32,
+    pub aspect_mask: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FerroSkiaGraphiteInsertInfo {
+    pub recording: *mut c_void,
+    pub target_surface: *mut c_void,
+    pub target_translation_x: i32,
+    pub target_translation_y: i32,
+    pub target_clip: FerroSkiaIRect,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FerroSkiaGraphiteSubmitInfo {
+    pub sync: u8,
+    pub mark_boundary: u8,
+    pub _pad0: u8,
+    pub _pad1: u8,
+    pub _pad2: u32,
+    pub frame_id: u64,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FerroSkiaTransferFn {
+    pub g: f32,
+    pub a: f32,
+    pub b: f32,
+    pub c: f32,
+    pub d: f32,
+    pub e: f32,
+    pub f: f32,
+}
+
 #[inline(always)]
 pub fn paint_style_from_u32(v: u32) -> sk::PaintStyle {
     match v {
@@ -280,7 +379,7 @@ pub fn blend_mode_from_u32(v: u32) -> sk::BlendMode {
 
 #[inline]
 pub fn color_type_from_i32(v: i32) -> sk::ColorType {
-    // Matches official SkiaSharp.SKColorType enum values
+    // Matches official SkiaSharp 3.119.4 + 4.159.0 SKColorType enum values exactly
     match v {
         0 => sk::ColorType::Unknown,
         1 => sk::ColorType::Alpha8,
@@ -307,6 +406,10 @@ pub fn color_type_from_i32(v: i32) -> sk::ColorType {
         22 => sk::ColorType::SRGBA8888,
         23 => sk::ColorType::R8UNorm,
         24 => sk::ColorType::RGBA10x6,
+        25 => sk::ColorType::BGRA10101010XR,
+        26 => sk::ColorType::RGBF16F16F16x,
+        27 => sk::ColorType::R16UNorm,
+        28 => sk::ColorType::R16Float,
         _ => sk::ColorType::Unknown,
     }
 }
@@ -339,7 +442,10 @@ pub fn color_type_to_i32(ct: sk::ColorType) -> i32 {
         sk::ColorType::SRGBA8888 => 22,
         sk::ColorType::R8UNorm => 23,
         sk::ColorType::RGBA10x6 => 24,
-        _ => 0,
+        sk::ColorType::BGRA10101010XR => 25,
+        sk::ColorType::RGBF16F16F16x => 26,
+        sk::ColorType::R16UNorm => 27,
+        sk::ColorType::R16Float => 28,
     }
 }
 
@@ -402,12 +508,21 @@ pub fn fill_type_to_i32(ft: sk::PathFillType) -> i32 {
 }
 
 #[inline]
-pub fn blur_style_from_i32(v: i32) -> sk::BlurStyle {
+pub fn path_direction_from_i32(v: i32) -> sk::PathDirection {
     match v {
-        1 => sk::BlurStyle::Solid,
-        2 => sk::BlurStyle::Outer,
-        3 => sk::BlurStyle::Inner,
-        _ => sk::BlurStyle::Normal,
+        1 => sk::PathDirection::CCW,
+        _ => sk::PathDirection::CW,
+    }
+}
+
+#[inline]
+pub fn path_op_from_i32(v: i32) -> sk::PathOp {
+    match v {
+        0 => sk::PathOp::Difference,
+        1 => sk::PathOp::Intersect,
+        2 => sk::PathOp::Union,
+        3 => sk::PathOp::XOR,
+        _ => sk::PathOp::ReverseDifference,
     }
 }
 
@@ -424,14 +539,71 @@ pub fn region_op_from_i32(v: i32) -> sk::region::RegionOp {
 }
 
 #[inline]
-pub fn path_op_from_i32(v: i32) -> sk::PathOp {
+pub fn blur_style_from_i32(v: i32) -> sk::BlurStyle {
     match v {
-        0 => sk::PathOp::Difference,
-        1 => sk::PathOp::Intersect,
-        2 => sk::PathOp::Union,
-        3 => sk::PathOp::XOR,
-        _ => sk::PathOp::ReverseDifference,
+        1 => sk::BlurStyle::Solid,
+        2 => sk::BlurStyle::Outer,
+        3 => sk::BlurStyle::Inner,
+        _ => sk::BlurStyle::Normal,
     }
+}
+
+#[inline]
+pub fn vertex_mode_from_i32(v: i32) -> sk::vertices::VertexMode {
+    match v {
+        1 => sk::vertices::VertexMode::TriangleStrip,
+        2 => sk::vertices::VertexMode::TriangleFan,
+        _ => sk::vertices::VertexMode::Triangles,
+    }
+}
+
+#[inline]
+pub fn encoded_format_to_i32(fmt: sk::EncodedImageFormat) -> i32 {
+    match fmt {
+        sk::EncodedImageFormat::BMP => 0,
+        sk::EncodedImageFormat::GIF => 1,
+        sk::EncodedImageFormat::ICO => 2,
+        sk::EncodedImageFormat::JPEG => 3,
+        sk::EncodedImageFormat::PNG => 4,
+        sk::EncodedImageFormat::WBMP => 5,
+        sk::EncodedImageFormat::WEBP => 6,
+        sk::EncodedImageFormat::PKM => 7,
+        sk::EncodedImageFormat::KTX => 8,
+        sk::EncodedImageFormat::ASTC => 9,
+        sk::EncodedImageFormat::DNG => 10,
+        sk::EncodedImageFormat::HEIF => 11,
+        sk::EncodedImageFormat::AVIF => 12,
+        sk::EncodedImageFormat::JPEGXL => 13,
+    }
+}
+
+#[inline]
+pub fn encoded_origin_to_i32(orig: sk::EncodedOrigin) -> i32 {
+    match orig {
+        sk::EncodedOrigin::TopLeft => 1,
+        sk::EncodedOrigin::TopRight => 2,
+        sk::EncodedOrigin::BottomRight => 3,
+        sk::EncodedOrigin::BottomLeft => 4,
+        sk::EncodedOrigin::LeftTop => 5,
+        sk::EncodedOrigin::RightTop => 6,
+        sk::EncodedOrigin::RightBottom => 7,
+        sk::EncodedOrigin::LeftBottom => 8,
+    }
+}
+
+#[inline]
+pub unsafe fn image_info_from_c(info: &FerroSkiaImageInfo) -> sk::ImageInfo {
+    let cs = if info.color_space.is_null() {
+        None
+    } else {
+        Some((*(info.color_space as *const sk::ColorSpace)).clone())
+    };
+    sk::ImageInfo::new(
+        (info.width.max(0), info.height.max(0)),
+        color_type_from_i32(info.color_type),
+        alpha_type_from_i32(info.alpha_type),
+        cs,
+    )
 }
 
 #[inline]
@@ -441,22 +613,15 @@ pub fn matrix_from_f32_9(m: &[f32; 9]) -> sk::Matrix {
 
 #[inline]
 pub fn matrix_to_f32_9(m: &sk::Matrix) -> [f32; 9] {
-    let mut out = [0.0f32; 9];
-    m.get_9(&mut out);
-    out
-}
-
-#[inline]
-pub unsafe fn image_info_from_c(info: &FerroSkiaImageInfo) -> sk::ImageInfo {
-    let cs = if info.color_space.is_null() {
-        None
-    } else {
-        Some((&*(info.color_space as *const sk::ColorSpace)).clone())
-    };
-    sk::ImageInfo::new(
-        (info.width, info.height),
-        color_type_from_i32(info.color_type),
-        alpha_type_from_i32(info.alpha_type),
-        cs,
-    )
+    [
+        m.scale_x(),
+        m.skew_x(),
+        m.translate_x(),
+        m.skew_y(),
+        m.scale_y(),
+        m.translate_y(),
+        m[sk::matrix::Member::Persp0],
+        m[sk::matrix::Member::Persp1],
+        m[sk::matrix::Member::Persp2],
+    ]
 }

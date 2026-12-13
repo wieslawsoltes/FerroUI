@@ -771,6 +771,384 @@ internal static class Program
             AssertColorClose(pm.GetPixelColor(155, 85), new SKColor(15, 180, 240, 255), 1, "Post-ReserveSlow auto-flush rect");
         });
 
+        // 16. Round 6: Ring v2 fast paths (SKOP_DRAW_RAW_PATH curves, Save+Translate+Rotate/Scale fusion, inline paint SaveLayer/DrawImage/DrawBitmap/DrawSurface, direct SKPixmap, header-only DecodeBounds, zero-copy SKData.AsStream)
+        RunTest("Round6_RingV2FastPathsAndDirectInterop", () =>
+        {
+            Assert(FerroSkiaNative.HasV3, "Expected FerroSkia C ABI v3");
+
+            using var surf = SKSurface.Create(new SKImageInfo(240, 160, SKColorType.Rgba8888, SKAlphaType.Premul))!;
+            var canvas = surf.Canvas;
+            canvas.Clear(SKColors.Black);
+
+            // (a) SKOP_DRAW_RAW_PATH cubic + quadratic + conic + close streaming (no native SKPath creation)
+            using (var curvePath = new SKPath())
+            using (var fillPaint = new SKPaint { Color = new SKColor(240, 100, 30, 255), Style = SKPaintStyle.Fill, IsAntialias = true })
+            {
+                curvePath.MoveTo(10, 10);
+                curvePath.CubicTo(30, 5, 50, 5, 70, 10);
+                curvePath.QuadTo(75, 35, 70, 60);
+                curvePath.ConicTo(40, 68, 10, 60, 0.707f);
+                curvePath.Close();
+                canvas.DrawPath(curvePath, fillPaint);
+            }
+
+            // (b) Save + Translate + RotateDegrees peephole fusion (90° rotation maps (0,0)-(20,10) to (-10,0)-(0,20) around pivot)
+            using (var rotPaint = new SKPaint { Color = new SKColor(40, 210, 240, 255), Style = SKPaintStyle.Fill, IsAntialias = false })
+            {
+                canvas.Save();
+                canvas.Translate(120, 30);
+                canvas.RotateDegrees(90f);
+                canvas.DrawRect(0, 0, 20, 10, rotPaint);
+                canvas.Restore();
+            }
+
+            // (c) Save + Translate + Scale peephole fusion (2x scale maps (0,0)-(15,15) to (140,10)-(170,40))
+            using (var scalePaint = new SKPaint { Color = new SKColor(180, 60, 230, 255), Style = SKPaintStyle.Fill, IsAntialias = false })
+            {
+                canvas.Save();
+                canvas.Translate(140, 10);
+                canvas.Scale(2f, 2f);
+                canvas.DrawRect(0, 0, 15, 15, scalePaint);
+                canvas.Restore();
+            }
+
+            // (d) Inline-paint SaveLayer alpha compositing over solid background
+            using (var bgPaint = new SKPaint { Color = new SKColor(0, 0, 200, 255), Style = SKPaintStyle.Fill })
+                canvas.DrawRect(10, 80, 50, 50, bgPaint);
+            using (var layerPaint = new SKPaint { Color = new SKColor(255, 255, 255, 128) })
+            using (var fgPaint = new SKPaint { Color = new SKColor(200, 0, 0, 255), Style = SKPaintStyle.Fill })
+            {
+                canvas.SaveLayer(new SKRect(10, 80, 60, 130), layerPaint);
+                canvas.DrawRect(10, 80, 50, 50, fgPaint);
+                canvas.Restore();
+            }
+
+            // (e) Inline-paint DrawImage + DrawSurface(SKSamplingOptions)
+            using (var tileSurf = SKSurface.Create(new SKImageInfo(32, 32, SKColorType.Rgba8888, SKAlphaType.Premul))!)
+            {
+                tileSurf.Canvas.Clear(new SKColor(20, 220, 80, 255));
+                using var tileImg = tileSurf.Snapshot()!;
+                using var imgPaint = new SKPaint { Color = SKColors.White };
+                canvas.DrawImage(tileImg, 80, 80, new SKSamplingOptions(SKFilterMode.Linear), imgPaint);
+                canvas.DrawSurface(tileSurf, 125, 80, new SKSamplingOptions(SKFilterMode.Nearest), imgPaint);
+            }
+
+            // (f) DrawRoundRectDifference (outer ring filled, inner hole untouched black)
+            using (var drrPaint = new SKPaint { Color = new SKColor(250, 220, 40, 255), Style = SKPaintStyle.Fill, IsAntialias = false })
+            using (var outerRr = new SKRoundRect(new SKRect(175, 80, 225, 130), 4f, 4f))
+            using (var innerRr = new SKRoundRect(new SKRect(190, 95, 210, 115), 2f, 2f))
+            {
+                canvas.DrawRoundRectDifference(outerRr, innerRr, drrPaint);
+            }
+
+            // (g) DrawVertices colored triangle
+            using (var verts = SKVertices.CreateCopy(
+                SKVertexMode.Triangles,
+                new[] { new SKPoint(180, 10), new SKPoint(230, 10), new SKPoint(205, 60) },
+                new[] { SKColors.Lime, SKColors.Lime, SKColors.Lime })!)
+            using (var vPaint = new SKPaint { Style = SKPaintStyle.Fill })
+            {
+                canvas.DrawVertices(verts, SKBlendMode.Dst, vPaint);
+            }
+
+            using (var pm = surf.PeekPixels()!)
+            {
+                AssertColorClose(pm.GetPixelColor(40, 35), new SKColor(240, 100, 30, 255), 2, "Raw-path cubic/quad/conic interior");
+                AssertColorClose(pm.GetPixelColor(115, 40), new SKColor(40, 210, 240, 255), 2, "Fused Save+Translate+Rotate90 pixel");
+                AssertColorClose(pm.GetPixelColor(165, 35), new SKColor(180, 60, 230, 255), 2, "Fused Save+Translate+Scale2x pixel");
+                var blended = pm.GetPixelColor(35, 105);
+                Assert(blended.Red > 70 && blended.Red < 140 && blended.Blue > 70 && blended.Blue < 140, $"Inline-paint SaveLayer blend={blended}");
+                AssertColorClose(pm.GetPixelColor(96, 96), new SKColor(20, 220, 80, 255), 2, "Inline-paint DrawImage pixel");
+                AssertColorClose(pm.GetPixelColor(140, 96), new SKColor(20, 220, 80, 255), 2, "Inline-paint DrawSurface pixel");
+                AssertColorClose(pm.GetPixelColor(180, 105), new SKColor(250, 220, 40, 255), 2, "DrawRoundRectDifference outer ring");
+                AssertColorClose(pm.GetPixelColor(200, 105), SKColors.Black, 2, "DrawRoundRectDifference inner hole");
+                AssertColorClose(pm.GetPixelColor(205, 25), SKColors.Lime, 4, "DrawVertices triangle interior");
+
+                // Direct C ABI v3 SKPixmap Encode + ScalePixels + ReadPixels + SKBitmap.DecodeBounds + zero-copy SKData.AsStream
+                using var png = pm.Encode(SKEncodedImageFormat.Png, 100)!;
+                Assert(png.Size > 100, "SKPixmap.Encode PNG non-empty");
+                var boundsInfo = SKBitmap.DecodeBounds(png);
+                Assert(boundsInfo.Width == 240 && boundsInfo.Height == 160, $"DecodeBounds={boundsInfo.Width}x{boundsInfo.Height}");
+
+                using var stream = png.AsStream();
+                Assert(stream.CanSeek && stream.Length == png.Size, "SKData.AsStream zero-copy seek/length");
+                Span<byte> sig = stackalloc byte[4];
+                Assert(stream.Read(sig) == 4 && sig[0] == 0x89 && sig[1] == 0x50, "SKData.AsStream PNG signature");
+                using var subset = png.Subset(0, 8)!;
+                Assert(subset.Size == 8 && subset.AsSpan()[0] == 0x89, "SKData.Subset");
+
+                using var scaledBmp = new SKBitmap(60, 40, SKColorType.Rgba8888, SKAlphaType.Premul);
+                using var scaledPm = scaledBmp.PeekPixels()!;
+                Assert(pm.ScalePixels(scaledPm, new SKSamplingOptions(SKFilterMode.Linear)), "SKPixmap.ScalePixels");
+                AssertColorClose(scaledPm.GetPixelColor(10, 8), new SKColor(240, 100, 30, 255), 15, "Scaled pixmap color");
+            }
+
+            // SKColor.Parse / TryParse ReadOnlySpan<char>
+            Assert(SKColor.TryParse("#FF112233".AsSpan(), out var parsedSpan) && parsedSpan == new SKColor(0x11, 0x22, 0x33, 0xFF), "SKColor.TryParse(ReadOnlySpan)");
+            Assert(SKColor.Parse("#00FF80".AsSpan()) == new SKColor(0x00, 0xFF, 0x80, 0xFF), "SKColor.Parse(ReadOnlySpan)");
+        });
+
+        // 17. Round 6: Full SkiaSharp v3 & v4 + Skia Graphite API verification
+        RunTest("Round6_FullV3V4AndSkiaGraphiteAPIs", () =>
+        {
+            // (a) SKPathBuilder + Detach/Snapshot + SKPaint.GetFillPath(SKPathBuilder) + GetFastBounds + SKPathMeasure
+            using var pb = new SKPathBuilder();
+            pb.MoveTo(10, 10);
+            pb.LineTo(90, 10);
+            pb.LineTo(90, 50);
+            pb.Close();
+            using var snapPath = pb.Snapshot();
+            Assert(snapPath.PointCount >= 3 && MathF.Abs(snapPath.Bounds.Width - 80f) < 0.5f, "SKPathBuilder.Snapshot");
+            using var detachedPath = pb.Detach();
+            using var postDetachSnap = pb.Snapshot();
+            Assert(postDetachSnap.IsEmpty && detachedPath.PointCount >= 3, "SKPathBuilder.Detach resets builder");
+
+            using var meas = new SKPathMeasure(detachedPath, forceClosed: true);
+            Assert(meas.Length > 180f && meas.IsClosed, $"SKPathMeasure length={meas.Length}");
+            Assert(meas.GetPositionAndTangent(40f, out var pos, out var tan) && MathF.Abs(pos.X - 50f) < 1f && tan.X > 0.9f, "SKPathMeasure.GetPositionAndTangent");
+            using var segBuilder = new SKPathBuilder();
+            Assert(meas.GetSegment(0f, 80f, segBuilder, true), "SKPathMeasure.GetSegment(SKPathBuilder)");
+            using (var segPath = segBuilder.Detach()) Assert(!segPath.IsEmpty, "Segment path non-empty");
+
+            using var strokeForFill = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 6f };
+            using var fillOutBuilder = new SKPathBuilder();
+            Assert(strokeForFill.GetFillPath(detachedPath, fillOutBuilder), "SKPaint.GetFillPath(SKPathBuilder)");
+            using (var fillPath = fillOutBuilder.Detach()) Assert(!fillPath.IsEmpty, "Fill path non-empty");
+            Assert(strokeForFill.GetFastBounds(new SKRect(0, 0, 20, 20), out var fastB) && fastB.Width > 20f, "SKPaint.GetFastBounds");
+
+            // (b) SKRuntimeEffect (SkSL shader + colorFilter + blender + uniform/children builders) + SKBlender
+            const string solidSksl = "uniform half4 uColor; half4 main(float2 p) { return uColor; }";
+            using var shaderEff = SKRuntimeEffect.CreateShader(solidSksl, out string? shErr)!;
+            Assert(shaderEff != null && shErr == null, $"SKRuntimeEffect.CreateShader err={shErr}");
+            using var rtBuilder = new SKRuntimeShaderBuilder(shaderEff!);
+            rtBuilder.Uniforms["uColor"] = new SKColor(30, 170, 240, 255);
+            using var rtShader = rtBuilder.Build()!;
+            Assert(rtShader != null, "SKRuntimeShaderBuilder.Build");
+
+            const string cfSksl = "half4 main(half4 c) { return half4(1.0 - c.r, 1.0 - c.g, 1.0 - c.b, c.a); }";
+            using var cfEff = SKRuntimeEffect.CreateColorFilter(cfSksl, out string? cfErr)!;
+            Assert(cfEff != null && cfErr == null, $"SKRuntimeEffect.CreateColorFilter err={cfErr}");
+            using var rtCf = cfEff!.ToColorFilter()!;
+
+            const string blSksl = "half4 main(half4 src, half4 dst) { return half4(src.r, dst.g, 0.5, 1.0); }";
+            using var blEff = SKRuntimeEffect.CreateBlender(blSksl, out string? blErr)!;
+            Assert(blEff != null && blErr == null, $"SKRuntimeEffect.CreateBlender err={blErr}");
+            using var rtBl = blEff!.ToBlender()!;
+            using var arithBl = SKBlender.CreateArithmetic(0f, 0.5f, 0.5f, 0f, true)!;
+            Assert(arithBl != null, "SKBlender.CreateArithmetic");
+
+            using (var rtSurf = SKSurface.Create(new SKImageInfo(80, 40, SKColorType.Rgba8888, SKAlphaType.Premul))!)
+            {
+                rtSurf.Canvas.Clear(SKColors.Black);
+                using var p1 = new SKPaint { Shader = rtShader };
+                rtSurf.Canvas.DrawRect(0, 0, 40, 40, p1);
+                using var p2 = new SKPaint { Shader = rtShader, ColorFilter = rtCf };
+                rtSurf.Canvas.DrawRect(40, 0, 40, 40, p2);
+                using var pm = rtSurf.PeekPixels()!;
+                AssertColorClose(pm.GetPixelColor(20, 20), new SKColor(30, 170, 240, 255), 3, "RuntimeEffect shader pixel");
+                AssertColorClose(pm.GetPixelColor(60, 20), new SKColor(225, 85, 15, 255), 3, "RuntimeEffect colorFilter invert pixel");
+            }
+
+            // (c) Full SKMesh* pipeline + SKCanvas.DrawMesh pixel verification
+            var specBuilder = SKMeshSpecification.CreateBuilder(
+                "Varyings main(const Attributes a) { Varyings v; v.position = a.pos; return v; }",
+                "float2 main(const Varyings v) { return v.position; }");
+            specBuilder.AddAttribute("pos", SKMeshSpecificationAttributeType.Float2);
+            specBuilder.AddAttribute("color", SKMeshSpecificationAttributeType.Ubyte4Unorm);
+            using var meshSpec = specBuilder.Build(out string? meshSpecErr)!;
+            Assert(meshSpec != null && meshSpecErr == null && meshSpec.VertexStride == 12, $"SKMeshSpecification err={meshSpecErr}");
+            byte[] vbytes = new byte[3 * 12];
+            static void WriteV(byte[] dst, int idx, float x, float y, byte r, byte g, byte b, byte a)
+            {
+                int o = idx * 12;
+                BitConverter.TryWriteBytes(dst.AsSpan(o, 4), x);
+                BitConverter.TryWriteBytes(dst.AsSpan(o + 4, 4), y);
+                dst[o + 8] = r; dst[o + 9] = g; dst[o + 10] = b; dst[o + 11] = a;
+            }
+            WriteV(vbytes, 0, 0, 0, 255, 0, 128, 255);
+            WriteV(vbytes, 1, 60, 0, 255, 0, 128, 255);
+            WriteV(vbytes, 2, 30, 60, 255, 0, 128, 255);
+            using var vb = SKMeshVertexBuffer.Create(vbytes)!;
+            using var meshBuilder = meshSpec!.CreateMeshBuilder();
+            meshBuilder.Mode = SKMeshMode.Triangles;
+            meshBuilder.Bounds = new SKRect(0, 0, 60, 60);
+            meshBuilder.SetVertexBuffer(vb);
+            using var mesh = meshBuilder.Build(out string? meshErr)!;
+            Assert(mesh != null && mesh.IsValid && meshErr == null, $"SKMesh build err={meshErr}");
+            using (var mSurf = SKSurface.Create(new SKImageInfo(64, 64, SKColorType.Rgba8888, SKAlphaType.Premul))!)
+            {
+                mSurf.Canvas.Clear(SKColors.Black);
+                using var mp = new SKPaint();
+                mSurf.Canvas.DrawMesh(mesh!, SKBlender.CreateBlendMode(SKBlendMode.Dst), mp);
+                using var pm = mSurf.PeekPixels()!;
+                AssertColorClose(pm.GetPixelColor(30, 20), new SKColor(255, 0, 128, 255), 4, "SKCanvas.DrawMesh pixel");
+            }
+
+            // (d) v3/v4 ColorFilter, ImageFilter, MaskFilter, PathEffect, Shader factories
+            using var cfOverdraw = SKColorFilter.CreateOverdraw(new[] { SKColors.Black, SKColors.Blue, SKColors.Green, SKColors.Yellow, SKColors.Orange, SKColors.Red })!;
+            using var cfHc = SKColorFilter.CreateHighContrast(true, SKHighContrastConfigInvertStyle.InvertBrightness, 0.2f)!;
+            using var cfLin = SKColorFilter.CreateLinearToSrgbGamma()!;
+            using var cfSrgb = SKColorFilter.CreateSrgbToLinearGamma()!;
+            Assert(cfOverdraw != null && cfHc != null && cfLin != null && cfSrgb != null, "SKColorFilter v3/v4 factories");
+
+            using var ifCrop = SKImageFilter.CreateCrop(new SKRect(0, 0, 32, 32))!;
+            using var ifEmpty = SKImageFilter.CreateEmpty()!;
+            using var ifDilate = SKImageFilter.CreateDilate(2f, 2f)!;
+            using var ifErode = SKImageFilter.CreateErode(1f, 1f)!;
+            using var ifArith = SKImageFilter.CreateArithmetic(0f, 1f, 1f, 0f, true, ifDilate, ifErode)!;
+            using var ifMerge = SKImageFilter.CreateMerge(ifDilate, ifErode)!;
+            Assert(ifCrop != null && ifEmpty != null && ifDilate != null && ifErode != null && ifArith != null && ifMerge != null, "SKImageFilter v3/v4 factories");
+
+            using var emptySh = SKShader.CreateEmpty()!;
+            using var perlinSh = SKShader.CreatePerlinNoiseFractalNoise(0.05f, 0.05f, 3, 1f)!;
+            using var mfSh = SKMaskFilter.CreateShader(perlinSh)!;
+            using var peTrim = SKPathEffect.CreateTrim(0.1f, 0.9f)!;
+            Assert(emptySh != null && perlinSh != null && mfSh != null && peTrim != null, "SKShader/SKMaskFilter/SKPathEffect v4 factories");
+
+            // (e) SKColorSpace CICP / gamma / transferFn / profile
+            using var csRec709 = SKColorSpace.CreateCicp(SKColorspacePrimariesCicp.Rec709, SKColorspaceTransferFnCicp.Iec6196621)!;
+            using var csLinear = csRec709.ToLinearGamma()!;
+            Assert(csRec709 != null && csLinear != null && csLinear.GammaIsLinear && csRec709.GetNumericalTransferFunction(out var tf), "SKColorSpace CICP & gamma");
+            using var icc = csRec709.ToProfile();
+            Assert(icc != null && icc.Size > 0, "SKColorSpace.ToProfile ICC data");
+
+            // (f) Variable Fonts, Typeface tables, SKFont.GetGlyphPath, SKTextBlobBuilder
+            Assert(SKTypeface.Empty.IsEmpty, "SKTypeface.Empty");
+            var defTf = SKTypeface.Default;
+            Assert(defTf.TableCount > 0 && defTf.GetTableTags().Length == defTf.TableCount, "SKTypeface table APIs");
+            var wghtTag = SKFourByteTag.Parse("wght");
+            Assert(wghtTag.ToString() == "wght", $"SKFourByteTag={wghtTag}");
+            var fontArgs = new SKFontArguments { VariationDesignPosition = new[] { new SKFontVariationPositionCoordinate { Axis = wghtTag, Value = 600f } } };
+            using var clonedTf = defTf.Clone(fontArgs);
+            Assert(clonedTf != null, "SKTypeface.Clone(SKFontArguments)");
+            using (var font = new SKFont(defTf, 20f))
+            {
+                ushort gid = font.GetGlyph('A');
+                using var gp = font.GetGlyphPath(gid);
+                Assert(gp != null, "SKFont.GetGlyphPath");
+                using var tbb = new SKTextBlobBuilder();
+                var run = tbb.AllocatePositionedRun(font, 2);
+                run.Glyphs[0] = gid; run.Glyphs[1] = gid;
+                run.Positions[0] = new SKPoint(0, 20); run.Positions[1] = new SKPoint(15, 20);
+                using var blob = tbb.Build()!;
+                Assert(blob != null, "SKTextBlobBuilder.Build");
+            }
+
+            // (g) SKCodec, SKWebpEncoder, SKDocument.CreatePdf, SKSvgCanvas, SKPicture serialize/deserialize, SKImage/SKSurface.RequestReadPixels, SKNWayCanvas, SKGraphics
+            using var srcSurf = SKSurface.Create(new SKImageInfo(32, 32, SKColorType.Rgba8888, SKAlphaType.Premul))!;
+            srcSurf.Canvas.Clear(new SKColor(10, 120, 230, 255));
+            using var srcImg = srcSurf.Snapshot()!;
+            using var srcPng = srcImg.Encode(SKEncodedImageFormat.Png, 100)!;
+            using (var codec = SKCodec.Create(srcPng)!)
+            {
+                Assert(codec != null && codec.Info.Width == 32 && codec.Info.Height == 32 && codec.EncodedFormat == SKEncodedImageFormat.Png, "SKCodec.Create & Info");
+                byte[] decPixels = new byte[32 * 32 * 4];
+                unsafe
+                {
+                    fixed (byte* dp = decPixels)
+                        Assert(codec.GetPixels(new SKImageInfo(32, 32, SKColorType.Rgba8888, SKAlphaType.Premul), (nint)dp) == SKCodecResult.Success, "SKCodec.GetPixels");
+                }
+                Assert(decPixels[0] == 10 && decPixels[1] == 120 && decPixels[2] == 230, "SKCodec decoded RGB matches");
+            }
+
+            using (var srcPm = srcSurf.PeekPixels()!)
+            using (var webp = SKWebpEncoder.Encode(srcPm, new SKWebpEncoderOptions(SKWebpEncoderCompression.Lossless, 100f))!)
+            {
+                Assert(webp != null && webp.Size > 12, "SKWebpEncoder.Encode");
+                var ws = webp!.AsSpan();
+                Assert(ws[0] == (byte)'R' && ws[1] == (byte)'I' && ws[2] == (byte)'F' && ws[3] == (byte)'F'
+                    && ws[8] == (byte)'W' && ws[9] == (byte)'E' && ws[10] == (byte)'B' && ws[11] == (byte)'P', "WebP RIFF/WEBP signature");
+                var frames = new[] { new SKWebpEncoderFrame(srcPm, TimeSpan.FromMilliseconds(100)) };
+                using var animWebp = SKWebpEncoder.EncodeAnimated(frames, new SKWebpEncoderOptions(SKWebpEncoderCompression.Lossy, 80f))!;
+                Assert(animWebp != null && animWebp.Size > 12, "SKWebpEncoder.EncodeAnimated");
+            }
+
+            using (var pdfMs = new MemoryStream())
+            {
+                using (var doc = SKDocument.CreatePdf(pdfMs, new SKDocumentPdfMetadata(72f) { Title = "FerroUI Test" })!)
+                {
+                    var page = doc.BeginPage(200, 100)!;
+                    using var p = new SKPaint { Color = SKColors.Navy, Style = SKPaintStyle.Fill };
+                    page.DrawRect(10, 10, 180, 80, p);
+                    doc.EndPage();
+                    doc.Close();
+                }
+                var pdfBytes = pdfMs.ToArray();
+                Assert(pdfBytes.Length > 100 && pdfBytes[0] == (byte)'%' && pdfBytes[1] == (byte)'P' && pdfBytes[2] == (byte)'D' && pdfBytes[3] == (byte)'F', "SKDocument.CreatePdf %PDF header");
+            }
+
+            using (var svgMs = new MemoryStream())
+            {
+                using (var svgCanvas = SKSvgCanvas.Create(new SKRect(0, 0, 64, 64), svgMs))
+                {
+                    svgCanvas.Clear(SKColors.Coral);
+                }
+                string svgXml = System.Text.Encoding.UTF8.GetString(svgMs.ToArray());
+                Assert(svgXml.Contains("<svg") && svgXml.Contains("</svg>"), "SKSvgCanvas XML output");
+            }
+
+            // SKPicture.Serialize / Deserialize + ToShader
+            using (var rec = new SKPictureRecorder())
+            {
+                var rc = rec.BeginRecording(new SKRect(0, 0, 32, 32));
+                using var rp = new SKPaint { Color = SKColors.Orange, Style = SKPaintStyle.Fill };
+                rc.DrawRect(0, 0, 32, 32, rp);
+                using var pic = rec.EndRecording()!;
+                Assert(pic.ApproximateOperationCount >= 1, "SKPicture.ApproximateOperationCount");
+                using var ser = pic.Serialize()!;
+                Assert(ser != null && ser.Size > 0, "SKPicture.Serialize");
+                using var deser = SKPicture.Deserialize(ser)!;
+                Assert(deser != null, "SKPicture.Deserialize");
+                using var psh = deser!.ToShader(SKShaderTileMode.Repeat, SKShaderTileMode.Repeat)!;
+                Assert(psh != null, "SKPicture.ToShader");
+            }
+
+            // RequestReadPixels on SKSurface and SKImage
+            SKColor? asyncSurfPx = null;
+            srcSurf.RequestReadPixels(new SKImageInfo(32, 32, SKColorType.Rgba8888, SKAlphaType.Premul), new SKRectI(0, 0, 32, 32), res =>
+            {
+                if (res != null)
+                {
+                    var span = res.GetPlaneData(0);
+                    asyncSurfPx = new SKColor(span[0], span[1], span[2], span[3]);
+                }
+            });
+            Assert(asyncSurfPx.HasValue && asyncSurfPx.Value.Blue == 230, $"SKSurface.RequestReadPixels={asyncSurfPx}");
+
+            // SKNWayCanvas fan-out
+            using (var s1 = SKSurface.Create(new SKImageInfo(16, 16, SKColorType.Rgba8888, SKAlphaType.Premul))!)
+            using (var s2 = SKSurface.Create(new SKImageInfo(16, 16, SKColorType.Rgba8888, SKAlphaType.Premul))!)
+            using (var nway = new SKNWayCanvas(16, 16))
+            {
+                nway.AddCanvas(s1.Canvas);
+                nway.AddCanvas(s2.Canvas);
+                nway.Clear(SKColors.Teal);
+                AssertColorClose(s1.PeekPixels()!.GetPixelColor(8, 8), SKColors.Teal, 1, "SKNWayCanvas target 1");
+                AssertColorClose(s2.PeekPixels()!.GetPixelColor(8, 8), SKColors.Teal, 1, "SKNWayCanvas target 2");
+            }
+
+            // SKGraphics cache control
+            long prevLimit = SKGraphics.GetResourceCacheTotalByteLimit();
+            Assert(prevLimit > 0, $"SKGraphics limit={prevLimit}");
+            SKGraphics.PurgeAllCaches();
+
+            // Full Skia Graphite GPU API probing & option/handle lifecycle (C ABI v3)
+            bool vkGraphite = SKGraphiteContext.IsBackendAvailable(SKGraphiteBackend.Vulkan);
+            bool mtlGraphite = SKGraphiteContext.IsBackendAvailable(SKGraphiteBackend.Metal);
+            bool dawnGraphite = SKGraphiteContext.IsBackendAvailable(SKGraphiteBackend.Dawn);
+            Console.WriteLine($"    [Graphite probe] Vulkan={vkGraphite} Metal={mtlGraphite} Dawn={dawnGraphite}");
+            var gOpts = new SKGraphiteContextOptions { InternalMultisampleCount = 4, GpuBudgetInBytes = 128L * 1024 * 1024, RequireOrderedRecordings = true };
+            Assert(gOpts.GpuBudgetInBytes == 128L * 1024 * 1024 && gOpts.InternalMultisampleCount == 4, "SKGraphiteContextOptions");
+            using var vkCtxCfg = new SKGraphiteVkBackendContext { MaxApiVersion = 0x00403000, GraphicsQueueIndex = 0 };
+            Assert(SKGraphiteContext.CreateVulkan(vkCtxCfg, gOpts) is null, "CreateVulkan null device safely returns null");
+            using var mtlCtxCfg = new SKGraphiteMtlBackendContext();
+            Assert(SKGraphiteContext.CreateMetal(mtlCtxCfg, gOpts) is null, "CreateMetal null device safely returns null");
+            using var dawnCtxCfg = new SKGraphiteDawnBackendContext();
+            Assert(SKGraphiteContext.CreateDawn(dawnCtxCfg, gOpts) is null, "CreateDawn null device safely returns null");
+            using var gCache = new SKGraphiteImageCache();
+            Assert(gCache.FindOrCreate(null!, srcImg, false) is null, "SKGraphiteImageCache null-safe");
+        });
+
         Console.WriteLine($"=== Summary: {s_passed} passed, {s_failed} failed ===");
         return s_failed == 0 ? 0 : 1;
     }

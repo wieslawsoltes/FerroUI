@@ -61,17 +61,30 @@ namespace SkiaSharp
 
         public static SKColor Parse(string hexString)
         {
-            if (!TryParse(hexString, out var color))
+            if (hexString is null || !TryParse(hexString.AsSpan(), out var color))
                 throw new ArgumentException($"Invalid hexadecimal color string: {hexString}", nameof(hexString));
+            return color;
+        }
+
+        public static SKColor Parse(ReadOnlySpan<char> hexString)
+        {
+            if (!TryParse(hexString, out var color))
+                throw new ArgumentException($"Invalid hexadecimal color string: {hexString.ToString()}", nameof(hexString));
             return color;
         }
 
         public static bool TryParse(string hexString, out SKColor color)
         {
+            if (string.IsNullOrWhiteSpace(hexString)) { color = Empty; return false; }
+            return TryParse(hexString.AsSpan(), out color);
+        }
+
+        public static bool TryParse(ReadOnlySpan<char> hexString, out SKColor color)
+        {
             color = Empty;
-            if (string.IsNullOrWhiteSpace(hexString)) return false;
-            ReadOnlySpan<char> s = hexString.AsSpan().Trim();
-            if (s.Length > 0 && s[0] == '#') s = s[1..];
+            ReadOnlySpan<char> s = hexString.Trim();
+            if (s.IsEmpty) return false;
+            if (s[0] == '#') s = s[1..];
             if (s.Length == 3 || s.Length == 4)
             {
                 Span<char> exp = stackalloc char[s.Length * 2];
@@ -1198,9 +1211,9 @@ namespace SkiaSharp
         public static int GetBytesPerPixel(this SKColorType colorType) => colorType switch
         {
             SKColorType.Alpha8 or SKColorType.Gray8 or SKColorType.R8Unorm => 1,
-            SKColorType.Rgb565 or SKColorType.Argb4444 or SKColorType.Rg88 or SKColorType.Alpha16 or SKColorType.AlphaF16 => 2,
-            SKColorType.Rgba8888 or SKColorType.Rgb888x or SKColorType.Bgra8888 or SKColorType.Rgba1010102 or SKColorType.Rgb101010x or SKColorType.Bgra1010102 or SKColorType.Bgr101010x or SKColorType.Srgba8888 or SKColorType.Rg1616 or SKColorType.RgF16 => 4,
-            SKColorType.RgbaF16 or SKColorType.RgbaF16Clamped or SKColorType.Rgba16161616 => 8,
+            SKColorType.Rgb565 or SKColorType.Argb4444 or SKColorType.Rg88 or SKColorType.Alpha16 or SKColorType.AlphaF16 or SKColorType.R16Unorm or SKColorType.RF16 => 2,
+            SKColorType.Rgba8888 or SKColorType.Rgb888x or SKColorType.Bgra8888 or SKColorType.Rgba1010102 or SKColorType.Rgb101010x or SKColorType.Bgra1010102 or SKColorType.Bgr101010x or SKColorType.Bgr101010xXR or SKColorType.Srgba8888 or SKColorType.Rg1616 or SKColorType.RgF16 => 4,
+            SKColorType.RgbaF16 or SKColorType.RgbaF16Clamped or SKColorType.Rgba16161616 or SKColorType.Rgba10x6 or SKColorType.Bgra10101010XR or SKColorType.RgbF16F16F16x => 8,
             SKColorType.RgbaF32 => 16,
             _ => 0,
         };
@@ -1211,9 +1224,77 @@ namespace SkiaSharp
         };
 
         public static SKAlphaType GetAlphaType(this SKColorType colorType, SKAlphaType alphaType = SKAlphaType.Premul) =>
-            colorType is SKColorType.Rgb565 or SKColorType.Rgb888x or SKColorType.Gray8 or SKColorType.Rgb101010x or SKColorType.Bgr101010x
+            colorType is SKColorType.Rgb565 or SKColorType.Rgb888x or SKColorType.Gray8 or SKColorType.Rgb101010x or SKColorType.Bgr101010x or SKColorType.Bgr101010xXR or SKColorType.RgbF16F16F16x
                 ? SKAlphaType.Opaque
                 : alphaType;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public partial struct SKRotationScaleMatrix
+    {
+        public static readonly SKRotationScaleMatrix Empty = default;
+        public static readonly SKRotationScaleMatrix Identity = new(1f, 0f, 0f, 0f);
+
+        public float SCos { get; set; }
+        public float SSin { get; set; }
+        public float TX { get; set; }
+        public float TY { get; set; }
+
+        public SKRotationScaleMatrix(float scos, float ssin, float tx, float ty)
+        {
+            SCos = scos; SSin = ssin; TX = tx; TY = ty;
+        }
+
+        public static SKRotationScaleMatrix CreateIdentity() => Identity;
+        public static SKRotationScaleMatrix CreateTranslation(float x, float y) => new(1f, 0f, x, y);
+        public static SKRotationScaleMatrix CreateScale(float s) => new(s, 0f, 0f, 0f);
+        public static SKRotationScaleMatrix CreateRotation(float radians, float anchorX, float anchorY)
+            => Create(1f, radians, 0f, 0f, anchorX, anchorY);
+        public static SKRotationScaleMatrix CreateRotationDegrees(float degrees, float anchorX, float anchorY)
+            => CreateDegrees(1f, degrees, 0f, 0f, anchorX, anchorY);
+        public static SKRotationScaleMatrix CreateDegrees(float scale, float degrees, float tx, float ty, float anchorX, float anchorY)
+            => Create(scale, degrees * (MathF.PI / 180f), tx, ty, anchorX, anchorY);
+        public static SKRotationScaleMatrix Create(float scale, float radians, float tx, float ty, float anchorX, float anchorY)
+        {
+            (float sin, float cos) = MathF.SinCos(radians);
+            float scos = scale * cos;
+            float ssin = scale * sin;
+            float x = tx - scos * anchorX + ssin * anchorY;
+            float y = ty - ssin * anchorX - scos * anchorY;
+            return new(scos, ssin, x, y);
+        }
+
+        public SKMatrix ToMatrix() => new(SCos, -SSin, TX, SSin, SCos, TY, 0f, 0f, 1f);
+
+        public bool Equals(SKRotationScaleMatrix obj) => SCos == obj.SCos && SSin == obj.SSin && TX == obj.TX && TY == obj.TY;
+        public override bool Equals(object? obj) => obj is SKRotationScaleMatrix m && Equals(m);
+        public override int GetHashCode() => HashCode.Combine(SCos, SSin, TX, TY);
+        public static bool operator ==(SKRotationScaleMatrix left, SKRotationScaleMatrix right) => left.Equals(right);
+        public static bool operator !=(SKRotationScaleMatrix left, SKRotationScaleMatrix right) => !left.Equals(right);
+    }
+
+    public partial struct SKHighContrastConfig
+    {
+        public static readonly SKHighContrastConfig Default = new(false, SKHighContrastConfigInvertStyle.NoInvert, 0f);
+
+        public bool Grayscale { get; set; }
+        public SKHighContrastConfigInvertStyle InvertStyle { get; set; }
+        public float Contrast { get; set; }
+
+        public SKHighContrastConfig(bool grayscale, SKHighContrastConfigInvertStyle invertStyle, float contrast)
+        {
+            Grayscale = grayscale; InvertStyle = invertStyle; Contrast = contrast;
+        }
+
+        public bool IsValid =>
+            InvertStyle is SKHighContrastConfigInvertStyle.NoInvert or SKHighContrastConfigInvertStyle.InvertBrightness or SKHighContrastConfigInvertStyle.InvertLightness
+            && Contrast >= -1f && Contrast <= 1f;
+
+        public bool Equals(SKHighContrastConfig obj) => Grayscale == obj.Grayscale && InvertStyle == obj.InvertStyle && Contrast == obj.Contrast;
+        public override bool Equals(object? obj) => obj is SKHighContrastConfig c && Equals(c);
+        public override int GetHashCode() => HashCode.Combine(Grayscale, InvertStyle, Contrast);
+        public static bool operator ==(SKHighContrastConfig left, SKHighContrastConfig right) => left.Equals(right);
+        public static bool operator !=(SKHighContrastConfig left, SKHighContrastConfig right) => !left.Equals(right);
     }
 
     public partial class SKRoundRect

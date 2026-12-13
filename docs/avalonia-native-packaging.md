@@ -50,13 +50,13 @@ flowchart TD
         AvDesk["FerroUI.Avalonia.Desktop<br/>(Desktop backends + FerroUI.SkiaSharp)"]
         AvHead["FerroUI.Avalonia.Headless"]
         AvMob["FerroUI.Avalonia.LinuxFramebuffer<br/>FerroUI.Avalonia.Android / iOS / Browser"]
-        SkiaPkg["FerroUI.SkiaSharp<br/>(100% SkiaSharp 3.119.4 drop-in)"]
+        SkiaPkg["FerroUI.SkiaSharp<br/>(Dual v3 3.119.4 & v4 4.159.0 + Graphite drop-in)"]
     end
 
     subgraph Umbrella["Tier 3: Smart TFM-Aware Umbrella & runtime.json"]
         AvNative["FerroUI.Avalonia.Native<br/>(net11.0 -> Desktop; TFM-scoped OS groups)"]
         AvRuntime["FerroUI.Avalonia.Native.Runtime<br/>(Pure runtime.json RID resolver)"]
-        SkiaNative["FerroUI.SkiaSharp.Native<br/>(net11.0 -> Desktop; TFM-scoped OS groups)"]
+        SkiaNative["FerroUI.SkiaSharp.Native<br/>(C ABI v3, shared by v3 & v4 managed packages)"]
         SkiaRuntime["FerroUI.SkiaSharp.Native.Runtime<br/>(Pure runtime.json RID resolver)"]
     end
 
@@ -93,7 +93,7 @@ flowchart TD
     SkiaRuntime -. "runtime.json (-r &lt;rid&gt;)" .-> SkiaRid
 ```
 
-A full 11-RID multi-flavor build produces **47 native packages** (`11` Avalonia full + `25` Avalonia slim flavors + `6` Avalonia OS groups + `Desktop` + `Runtime` + `Native` + `11` SkiaSharp full + `6` SkiaSharp OS groups + `Desktop` + `Runtime` + `Native` — exact count depends on flavors enabled) plus **14 managed packages**, all published in strict bottom-up topological dependency order via `scripts/push_nuget_suite.py`.
+A full 11-RID multi-flavor build produces **47 native packages** (`11` Avalonia full + `25` Avalonia slim flavors + `6` Avalonia OS groups + `Desktop` + `Runtime` + `Native` + `11` SkiaSharp full + `6` SkiaSharp OS groups + `Desktop` + `Runtime` + `Native` — exact count depends on flavors enabled) plus **15 managed packages** (including both `FerroUI.SkiaSharp 3.119.4-ferroui.1` and `FerroUI.SkiaSharp 4.159.0-ferroui.1` sharing `FerroUI.SkiaSharp.Native.*` C ABI v3), all published in strict bottom-up topological dependency order via `scripts/push_nuget_suite.py`.
 
 ---
 

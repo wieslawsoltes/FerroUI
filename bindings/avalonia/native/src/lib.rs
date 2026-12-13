@@ -271,23 +271,22 @@ mod tests {
             let ring = ferroui_skia_capi::ferro_skia_ring_init(4096);
             let r = &*ring;
             let buf = r.buffer;
-            // Draw opaque PURE RED rect [10, 10, 90, 90] via FerroSkiaRing inline-paint POD
+            // Draw opaque PURE RED rect [10, 10, 90, 90] via FerroSkiaRing v2 inline-paint POD (36 bytes)
             // (non-symmetric R=255, G=0, B=0 to strictly verify RGBA8888 vs BGRA8888 format!)
-            std::ptr::write_unaligned(buf.add(0).cast::<u16>(), ferroui_skia_capi::SKOP_DRAW_RECT);
-            std::ptr::write_unaligned(buf.add(2).cast::<u16>(), 0u16);
-            std::ptr::write_unaligned(buf.add(4).cast::<u32>(), 40u32);
+            let hdr: u32 = (ferroui_skia_capi::SKOP_DRAW_RECT as u32) | ((36u32 >> 2) << 16);
+            std::ptr::write_unaligned(buf.add(0).cast::<u32>(), hdr);
+            std::ptr::write_unaligned(buf.add(4).cast::<f32>(), 10.0);
             std::ptr::write_unaligned(buf.add(8).cast::<f32>(), 10.0);
-            std::ptr::write_unaligned(buf.add(12).cast::<f32>(), 10.0);
+            std::ptr::write_unaligned(buf.add(12).cast::<f32>(), 90.0);
             std::ptr::write_unaligned(buf.add(16).cast::<f32>(), 90.0);
-            std::ptr::write_unaligned(buf.add(20).cast::<f32>(), 90.0);
             let pod = ferroui_skia_capi::FerroSkiaInlinePaint {
                 color: 0xFFFF_0000, // ARGB opaque pure red
                 flags: (3 << 6) | (1 << 12), // Fill + SrcOver + AA
                 stroke_width: 0.0,
                 stroke_miter: 4.0,
             };
-            std::ptr::write_unaligned(buf.add(24).cast::<ferroui_skia_capi::FerroSkiaInlinePaint>(), pod);
-            std::ptr::write_volatile(r.write_pos, 40);
+            std::ptr::write_unaligned(buf.add(20).cast::<ferroui_skia_capi::FerroSkiaInlinePaint>(), pod);
+            std::ptr::write_volatile(r.write_pos, 36);
             let flushed = ferroui_skia_capi::ferro_skia_ring_flush(sk_canvas);
             assert_eq!(flushed, 1);
         }
