@@ -827,23 +827,32 @@ KEY_DEVICE_GAMEPAD = 1
 KEY_DEVICE_REMOTE = 2
 
 _D = _c.c_double
-_headless_init = _fn("ferro_headless_init", _S, _S, _I)
-_headless_resize = _fn("ferro_headless_resize", _S, _H, _D, _D, _D)
-_headless_render = _fn("ferro_headless_render", _I, _H)
-_headless_advance = _fn("ferro_headless_advance", _S, _D)
-_headless_time = _fn("ferro_headless_time", _D)
-_headless_pointer = _fn("ferro_headless_pointer", _S, _H, _S, _D, _D, _I, _I)
-_headless_wheel = _fn("ferro_headless_wheel", _S, _H, _D, _D, _D, _D, _I)
-_headless_touch = _fn("ferro_headless_touch", _S, _H, _S, _I, _D, _D, _I)
-_headless_key = _fn("ferro_headless_key", _S, _H, _S, _I, _I, _I, _I)
-_headless_text = _fn("ferro_headless_text", _S, _H, _c.c_char_p, _I)
-_headless_focused = _fn("ferro_headless_focused", _S, _H, _c.POINTER(_H))
-_headless_accessibility = _fn("ferro_headless_accessibility", _S, _H, _c.c_char_p, _I, _c.POINTER(_I))
-_headless_capture = _fn("ferro_headless_capture", _H, _H, _D)
-_headless_png_write = _fn("ferro_headless_png_write", _S, _H, _c.c_char_p, _I)
-_headless_png_encode = _fn("ferro_headless_png_encode", _S, _H, _c.c_char_p, _I, _c.POINTER(_I))
-_headless_png_read = _fn("ferro_headless_png_read", _H, _c.c_char_p, _I)
-_headless_compare = _fn("ferro_headless_compare", _I, _H, _H, _S, _c.POINTER(_H))
+
+
+def _lazy(name, result, *arguments):
+    """A call of the area `headless`, resolved on its first use (`_optional`): it exists only in
+    a library built with the feature `headless`, so a library without it fails the call, not the
+    import."""
+    return lambda *values: _optional(name, result, *arguments)(*values)
+
+
+_headless_init = _lazy("ferro_headless_init", _S, _S, _I)
+_headless_resize = _lazy("ferro_headless_resize", _S, _H, _D, _D, _D)
+_headless_render = _lazy("ferro_headless_render", _I, _H)
+_headless_advance = _lazy("ferro_headless_advance", _S, _D)
+_headless_time = _lazy("ferro_headless_time", _D)
+_headless_pointer = _lazy("ferro_headless_pointer", _S, _H, _S, _D, _D, _I, _I)
+_headless_wheel = _lazy("ferro_headless_wheel", _S, _H, _D, _D, _D, _D, _I)
+_headless_touch = _lazy("ferro_headless_touch", _S, _H, _S, _I, _D, _D, _I)
+_headless_key = _lazy("ferro_headless_key", _S, _H, _S, _I, _I, _I, _I)
+_headless_text = _lazy("ferro_headless_text", _S, _H, _c.c_char_p, _I)
+_headless_focused = _lazy("ferro_headless_focused", _S, _H, _c.POINTER(_H))
+_headless_accessibility = _lazy("ferro_headless_accessibility", _S, _H, _c.c_char_p, _I, _c.POINTER(_I))
+_headless_capture = _lazy("ferro_headless_capture", _H, _H, _D)
+_headless_png_write = _lazy("ferro_headless_png_write", _S, _H, _c.c_char_p, _I)
+_headless_png_encode = _lazy("ferro_headless_png_encode", _S, _H, _c.c_char_p, _I, _c.POINTER(_I))
+_headless_png_read = _lazy("ferro_headless_png_read", _H, _c.c_char_p, _I)
+_headless_compare = _lazy("ferro_headless_compare", _I, _H, _H, _S, _c.POINTER(_H))
 
 
 def headless_init(theme=THEME_LIGHT, accent=0):
