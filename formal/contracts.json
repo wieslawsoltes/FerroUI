@@ -57422,6 +57422,60 @@
       "file": "src/tools/FerroUI.CApi.Generator/workspace.rs",
       "pattern": "member\\.split_once\\(\"/\\*/\"\\)",
       "law": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_workspace_skip_partitions_crates"
+    },
+    {
+      "id": "p19.cargo_ferro_coherence_ansi_and_single_root",
+      "file": "src/tools/cargo-ferro/coherence.rs",
+      "pattern": "fn strip_ansi_escapes\\(input: &str\\) -> String[\\s\\S]*?cmd\\.args\\(\\[\"tree\", \"--color=never\"\\]\\)",
+      "law": "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_coherence_ansi_strip_bound"
+    },
+    {
+      "id": "p19.cargo_ferro_sccache_worktree_split_incremental",
+      "file": "src/tools/cargo-ferro/sccache.rs",
+      "pattern": "SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS[\\s\\S]*?CARGO_MANIFEST_DIR,CARGO_MANIFEST_PATH[\\s\\S]*?profile\\.dev\\.incremental=false",
+      "law": "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_sccache_split_incremental_monotone"
+    },
+    {
+      "id": "p19.base_native_leaf_coherence_wasm_neutral",
+      "file": "src/FerroUI.Base/Cargo.toml",
+      "pattern": "\\[target\\.'cfg\\(not\\(target_os = \"emscripten\"\\)\\)'\\.dependencies\\][\\s\\S]*?bitflags = \\{ workspace = true, features = \\[\"std\"\\] \\}[\\s\\S]*?percent-encoding = \"2\"",
+      "law": "FerroLean.Animation.directedProgress_bounded"
+    },
+    {
+      "id": "p19.build_scan_syn_v2_unification",
+      "file": "src/FerroUI.Build.Scan/Cargo.toml",
+      "pattern": "syn = \\{ version = \"2\", features = \\[\"extra-traits\", \"full\", \"visit\", \"visit-mut\"\\] \\}",
+      "law": "FerroLean.BuildScan.Scanner.integer_range_widening_nested_and_nonempty"
+    },
+    {
+      "id": "p19.build_tasks_linux_host_feature_unification",
+      "file": "src/FerroUI.Build.Tasks/Cargo.toml",
+      "pattern": "\\[target\\.'cfg\\(target_os = \"linux\"\\)'\\.dependencies\\][\\s\\S]*?serde = \\{ workspace = true \\}[\\s\\S]*?winnow = \"1\"",
+      "law": "FerroLean.BuildTasks.TypeSystem.model_class_assignable_reflexive_on_self_chain"
+    },
+    {
+      "id": "p19.xaml_loader_single_native_base_unit",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/Cargo.toml",
+      "pattern": "runtime = \\[[^\\]]*\"ferroui-base/full-themes\"\\][\\s\\S]*?compiler = \\[[^\\]]*\"ferroui-base/markup-functions\"\\]",
+      "law": "FerroLean.DirectToolingText.markup_xaml_loader_diagnostic_bands_disjoint"
+    },
+    {
+      "id": "p19.themes_winui_optional_dialogs_and_media_controls",
+      "file": "src/FerroUI.Themes.WinUI/Cargo.toml",
+      "pattern": "default = \\[\"dialogs\", \"media-controls\"\\][\\s\\S]*?dialogs = \\[\"dep:ferroui-dialogs\"\\]",
+      "law": "FerroLean.Controls.themes_winui_tab_width_min_wins"
+    },
+    {
+      "id": "p19.themes_fluent_optional_dialogs",
+      "file": "src/FerroUI.Themes.Fluent/Cargo.toml",
+      "pattern": "default = \\[\"dialogs\"\\][\\s\\S]*?dialogs = \\[\"dep:ferroui-dialogs\"\\]",
+      "law": "FerroLean.DirectControlsThemes.themes_fluent_7shade_lightness_monotone"
+    },
+    {
+      "id": "p19.skia_optional_gpu_interop_features",
+      "file": "src/Skia/FerroUI.Skia/Cargo.toml",
+      "pattern": "default = \\[\"opengl\", \"metal\", \"vulkan-interop\"\\][\\s\\S]*?vulkan-interop = \\[\"dep:ferroui-vulkan\"\\]",
+      "law": "FerroLean.Graphics.skia_two_level_cache_bounded"
     }
   ]
 }

@@ -68,6 +68,7 @@ import FerroLean.Src.FerroUI.CApiApp.Root
 import FerroLean.Src.FerroUI.CApiBase.Root
 import FerroLean.Src.FerroUI.CApiControls.Root
 import FerroLean.Src.Tools.FerroUICApiGenerator.Root
+import FerroLean.Src.Tools.CargoFerro.Root
 import FerroLean.Src.FerroUI.Controls.WebView.WpeLinuxP12
 import FerroLean.Src.FerroUI.Wayland.NativeControlHostP12
 import FerroLean.Core.Models.Ieee754LayoutMath
