@@ -650,7 +650,9 @@ extern fn ferro_run_jobs() -> int32
 // only.
 extern fn ferro_timer_stop(timer: int) -> int32
 // Adds the control `child` to the children of `parent`: at the end of the `Children` of a
-// panel or of the `Items` of an items control; as the one `Content` of a content control (a
+// panel or of the `Items` of an items control, or the `NativeMenuItem` or
+// `NativeMenuItemSeparator` `child` at the end of the `Items` of a `NativeMenu` (an item
+// belongs to one menu: [`FERRO_INVALID_STATE`]); as the one `Content` of a content control (a
 // window) or of a content presenter, or the `Child` of a decorator or a popup, which must not
 // hold one yet ([`FERRO_INVALID_STATE`]). A control cannot be added to itself or below itself
 // ([`FERRO_INVALID_VALUE`]). The parent holds its own reference: the handle of the child can

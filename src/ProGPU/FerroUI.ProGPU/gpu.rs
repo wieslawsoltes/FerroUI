@@ -302,6 +302,9 @@ const POOLED_TEXTURE_MAX_BYTES: u64 = 32 * 1024 * 1024;
 const POOLED_TEXTURE_MAX_BYTES: u64 = 48 * 1024 * 1024;
 
 /// The most scene builders the pool of a device keeps.
+#[cfg(target_os = "emscripten")]
+const POOLED_SCENES: usize = 2;
+#[cfg(not(target_os = "emscripten"))]
 const POOLED_SCENES: usize = 16;
 
 /// Maximum cached GPU textures for immutable/versioned `ProGpuBitmap` instances.
@@ -532,9 +535,12 @@ impl Gpu {
     }
 
     /// Gives a scene builder back to the pool.
-    pub(crate) fn return_scene(&self, scene: SceneBuilder) {
+    pub(crate) fn return_scene(&self, mut scene: SceneBuilder) {
         let mut scenes = self.scenes.borrow_mut();
         if scenes.len() < POOLED_SCENES {
+            #[cfg(target_os = "emscripten")]
+            scene.trim_pooled();
+            let _ = &mut scene;
             scenes.push(scene);
         }
     }
