@@ -1,7 +1,7 @@
 {
   "name": "ferroui",
-  "displayName": "FerroUI Designer",
-  "description": "FerroUI XAML and RSX design, native hot reload, and MCP tools for VS Code.",
+  "displayName": "%displayName%",
+  "description": "%description%",
   "version": "0.7.0",
   "publisher": "FerroUI",
   "license": "MIT",
@@ -44,7 +44,29 @@
   ],
   "capabilities": {
     "untrustedWorkspaces": {
-      "supported": false
+      "supported": "limited",
+      "description": "%untrustedWorkspaces.description%",
+      "restrictedConfigurations": [
+        "ferroui.languageServer.path",
+        "ferroui.preview.path",
+        "ferroui.hotReload.cargoPath",
+        "ferroui.hotReload.pythonPath",
+        "ferroui.hotReload.patchCompilerPath",
+        "ferroui.hotReload.targets",
+        "ferroui.hostedPreview.assembly",
+        "ferroui.browser.executablePath",
+        "ferroui.browser.apps",
+        "ferroui.android.adbPath",
+        "ferroui.android.apps",
+        "ferroui.iosSimulator.apps",
+        "ferroui.iosDevice.inetcatPath",
+        "ferroui.iosDevice.apps",
+        "ferroui.mcp.enableDesigner",
+        "ferroui.mcp.allowWrites",
+        "ferroui.mcp.stdioServers",
+        "ferroui.collaboration.bindAddress",
+        "ferroui.collaboration.publicEndpoint"
+      ]
     },
     "virtualWorkspaces": {
       "supported": false
@@ -60,6 +82,10 @@
   ],
   "contributes": {
     "jsonValidation": [
+      {
+        "fileMatch": "*.ferrostages",
+        "url": "./schemas/ferrostages.schema.json"
+      },
       {
         "fileMatch": "*.ferroui-handoff.json",
         "url": "./schemas/design-handoff.schema.json"
@@ -82,13 +108,13 @@
     "walkthroughs": [
       {
         "id": "ferroui.gettingStarted",
-        "title": "Get Started with FerroUI Designer",
-        "description": "Design XAML and Rust rsx! views natively, compare variants in Stages, and run live apps with hot reload.",
+        "title": "%walkthrough.ferroui.gettingStarted.title%",
+        "description": "%walkthrough.ferroui.gettingStarted.description%",
         "steps": [
           {
             "id": "ferroui.walkthrough.checkHealth",
-            "title": "Verify native helpers & workspace trust",
-            "description": "Check that ferroui-xaml-lsp, ferroui-designer-preview, Cargo, and workspace trust are ready.\n[Check Extension Health](command:ferroui.showHealth)",
+            "title": "%walkthrough.ferroui.walkthrough.checkHealth.title%",
+            "description": "%walkthrough.ferroui.walkthrough.checkHealth.description%",
             "media": {
               "markdown": "media/walkthrough/check-health.md"
             },
@@ -98,8 +124,8 @@
           },
           {
             "id": "ferroui.walkthrough.openDesigner",
-            "title": "Open a XAML or Rust rsx! view in Design",
-            "description": "Open a .xaml or .rs view and launch the native visual canvas with synchronized Properties, Outline, Toolbox, and Timeline views.\n[Open Designer](command:ferroui.openDesigner)",
+            "title": "%walkthrough.ferroui.walkthrough.openDesigner.title%",
+            "description": "%walkthrough.ferroui.walkthrough.openDesigner.description%",
             "media": {
               "markdown": "media/walkthrough/open-designer.md"
             },
@@ -109,8 +135,8 @@
           },
           {
             "id": "ferroui.walkthrough.openStages",
-            "title": "Compare variants & prototypes in Stages",
-            "description": "Inspect multiple viewports, themes, states, and interactive prototypes side by side.\n[Open Preview Stages](command:ferroui.openStages)",
+            "title": "%walkthrough.ferroui.walkthrough.openStages.title%",
+            "description": "%walkthrough.ferroui.walkthrough.openStages.description%",
             "media": {
               "markdown": "media/walkthrough/open-stages.md"
             },
@@ -120,8 +146,8 @@
           },
           {
             "id": "ferroui.walkthrough.liveApp",
-            "title": "Run with Hot Reload & inspect live apps",
-            "description": "Launch a Cargo app with hot reload to inspect live visual/accessibility trees, trace values, and record UI profiles.\n[Run with Hot Reload](command:ferroui.hotReload.start)",
+            "title": "%walkthrough.ferroui.walkthrough.liveApp.title%",
+            "description": "%walkthrough.ferroui.walkthrough.liveApp.description%",
             "media": {
               "markdown": "media/walkthrough/live-app.md"
             },
@@ -135,10 +161,19 @@
     "taskDefinitions": [
       {
         "type": "ferroui",
-        "required": ["manifest", "binary"],
+        "required": [
+          "manifest",
+          "binary"
+        ],
         "properties": {
-          "manifest": { "type": "string", "description": "Cargo manifest path" },
-          "binary": { "type": "string", "description": "Cargo binary name" }
+          "manifest": {
+            "type": "string",
+            "description": "Cargo manifest path"
+          },
+          "binary": {
+            "type": "string",
+            "description": "Cargo binary name"
+          }
         }
       }
     ],
@@ -171,878 +206,878 @@
     "commands": [
       {
         "command": "ferroui.showAppSessions",
-        "title": "Show App Sessions",
-        "category": "FerroUI",
+        "title": "%command.ferroui.showAppSessions.title%",
+        "category": "%category.ferroui%",
         "icon": "$(run-all)"
       },
       {
         "command": "ferroui.hotReload.select",
-        "title": "Select Hot Reload Application",
-        "category": "FerroUI",
+        "title": "%command.ferroui.hotReload.select.title%",
+        "category": "%category.ferroui%",
         "icon": "$(list-selection)"
       },
       {
         "command": "ferroui.hotReload.stopAll",
-        "title": "Stop All Hot Reload Applications",
-        "category": "FerroUI",
+        "title": "%command.ferroui.hotReload.stopAll.title%",
+        "category": "%category.ferroui%",
         "icon": "$(debug-stop)"
       },
       {
         "command": "ferroui.appSessions.preview",
-        "title": "Open This Live App",
-        "category": "FerroUI",
+        "title": "%command.ferroui.appSessions.preview.title%",
+        "category": "%category.ferroui%",
         "icon": "$(preview)"
       },
       {
         "command": "ferroui.appSessions.select",
-        "title": "Select This Managed App",
-        "category": "FerroUI",
+        "title": "%command.ferroui.appSessions.select.title%",
+        "category": "%category.ferroui%",
         "icon": "$(check)"
       },
       {
         "command": "ferroui.appSessions.rebuild",
-        "title": "Rebuild This App",
-        "category": "FerroUI",
+        "title": "%command.ferroui.appSessions.rebuild.title%",
+        "category": "%category.ferroui%",
         "icon": "$(refresh)"
       },
       {
         "command": "ferroui.appSessions.debug",
-        "title": "Attach Debugger to This App",
-        "category": "FerroUI",
+        "title": "%command.ferroui.appSessions.debug.title%",
+        "category": "%category.ferroui%",
         "icon": "$(debug-alt)"
       },
       {
         "command": "ferroui.appSessions.detachDebug",
-        "title": "Detach Debugger from This App",
-        "category": "FerroUI",
+        "title": "%command.ferroui.appSessions.detachDebug.title%",
+        "category": "%category.ferroui%",
         "icon": "$(debug-disconnect)"
       },
       {
         "command": "ferroui.appSessions.continueDebug",
-        "title": "Continue Paused App",
-        "category": "FerroUI",
+        "title": "%command.ferroui.appSessions.continueDebug.title%",
+        "category": "%category.ferroui%",
         "icon": "$(debug-continue)",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "ferroui.appSessions.showOutput",
-        "title": "Show App Output",
-        "category": "FerroUI",
+        "title": "%command.ferroui.appSessions.showOutput.title%",
+        "category": "%category.ferroui%",
         "icon": "$(output)"
       },
       {
         "command": "ferroui.appSessions.stop",
-        "title": "Stop or Disconnect This App",
-        "category": "FerroUI",
+        "title": "%command.ferroui.appSessions.stop.title%",
+        "category": "%category.ferroui%",
         "icon": "$(debug-disconnect)"
       },
       {
         "command": "ferroui.iosSimulator.run",
-        "title": "Run iOS Simulator App",
-        "category": "FerroUI",
+        "title": "%command.ferroui.iosSimulator.run.title%",
+        "category": "%category.ferroui%",
         "icon": "$(device-mobile)"
       },
       {
         "command": "ferroui.iosSimulator.debug",
-        "title": "Run and Debug iOS Simulator App",
-        "category": "FerroUI",
+        "title": "%command.ferroui.iosSimulator.debug.title%",
+        "category": "%category.ferroui%",
         "icon": "$(debug-alt)"
       },
       {
         "command": "ferroui.iosDevice.run",
-        "title": "Run iOS Device App",
-        "category": "FerroUI",
+        "title": "%command.ferroui.iosDevice.run.title%",
+        "category": "%category.ferroui%",
         "icon": "$(device-mobile)"
       },
       {
         "command": "ferroui.iosDevice.debug",
-        "title": "Run and Debug iOS Device App",
-        "category": "FerroUI",
+        "title": "%command.ferroui.iosDevice.debug.title%",
+        "category": "%category.ferroui%",
         "icon": "$(debug-alt)"
       },
       {
         "command": "ferroui.iosDevice.attach",
-        "title": "Attach to iOS Device App",
-        "category": "FerroUI",
+        "title": "%command.ferroui.iosDevice.attach.title%",
+        "category": "%category.ferroui%",
         "icon": "$(plug)"
       },
       {
         "command": "ferroui.iosDevice.check",
-        "title": "Check iOS Device",
-        "category": "FerroUI",
+        "title": "%command.ferroui.iosDevice.check.title%",
+        "category": "%category.ferroui%",
         "icon": "$(pulse)"
       },
       {
         "command": "ferroui.appSessions.mobile",
-        "title": "Open Mobile App",
-        "category": "FerroUI",
+        "title": "%command.ferroui.appSessions.mobile.title%",
+        "category": "%category.ferroui%",
         "icon": "$(device-mobile)"
       },
       {
         "command": "ferroui.android.check",
-        "title": "Check Android Device",
-        "category": "FerroUI",
+        "title": "%command.ferroui.android.check.title%",
+        "category": "%category.ferroui%",
         "icon": "$(pulse)"
       },
       {
         "command": "ferroui.android.run",
-        "title": "Run Android App",
-        "category": "FerroUI"
+        "title": "%command.ferroui.android.run.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.android.debug",
-        "title": "Run and Debug Android App",
-        "category": "FerroUI",
+        "title": "%command.ferroui.android.debug.title%",
+        "category": "%category.ferroui%",
         "icon": "$(debug-alt)"
       },
       {
         "command": "ferroui.android.attach",
-        "title": "Attach to Android App",
-        "category": "FerroUI"
+        "title": "%command.ferroui.android.attach.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.appSessions.browser",
-        "title": "Open Browser App",
-        "category": "FerroUI",
+        "title": "%command.ferroui.appSessions.browser.title%",
+        "category": "%category.ferroui%",
         "icon": "$(globe)"
       },
       {
         "command": "ferroui.browser.run",
-        "title": "Run Browser App",
-        "category": "FerroUI"
+        "title": "%command.ferroui.browser.run.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.browser.debug",
-        "title": "Run and Debug Browser App",
-        "category": "FerroUI",
+        "title": "%command.ferroui.browser.debug.title%",
+        "category": "%category.ferroui%",
         "icon": "$(debug-alt)"
       },
       {
         "command": "ferroui.browser.attach",
-        "title": "Attach to Browser App",
-        "category": "FerroUI"
+        "title": "%command.ferroui.browser.attach.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.collaboration.host",
-        "title": "Host XAML Room…",
-        "category": "FerroUI",
+        "title": "%command.ferroui.collaboration.host.title%",
+        "category": "%category.ferroui%",
         "icon": "$(share)"
       },
       {
         "command": "ferroui.collaboration.join",
-        "title": "Join XAML Room…",
-        "category": "FerroUI",
+        "title": "%command.ferroui.collaboration.join.title%",
+        "category": "%category.ferroui%",
         "icon": "$(plug)"
       },
       {
         "command": "ferroui.collaboration.resume",
-        "title": "Resume XAML Room…",
-        "category": "FerroUI",
+        "title": "%command.ferroui.collaboration.resume.title%",
+        "category": "%category.ferroui%",
         "icon": "$(history)"
       },
       {
         "command": "ferroui.collaboration.review",
-        "title": "Review Room Source",
-        "category": "FerroUI",
+        "title": "%command.ferroui.collaboration.review.title%",
+        "category": "%category.ferroui%",
         "icon": "$(diff)"
       },
       {
         "command": "ferroui.collaboration.publish",
-        "title": "Publish Local Draft…",
-        "category": "FerroUI",
+        "title": "%command.ferroui.collaboration.publish.title%",
+        "category": "%category.ferroui%",
         "icon": "$(cloud-upload)"
       },
       {
         "command": "ferroui.collaboration.resolve",
-        "title": "Publish Reviewed Resolution…",
-        "category": "FerroUI",
+        "title": "%command.ferroui.collaboration.resolve.title%",
+        "category": "%category.ferroui%",
         "icon": "$(merge)"
       },
       {
         "command": "ferroui.collaboration.sync",
-        "title": "Synchronize Room",
-        "category": "FerroUI",
+        "title": "%command.ferroui.collaboration.sync.title%",
+        "category": "%category.ferroui%",
         "icon": "$(sync)"
       },
       {
         "command": "ferroui.collaboration.invite",
-        "title": "Copy Room Invitation…",
-        "category": "FerroUI",
+        "title": "%command.ferroui.collaboration.invite.title%",
+        "category": "%category.ferroui%",
         "icon": "$(link)"
       },
       {
         "command": "ferroui.collaboration.member",
-        "title": "Manage Room Member…",
-        "category": "FerroUI",
+        "title": "%command.ferroui.collaboration.member.title%",
+        "category": "%category.ferroui%",
         "icon": "$(account)"
       },
       {
         "command": "ferroui.collaboration.checkpoint",
-        "title": "Checkpoint Room…",
-        "category": "FerroUI",
+        "title": "%command.ferroui.collaboration.checkpoint.title%",
+        "category": "%category.ferroui%",
         "icon": "$(archive)"
       },
       {
         "command": "ferroui.collaboration.checkpointResolution",
-        "title": "Review Room Checkpoint Resolution…",
-        "category": "FerroUI",
+        "title": "%command.ferroui.collaboration.checkpointResolution.title%",
+        "category": "%category.ferroui%",
         "icon": "$(git-merge)"
       },
       {
         "command": "ferroui.collaboration.recover",
-        "title": "Review Saved Room Backup…",
-        "category": "FerroUI",
+        "title": "%command.ferroui.collaboration.recover.title%",
+        "category": "%category.ferroui%",
         "icon": "$(history)"
       },
       {
         "command": "ferroui.collaboration.disconnect",
-        "title": "Disconnect Room",
-        "category": "FerroUI",
+        "title": "%command.ferroui.collaboration.disconnect.title%",
+        "category": "%category.ferroui%",
         "icon": "$(debug-disconnect)"
       },
       {
         "command": "ferroui.collaboration.incoming.apply",
-        "title": "Apply Reviewed Room Source",
-        "category": "FerroUI",
+        "title": "%command.ferroui.collaboration.incoming.apply.title%",
+        "category": "%category.ferroui%",
         "icon": "$(check)"
       },
       {
         "command": "ferroui.collaboration.incoming.cancel",
-        "title": "Close Room Source Review",
-        "category": "FerroUI",
+        "title": "%command.ferroui.collaboration.incoming.cancel.title%",
+        "category": "%category.ferroui%",
         "icon": "$(close)"
       },
       {
         "command": "ferroui.collaboration.outgoing.apply",
-        "title": "Publish Reviewed Room Source",
-        "category": "FerroUI",
+        "title": "%command.ferroui.collaboration.outgoing.apply.title%",
+        "category": "%category.ferroui%",
         "icon": "$(cloud-upload)"
       },
       {
         "command": "ferroui.collaboration.outgoing.cancel",
-        "title": "Close Room Publish Review",
-        "category": "FerroUI",
+        "title": "%command.ferroui.collaboration.outgoing.cancel.title%",
+        "category": "%category.ferroui%",
         "icon": "$(close)"
       },
       {
         "command": "ferroui.openDesigner",
-        "title": "Open Designer",
-        "category": "FerroUI",
+        "title": "%command.ferroui.openDesigner.title%",
+        "category": "%category.ferroui%",
         "icon": "$(preview)"
       },
       {
         "command": "ferroui.restartLanguageServer",
-        "title": "Restart XAML Language Server",
-        "category": "FerroUI"
+        "title": "%command.ferroui.restartLanguageServer.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.showLanguageOutput",
-        "title": "Show XAML Language Server Output",
-        "category": "FerroUI",
+        "title": "%command.ferroui.showLanguageOutput.title%",
+        "category": "%category.ferroui%",
         "icon": "$(output)"
       },
       {
         "command": "ferroui.showDesignerOutput",
-        "title": "Show Designer Output",
-        "category": "FerroUI",
+        "title": "%command.ferroui.showDesignerOutput.title%",
+        "category": "%category.ferroui%",
         "icon": "$(output)"
       },
       {
         "command": "ferroui.showHealth",
-        "title": "Check Extension Health",
-        "category": "FerroUI",
+        "title": "%command.ferroui.showHealth.title%",
+        "category": "%category.ferroui%",
         "icon": "$(pulse)"
       },
       {
         "command": "ferroui.cancelPlacement",
-        "title": "Cancel Placement",
-        "category": "FerroUI"
+        "title": "%command.ferroui.cancelPlacement.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.buildProjectSchema",
-        "title": "Build Project XAML Schema",
-        "category": "FerroUI"
+        "title": "%command.ferroui.buildProjectSchema.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.project.findView",
-        "title": "Find Project View",
-        "category": "FerroUI",
+        "title": "%command.ferroui.project.findView.title%",
+        "category": "%category.ferroui%",
         "icon": "$(search)"
       },
       {
         "command": "ferroui.project.refresh",
-        "title": "Refresh Project",
-        "category": "FerroUI",
+        "title": "%command.ferroui.project.refresh.title%",
+        "category": "%category.ferroui%",
         "icon": "$(refresh)"
       },
       {
         "command": "ferroui.diagnostics.refresh",
-        "title": "Refresh Diagnostics",
-        "category": "FerroUI",
+        "title": "%command.ferroui.diagnostics.refresh.title%",
+        "category": "%category.ferroui%",
         "icon": "$(refresh)"
       },
       {
         "command": "ferroui.diagnostics.recordProfile",
-        "title": "Record UI Profile",
-        "category": "FerroUI",
+        "title": "%command.ferroui.diagnostics.recordProfile.title%",
+        "category": "%category.ferroui%",
         "icon": "$(record)"
       },
       {
         "command": "ferroui.diagnostics.stopProfile",
-        "title": "Stop UI Profile",
-        "category": "FerroUI",
+        "title": "%command.ferroui.diagnostics.stopProfile.title%",
+        "category": "%category.ferroui%",
         "icon": "$(debug-stop)"
       },
       {
         "command": "ferroui.diagnostics.exportProfile",
-        "title": "Export UI Profile",
-        "category": "FerroUI",
+        "title": "%command.ferroui.diagnostics.exportProfile.title%",
+        "category": "%category.ferroui%",
         "icon": "$(export)"
       },
       {
         "command": "ferroui.diagnostics.profileSource",
-        "title": "Reveal Profile Source",
-        "category": "FerroUI",
+        "title": "%command.ferroui.diagnostics.profileSource.title%",
+        "category": "%category.ferroui%",
         "icon": "$(go-to-file)"
       },
       {
         "command": "ferroui.project.newView",
-        "title": "New View",
-        "category": "FerroUI",
+        "title": "%command.ferroui.project.newView.title%",
+        "category": "%category.ferroui%",
         "icon": "$(new-file)"
       },
       {
         "command": "ferroui.scenario.review",
-        "title": "Review Scenario Baselines",
-        "category": "FerroUI",
+        "title": "%command.ferroui.scenario.review.title%",
+        "category": "%category.ferroui%",
         "icon": "$(diff)",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "ferroui.scenario.compare",
-        "title": "Compare Scenario Baselines with Git",
-        "category": "FerroUI",
+        "title": "%command.ferroui.scenario.compare.title%",
+        "category": "%category.ferroui%",
         "icon": "$(git-compare)",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "ferroui.project.newProject",
-        "title": "New Project",
-        "category": "FerroUI",
+        "title": "%command.ferroui.project.newProject.title%",
+        "category": "%category.ferroui%",
         "icon": "$(new-folder)",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "ferroui.project.checkToolchain",
-        "title": "Check Project Toolchain",
-        "category": "FerroUI",
+        "title": "%command.ferroui.project.checkToolchain.title%",
+        "category": "%category.ferroui%",
         "icon": "$(checklist)",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "ferroui.project.checkTarget",
-        "title": "Check Cargo Target",
-        "category": "FerroUI",
+        "title": "%command.ferroui.project.checkTarget.title%",
+        "category": "%category.ferroui%",
         "icon": "$(checklist)",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "ferroui.project.runCargo",
-        "title": "Run Cargo Binary",
-        "category": "FerroUI",
+        "title": "%command.ferroui.project.runCargo.title%",
+        "category": "%category.ferroui%",
         "icon": "$(debug-start)",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "ferroui.project.newComponent",
-        "title": "New Component",
-        "category": "FerroUI"
+        "title": "%command.ferroui.project.newComponent.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.designHandoff.review",
-        "title": "Review Design Handoff",
-        "category": "FerroUI",
+        "title": "%command.ferroui.designHandoff.review.title%",
+        "category": "%category.ferroui%",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "ferroui.designTokens.import",
-        "title": "Import Design Tokens",
-        "category": "FerroUI"
+        "title": "%command.ferroui.designTokens.import.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.designTokens.export",
-        "title": "Export Design Tokens",
-        "category": "FerroUI"
+        "title": "%command.ferroui.designTokens.export.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.project.runTarget",
-        "title": "Run with Hot Reload",
-        "category": "FerroUI",
+        "title": "%command.ferroui.project.runTarget.title%",
+        "category": "%category.ferroui%",
         "icon": "$(debug-start)"
       },
       {
         "command": "ferroui.showOutline",
-        "title": "Show Outline",
-        "category": "FerroUI",
+        "title": "%command.ferroui.showOutline.title%",
+        "category": "%category.ferroui%",
         "icon": "$(list-tree)"
       },
       {
         "command": "ferroui.showProperties",
-        "title": "Show Properties",
-        "category": "FerroUI",
+        "title": "%command.ferroui.showProperties.title%",
+        "category": "%category.ferroui%",
         "icon": "$(settings-gear)"
       },
       {
         "command": "ferroui.showColumns",
-        "title": "Edit Columns",
-        "category": "FerroUI",
+        "title": "%command.ferroui.showColumns.title%",
+        "category": "%category.ferroui%",
         "icon": "$(table)"
       },
       {
         "command": "ferroui.editItemTemplates",
-        "title": "Edit Item Templates",
-        "category": "FerroUI",
+        "title": "%command.ferroui.editItemTemplates.title%",
+        "category": "%category.ferroui%",
         "icon": "$(symbol-structure)"
       },
       {
         "command": "ferroui.editControlTemplate",
-        "title": "Edit Control Template",
-        "category": "FerroUI",
+        "title": "%command.ferroui.editControlTemplate.title%",
+        "category": "%category.ferroui%",
         "icon": "$(layout)"
       },
       {
         "command": "ferroui.editCommandBinding",
-        "title": "Edit Command Binding",
-        "category": "FerroUI",
+        "title": "%command.ferroui.editCommandBinding.title%",
+        "category": "%category.ferroui%",
         "icon": "$(link)"
       },
       {
         "command": "ferroui.columns.add",
-        "title": "Add Column",
+        "title": "%command.ferroui.columns.add.title%",
         "icon": "$(add)"
       },
       {
         "command": "ferroui.columns.source",
-        "title": "Reveal Column Collection",
+        "title": "%command.ferroui.columns.source.title%",
         "icon": "$(go-to-file)"
       },
       {
         "command": "ferroui.columns.reveal",
-        "title": "Reveal in Source",
+        "title": "%command.ferroui.columns.reveal.title%",
         "icon": "$(go-to-file)"
       },
       {
         "command": "ferroui.columns.earlier",
-        "title": "Move Column Earlier",
+        "title": "%command.ferroui.columns.earlier.title%",
         "icon": "$(arrow-up)"
       },
       {
         "command": "ferroui.columns.later",
-        "title": "Move Column Later",
+        "title": "%command.ferroui.columns.later.title%",
         "icon": "$(arrow-down)"
       },
       {
         "command": "ferroui.columns.duplicate",
-        "title": "Duplicate Column",
+        "title": "%command.ferroui.columns.duplicate.title%",
         "icon": "$(copy)"
       },
       {
         "command": "ferroui.columns.remove",
-        "title": "Remove Column",
+        "title": "%command.ferroui.columns.remove.title%",
         "icon": "$(trash)"
       },
       {
         "command": "ferroui.columns.reset",
-        "title": "Reset Property",
+        "title": "%command.ferroui.columns.reset.title%",
         "icon": "$(discard)"
       },
       {
         "command": "ferroui.showBehaviors",
-        "title": "Edit Behaviors",
-        "category": "FerroUI",
+        "title": "%command.ferroui.showBehaviors.title%",
+        "category": "%category.ferroui%",
         "icon": "$(zap)"
       },
       {
         "command": "ferroui.studio.propertyTransitions",
-        "title": "Edit Property Transitions",
-        "category": "FerroUI",
+        "title": "%command.ferroui.studio.propertyTransitions.title%",
+        "category": "%category.ferroui%",
         "icon": "$(watch)"
       },
       {
         "command": "ferroui.behaviors.attach",
-        "title": "Attach Behavior",
+        "title": "%command.ferroui.behaviors.attach.title%",
         "icon": "$(add)"
       },
       {
         "command": "ferroui.behaviors.preview",
-        "title": "Preview Actions",
+        "title": "%command.ferroui.behaviors.preview.title%",
         "icon": "$(play)"
       },
       {
         "command": "ferroui.behaviors.clear",
-        "title": "Reset Behavior Preview",
+        "title": "%command.ferroui.behaviors.clear.title%",
         "icon": "$(debug-stop)"
       },
       {
         "command": "ferroui.behaviors.append",
-        "title": "Add Action",
+        "title": "%command.ferroui.behaviors.append.title%",
         "icon": "$(add)"
       },
       {
         "command": "ferroui.behaviors.source",
-        "title": "Reveal in Source",
+        "title": "%command.ferroui.behaviors.source.title%",
         "icon": "$(go-to-file)"
       },
       {
         "command": "ferroui.behaviors.earlier",
-        "title": "Move Action Earlier",
+        "title": "%command.ferroui.behaviors.earlier.title%",
         "icon": "$(arrow-up)"
       },
       {
         "command": "ferroui.behaviors.later",
-        "title": "Move Action Later",
+        "title": "%command.ferroui.behaviors.later.title%",
         "icon": "$(arrow-down)"
       },
       {
         "command": "ferroui.behaviors.remove",
-        "title": "Remove",
+        "title": "%command.ferroui.behaviors.remove.title%",
         "icon": "$(trash)"
       },
       {
         "command": "ferroui.showToolbox",
-        "title": "Show Toolbox",
-        "category": "FerroUI",
+        "title": "%command.ferroui.showToolbox.title%",
+        "category": "%category.ferroui%",
         "icon": "$(extensions)"
       },
       {
         "command": "ferroui.showEvents",
-        "title": "Show Events",
-        "category": "FerroUI",
+        "title": "%command.ferroui.showEvents.title%",
+        "category": "%category.ferroui%",
         "icon": "$(symbol-event)"
       },
       {
         "command": "ferroui.createEventHandler",
-        "title": "Create Rust Event Handler",
-        "category": "FerroUI",
+        "title": "%command.ferroui.createEventHandler.title%",
+        "category": "%category.ferroui%",
         "icon": "$(new-file)"
       },
       {
         "command": "ferroui.extractResourceDictionary",
-        "title": "Extract Resource Dictionary…",
-        "category": "FerroUI",
+        "title": "%command.ferroui.extractResourceDictionary.title%",
+        "category": "%category.ferroui%",
         "icon": "$(file-code)"
       },
       {
         "command": "ferroui.dictionaryReview.showFile",
-        "title": "Review New Dictionary",
-        "category": "FerroUI",
+        "title": "%command.ferroui.dictionaryReview.showFile.title%",
+        "category": "%category.ferroui%",
         "icon": "$(file-code)"
       },
       {
         "command": "ferroui.dictionaryReview.apply",
-        "title": "Apply Extraction",
-        "category": "FerroUI",
+        "title": "%command.ferroui.dictionaryReview.apply.title%",
+        "category": "%category.ferroui%",
         "icon": "$(check)"
       },
       {
         "command": "ferroui.dictionaryReview.cancel",
-        "title": "Cancel Extraction",
-        "category": "FerroUI",
+        "title": "%command.ferroui.dictionaryReview.cancel.title%",
+        "category": "%category.ferroui%",
         "icon": "$(close)"
       },
       {
         "command": "ferroui.templateExtractionReview.apply",
-        "title": "Apply Template Extraction",
-        "category": "FerroUI",
+        "title": "%command.ferroui.templateExtractionReview.apply.title%",
+        "category": "%category.ferroui%",
         "icon": "$(check)"
       },
       {
         "command": "ferroui.templateExtractionReview.cancel",
-        "title": "Cancel Template Extraction",
-        "category": "FerroUI",
+        "title": "%command.ferroui.templateExtractionReview.cancel.title%",
+        "category": "%category.ferroui%",
         "icon": "$(close)"
       },
       {
         "command": "ferroui.moveXamlFile",
-        "title": "Move XAML File…",
-        "category": "FerroUI",
+        "title": "%command.ferroui.moveXamlFile.title%",
+        "category": "%category.ferroui%",
         "icon": "$(go-to-file)"
       },
       {
         "command": "ferroui.project.moveXamlFile",
-        "title": "Move XAML File…",
-        "category": "FerroUI",
+        "title": "%command.ferroui.project.moveXamlFile.title%",
+        "category": "%category.ferroui%",
         "icon": "$(go-to-file)"
       },
       {
         "command": "ferroui.fileMoveReview.apply",
-        "title": "Apply File Move",
-        "category": "FerroUI",
+        "title": "%command.ferroui.fileMoveReview.apply.title%",
+        "category": "%category.ferroui%",
         "icon": "$(check)"
       },
       {
         "command": "ferroui.fileMoveReview.cancel",
-        "title": "Cancel File Move",
-        "category": "FerroUI",
+        "title": "%command.ferroui.fileMoveReview.cancel.title%",
+        "category": "%category.ferroui%",
         "icon": "$(close)"
       },
       {
         "command": "ferroui.assetMoveReview.apply",
-        "title": "Apply Asset Move",
-        "category": "FerroUI",
+        "title": "%command.ferroui.assetMoveReview.apply.title%",
+        "category": "%category.ferroui%",
         "icon": "$(check)"
       },
       {
         "command": "ferroui.assetMoveReview.cancel",
-        "title": "Cancel Asset Move",
-        "category": "FerroUI",
+        "title": "%command.ferroui.assetMoveReview.cancel.title%",
+        "category": "%category.ferroui%",
         "icon": "$(close)"
       },
       {
         "command": "ferroui.renameResource",
-        "title": "Rename Resource and References…",
-        "category": "FerroUI",
+        "title": "%command.ferroui.renameResource.title%",
+        "category": "%category.ferroui%",
         "icon": "$(rename)"
       },
       {
         "command": "ferroui.resourceRenameReview.apply",
-        "title": "Apply Resource Rename",
-        "category": "FerroUI",
+        "title": "%command.ferroui.resourceRenameReview.apply.title%",
+        "category": "%category.ferroui%",
         "icon": "$(check)"
       },
       {
         "command": "ferroui.resourceRenameReview.cancel",
-        "title": "Cancel Resource Rename",
-        "category": "FerroUI",
+        "title": "%command.ferroui.resourceRenameReview.cancel.title%",
+        "category": "%category.ferroui%",
         "icon": "$(close)"
       },
       {
         "command": "ferroui.moveResource",
-        "title": "Move Resource…",
-        "category": "FerroUI",
+        "title": "%command.ferroui.moveResource.title%",
+        "category": "%category.ferroui%",
         "icon": "$(arrow-right)"
       },
       {
         "command": "ferroui.resourceMoveReview.apply",
-        "title": "Apply Resource Move",
-        "category": "FerroUI",
+        "title": "%command.ferroui.resourceMoveReview.apply.title%",
+        "category": "%category.ferroui%",
         "icon": "$(check)"
       },
       {
         "command": "ferroui.resourceMoveReview.cancel",
-        "title": "Cancel Resource Move",
-        "category": "FerroUI",
+        "title": "%command.ferroui.resourceMoveReview.cancel.title%",
+        "category": "%category.ferroui%",
         "icon": "$(close)"
       },
       {
         "command": "ferroui.renameRegisteredProperty",
-        "title": "Rename Registered Property…",
-        "category": "FerroUI",
+        "title": "%command.ferroui.renameRegisteredProperty.title%",
+        "category": "%category.ferroui%",
         "icon": "$(rename)"
       },
       {
         "command": "ferroui.propertyRenameReview.apply",
-        "title": "Apply Property Rename",
-        "category": "FerroUI",
+        "title": "%command.ferroui.propertyRenameReview.apply.title%",
+        "category": "%category.ferroui%",
         "icon": "$(check)"
       },
       {
         "command": "ferroui.propertyRenameReview.cancel",
-        "title": "Cancel Property Rename",
-        "category": "FerroUI",
+        "title": "%command.ferroui.propertyRenameReview.cancel.title%",
+        "category": "%category.ferroui%",
         "icon": "$(close)"
       },
       {
         "command": "ferroui.renameRegisteredType",
-        "title": "Rename Registered Type…",
-        "category": "FerroUI",
+        "title": "%command.ferroui.renameRegisteredType.title%",
+        "category": "%category.ferroui%",
         "icon": "$(rename)"
       },
       {
         "command": "ferroui.typeRenameReview.apply",
-        "title": "Apply Type Rename",
-        "category": "FerroUI",
+        "title": "%command.ferroui.typeRenameReview.apply.title%",
+        "category": "%category.ferroui%",
         "icon": "$(check)"
       },
       {
         "command": "ferroui.typeRenameReview.cancel",
-        "title": "Cancel Type Rename",
-        "category": "FerroUI",
+        "title": "%command.ferroui.typeRenameReview.cancel.title%",
+        "category": "%category.ferroui%",
         "icon": "$(close)"
       },
       {
         "command": "ferroui.showResources",
-        "title": "Show Resources",
-        "category": "FerroUI",
+        "title": "%command.ferroui.showResources.title%",
+        "category": "%category.ferroui%",
         "icon": "$(library)"
       },
       {
         "command": "ferroui.showAssets",
-        "title": "Show Assets",
-        "category": "FerroUI",
+        "title": "%command.ferroui.showAssets.title%",
+        "category": "%category.ferroui%",
         "icon": "$(file-media)"
       },
       {
         "command": "ferroui.importAsset",
-        "title": "Import Asset…",
-        "category": "FerroUI",
+        "title": "%command.ferroui.importAsset.title%",
+        "category": "%category.ferroui%",
         "icon": "$(new-file)"
       },
       {
         "command": "ferroui.moveAsset",
-        "title": "Move or Rename Asset…",
-        "category": "FerroUI",
+        "title": "%command.ferroui.moveAsset.title%",
+        "category": "%category.ferroui%",
         "icon": "$(rename)"
       },
       {
         "command": "ferroui.showStudio",
-        "title": "Show Studio Tools",
-        "category": "FerroUI"
+        "title": "%command.ferroui.showStudio.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.showTimeline",
-        "title": "Show Animation Timeline",
-        "category": "FerroUI",
+        "title": "%command.ferroui.showTimeline.title%",
+        "category": "%category.ferroui%",
         "icon": "$(history)"
       },
       {
         "command": "ferroui.showData",
-        "title": "Show Design Data",
-        "category": "FerroUI",
+        "title": "%command.ferroui.showData.title%",
+        "category": "%category.ferroui%",
         "icon": "$(database)"
       },
       {
         "command": "ferroui.showLibrary",
-        "title": "Show Library",
-        "category": "FerroUI",
+        "title": "%command.ferroui.showLibrary.title%",
+        "category": "%category.ferroui%",
         "icon": "$(library)"
       },
       {
         "command": "ferroui.showStyles",
-        "title": "Show Styles & Themes",
-        "category": "FerroUI",
+        "title": "%command.ferroui.showStyles.title%",
+        "category": "%category.ferroui%",
         "icon": "$(paintcan)"
       },
       {
         "command": "ferroui.studio.findDefinition",
-        "title": "Find Definition in Designer",
-        "category": "FerroUI",
+        "title": "%command.ferroui.studio.findDefinition.title%",
+        "category": "%category.ferroui%",
         "icon": "$(search)"
       },
       {
         "command": "ferroui.rsx.renameControl",
-        "title": "Rename RSX Control",
-        "category": "FerroUI"
+        "title": "%command.ferroui.rsx.renameControl.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.studio.layout",
-        "title": "Arrange Selection",
-        "category": "FerroUI"
+        "title": "%command.ferroui.studio.layout.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.studio.wrapSelection",
-        "title": "Wrap Selection",
-        "category": "FerroUI",
+        "title": "%command.ferroui.studio.wrapSelection.title%",
+        "category": "%category.ferroui%",
         "icon": "$(group-by-ref-type)"
       },
       {
         "command": "ferroui.studio.unwrapSelection",
-        "title": "Unwrap Container",
-        "category": "FerroUI",
+        "title": "%command.ferroui.studio.unwrapSelection.title%",
+        "category": "%category.ferroui%",
         "icon": "$(ungroup-by-ref-type)"
       },
       {
         "command": "ferroui.studio.convertPanel",
-        "title": "Convert Panel Type",
-        "category": "FerroUI",
+        "title": "%command.ferroui.studio.convertPanel.title%",
+        "category": "%category.ferroui%",
         "icon": "$(replace)"
       },
       {
         "command": "ferroui.compareLayout",
-        "title": "Compare Layout",
-        "category": "FerroUI",
+        "title": "%command.ferroui.compareLayout.title%",
+        "category": "%category.ferroui%",
         "icon": "$(diff)"
       },
       {
         "command": "ferroui.studio.authoredLayers",
-        "title": "Edit Authored Layers",
-        "category": "FerroUI",
+        "title": "%command.ferroui.studio.authoredLayers.title%",
+        "category": "%category.ferroui%",
         "icon": "$(layers)"
       },
       {
         "command": "ferroui.studio.gridTracks",
-        "title": "Edit Grid Tracks",
-        "category": "FerroUI"
+        "title": "%command.ferroui.studio.gridTracks.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.revealDesignerSource",
-        "title": "Reveal Selected Control in Source",
-        "category": "FerroUI",
+        "title": "%command.ferroui.revealDesignerSource.title%",
+        "category": "%category.ferroui%",
         "icon": "$(go-to-file)"
       },
       {
         "command": "ferroui.hotReload.start",
-        "title": "Run with Hot Reload",
-        "category": "FerroUI",
+        "title": "%command.ferroui.hotReload.start.title%",
+        "category": "%category.ferroui%",
         "icon": "$(flame)"
       },
       {
         "command": "ferroui.hotReload.startRegistered",
-        "title": "Run with Registered Rust Patches",
-        "category": "FerroUI"
+        "title": "%command.ferroui.hotReload.startRegistered.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.hotReload.runAndDebug",
-        "title": "Run and Debug with Hot Reload",
-        "category": "FerroUI",
+        "title": "%command.ferroui.hotReload.runAndDebug.title%",
+        "category": "%category.ferroui%",
         "icon": "$(debug-alt)"
       },
       {
         "command": "ferroui.hotReload.rebuild",
-        "title": "Rebuild Hot Reload Application",
-        "category": "FerroUI"
+        "title": "%command.ferroui.hotReload.rebuild.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.hotReload.stop",
-        "title": "Stop Hot Reload Application",
-        "category": "FerroUI"
+        "title": "%command.ferroui.hotReload.stop.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.hotReload.showOutput",
-        "title": "Show Hot Reload Output",
-        "category": "FerroUI"
+        "title": "%command.ferroui.hotReload.showOutput.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.openLiveApp",
-        "title": "Open Live App",
-        "category": "FerroUI",
+        "title": "%command.ferroui.openLiveApp.title%",
+        "category": "%category.ferroui%",
         "icon": "$(run)"
       },
       {
         "command": "ferroui.openHostedDesign",
-        "title": "Open App-Hosted Design",
-        "category": "FerroUI"
+        "title": "%command.ferroui.openHostedDesign.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.openStages",
-        "title": "Open Preview Stages",
-        "category": "FerroUI"
+        "title": "%command.ferroui.openStages.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.hotReload.debug",
-        "title": "Attach Debugger to Managed App",
-        "category": "FerroUI"
+        "title": "%command.ferroui.hotReload.debug.title%",
+        "category": "%category.ferroui%"
       },
       {
         "command": "ferroui.mcp.attach",
-        "title": "Connect to Running MCP Server",
-        "category": "FerroUI",
+        "title": "%command.ferroui.mcp.attach.title%",
+        "category": "%category.ferroui%",
         "icon": "$(plug)"
       },
       {
         "command": "ferroui.mcp.detach",
-        "title": "Disconnect Running MCP Server",
-        "category": "FerroUI"
+        "title": "%command.ferroui.mcp.detach.title%",
+        "category": "%category.ferroui%"
       }
     ],
     "keybindings": [
@@ -1845,11 +1880,16 @@
       ]
     },
     "configuration": {
-      "title": "FerroUI",
+      "title": "%configuration.title%",
       "properties": {
         "ferroui.xaml.formatting.attributeLayout": {
           "type": "string",
-          "enum": ["preserve", "inline", "onePerLine", "wrap"],
+          "enum": [
+            "preserve",
+            "inline",
+            "onePerLine",
+            "wrap"
+          ],
           "enumDescriptions": [
             "Keep the original attribute separators.",
             "Place attributes on the same line as the element name.",
@@ -1858,7 +1898,7 @@
           ],
           "default": "preserve",
           "scope": "resource",
-          "description": "Choose how Format Document and Format Selection lay out XAML attributes."
+          "description": "%config.ferroui.xaml.formatting.attributeLayout.description%"
         },
         "ferroui.xaml.formatting.wrapColumn": {
           "type": "integer",
@@ -1866,65 +1906,149 @@
           "minimum": 20,
           "maximum": 240,
           "scope": "resource",
-          "description": "Start-tag width for the Wrap attribute layout, including its indentation."
+          "description": "%config.ferroui.xaml.formatting.wrapColumn.description%"
         },
         "ferroui.xaml.formatting.closingBracketOnNewLine": {
           "type": "boolean",
           "default": false,
           "scope": "resource",
-          "description": "Place the closing bracket of a wrapped start tag on its own line."
+          "description": "%config.ferroui.xaml.formatting.closingBracketOnNewLine.description%"
         },
         "ferroui.xaml.formatting.selfClosingSpace": {
           "type": "string",
-          "enum": ["preserve", "space", "none"],
+          "enum": [
+            "preserve",
+            "space",
+            "none"
+          ],
           "default": "preserve",
           "scope": "resource",
-          "description": "Choose spacing before a self-closing XAML bracket on the same line."
+          "description": "%config.ferroui.xaml.formatting.selfClosingSpace.description%"
         },
         "ferroui.xaml.formatting.preserveBlankLines": {
           "type": "boolean",
           "default": false,
           "scope": "resource",
-          "description": "Keep existing blank lines between XAML elements."
+          "description": "%config.ferroui.xaml.formatting.preserveBlankLines.description%"
         },
         "ferroui.browser.executablePath": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Absolute path to Chrome or Chromium on the workspace host. Leave empty to discover an installed browser."
+          "description": "%config.ferroui.browser.executablePath.description%"
         },
         "ferroui.browser.apps": {
           "type": "array",
           "default": [],
           "scope": "resource",
-          "description": "Live App profiles for managed browser builds or served debug apps on the workspace host loopback address.",
+          "description": "%config.ferroui.browser.apps.description%",
           "items": {
             "type": "object",
-            "required": ["id"],
+            "required": [
+              "id"
+            ],
             "oneOf": [
-              { "required": ["url"], "not": { "required": ["build"] } },
-              { "required": ["build"], "not": { "anyOf": [{ "required": ["url"] }, { "required": ["debugPort"] }] } }
+              {
+                "required": [
+                  "url"
+                ],
+                "not": {
+                  "required": [
+                    "build"
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "build"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "url"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "debugPort"
+                      ]
+                    }
+                  ]
+                }
+              }
             ],
             "additionalProperties": false,
             "properties": {
-              "id": { "type": "string", "description": "Unique profile ID in this workspace folder." },
-              "url": { "type": "string", "description": "Exact HTTP or HTTPS app URL on the workspace host loopback address." },
-              "label": { "type": "string", "description": "App name shown in the picker and App Sessions." },
-              "width": { "type": "integer", "default": 960, "minimum": 240, "maximum": 2560, "description": "Managed browser viewport width in CSS pixels." },
-              "height": { "type": "integer", "default": 620, "minimum": 240, "maximum": 1600, "description": "Managed browser viewport height in CSS pixels." },
-              "debugPort": { "type": "integer", "minimum": 1, "maximum": 65535, "description": "Loopback Chromium debugging port for an independently started browser profile." },
+              "id": {
+                "type": "string",
+                "description": "Unique profile ID in this workspace folder."
+              },
+              "url": {
+                "type": "string",
+                "description": "Exact HTTP or HTTPS app URL on the workspace host loopback address."
+              },
+              "label": {
+                "type": "string",
+                "description": "App name shown in the picker and App Sessions."
+              },
+              "width": {
+                "type": "integer",
+                "default": 960,
+                "minimum": 240,
+                "maximum": 2560,
+                "description": "Managed browser viewport width in CSS pixels."
+              },
+              "height": {
+                "type": "integer",
+                "default": 620,
+                "minimum": 240,
+                "maximum": 1600,
+                "description": "Managed browser viewport height in CSS pixels."
+              },
+              "debugPort": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65535,
+                "description": "Loopback Chromium debugging port for an independently started browser profile."
+              },
               "build": {
                 "type": "object",
-                "required": ["application"],
+                "required": [
+                  "application"
+                ],
                 "additionalProperties": false,
                 "description": "Build the Cargo browser app and reload it when its source is saved.",
                 "properties": {
-                  "application": { "type": "string", "description": "Name of the FerroUI browser example or the Cargo package and its matching browser binary." },
-                  "toolchain": { "type": "string", "description": "Path to the FerroUI checkout that contains scripts/build-browser.sh. Defaults to the profile's workspace folder." },
-                  "manifestPath": { "type": "string", "description": "Cargo manifest for the app's workspace. Defaults to Cargo.toml in the profile's workspace folder." },
-                  "features": { "type": "array", "items": { "type": "string" }, "description": "Cargo features for the selected browser target." },
-                  "threads": { "type": "boolean", "default": false, "description": "Use the installed threaded browser toolchain and cross-origin isolation." },
-                  "debugSymbols": { "type": "boolean", "default": false, "description": "Retain WebAssembly DWARF symbols for Rust source breakpoints in Run and Debug Browser App." }
+                  "application": {
+                    "type": "string",
+                    "description": "Name of the FerroUI browser example or the Cargo package and its matching browser binary."
+                  },
+                  "toolchain": {
+                    "type": "string",
+                    "description": "Path to the FerroUI checkout that contains scripts/build-browser.sh. Defaults to the profile's workspace folder."
+                  },
+                  "manifestPath": {
+                    "type": "string",
+                    "description": "Cargo manifest for the app's workspace. Defaults to Cargo.toml in the profile's workspace folder."
+                  },
+                  "features": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Cargo features for the selected browser target."
+                  },
+                  "threads": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Use the installed threaded browser toolchain and cross-origin isolation."
+                  },
+                  "debugSymbols": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Retain WebAssembly DWARF symbols for Rust source breakpoints in Run and Debug Browser App."
+                  }
                 }
               }
             }
@@ -1934,52 +2058,114 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Absolute path to the Android Debug Bridge executable on the workspace host."
+          "description": "%config.ferroui.android.adbPath.description%"
         },
         "ferroui.android.passArtSignals": {
           "type": "boolean",
           "default": true,
           "scope": "resource",
-          "description": "Let Android Runtime handle SIGSEGV and SIGBUS raised in its managed code regions during LLDB debugging. Requires LLDB Python support."
+          "description": "%config.ferroui.android.passArtSignals.description%"
         },
         "ferroui.android.apps": {
           "type": "array",
           "default": [],
           "scope": "resource",
-          "description": "Profiles for debuggable Android apps that enable the FerroUI Live App inspector.",
+          "description": "%config.ferroui.android.apps.description%",
           "items": {
             "type": "object",
-            "required": ["id", "packageId"],
+            "required": [
+              "id",
+              "packageId"
+            ],
             "additionalProperties": false,
             "properties": {
-              "id": { "type": "string", "description": "Unique profile ID in this workspace folder." },
-              "packageId": { "type": "string", "description": "The application's Android package name." },
-              "label": { "type": "string", "description": "App name shown in the picker and App Sessions." },
+              "id": {
+                "type": "string",
+                "description": "Unique profile ID in this workspace folder."
+              },
+              "packageId": {
+                "type": "string",
+                "description": "The application's Android package name."
+              },
+              "label": {
+                "type": "string",
+                "description": "App name shown in the picker and App Sessions."
+              },
               "activity": {
                 "type": "string",
                 "default": "org.ferroui.android.FerroMainActivity",
                 "description": "The app's launch activity."
               },
-              "apkPath": { "type": "string", "description": "Optional built APK to install when running. Relative paths start at this workspace folder." },
+              "apkPath": {
+                "type": "string",
+                "description": "Optional built APK to install when running. Relative paths start at this workspace folder."
+              },
               "symbolFiles": {
                 "type": "array",
-                "items": { "type": "string" },
+                "items": {
+                  "type": "string"
+                },
                 "description": "Optional unstripped native libraries from the installed debug APK's build and ABI. Relative paths start at this workspace folder."
               },
               "build": {
                 "type": "object",
                 "description": "Build and deploy from a Cargo workspace. Use this in place of apkPath.",
                 "additionalProperties": false,
-                "oneOf": [{ "required": ["application"] }, { "required": ["package"] }],
+                "oneOf": [
+                  {
+                    "required": [
+                      "application"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "package"
+                    ]
+                  }
+                ],
                 "properties": {
-                  "application": { "type": "string", "enum": ["inspector"], "description": "The bundled Service Review example in the FerroUI workspace." },
-                  "package": { "type": "string", "description": "The name of a custom Android cdylib package." },
-                  "toolchain": { "type": "string", "default": ".", "description": "FerroUI checkout containing scripts/android/apk.sh." },
-                  "manifestPath": { "type": "string", "default": "Cargo.toml", "description": "The owning Cargo manifest, relative to the workspace folder." },
-                  "features": { "type": "array", "items": { "type": "string" }, "description": "Extra Cargo features passed to the Android build." },
-                  "debugger": { "type": "boolean", "default": false, "description": "Package the NDK LLDB server and retain matching Rust symbols." },
-                  "debugKeystore": { "type": "string", "description": "Optional existing FerroUI-compatible debug signing key. Relative paths start at this workspace folder." },
-                  "reloadOnSave": { "type": "boolean", "default": false, "description": "Build and redeploy after saves to this Cargo app's Rust or XAML sources." }
+                  "application": {
+                    "type": "string",
+                    "enum": [
+                      "inspector"
+                    ],
+                    "description": "The bundled Service Review example in the FerroUI workspace."
+                  },
+                  "package": {
+                    "type": "string",
+                    "description": "The name of a custom Android cdylib package."
+                  },
+                  "toolchain": {
+                    "type": "string",
+                    "default": ".",
+                    "description": "FerroUI checkout containing scripts/android/apk.sh."
+                  },
+                  "manifestPath": {
+                    "type": "string",
+                    "default": "Cargo.toml",
+                    "description": "The owning Cargo manifest, relative to the workspace folder."
+                  },
+                  "features": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Extra Cargo features passed to the Android build."
+                  },
+                  "debugger": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Package the NDK LLDB server and retain matching Rust symbols."
+                  },
+                  "debugKeystore": {
+                    "type": "string",
+                    "description": "Optional existing FerroUI-compatible debug signing key. Relative paths start at this workspace folder."
+                  },
+                  "reloadOnSave": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Build and redeploy after saves to this Cargo app's Rust or XAML sources."
+                  }
                 }
               }
             }
@@ -1989,10 +2175,13 @@
           "type": "array",
           "default": [],
           "scope": "resource",
-          "description": "Launch profiles for FerroUI apps with a native inspector on an iOS simulator.",
+          "description": "%config.ferroui.iosSimulator.apps.description%",
           "items": {
             "type": "object",
-            "required": ["id", "bundleId"],
+            "required": [
+              "id",
+              "bundleId"
+            ],
             "additionalProperties": false,
             "properties": {
               "id": {
@@ -2015,23 +2204,87 @@
                 "type": "object",
                 "description": "Build an iOS simulator bundle from Cargo. Use this in place of appPath.",
                 "additionalProperties": false,
-                "oneOf": [{ "required": ["application"] }, { "required": ["package", "binary"] }, { "required": ["package", "example"] }],
+                "oneOf": [
+                  {
+                    "required": [
+                      "application"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "package",
+                      "binary"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "package",
+                      "example"
+                    ]
+                  }
+                ],
                 "properties": {
-                  "application": { "type": "string", "enum": ["contact-review"], "description": "The bundled Contact Review example in the FerroUI workspace." },
-                  "package": { "type": "string", "description": "The selected Cargo package." },
-                  "binary": { "type": "string", "description": "A binary target in the selected package." },
-                  "example": { "type": "string", "description": "An example target in the selected package." },
-                  "toolchain": { "type": "string", "default": ".", "description": "FerroUI checkout containing scripts/ios/bundle.sh." },
-                  "manifestPath": { "type": "string", "default": "Cargo.toml", "description": "The Cargo manifest relative to the workspace folder." },
-                  "features": { "type": "array", "items": { "type": "string" }, "description": "Cargo features for the simulator build." },
-                  "noDefaultFeatures": { "type": "boolean", "default": false, "description": "Exclude default Cargo features for a custom application." },
-                  "target": { "type": "string", "enum": ["aarch64-apple-ios-sim", "x86_64-apple-ios"], "description": "Simulator Rust target. Defaults to the workspace host architecture." },
-                  "reloadOnSave": { "type": "boolean", "default": false, "description": "Build and redeploy after saves to this app's Rust or XAML sources." }
+                  "application": {
+                    "type": "string",
+                    "enum": [
+                      "contact-review"
+                    ],
+                    "description": "The bundled Contact Review example in the FerroUI workspace."
+                  },
+                  "package": {
+                    "type": "string",
+                    "description": "The selected Cargo package."
+                  },
+                  "binary": {
+                    "type": "string",
+                    "description": "A binary target in the selected package."
+                  },
+                  "example": {
+                    "type": "string",
+                    "description": "An example target in the selected package."
+                  },
+                  "toolchain": {
+                    "type": "string",
+                    "default": ".",
+                    "description": "FerroUI checkout containing scripts/ios/bundle.sh."
+                  },
+                  "manifestPath": {
+                    "type": "string",
+                    "default": "Cargo.toml",
+                    "description": "The Cargo manifest relative to the workspace folder."
+                  },
+                  "features": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Cargo features for the simulator build."
+                  },
+                  "noDefaultFeatures": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Exclude default Cargo features for a custom application."
+                  },
+                  "target": {
+                    "type": "string",
+                    "enum": [
+                      "aarch64-apple-ios-sim",
+                      "x86_64-apple-ios"
+                    ],
+                    "description": "Simulator Rust target. Defaults to the workspace host architecture."
+                  },
+                  "reloadOnSave": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Build and redeploy after saves to this app's Rust or XAML sources."
+                  }
                 }
               },
               "args": {
                 "type": "array",
-                "items": { "type": "string" },
+                "items": {
+                  "type": "string"
+                },
                 "description": "Arguments passed to the app, such as --mcp and --mcp-input when the app supports them."
               }
             }
@@ -2041,49 +2294,148 @@
           "type": "array",
           "default": [],
           "scope": "resource",
-          "description": "Launch profiles for development-signed FerroUI apps on a paired iPhone or iPad.",
+          "description": "%config.ferroui.iosDevice.apps.description%",
           "items": {
             "type": "object",
-            "required": ["id", "bundleId"],
+            "required": [
+              "id",
+              "bundleId"
+            ],
             "additionalProperties": false,
-            "not": { "required": ["appPath", "build"] },
+            "not": {
+              "required": [
+                "appPath",
+                "build"
+              ]
+            },
             "properties": {
-              "id": { "type": "string", "description": "Unique profile identifier in this workspace folder." },
-              "bundleId": { "type": "string", "description": "Bundle identifier of the development app to launch." },
-              "label": { "type": "string", "description": "App name shown in the profile picker and App Sessions." },
-              "appPath": { "type": "string", "description": "Optional path to a development-signed iPhoneOS .app bundle to install before launch. Relative paths start at this workspace folder." },
+              "id": {
+                "type": "string",
+                "description": "Unique profile identifier in this workspace folder."
+              },
+              "bundleId": {
+                "type": "string",
+                "description": "Bundle identifier of the development app to launch."
+              },
+              "label": {
+                "type": "string",
+                "description": "App name shown in the profile picker and App Sessions."
+              },
+              "appPath": {
+                "type": "string",
+                "description": "Optional path to a development-signed iPhoneOS .app bundle to install before launch. Relative paths start at this workspace folder."
+              },
               "build": {
                 "type": "object",
                 "description": "Build and sign an iPhoneOS app from Cargo. Choose this in place of appPath.",
-                "required": ["signing"],
+                "required": [
+                  "signing"
+                ],
                 "additionalProperties": false,
-                "oneOf": [{ "required": ["application"] }, { "required": ["package", "binary"] }, { "required": ["package", "example"] }],
+                "oneOf": [
+                  {
+                    "required": [
+                      "application"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "package",
+                      "binary"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "package",
+                      "example"
+                    ]
+                  }
+                ],
                 "properties": {
-                  "application": { "type": "string", "enum": ["contact-review"], "description": "The bundled Contact Review example in the FerroUI workspace." },
-                  "package": { "type": "string", "description": "The selected Cargo package." },
-                  "binary": { "type": "string", "description": "A binary target in the selected package." },
-                  "example": { "type": "string", "description": "An example target in the selected package." },
-                  "toolchain": { "type": "string", "default": ".", "description": "FerroUI checkout containing scripts/ios/bundle.sh." },
-                  "manifestPath": { "type": "string", "default": "Cargo.toml", "description": "The Cargo manifest relative to the workspace folder." },
-                  "features": { "type": "array", "items": { "type": "string" }, "description": "Cargo features for the iPhoneOS build." },
-                  "noDefaultFeatures": { "type": "boolean", "default": false, "description": "Exclude default Cargo features for a custom application." },
-                  "target": { "type": "string", "enum": ["aarch64-apple-ios"], "default": "aarch64-apple-ios", "description": "Rust target for an iPhone or iPad." },
-                  "reloadOnSave": { "type": "boolean", "default": false, "description": "Build, sign, and redeploy after saves to this app's Rust or XAML sources." },
+                  "application": {
+                    "type": "string",
+                    "enum": [
+                      "contact-review"
+                    ],
+                    "description": "The bundled Contact Review example in the FerroUI workspace."
+                  },
+                  "package": {
+                    "type": "string",
+                    "description": "The selected Cargo package."
+                  },
+                  "binary": {
+                    "type": "string",
+                    "description": "A binary target in the selected package."
+                  },
+                  "example": {
+                    "type": "string",
+                    "description": "An example target in the selected package."
+                  },
+                  "toolchain": {
+                    "type": "string",
+                    "default": ".",
+                    "description": "FerroUI checkout containing scripts/ios/bundle.sh."
+                  },
+                  "manifestPath": {
+                    "type": "string",
+                    "default": "Cargo.toml",
+                    "description": "The Cargo manifest relative to the workspace folder."
+                  },
+                  "features": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Cargo features for the iPhoneOS build."
+                  },
+                  "noDefaultFeatures": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Exclude default Cargo features for a custom application."
+                  },
+                  "target": {
+                    "type": "string",
+                    "enum": [
+                      "aarch64-apple-ios"
+                    ],
+                    "default": "aarch64-apple-ios",
+                    "description": "Rust target for an iPhone or iPad."
+                  },
+                  "reloadOnSave": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Build, sign, and redeploy after saves to this app's Rust or XAML sources."
+                  },
                   "signing": {
                     "type": "object",
-                    "required": ["identity", "provisioningProfile"],
+                    "required": [
+                      "identity",
+                      "provisioningProfile"
+                    ],
                     "additionalProperties": false,
                     "properties": {
-                      "identity": { "type": "string", "pattern": "^[A-Fa-f0-9]{40}$", "description": "SHA-1 fingerprint of an Apple Development certificate with a private key on the workspace Mac." },
-                      "provisioningProfile": { "type": "string", "description": "Development provisioning profile for this app and device. Relative paths start at this workspace folder." },
-                      "entitlements": { "type": "string", "description": "Optional property list with additional app entitlements authorized by the provisioning profile." }
+                      "identity": {
+                        "type": "string",
+                        "pattern": "^[A-Fa-f0-9]{40}$",
+                        "description": "SHA-1 fingerprint of an Apple Development certificate with a private key on the workspace Mac."
+                      },
+                      "provisioningProfile": {
+                        "type": "string",
+                        "description": "Development provisioning profile for this app and device. Relative paths start at this workspace folder."
+                      },
+                      "entitlements": {
+                        "type": "string",
+                        "description": "Optional property list with additional app entitlements authorized by the provisioning profile."
+                      }
                     }
                   }
                 }
               },
               "args": {
                 "type": "array",
-                "items": { "type": "string" },
+                "items": {
+                  "type": "string"
+                },
                 "description": "App arguments that enable its stdio inspector and any supported input, such as --mcp-stdio and --mcp-input."
               }
             }
@@ -2093,39 +2445,53 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Absolute inetcat executable path on the workspace Mac. The extension uses it to attach over USB to independently running iPhone or iPad apps."
+          "description": "%config.ferroui.iosDevice.inetcatPath.description%"
         },
         "ferroui.mcp.enableDesigner": {
           "type": "boolean",
           "default": true,
           "scope": "machine",
-          "description": "Offer the current VS Code designer workspace as a FerroUI MCP server."
+          "description": "%config.ferroui.mcp.enableDesigner.description%"
         },
         "ferroui.mcp.allowWrites": {
           "type": "boolean",
           "default": false,
           "scope": "machine",
-          "description": "Allow agents to edit editor buffers, control designer views, or run an application through the VS Code designer MCP server."
+          "description": "%config.ferroui.mcp.allowWrites.description%"
         },
         "ferroui.scenarios.baselineRef": {
           "type": "string",
           "default": "",
           "scope": "resource",
-          "description": "Optional local Git reference for visual scenario review. The review uses the merge-base images and verifies the worktree baseline."
+          "description": "%config.ferroui.scenarios.baselineRef.description%"
         },
         "ferroui.mcp.stdioServers": {
           "type": "array",
           "default": [],
           "scope": "machine",
-          "description": "Existing FerroUI application or Designer Studio MCP servers started by VS Code.",
+          "description": "%config.ferroui.mcp.stdioServers.description%",
           "items": {
             "type": "object",
-            "required": ["label", "command"],
+            "required": [
+              "label",
+              "command"
+            ],
             "additionalProperties": false,
             "properties": {
-              "label": { "type": "string" },
-              "command": { "type": "string", "description": "Absolute path to the native FerroUI executable." },
-              "args": { "type": "array", "items": { "type": "string" }, "description": "Arguments such as --mcp-stdio and optional native permission flags." }
+              "label": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string",
+                "description": "Absolute path to the native FerroUI executable."
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Arguments such as --mcp-stdio and optional native permission flags."
+              }
             }
           }
         },
@@ -2133,31 +2499,31 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Path to the Cargo executable used by Run with Hot Reload. Leave empty to use Cargo from PATH."
+          "description": "%config.ferroui.hotReload.cargoPath.description%"
         },
         "ferroui.hotReload.registeredSupervisor": {
           "type": "string",
           "scope": "resource",
           "default": "scripts/hot-reload/supervisor.py",
-          "description": "Workspace-relative owning supervisor for registered Rust patch and state-restoration sessions."
+          "description": "%config.ferroui.hotReload.registeredSupervisor.description%"
         },
         "ferroui.hotReload.pythonPath": {
           "type": "string",
           "scope": "machine",
           "default": "",
-          "description": "Python executable for the registered patch supervisor."
+          "description": "%config.ferroui.hotReload.pythonPath.description%"
         },
         "ferroui.hotReload.patchCompilerPath": {
           "type": "string",
           "scope": "machine",
           "default": "",
-          "description": "Path to the supervisor's pinned dx patch compiler. Leave empty to use PATH."
+          "description": "%config.ferroui.hotReload.patchCompilerPath.description%"
         },
         "ferroui.hotReload.targets": {
           "type": "array",
           "default": [],
           "scope": "resource",
-          "description": "Cargo binaries offered by Run with Hot Reload. An empty list discovers binaries from Cargo.toml.",
+          "description": "%config.ferroui.hotReload.targets.description%",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -2196,51 +2562,271 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Absolute path to ferroui-xaml-lsp. Leave empty to use the bundled binary or PATH."
+          "description": "%config.ferroui.languageServer.path.description%"
         },
         "ferroui.collaboration.bindAddress": {
           "type": "string",
           "scope": "machine",
           "default": "",
-          "description": "Loopback IP and port of newly hosted rooms. Leave empty for an available local port."
+          "description": "%config.ferroui.collaboration.bindAddress.description%"
         },
         "ferroui.collaboration.publicEndpoint": {
           "type": "string",
           "scope": "machine",
           "default": "",
-          "description": "Optional HTTPS MCP endpoint advertised for new hosted rooms behind a TLS reverse proxy."
+          "description": "%config.ferroui.collaboration.publicEndpoint.description%"
         },
         "ferroui.preview.path": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Absolute path to ferroui-designer-preview. Leave empty to use the bundled binary or PATH."
+          "description": "%config.ferroui.preview.path.description%"
         },
         "ferroui.rsx.completion": {
           "type": "boolean",
           "scope": "resource",
           "default": true,
-          "description": "Offer FerroUI property names at mapped RSX fields alongside Rust completions."
+          "description": "%config.ferroui.rsx.completion.description%"
         },
         "ferroui.hostedPreview.assembly": {
           "type": "string",
           "scope": "resource",
           "default": "",
-          "description": "Registered markup assembly for application previews. By default, use the selected Cargo package name."
+          "description": "%config.ferroui.hostedPreview.assembly.description%"
         },
         "ferroui.rsx.inlayHints": {
           "type": "boolean",
           "scope": "resource",
           "default": false,
-          "description": "Show FerroUI types at RSX fields whose values can be edited in the designer."
+          "description": "%config.ferroui.rsx.inlayHints.description%"
         },
         "ferroui.types": {
           "type": "array",
           "default": [],
+          "description": "%config.ferroui.types.description%",
           "items": {
-            "type": "object"
-          },
-          "description": "Custom XAML type and property metadata for the FerroUI language server."
+            "type": "object",
+            "required": [
+              "name",
+              "namespace",
+              "documentation"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Unqualified XAML type name (for example CardHeader)."
+              },
+              "namespace": {
+                "type": "string",
+                "minLength": 1,
+                "description": "XML namespace URI (for example https://github.com/ferroui or clr-namespace:MyApp.Controls)."
+              },
+              "documentation": {
+                "type": "string",
+                "description": "Hover and completion documentation text."
+              },
+              "base": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Optional base XAML type name for inherited properties."
+              },
+              "constructible": {
+                "type": "boolean",
+                "default": false,
+                "description": "Whether the type can be instantiated as a XAML element."
+              },
+              "properties": {
+                "type": "object",
+                "default": {},
+                "description": "Map of property or event names to PropertyInfo metadata.",
+                "additionalProperties": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "type_name",
+                    "documentation"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Property or event name."
+                    },
+                    "type_name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "FerroUI / XAML value type name."
+                    },
+                    "documentation": {
+                      "type": "string",
+                      "description": "Hover and completion documentation text."
+                    },
+                    "values": {
+                      "type": "array",
+                      "default": [],
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Allowed enum or keyword values for completion."
+                    },
+                    "attached": {
+                      "type": "boolean",
+                      "default": false,
+                      "description": "Whether this is an attached property."
+                    },
+                    "read_only": {
+                      "type": "boolean",
+                      "default": false,
+                      "description": "Whether the property is read-only."
+                    },
+                    "event": {
+                      "type": "boolean",
+                      "default": false,
+                      "description": "Whether this member is a routed event."
+                    },
+                    "style_settable": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "description": "Explicitly indicates whether the property can be targeted by a Style Setter."
+                    },
+                    "definition": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "required": [
+                        "uri",
+                        "range"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "uri": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "range": {
+                          "type": "object",
+                          "required": [
+                            "start",
+                            "end"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "start": {
+                              "type": "object",
+                              "required": [
+                                "line",
+                                "character"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "line": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "character": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              }
+                            },
+                            "end": {
+                              "type": "object",
+                              "required": [
+                                "line",
+                                "character"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "line": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "character": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "definition": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "required": [
+                  "uri",
+                  "range"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "uri": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "range": {
+                    "type": "object",
+                    "required": [
+                      "start",
+                      "end"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "start": {
+                        "type": "object",
+                        "required": [
+                          "line",
+                          "character"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "line": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "character": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        }
+                      },
+                      "end": {
+                        "type": "object",
+                        "required": [
+                          "line",
+                          "character"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "line": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "character": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -2248,14 +2834,14 @@
       "activitybar": [
         {
           "id": "ferrouiWorkbench",
-          "title": "FerroUI",
+          "title": "%viewsContainer.ferrouiWorkbench.title%",
           "icon": "dist/icons/preview.svg"
         }
       ],
       "panel": [
         {
           "id": "ferrouiTimeline",
-          "title": "FerroUI Timeline",
+          "title": "%viewsContainer.ferrouiTimeline.title%",
           "icon": "dist/icons/history.svg"
         }
       ]
@@ -2263,12 +2849,12 @@
     "viewsWelcome": [
       {
         "view": "ferroui.appSessions",
-        "contents": "[Run with Hot Reload](command:ferroui.hotReload.start)\n[Connect to a Running App](command:ferroui.mcp.attach)",
+        "contents": "%viewsWelcome.ferroui.appSessions.contents%",
         "when": "isWorkspaceTrusted"
       },
       {
         "view": "ferroui.collaboration",
-        "contents": "[Host XAML Room…](command:ferroui.collaboration.host)\n[Join XAML Room…](command:ferroui.collaboration.join)\n[Resume XAML Room…](command:ferroui.collaboration.resume)",
+        "contents": "%viewsWelcome.ferroui.collaboration.contents%",
         "when": "isWorkspaceTrusted"
       }
     ],
@@ -2276,119 +2862,119 @@
       "ferrouiWorkbench": [
         {
           "id": "ferroui.project",
-          "name": "Project",
-          "contextualTitle": "FerroUI Project",
+          "name": "%view.ferroui.project.name%",
+          "contextualTitle": "%view.ferroui.project.contextualTitle%",
           "visibility": "collapsed"
         },
         {
           "id": "ferroui.diagnostics",
-          "name": "Diagnostics",
-          "contextualTitle": "FerroUI Diagnostics",
+          "name": "%view.ferroui.diagnostics.name%",
+          "contextualTitle": "%view.ferroui.diagnostics.contextualTitle%",
           "visibility": "collapsed"
         },
         {
           "id": "ferroui.appSessions",
-          "name": "App Sessions",
+          "name": "%view.ferroui.appSessions.name%",
           "icon": "dist/icons/preview.svg",
-          "contextualTitle": "FerroUI App Sessions",
+          "contextualTitle": "%view.ferroui.appSessions.contextualTitle%",
           "visibility": "collapsed"
         },
         {
           "id": "ferroui.collaboration",
-          "name": "Collaboration",
+          "name": "%view.ferroui.collaboration.name%",
           "icon": "dist/icons/account.svg",
-          "contextualTitle": "FerroUI Collaboration",
+          "contextualTitle": "%view.ferroui.collaboration.contextualTitle%",
           "visibility": "collapsed"
         },
         {
           "type": "webview",
           "id": "ferroui.toolbox",
-          "name": "Toolbox",
+          "name": "%view.ferroui.toolbox.name%",
           "icon": "dist/icons/extensions.svg",
-          "contextualTitle": "FerroUI Toolbox"
+          "contextualTitle": "%view.ferroui.toolbox.contextualTitle%"
         },
         {
           "type": "webview",
           "id": "ferroui.outline",
-          "name": "Outline",
+          "name": "%view.ferroui.outline.name%",
           "icon": "dist/icons/list-tree.svg",
-          "contextualTitle": "FerroUI Outline"
+          "contextualTitle": "%view.ferroui.outline.contextualTitle%"
         },
         {
           "type": "webview",
           "id": "ferroui.properties",
-          "name": "Properties",
+          "name": "%view.ferroui.properties.name%",
           "icon": "dist/icons/settings-gear.svg",
-          "contextualTitle": "FerroUI Properties"
+          "contextualTitle": "%view.ferroui.properties.contextualTitle%"
         },
         {
           "id": "ferroui.columns",
-          "name": "Columns",
+          "name": "%view.ferroui.columns.name%",
           "icon": "dist/icons/table.svg",
-          "contextualTitle": "FerroUI Columns",
+          "contextualTitle": "%view.ferroui.columns.contextualTitle%",
           "when": "ferroui.hasColumnEditor",
           "visibility": "collapsed"
         },
         {
           "id": "ferroui.behaviors",
-          "name": "Behaviors",
+          "name": "%view.ferroui.behaviors.name%",
           "icon": "dist/icons/symbol-event.svg",
-          "contextualTitle": "FerroUI Behaviors",
+          "contextualTitle": "%view.ferroui.behaviors.contextualTitle%",
           "when": "ferroui.hasBehaviorEditor",
           "visibility": "collapsed"
         },
         {
           "type": "webview",
           "id": "ferroui.events",
-          "name": "Events",
+          "name": "%view.ferroui.events.name%",
           "icon": "dist/icons/symbol-event.svg",
-          "contextualTitle": "FerroUI Events",
+          "contextualTitle": "%view.ferroui.events.contextualTitle%",
           "visibility": "collapsed"
         },
         {
           "type": "webview",
           "id": "ferroui.resources",
-          "name": "Resources",
+          "name": "%view.ferroui.resources.name%",
           "icon": "dist/icons/library.svg",
-          "contextualTitle": "FerroUI Resources",
+          "contextualTitle": "%view.ferroui.resources.contextualTitle%",
           "visibility": "collapsed"
         },
         {
           "type": "webview",
           "id": "ferroui.styles",
-          "name": "Styles & Themes",
+          "name": "%view.ferroui.styles.name%",
           "icon": "dist/icons/paintcan.svg",
-          "contextualTitle": "FerroUI Styles & Themes",
+          "contextualTitle": "%view.ferroui.styles.contextualTitle%",
           "visibility": "collapsed"
         },
         {
           "type": "webview",
           "id": "ferroui.assets",
-          "name": "Assets",
+          "name": "%view.ferroui.assets.name%",
           "icon": "dist/icons/file-media.svg",
-          "contextualTitle": "FerroUI Assets",
+          "contextualTitle": "%view.ferroui.assets.contextualTitle%",
           "visibility": "collapsed"
         },
         {
           "id": "ferroui.studio",
-          "name": "Studio",
+          "name": "%view.ferroui.studio.name%",
           "icon": "dist/icons/preview.svg",
-          "contextualTitle": "FerroUI Studio",
+          "contextualTitle": "%view.ferroui.studio.contextualTitle%",
           "visibility": "collapsed"
         },
         {
           "type": "webview",
           "id": "ferroui.data",
-          "name": "Data",
+          "name": "%view.ferroui.data.name%",
           "icon": "dist/icons/preview.svg",
-          "contextualTitle": "FerroUI Design Data",
+          "contextualTitle": "%view.ferroui.data.contextualTitle%",
           "visibility": "collapsed"
         },
         {
           "id": "ferroui.library",
-          "name": "Library",
+          "name": "%view.ferroui.library.name%",
           "icon": "dist/icons/library.svg",
-          "contextualTitle": "FerroUI Component Library",
+          "contextualTitle": "%view.ferroui.library.contextualTitle%",
           "visibility": "collapsed"
         }
       ],
@@ -2396,9 +2982,9 @@
         {
           "type": "webview",
           "id": "ferroui.timeline",
-          "name": "Timeline",
+          "name": "%view.ferroui.timeline.name%",
           "icon": "dist/icons/history.svg",
-          "contextualTitle": "FerroUI Timeline"
+          "contextualTitle": "%view.ferroui.timeline.contextualTitle%"
         }
       ]
     }
@@ -2406,7 +2992,7 @@
   "scripts": {
     "check": "tsc --noEmit",
     "build": "node build.mjs",
-    "test": "npm run check && node --test test/stdioTransport.test.mjs test/nativeExecutable.test.mjs test/manifest.test.mjs && npm run build && node test/run.mjs",
+    "test": "npm run check && npm run build && node --test test/stdioTransport.test.mjs test/nativeExecutable.test.mjs test/manifest.test.mjs test/lineDiff.test.mjs test/untrustedWorkspace.test.mjs && node test/run.mjs",
     "test:vsix": "node test/installed.mjs",
     "vscode:prepublish": "node build.mjs --package",
     "package": "node package-vsix.mjs",
@@ -2414,7 +3000,7 @@
   },
   "dependencies": {
     "vscode-jsonrpc": "9.0.3",
-    "vscode-languageclient": "10.1.2"
+    "vscode-languageclient": "12.0.0"
   },
   "devDependencies": {
     "@types/node": "22.19.17",
@@ -2425,5 +3011,10 @@
     "esbuild": "0.28.2",
     "playwright-core": "1.65.1",
     "typescript": "5.9.3"
+  },
+  "overrides": {
+    "@vscode/vsce": {
+      "minimatch": "^11.0.12"
+    }
   }
 }
