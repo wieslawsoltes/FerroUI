@@ -159,6 +159,7 @@ pub(crate) fn scene(stream_bytes: usize, update: Duration, _scene: &progpu_nativ
 
 /// Counts a frame drawn from groups: what its delta changed, and the time of the delta and the
 /// call that sent and rendered it.
+#[cfg(any(target_os = "macos", target_os = "ios", test))]
 pub(crate) fn groups(counts: &crate::groups::DeltaCounts, submit: Duration) {
     if !enabled() {
         return;
@@ -175,6 +176,7 @@ pub(crate) fn groups(counts: &crate::groups::DeltaCounts, submit: Duration) {
 
 /// Counts a call of the fragments: 0 drawn again, 1 refused here, 2 refused for its key, 3 not
 /// started here, 4 started, 5 kept.
+#[cfg(any(target_os = "macos", target_os = "ios", test))]
 pub(crate) fn fragment(kind: usize) {
     if !enabled() {
         return;
@@ -183,6 +185,7 @@ pub(crate) fn fragment(kind: usize) {
 }
 
 /// Counts a frame recorded as groups that was drawn as its pieces one after the other.
+#[cfg(any(target_os = "macos", target_os = "ios", test))]
 pub(crate) fn groups_drawn_apart() {
     if !enabled() {
         return;
