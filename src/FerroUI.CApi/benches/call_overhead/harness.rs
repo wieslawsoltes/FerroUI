@@ -29,12 +29,33 @@ pub enum Group {
     Signals,
     /// Controls written through the ABI (section 15).
     Controls,
+    /// Tagged values and batches (#2110).
+    #[cfg_attr(not(feature = "values"), allow(dead_code))]
+    Values,
+    /// The function table (#2111).
+    #[cfg_attr(not(feature = "api-table"), allow(dead_code))]
+    Table,
+    /// Handle lifetimes (#2112).
+    #[cfg_attr(not(feature = "lifetimes"), allow(dead_code))]
+    Lifetimes,
+    /// Assets served by the host (#2113).
+    #[cfg_attr(not(feature = "assets"), allow(dead_code))]
+    Assets,
     /// A generated function against the hand-written function of the same shape.
     Pairs,
     /// Asynchronous operations (section 21, the area `operations`).
     Async,
     /// The lists of items controls (section 23, the area `collections`).
     Collections,
+    /// Shared buffers (section 32): a lock, a release and a copy of pixels.
+    #[cfg(feature = "images")]
+    Buffers,
+    /// Text measurement for custom drawing (section 33).
+    #[cfg(feature = "drawing")]
+    Text,
+    /// The data of input events read in a handler (section 34).
+    #[cfg(feature = "input")]
+    Input,
 }
 
 impl Group {
@@ -48,9 +69,19 @@ impl Group {
             Group::Frames => "frames",
             Group::Signals => "signals",
             Group::Controls => "controls",
+            Group::Values => "values",
+            Group::Table => "table",
+            Group::Lifetimes => "lifetimes",
+            Group::Assets => "assets",
             Group::Pairs => "pairs",
             Group::Async => "async",
             Group::Collections => "collections",
+            #[cfg(feature = "images")]
+            Group::Buffers => "buffers",
+            #[cfg(feature = "drawing")]
+            Group::Text => "text",
+            #[cfg(feature = "input")]
+            Group::Input => "input",
         }
     }
 }

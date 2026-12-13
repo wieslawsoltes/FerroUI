@@ -45,6 +45,254 @@
 // [`ferro_view_create`]: `parent` is the native handle of a `FerroView` (Android).
 #define FERRO_VIEW_ANDROID 4
 
+// [`ferro_view_create`]: `parent` is a `UIView *` (iOS, the feature `ios`); the view is added as
+// its subview.
+#define FERRO_VIEW_UIVIEW 5
+
+// [`ferro_view_create`]: `parent` is the NUL-terminated ID of an element of the page (the
+// browser, the feature `browser`); the view shows its content in the element.
+#define FERRO_VIEW_BROWSER 6
+
+// [`ferro_animation_set_timing`]: from the first key frame to the last.
+#define FERRO_DIRECTION_NORMAL 0
+
+// [`ferro_animation_set_timing`]: from the last key frame to the first.
+#define FERRO_DIRECTION_REVERSE 1
+
+// [`ferro_animation_set_timing`]: forward, then back, every other iteration.
+#define FERRO_DIRECTION_ALTERNATE 2
+
+// [`ferro_animation_set_timing`]: back, then forward.
+#define FERRO_DIRECTION_ALTERNATE_REVERSE 3
+
+// [`ferro_animation_set_timing`]: the values are the element's own before and after the run.
+#define FERRO_ANIMATION_FILL_NONE 0
+
+// [`ferro_animation_set_timing`]: the last values stay after the run.
+#define FERRO_ANIMATION_FILL_FORWARD 1
+
+// [`ferro_animation_set_timing`]: the first values apply during the delay.
+#define FERRO_ANIMATION_FILL_BACKWARD 2
+
+// [`ferro_animation_set_timing`]: both.
+#define FERRO_ANIMATION_FILL_BOTH 3
+
+// [`FerroApi::features`]: every class can be found by name (the tables of types).
+#define FERRO_FEATURE_TYPE_TABLES 1
+
+// [`FerroApi::features`]: the platform of the operating system with Skia and the Fluent theme
+// (`ferro_app_run`, the host-driven mode and its views).
+#define FERRO_FEATURE_DESKTOP 2
+
+// [`FerroApi::features`]: markup loaded at run time (`ferro_markup_load`).
+#define FERRO_FEATURE_MARKUP 4
+
+// [`FerroApi::features`]: the native library of an Android application.
+#define FERRO_FEATURE_ANDROID 8
+
+// [`FerroApi::features`]: tagged values and batches (`ferro_set_values`).
+#define FERRO_FEATURE_VALUES 16
+
+// [`FerroApi::features`]: the function table (`ferro_get_api`).
+#define FERRO_FEATURE_API_TABLE 32
+
+// [`FerroApi::features`]: handle lifetimes for garbage-collected languages (`ferro_release_any`).
+#define FERRO_FEATURE_LIFETIMES 64
+
+// [`FerroApi::features`]: assets served by the host (`ferro_asset_scheme`).
+#define FERRO_FEATURE_ASSETS 128
+
+// [`FerroApi::features`]: frames paced by the host and its clock (`ferro_app_frame`).
+#define FERRO_FEATURE_HOST_FRAMES 256
+
+// [`FerroApi::features`]: the host-driven mode on iOS.
+#define FERRO_FEATURE_IOS 512
+
+// [`FerroApi::features`]: the host-driven mode in the browser.
+#define FERRO_FEATURE_BROWSER 1024
+
+// [`FerroApi::features`]: compiled markup (`ferro_compiled_load`).
+#define FERRO_FEATURE_COMPILED_MARKUP 2048
+
+// [`FerroApi::groups`]: frames (`ferro_frame_*`).
+#define FERRO_GROUP_FRAMES 1
+
+// [`FerroApi::groups`]: signals shared through memory (`ferro_signal_*`).
+#define FERRO_GROUP_SIGNALS 2
+
+// [`FerroApi::groups`]: controls written in another language (`ferro_class_*`, drawing, layout).
+#define FERRO_GROUP_CONTROLS 4
+
+// [`FerroApi::groups`]: tagged values and batches.
+#define FERRO_GROUP_VALUES 8
+
+// [`FerroApi::groups`]: the function table and feature discovery.
+#define FERRO_GROUP_API 16
+
+// [`FerroApi::groups`]: handle lifetimes for garbage-collected languages.
+#define FERRO_GROUP_LIFETIMES 32
+
+// [`FerroApi::groups`]: assets served by the host.
+#define FERRO_GROUP_ASSETS 64
+
+// [`FerroApi::groups`]: frames paced by the host and its clock.
+#define FERRO_GROUP_HOST 128
+
+// [`FerroApi::groups`]: compiled markup.
+#define FERRO_GROUP_COMPILED 256
+
+// [`FerroApi::platform`]: none of the others (a build without a platform of its own).
+#define FERRO_PLATFORM_OTHER 0
+
+// [`FerroApi::platform`]: macOS.
+#define FERRO_PLATFORM_MACOS 1
+
+// [`FerroApi::platform`]: Windows.
+#define FERRO_PLATFORM_WINDOWS 2
+
+// [`FerroApi::platform`]: Linux.
+#define FERRO_PLATFORM_LINUX 3
+
+// [`FerroApi::platform`]: Android.
+#define FERRO_PLATFORM_ANDROID 4
+
+// [`FerroApi::platform`]: iOS.
+#define FERRO_PLATFORM_IOS 5
+
+// [`FerroApi::platform`]: the browser (WebAssembly).
+#define FERRO_PLATFORM_BROWSER 6
+
+// The pattern of an element that does one thing (a button): [`FERRO_AUTOMATION_INVOKE`].
+#define FERRO_PATTERN_INVOKE 1
+
+// The pattern of an element with a text value: [`FERRO_AUTOMATION_VALUE`],
+// [`FERRO_AUTOMATION_SET_VALUE`].
+#define FERRO_PATTERN_VALUE 2
+
+// The pattern of an element with a value in a range (a knob, a fader, a slider).
+#define FERRO_PATTERN_RANGE_VALUE 4
+
+// The pattern of an element that is on, off or neither (a check box, a switch).
+#define FERRO_PATTERN_TOGGLE 8
+
+// The pattern of an element that expands and collapses (a tree node, a group).
+#define FERRO_PATTERN_EXPAND_COLLAPSE 16
+
+// The pattern of an element that is selected or not (a piano-roll note, a list item).
+#define FERRO_PATTERN_SELECTION_ITEM 32
+
+// Query: the name (text). `AutomationProperties.Name` of the instance wins over it.
+#define FERRO_AUTOMATION_NAME 1
+
+// Query: the help text (text).
+#define FERRO_AUTOMATION_HELP_TEXT 2
+
+// Query: the text value ([`FERRO_PATTERN_VALUE`]).
+#define FERRO_AUTOMATION_VALUE 3
+
+// Query: the value in the range ([`FERRO_PATTERN_RANGE_VALUE`]).
+#define FERRO_AUTOMATION_RANGE_VALUE 4
+
+// Query: the minimum of the range.
+#define FERRO_AUTOMATION_RANGE_MINIMUM 5
+
+// Query: the maximum of the range.
+#define FERRO_AUTOMATION_RANGE_MAXIMUM 6
+
+// Query: the small step of the range (an arrow key).
+#define FERRO_AUTOMATION_RANGE_SMALL_CHANGE 7
+
+// Query: the large step of the range (a page key).
+#define FERRO_AUTOMATION_RANGE_LARGE_CHANGE 8
+
+// Query: the toggle state: `0` off, `1` on, `2` indeterminate.
+#define FERRO_AUTOMATION_TOGGLE_STATE 9
+
+// Query: the expand state: `0` collapsed, `1` expanded, `2` a leaf, `3` partially expanded.
+#define FERRO_AUTOMATION_EXPAND_STATE 10
+
+// Query: `1` when the element is selected.
+#define FERRO_AUTOMATION_IS_SELECTED 11
+
+// Query: `1` when the value cannot be changed (value and range value).
+#define FERRO_AUTOMATION_IS_READ_ONLY 12
+
+// Query: the bounds of the element, in its coordinates
+// ([`ferro_automation_result_rect`]); without an answer, the element's own.
+#define FERRO_AUTOMATION_BOUNDS 13
+
+// Action: do the one thing ([`FERRO_PATTERN_INVOKE`]).
+#define FERRO_AUTOMATION_INVOKE 20
+
+// Action: set the text value; [`ferro_automation_text`] is the text.
+#define FERRO_AUTOMATION_SET_VALUE 21
+
+// Action: set the value in the range; the argument is the value.
+#define FERRO_AUTOMATION_SET_RANGE_VALUE 22
+
+// Action: toggle.
+#define FERRO_AUTOMATION_TOGGLE 23
+
+// Action: expand.
+#define FERRO_AUTOMATION_EXPAND 24
+
+// Action: collapse.
+#define FERRO_AUTOMATION_COLLAPSE 25
+
+// Action: select the element alone.
+#define FERRO_AUTOMATION_SELECT 26
+
+// Action: add the element to the selection.
+#define FERRO_AUTOMATION_ADD_TO_SELECTION 27
+
+// Action: remove the element from the selection.
+#define FERRO_AUTOMATION_REMOVE_FROM_SELECTION 28
+
+// [`ferro_automation_announce`]: not a live region.
+#define FERRO_LIVE_OFF 0
+
+// [`ferro_automation_announce`]: read when the reader is done with what it reads.
+#define FERRO_LIVE_POLITE 1
+
+// [`ferro_automation_announce`]: read at once.
+#define FERRO_LIVE_ASSERTIVE 2
+
+// Control types of [`ferro_class_set_automation`]: every member of `AutomationControlType`, by its
+// position (`0` none, `1` button ... `42` scroll viewer); the ones a custom control is most often.
+#define FERRO_CONTROL_BUTTON 1
+
+#define FERRO_CONTROL_CHECK_BOX 3
+
+#define FERRO_CONTROL_COMBO_BOX 4
+
+#define FERRO_CONTROL_EDIT 6
+
+#define FERRO_CONTROL_IMAGE 8
+
+#define FERRO_CONTROL_LIST_ITEM 9
+
+#define FERRO_CONTROL_LIST 10
+
+#define FERRO_CONTROL_PROGRESS_BAR 14
+
+#define FERRO_CONTROL_RADIO_BUTTON 15
+
+#define FERRO_CONTROL_SLIDER 17
+
+#define FERRO_CONTROL_SPINNER 18
+
+#define FERRO_CONTROL_TEXT 22
+
+#define FERRO_CONTROL_TREE_ITEM 26
+
+#define FERRO_CONTROL_CUSTOM 27
+
+#define FERRO_CONTROL_GROUP 28
+
+#define FERRO_CONTROL_DOCUMENT 32
+
+#define FERRO_CONTROL_PANE 35
+
 // [`ferro_list_new`]: a list of integer keys.
 #define FERRO_LIST_KEYS 0
 
@@ -80,6 +328,105 @@
 
 // A graph of the time of the render passes.
 #define FERRO_OVERLAY_RENDER_TIME 8
+
+// The version of the layout of [`FerroBuffer`]: a later version only adds fields at the end.
+#define FERRO_BUFFER_LAYOUT 1
+
+// A pixel format the ABI does not name (the buffer is still mapped; its stride and length hold).
+#define FERRO_PIXEL_UNKNOWN 0
+
+// 32 bits a pixel: blue, green, red, alpha, one byte each in that order in memory.
+#define FERRO_PIXEL_BGRA8888 1
+
+// 32 bits a pixel: red, green, blue, alpha, one byte each in that order in memory.
+#define FERRO_PIXEL_RGBA8888 2
+
+// 16 bits a pixel: 5 bits of red, 6 of green, 5 of blue (little-endian).
+#define FERRO_PIXEL_RGB565 3
+
+// 8 bits a pixel: a grey level.
+#define FERRO_PIXEL_GRAY8 4
+
+// The colour components are premultiplied by the alpha.
+#define FERRO_ALPHA_PREMUL 0
+
+// The colour components are not premultiplied.
+#define FERRO_ALPHA_UNPREMUL 1
+
+// Every pixel is opaque; the alpha is ignored.
+#define FERRO_ALPHA_OPAQUE 2
+
+// [`ferro_buffer_lock`]: the memory is read.
+#define FERRO_BUFFER_READ 1
+
+// [`ferro_buffer_lock`]: the memory is written; the release raises the generation and invalidates
+// what shows the content.
+#define FERRO_BUFFER_WRITE 2
+
+// [`ferro_buffer_lock`]: the memory is read and written.
+#define FERRO_BUFFER_READ_WRITE 3
+
+// [`ferro_buffer_field`]: the address of the first row, as an integer.
+#define FERRO_BUFFER_FIELD_DATA 1
+
+// [`ferro_buffer_field`]: the bytes from one row to the next.
+#define FERRO_BUFFER_FIELD_STRIDE 2
+
+// [`ferro_buffer_field`]: the width in pixels.
+#define FERRO_BUFFER_FIELD_WIDTH 3
+
+// [`ferro_buffer_field`]: the height in pixels.
+#define FERRO_BUFFER_FIELD_HEIGHT 4
+
+// [`ferro_buffer_field`]: the pixel format (`FERRO_PIXEL_*`).
+#define FERRO_BUFFER_FIELD_FORMAT 5
+
+// [`ferro_buffer_field`]: the alpha format (`FERRO_ALPHA_*`).
+#define FERRO_BUFFER_FIELD_ALPHA 6
+
+// [`ferro_buffer_field`]: the length of the memory in bytes.
+#define FERRO_BUFFER_FIELD_LENGTH 7
+
+// [`ferro_buffer_field`]: the generation of the content when it was locked.
+#define FERRO_BUFFER_FIELD_GENERATION 8
+
+// [`FerroInputFn`]: the wheel turned over the instance (`FERRO_EVENT_WHEEL_*`).
+#define FERRO_INPUT_WHEEL 1
+
+// [`FerroInputFn`]: text was typed or committed by an input method (`ferro_event_text`).
+#define FERRO_INPUT_TEXT 2
+
+// [`FerroInputFn`]: the instance got the keyboard focus (`FERRO_EVENT_NAVIGATION_METHOD`).
+#define FERRO_INPUT_GOT_FOCUS 3
+
+// [`FerroInputFn`]: the instance lost the keyboard focus.
+#define FERRO_INPUT_LOST_FOCUS 4
+
+// [`FerroInputFn`]: the instance lost the capture of a pointer.
+#define FERRO_INPUT_CAPTURE_LOST 5
+
+// [`FerroInputFn`]: a pointer entered the instance.
+#define FERRO_INPUT_POINTER_ENTERED 6
+
+// [`FerroInputFn`]: a pointer left the instance.
+#define FERRO_INPUT_POINTER_EXITED 7
+
+// [`FerroInputFn`]: the instance was tapped (a click or a touch).
+#define FERRO_INPUT_TAPPED 8
+
+// [`FerroInputFn`]: the instance was tapped twice.
+#define FERRO_INPUT_DOUBLE_TAPPED 9
+
+// [`FerroInputFn`]: the instance was tapped with the right button (or a long press).
+#define FERRO_INPUT_RIGHT_TAPPED 10
+
+// [`FerroInputFn`]: a touch is held on the instance.
+#define FERRO_INPUT_HOLDING 11
+
+// [`FerroInputFn`]: the composition of an input method changed (`ferro_event_text` is its text,
+// empty when it ended; `FERRO_EVENT_CARET` its caret). A class gets it with
+// [`ferro_class_set_text_input`].
+#define FERRO_INPUT_COMPOSITION 12
 
 // A pointer was pressed on the instance.
 #define FERRO_POINTER_PRESSED 1
@@ -122,6 +469,249 @@
 
 // A registered property is attached: it can be set on any control (`Owner.Name`).
 #define FERRO_PROPERTY_ATTACHED 16
+
+// A gradient repeats its last colour beyond its end.
+#define FERRO_SPREAD_PAD 0
+
+// A gradient is mirrored beyond its end.
+#define FERRO_SPREAD_REFLECT 1
+
+// A gradient starts again beyond its end.
+#define FERRO_SPREAD_REPEAT 2
+
+// [`ferro_draw_stroke`]: the line ends at its end point.
+#define FERRO_CAP_FLAT 0
+
+// [`ferro_draw_stroke`]: a half circle ends the line.
+#define FERRO_CAP_ROUND 1
+
+// [`ferro_draw_stroke`]: a half square ends the line.
+#define FERRO_CAP_SQUARE 2
+
+// [`ferro_draw_stroke`]: corners are cut off.
+#define FERRO_JOIN_BEVEL 0
+
+// [`ferro_draw_stroke`]: corners are sharp, up to the miter limit.
+#define FERRO_JOIN_MITER 1
+
+// [`ferro_draw_stroke`]: corners are rounded.
+#define FERRO_JOIN_ROUND 2
+
+// [`ferro_path_begin`]: a point is inside when a ray from it crosses an odd number of edges.
+#define FERRO_FILL_EVEN_ODD 0
+
+// [`ferro_path_begin`]: a point is inside when the edges around it do not cancel out.
+#define FERRO_FILL_NONZERO 1
+
+// [`ferro_geometry_combine`]: the area of either.
+#define FERRO_COMBINE_UNION 0
+
+// [`ferro_geometry_combine`]: the area of both.
+#define FERRO_COMBINE_INTERSECT 1
+
+// [`ferro_geometry_combine`]: the area of one of them only.
+#define FERRO_COMBINE_XOR 2
+
+// [`ferro_geometry_combine`]: the area of the first without the second.
+#define FERRO_COMBINE_EXCLUDE 3
+
+// [`ferro_bitmap_decode`]: the bitmap is writeable (its pixels can be locked for writing).
+#define FERRO_BITMAP_WRITEABLE 1
+
+// [`ferro_draw_image`]: the interpolation of the element that renders (its render options).
+#define FERRO_INTERPOLATION_DEFAULT 0
+
+// [`ferro_draw_image`]: no interpolation (the nearest pixel).
+#define FERRO_INTERPOLATION_NONE 1
+
+// [`ferro_draw_image`]: a fast interpolation.
+#define FERRO_INTERPOLATION_LOW 2
+
+// [`ferro_draw_image`]: a balanced interpolation.
+#define FERRO_INTERPOLATION_MEDIUM 3
+
+// [`ferro_draw_image`]: the best interpolation.
+#define FERRO_INTERPOLATION_HIGH 4
+
+// The Alt key (Option on macOS) is held ([`FERRO_EVENT_MODIFIERS`]).
+#define FERRO_MODIFIER_ALT 1
+
+// The Control key is held.
+#define FERRO_MODIFIER_CONTROL 2
+
+// The Shift key is held.
+#define FERRO_MODIFIER_SHIFT 4
+
+// The Meta key (Command on macOS, Windows on Windows) is held.
+#define FERRO_MODIFIER_META 8
+
+// [`FERRO_EVENT_POINTER_TYPE`]: a mouse.
+#define FERRO_POINTER_MOUSE 0
+
+// [`FERRO_EVENT_POINTER_TYPE`]: a touch contact.
+#define FERRO_POINTER_TOUCH 1
+
+// [`FERRO_EVENT_POINTER_TYPE`]: a pen.
+#define FERRO_POINTER_PEN 2
+
+// [`FERRO_EVENT_KEY_DEVICE`]: a keyboard.
+#define FERRO_KEY_DEVICE_KEYBOARD 0
+
+// [`FERRO_EVENT_KEY_DEVICE`]: a gamepad (its buttons arrive as keys).
+#define FERRO_KEY_DEVICE_GAMEPAD 1
+
+// [`FERRO_EVENT_KEY_DEVICE`]: a remote control.
+#define FERRO_KEY_DEVICE_REMOTE 2
+
+// [`FERRO_EVENT_BUTTONS`]: the left button is down.
+#define FERRO_BUTTON_LEFT 1
+
+// [`FERRO_EVENT_BUTTONS`]: the right button is down.
+#define FERRO_BUTTON_RIGHT 2
+
+// [`FERRO_EVENT_BUTTONS`]: the middle button is down.
+#define FERRO_BUTTON_MIDDLE 4
+
+// [`FERRO_EVENT_BUTTONS`]: the barrel button of a pen is down.
+#define FERRO_BUTTON_BARREL 8
+
+// [`FERRO_EVENT_BUTTONS`]: the pen is its eraser.
+#define FERRO_BUTTON_ERASER 16
+
+// [`FERRO_EVENT_ROUTE`], [`ferro_subscribe_routes`]: on the element itself.
+#define FERRO_ROUTE_DIRECT 1
+
+// [`FERRO_EVENT_ROUTE`], [`ferro_subscribe_routes`]: from the root down to the source, before the
+// bubbling.
+#define FERRO_ROUTE_TUNNEL 2
+
+// [`FERRO_EVENT_ROUTE`], [`ferro_subscribe_routes`]: from the source up to the root.
+#define FERRO_ROUTE_BUBBLE 4
+
+// [`ferro_event_value`]: the key modifiers held (`FERRO_MODIFIER_*`).
+#define FERRO_EVENT_MODIFIERS 1
+
+// [`ferro_event_value`]: the key, the value of the `Key` enumeration of the model.
+#define FERRO_EVENT_KEY 2
+
+// [`ferro_event_value`]: the physical key, where it is on the keyboard whatever the layout (the
+// value of `PhysicalKey`).
+#define FERRO_EVENT_PHYSICAL_KEY 3
+
+// [`ferro_event_value`]: the device of a key event (`FERRO_KEY_DEVICE_*`).
+#define FERRO_EVENT_KEY_DEVICE 4
+
+// [`ferro_event_value`]: `1` for a key-down event of a key held down (a repeat), `0` for its
+// first press.
+#define FERRO_EVENT_REPEAT 5
+
+// [`ferro_event_value`]: the ID of the pointer: each touch contact has its own.
+#define FERRO_EVENT_POINTER_ID 6
+
+// [`ferro_event_value`]: the kind of pointer (`FERRO_POINTER_*`).
+#define FERRO_EVENT_POINTER_TYPE 7
+
+// [`ferro_event_value`]: `1` for the primary pointer (the first touch contact).
+#define FERRO_EVENT_PRIMARY 8
+
+// [`ferro_event_value`]: the pressure of a pen or a touch, from `0` to `1` (`0.5` without one).
+#define FERRO_EVENT_PRESSURE 9
+
+// [`ferro_event_value`]: the twist of a pen, in degrees.
+#define FERRO_EVENT_TWIST 10
+
+// [`ferro_event_value`]: the tilt of a pen along x, in degrees.
+#define FERRO_EVENT_TILT_X 11
+
+// [`ferro_event_value`]: the tilt of a pen along y, in degrees.
+#define FERRO_EVENT_TILT_Y 12
+
+// [`ferro_event_value`]: the width of the contact of a touch.
+#define FERRO_EVENT_CONTACT_WIDTH 13
+
+// [`ferro_event_value`]: the height of the contact of a touch.
+#define FERRO_EVENT_CONTACT_HEIGHT 14
+
+// [`ferro_event_value`]: the buttons down (`FERRO_BUTTON_*`).
+#define FERRO_EVENT_BUTTONS 15
+
+// [`ferro_event_value`]: the number of clicks of a press (`2` for a double click).
+#define FERRO_EVENT_CLICK_COUNT 16
+
+// [`ferro_event_value`]: the time of a pointer event in milliseconds.
+#define FERRO_EVENT_TIMESTAMP 17
+
+// [`ferro_event_value`]: the horizontal delta of a wheel, in lines.
+#define FERRO_EVENT_WHEEL_X 18
+
+// [`ferro_event_value`]: the vertical delta of a wheel, in lines.
+#define FERRO_EVENT_WHEEL_Y 19
+
+// [`ferro_event_value`]: the horizontal delta of a wheel in pixels, from a device that reports
+// them (a trackpad); [`FERRO_NOT_SUPPORTED`] otherwise.
+#define FERRO_EVENT_WHEEL_PIXELS_X 20
+
+// [`ferro_event_value`]: the vertical delta of a wheel in pixels; see
+// [`FERRO_EVENT_WHEEL_PIXELS_X`].
+#define FERRO_EVENT_WHEEL_PIXELS_Y 21
+
+// [`ferro_event_value`]: the scale of a pinch since it started.
+#define FERRO_EVENT_SCALE 22
+
+// [`ferro_event_value`]: the angle of a pinch (a rotation) since it started, in degrees.
+#define FERRO_EVENT_ANGLE 23
+
+// [`ferro_event_value`]: the angle of a pinch since its last event, in degrees.
+#define FERRO_EVENT_ANGLE_DELTA 24
+
+// [`ferro_event_value`]: the horizontal delta of a pan (a scroll gesture) or of a touchpad
+// gesture.
+#define FERRO_EVENT_DELTA_X 25
+
+// [`ferro_event_value`]: the vertical delta of a pan or of a touchpad gesture.
+#define FERRO_EVENT_DELTA_Y 26
+
+// [`ferro_event_value`]: `1` when the event is handled.
+#define FERRO_EVENT_HANDLED 27
+
+// [`ferro_event_value`]: the route the event is on (`FERRO_ROUTE_*`).
+#define FERRO_EVENT_ROUTE 28
+
+// [`ferro_event_value`]: how the focus moved, for a focus event: `0` unspecified, `1` tab, `2` a
+// directional key (XY navigation), `3` a pointer.
+#define FERRO_EVENT_NAVIGATION_METHOD 29
+
+// [`ferro_event_value`]: the caret in the composition of an input method, a byte offset into
+// [`ferro_event_text`] (`-1` without one).
+#define FERRO_EVENT_CARET 30
+
+// [`ferro_event_value`]: `1` when text input comes from an input method (a composition that was
+// committed) rather than from a key.
+#define FERRO_EVENT_FROM_INPUT_METHOD 31
+
+// [`ferro_focus_move`]: the next element of the tab order.
+#define FERRO_NAVIGATE_NEXT 0
+
+// [`ferro_focus_move`]: the previous element of the tab order.
+#define FERRO_NAVIGATE_PREVIOUS 1
+
+// [`ferro_focus_move`]: the first element of the tab order.
+#define FERRO_NAVIGATE_FIRST 2
+
+// [`ferro_focus_move`]: the last element of the tab order.
+#define FERRO_NAVIGATE_LAST 3
+
+// [`ferro_focus_move`]: the nearest element to the left (XY navigation).
+#define FERRO_NAVIGATE_LEFT 4
+
+// [`ferro_focus_move`]: the nearest element to the right.
+#define FERRO_NAVIGATE_RIGHT 5
+
+// [`ferro_focus_move`]: the nearest element above.
+#define FERRO_NAVIGATE_UP 6
+
+// [`ferro_focus_move`]: the nearest element below.
+#define FERRO_NAVIGATE_DOWN 7
 
 // A free slot.
 #define FERRO_SIGNAL_FREE 0
@@ -187,6 +777,53 @@
 // The accent colour of the platform, `0xAARRGGBB`.
 #define FERRO_SETTING_ACCENT_COLOR 6
 
+// [`ferro_text_layout_set_wrapping`]: one line, cut at the maximum width.
+#define FERRO_TEXT_WRAP_NONE 0
+
+// [`ferro_text_layout_set_wrapping`]: lines break at the maximum width, inside a word if needed.
+#define FERRO_TEXT_WRAP 1
+
+// [`ferro_text_layout_set_wrapping`]: lines break at the maximum width; a word longer than a
+// line overflows it.
+#define FERRO_TEXT_WRAP_OVERFLOW 2
+
+// [`ferro_text_layout_set_trimming`]: what does not fit is cut.
+#define FERRO_TEXT_TRIM_NONE 0
+
+// [`ferro_text_layout_set_trimming`]: an ellipsis replaces what does not fit, at a character.
+#define FERRO_TEXT_TRIM_CHARACTER 1
+
+// [`ferro_text_layout_set_trimming`]: an ellipsis replaces what does not fit, at a word.
+#define FERRO_TEXT_TRIM_WORD 2
+
+// [`ferro_text_layout_set_alignment`]: lines start at the left.
+#define FERRO_TEXT_ALIGN_LEFT 0
+
+// [`ferro_text_layout_set_alignment`]: lines are centred.
+#define FERRO_TEXT_ALIGN_CENTER 1
+
+// [`ferro_text_layout_set_alignment`]: lines end at the right.
+#define FERRO_TEXT_ALIGN_RIGHT 2
+
+// [`ferro_text_layout_set_alignment`]: lines fill the maximum width (the last one starts at the
+// left).
+#define FERRO_TEXT_ALIGN_JUSTIFY 3
+
+// [`ferro_text_layout_create`]: an upright font.
+#define FERRO_FONT_NORMAL 0
+
+// [`ferro_text_layout_create`]: an italic font.
+#define FERRO_FONT_ITALIC 1
+
+// [`ferro_text_layout_create`]: an oblique font.
+#define FERRO_FONT_OBLIQUE 2
+
+// [`ferro_text_layout_hit_test`]: the point is inside the text.
+#define FERRO_HIT_INSIDE 1
+
+// [`ferro_text_layout_hit_test`]: the point is on the trailing half of the character.
+#define FERRO_HIT_TRAILING 2
+
 // A format of the application: an identifier of ASCII letters, digits, dots and hyphens, which
 // other applications that use the same identifier read.
 #define FERRO_FORMAT_APPLICATION 0
@@ -210,45 +847,97 @@
 // The data is linked to the target.
 #define FERRO_DRAG_LINK 4
 
-// The result of a call: [`FERRO_OK`] (`0`), or a negative error code.
-typedef int32_t FerroStatus;
+// [`FerroValue`]: no value. Written, it writes null (an object property, a text property that can
+// be null). On input to `ferro_get_values` it asks for the value in the kind of the property.
+#define FERRO_VALUE_NULL 0
+
+// [`FerroValue`]: a boolean in `data.integer` (`0` false, any other value true; the library writes
+// `0` or `1`).
+#define FERRO_VALUE_BOOL 1
+
+// [`FerroValue`]: an integer in `data.integer`.
+#define FERRO_VALUE_I64 2
+
+// [`FerroValue`]: a number in `data.number`.
+#define FERRO_VALUE_F64 3
+
+// [`FerroValue`]: UTF-8 text in `data.text` (a pointer and a length in bytes; a negative length
+// means NUL-terminated). Text the library writes is NUL-terminated as well.
+#define FERRO_VALUE_TEXT 4
+
+// [`FerroValue`]: an object in `data.handle` (`0` is null).
+#define FERRO_VALUE_HANDLE 5
+
+// [`FerroValue`]: a colour in `data.integer` as `0xAARRGGBB`.
+#define FERRO_VALUE_COLOR 6
+
+// [`FerroValue`]: a thickness in `data.thickness` (also the four radii of a corner radius,
+// clockwise from the top left).
+#define FERRO_VALUE_THICKNESS 7
+
+// [`FerroValue`]: a point in `data.point`.
+#define FERRO_VALUE_POINT 8
+
+// [`FerroValue`]: a size in `data.size`.
+#define FERRO_VALUE_SIZE 9
+
+// [`FerroValue`]: a rectangle in `data.rect`.
+#define FERRO_VALUE_RECT 10
+
+// [`FerroValue`]: the member of an enumeration with the value `data.integer` (the bits of a set
+// of flags).
+#define FERRO_VALUE_ENUM 11
+
+// [`FerroValue`]: a view of memory in `data.buffer`, the shape of the shared buffers of the ABI
+// (the address, the length in bytes and the lock that maps it). Calls that pass memory use it; no
+// property takes or gives one in this version (`FERRO_TYPE_MISMATCH`).
+#define FERRO_VALUE_BUFFER 12
+
+// [`FerroValue`]: written, clears the local value of the property (as [`ferro_clear`]), which
+// then has its styled, inherited or default value again.
+//
+// [`ferro_clear`]: crate::ferro_clear
+#define FERRO_VALUE_UNSET 13
 
 // An object of the UI thread: a slot of the handle table and its generation. `0` is no object.
 typedef uint64_t FerroHandle;
+
+// The result of a call: [`FERRO_OK`] (`0`), or a negative error code.
+typedef int32_t FerroStatus;
+
+// The completion callback of a run (`ferro_animation_start`): called on the UI thread with the
+// token and the run when the animation ended by itself (not when it was stopped).
+typedef int64_t (*FerroAnimationFn)(int64_t token, int64_t run);
 
 // The start callback of [`ferro_app_run`]: called on the UI thread once the application is set
 // up, with the token given to `ferro_app_run`. It returns `0` to run the main loop; any other
 // value ends `ferro_app_run` with [`FERRO_START_FAILED`].
 typedef int64_t (*FerroStartFn)(int64_t token);
 
+// The loader of a scheme (`ferro_asset_scheme`): called on the UI thread with its token, the URI
+// (UTF-8 with its length, borrowed for the call) and a request ID. It adds the bytes of the asset
+// to the request (`ferro_asset_add_bytes`, `ferro_asset_add_borrowed`) and returns `0`, or
+// returns [`FERRO_ASSET_PENDING`] and completes it later (`ferro_asset_complete`), or a
+// negative status (`FERRO_NOT_FOUND`: no such asset).
+typedef FerroStatus (*FerroAssetFn)(int64_t token, const char *uri, int64_t length, int64_t request);
+
+// Releases the user data of a subscription ([`ferro_subscribe_data`]) once the handler is
+// removed: by [`ferro_unsubscribe`], or when the object goes away.
+typedef void (*FerroReleaseFn)(void *user_data);
+
+// The function `ferro_asset_fetch` calls when its request ends: on the UI thread, from the
+// dispatcher, with its token, the request and its status. The shape of the completion callbacks
+// of the ABI.
+typedef int64_t (*FerroAssetDoneFn)(int64_t token, int64_t request, FerroStatus status);
+
 // The wake callback of a host-driven application ([`ferro_app_set_wake`]): called with its token
 // on any thread when the UI thread needs [`ferro_app_pump`]. It returns nothing, so that a
 // language can make it a message to its event loop (a listener of Dart).
 typedef void (*FerroWakeFn)(int64_t token);
 
-// The callback of a template ([`ferro_items_set_template`]): returns the control for the item
-// `key` with one reference (the template takes it over), or `0` for none. `existing` is `0` to
-// make a new control, or a control this template made before, given back for another item (its
-// handle is borrowed for the call): the callback updates it for `key` and returns it, or returns a
-// new control.
-typedef FerroHandle (*FerroTemplateFn)(int64_t token, int64_t key, FerroHandle existing);
-
-// The children callback of a tree template ([`ferro_items_set_template`]): the list of the
-// children of the item `key` ([`ferro_list_new`]; the item holds a reference of its own, and the
-// caller keeps its ID), or `0` for an item without children.
-typedef int64_t (*FerroChildrenFn)(int64_t token, int64_t key);
-
-// The callback of a command ([`ferro_command_new`]): called on the UI thread with the token of the
-// command and its parameter (the `CommandParameter` of the control when it is an integer, else
-// `0`). For can-execute a result other than `0` means the command can run; for execute the result
-// is ignored.
-typedef int64_t (*FerroCommandFn)(int64_t token, int64_t parameter);
-
-// The function of a log sink ([`ferro_log_set_sink`]): called with its token, the level of the
-// record (`0` verbose to `5` fatal), the area (`Layout`, `Binding`, `Visual`, ...) and the message,
-// both NUL-terminated and borrowed for the call. It is called on the thread that logs, which may
-// be any thread. The result is ignored.
-typedef int64_t (*FerroLogFn)(int64_t token, int64_t level, const char *area, const char *message);
+// The clock of a host (`ferro_app_set_clock`): called with its token on any thread, it returns
+// the time in microseconds, monotonic, from any origin.
+typedef int64_t (*FerroClockFn)(int64_t token);
 
 // The handler of an event ([`ferro_subscribe`]): called on the UI thread with the token of the
 // subscription, the handle of the object the handler is attached to (borrowed for the call:
@@ -259,10 +948,6 @@ typedef int64_t (*FerroEventFn)(int64_t token, FerroHandle sender, int64_t arg);
 // The handler of an event with user data ([`ferro_subscribe_data`]): as [`FerroEventFn`], with
 // the user data in place of the token.
 typedef int64_t (*FerroEventDataFn)(void *user_data, FerroHandle sender, int64_t arg);
-
-// Releases the user data of a subscription ([`ferro_subscribe_data`]) once the handler is
-// removed: by [`ferro_unsubscribe`], or when the object goes away.
-typedef void (*FerroReleaseFn)(void *user_data);
 
 // Called once for every new instance of a class, with the data of the class
 // ([`ferro_class_set_data`]) and the instance (borrowed for the call); the callback gives the
@@ -306,24 +991,6 @@ typedef FerroStatus (*FerroKeyFn)(void *data,
 // Called when an instance goes away, with its data, so that the language releases it.
 typedef void (*FerroReleaseDataFn)(void *data);
 
-// The completion callback of an asynchronous operation ([`ferro_operation_on_complete`]): called
-// once on the UI thread with its token, the operation ID and the status the operation ended with
-// ([`FERRO_OK`], [`FERRO_CANCELED`] or the failure). The result is ignored.
-typedef int64_t (*FerroCompletionFn)(int64_t token, int64_t operation, FerroStatus status);
-
-// The completion callback with user data ([`ferro_operation_on_complete_data`]): as
-// [`FerroCompletionFn`], with the user data in place of the token.
-typedef int64_t (*FerroCompletionDataFn)(void *user_data, int64_t operation, FerroStatus status);
-
-// The progress callback of an asynchronous operation ([`ferro_operation_on_progress`]): called on
-// the UI thread with its token, the operation ID and the progress in `0..=1`. The result is
-// ignored.
-typedef int64_t (*FerroProgressFn)(int64_t token, int64_t operation, double progress);
-
-// Work posted to the UI thread with [`ferro_post`]: called with its token. The result is
-// ignored (a function that returns `int64_t` is what every language can make).
-typedef int64_t (*FerroPostFn)(int64_t token);
-
 // The signal table of the process (docs/c-abi.md, section 14): arrays the library allocates
 // once, which stay at their addresses until the process ends. `capacity` is a multiple of 64;
 // `dirty` and `changed` have `capacity / 64` words.
@@ -345,6 +1012,129 @@ typedef struct {
     const uint32_t *kinds;
 } FerroSignalTable;
 
+// UTF-8 text with its length in bytes, borrowed (a negative length means NUL-terminated).
+typedef struct {
+    // The first byte; `NULL` with a length of `0` is the empty text.
+    const char *data;
+    // The length in bytes, without a NUL.
+    int64_t length;
+} FerroStr;
+
+// A point.
+typedef struct {
+    // The horizontal coordinate.
+    double x;
+    // The vertical coordinate.
+    double y;
+} FerroPoint;
+
+// A size.
+typedef struct {
+    // The width.
+    double width;
+    // The height.
+    double height;
+} FerroSize;
+
+// A rectangle: its top-left corner and its size.
+typedef struct {
+    // The left edge.
+    double x;
+    // The top edge.
+    double y;
+    // The width.
+    double width;
+    // The height.
+    double height;
+} FerroRect;
+
+// The four sides of a thickness (a margin, a padding, a border), or the four radii of a corner
+// radius clockwise from the top left.
+typedef struct {
+    // The left side (the top-left radius).
+    double left;
+    // The top side (the top-right radius).
+    double top;
+    // The right side (the bottom-right radius).
+    double right;
+    // The bottom side (the bottom-left radius).
+    double bottom;
+} FerroThickness;
+
+// A view of memory: the shape every shared buffer of the ABI has (the lock, the address and the
+// length of the `FerroBuffer` of a lock).
+typedef struct {
+    // The first byte.
+    uint8_t *data;
+    // The length in bytes.
+    int64_t length;
+    // The lock that maps the memory, released by the call that took it; `0` for memory borrowed
+    // for the duration of a call.
+    int64_t lock;
+} FerroBufferView;
+
+// The value of a [`FerroValue`]: the member its `kind` names.
+typedef union {
+    // [`FERRO_VALUE_BOOL`], [`FERRO_VALUE_I64`], [`FERRO_VALUE_ENUM`], [`FERRO_VALUE_COLOR`].
+    int64_t integer;
+    // [`FERRO_VALUE_F64`].
+    double number;
+    // [`FERRO_VALUE_HANDLE`].
+    FerroHandle handle;
+    // [`FERRO_VALUE_TEXT`].
+    FerroStr text;
+    // [`FERRO_VALUE_POINT`].
+    FerroPoint point;
+    // [`FERRO_VALUE_SIZE`].
+    FerroSize size;
+    // [`FERRO_VALUE_RECT`].
+    FerroRect rect;
+    // [`FERRO_VALUE_THICKNESS`].
+    FerroThickness thickness;
+    // [`FERRO_VALUE_BUFFER`].
+    FerroBufferView buffer;
+} FerroValueData;
+
+// A tagged value: `kind` (`FERRO_VALUE_*`) says which member of `data` holds it. 40 bytes, the
+// value at offset 8; a language without unions writes the fields at their offsets (the API model
+// lists them, `values` in `bindings/model/ferroui-api.json`).
+typedef struct {
+    // The kind of the value (`FERRO_VALUE_*`).
+    int32_t kind;
+    // Reserved: `0`.
+    int32_t reserved;
+    // The value.
+    FerroValueData data;
+} FerroValue;
+
+// One property of one object and its value: what `ferro_set_values` writes and
+// `ferro_get_values` reads. 64 bytes.
+typedef struct {
+    // The object.
+    FerroHandle object;
+    // The property ID ([`ferro_property_id`](crate::ferro_property_id)).
+    int64_t property;
+    // The value: given to `ferro_set_values`; to `ferro_get_values` its kind is the kind asked
+    // for ([`FERRO_VALUE_NULL`]: the kind of the property), and the value read is written here.
+    FerroValue value;
+    // Written by the call: `FERRO_OK` or the status of the failure of this record.
+    FerroStatus status;
+    // Reserved: `0`.
+    int32_t reserved;
+} FerroValueRecord;
+
+// The handler of `ferro_subscribe_values`: called on the UI thread with its token, the sender
+// (borrowed for the call) and `count` tagged values that the event carries (`args`, borrowed for
+// the call, text and handles included). A result other than `0` marks a routed event as handled.
+typedef int64_t (*FerroEventValuesFn)(int64_t token,
+                                      FerroHandle sender,
+                                      const FerroValue *args,
+                                      int64_t count);
+
+// Work posted to the UI thread with [`ferro_post`]: called with its token. The result is
+// ignored (a function that returns `int64_t` is what every language can make).
+typedef int64_t (*FerroPostFn)(int64_t token);
+
 // Work posted to the UI thread with [`ferro_post_data`]: called once with its user data.
 typedef void (*FerroPostDataFn)(void *user_data);
 
@@ -352,6 +1142,1234 @@ typedef void (*FerroPostDataFn)(void *user_data);
 // timer and the time since its previous tick (or its start) in microseconds. It returns `0` to go
 // on ticking; any other value stops the timer.
 typedef int64_t (*FerroTimerFn)(int64_t token, int64_t elapsed);
+
+// The callback of a template ([`ferro_items_set_template`]): returns the control for the item
+// `key` with one reference (the template takes it over), or `0` for none. `existing` is `0` to
+// make a new control, or a control this template made before, given back for another item (its
+// handle is borrowed for the call): the callback updates it for `key` and returns it, or returns a
+// new control.
+typedef FerroHandle (*FerroTemplateFn)(int64_t token, int64_t key, FerroHandle existing);
+
+// The children callback of a tree template ([`ferro_items_set_template`]): the list of the
+// children of the item `key` ([`ferro_list_new`]; the item holds a reference of its own, and the
+// caller keeps its ID), or `0` for an item without children.
+typedef int64_t (*FerroChildrenFn)(int64_t token, int64_t key);
+
+// The callback of a command ([`ferro_command_new`]): called on the UI thread with the token of the
+// command and its parameter (the `CommandParameter` of the control when it is an integer, else
+// `0`). For can-execute a result other than `0` means the command can run; for execute the result
+// is ignored.
+typedef int64_t (*FerroCommandFn)(int64_t token, int64_t parameter);
+
+// The function of a log sink ([`ferro_log_set_sink`]): called with its token, the level of the
+// record (`0` verbose to `5` fatal), the area (`Layout`, `Binding`, `Visual`, ...) and the message,
+// both NUL-terminated and borrowed for the call. It is called on the thread that logs, which may
+// be any thread. The result is ignored.
+typedef int64_t (*FerroLogFn)(int64_t token, int64_t level, const char *area, const char *message);
+
+// The completion callback of an asynchronous operation ([`ferro_operation_on_complete`]): called
+// once on the UI thread with its token, the operation ID and the status the operation ended with
+// ([`FERRO_OK`], [`FERRO_CANCELED`] or the failure). The result is ignored.
+typedef int64_t (*FerroCompletionFn)(int64_t token, int64_t operation, FerroStatus status);
+
+// The completion callback with user data ([`ferro_operation_on_complete_data`]): as
+// [`FerroCompletionFn`], with the user data in place of the token.
+typedef int64_t (*FerroCompletionDataFn)(void *user_data, int64_t operation, FerroStatus status);
+
+// The progress callback of an asynchronous operation ([`ferro_operation_on_progress`]): called on
+// the UI thread with its token, the operation ID and the progress in `0..=1`. The result is
+// ignored.
+typedef int64_t (*FerroProgressFn)(int64_t token, int64_t operation, double progress);
+
+// The memory of a locked object (`ferro_buffer_lock`): valid until `ferro_buffer_release`.
+// Rows are `stride` bytes apart; the first `width` pixels of a row are the image, what follows
+// up to the stride is padding.
+typedef struct {
+    // `FERRO_BUFFER_LAYOUT`.
+    uint32_t layout;
+    // The pixel format (`FERRO_PIXEL_*`).
+    int32_t format;
+    // The alpha format (`FERRO_ALPHA_*`).
+    int32_t alpha;
+    // The width in pixels.
+    int32_t width;
+    // The height in pixels.
+    int32_t height;
+    // The bytes from the start of one row to the start of the next.
+    int32_t stride;
+    // The first byte of the first row.
+    uint8_t *data;
+    // The length of the memory in bytes: `stride * height`.
+    int64_t length;
+    // The generation of the content: raised by every release of a lock that wrote, starting at
+    // `1`. A reader that kept the generation of what it read knows whether anything changed.
+    uint64_t generation;
+} FerroBuffer;
+
+// A gradient stop: where it is from `0` to `1`, and its colour `0xAARRGGBB`.
+typedef struct {
+    double offset;
+    int64_t argb;
+} FerroGradientStop;
+
+// The size and the lines of a text layout (`ferro_text_layout_metrics`).
+typedef struct {
+    // The width of the widest line, without its trailing white space.
+    double width;
+    // The height of all the lines.
+    double height;
+    // The width of the widest line with its trailing white space.
+    double width_with_whitespace;
+    // The distance from the top to the baseline of the first line.
+    double baseline;
+    // The distance from the top of the first line to the bottom of the last one's ink.
+    double extent;
+    // The number of lines.
+    int32_t line_count;
+    // `1` when lines were left out because of the maximum height.
+    int32_t truncated;
+} FerroTextMetrics;
+
+// One line of a text layout (`ferro_text_layout_line`): where its text starts and how long it
+// is (byte offsets into the UTF-8 text), and its box.
+typedef struct {
+    int64_t start;
+    int64_t length;
+    double x;
+    double y;
+    double width;
+    double height;
+    // The distance from the top of the line to its baseline.
+    double baseline;
+} FerroTextLine;
+
+// The input of an instance beyond presses, releases, moves and keys (`FERRO_INPUT_*`): the
+// callback reads the data of the event with `ferro_event_value` and `ferro_event_text`. A status
+// of `1` marks the event as handled.
+typedef FerroStatus (*FerroInputFn)(void *data, FerroHandle object, int32_t kind);
+
+// The automation callback of a class: `query` is a `FERRO_AUTOMATION_*` question or action,
+// `argument` the number of an action that takes one (`FERRO_AUTOMATION_SET_RANGE_VALUE`). A query
+// answers with `ferro_automation_result*` before it returns; an action returns `0` when it was
+// done, or a negative status (the screen reader is told it failed).
+typedef FerroStatus (*FerroAutomationFn)(void *data,
+                                         FerroHandle object,
+                                         int32_t query,
+                                         double argument);
+
+// The function table of the ABI ([`ferro_get_api`]): one pointer per call, in an order that only
+// grows. An entry is null when the library does not have the call (a call of an optional group
+// the library was built without, a call a library for one application does not export). A
+// binding reads an entry only below `size` bytes, so a table of an older library is read as far as
+// it goes.
+typedef struct {
+    // The size of the table in bytes: the offset of the first entry the library does not have.
+    uint32_t size;
+    // [`FERRO_ABI_VERSION`](crate::FERRO_ABI_VERSION).
+    int32_t version;
+    // [`ferro_api_fingerprint`](crate::ferro_api_fingerprint).
+    int64_t fingerprint;
+    // [`ferro_selection_fingerprint`](crate::ferro_selection_fingerprint): `0` for a library of every
+    // class and call.
+    int64_t selection;
+    // The optional parts the library was built with (`FERRO_FEATURE_*`).
+    uint64_t features;
+    // The groups of calls the library has (`FERRO_GROUP_*`).
+    uint64_t groups;
+    // The platform the library was built for (`FERRO_PLATFORM_*`).
+    int32_t platform;
+    // The number of entries of this table.
+    int32_t count;
+    // [`ferro_abi_version`](crate::ferro_abi_version).
+    int32_t (*abi_version)(void);
+    // [`ferro_show`](crate::ferro_show).
+    FerroStatus (*show)(FerroHandle window);
+    // [`ferro_close`](crate::ferro_close).
+    FerroStatus (*close)(FerroHandle window);
+    // [`ferro_quit`](crate::ferro_quit).
+    FerroStatus (*quit)(void);
+    // [`ferro_app_run`](crate::ferro_app_run).
+    FerroStatus (*app_run)(const void *options, FerroStartFn on_start, int64_t token);
+    // [`ferro_api_features`](crate::ferro_api_features).
+    uint64_t (*api_features)(void);
+    // [`ferro_app_init_hosted`](crate::ferro_app_init_hosted).
+    FerroStatus (*app_init_hosted)(int64_t flags);
+    // [`ferro_app_pump`](crate::ferro_app_pump).
+    FerroStatus (*app_pump)(int64_t timeout_ms);
+    // [`ferro_app_next_wake`](crate::ferro_app_next_wake).
+    int64_t (*app_next_wake)(void);
+    // [`ferro_app_set_wake`](crate::ferro_app_set_wake).
+    FerroStatus (*app_set_wake)(FerroWakeFn wake, int64_t token);
+    // [`ferro_app_wait_handle`](crate::ferro_app_wait_handle).
+    int64_t (*app_wait_handle)(void);
+    // [`ferro_app_loop_kind`](crate::ferro_app_loop_kind).
+    int64_t (*app_loop_kind)(void);
+    // [`ferro_view_create`](crate::ferro_view_create).
+    FerroHandle (*view_create)(void *parent, int64_t kind);
+    // [`ferro_view_native_handle`](crate::ferro_view_native_handle).
+    FerroStatus (*view_native_handle)(FerroHandle view, void **handle);
+    // [`ferro_view_set_bounds`](crate::ferro_view_set_bounds).
+    FerroStatus (*view_set_bounds)(FerroHandle view, double x, double y, double width, double height);
+    // [`ferro_view_close`](crate::ferro_view_close).
+    FerroStatus (*view_close)(FerroHandle view);
+    // [`ferro_last_error`](crate::ferro_last_error).
+    const char *(*last_error)(void);
+    // [`ferro_last_error_code`](crate::ferro_last_error_code).
+    FerroStatus (*last_error_code)(void);
+    // [`ferro_clear_error`](crate::ferro_clear_error).
+    void (*clear_error)(void);
+    // [`ferro_event_x`](crate::ferro_event_x).
+    double (*event_x)(FerroHandle relative_to);
+    // [`ferro_event_y`](crate::ferro_event_y).
+    double (*event_y)(FerroHandle relative_to);
+    // [`ferro_event_button`](crate::ferro_event_button).
+    int64_t (*event_button)(void);
+    // [`ferro_event_key`](crate::ferro_event_key).
+    const char *(*event_key)(void);
+    // [`ferro_focus`](crate::ferro_focus).
+    FerroStatus (*focus)(FerroHandle object);
+    // [`ferro_subscribe`](crate::ferro_subscribe).
+    int64_t (*subscribe)(FerroHandle object, int64_t event, FerroEventFn function, int64_t token);
+    // [`ferro_subscribe_dispatch`](crate::ferro_subscribe_dispatch).
+    int64_t (*subscribe_dispatch)(FerroHandle object, int64_t event, int64_t tag);
+    // [`ferro_subscribe_data`](crate::ferro_subscribe_data).
+    int64_t (*subscribe_data)(FerroHandle object,
+                              int64_t event,
+                              FerroEventDataFn function,
+                              void *user_data,
+                              FerroReleaseFn release);
+    // [`ferro_unsubscribe`](crate::ferro_unsubscribe).
+    FerroStatus (*unsubscribe)(int64_t subscription);
+    // [`ferro_raise`](crate::ferro_raise).
+    FerroStatus (*raise)(FerroHandle object, int64_t event);
+    // [`ferro_layout_result`](crate::ferro_layout_result).
+    FerroStatus (*layout_result)(double width, double height);
+    // [`ferro_class_register`](crate::ferro_class_register).
+    int64_t (*class_register)(const char *name, int64_t length, int32_t base);
+    // [`ferro_class_on_create`](crate::ferro_class_on_create).
+    FerroStatus (*class_on_create)(int64_t class_id, FerroCreateFn callback);
+    // [`ferro_class_on_measure`](crate::ferro_class_on_measure).
+    FerroStatus (*class_on_measure)(int64_t class_id, FerroLayoutFn callback);
+    // [`ferro_class_on_arrange`](crate::ferro_class_on_arrange).
+    FerroStatus (*class_on_arrange)(int64_t class_id, FerroLayoutFn callback);
+    // [`ferro_class_on_render`](crate::ferro_class_on_render).
+    FerroStatus (*class_on_render)(int64_t class_id, FerroRenderFn callback);
+    // [`ferro_class_on_property_changed`](crate::ferro_class_on_property_changed).
+    FerroStatus (*class_on_property_changed)(int64_t class_id, FerroNotifyFn callback);
+    // [`ferro_class_on_attached`](crate::ferro_class_on_attached).
+    FerroStatus (*class_on_attached)(int64_t class_id, FerroNotifyFn callback);
+    // [`ferro_class_on_detached`](crate::ferro_class_on_detached).
+    FerroStatus (*class_on_detached)(int64_t class_id, FerroNotifyFn callback);
+    // [`ferro_class_on_apply_template`](crate::ferro_class_on_apply_template).
+    FerroStatus (*class_on_apply_template)(int64_t class_id, FerroNotifyFn callback);
+    // [`ferro_class_on_pointer`](crate::ferro_class_on_pointer).
+    FerroStatus (*class_on_pointer)(int64_t class_id, FerroPointerFn callback);
+    // [`ferro_class_on_key`](crate::ferro_class_on_key).
+    FerroStatus (*class_on_key)(int64_t class_id, FerroKeyFn callback);
+    // [`ferro_class_set_data`](crate::ferro_class_set_data).
+    FerroStatus (*class_set_data)(int64_t class_id, void *data);
+    // [`ferro_object_set_data`](crate::ferro_object_set_data).
+    FerroStatus (*object_set_data)(FerroHandle object, void *data, FerroReleaseDataFn release);
+    // [`ferro_object_data`](crate::ferro_object_data).
+    void *(*object_data)(FerroHandle object);
+    // [`ferro_property_register`](crate::ferro_property_register).
+    int64_t (*property_register)(int64_t owner,
+                                 const char *name,
+                                 int64_t length,
+                                 int32_t kind,
+                                 double default_number,
+                                 const char *default_text,
+                                 int64_t flags);
+    // [`ferro_layout_measure`](crate::ferro_layout_measure).
+    FerroStatus (*layout_measure)(FerroHandle object, double width, double height);
+    // [`ferro_layout_arrange`](crate::ferro_layout_arrange).
+    FerroStatus (*layout_arrange)(FerroHandle object,
+                                  double x,
+                                  double y,
+                                  double width,
+                                  double height);
+    // [`ferro_layout_desired_width`](crate::ferro_layout_desired_width).
+    double (*layout_desired_width)(FerroHandle object);
+    // [`ferro_layout_desired_height`](crate::ferro_layout_desired_height).
+    double (*layout_desired_height)(FerroHandle object);
+    // [`ferro_layout_bounds_width`](crate::ferro_layout_bounds_width).
+    double (*layout_bounds_width)(FerroHandle object);
+    // [`ferro_layout_bounds_height`](crate::ferro_layout_bounds_height).
+    double (*layout_bounds_height)(FerroHandle object);
+    // [`ferro_panel_child_count`](crate::ferro_panel_child_count).
+    int64_t (*panel_child_count)(FerroHandle object);
+    // [`ferro_panel_child`](crate::ferro_panel_child).
+    FerroHandle (*panel_child)(FerroHandle object, int64_t index);
+    // [`ferro_template_part`](crate::ferro_template_part).
+    FerroHandle (*template_part)(FerroHandle object, const char *name, int64_t length);
+    // [`ferro_draw_brush`](crate::ferro_draw_brush).
+    int64_t (*draw_brush)(int64_t argb);
+    // [`ferro_draw_pen`](crate::ferro_draw_pen).
+    int64_t (*draw_pen)(int64_t argb, double thickness);
+    // [`ferro_draw_rect`](crate::ferro_draw_rect).
+    FerroStatus (*draw_rect)(int64_t context,
+                             double x,
+                             double y,
+                             double width,
+                             double height,
+                             double radius_x,
+                             double radius_y,
+                             int64_t brush,
+                             int64_t pen);
+    // [`ferro_draw_ellipse`](crate::ferro_draw_ellipse).
+    FerroStatus (*draw_ellipse)(int64_t context,
+                                double x,
+                                double y,
+                                double width,
+                                double height,
+                                int64_t brush,
+                                int64_t pen);
+    // [`ferro_draw_line`](crate::ferro_draw_line).
+    FerroStatus (*draw_line)(int64_t context,
+                             double x1,
+                             double y1,
+                             double x2,
+                             double y2,
+                             int64_t pen);
+    // [`ferro_draw_path`](crate::ferro_draw_path).
+    FerroStatus (*draw_path)(int64_t context,
+                             const char *data,
+                             int64_t length,
+                             int64_t brush,
+                             int64_t pen);
+    // [`ferro_draw_text`](crate::ferro_draw_text).
+    FerroStatus (*draw_text)(int64_t context,
+                             const char *text,
+                             int64_t length,
+                             double x,
+                             double y,
+                             double size,
+                             int64_t brush);
+    // [`ferro_draw_push_clip`](crate::ferro_draw_push_clip).
+    FerroStatus (*draw_push_clip)(int64_t context, double x, double y, double width, double height);
+    // [`ferro_draw_push_transform`](crate::ferro_draw_push_transform).
+    FerroStatus (*draw_push_transform)(int64_t context,
+                                       double m11,
+                                       double m12,
+                                       double m21,
+                                       double m22,
+                                       double dx,
+                                       double dy);
+    // [`ferro_draw_push_opacity`](crate::ferro_draw_push_opacity).
+    FerroStatus (*draw_push_opacity)(int64_t context, double opacity);
+    // [`ferro_draw_pop`](crate::ferro_draw_pop).
+    FerroStatus (*draw_pop)(int64_t context);
+    // [`ferro_frame_begin`](crate::ferro_frame_begin).
+    FerroStatus (*frame_begin)(void);
+    // [`ferro_frame_open`](crate::ferro_frame_open).
+    FerroStatus (*frame_open)(int64_t type_id, int64_t key);
+    // [`ferro_frame_key_str`](crate::ferro_frame_key_str).
+    FerroStatus (*frame_key_str)(const char *text, int64_t length);
+    // [`ferro_frame_close`](crate::ferro_frame_close).
+    FerroStatus (*frame_close)(void);
+    // [`ferro_frame_str`](crate::ferro_frame_str).
+    FerroStatus (*frame_str)(int64_t property, const char *text, int64_t length);
+    // [`ferro_frame_str16`](crate::ferro_frame_str16).
+    FerroStatus (*frame_str16)(int64_t property, const uint16_t *text, int64_t units);
+    // [`ferro_frame_f64`](crate::ferro_frame_f64).
+    FerroStatus (*frame_f64)(int64_t property, double value);
+    // [`ferro_frame_i64`](crate::ferro_frame_i64).
+    FerroStatus (*frame_i64)(int64_t property, int64_t value);
+    // [`ferro_frame_bool`](crate::ferro_frame_bool).
+    FerroStatus (*frame_bool)(int64_t property, bool value);
+    // [`ferro_frame_on`](crate::ferro_frame_on).
+    FerroStatus (*frame_on)(int64_t event, int64_t tag, int64_t value_property);
+    // [`ferro_frame_bind`](crate::ferro_frame_bind).
+    FerroStatus (*frame_bind)(int64_t property, int64_t slot);
+    // [`ferro_frame_memo`](crate::ferro_frame_memo).
+    FerroStatus (*frame_memo)(int64_t version, int64_t tag_base);
+    // [`ferro_frame_reuse`](crate::ferro_frame_reuse).
+    int64_t (*frame_reuse)(FerroHandle root, int64_t key, int64_t version, int64_t tag_base);
+    // [`ferro_frame_commit`](crate::ferro_frame_commit).
+    FerroStatus (*frame_commit)(FerroHandle root);
+    // [`ferro_frame_commit_bytes`](crate::ferro_frame_commit_bytes).
+    FerroStatus (*frame_commit_bytes)(FerroHandle root, const uint8_t *data, int64_t length);
+    // [`ferro_frame_dispatcher`](crate::ferro_frame_dispatcher).
+    FerroStatus (*frame_dispatcher)(FerroEventFn function);
+    // [`ferro_frame_dispatch`](crate::ferro_frame_dispatch).
+    int64_t (*frame_dispatch)(int64_t tag, FerroHandle sender, int64_t arg);
+    // [`ferro_frame_event_text`](crate::ferro_frame_event_text).
+    const char *(*frame_event_text)(void);
+    // [`ferro_frame_event_f64`](crate::ferro_frame_event_f64).
+    double (*frame_event_f64)(void);
+    // [`ferro_frame_find`](crate::ferro_frame_find).
+    FerroHandle (*frame_find)(FerroHandle root, int64_t key);
+    // [`ferro_frame_clear`](crate::ferro_frame_clear).
+    FerroStatus (*frame_clear)(FerroHandle root);
+    // [`ferro_create`](crate::ferro_create).
+    FerroHandle (*create)(int64_t type_id);
+    // [`ferro_retain`](crate::ferro_retain).
+    FerroStatus (*retain)(FerroHandle object);
+    // [`ferro_release`](crate::ferro_release).
+    FerroStatus (*release)(FerroHandle object);
+    // [`ferro_type_of`](crate::ferro_type_of).
+    int64_t (*type_of)(FerroHandle object);
+    // [`ferro_api_fingerprint`](crate::ferro_api_fingerprint).
+    int64_t (*api_fingerprint)(void);
+    // [`ferro_selection_fingerprint`](crate::ferro_selection_fingerprint).
+    int64_t (*selection_fingerprint)(void);
+    // [`ferro_type_id`](crate::ferro_type_id).
+    int64_t (*type_id)(const char *name, int64_t length);
+    // [`ferro_property_id`](crate::ferro_property_id).
+    int64_t (*property_id)(const char *name, int64_t length);
+    // [`ferro_event_id`](crate::ferro_event_id).
+    int64_t (*event_id)(const char *name, int64_t length);
+    // [`ferro_markup_load`](crate::ferro_markup_load).
+    FerroHandle (*markup_load)(const char *text, int64_t length);
+    // [`ferro_markup_find`](crate::ferro_markup_find).
+    FerroHandle (*markup_find)(FerroHandle root, const char *name, int64_t length);
+    // [`ferro_signal_table`](crate::ferro_signal_table).
+    const FerroSignalTable *(*signal_table)(int64_t capacity);
+    // [`ferro_signals_init`](crate::ferro_signals_init).
+    FerroStatus (*signals_init)(int64_t capacity);
+    // [`ferro_signal_new`](crate::ferro_signal_new).
+    int64_t (*signal_new)(int32_t kind);
+    // [`ferro_signal_free`](crate::ferro_signal_free).
+    FerroStatus (*signal_free)(int64_t slot);
+    // [`ferro_signal_set_i64`](crate::ferro_signal_set_i64).
+    FerroStatus (*signal_set_i64)(int64_t slot, int64_t value);
+    // [`ferro_signal_set_f64`](crate::ferro_signal_set_f64).
+    FerroStatus (*signal_set_f64)(int64_t slot, double value);
+    // [`ferro_signal_set_bool`](crate::ferro_signal_set_bool).
+    FerroStatus (*signal_set_bool)(int64_t slot, bool value);
+    // [`ferro_signal_set_handle`](crate::ferro_signal_set_handle).
+    FerroStatus (*signal_set_handle)(int64_t slot, FerroHandle value);
+    // [`ferro_signal_set_str`](crate::ferro_signal_set_str).
+    FerroStatus (*signal_set_str)(int64_t slot, const char *text, int64_t length);
+    // [`ferro_signal_get_i64`](crate::ferro_signal_get_i64).
+    int64_t (*signal_get_i64)(int64_t slot);
+    // [`ferro_signal_get_f64`](crate::ferro_signal_get_f64).
+    double (*signal_get_f64)(int64_t slot);
+    // [`ferro_signal_get_bool`](crate::ferro_signal_get_bool).
+    bool (*signal_get_bool)(int64_t slot);
+    // [`ferro_signal_version`](crate::ferro_signal_version).
+    int64_t (*signal_version)(int64_t slot);
+    // [`ferro_signal_get_cstr`](crate::ferro_signal_get_cstr).
+    const char *(*signal_get_cstr)(int64_t slot);
+    // [`ferro_signal_bind`](crate::ferro_signal_bind).
+    int64_t (*signal_bind)(int64_t slot, FerroHandle object, int64_t property);
+    // [`ferro_signal_watch`](crate::ferro_signal_watch).
+    int64_t (*signal_watch)(int64_t slot, FerroHandle object, int64_t property);
+    // [`ferro_signal_unbind`](crate::ferro_signal_unbind).
+    FerroStatus (*signal_unbind)(int64_t binding);
+    // [`ferro_signals_apply`](crate::ferro_signals_apply).
+    int64_t (*signals_apply)(void);
+    // [`ferro_signal_take_changed`](crate::ferro_signal_take_changed).
+    bool (*signal_take_changed)(int64_t slot);
+    // [`ferro_set_values`](crate::ferro_set_values).
+    int64_t (*set_values)(FerroValueRecord *records, int64_t count);
+    // [`ferro_set_value`](crate::ferro_set_value).
+    FerroStatus (*set_value)(FerroHandle object, int64_t property, const FerroValue *value);
+    // [`ferro_get_values`](crate::ferro_get_values).
+    int64_t (*get_values)(FerroValueRecord *records, int64_t count);
+    // [`ferro_get_value`](crate::ferro_get_value).
+    FerroStatus (*get_value)(FerroHandle object, int64_t property, int32_t kind, FerroValue *value);
+    // [`ferro_subscribe_values`](crate::ferro_subscribe_values).
+    int64_t (*subscribe_values)(FerroHandle object,
+                                int64_t event,
+                                int64_t value_property,
+                                FerroEventValuesFn function,
+                                int64_t token);
+    // [`ferro_init`](crate::ferro_init).
+    FerroStatus (*init)(void);
+    // [`ferro_is_ui_thread`](crate::ferro_is_ui_thread).
+    bool (*is_ui_thread)(void);
+    // [`ferro_post`](crate::ferro_post).
+    FerroStatus (*post)(FerroPostFn function, int64_t token);
+    // [`ferro_post_data`](crate::ferro_post_data).
+    FerroStatus (*post_data)(FerroPostDataFn function, void *user_data);
+    // [`ferro_run_jobs`](crate::ferro_run_jobs).
+    FerroStatus (*run_jobs)(void);
+    // [`ferro_timer_start`](crate::ferro_timer_start).
+    int64_t (*timer_start)(int64_t interval, FerroTimerFn function, int64_t token);
+    // [`ferro_timer_stop`](crate::ferro_timer_stop).
+    FerroStatus (*timer_stop)(int64_t timer);
+    // [`ferro_add_child`](crate::ferro_add_child).
+    FerroStatus (*add_child)(FerroHandle parent, FerroHandle child);
+    // [`ferro_remove_child`](crate::ferro_remove_child).
+    FerroStatus (*remove_child)(FerroHandle parent, FerroHandle child);
+    // [`ferro_set_str`](crate::ferro_set_str).
+    FerroStatus (*set_str)(FerroHandle object, int64_t property, const char *text, int64_t length);
+    // [`ferro_set_f64`](crate::ferro_set_f64).
+    FerroStatus (*set_f64)(FerroHandle object, int64_t property, double value);
+    // [`ferro_set_i64`](crate::ferro_set_i64).
+    FerroStatus (*set_i64)(FerroHandle object, int64_t property, int64_t value);
+    // [`ferro_set_bool`](crate::ferro_set_bool).
+    FerroStatus (*set_bool)(FerroHandle object, int64_t property, bool value);
+    // [`ferro_set_handle`](crate::ferro_set_handle).
+    FerroStatus (*set_handle)(FerroHandle object, int64_t property, FerroHandle value);
+    // [`ferro_clear`](crate::ferro_clear).
+    FerroStatus (*clear)(FerroHandle object, int64_t property);
+    // [`ferro_get_f64`](crate::ferro_get_f64).
+    FerroStatus (*get_f64)(FerroHandle object, int64_t property, double *result);
+    // [`ferro_get_i64`](crate::ferro_get_i64).
+    FerroStatus (*get_i64)(FerroHandle object, int64_t property, int64_t *result);
+    // [`ferro_get_bool`](crate::ferro_get_bool).
+    FerroStatus (*get_bool)(FerroHandle object, int64_t property, bool *result);
+    // [`ferro_get_str`](crate::ferro_get_str).
+    FerroStatus (*get_str)(FerroHandle object,
+                           int64_t property,
+                           char *buffer,
+                           int64_t capacity,
+                           int64_t *length);
+    // [`ferro_get_cstr`](crate::ferro_get_cstr).
+    const char *(*get_cstr)(FerroHandle object, int64_t property);
+    // [`ferro_get_handle`](crate::ferro_get_handle).
+    FerroStatus (*get_handle)(FerroHandle object, int64_t property, FerroHandle *result);
+    // [`ferro_get_f64_or`](crate::ferro_get_f64_or).
+    double (*get_f64_or)(FerroHandle object, int64_t property, double fallback);
+    // [`ferro_get_i64_or`](crate::ferro_get_i64_or).
+    int64_t (*get_i64_or)(FerroHandle object, int64_t property, int64_t fallback);
+    // [`ferro_get_bool_or`](crate::ferro_get_bool_or).
+    bool (*get_bool_or)(FerroHandle object, int64_t property, bool fallback);
+    // [`ferro_get_cstr_or`](crate::ferro_get_cstr_or).
+    const char *(*get_cstr_or)(FerroHandle object, int64_t property, const char *fallback);
+    // [`ferro_set_str16`](crate::ferro_set_str16).
+    FerroStatus (*set_str16)(FerroHandle object,
+                             int64_t property,
+                             const uint16_t *text,
+                             int64_t units);
+    // [`ferro_list_new`](crate::ferro_list_new).
+    int64_t (*list_new)(int64_t kind);
+    // [`ferro_list_release`](crate::ferro_list_release).
+    FerroStatus (*list_release)(int64_t list);
+    // [`ferro_list_count`](crate::ferro_list_count).
+    int64_t (*list_count)(int64_t list);
+    // [`ferro_list_key`](crate::ferro_list_key).
+    int64_t (*list_key)(int64_t list, int64_t index);
+    // [`ferro_list_text`](crate::ferro_list_text).
+    const char *(*list_text)(int64_t list, int64_t index);
+    // [`ferro_list_insert`](crate::ferro_list_insert).
+    FerroStatus (*list_insert)(int64_t list, int64_t index, const int64_t *keys, int64_t count);
+    // [`ferro_list_insert_key`](crate::ferro_list_insert_key).
+    FerroStatus (*list_insert_key)(int64_t list, int64_t index, int64_t key);
+    // [`ferro_list_insert_text`](crate::ferro_list_insert_text).
+    FerroStatus (*list_insert_text)(int64_t list, int64_t index, const char *text, int64_t length);
+    // [`ferro_list_remove`](crate::ferro_list_remove).
+    FerroStatus (*list_remove)(int64_t list, int64_t index, int64_t count);
+    // [`ferro_list_replace`](crate::ferro_list_replace).
+    FerroStatus (*list_replace)(int64_t list, int64_t index, int64_t key);
+    // [`ferro_list_replace_text`](crate::ferro_list_replace_text).
+    FerroStatus (*list_replace_text)(int64_t list, int64_t index, const char *text, int64_t length);
+    // [`ferro_list_move`](crate::ferro_list_move).
+    FerroStatus (*list_move)(int64_t list, int64_t from, int64_t to);
+    // [`ferro_list_reset`](crate::ferro_list_reset).
+    FerroStatus (*list_reset)(int64_t list, const int64_t *keys, int64_t count);
+    // [`ferro_items_set_list`](crate::ferro_items_set_list).
+    FerroStatus (*items_set_list)(FerroHandle control, int64_t list);
+    // [`ferro_items_set_template`](crate::ferro_items_set_template).
+    FerroStatus (*items_set_template)(FerroHandle control,
+                                      FerroTemplateFn build,
+                                      FerroChildrenFn children,
+                                      int64_t token);
+    // [`ferro_selection_count`](crate::ferro_selection_count).
+    int64_t (*selection_count)(FerroHandle control);
+    // [`ferro_selection_index`](crate::ferro_selection_index).
+    int64_t (*selection_index)(FerroHandle control, int64_t n);
+    // [`ferro_selection_select`](crate::ferro_selection_select).
+    FerroStatus (*selection_select)(FerroHandle control, int64_t index);
+    // [`ferro_selection_deselect`](crate::ferro_selection_deselect).
+    FerroStatus (*selection_deselect)(FerroHandle control, int64_t index);
+    // [`ferro_selection_clear`](crate::ferro_selection_clear).
+    FerroStatus (*selection_clear)(FerroHandle control);
+    // [`ferro_command_new`](crate::ferro_command_new).
+    int64_t (*command_new)(FerroCommandFn execute, FerroCommandFn can_execute, int64_t token);
+    // [`ferro_command_attach`](crate::ferro_command_attach).
+    FerroStatus (*command_attach)(FerroHandle object, int64_t property, int64_t command);
+    // [`ferro_command_changed`](crate::ferro_command_changed).
+    FerroStatus (*command_changed)(int64_t command);
+    // [`ferro_command_release`](crate::ferro_command_release).
+    FerroStatus (*command_release)(int64_t command);
+    // [`ferro_log_set_sink`](crate::ferro_log_set_sink).
+    FerroStatus (*log_set_sink)(FerroLogFn function, int64_t token, int64_t minimum_level);
+    // [`ferro_last_error_location`](crate::ferro_last_error_location).
+    const char *(*last_error_location)(void);
+    // [`ferro_devtools_attach`](crate::ferro_devtools_attach).
+    FerroStatus (*devtools_attach)(FerroHandle element, const char *gesture, int64_t length);
+    // [`ferro_diagnostics_layout`](crate::ferro_diagnostics_layout).
+    FerroStatus (*diagnostics_layout)(FerroHandle element, int64_t *passes, double *last_ms);
+    // [`ferro_diagnostics_set_overlays`](crate::ferro_diagnostics_set_overlays).
+    FerroStatus (*diagnostics_set_overlays)(FerroHandle element, int64_t overlays);
+    // [`ferro_diagnostics_overlays`](crate::ferro_diagnostics_overlays).
+    int64_t (*diagnostics_overlays)(FerroHandle element);
+    // [`ferro_operation_status`](crate::ferro_operation_status).
+    FerroStatus (*operation_status)(int64_t operation);
+    // [`ferro_operation_on_complete`](crate::ferro_operation_on_complete).
+    FerroStatus (*operation_on_complete)(int64_t operation,
+                                         FerroCompletionFn function,
+                                         int64_t token);
+    // [`ferro_operation_on_complete_data`](crate::ferro_operation_on_complete_data).
+    FerroStatus (*operation_on_complete_data)(int64_t operation,
+                                              FerroCompletionDataFn function,
+                                              void *user_data,
+                                              FerroReleaseFn release);
+    // [`ferro_operation_on_progress`](crate::ferro_operation_on_progress).
+    FerroStatus (*operation_on_progress)(int64_t operation, FerroProgressFn function, int64_t token);
+    // [`ferro_operation_progress`](crate::ferro_operation_progress).
+    double (*operation_progress)(int64_t operation);
+    // [`ferro_operation_cancel`](crate::ferro_operation_cancel).
+    FerroStatus (*operation_cancel)(int64_t operation);
+    // [`ferro_operation_release`](crate::ferro_operation_release).
+    FerroStatus (*operation_release)(int64_t operation);
+    // [`ferro_operation_error`](crate::ferro_operation_error).
+    const char *(*operation_error)(int64_t operation);
+    // [`ferro_operation_value`](crate::ferro_operation_value).
+    int64_t (*operation_value)(int64_t operation);
+    // [`ferro_operation_count`](crate::ferro_operation_count).
+    int64_t (*operation_count)(int64_t operation);
+    // [`ferro_operation_str`](crate::ferro_operation_str).
+    FerroStatus (*operation_str)(int64_t operation,
+                                 int64_t index,
+                                 char *buffer,
+                                 int64_t capacity,
+                                 int64_t *length);
+    // [`ferro_operation_cstr`](crate::ferro_operation_cstr).
+    const char *(*operation_cstr)(int64_t operation, int64_t index);
+    // [`ferro_operation_bytes`](crate::ferro_operation_bytes).
+    FerroStatus (*operation_bytes)(int64_t operation,
+                                   int64_t index,
+                                   const uint8_t **data,
+                                   int64_t *length);
+    // [`ferro_operation_new`](crate::ferro_operation_new).
+    int64_t (*operation_new)(void);
+    // [`ferro_operation_set_progress`](crate::ferro_operation_set_progress).
+    FerroStatus (*operation_set_progress)(int64_t operation, double progress);
+    // [`ferro_operation_set_value`](crate::ferro_operation_set_value).
+    FerroStatus (*operation_set_value)(int64_t operation, int64_t value);
+    // [`ferro_operation_add_str`](crate::ferro_operation_add_str).
+    FerroStatus (*operation_add_str)(int64_t operation, const char *text, int64_t length);
+    // [`ferro_operation_add_bytes`](crate::ferro_operation_add_bytes).
+    FerroStatus (*operation_add_bytes)(int64_t operation, const uint8_t *data, int64_t length);
+    // [`ferro_operation_complete`](crate::ferro_operation_complete).
+    FerroStatus (*operation_complete)(int64_t operation,
+                                      FerroStatus code,
+                                      const char *message,
+                                      int64_t length);
+    // [`ferro_pick_files`](crate::ferro_pick_files).
+    int64_t (*pick_files)(FerroHandle element,
+                          const char *title,
+                          int64_t title_length,
+                          const char *filter,
+                          int64_t filter_length,
+                          bool multiple);
+    // [`ferro_pick_save_file`](crate::ferro_pick_save_file).
+    int64_t (*pick_save_file)(FerroHandle element,
+                              const char *title,
+                              int64_t title_length,
+                              const char *filter,
+                              int64_t filter_length,
+                              const char *suggested_name,
+                              int64_t suggested_name_length);
+    // [`ferro_pick_folders`](crate::ferro_pick_folders).
+    int64_t (*pick_folders)(FerroHandle element,
+                            const char *title,
+                            int64_t title_length,
+                            bool multiple);
+    // [`ferro_launch_uri`](crate::ferro_launch_uri).
+    int64_t (*launch_uri)(FerroHandle element, const char *uri, int64_t length);
+    // [`ferro_launch_file`](crate::ferro_launch_file).
+    int64_t (*launch_file)(FerroHandle element, const char *path, int64_t length);
+    // [`ferro_notifications_supported`](crate::ferro_notifications_supported).
+    bool (*notifications_supported)(void);
+    // [`ferro_notifications_register`](crate::ferro_notifications_register).
+    FerroStatus (*notifications_register)(void);
+    // [`ferro_notification_show`](crate::ferro_notification_show).
+    int64_t (*notification_show)(const char *title,
+                                 int64_t title_length,
+                                 const char *body,
+                                 int64_t body_length,
+                                 const char *arguments_text,
+                                 int64_t arguments_length);
+    // [`ferro_notification_remove`](crate::ferro_notification_remove).
+    FerroStatus (*notification_remove)(int64_t notification);
+    // [`ferro_notification_remove_all`](crate::ferro_notification_remove_all).
+    FerroStatus (*notification_remove_all)(void);
+    // [`ferro_notification_on_invoked`](crate::ferro_notification_on_invoked).
+    FerroStatus (*notification_on_invoked)(FerroPostFn function, int64_t token);
+    // [`ferro_notification_argument`](crate::ferro_notification_argument).
+    const char *(*notification_argument)(void);
+    // [`ferro_notification_input`](crate::ferro_notification_input).
+    const char *(*notification_input)(const char *key, int64_t length);
+    // [`ferro_screen_count`](crate::ferro_screen_count).
+    int64_t (*screen_count)(FerroHandle element);
+    // [`ferro_screen_primary`](crate::ferro_screen_primary).
+    int64_t (*screen_primary)(FerroHandle element);
+    // [`ferro_screen_of`](crate::ferro_screen_of).
+    int64_t (*screen_of)(FerroHandle element);
+    // [`ferro_screen_rect`](crate::ferro_screen_rect).
+    FerroStatus (*screen_rect)(FerroHandle element,
+                               int64_t index,
+                               int64_t kind,
+                               int64_t *x,
+                               int64_t *y,
+                               int64_t *width,
+                               int64_t *height);
+    // [`ferro_screen_scaling`](crate::ferro_screen_scaling).
+    double (*screen_scaling)(FerroHandle element, int64_t index);
+    // [`ferro_screens_on_changed`](crate::ferro_screens_on_changed).
+    int64_t (*screens_on_changed)(FerroHandle element, FerroEventFn function, int64_t token);
+    // [`ferro_window_position`](crate::ferro_window_position).
+    FerroStatus (*window_position)(FerroHandle window, int64_t *x, int64_t *y);
+    // [`ferro_window_set_position`](crate::ferro_window_set_position).
+    FerroStatus (*window_set_position)(FerroHandle window, int64_t x, int64_t y);
+    // [`ferro_window_client_size`](crate::ferro_window_client_size).
+    FerroStatus (*window_client_size)(FerroHandle element,
+                                      double *width,
+                                      double *height,
+                                      double *scaling);
+    // [`ferro_window_activate`](crate::ferro_window_activate).
+    FerroStatus (*window_activate)(FerroHandle window);
+    // [`ferro_window_on_event`](crate::ferro_window_on_event).
+    int64_t (*window_on_event)(FerroHandle element, FerroEventFn function, int64_t token);
+    // [`ferro_window_on_closing`](crate::ferro_window_on_closing).
+    int64_t (*window_on_closing)(FerroHandle window, FerroEventFn function, int64_t token);
+    // [`ferro_window_safe_area`](crate::ferro_window_safe_area).
+    FerroStatus (*window_safe_area)(FerroHandle element,
+                                    double *left,
+                                    double *top,
+                                    double *right,
+                                    double *bottom);
+    // [`ferro_window_set_title_bar`](crate::ferro_window_set_title_bar).
+    FerroStatus (*window_set_title_bar)(FerroHandle window, bool extend, double title_bar_height);
+    // [`ferro_system_setting`](crate::ferro_system_setting).
+    int64_t (*system_setting)(int64_t setting);
+    // [`ferro_system_on_changed`](crate::ferro_system_on_changed).
+    int64_t (*system_on_changed)(FerroEventFn function, int64_t token);
+    // [`ferro_theme_set_variant`](crate::ferro_theme_set_variant).
+    FerroStatus (*theme_set_variant)(FerroHandle target, const char *variant, int64_t length);
+    // [`ferro_theme_variant`](crate::ferro_theme_variant).
+    const char *(*theme_variant)(FerroHandle target);
+    // [`ferro_theme_set_accent`](crate::ferro_theme_set_accent).
+    FerroStatus (*theme_set_accent)(int64_t argb);
+    // [`ferro_resource_set_color`](crate::ferro_resource_set_color).
+    FerroStatus (*resource_set_color)(FerroHandle target,
+                                      const char *key,
+                                      int64_t length,
+                                      int64_t argb);
+    // [`ferro_resource_set_f64`](crate::ferro_resource_set_f64).
+    FerroStatus (*resource_set_f64)(FerroHandle target,
+                                    const char *key,
+                                    int64_t length,
+                                    double value);
+    // [`ferro_resource_set_str`](crate::ferro_resource_set_str).
+    FerroStatus (*resource_set_str)(FerroHandle target,
+                                    const char *key,
+                                    int64_t length,
+                                    const char *value,
+                                    int64_t value_length);
+    // [`ferro_resource_set_handle`](crate::ferro_resource_set_handle).
+    FerroStatus (*resource_set_handle)(FerroHandle target,
+                                       const char *key,
+                                       int64_t length,
+                                       FerroHandle object);
+    // [`ferro_resource_remove`](crate::ferro_resource_remove).
+    FerroStatus (*resource_remove)(FerroHandle target, const char *key, int64_t length);
+    // [`ferro_resources_add_dictionary`](crate::ferro_resources_add_dictionary).
+    FerroStatus (*resources_add_dictionary)(FerroHandle target,
+                                            FerroHandle dictionary,
+                                            const char *variant,
+                                            int64_t variant_length);
+    // [`ferro_resources_remove_dictionary`](crate::ferro_resources_remove_dictionary).
+    FerroStatus (*resources_remove_dictionary)(FerroHandle target,
+                                               FerroHandle dictionary,
+                                               const char *variant,
+                                               int64_t variant_length);
+    // [`ferro_resource_find_color`](crate::ferro_resource_find_color).
+    FerroStatus (*resource_find_color)(FerroHandle element,
+                                       const char *key,
+                                       int64_t length,
+                                       int64_t *argb);
+    // [`ferro_resource_find_f64`](crate::ferro_resource_find_f64).
+    FerroStatus (*resource_find_f64)(FerroHandle element,
+                                     const char *key,
+                                     int64_t length,
+                                     double *value);
+    // [`ferro_resource_find_handle`](crate::ferro_resource_find_handle).
+    FerroStatus (*resource_find_handle)(FerroHandle element,
+                                        const char *key,
+                                        int64_t length,
+                                        FerroHandle *object);
+    // [`ferro_theme_on_changed`](crate::ferro_theme_on_changed).
+    int64_t (*theme_on_changed)(FerroHandle element, FerroEventFn function, int64_t token);
+    // [`ferro_style_class_add`](crate::ferro_style_class_add).
+    FerroStatus (*style_class_add)(FerroHandle element, const char *name, int64_t length);
+    // [`ferro_style_class_remove`](crate::ferro_style_class_remove).
+    FerroStatus (*style_class_remove)(FerroHandle element, const char *name, int64_t length);
+    // [`ferro_style_class_has`](crate::ferro_style_class_has).
+    bool (*style_class_has)(FerroHandle element, const char *name, int64_t length);
+    // [`ferro_pseudo_class_set`](crate::ferro_pseudo_class_set).
+    FerroStatus (*pseudo_class_set)(FerroHandle element,
+                                    const char *name,
+                                    int64_t length,
+                                    bool value);
+    // [`ferro_styles_add`](crate::ferro_styles_add).
+    FerroStatus (*styles_add)(FerroHandle target, FerroHandle styles);
+    // [`ferro_styles_remove`](crate::ferro_styles_remove).
+    FerroStatus (*styles_remove)(FerroHandle target, FerroHandle styles);
+    // [`ferro_data_new`](crate::ferro_data_new).
+    int64_t (*data_new)(void);
+    // [`ferro_data_add_text`](crate::ferro_data_add_text).
+    FerroStatus (*data_add_text)(int64_t data, const char *text, int64_t length);
+    // [`ferro_data_add_bytes`](crate::ferro_data_add_bytes).
+    FerroStatus (*data_add_bytes)(int64_t data,
+                                  int64_t kind,
+                                  const char *name,
+                                  int64_t name_length,
+                                  const uint8_t *bytes,
+                                  int64_t length);
+    // [`ferro_data_add_file`](crate::ferro_data_add_file).
+    FerroStatus (*data_add_file)(int64_t data, const char *path, int64_t length);
+    // [`ferro_data_format_count`](crate::ferro_data_format_count).
+    int64_t (*data_format_count)(int64_t data);
+    // [`ferro_data_format`](crate::ferro_data_format).
+    const char *(*data_format)(int64_t data, int64_t index);
+    // [`ferro_data_format_kind`](crate::ferro_data_format_kind).
+    int64_t (*data_format_kind)(int64_t data, int64_t index);
+    // [`ferro_data_contains`](crate::ferro_data_contains).
+    bool (*data_contains)(int64_t data, int64_t kind, const char *name, int64_t length);
+    // [`ferro_data_text`](crate::ferro_data_text).
+    const char *(*data_text)(int64_t data);
+    // [`ferro_data_bytes`](crate::ferro_data_bytes).
+    FerroStatus (*data_bytes)(int64_t data,
+                              int64_t kind,
+                              const char *name,
+                              int64_t name_length,
+                              const uint8_t **bytes,
+                              int64_t *length);
+    // [`ferro_data_file_count`](crate::ferro_data_file_count).
+    int64_t (*data_file_count)(int64_t data);
+    // [`ferro_data_file`](crate::ferro_data_file).
+    const char *(*data_file)(int64_t data, int64_t index);
+    // [`ferro_data_release`](crate::ferro_data_release).
+    FerroStatus (*data_release)(int64_t data);
+    // [`ferro_clipboard_get_text`](crate::ferro_clipboard_get_text).
+    int64_t (*clipboard_get_text)(FerroHandle element);
+    // [`ferro_clipboard_get_bytes`](crate::ferro_clipboard_get_bytes).
+    int64_t (*clipboard_get_bytes)(FerroHandle element,
+                                   int64_t kind,
+                                   const char *name,
+                                   int64_t length);
+    // [`ferro_clipboard_get_files`](crate::ferro_clipboard_get_files).
+    int64_t (*clipboard_get_files)(FerroHandle element);
+    // [`ferro_clipboard_get_formats`](crate::ferro_clipboard_get_formats).
+    int64_t (*clipboard_get_formats)(FerroHandle element);
+    // [`ferro_clipboard_set`](crate::ferro_clipboard_set).
+    int64_t (*clipboard_set)(FerroHandle element, int64_t data);
+    // [`ferro_clipboard_set_text`](crate::ferro_clipboard_set_text).
+    int64_t (*clipboard_set_text)(FerroHandle element, const char *text, int64_t length);
+    // [`ferro_clipboard_clear`](crate::ferro_clipboard_clear).
+    int64_t (*clipboard_clear)(FerroHandle element);
+    // [`ferro_drag_start`](crate::ferro_drag_start).
+    int64_t (*drag_start)(int64_t data, int64_t allowed_effects);
+    // [`ferro_drag_allow`](crate::ferro_drag_allow).
+    FerroStatus (*drag_allow)(FerroHandle element, bool allow);
+    // [`ferro_event_drag_data`](crate::ferro_event_drag_data).
+    int64_t (*event_drag_data)(void);
+    // [`ferro_event_drag_effects`](crate::ferro_event_drag_effects).
+    int64_t (*event_drag_effects)(void);
+    // [`ferro_event_set_drag_effects`](crate::ferro_event_set_drag_effects).
+    FerroStatus (*event_set_drag_effects)(int64_t effects);
+    // [`ferro_release_any`](crate::ferro_release_any).
+    FerroStatus (*release_any)(FerroHandle object);
+    // [`ferro_release_drain`](crate::ferro_release_drain).
+    int64_t (*release_drain)(void);
+    // [`ferro_release_pending`](crate::ferro_release_pending).
+    int64_t (*release_pending)(void);
+    // [`ferro_weak_new`](crate::ferro_weak_new).
+    int64_t (*weak_new)(FerroHandle object);
+    // [`ferro_weak_get`](crate::ferro_weak_get).
+    FerroHandle (*weak_get)(int64_t weak);
+    // [`ferro_weak_free`](crate::ferro_weak_free).
+    FerroStatus (*weak_free)(int64_t weak);
+    // [`ferro_wrapper_set`](crate::ferro_wrapper_set).
+    FerroStatus (*wrapper_set)(FerroHandle object, void *data, FerroReleaseFn destroy);
+    // [`ferro_wrapper_get`](crate::ferro_wrapper_get).
+    void *(*wrapper_get)(FerroHandle object);
+    // [`ferro_handle_count`](crate::ferro_handle_count).
+    int64_t (*handle_count)(void);
+    // [`ferro_handle_counts`](crate::ferro_handle_counts).
+    int64_t (*handle_counts)(int64_t capacity, int64_t *types, int64_t *counts);
+    // [`ferro_asset_scheme`](crate::ferro_asset_scheme).
+    FerroStatus (*asset_scheme)(const char *scheme,
+                                int64_t length,
+                                FerroAssetFn loader,
+                                int64_t token);
+    // [`ferro_asset_add_bytes`](crate::ferro_asset_add_bytes).
+    FerroStatus (*asset_add_bytes)(int64_t request, const uint8_t *data, int64_t length);
+    // [`ferro_asset_add_borrowed`](crate::ferro_asset_add_borrowed).
+    FerroStatus (*asset_add_borrowed)(int64_t request,
+                                      const uint8_t *data,
+                                      int64_t length,
+                                      FerroReleaseFn release,
+                                      void *user_data);
+    // [`ferro_asset_complete`](crate::ferro_asset_complete).
+    FerroStatus (*asset_complete)(int64_t request,
+                                  FerroStatus code,
+                                  const char *message,
+                                  int64_t length);
+    // [`ferro_asset_fetch`](crate::ferro_asset_fetch).
+    int64_t (*asset_fetch)(const char *uri, int64_t length, FerroAssetDoneFn done, int64_t token);
+    // [`ferro_asset_evict`](crate::ferro_asset_evict).
+    FerroStatus (*asset_evict)(const char *uri, int64_t length);
+    // [`ferro_app_frames_from_host`](crate::ferro_app_frames_from_host).
+    FerroStatus (*app_frames_from_host)(FerroWakeFn request, int64_t token);
+    // [`ferro_app_frame`](crate::ferro_app_frame).
+    int64_t (*app_frame)(int64_t time_us);
+    // [`ferro_app_wants_frame`](crate::ferro_app_wants_frame).
+    bool (*app_wants_frame)(void);
+    // [`ferro_app_set_clock`](crate::ferro_app_set_clock).
+    FerroStatus (*app_set_clock)(FerroClockFn clock, int64_t token);
+    // [`ferro_compiled_load`](crate::ferro_compiled_load).
+    FerroHandle (*compiled_load)(const char *uri,
+                                 int64_t length,
+                                 const char *const *names,
+                                 int64_t count,
+                                 FerroHandle *elements);
+    // [`ferro_buffer_lock`](crate::ferro_buffer_lock).
+    int64_t (*buffer_lock)(FerroHandle object, int32_t access, FerroBuffer *buffer);
+    // [`ferro_buffer_field`](crate::ferro_buffer_field).
+    int64_t (*buffer_field)(int64_t lock, int32_t field);
+    // [`ferro_buffer_release`](crate::ferro_buffer_release).
+    FerroStatus (*buffer_release)(int64_t lock);
+    // [`ferro_buffer_generation`](crate::ferro_buffer_generation).
+    int64_t (*buffer_generation)(FerroHandle object);
+    // [`ferro_buffer_read`](crate::ferro_buffer_read).
+    FerroStatus (*buffer_read)(FerroHandle object,
+                               int32_t x,
+                               int32_t y,
+                               int32_t width,
+                               int32_t height,
+                               int32_t stride,
+                               uint8_t *pixels,
+                               int64_t capacity);
+    // [`ferro_buffer_write`](crate::ferro_buffer_write).
+    FerroStatus (*buffer_write)(FerroHandle object,
+                                int32_t x,
+                                int32_t y,
+                                int32_t width,
+                                int32_t height,
+                                int32_t stride,
+                                const uint8_t *pixels,
+                                int64_t length);
+    // [`ferro_bitmap_create`](crate::ferro_bitmap_create).
+    FerroHandle (*bitmap_create)(int32_t width, int32_t height, int32_t format, int32_t alpha);
+    // [`ferro_bitmap_from_pixels`](crate::ferro_bitmap_from_pixels).
+    FerroHandle (*bitmap_from_pixels)(int32_t width,
+                                      int32_t height,
+                                      int32_t format,
+                                      int32_t alpha,
+                                      int32_t stride,
+                                      const uint8_t *pixels,
+                                      int64_t length);
+    // [`ferro_bitmap_decode`](crate::ferro_bitmap_decode).
+    FerroHandle (*bitmap_decode)(const uint8_t *data, int64_t length, int32_t flags);
+    // [`ferro_bitmap_pixel_width`](crate::ferro_bitmap_pixel_width).
+    int64_t (*bitmap_pixel_width)(FerroHandle bitmap);
+    // [`ferro_bitmap_pixel_height`](crate::ferro_bitmap_pixel_height).
+    int64_t (*bitmap_pixel_height)(FerroHandle bitmap);
+    // [`ferro_bitmap_native_format`](crate::ferro_bitmap_native_format).
+    int64_t (*bitmap_native_format)(void);
+    // [`ferro_draw_image`](crate::ferro_draw_image).
+    FerroStatus (*draw_image)(int64_t context,
+                              FerroHandle image,
+                              double source_x,
+                              double source_y,
+                              double source_width,
+                              double source_height,
+                              double x,
+                              double y,
+                              double width,
+                              double height,
+                              int32_t interpolation);
+    // [`ferro_draw_linear_gradient`](crate::ferro_draw_linear_gradient).
+    int64_t (*draw_linear_gradient)(double x1,
+                                    double y1,
+                                    double x2,
+                                    double y2,
+                                    const FerroGradientStop *stops,
+                                    int32_t count,
+                                    int32_t spread);
+    // [`ferro_draw_radial_gradient`](crate::ferro_draw_radial_gradient).
+    int64_t (*draw_radial_gradient)(double center_x,
+                                    double center_y,
+                                    double radius_x,
+                                    double radius_y,
+                                    double origin_x,
+                                    double origin_y,
+                                    const FerroGradientStop *stops,
+                                    int32_t count,
+                                    int32_t spread);
+    // [`ferro_draw_conic_gradient`](crate::ferro_draw_conic_gradient).
+    int64_t (*draw_conic_gradient)(double center_x,
+                                   double center_y,
+                                   double angle,
+                                   const FerroGradientStop *stops,
+                                   int32_t count,
+                                   int32_t spread);
+    // [`ferro_draw_brush_object`](crate::ferro_draw_brush_object).
+    int64_t (*draw_brush_object)(FerroHandle brush);
+    // [`ferro_draw_stroke`](crate::ferro_draw_stroke).
+    int64_t (*draw_stroke)(int64_t brush,
+                           double thickness,
+                           int32_t cap,
+                           int32_t join,
+                           double miter_limit,
+                           const double *dashes,
+                           int32_t dash_count,
+                           double dash_offset);
+    // [`ferro_path_begin`](crate::ferro_path_begin).
+    int64_t (*path_begin)(int32_t fill_rule);
+    // [`ferro_path_figure`](crate::ferro_path_figure).
+    FerroStatus (*path_figure)(int64_t path, double x, double y, bool filled);
+    // [`ferro_path_line_to`](crate::ferro_path_line_to).
+    FerroStatus (*path_line_to)(int64_t path, double x, double y);
+    // [`ferro_path_quadratic_to`](crate::ferro_path_quadratic_to).
+    FerroStatus (*path_quadratic_to)(int64_t path,
+                                     double control_x,
+                                     double control_y,
+                                     double x,
+                                     double y);
+    // [`ferro_path_cubic_to`](crate::ferro_path_cubic_to).
+    FerroStatus (*path_cubic_to)(int64_t path,
+                                 double control1_x,
+                                 double control1_y,
+                                 double control2_x,
+                                 double control2_y,
+                                 double x,
+                                 double y);
+    // [`ferro_path_arc_to`](crate::ferro_path_arc_to).
+    FerroStatus (*path_arc_to)(int64_t path,
+                               double x,
+                               double y,
+                               double radius_x,
+                               double radius_y,
+                               double rotation,
+                               bool large_arc,
+                               bool clockwise);
+    // [`ferro_path_end_figure`](crate::ferro_path_end_figure).
+    FerroStatus (*path_end_figure)(int64_t path, bool closed);
+    // [`ferro_path_finish`](crate::ferro_path_finish).
+    FerroHandle (*path_finish)(int64_t path);
+    // [`ferro_geometry_rectangle`](crate::ferro_geometry_rectangle).
+    FerroHandle (*geometry_rectangle)(double x,
+                                      double y,
+                                      double width,
+                                      double height,
+                                      double radius_x,
+                                      double radius_y);
+    // [`ferro_geometry_ellipse`](crate::ferro_geometry_ellipse).
+    FerroHandle (*geometry_ellipse)(double x, double y, double width, double height);
+    // [`ferro_geometry_combine`](crate::ferro_geometry_combine).
+    FerroHandle (*geometry_combine)(FerroHandle first, FerroHandle second, int32_t mode);
+    // [`ferro_geometry_stroke_bounds`](crate::ferro_geometry_stroke_bounds).
+    FerroStatus (*geometry_stroke_bounds)(FerroHandle geometry, int64_t pen, FerroRect *bounds);
+    // [`ferro_geometry_contains`](crate::ferro_geometry_contains).
+    int32_t (*geometry_contains)(FerroHandle geometry, double x, double y);
+    // [`ferro_geometry_stroke_contains`](crate::ferro_geometry_stroke_contains).
+    int32_t (*geometry_stroke_contains)(FerroHandle geometry, int64_t pen, double x, double y);
+    // [`ferro_draw_geometry`](crate::ferro_draw_geometry).
+    FerroStatus (*draw_geometry)(int64_t context, FerroHandle geometry, int64_t brush, int64_t pen);
+    // [`ferro_draw_push_geometry_clip`](crate::ferro_draw_push_geometry_clip).
+    FerroStatus (*draw_push_geometry_clip)(int64_t context, FerroHandle geometry);
+    // [`ferro_draw_shadow`](crate::ferro_draw_shadow).
+    FerroStatus (*draw_shadow)(int64_t context,
+                               double x,
+                               double y,
+                               double width,
+                               double height,
+                               double radius,
+                               int64_t brush,
+                               int64_t argb,
+                               double offset_x,
+                               double offset_y,
+                               double blur,
+                               double spread,
+                               bool inset);
+    // [`ferro_draw_push_blur`](crate::ferro_draw_push_blur).
+    FerroStatus (*draw_push_blur)(int64_t context,
+                                  double radius,
+                                  double x,
+                                  double y,
+                                  double width,
+                                  double height);
+    // [`ferro_draw_push_drop_shadow`](crate::ferro_draw_push_drop_shadow).
+    FerroStatus (*draw_push_drop_shadow)(int64_t context,
+                                         double offset_x,
+                                         double offset_y,
+                                         double blur,
+                                         int64_t argb,
+                                         double x,
+                                         double y,
+                                         double width,
+                                         double height);
+    // [`ferro_text_layout_create`](crate::ferro_text_layout_create).
+    FerroHandle (*text_layout_create)(const char *text,
+                                      int64_t length,
+                                      const char *family,
+                                      int64_t family_length,
+                                      double size,
+                                      int32_t weight,
+                                      int32_t style);
+    // [`ferro_text_layout_set_max_size`](crate::ferro_text_layout_set_max_size).
+    FerroStatus (*text_layout_set_max_size)(FerroHandle layout, double width, double height);
+    // [`ferro_text_layout_set_wrapping`](crate::ferro_text_layout_set_wrapping).
+    FerroStatus (*text_layout_set_wrapping)(FerroHandle layout, int32_t wrapping);
+    // [`ferro_text_layout_set_trimming`](crate::ferro_text_layout_set_trimming).
+    FerroStatus (*text_layout_set_trimming)(FerroHandle layout, int32_t trimming);
+    // [`ferro_text_layout_set_alignment`](crate::ferro_text_layout_set_alignment).
+    FerroStatus (*text_layout_set_alignment)(FerroHandle layout, int32_t alignment);
+    // [`ferro_text_layout_set_lines`](crate::ferro_text_layout_set_lines).
+    FerroStatus (*text_layout_set_lines)(FerroHandle layout, double line_height, int32_t max_lines);
+    // [`ferro_text_layout_set_brush`](crate::ferro_text_layout_set_brush).
+    FerroStatus (*text_layout_set_brush)(FerroHandle layout, int64_t brush);
+    // [`ferro_text_layout_metrics`](crate::ferro_text_layout_metrics).
+    FerroStatus (*text_layout_metrics)(FerroHandle layout, FerroTextMetrics *metrics);
+    // [`ferro_text_layout_width`](crate::ferro_text_layout_width).
+    double (*text_layout_width)(FerroHandle layout);
+    // [`ferro_text_layout_height`](crate::ferro_text_layout_height).
+    double (*text_layout_height)(FerroHandle layout);
+    // [`ferro_text_layout_line`](crate::ferro_text_layout_line).
+    FerroStatus (*text_layout_line)(FerroHandle layout, int64_t index, FerroTextLine *line);
+    // [`ferro_text_layout_hit_test`](crate::ferro_text_layout_hit_test).
+    int64_t (*text_layout_hit_test)(FerroHandle layout, double x, double y, int32_t *flags);
+    // [`ferro_text_layout_caret_rect`](crate::ferro_text_layout_caret_rect).
+    FerroStatus (*text_layout_caret_rect)(FerroHandle layout, int64_t offset, FerroRect *rect);
+    // [`ferro_text_layout_range_rects`](crate::ferro_text_layout_range_rects).
+    int64_t (*text_layout_range_rects)(FerroHandle layout,
+                                       int64_t start,
+                                       int64_t length,
+                                       FerroRect *rects,
+                                       int64_t capacity);
+    // [`ferro_text_measure`](crate::ferro_text_measure).
+    FerroStatus (*text_measure)(const char *text,
+                                int64_t length,
+                                double size,
+                                double *width,
+                                double *height);
+    // [`ferro_draw_text_layout`](crate::ferro_draw_text_layout).
+    FerroStatus (*draw_text_layout)(int64_t context, FerroHandle layout, double x, double y);
+    // [`ferro_subscribe_routes`](crate::ferro_subscribe_routes).
+    int64_t (*subscribe_routes)(FerroHandle object,
+                                int64_t event,
+                                int32_t routes,
+                                bool handled_too,
+                                FerroEventFn function,
+                                int64_t token);
+    // [`ferro_class_on_input`](crate::ferro_class_on_input).
+    FerroStatus (*class_on_input)(int64_t class_id, FerroInputFn callback);
+    // [`ferro_class_set_text_input`](crate::ferro_class_set_text_input).
+    FerroStatus (*class_set_text_input)(int64_t class_id, bool enabled);
+    // [`ferro_text_input_set_caret`](crate::ferro_text_input_set_caret).
+    FerroStatus (*text_input_set_caret)(FerroHandle object,
+                                        double x,
+                                        double y,
+                                        double width,
+                                        double height);
+    // [`ferro_event_value`](crate::ferro_event_value).
+    double (*event_value)(int32_t field);
+    // [`ferro_event_text`](crate::ferro_event_text).
+    const char *(*event_text)(void);
+    // [`ferro_event_set_handled`](crate::ferro_event_set_handled).
+    FerroStatus (*event_set_handled)(bool handled);
+    // [`ferro_event_source`](crate::ferro_event_source).
+    FerroHandle (*event_source)(void);
+    // [`ferro_event_capture`](crate::ferro_event_capture).
+    FerroStatus (*event_capture)(FerroHandle object);
+    // [`ferro_focus_move`](crate::ferro_focus_move).
+    FerroStatus (*focus_move)(FerroHandle from, int32_t direction);
+    // [`ferro_automation_result`](crate::ferro_automation_result).
+    FerroStatus (*automation_result)(double value);
+    // [`ferro_automation_result_text`](crate::ferro_automation_result_text).
+    FerroStatus (*automation_result_text)(const char *text, int64_t length);
+    // [`ferro_automation_result_rect`](crate::ferro_automation_result_rect).
+    FerroStatus (*automation_result_rect)(double x, double y, double width, double height);
+    // [`ferro_automation_text`](crate::ferro_automation_text).
+    const char *(*automation_text)(void);
+    // [`ferro_class_set_automation`](crate::ferro_class_set_automation).
+    FerroStatus (*class_set_automation)(int64_t class_id,
+                                        int32_t control_type,
+                                        int64_t patterns,
+                                        FerroAutomationFn callback);
+    // [`ferro_automation_changed`](crate::ferro_automation_changed).
+    FerroStatus (*automation_changed)(FerroHandle object, int32_t query);
+    // [`ferro_automation_announce`](crate::ferro_automation_announce).
+    FerroStatus (*automation_announce)(FerroHandle object,
+                                       const char *text,
+                                       int64_t length,
+                                       int32_t politeness);
+    // [`ferro_animation_create`](crate::ferro_animation_create).
+    FerroHandle (*animation_create)(double duration);
+    // [`ferro_animation_key_frame`](crate::ferro_animation_key_frame).
+    FerroStatus (*animation_key_frame)(FerroHandle animation,
+                                       double cue,
+                                       int64_t property,
+                                       double value);
+    // [`ferro_animation_key_frame_str`](crate::ferro_animation_key_frame_str).
+    FerroStatus (*animation_key_frame_str)(FerroHandle animation,
+                                           double cue,
+                                           int64_t property,
+                                           const char *text,
+                                           int64_t length);
+    // [`ferro_animation_set_easing`](crate::ferro_animation_set_easing).
+    FerroStatus (*animation_set_easing)(FerroHandle animation, const char *easing, int64_t length);
+    // [`ferro_animation_set_timing`](crate::ferro_animation_set_timing).
+    FerroStatus (*animation_set_timing)(FerroHandle animation,
+                                        double delay,
+                                        int64_t iterations,
+                                        int32_t direction,
+                                        int32_t fill,
+                                        double speed);
+    // [`ferro_animation_start`](crate::ferro_animation_start).
+    int64_t (*animation_start)(FerroHandle animation,
+                               FerroHandle target,
+                               FerroAnimationFn on_complete,
+                               int64_t token);
+    // [`ferro_animation_pause`](crate::ferro_animation_pause).
+    FerroStatus (*animation_pause)(int64_t run);
+    // [`ferro_animation_resume`](crate::ferro_animation_resume).
+    FerroStatus (*animation_resume)(int64_t run);
+    // [`ferro_animation_seek`](crate::ferro_animation_seek).
+    FerroStatus (*animation_seek)(int64_t run, double position);
+    // [`ferro_animation_stop`](crate::ferro_animation_stop).
+    FerroStatus (*animation_stop)(int64_t run);
+    // [`ferro_animation_clock_manual`](crate::ferro_animation_clock_manual).
+    FerroStatus (*animation_clock_manual)(bool enabled);
+    // [`ferro_animation_clock_advance`](crate::ferro_animation_clock_advance).
+    FerroStatus (*animation_clock_advance)(double seconds);
+    // [`ferro_animation_clock_attach`](crate::ferro_animation_clock_attach).
+    FerroStatus (*animation_clock_attach)(FerroHandle object, bool attach);
+    // [`ferro_transition_add`](crate::ferro_transition_add).
+    FerroStatus (*transition_add)(FerroHandle object,
+                                  int64_t property,
+                                  double duration,
+                                  double delay,
+                                  const char *easing,
+                                  int64_t easing_length);
+    // [`ferro_transition_clear`](crate::ferro_transition_clear).
+    FerroStatus (*transition_clear)(FerroHandle object);
+    // [`ferro_composition_animate`](crate::ferro_composition_animate).
+    FerroStatus (*composition_animate)(FerroHandle object,
+                                       const char *property,
+                                       int64_t length,
+                                       const double *keys,
+                                       const double *values,
+                                       int32_t count,
+                                       double duration,
+                                       int32_t iterations,
+                                       const char *easing,
+                                       int64_t easing_length);
+    // [`ferro_composition_stop`](crate::ferro_composition_stop).
+    FerroStatus (*composition_stop)(FerroHandle object, const char *property, int64_t length);
+    // [`ferro_window_capture_png`](crate::ferro_window_capture_png).
+    FerroStatus (*window_capture_png)(FerroHandle window, const char *path, int64_t length);
+    // [`ferro_app_set_name`](crate::ferro_app_set_name).
+    FerroStatus (*app_set_name)(const char *name, int64_t length);
+} FerroApi;
 
 // The call succeeded.
 #define FERRO_OK 0
@@ -419,6 +2437,10 @@ typedef int64_t (*FerroTimerFn)(int64_t token, int64_t elapsed);
 // that are turned off, a file the application may not open).
 #define FERRO_ACCESS_DENIED -18
 
+// The status of an asynchronous call that has not ended: what a loader returns when it completes
+// the request later. The value of `FERRO_PENDING` of the completions of the ABI.
+#define FERRO_ASSET_PENDING 1
+
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
@@ -426,6 +2448,117 @@ extern "C" {
 // The version of the ABI ([`FERRO_ABI_VERSION`]). A binding checks it before its first call.
 // Never fails. Any thread.
 int32_t ferro_abi_version(void);
+
+// An animation of `duration` seconds without key frames, linear, once, forward, filling nothing:
+// its handle with one reference counted, or `0` (recorded). Key frames are added with
+// [`ferro_animation_key_frame`]. UI thread only.
+FerroHandle ferro_animation_create(double duration);
+
+// A key frame: at `cue` (from `0`, the start, to `1`, the end of an iteration) the property
+// `property` (an ID of `ferro_property_id`) is `value`, converted to its type as `ferro_set_f64`
+// converts. Frames between are interpolated with the easing. UI thread only.
+FerroStatus ferro_animation_key_frame(FerroHandle animation,
+                                      double cue,
+                                      int64_t property,
+                                      double value);
+
+// A key frame of a value written as text (UTF-8, `length` bytes, negative for NUL-terminated), as
+// `ferro_set_str` converts it: a colour (`#FF336699`), a thickness (`4,2`), a point. UI thread
+// only.
+FerroStatus ferro_animation_key_frame_str(FerroHandle animation,
+                                          double cue,
+                                          int64_t property,
+                                          const char *text,
+                                          int64_t length);
+
+// Sets the easing of an animation: the name of an easing of the framework (`LinearEasing`,
+// `CubicEaseOut`, `BounceEaseOut`, `ElasticEaseInOut`, `SpringEasing` ...) or the four control
+// points of a cubic Bezier spline (`0.25,0.1,0.25,1`); `NULL` or empty: linear. UI thread only.
+FerroStatus ferro_animation_set_easing(FerroHandle animation, const char *easing, int64_t length);
+
+// Sets the timing of an animation: a delay before the first iteration in seconds, the number of
+// iterations (`0`: until it is stopped), the direction (`FERRO_DIRECTION_*`), the fill
+// (`FERRO_ANIMATION_FILL_*`) and the speed (`1` normal, `2` twice as fast). UI thread only.
+FerroStatus ferro_animation_set_timing(FerroHandle animation,
+                                       double delay,
+                                       int64_t iterations,
+                                       int32_t direction,
+                                       int32_t fill,
+                                       double speed);
+
+// Starts an animation on the element `target`: a positive run ID for
+// [`ferro_animation_pause`], [`ferro_animation_resume`], [`ferro_animation_seek`] and
+// [`ferro_animation_stop`], or a negative status. `on_complete` (`NULL` for none) is called with
+// `token` and the run when the animation ends by itself; the run is gone then. The animation can
+// be changed and started again; a run keeps what it was started with. UI thread only.
+int64_t ferro_animation_start(FerroHandle animation,
+                              FerroHandle target,
+                              FerroAnimationFn on_complete,
+                              int64_t token);
+
+// Pauses a run: its time stands still until [`ferro_animation_resume`]. UI thread only.
+FerroStatus ferro_animation_pause(int64_t run);
+
+// Resumes a paused run. UI thread only.
+FerroStatus ferro_animation_resume(int64_t run);
+
+// Moves a run to `position` seconds from its start (the delay included); the values of that time
+// apply at once, also while it is paused. UI thread only.
+FerroStatus ferro_animation_seek(int64_t run, double position);
+
+// Stops a run: it is removed, the element has its own values again (whatever the fill), and its
+// completion callback is not called. UI thread only.
+FerroStatus ferro_animation_stop(int64_t run);
+
+// Turns the manual clock on (`true`) or off: runs started while it is on follow the time the
+// language gives with [`ferro_animation_clock_advance`] instead of the frames of the platform (for
+// tests, and for a host that renders at times of its own). Runs keep the clock they started with.
+// UI thread only.
+FerroStatus ferro_animation_clock_manual(bool enabled);
+
+// Advances the manual clock by `seconds` and ticks every run on it, which apply their values of
+// the new time. [`FERRO_INVALID_STATE`] while the manual clock is off. UI thread only.
+FerroStatus ferro_animation_clock_advance(double seconds);
+
+// Makes the manual clock the clock of an element and its descendants (`attach`), or gives them
+// their own again: their transitions and the animations of their styles follow it too. UI thread
+// only.
+FerroStatus ferro_animation_clock_attach(FerroHandle object, bool attach);
+
+// Makes the changes of `property` of the element `object` animate instead of jumping: over
+// `duration` seconds after `delay`, with the easing `easing` (as [`ferro_animation_set_easing`]),
+// whoever sets the value (the language, a style, a binding). Numbers, colours, brushes,
+// thicknesses, corner radii, points, sizes and shadows have transitions. UI thread only.
+FerroStatus ferro_transition_add(FerroHandle object,
+                                 int64_t property,
+                                 double duration,
+                                 double delay,
+                                 const char *easing,
+                                 int64_t easing_length);
+
+// Removes every transition of an element. UI thread only.
+FerroStatus ferro_transition_clear(FerroHandle object);
+
+// Animates a property of the composition visual of an element (`Opacity`, `Offset.X`, `Scale.X`,
+// `RotationAngleInDegrees`, `CenterPoint.X` ...: UTF-8, `length` bytes) through `count` key frames
+// (`keys` from 0 to 1, `values` the scalars), over `duration` seconds, `iterations` times (`0`:
+// forever), with an easing: run by the compositor on the render thread, with no work of the UI
+// thread per frame (a meter, a spinner). [`FERRO_INVALID_STATE`] while the element is not in a
+// shown window. UI thread only.
+FerroStatus ferro_composition_animate(FerroHandle object,
+                                      const char *property,
+                                      int64_t length,
+                                      const double *keys,
+                                      const double *values,
+                                      int32_t count,
+                                      double duration,
+                                      int32_t iterations,
+                                      const char *easing,
+                                      int64_t easing_length);
+
+// Stops the composition animation of a property of the composition visual of an element. UI
+// thread only.
+FerroStatus ferro_composition_stop(FerroHandle object, const char *property, int64_t length);
 
 // Shows the window `window` ([`ferro_create`](crate::ferro_create) of the type `Window`). While
 // it is open the library holds it (its handle can be released), and the main loop of [`ferro_app_run`] runs until the last
@@ -438,7 +2571,7 @@ FerroStatus ferro_show(FerroHandle window);
 // [`ferro_set_str`](crate::ferro_set_str) takes text) as a PNG, replacing the file. Lays the window out and
 // renders it first, so the frame holds every change made before the call. Only while
 // [`ferro_app_run`] runs on the headless platform (`FERROUI_HEADLESS=1`), whose pixels are the same for the
-// same operating system version, processor architecture and fonts (docs/c-abi.md, section 27):
+// same operating system version, processor architecture and fonts (docs/c-abi.md, section 37):
 // [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) on any other platform,
 // [`FERRO_INVALID_STATE`] for a window that is not shown and [`FERRO_ERROR`](crate::FERRO_ERROR) when the
 // file cannot be written. Only in a library built with the feature `headless` (the area `headless`).
@@ -488,6 +2621,148 @@ FerroStatus ferro_app_run(const void *options, FerroStartFn on_start, int64_t to
 // # Safety
 // `name` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
 FerroStatus ferro_app_set_name(const char *name, int64_t length);
+
+// Creates the root of the compiled document `uri` (its absolute URI, `ferres://<assembly>/<path>`,
+// as the generated `ferroui_app.h` names it) and returns its handle with one reference counted,
+// and writes to `elements[i]` the handle of the element named `names[i]` (its `x:Name`), with one
+// reference counted, or `0` when the document has no element of that name (a `NULL` name gives
+// `0`). `count` names and elements (`0`: none, `NULL` arrays). `0` on a failure:
+// [`FERRO_INVALID_VALUE`] when no compiled document of a registered library has the URI (the
+// message of the loader is the last error). UI thread only.
+FerroHandle ferro_compiled_load(const char *uri,
+                                int64_t length,
+                                const char *const *names,
+                                int64_t count,
+                                FerroHandle *elements);
+
+// Registers `loader` for the URIs of `scheme` (`app`, without `:` or `//`; any case): every load of
+// the framework of such a URI asks it ([`FerroAssetFn`]). `NULL` removes the loader of the scheme.
+// The library wraps the asset loader of the framework once (URIs of other schemes go to the loader
+// of the platform), and again when the platform bound another loader since: register the schemes
+// once the application is set up (in the start callback, after `ferro_app_init_hosted`). UI
+// thread only.
+FerroStatus ferro_asset_scheme(const char *scheme,
+                               int64_t length,
+                               FerroAssetFn loader,
+                               int64_t token);
+
+// Adds `length` bytes at `data` to the content of request `request`, copied (the shape of adding
+// bytes to an operation of the ABI). UI thread only.
+FerroStatus ferro_asset_add_bytes(int64_t request, const uint8_t *data, int64_t length);
+
+// Adds `length` bytes at `data` to the content of request `request` without a copy: the library
+// reads them in place (an archive mapped into memory, bytes of the binary) and calls
+// `release(user_data)` once it is done with them (`release` may be `NULL` for memory that lives for
+// the process). On a failure `release` is called before this returns. UI thread only.
+FerroStatus ferro_asset_add_borrowed(int64_t request,
+                                     const uint8_t *data,
+                                     int64_t length,
+                                     FerroReleaseFn release,
+                                     void *user_data);
+
+// Ends request `request`, which its loader returned [`FERRO_ASSET_PENDING`] for: `code` `0` makes
+// the bytes added to it the content of the asset, a negative status is its failure (`message`, as
+// UTF-8 with a length, is recorded; it may be `NULL`). The shape of the completion of an operation
+// of the ABI. UI thread only.
+FerroStatus ferro_asset_complete(int64_t request,
+                                 FerroStatus code,
+                                 const char *message,
+                                 int64_t length);
+
+// Asks the loader of its scheme for the asset `uri` ahead of its use, and keeps what it gets: the
+// loads of the framework of that URI (which are synchronous) are then served from it, with no call
+// to the loader, until [`ferro_asset_evict`]. Returns the request ID, or a negative status; `done`
+// (which may be `NULL`) is called with its status once the request ends, from the dispatcher of
+// the UI thread (never inside this call). UI thread only.
+int64_t ferro_asset_fetch(const char *uri, int64_t length, FerroAssetDoneFn done, int64_t token);
+
+// Forgets what a fetch kept for `uri`: the next load asks the loader again. The memory is given
+// back once no stream reads it. [`FERRO_NOT_FOUND`] when nothing was kept. UI thread only.
+FerroStatus ferro_asset_evict(const char *uri, int64_t length);
+
+// Makes the host pace the frames: every render loop the platform makes from now on renders when
+// the host calls [`ferro_app_frame`], and calls `request(token)` (on any thread; it only
+// schedules a frame on the host's loop, as the wake function of `ferro_app_set_wake` does) when it
+// has work and wants the next frame. Call it before the application is set up
+// (`ferro_app_init_hosted`); once per process ([`FERRO_INVALID_STATE`] after the first). Any
+// thread.
+FerroStatus ferro_app_frames_from_host(FerroWakeFn request, int64_t token);
+
+// Renders one frame at the time `time_us` of the host (microseconds, the clock of
+// [`ferro_app_set_clock`] when there is one): what the render loops have to do (animations, the
+// commit and the render of the compositors). Returns `1` when they want another frame (the host
+// schedules one for its next vertical sync), `0` when they are idle until the request function is
+// called again, or a negative status ([`FERRO_INVALID_STATE`] without
+// [`ferro_app_frames_from_host`]). UI thread only.
+int64_t ferro_app_frame(int64_t time_us);
+
+// Whether a render loop wants a frame now (the host schedules one while this is true). Never
+// fails. Any thread.
+bool ferro_app_wants_frame(void);
+
+// Makes `clock(token)` the time of the compositors the platform makes from now on (the time of
+// their animations), in place of the monotonic clock of the system: a host that runs at a time of
+// its own (a game paused, a recording rendered frame by frame) gives it. Call it before the
+// application is set up; once per process ([`FERRO_INVALID_STATE`] after the first). Any thread.
+FerroStatus ferro_app_set_clock(FerroClockFn clock, int64_t token);
+
+// Writes the address of the function table of the library to `*table` ([`FerroApi`]): one
+// pointer per call of the ABI, null for a call the library does not have, and at its head what
+// the library has (its features, groups of calls, platform, version and fingerprints). The table
+// belongs to the library and stays valid until the library is unloaded.
+//
+// `abi_version` is the [`FERRO_ABI_VERSION`](crate::FERRO_ABI_VERSION) the binding was written
+// for: a version the library does not implement is [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED)
+// and nothing is written. The table only grows: a binding reads the entries below `size` bytes.
+// Any thread.
+FerroStatus ferro_get_api(int32_t abi_version,
+                          const FerroApi **table);
+
+// The optional parts the library was built with (`FERRO_FEATURE_*`), as the head of the table of
+// [`ferro_get_api`] states them, for a binding that does not read the table. Never fails. Any
+// thread.
+uint64_t ferro_api_features(void);
+
+// Answers the query of the running automation callback with a number. UI thread only, in the
+// callback.
+FerroStatus ferro_automation_result(double value);
+
+// Answers the query of the running automation callback with a text (UTF-8, `length` bytes,
+// negative for NUL-terminated). UI thread only, in the callback.
+FerroStatus ferro_automation_result_text(const char *text, int64_t length);
+
+// Answers [`FERRO_AUTOMATION_BOUNDS`] of the running automation callback: the bounds of the
+// element in its own coordinates (a key of a piano drawn in one control). UI thread only, in the
+// callback.
+FerroStatus ferro_automation_result_rect(double x, double y, double width, double height);
+
+// The text of the running action [`FERRO_AUTOMATION_SET_VALUE`], NUL-terminated and owned by the
+// library until the callback returns; `NULL` (recorded) outside it. UI thread only.
+const char *ferro_automation_text(void);
+
+// Gives the instances of a class an automation peer: the control type `control_type`
+// (`FERRO_CONTROL_*`, or any member of `AutomationControlType` by its position), the patterns
+// `patterns` (`FERRO_PATTERN_*`, combined) and the callback that answers and acts (`NULL`: the
+// peer of the base class). Instances made before keep the peer they have. UI thread only.
+FerroStatus ferro_class_set_automation(int64_t class_id,
+                                       int32_t control_type,
+                                       int64_t patterns,
+                                       FerroAutomationFn callback);
+
+// Tells the screen readers that the answer to `query` (`FERRO_AUTOMATION_NAME` to
+// `FERRO_AUTOMATION_BOUNDS`) of an instance changed: its peer raises the change with the new
+// answer. Nothing is raised before a screen reader asked for the peer. UI thread only.
+FerroStatus ferro_automation_changed(FerroHandle object, int32_t query);
+
+// Makes `object` a live region that says `text` (UTF-8, `length` bytes, negative for
+// NUL-terminated): its automation name becomes the text and the screen readers read it, at once
+// with [`FERRO_LIVE_ASSERTIVE`], when they are done with [`FERRO_LIVE_POLITE`]. Any element can
+// announce (a status line, the value of a knob being turned); [`FERRO_LIVE_OFF`] with `NULL` and
+// `0` ends the live region. UI thread only.
+FerroStatus ferro_automation_announce(FerroHandle object,
+                                      const char *text,
+                                      int64_t length,
+                                      int32_t politeness);
 
 // Sets the framework up on the calling thread for a host that owns its loop: makes it the UI
 // thread ([`ferro_init`](crate::ferro_init)), sets the platform of the operating system up as
@@ -2187,6 +4462,62 @@ FerroStatus ferro_diagnostics_set_overlays(FerroHandle element, int64_t overlays
 // thread only.
 int64_t ferro_diagnostics_overlays(FerroHandle element);
 
+// Locks the memory of `object` for `access` ([`FERRO_BUFFER_READ`], [`FERRO_BUFFER_WRITE`] or
+// [`FERRO_BUFFER_READ_WRITE`]) and returns a positive lock token, or a negative status. When
+// `buffer` is not `NULL`, the memory is described there (a language that cannot read a structure
+// passes `NULL` and asks [`ferro_buffer_field`]).
+//
+// The memory stays mapped and valid until [`ferro_buffer_release`]: the language reads and
+// writes it in place, from any thread, as long as it is done before the release. An object has
+// one lock at a time ([`FERRO_INVALID_STATE`] for a second one); the lock holds a counted
+// reference to it. A bitmap that is not writeable is locked for reading only
+// ([`FERRO_NOT_SUPPORTED`] for a write). UI thread only.
+int64_t ferro_buffer_lock(FerroHandle object, int32_t access, FerroBuffer *buffer);
+
+// One field of the memory of a lock (`FERRO_BUFFER_FIELD_*`): for a language that cannot read a
+// [`FerroBuffer`]. The address is returned as an integer. A negative status for a lock that was
+// released or a field that does not exist. UI thread only.
+int64_t ferro_buffer_field(int64_t lock, int32_t field);
+
+// Releases a lock of [`ferro_buffer_lock`]: the memory is unmapped (the pointer is no longer
+// valid), and after a lock that could write the generation is raised and what shows the content
+// is invalidated, so the next frame draws the new pixels. The token is not valid afterwards
+// ([`FERRO_NOT_FOUND`]). UI thread only; another thread posts the release with
+// [`ferro_post`](crate::ferro_post).
+FerroStatus ferro_buffer_release(int64_t lock);
+
+// The generation of the content of `object`, without a lock: raised by every release of a lock
+// that wrote, starting at `1` (a negative status for an object without memory). A reader that
+// kept the generation of what it read knows whether anything changed. UI thread only.
+int64_t ferro_buffer_generation(FerroHandle object);
+
+// Copies the pixels of the rectangle `x`, `y`, `width`, `height` of the memory of `object` into
+// `pixels` (`capacity` bytes, rows `stride` bytes apart, in the pixel format of the memory; the
+// last row needs only its pixels, fewer bytes are [`FERRO_BUFFER_TOO_SMALL`]): a lock, a copy and
+// a release in one call, for a language that cannot use the pointer of a lock. UI thread only.
+FerroStatus ferro_buffer_read(FerroHandle object,
+                              int32_t x,
+                              int32_t y,
+                              int32_t width,
+                              int32_t height,
+                              int32_t stride,
+                              uint8_t *pixels,
+                              int64_t capacity);
+
+// Copies `pixels` (`length` bytes, rows `stride` bytes apart, in the pixel format of the memory;
+// the last row needs only its pixels, fewer bytes are [`FERRO_BUFFER_TOO_SMALL`]) into the
+// rectangle `x`, `y`, `width`, `height` of the memory of `object`, and releases it as a lock that
+// wrote does (the generation is raised, what shows it is invalidated): one copy, for a language
+// that cannot use the pointer of a lock. UI thread only.
+FerroStatus ferro_buffer_write(FerroHandle object,
+                               int32_t x,
+                               int32_t y,
+                               int32_t width,
+                               int32_t height,
+                               int32_t stride,
+                               const uint8_t *pixels,
+                               int64_t length);
+
 // The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the end;
 // an empty string when none has failed. Successful calls leave it as it is (as `errno`). The text
 // stays valid until the next failure on the thread. Never fails. Any thread.
@@ -2237,6 +4568,19 @@ FerroStatus ferro_focus(FerroHandle object);
 // Returns a positive subscription ID for [`ferro_unsubscribe`], or a negative status. UI thread
 // only.
 int64_t ferro_subscribe(FerroHandle object, int64_t event, FerroEventFn function, int64_t token);
+
+// [`ferro_subscribe`] on the routes `routes` of a routed event (`FERRO_ROUTE_DIRECT`, `_TUNNEL`,
+// `_BUBBLE`, combined): a tunnel handler on an ancestor sees the event before the element it is
+// raised on (a preview: a container that takes the keys of its children); `handled_too` also
+// calls it for events a handler before it marked handled. An event that is not routed has no
+// routes: it is subscribed as [`ferro_subscribe`] does. The subscription ID, or a negative
+// status on a failure. UI thread only.
+int64_t ferro_subscribe_routes(FerroHandle object,
+                               int64_t event,
+                               int32_t routes,
+                               bool handled_too,
+                               FerroEventFn function,
+                               int64_t token);
 
 // [`ferro_subscribe`] to the one dispatcher of the thread
 // ([`ferro_frame_dispatcher`](crate::ferro_frame_dispatcher)): every raise of the event calls it
@@ -2313,6 +4657,28 @@ FerroStatus ferro_class_on_pointer(int64_t class_id, FerroPointerFn callback);
 
 // Sets the callback of key presses and releases on an instance. UI thread only.
 FerroStatus ferro_class_on_key(int64_t class_id, FerroKeyFn callback);
+
+// Sets the callback of the other input of an instance (`FERRO_INPUT_*`: the wheel, text input,
+// the focus, the end of a pointer capture, a pointer entering and leaving, taps, a held touch,
+// the composition of an input method): it reads the data of the event with `ferro_event_value`
+// and `ferro_event_text`, and `1` marks the event as handled. The key and pointer callbacks read
+// the same data. UI thread only.
+FerroStatus ferro_class_on_input(int64_t class_id, FerroInputFn callback);
+
+// Makes the instances of a class take text input from an input method (`enabled`): the input
+// method composes text for them (a candidate window for Chinese, Japanese, Korean, dead keys,
+// dictation), its composition goes to the input callback as [`FERRO_INPUT_COMPOSITION`], and the
+// committed text as [`FERRO_INPUT_TEXT`]. An instance takes it while it has the keyboard focus
+// (set `Focusable`). UI thread only.
+FerroStatus ferro_class_set_text_input(int64_t class_id, bool enabled);
+
+// Places the caret of an instance of a class that takes text input (in its coordinates): the
+// input method shows its candidate window there. UI thread only.
+FerroStatus ferro_text_input_set_caret(FerroHandle object,
+                                       double x,
+                                       double y,
+                                       double width,
+                                       double height);
 
 // Sets the data of the class, given to its create callback. UI thread only.
 FerroStatus ferro_class_set_data(int64_t class_id, void *data);
@@ -2566,6 +4932,184 @@ FerroHandle ferro_frame_find(FerroHandle root, int64_t key);
 // `root` go. UI thread only.
 FerroStatus ferro_frame_clear(FerroHandle root);
 
+// A linear gradient from `x1`, `y1` to `x2`, `y2` (in the coordinates of the drawing) through
+// `count` stops (two or more), with the spread `spread` (`FERRO_SPREAD_*`): a brush ID of the
+// drawing calls, the same for the same parameters, or a negative status on a failure. UI thread
+// only.
+int64_t ferro_draw_linear_gradient(double x1,
+                                   double y1,
+                                   double x2,
+                                   double y2,
+                                   const FerroGradientStop *stops,
+                                   int32_t count,
+                                   int32_t spread);
+
+// A radial gradient around `center_x`, `center_y` with the radii `radius_x`, `radius_y`, starting
+// at `origin_x`, `origin_y`, through `count` stops: a brush ID of the drawing calls, or a negative
+// status on a failure. UI thread only.
+int64_t ferro_draw_radial_gradient(double center_x,
+                                   double center_y,
+                                   double radius_x,
+                                   double radius_y,
+                                   double origin_x,
+                                   double origin_y,
+                                   const FerroGradientStop *stops,
+                                   int32_t count,
+                                   int32_t spread);
+
+// A conic (sweep) gradient around `center_x`, `center_y`, starting at `angle` degrees (clockwise
+// from the top), through `count` stops: a brush ID of the drawing calls, or a negative status on a
+// failure. UI thread only.
+int64_t ferro_draw_conic_gradient(double center_x,
+                                  double center_y,
+                                  double angle,
+                                  const FerroGradientStop *stops,
+                                  int32_t count,
+                                  int32_t spread);
+
+// A brush object (an `ImageBrush` with a bitmap, a gradient brush made with `ferro_create`) as a
+// brush of the drawing calls: its ID, the same for the same object, which the brush keeps alive,
+// or a negative status on a failure. A stroke takes the brush as it is now. UI thread only.
+int64_t ferro_draw_brush_object(FerroHandle brush);
+
+// A stroke of the brush `brush` (an ID of the drawing calls), `thickness` wide, with the caps
+// `cap` (`FERRO_CAP_*`), the joins `join` (`FERRO_JOIN_*`) and their miter limit, and dashes:
+// `dash_count` lengths of dash and gap in multiples of the thickness (`NULL` with `0`: solid),
+// starting `dash_offset` into the pattern. A pen ID of the drawing calls, the same for the same
+// parameters. UI thread only.
+int64_t ferro_draw_stroke(int64_t brush,
+                          double thickness,
+                          int32_t cap,
+                          int32_t join,
+                          double miter_limit,
+                          const double *dashes,
+                          int32_t dash_count,
+                          double dash_offset);
+
+// Begins a path with the fill rule `fill_rule` (`FERRO_FILL_*`): a positive path token for the
+// `ferro_path_*` calls, until [`ferro_path_finish`] makes it a geometry, or a negative status on a
+// failure. UI thread only.
+int64_t ferro_path_begin(int32_t fill_rule);
+
+// Begins a figure of a path at `x`, `y`; `filled` makes its inside part of the fill. UI thread
+// only.
+FerroStatus ferro_path_figure(int64_t path, double x, double y, bool filled);
+
+// A line of the figure to `x`, `y`. UI thread only.
+FerroStatus ferro_path_line_to(int64_t path, double x, double y);
+
+// A quadratic Bezier curve of the figure through the control point to `x`, `y`. UI thread only.
+FerroStatus ferro_path_quadratic_to(int64_t path,
+                                    double control_x,
+                                    double control_y,
+                                    double x,
+                                    double y);
+
+// A cubic Bezier curve of the figure through the two control points to `x`, `y`. UI thread only.
+FerroStatus ferro_path_cubic_to(int64_t path,
+                                double control1_x,
+                                double control1_y,
+                                double control2_x,
+                                double control2_y,
+                                double x,
+                                double y);
+
+// An elliptic arc of the figure to `x`, `y` on an ellipse with the radii `radius_x`, `radius_y`
+// turned by `rotation` degrees: the larger of the two arcs with `large_arc`, drawn clockwise with
+// `clockwise`. UI thread only.
+FerroStatus ferro_path_arc_to(int64_t path,
+                              double x,
+                              double y,
+                              double radius_x,
+                              double radius_y,
+                              double rotation,
+                              bool large_arc,
+                              bool clockwise);
+
+// Ends the figure of a path; `closed` joins its end to its start. UI thread only.
+FerroStatus ferro_path_end_figure(int64_t path, bool closed);
+
+// Makes the path of `path` a geometry and forgets the token: the handle of the geometry (a
+// `StreamGeometry`) with one reference counted, or `0` (the failure recorded). UI thread only.
+FerroHandle ferro_path_finish(int64_t path);
+
+// A rectangle with the corner radii `radius_x`, `radius_y`: a geometry handle with one reference
+// counted, or `0` on a failure (the failure recorded). UI thread only.
+FerroHandle ferro_geometry_rectangle(double x,
+                                     double y,
+                                     double width,
+                                     double height,
+                                     double radius_x,
+                                     double radius_y);
+
+// The ellipse in a rectangle: a geometry handle with one reference counted, or `0` on a failure
+// (the failure recorded). UI thread only.
+FerroHandle ferro_geometry_ellipse(double x, double y, double width, double height);
+
+// Combines two geometries with `mode` (`FERRO_COMBINE_*`): a new geometry handle with one reference
+// counted, or `0` on a failure (the failure recorded). UI thread only.
+FerroHandle ferro_geometry_combine(FerroHandle first, FerroHandle second, int32_t mode);
+
+// Writes the bounds of a geometry stroked with the pen `pen` (an ID of the drawing calls) into
+// `bounds`. UI thread only.
+FerroStatus ferro_geometry_stroke_bounds(FerroHandle geometry, int64_t pen, FerroRect *bounds);
+
+// `1` when the point `x`, `y` is inside the fill of a geometry, `0` when it is not, or a negative
+// status. UI thread only.
+int32_t ferro_geometry_contains(FerroHandle geometry, double x, double y);
+
+// `1` when the point `x`, `y` is on the stroke of a geometry with the pen `pen`, `0` when it is
+// not, or a negative status. UI thread only.
+int32_t ferro_geometry_stroke_contains(FerroHandle geometry, int64_t pen, double x, double y);
+
+// Fills (`brush`) and strokes (`pen`) a geometry (IDs of the drawing calls, `0` for none). UI
+// thread only, in a render callback.
+FerroStatus ferro_draw_geometry(int64_t context, FerroHandle geometry, int64_t brush, int64_t pen);
+
+// Clips what is drawn next to a geometry, until `ferro_draw_pop`. UI thread only, in a render
+// callback.
+FerroStatus ferro_draw_push_geometry_clip(int64_t context, FerroHandle geometry);
+
+// Draws the box shadow of a rounded rectangle, and the rectangle over it with `brush` (`0`: the
+// shadow alone): the shadow of the colour `argb`, moved by `offset_x`, `offset_y`, blurred by
+// `blur` and grown by `spread`; `inset` draws it inside the rectangle. UI thread only, in a render
+// callback.
+FerroStatus ferro_draw_shadow(int64_t context,
+                              double x,
+                              double y,
+                              double width,
+                              double height,
+                              double radius,
+                              int64_t brush,
+                              int64_t argb,
+                              double offset_x,
+                              double offset_y,
+                              double blur,
+                              double spread,
+                              bool inset);
+
+// Blurs what is drawn next in the rectangle by `radius`, until `ferro_draw_pop`: an effect of the
+// renderer on the GPU. UI thread only, in a render callback.
+FerroStatus ferro_draw_push_blur(int64_t context,
+                                 double radius,
+                                 double x,
+                                 double y,
+                                 double width,
+                                 double height);
+
+// Gives what is drawn next in the rectangle a drop shadow of the colour `argb`, moved by
+// `offset_x`, `offset_y` and blurred by `blur`, until `ferro_draw_pop`. UI thread only, in a render
+// callback.
+FerroStatus ferro_draw_push_drop_shadow(int64_t context,
+                                        double offset_x,
+                                        double offset_y,
+                                        double blur,
+                                        int64_t argb,
+                                        double x,
+                                        double y,
+                                        double width,
+                                        double height);
+
 // Creates an object of the type `type_id` ([`ferro_type_id`](crate::ferro_type_id)) with its
 // default constructor and returns its handle, with one reference counted. `0` on a failure
 // ([`ferro_last_error_code`](crate::ferro_last_error_code): [`FERRO_NOT_FOUND`] for an unknown
@@ -2618,6 +5162,153 @@ int64_t ferro_property_id(const char *name, int64_t length);
 // or not UTF-8. Any thread.
 int64_t ferro_event_id(const char *name,
                        int64_t length);
+
+// Gives back one reference to `object`, from any thread: on the UI thread at once, as
+// [`ferro_release`](crate::ferro_release); on another thread (a finalizer of a garbage collector)
+// the release is queued without a lock and runs on the UI thread, in a job posted once per batch
+// or in [`ferro_release_drain`]. A handle that is not valid is [`FERRO_BAD_HANDLE`](crate::FERRO_BAD_HANDLE)
+// on the UI thread and ignored when it is queued. [`FERRO_NOT_INITIALIZED`](crate::FERRO_NOT_INITIALIZED)
+// before there is a UI thread. Any thread.
+FerroStatus ferro_release_any(FerroHandle object);
+
+// Gives back the releases other threads queued ([`ferro_release_any`], [`ferro_weak_free`]) now,
+// for a host that wants them at a point of its own (the end of a frame, before it measures leaks).
+// The number given back, or a negative status. UI thread only.
+int64_t ferro_release_drain(void);
+
+// The number of releases queued by other threads that the UI thread has not given back yet. Never
+// fails. Any thread.
+int64_t ferro_release_pending(void);
+
+// A weak handle of `object`: a positive ID that does not keep the object alive and that
+// [`ferro_weak_get`] turns into a handle while the object lives, or a negative status. A binding
+// keeps it in a cache of wrappers that must not keep controls alive. Free it with
+// [`ferro_weak_free`]. UI thread only.
+int64_t ferro_weak_new(FerroHandle object);
+
+// The handle of the object of the weak handle `weak`, with one reference counted (release it), or
+// `0` when the object is gone ([`FERRO_NOT_FOUND`], recorded) or the weak handle is not valid. UI
+// thread only.
+FerroHandle ferro_weak_get(int64_t weak);
+
+// Frees the weak handle `weak`, from any thread (a finalizer queues it as [`ferro_release_any`]
+// does). [`FERRO_NOT_FOUND`] on the UI thread for a weak handle that is not valid. Any thread.
+FerroStatus ferro_weak_free(int64_t weak);
+
+// Gives `object` the pointer `data` of the binding's wrapper (its `GCHandle`, global reference,
+// `Unmanaged` reference, `cgo.Handle`), which [`ferro_wrapper_get`] returns for any handle of the
+// object. `destroy` (which may be `NULL`) is called once with `data` on the UI thread when the
+// framework drops the object, or when another pointer replaces it; `NULL` data removes it (and
+// calls its `destroy`). The function must not call the library for the object that is dropped.
+// UI thread only.
+FerroStatus ferro_wrapper_set(FerroHandle object, void *data, FerroReleaseFn destroy);
+
+// The pointer of the wrapper of `object` ([`ferro_wrapper_set`]), `NULL` when it has none (not an
+// error) or on a failure (recorded). The pointer is owned by the caller, as it gave it: the
+// library never frees it, and it is the wrapper of the object until the destroy function runs. One call, with no lookup by the binding: the identity of an object
+// across every handle the library gives for it. UI thread only.
+void *ferro_wrapper_get(FerroHandle object);
+
+// The number of live handles of the UI thread (handles made and not given back), or a negative
+// status. UI thread only.
+int64_t ferro_handle_count(void);
+
+// The live handles by class: writes up to `capacity` pairs of a type ID
+// ([`ferro_type_id`](crate::ferro_type_id)) and the number of live handles of objects of that
+// class to `types` and `counts`, the classes with the most handles first, and returns the number
+// of classes with live handles (which may be more than `capacity`: a `NULL` array with a capacity
+// of `0` asks for it). A negative status on a failure. UI thread only.
+int64_t ferro_handle_counts(int64_t capacity, int64_t *types, int64_t *counts);
+
+// A writeable bitmap of `width` by `height` pixels (1 to 16384 each) in the pixel format
+// `format` (`FERRO_PIXEL_*`) and the alpha format `alpha` (`FERRO_ALPHA_*`), transparent: its
+// handle with one reference counted, or `0` (the failure recorded: [`FERRO_NOT_SUPPORTED`]
+// without a renderer). Lock it with [`ferro_buffer_lock`](crate::ferro_buffer_lock) to write its
+// pixels in place; [`ferro_bitmap_native_format`] is the format the renderer keeps without a
+// conversion. UI thread only.
+FerroHandle ferro_bitmap_create(int32_t width, int32_t height, int32_t format, int32_t alpha);
+
+// A bitmap with a copy of `pixels` (`length` bytes): `height` rows of `width` pixels of the format
+// `format` and the alpha format `alpha`, `stride` bytes apart (the last row needs only its
+// pixels; fewer bytes are [`FERRO_BUFFER_TOO_SMALL`]). Its handle with one reference counted, or
+// `0` (the failure recorded). The bitmap is not writeable (it can
+// be locked for reading): the renderer keeps it as it draws it best. UI thread only.
+FerroHandle ferro_bitmap_from_pixels(int32_t width,
+                                     int32_t height,
+                                     int32_t format,
+                                     int32_t alpha,
+                                     int32_t stride,
+                                     const uint8_t *pixels,
+                                     int64_t length);
+
+// A bitmap decoded from `length` bytes of an encoded image (PNG, JPEG, WebP, and what else the
+// renderer of the platform decodes): its handle with one reference counted, or `0` with
+// [`FERRO_INVALID_VALUE`] when the bytes do not decode. With [`FERRO_BITMAP_WRITEABLE`] in
+// `flags` the bitmap is writeable. UI thread only.
+FerroHandle ferro_bitmap_decode(const uint8_t *data, int64_t length, int32_t flags);
+
+// The width of a bitmap in pixels, or a negative status. UI thread only.
+int64_t ferro_bitmap_pixel_width(FerroHandle bitmap);
+
+// The height of a bitmap in pixels, or a negative status. UI thread only.
+int64_t ferro_bitmap_pixel_height(FerroHandle bitmap);
+
+// The pixel format (`FERRO_PIXEL_*`) the renderer of the platform keeps without a conversion: a
+// writeable bitmap of it is written in place and drawn with no copy on the way; another format is
+// converted when the lock is released. A negative status without a renderer. UI thread only.
+int64_t ferro_bitmap_native_format(void);
+
+// Draws the part `source_x`, `source_y`, `source_width`, `source_height` of `image` (a bitmap,
+// or an object of an image class) into the rectangle `x`, `y`, `width`, `height`, with the
+// interpolation `interpolation` (`FERRO_INTERPOLATION_*`). A source width or height that is not
+// positive draws the whole image. The bitmap is drawn by the renderer on the GPU, recorded into the
+// retained scene; the instance that draws it is invalidated when its pixels change. UI thread
+// only, in a render callback.
+FerroStatus ferro_draw_image(int64_t context,
+                             FerroHandle image,
+                             double source_x,
+                             double source_y,
+                             double source_width,
+                             double source_height,
+                             double x,
+                             double y,
+                             double width,
+                             double height,
+                             int32_t interpolation);
+
+// One field of the event being handled (`FERRO_EVENT_*`), as a number: integers (key codes, IDs,
+// bits) are exact. From inside the handler of a routed event or an input callback of a class;
+// NaN on a failure (recorded: [`FERRO_INVALID_STATE`] outside a handler, [`FERRO_NOT_SUPPORTED`]
+// for a field the event does not have). UI thread only.
+double ferro_event_value(int32_t field);
+
+// The text of the event being handled: the text of text input (`TextInput`, a committed
+// composition), the composition of an input method (`FERRO_INPUT_COMPOSITION` of a class), or the
+// character of a key event (its symbol); NUL-terminated, owned by the library until the next call
+// of `ferro_event_text` on the thread. `NULL` on a failure (recorded). UI thread only.
+const char *ferro_event_text(void);
+
+// Marks the event being handled as handled (`true`), so the handlers further along its route that
+// do not ask for handled events do not see it, or as not handled. UI thread only, in a handler.
+FerroStatus ferro_event_set_handled(bool handled);
+
+// The object the event being handled was raised on first (its original source, which a handler
+// on an ancestor tells apart from the sender), with one reference counted (release it), or `0`
+// (recorded). UI thread only, in a handler.
+FerroHandle ferro_event_source(void);
+
+// Captures the pointer of the pointer event being handled to `object` (an input element): its
+// moves and its release go to the object until the capture ends, also outside the object (a
+// drag of a fader). `0` releases the capture. A `PointerCaptureLost` event (or
+// `FERRO_INPUT_CAPTURE_LOST` of a class) tells when it ends. UI thread only, in a handler.
+FerroStatus ferro_event_capture(FerroHandle object);
+
+// Moves the keyboard focus from the focus of the window of `from` (an element of that window) in
+// `direction` (`FERRO_NAVIGATE_*`): the tab order (next, previous, first, last), or XY navigation
+// to the nearest element in a direction, as the arrow keys of a keyboard, the directional pad of
+// a gamepad or a remote move it. [`FERRO_INVALID_STATE`] when nothing takes the focus that way.
+// UI thread only.
+FerroStatus ferro_focus_move(FerroHandle from, int32_t direction);
 
 // Loads `text` as XAML and returns the handle of the object of its root element, with one
 // reference counted. `length` is the length of the text in bytes; a negative length means a
@@ -3152,6 +5843,137 @@ FerroStatus ferro_styles_add(FerroHandle target, FerroHandle styles);
 // Takes `styles` out of the styles of `target` (`0`: the application); [`FERRO_NOT_FOUND`] when it
 // is not there. UI thread only.
 FerroStatus ferro_styles_remove(FerroHandle target, FerroHandle styles);
+
+// Writes the value of every record to its property of its object, in order, and writes the status
+// of each write to the record ([`FERRO_OK`] or the failure, which is also recorded as the last
+// error of the thread). A failed record does not stop the others. Returns the number of records
+// that failed (`0`: every write succeeded), or a negative status when the call itself fails (off
+// the UI thread, `NULL` records with a count). Each write converts and validates the value as the
+// scalar setter of its kind does; text is borrowed for the call. UI thread only.
+int64_t ferro_set_values(FerroValueRecord *records, int64_t count);
+
+// Writes `value` to `property` of `object`: one record of [`ferro_set_values`]. UI thread only.
+FerroStatus ferro_set_value(FerroHandle object, int64_t property, const FerroValue *value);
+
+// Reads the property of every record of its object in the kind its value names
+// ([`FERRO_VALUE_NULL`]: the kind of the property's value), writes the value into the record and
+// the status of the read ([`FERRO_OK`], or the failure, also recorded as the last error of the
+// thread). Returns the number of records that failed, or a negative status when the call itself
+// fails.
+//
+// Text is written as a pointer into memory of the library, NUL-terminated, valid until the next
+// [`ferro_get_values`] or [`ferro_get_value`] of the thread; a handle counts one reference, which
+// the caller releases ([`ferro_release`](crate::ferro_release)). A value of a type the ABI has no
+// kind for is [`FERRO_NOT_SUPPORTED`] unless asked for as text. UI thread only.
+int64_t ferro_get_values(FerroValueRecord *records, int64_t count);
+
+// Reads `property` of `object` in the kind `kind` into `*value`: one record of
+// [`ferro_get_values`], with its rules for text and handles. UI thread only.
+FerroStatus ferro_get_value(FerroHandle object, int64_t property, int32_t kind, FerroValue *value);
+
+// Attaches `function` to the event `event` of `object`, as [`ferro_subscribe`] does, and gives it
+// the values of each raise as [`FerroValue`]s, borrowed for the call:
+//
+// | Index | Value |
+// | --- | --- |
+// | 0 | the value of `value_property` of the sender in the kind of the property (`0`: none, [`FERRO_VALUE_NULL`]) |
+// | 1 | a pointer event, a tap: the position relative to the sender ([`FERRO_VALUE_POINT`]); a key event: the key ([`FERRO_VALUE_ENUM`], the value of the member of `Key`); text input: the text ([`FERRO_VALUE_TEXT`]) |
+// | 2 | a pointer event: the button (`1` left, `2` right, `3` middle, `4` and `5` the extra buttons, `0` none); a key event: the modifiers ([`FERRO_VALUE_I64`]) |
+// | 3 | a pointer event: the modifiers (`1` Alt, `2` Control, `4` Shift, `8` Meta) |
+//
+// `count` says how many there are. The values are read only for a handler subscribed this way;
+// [`ferro_subscribe`] stays a call with scalars. Returns a positive subscription ID for
+// [`ferro_unsubscribe`], or a negative status. UI thread only.
+//
+// [`ferro_subscribe`]: crate::ferro_subscribe
+// [`ferro_unsubscribe`]: crate::ferro_unsubscribe
+int64_t ferro_subscribe_values(FerroHandle object,
+                               int64_t event,
+                               int64_t value_property,
+                               FerroEventValuesFn function,
+                               int64_t token);
+
+// A text layout of `text` (UTF-8, `length` bytes, negative for NUL-terminated) in the font family
+// `family` (`NULL` or empty for the default family) at `size`, with the weight `weight` (100 to
+// 900, `400` normal, `700` bold) and the style `style` (`FERRO_FONT_*`): its handle with one
+// reference counted, or `0` (the failure recorded: [`FERRO_NOT_SUPPORTED`] without the fonts of
+// a platform). It does not wrap and has no maximum size until it is given one. UI thread only.
+FerroHandle ferro_text_layout_create(const char *text,
+                                     int64_t length,
+                                     const char *family,
+                                     int64_t family_length,
+                                     double size,
+                                     int32_t weight,
+                                     int32_t style);
+
+// Sets the maximum width and height of a layout (`0` or infinity: none): wrapping breaks lines at
+// the width, and lines below the height are left out. UI thread only.
+FerroStatus ferro_text_layout_set_max_size(FerroHandle layout, double width, double height);
+
+// Sets how a layout wraps (`FERRO_TEXT_WRAP_NONE`, `FERRO_TEXT_WRAP`, `FERRO_TEXT_WRAP_OVERFLOW`).
+// UI thread only.
+FerroStatus ferro_text_layout_set_wrapping(FerroHandle layout, int32_t wrapping);
+
+// Sets how a layout trims what does not fit (`FERRO_TEXT_TRIM_*`). UI thread only.
+FerroStatus ferro_text_layout_set_trimming(FerroHandle layout, int32_t trimming);
+
+// Sets how the lines of a layout are aligned (`FERRO_TEXT_ALIGN_*`). UI thread only.
+FerroStatus ferro_text_layout_set_alignment(FerroHandle layout, int32_t alignment);
+
+// Sets the height of every line of a layout (`0`: the height of the font), and the most lines it
+// has (`0`: no limit). UI thread only.
+FerroStatus ferro_text_layout_set_lines(FerroHandle layout, double line_height, int32_t max_lines);
+
+// Sets the brush a layout is drawn with (a brush ID of the drawing calls: `ferro_draw_brush`, a
+// gradient). UI thread only.
+FerroStatus ferro_text_layout_set_brush(FerroHandle layout, int64_t brush);
+
+// Writes the size and the line count of a layout into `metrics`. UI thread only.
+FerroStatus ferro_text_layout_metrics(FerroHandle layout, FerroTextMetrics *metrics);
+
+// The width of a layout (without trailing white space), for a language that cannot pass a
+// pointer; NaN on a failure (recorded). UI thread only.
+double ferro_text_layout_width(FerroHandle layout);
+
+// The height of a layout, for a language that cannot pass a pointer; NaN on a failure (recorded).
+// UI thread only.
+double ferro_text_layout_height(FerroHandle layout);
+
+// Writes the line `index` of a layout into `line`: its text (byte offsets) and its box.
+// [`FERRO_INVALID_ARGUMENT`] for an index past the last line. UI thread only.
+FerroStatus ferro_text_layout_line(FerroHandle layout, int64_t index, FerroTextLine *line);
+
+// The text position (a byte offset) of the caret nearest to the point `x`, `y` of a layout, or a
+// negative status. `flags`, when not `NULL`, gets [`FERRO_HIT_INSIDE`] when the point is on the
+// text and [`FERRO_HIT_TRAILING`] when it is on the trailing half of a character. UI thread only.
+int64_t ferro_text_layout_hit_test(FerroHandle layout, double x, double y, int32_t *flags);
+
+// Writes the box of the caret before the text position `offset` (a byte offset; negative: the end)
+// of a layout into `rect`: its left edge, the top and the height of its line, and the width of the
+// character after it. UI thread only.
+FerroStatus ferro_text_layout_caret_rect(FerroHandle layout, int64_t offset, FerroRect *rect);
+
+// The boxes of the text from `start` for `length` bytes of a layout (one per line or bidirectional
+// run it covers): their number, of which the first `capacity` are written into `rects` (`NULL`
+// with a capacity of `0` asks for the number), or a negative status. UI thread only.
+int64_t ferro_text_layout_range_rects(FerroHandle layout,
+                                      int64_t start,
+                                      int64_t length,
+                                      FerroRect *rects,
+                                      int64_t capacity);
+
+// Measures `text` (UTF-8, `length` bytes, negative for NUL-terminated) on one line in the default
+// typeface at `size`: its width and height into `width` and `height`. UI thread only.
+FerroStatus ferro_text_measure(const char *text,
+                               int64_t length,
+                               double size,
+                               double *width,
+                               double *height);
+
+// Draws a layout with its top left at `x`, `y`, with its brush ([`ferro_text_layout_set_brush`];
+// black without one). Text is drawn by the renderer of the platform as a `TextBlock` draws it, on
+// the GPU. UI thread only, in a render callback.
+FerroStatus ferro_draw_text_layout(int64_t context, FerroHandle layout, double x, double y);
 
 // Makes the calling thread the UI thread: UI objects can be created and used on it from now on,
 // and on no other thread. Registers the tables of types, so that every type, property and event

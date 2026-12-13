@@ -9,7 +9,9 @@ A manifest names classes (`classes`) and, optionally, the groups of calls of the
 only to the manifests that name it, so that a call added to the ABI does not grow the library of an
 application that does not use it (#2081, #2119). The core calls (handles, IDs,
 values, events, the application and the thread) are always there. It can also list the
-`properties` and `events` the application uses, which narrow its generated bindings. A manifest
+`properties` and `events` the application uses, which narrow its generated bindings, and the
+generated functions it calls (`functions`, docs/c-abi-generator.md, section 7): those are
+exported, and the library is built with the areas that hold them and no other (#2118). A manifest
 can be collected from the sources of the application (`scripts/capi/collect_manifest.py`).
 """
 
@@ -19,6 +21,25 @@ GROUPS = {
     "frames": ("ferro_frame_", "ferro_subscribe_dispatch"),
     # Signals shared through memory (section 14).
     "signals": ("ferro_signal_", "ferro_signals_"),
+    # Bitmaps and the shared-buffer pattern (section 32), and drawing a bitmap. Before `controls`,
+    # whose `ferro_draw_` the drawing call of a bitmap would otherwise fall under.
+    "images": ("ferro_bitmap_", "ferro_buffer_", "ferro_draw_image"),
+    # Text, gradients, strokes, paths, geometries and effects of custom drawing (section 33), the
+    # drawing calls named one by one: the other `ferro_draw_` calls belong to `controls`.
+    "drawing": ("ferro_text_layout_", "ferro_text_measure", "ferro_path_", "ferro_geometry_",
+                "ferro_draw_linear_gradient", "ferro_draw_radial_gradient", "ferro_draw_conic_gradient",
+                "ferro_draw_brush_object", "ferro_draw_stroke", "ferro_draw_text_layout", "ferro_draw_geometry",
+                "ferro_draw_push_geometry_clip", "ferro_draw_shadow", "ferro_draw_push_blur",
+                "ferro_draw_push_drop_shadow"),
+    # The data of the event being handled, routes, pointer capture, focus moves and text input of
+    # controls written in another language (section 34). Before `controls`, whose `ferro_class_`
+    # the input calls of a class would otherwise fall under.
+    "input": ("ferro_event_value", "ferro_event_text", "ferro_event_set_handled", "ferro_event_source",
+              "ferro_event_capture", "ferro_focus_move", "ferro_subscribe_routes", "ferro_class_on_input",
+              "ferro_class_set_text_input", "ferro_text_input_set_caret"),
+    # The accessibility of controls written in another language (section 35). Before `controls`, whose
+    # `ferro_class_` the automation call of a class would otherwise fall under.
+    "accessibility": ("ferro_automation_", "ferro_class_set_automation"),
     # Controls written in another language (section 15), with their drawing and layout calls.
     "controls": ("ferro_class_", "ferro_property_register", "ferro_draw_", "ferro_layout_", "ferro_object_",
                  "ferro_panel_", "ferro_template_part", "ferro_raise"),
@@ -42,7 +63,27 @@ GROUPS = {
                "ferro_window_set_position", "ferro_window_set_title_bar"),
     # The log sink, failure locations, DevTools and the counters of a window (section 26).
     "diagnostics": ("ferro_log_", "ferro_last_error_location", "ferro_devtools_", "ferro_diagnostics_"),
-    # The PNG capture of a window on the headless platform (section 27).
+    # Tagged values and batches of property values (section 27, #2110).
+    "values": ("ferro_set_value", "ferro_get_value", "ferro_set_values", "ferro_get_values", "ferro_subscribe_values"),
+    # The function table and feature discovery (section 28, #2111): the table of a library for one
+    # application holds the calls of its selection only.
+    "api": ("ferro_get_api", "ferro_api_features"),
+    # Handle lifetimes for languages with a garbage collector (section 29, #2112).
+    "lifetimes": ("ferro_release_any", "ferro_release_drain", "ferro_release_pending", "ferro_weak_", "ferro_wrapper_",
+                  "ferro_handle_count", "ferro_handle_counts"),
+    # Assets served by the host (section 30, #2113).
+    "assets": ("ferro_asset_",),
+    # Frames paced by the host and its clock (section 30, #2113).
+    "host": ("ferro_app_frames_from_host", "ferro_app_frame", "ferro_app_wants_frame", "ferro_app_set_clock"),
+    # Compiled markup (section 31, #2114): a manifest with `markup` has it.
+    "compiled": ("ferro_compiled_load",),
+    # Key-frame animations of properties, their runs and the manual clock (section 36).
+    "animations": ("ferro_animation_",),
+    # Transitions on the changes of properties (section 36).
+    "transitions": ("ferro_transition_",),
+    # Animations of the composition visual, run by the compositor (section 36).
+    "composition-animations": ("ferro_composition_",),
+    # The PNG capture of a window on the headless platform (section 37).
     "headless": ("ferro_window_capture_png",),
     # The name of the application (section 5).
     "app-name": ("ferro_app_set_name",),
@@ -98,6 +139,45 @@ AREAS = [
     {"name": "diagnostics", "prefixes": list(GROUPS["diagnostics"]), "crate": None, "features": ["diagnostics"],
      "default": False, "budget_bytes": 12288,
      "budget_rule": "8,371 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "values", "prefixes": list(GROUPS["values"]), "crate": None, "features": ["values"],
+     "default": False, "budget_bytes": 32768,
+     "budget_rule": "28,136 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "api", "prefixes": list(GROUPS["api"]), "crate": None, "features": ["api-table"],
+     "default": False, "budget_bytes": 8192,
+     "budget_rule": "4,556 bytes of sections measured (2026-12-13, release, macOS arm64, vcheck --size, capi/2078-animations d65773393 on main 216d56c1f) + 10 %, rounded up to 4 KiB; the table grows by one pointer per function of the ABI, so the calls of #2069-#2078 (about 170) raised it from 2,852"},
+    {"name": "lifetimes", "prefixes": list(GROUPS["lifetimes"]), "crate": None, "features": ["lifetimes"],
+     "default": False, "budget_bytes": 36864,
+     "budget_rule": "30,636 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "assets", "prefixes": list(GROUPS["assets"]), "crate": None, "features": ["assets"],
+     "default": False, "budget_bytes": 36864,
+     "budget_rule": "32,359 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "host", "prefixes": list(GROUPS["host"]), "crate": None, "features": ["host-frames"],
+     "default": False, "budget_bytes": 16384,
+     "budget_rule": "14,188 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB; about 1 kB is the code of the area, the rest the code generation of ferroui-base, which the feature host-frames compiles again (link maps of the core and host rows; #2260)"},
+    {"name": "compiled", "prefixes": list(GROUPS["compiled"]), "crate": None, "features": ["compiled-markup"],
+     "default": False, "budget_bytes": 4096,
+     "budget_rule": "1,812 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "images", "prefixes": list(GROUPS["images"]), "crate": None, "features": ["images"],
+     "default": False, "budget_bytes": 45056,
+     "budget_rule": "39,029 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "drawing", "prefixes": list(GROUPS["drawing"]), "crate": None, "features": ["drawing"],
+     "default": False, "budget_bytes": 61440,
+     "budget_rule": "53,514 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "input", "prefixes": list(GROUPS["input"]), "crate": None, "features": ["input"],
+     "default": False, "budget_bytes": 53248,
+     "budget_rule": "46,354 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "accessibility", "prefixes": list(GROUPS["accessibility"]), "crate": None,
+     "features": ["accessibility"], "default": False, "budget_bytes": 16384,
+     "budget_rule": "12,424 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "animations", "prefixes": list(GROUPS["animations"]), "crate": None, "features": ["animations"],
+     "default": False, "budget_bytes": 1241088,
+     "budget_rule": "1,128,077 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "transitions", "prefixes": list(GROUPS["transitions"]), "crate": None, "features": ["transitions"],
+     "default": False, "budget_bytes": 278528,
+     "budget_rule": "251,304 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "composition-animations", "prefixes": list(GROUPS["composition-animations"]), "crate": None,
+     "features": ["composition-animations"], "default": False, "budget_bytes": 12288,
+     "budget_rule": "7,818 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
     # Its feature brings the headless platform, Skia on the CPU and the embedded Inter family; it is a default
     # feature of its own, not one of `areas`, whose builds have no renderer.
     {"name": "headless", "prefixes": list(GROUPS["headless"]), "crate": None, "features": ["headless"],
@@ -174,7 +254,12 @@ class AppSelection:
                 self.classes.append(name)
         self.classes.sort()
         self.entries = [by_name[name]["entry"] for name in self.classes if by_name[name].get("entry")]
-        groups = manifest.get("abi", sorted(DEFAULT_GROUPS))
+        groups = list(manifest.get("abi", sorted(DEFAULT_GROUPS)))
+        # Markup compiled into the library (section 31): the documents of the manifest, which the
+        # call that creates them comes with.
+        self.markup = sorted(manifest.get("markup", []))
+        if self.markup and "compiled" not in groups:
+            groups.append("compiled")
         unknown = set(groups) - set(GROUPS)
         if unknown:
             raise SystemExit(f"unknown groups of calls in the manifest: {sorted(unknown)} (known: {sorted(GROUPS)})")
@@ -183,13 +268,38 @@ class AppSelection:
                                             if set(area.get("classes", [])) & set(self.classes)})
         self.functions = sorted(function["name"] for function in model["abi"]["functions"]
                                 if group_of(function["name"]) in ("core", *self.groups))
-        self.exports = sorted(self.functions + self.entries)
+        # The generated functions the manifest names, and the generated areas (with the areas they
+        # use) that hold them (`generated_areas` of the model; docs/c-abi-generator.md, section 7).
+        areas = {area["name"]: area for area in model.get("generated_areas", [])}
+        owner = {name: area["name"] for area in areas.values() for name in area["functions"]}
+        self.generated = sorted(set(manifest.get("functions", [])))
+        unknown = [name for name in self.generated if name not in owner]
+        if unknown:
+            raise SystemExit(f"the manifest names {unknown} under `functions`, not generated functions of the model")
+        selected = set()
+        for name in self.generated:
+            pending = [owner[name]]
+            while pending:
+                area = pending.pop()
+                if area not in selected:
+                    selected.add(area)
+                    pending.extend(areas[area].get("uses", []))
+        self.generated_areas = sorted(selected)
+        # The library registers its compiled documents with this export (`ferroui_app.h`).
+        self.exports = sorted(self.functions + self.entries + self.generated
+                              + (["ferro_app_register_markup"] if self.markup else []))
         # The Cargo features of the areas the selection names: the library is built with them.
         self.features = sorted({feature for area in model.get("areas", []) if area.get("name") in self.groups
                                 for feature in area_features(area)})
         # The model the IDs come from, the classes and the calls: what a binding and a library of
         # the selection have to agree on.
-        self.fingerprint = fnv1a("\n".join(["model", str(model["fingerprint"]), "classes", *self.classes,
-                                            "groups", *self.groups]))
+        # The documents of compiled markup count only for a manifest that has them, so the
+        # fingerprints of the others stay.
+        markup = ["markup", *self.markup] if self.markup else []
+        parts = ["model", str(model["fingerprint"]), "classes", *self.classes, "groups", *self.groups, *markup]
+        if self.generated:
+            # Only then: a selection without generated functions keeps the fingerprint it had.
+            parts += ["functions", *self.generated]
+        self.fingerprint = fnv1a("\n".join(parts))
         if self.fingerprint == 0:
             self.fingerprint = 1  # 0 is the library of every class and call
