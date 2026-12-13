@@ -13,6 +13,9 @@
 //                    GPU (metal). The counts are the same on both; the times are not
 //   --query <text>   more of the query string of the page
 //   --slowdown <n>   slow the processor of the page down n times (for the times only)
+//   --accessibility  turn the accessibility mirror of the view on before the route, and report
+//                    the frames of the mirror in each switch and the time the framework takes for
+//                    them (a page switch is a large mount and tear-down for the mirror: #2215)
 //   --signal-priority <p>  the priority of `scheduler.postTask` for the dispatcher's signal
 //                    (user-blocking, the default of the page, user-visible or background), to
 //                    measure the choice (docs/porting/browser-platform.md, section 6; #2216)
@@ -117,6 +120,7 @@ const TIMES = `(() => {
     addEventListener("pointerdown", () => {
         n.start = performance.now(); n.shown = null; n.ended = null; n.drawn = null; n.painted = null;
         for (const name of Object.keys(__ferroGlWork)) { __ferroGlWork[name] = 0; }
+        if (globalThis.__ferroAccessibilityWork) { __ferroAccessibilityWork.frames = 0; __ferroAccessibilityWork.ms = 0; }
     }, true);
     let last = frames();
     const loop = () => {
@@ -139,13 +143,17 @@ const TIMES = `(() => {
     requestAnimationFrame(loop);
 })()`;
 
+// What the frames of the accessibility mirror cost (accessibility.ts counts them while this is set).
+const ACCESSIBILITY_PROBE = "globalThis.__ferroAccessibilityWork = { frames: 0, ms: 0 }";
+const ACCESSIBILITY_HOST = `document.querySelector("#out .ferroui-accessibility-host")`;
+
 /**
  * Goes through the route `rounds` times and returns `{ rendering, adapter, navigations, first, again }`:
  * every switch (`{ page, visit, frames, shownMs, endedMs, paintedMs, ...counts }`), and for each page of the route the
  * switch that showed it first (`first`; not for the page the site starts on) and the median of the
  * switches that showed it again (`again`).
  */
-export async function measure(site, { rounds = 3, width = 1400, height = 900, angle, query = "", slowdown = 1, signalPriority } = {}) {
+export async function measure(site, { rounds = 3, width = 1400, height = 900, angle, query = "", slowdown = 1, accessibility = false, signalPriority } = {}) {
     const address = /^https?:/.test(site) ? site : null;
     const directory = address ? fs.mkdtempSync(path.join(os.tmpdir(), "ferroui-navigation-")) : site;
     const threaded = !address && fs.existsSync(path.join(site, "ferroui-threads.js"));
@@ -158,7 +166,7 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
     const page = drive(await open(directory, {
         query: `?RenderingMode=${progpuSite ? "WebGPU" : "WebGL2"}${threaded ? "&RenderThread=false" : ""}${query}`, width, height, angle,
         isolated: threaded, navigate: !address,
-        initScript: `${GL_WORK_PROBE};\n${GPU_PIPELINE_PROBE}${signalPriority ? `;\nglobalThis.__ferroDispatcherSignalPriority = ${JSON.stringify(signalPriority)}` : ""}`,
+        initScript: `${GL_WORK_PROBE};\n${GPU_PIPELINE_PROBE}${accessibility ? `;\n${ACCESSIBILITY_PROBE}` : ""}${signalPriority ? `;\nglobalThis.__ferroDispatcherSignalPriority = ${JSON.stringify(signalPriority)}` : ""}`,
     }));
     try {
         if (address) { await page.send("Page.navigate", { url: address }); }
@@ -166,6 +174,11 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
         const rendering = await page.rendering();
         const isWebGpu = rendering.kind === "webgpu";
         await page.evaluate(TIMES);
+        if (accessibility) {
+            // The enable button of the host builds the mirror, as a screen reader would.
+            await page.evaluate(`(${ACCESSIBILITY_HOST}.querySelector(".ferroui-enable-accessibility")?.click(), true)`);
+            await page.waitFor(`${ACCESSIBILITY_HOST}.querySelectorAll("[data-ferroui-id]").length > 0`, 30_000);
+        }
         if (slowdown > 1) { await page.send("Emulation.setCPUThrottlingRate", { rate: slowdown }); }
 
         const readBridge = async () => JSON.parse(await page.evaluate(
@@ -226,6 +239,12 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
                         + `drawn with WebGL on the thread of the page (${JSON.stringify(rendering)})`);
                 }
             }
+            if (accessibility) {
+                const mirror = JSON.parse(await page.evaluate(`JSON.stringify({ ...__ferroAccessibilityWork, elements: ${ACCESSIBILITY_HOST}.querySelectorAll("[data-ferroui-id]").length })`));
+                work.accessibilityFrames = mirror.frames;
+                work.accessibilityMs = Math.round(mirror.ms * 10) / 10;
+                work.accessibilityElements = mirror.elements;
+            }
             return { page: text, frames: Number((await page.rendering()).frames) - before, shownMs: Math.round(times.shown ?? 0), endedMs: Math.round(times.drawn ?? times.ended ?? 0), paintedMs: Math.round(times.painted ?? 0), ...work };
         };
 
@@ -261,9 +280,10 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
             const of = (visit) => navigations.filter((n) => n.page === text && n.visit === visit);
             if (of("first").length) { first[text] = of("first")[0]; }
             if (of("again").length) {
-                const fields = isWebGpu
+                const fields = (isWebGpu
                     ? ["frames", "shownMs", "endedMs", "paintedMs", ...GL_WORK_COUNTS, "prewarmed", "relinked", "packets", "shaders", "bytesUploaded", "validationErrors"]
-                    : ["frames", "shownMs", "endedMs", "paintedMs", ...GL_WORK_COUNTS];
+                    : ["frames", "shownMs", "endedMs", "paintedMs", ...GL_WORK_COUNTS])
+                    .concat(accessibility ? ["accessibilityFrames", "accessibilityMs", "accessibilityElements"] : []);
                 again[text] = Object.fromEntries(fields.map((name) => [name, median(of("again").map((n) => n[name] ?? 0))]));
             }
         }
@@ -292,7 +312,8 @@ export function overBudget(result, budget = undefined) {
 
 /** The lines of a table of a result: a row for each page and visit. */
 export function table(result) {
-    const columns = ["frames", "draws", "programs", ...(result.rendering?.kind === "webgpu" ? ["relinked", "prewarmed"] : []), "textures", "texturePixels", "masks", "maskPixels", "framebufferBinds", "clears", "shownMs", "endedMs", "paintedMs"];
+    const columns = ["frames", "draws", "programs", ...(result.rendering?.kind === "webgpu" ? ["relinked", "prewarmed"] : []), "textures", "texturePixels", "masks", "maskPixels", "framebufferBinds", "clears", "shownMs", "endedMs", "paintedMs",
+        ...(result.navigations?.some((n) => n.accessibilityFrames !== undefined) ? ["accessibilityFrames", "accessibilityMs", "accessibilityElements"] : [])];
     const rows = [["switch to", ...columns]];
     for (const [visit, label] of [["first", "first visit"], ["again", "shown again"]]) {
         for (const [text, numbers] of Object.entries(result[visit])) { rows.push([`${text}, ${label}`, ...columns.map((name) => String(numbers[name]))]); }
@@ -305,10 +326,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     const argv = process.argv.slice(2);
     const options = { rounds: 3 }; let site; let json = false; let gate = false;
     for (let i = 0; i < argv.length; i++) {
-        if (argv[i] === "--rounds") { options.rounds = Number(argv[++i]); } else if (argv[i] === "--angle") { options.angle = argv[++i]; } else if (argv[i] === "--query") { options.query = `&${argv[++i].replace(/^[?&]/, "")}`; } else if (argv[i] === "--size") { [options.width, options.height] = argv[++i].split("x").map(Number); } else if (argv[i] === "--slowdown") { options.slowdown = Number(argv[++i]); } else if (argv[i] === "--signal-priority") { options.signalPriority = argv[++i]; } else if (argv[i] === "--json") { json = true; } else if (argv[i] === "--gate") { gate = true; } else { site = argv[i]; }
+        if (argv[i] === "--rounds") { options.rounds = Number(argv[++i]); } else if (argv[i] === "--angle") { options.angle = argv[++i]; } else if (argv[i] === "--query") { options.query = `&${argv[++i].replace(/^[?&]/, "")}`; } else if (argv[i] === "--size") { [options.width, options.height] = argv[++i].split("x").map(Number); } else if (argv[i] === "--slowdown") { options.slowdown = Number(argv[++i]); } else if (argv[i] === "--accessibility") { options.accessibility = true; } else if (argv[i] === "--signal-priority") { options.signalPriority = argv[++i]; } else if (argv[i] === "--json") { json = true; } else if (argv[i] === "--gate") { gate = true; } else { site = argv[i]; }
     }
     if (!site || !(options.rounds >= 1)) {
-        console.error("usage: node scripts/browser/navigation-cost.mjs <site directory | address> [--rounds n] [--size WxH] [--angle name] [--query text] [--slowdown n] [--signal-priority p] [--json] [--gate]");
+        console.error("usage: node scripts/browser/navigation-cost.mjs <site directory | address> [--rounds n] [--size WxH] [--angle name] [--query text] [--slowdown n] [--accessibility] [--signal-priority p] [--json] [--gate]");
         process.exit(2);
     }
     if (!/^https?:/.test(site)) {

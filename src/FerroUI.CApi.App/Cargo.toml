@@ -1,0 +1,34 @@
+[package]
+name = "ferroui-capi-app"
+description = "The library of the C ABI for an application: the core of ferroui-capi with the generated areas the application selects"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+# Built by scripts/capi/app_library.py for an application that selects generated functions
+# (docs/c-abi-generator.md, section 7; #2118). Published with the release of the generated ABI.
+publish = false
+
+[lib]
+path = "lib.rs"
+# As ferroui-capi: the static library for a program that links it, the dynamic library for a
+# binding that loads it.
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+default = []
+# The features of the core (ferroui-capi).
+desktop = ["ferroui-capi/desktop"]
+type-tables = ["ferroui-capi/type-tables"]
+markup = ["ferroui-capi/markup"]
+android = ["ferroui-capi/android"]
+# The generated areas: each compiles its framework crate and its functions only when selected.
+area-base = ["dep:ferroui-capi-base"]
+area-controls = ["area-base", "dep:ferroui-capi-controls"]
+
+[dependencies]
+# By path: a dependency of the workspace keeps its default features (the desktop platform).
+ferroui-capi = { path = "../FerroUI.CApi", default-features = false }
+ferroui-capi-base = { path = "../FerroUI.CApi.Base", optional = true }
+ferroui-capi-controls = { path = "../FerroUI.CApi.Controls", optional = true }
