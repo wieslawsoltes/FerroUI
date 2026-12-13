@@ -1996,6 +1996,44 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-avalonia-native"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-android",
+ "ferroui-base",
+ "ferroui-browser",
+ "ferroui-capi",
+ "ferroui-controls",
+ "ferroui-controls-color-picker",
+ "ferroui-direct2d",
+ "ferroui-fonts-inter",
+ "ferroui-harfbuzz",
+ "ferroui-headless",
+ "ferroui-ios",
+ "ferroui-linuxframebuffer",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-native",
+ "ferroui-progpu",
+ "ferroui-progpu-rust",
+ "ferroui-quartz",
+ "ferroui-skia",
+ "ferroui-skia-capi",
+ "ferroui-themes-fluent",
+ "ferroui-themes-macos",
+ "ferroui-themes-material",
+ "ferroui-themes-simple",
+ "ferroui-themes-winui",
+ "ferroui-vello",
+ "ferroui-wayland",
+ "ferroui-win32",
+ "ferroui-x11",
+ "png",
+ "skia-safe",
+ "url",
+]
+
+[[package]]
 name = "ferroui-base"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -3933,6 +3971,14 @@ dependencies = [
  "skrifa 0.44.0",
  "smallvec",
  "url",
+]
+
+[[package]]
+name = "ferroui-skia-capi"
+version = "0.7.0-preview.1"
+dependencies = [
+ "skia-bindings",
+ "skia-safe",
 ]
 
 [[package]]
