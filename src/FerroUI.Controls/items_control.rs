@@ -263,6 +263,14 @@ impl ItemsControlImpl for ItemsControl {
         });
 
         if let Some(hcc) = container.downcast_ref::<HeaderedContentControl>() {
+            if let Some(item_template) = &item_template {
+                Self::set_if_unset(
+                    hcc,
+                    HeaderedContentControl::header_template_property(),
+                    Some(item_template.clone()),
+                );
+            }
+
             Self::set_if_unset(hcc, ContentControl::content_property(), item.clone());
 
             // An item with a header: a headered content control.
@@ -272,24 +280,18 @@ impl ItemsControlImpl for ItemsControl {
             } else if !Self::is_visual(item) {
                 Self::set_if_unset(hcc, HeaderedContentControl::header_property(), item.clone());
             }
-
-            if let Some(item_template) = &item_template {
-                Self::set_if_unset(
-                    hcc,
-                    HeaderedContentControl::header_template_property(),
-                    Some(item_template.clone()),
-                );
-            }
         } else if let Some(cc) = container.downcast_ref::<ContentControl>() {
-            Self::set_if_unset(cc, ContentControl::content_property(), item.clone());
+            // Set ContentTemplate before Content so ContentPresenter resolves the item template
+            // on the first update instead of building and discarding a default TextBlock first.
             if let Some(item_template) = &item_template {
                 Self::set_if_unset(cc, ContentControl::content_template_property(), Some(item_template.clone()));
             }
+            Self::set_if_unset(cc, ContentControl::content_property(), item.clone());
         } else if let Some(p) = container.downcast_ref::<ContentPresenter>() {
-            Self::set_if_unset(p, ContentPresenter::content_property(), item.clone());
             if let Some(item_template) = &item_template {
                 Self::set_if_unset(p, ContentPresenter::content_template_property(), Some(item_template.clone()));
             }
+            Self::set_if_unset(p, ContentPresenter::content_property(), item.clone());
         } else if let Some(ic) = container.downcast_ref::<ItemsControl>() {
             if let Some(item_template) = &item_template {
                 Self::set_if_unset(ic, Self::item_template_property(), Some(item_template.clone()));

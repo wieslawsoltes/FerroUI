@@ -2087,15 +2087,57 @@ dependencies = [
  "cbindgen",
  "ferroui-android",
  "ferroui-base",
+ "ferroui-browser",
  "ferroui-build",
  "ferroui-controls",
  "ferroui-desktop",
+ "ferroui-diagnostics",
+ "ferroui-ios",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
  "ferroui-native",
  "ferroui-themes-fluent",
  "ferroui-x11",
+ "objc2",
  "serde_json",
+ "url",
+]
+
+[[package]]
+name = "ferroui-capi-app"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-capi",
+ "ferroui-capi-base",
+ "ferroui-capi-controls",
+]
+
+[[package]]
+name = "ferroui-capi-base"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-capi",
+]
+
+[[package]]
+name = "ferroui-capi-controls"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-capi",
+ "ferroui-capi-base",
+ "ferroui-controls",
+]
+
+[[package]]
+name = "ferroui-capi-gen"
+version = "0.7.0-preview.1"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "toml 0.8.23",
 ]
 
 [[package]]
@@ -2407,11 +2449,16 @@ dependencies = [
  "ferroui-build-scan",
  "ferroui-controls",
  "ferroui-markup-xaml-loader",
+ "ferroui-media",
+ "ferroui-media-android",
+ "ferroui-media-controls",
  "ferroui-system",
  "ferroui-x11",
  "libc",
  "objc2",
  "wasm-bindgen",
+ "windows 0.62.2",
+ "windows-numerics 0.3.1",
  "windows-sys 0.61.2",
 ]
 
@@ -2474,6 +2521,8 @@ dependencies = [
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
  "ferroui-mcp",
+ "ferroui-motion",
+ "ferroui-motion-editor",
  "ferroui-themes-winui",
  "ferroui-treedatagrid-core",
  "ferroui-vello",
@@ -3464,6 +3513,27 @@ name = "ferroui-microcom"
 version = "0.7.0-preview.1"
 dependencies = [
  "uuid",
+]
+
+[[package]]
+name = "ferroui-motion"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "ferroui-motion-editor"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-harfbuzz",
+ "ferroui-motion",
+ "ferroui-themes-winui",
+ "ferroui-vello",
 ]
 
 [[package]]

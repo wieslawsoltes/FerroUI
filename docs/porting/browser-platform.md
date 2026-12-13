@@ -150,7 +150,7 @@ Rules:
 
 | Contract | Browser mapping | Notes |
 |---|---|---|
-| `IDispatcherImpl.Signal` | Post one task: `scheduler.postTask(cb, {priority: "user-blocking"})`, else `MessageChannel`, else `setTimeout(0)`; coalesced with a flag | Not a microtask: the browser must be able to paint and deliver input between jobs |
+| `IDispatcherImpl.Signal` | Post one task: `scheduler.postTask(cb, {priority: "user-blocking"})` (measured against "user-visible": section 6, "The priority of the dispatcher's signal"), else `MessageChannel`, else `setTimeout(0)`; coalesced with a flag | Not a microtask: the browser must be able to paint and deliver input between jobs |
 | `IDispatcherImplWithExplicitBackgroundProcessing` | Same mechanism at "user-visible" | Upstream deliberately does not use `isInputPending`; it starved low-priority jobs |
 | `IDispatcherImpl.UpdateTimer` | One `setTimeout`, cleared and re-armed | All dispatcher timers multiplex onto it |
 | `IDispatcherImpl.Now` | `performance.now()` | Never `std::time::Instant` on shared paths |
@@ -166,6 +166,21 @@ What the core must provide:
 - Platform services that are asynchronous upstream (`Task`-returning) must be completion-based in FerroUI: a callback, or a small promise type resolved through the dispatcher. No `block_on`, on any platform, in shared code.
 
 Threads: upstream's multithreaded mode moves the UI to a worker with a blocking dispatcher loop and renders on another worker through `OffscreenCanvas`. It requires `SharedArrayBuffer`, hence cross-origin isolation (`Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` or `credentialless`), which static hosts often cannot set and which breaks third-party iframes and uncredentialed cross-origin resources. On the Rust side it needs a rebuilt standard library with atomics. FerroUI's `Rc`-based, UI-thread-affine object model gains nothing from it. Do not port `RenderWorker`, the worker branch of `WebRenderTargetRegistry`, or the event-grouper queue.
+
+### The priority of the dispatcher's signal (2026-12-11, #2216)
+
+The signal wakes the dispatcher for its foreground jobs, those above `Input`: the UI-thread render pass of the media context (`Render`), data binding, `Loaded` and the continuations of spawned futures and `invoke_async` (`Default`, `Normal`). Jobs at `Input` and below go through the background request at "user-visible", and pointer and key events do not go through the dispatcher at all: the page calls the input exports from its DOM handlers. A signal task runs every foreground job that is queued, so a long burst is one long task whatever its priority; the priority only orders the tasks among the browser's own. "user-blocking" keeps the render passes and continuations ahead of the page's ordinary tasks (timers, network and message callbacks, the protocol of an automation client); "user-visible" puts them level with them.
+
+Measured on one runner of the browser workflow, the same ControlCatalog site (WebGPU on SwiftShader) for both, three alternating runs of the page-switch route of `scripts/browser/navigation-cost.mjs` each (9 switches a run; 6 with the processor slowed down four times), medians of the run medians:
+
+| Signal priority | Shown / ended ms | Worst ended ms | Slowed 4x: shown / ended ms | Slowed 4x: worst ended ms |
+|---|---|---|---|---|
+| user-blocking (default) | 50 / 56 | 1745 | 227 / 297.5 | 1943 |
+| user-visible | 57 / 64 | 875 | 265.5 / 343.5 | 2161 |
+
+The time to the first painted frame (read back through a canvas) varied by seconds between runs of the same priority on SwiftShader and is not compared. No measurement shows a benefit of "user-visible": the median switch was later with it in both conditions, and the worst switches were within the spread of the runs on either side. The default stays "user-blocking". A split by kind of signal would need the dispatcher to tell the page what its queue holds (the signal is raised under the dispatcher's lock, with the highest priority of the queue only), and there is nothing it would fix that was measured. The report of a renderer that stopped answering an automation client did not reproduce here.
+
+To measure again: `node scripts/browser/navigation-cost.mjs <site> --signal-priority user-visible` (or `background`) sets the priority of the signal for that page (`__ferroDispatcherSignalPriority`, read once when `singleThreadedDispatcher.ts` loads), and the run without the option is the default.
 
 ## 7. Windowing model (question 5)
 

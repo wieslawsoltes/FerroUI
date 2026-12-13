@@ -101,13 +101,14 @@ impl NativePlayer {
         let (size, layers) = layout::layers(&self.board, &self.stages, &self.session)?;
         let native = self.native_id();
         let current = self.session.current();
+        let top = layers.last().ok_or("No active prototype layer")?.bounds;
         let report = layout::hotspots(
             &mut self.board,
             native,
             current,
             self.session.graph(),
             size,
-            layers.last().unwrap().bounds,
+            top,
         )?;
         if self.links.get(&index) != report.bounds.get(&index) {
             return Err("The native hotspot moved. Wait for the current prototype image.".into());
@@ -174,7 +175,7 @@ impl NativePlayer {
                 prior.clear();
                 continue;
             }
-            let top = measured.last().unwrap().bounds;
+            let top = measured.last().ok_or("No active prototype layer")?.bounds;
             let report = layout::hotspots(
                 &mut self.board,
                 native,

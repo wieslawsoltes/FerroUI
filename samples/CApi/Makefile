@@ -2,7 +2,10 @@
 #
 #   make -C samples/CApi run       # the hello world window (the library with the desktop platform)
 #   make -C samples/CApi run-gauge # a window with gauges, a control written in C (gauge.h)
+#   make -C samples/CApi run-pixels # a bitmap a timer paints in place, shown by an image and a control
+#   make -C samples/CApi run-knob  # knobs written in C, drawn with gradients, paths and text (knob.h)
 #   make -C samples/CApi test      # the C tests of the ABI (no window, no display)
+#   make -C samples/CApi run-compiled # compiled markup in the library of compiled.ferroui.json (macOS)
 #   make -C samples/CApi run-cpp   # the hello world window in C++, over the generated bindings
 #   make -C samples/CApi test-cpp  # the tests of the C++ bindings (no window, no display)
 #   make -C samples/CApi bench-cpp # the cost of the C++ bindings against the C calls
@@ -10,20 +13,26 @@
 #   make -C samples/CApi test-go   # the tests of the Go bindings (no window, no display)
 #   make -C samples/CApi run-dart  # the hello world window in Dart (needs a Dart SDK; not on macOS)
 #   make -C samples/CApi test-dart # the tests of the Dart bindings (no window, no display)
-#   make -C samples/CApi run-csharp  # the hello world window in C# (needs a .NET SDK)
-#   make -C samples/CApi test-csharp # the tests of the C# bindings (no window, no display)
+#   make -C samples/CApi run-csharp          # the hello world window in C# (needs a .NET SDK)
+#   make -C samples/CApi test-csharp         # the tests of the C# bindings (no window, no display)
+#   make -C samples/CApi test-csharp-hosted  # the host-driven C# CoreCLR sample (no window, no display)
+#   make -C samples/CApi bench-csharp        # the cost of calls from C# (csharp/call_overhead)
 #   make -C samples/CApi run-python  # the hello world window in Python (ctypes, no other package)
 #   make -C samples/CApi test-python # the tests of the Python bindings (no window, no display)
 #   make -C samples/CApi run-swift   # the hello world window in Swift (needs a Swift toolchain)
 #   make -C samples/CApi test-swift  # the tests of the Swift bindings (no window, no display)
 #   make -C samples/CApi run-zig     # the hello world window in Zig (needs a Zig toolchain, 0.15 or later)
 #   make -C samples/CApi test-zig    # the tests of the Zig bindings (no window, no display)
-#   make -C samples/CApi bench CARGO_FLAGS="--release --no-default-features --features type-tables" PROFILE=release
+#   make -C samples/CApi bench CARGO_FLAGS="--release --no-default-features --features type-tables,areas" PROFILE=release
 #                                  # the cost of the calls from C (call_overhead.c)
+#   make -C samples/CApi bench-build CARGO_FLAGS="..." PROFILE=release
+#                                  # builds it without running it: $(CARGO_TARGET_DIR)/capi/call_overhead
+#                                  # (the performance gate, scripts/perf/gate.py --only capi)
 #
 # The library is built with cargo first. CARGO_FLAGS go to that build: `--no-default-features
-# --features type-tables` builds the library without the desktop platform (no renderer) and with
-# the tables of types the tests and the benchmark look classes up in; `--no-default-features
+# --features type-tables,areas` builds the library without the desktop platform (no renderer) and
+# with the tables of types the tests and the benchmark look classes up in, and every area of the ABI
+# (docs/c-abi.md, section 17), which the C tests call; `--no-default-features
 # --features desktop` builds it by use (docs/c-abi.md, section 16), for the samples, which
 # register their classes.
 # CC, CFLAGS, CARGO_TARGET_DIR and PROFILE (the cargo profile directory, `debug` by default) are
@@ -49,16 +58,17 @@ ZIG ?= zig
 LIBRARY_FILE := $(LIBDIR)/$(if $(filter Darwin,$(shell uname -s)),libferroui_capi.dylib,libferroui_capi.so)
 GO_ENV = CGO_ENABLED=1 CGO_CFLAGS="-I$(INCLUDE)" CGO_LDFLAGS="-L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread"
 WARNINGS := -Wall -Wextra -Werror
-LIBS := -L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread
+LIBS := -L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread -lm
 
-.PHONY: all library run run-gauge run-cpp run-go run-dart run-csharp run-python run-swift run-zig test test-cpp test-go test-dart test-csharp test-python test-swift test-zig bench bench-cpp clean
 
-all: $(OUT)/hello_world $(OUT)/gauge $(OUT)/abi_test
+.PHONY: all library run run-compiled run-gauge run-pixels run-knob run-cpp run-go run-dart run-csharp run-python run-swift run-zig test test-cpp test-go test-dart test-csharp test-csharp-hosted test-python test-swift test-zig bench bench-build bench-cpp bench-csharp bench-csharp-build clean
+
+all: $(OUT)/hello_world $(OUT)/gauge $(OUT)/pixels $(OUT)/knob $(OUT)/abi_test
 
 library:
 	cd $(ROOT) && $(CARGO) build --locked -p ferroui-capi $(CARGO_FLAGS)
 
-$(OUT)/%: %.c gauge.h $(INCLUDE)/ferroui.h library
+$(OUT)/%: %.c gauge.h knob.h $(INCLUDE)/ferroui.h library
 	mkdir -p $(OUT)
 	$(CC) $(CFLAGS) $(WARNINGS) -I$(INCLUDE) $< -o $@ $(LIBS)
 
@@ -80,6 +90,12 @@ run: $(OUT)/hello_world
 run-gauge: $(OUT)/gauge
 	$(OUT)/gauge
 
+run-pixels: $(OUT)/pixels
+	$(OUT)/pixels
+
+run-knob: $(OUT)/knob
+	$(OUT)/knob
+
 run-cpp: $(OUT)/hello_world_cpp
 	$(OUT)/hello_world_cpp
 
@@ -89,9 +105,11 @@ test: $(OUT)/abi_test
 test-cpp: $(OUT)/binding_test_cpp
 	$(OUT)/binding_test_cpp
 
-bench: CFLAGS = -std=c11 -O2
+bench bench-build: CFLAGS = -std=c11 -O2
 bench: $(OUT)/call_overhead
 	$(OUT)/call_overhead
+
+bench-build: $(OUT)/call_overhead
 
 run-go: library
 	cd go/hello_world && $(GO_ENV) $(GO) run .
@@ -110,6 +128,16 @@ run-csharp: library
 
 test-csharp: library
 	cd csharp/binding_test && FERROUI_LIBRARY=$(LIBRARY_FILE) $(DOTNET) run
+
+test-csharp-hosted: library
+	cd csharp/hosted_sample && FERROUI_LIBRARY=$(LIBRARY_FILE) $(DOTNET) run
+
+bench-csharp-build: library
+	mkdir -p $(OUT)/csharp_call_overhead
+	$(DOTNET) build csharp/call_overhead/call_overhead.csproj -c Release -o $(OUT)/csharp_call_overhead
+
+bench-csharp: bench-csharp-build
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(DOTNET) $(OUT)/csharp_call_overhead/call_overhead.dll
 
 run-python: library
 	cd python/hello_world && FERROUI_LIBRARY=$(LIBRARY_FILE) $(PYTHON) main.py
@@ -139,3 +167,18 @@ bench-cpp: $(OUT)/call_overhead_cpp
 
 clean:
 	rm -rf $(OUT)
+
+# Compiled markup (docs/c-abi.md, section 31): the library of compiled.ferroui.json, with the
+# documents of its manifest compiled into it, built by scripts/capi/app_library.py (macOS).
+COMPILED_LIBRARY := $(OUT)/compiled-library
+
+$(COMPILED_LIBRARY)/libferroui_capi.dylib: compiled.ferroui.json compiled/Main.xaml
+	mkdir -p $(OUT)
+	cd $(ROOT) && $(PYTHON) scripts/capi/app_library.py samples/CApi/compiled.ferroui.json --out $(COMPILED_LIBRARY) --build
+
+$(OUT)/compiled: compiled.c $(INCLUDE)/ferroui.h $(INCLUDE)/ferroui_helpers.h $(COMPILED_LIBRARY)/libferroui_capi.dylib
+	$(CC) $(CFLAGS) $(WARNINGS) -I$(INCLUDE) -I$(COMPILED_LIBRARY) $< -o $@ -L$(COMPILED_LIBRARY) -lferroui_capi -Wl,-rpath,$(COMPILED_LIBRARY)
+
+run-compiled: $(OUT)/compiled
+	$(OUT)/compiled
+

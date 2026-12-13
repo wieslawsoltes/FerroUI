@@ -304,15 +304,18 @@ impl Session {
             return;
         }
         let backend = self.backend();
+        // The element is taken out of the result after the match: where the platform has no
+        // backend, an element has no value, and a value assigned in the arm would be unread.
         let root = match scope {
-            Scope::Session => match self.root() {
-                Ok(root) => root,
-                Err(error) => {
-                    eprintln!("-- the tree of the search for {by:?}: {error}");
-                    return;
-                }
-            },
-            Scope::Element(element) => (*element).clone(),
+            Scope::Session => self.root(),
+            Scope::Element(element) => Ok((*element).clone()),
+        };
+        let root = match root {
+            Ok(root) => root,
+            Err(error) => {
+                eprintln!("-- the tree of the search for {by:?}: {error}");
+                return;
+            }
         };
         eprintln!("-- the tree of the search for {by:?}:");
         if let Some(text) = backend.search_diagnostic(&root) {

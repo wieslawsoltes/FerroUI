@@ -5,8 +5,14 @@ type Post = () => void;
 // Scheduling primitives for the single-threaded dispatcher. Mechanism selection happens once here;
 // the framework side only sees signal, background continuation and a one-shot timer.
 export class SingleThreadedDispatcherHelper {
+    // The signal wakes the dispatcher for its foreground jobs (above Input: render passes, data
+    // binding, Loaded, continuations), the background request for the jobs at Input and below.
+    // A page's tests can give the signal another priority before the module loads
+    // (`__ferroDispatcherSignalPriority`, scripts/browser/navigation-cost.mjs --signal-priority) to
+    // measure the choice (docs/porting/browser-platform.md, section 6; #2216).
     private static readonly postSignal: Post = SingleThreadedDispatcherHelper.createPost(
-        "user-blocking", () => FerroExports.SingleThreadedDispatcherImpl?.OnSignaled());
+        (globalThis as { __ferroDispatcherSignalPriority?: string }).__ferroDispatcherSignalPriority ?? "user-blocking",
+        () => FerroExports.SingleThreadedDispatcherImpl?.OnSignaled());
 
     private static readonly postBackground: Post = SingleThreadedDispatcherHelper.createPost(
         "user-visible", () => FerroExports.SingleThreadedDispatcherImpl?.OnReadyForBackgroundProcessing());

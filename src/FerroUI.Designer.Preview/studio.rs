@@ -680,14 +680,14 @@ fn action_definition(mut tool: Value, allowed: impl Fn(&str, Option<&str>) -> bo
                 .collect(),
             actions
                 .iter()
-                .flat_map(|action| action["properties"].as_object().unwrap().keys().cloned())
+                .filter_map(|action| action["properties"].as_object())
+                .flat_map(|properties| properties.keys().cloned())
                 .collect(),
         );
         actions.iter_mut().for_each(hide_native_revision);
-        schema["properties"]
-            .as_object_mut()
-            .unwrap()
-            .retain(|key, _| keys.contains(key));
+        if let Some(properties) = schema.get_mut("properties").and_then(Value::as_object_mut) {
+            properties.retain(|key, _| keys.contains(key));
+        }
         schema["properties"]["action"]["enum"] = json!(names);
     } else if !allowed(&name, None) {
         return None;
@@ -697,12 +697,53 @@ fn action_definition(mut tool: Value, allowed: impl Fn(&str, Option<&str>) -> bo
 }
 
 fn hide_native_revision(schema: &mut Value) {
-    schema["required"]
-        .as_array_mut()
-        .unwrap()
-        .retain(|key| key != "expected_revision");
-    schema["properties"]
-        .as_object_mut()
-        .unwrap()
-        .remove("expected_revision");
+    if let Some(required) = schema.get_mut("required").and_then(Value::as_array_mut) {
+        required.retain(|key| key != "expected_revision");
+    }
+    if let Some(properties) = schema.get_mut("properties").and_then(Value::as_object_mut) {
+        properties.remove("expected_revision");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{action_definition, hide_native_revision};
+    use serde_json::json;
+
+    #[test]
+    fn hide_native_revision_handles_missing_schema_sections() {
+        let mut minimal = json!({});
+        hide_native_revision(&mut minimal);
+        assert_eq!(minimal, json!({}));
+
+        let mut schema = json!({
+            "required": ["expected_revision", "node"],
+            "properties": { "expected_revision": { "type": "integer" }, "node": { "type": "integer" } }
+        });
+        hide_native_revision(&mut schema);
+        assert_eq!(schema["required"], json!(["node"]));
+        assert!(schema["properties"].get("expected_revision").is_none());
+    }
+
+    #[test]
+    fn action_definition_handles_sparse_one_of_entries() {
+        let tool = json!({
+            "name": "designer_test",
+            "inputSchema": {
+                "oneOf": [
+                    { "properties": { "action": { "const": "inspect" }, "expected_revision": { "type": "integer" } } },
+                    { "properties": { "action": { "const": "blocked" } } }
+                ],
+                "properties": {
+                    "action": { "type": "string" },
+                    "expected_revision": { "type": "integer" },
+                    "unused": { "type": "string" }
+                }
+            }
+        });
+        let filtered = action_definition(tool, |_, action| action == Some("inspect")).unwrap();
+        assert_eq!(filtered["inputSchema"]["properties"]["action"]["enum"], json!(["inspect"]));
+        assert!(filtered["inputSchema"]["properties"].get("expected_revision").is_none());
+        assert!(filtered["inputSchema"]["properties"].get("unused").is_none());
+    }
 }

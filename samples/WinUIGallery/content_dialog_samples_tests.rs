@@ -3,7 +3,7 @@
 use crate::content_dialog_samples::{result_text, REPLACE, SAVE};
 use crate::{examples, tests::start};
 use ferroui_base::Ref;
-use ferroui_controls::{Button, ContentDialogButton, ContentDialogResult, Control, TextBlock};
+use ferroui_controls::{Button, ContentDialogButton, ContentDialogResult, Control};
 
 fn page() -> Ref<Control> {
     examples::create(examples::find("ContentDialog").unwrap()).unwrap_or_else(|error| panic!("ContentDialog: {error}"))
@@ -31,7 +31,7 @@ fn content_dialog_examples_keep_the_source_texts_and_default_buttons() {
 fn content_dialog_opens_in_the_overlay_and_reports_its_result() {
     use ferroui_base::interactivity::RoutedEventArgs;
     use ferroui_controls::primitives::OverlayLayer;
-    use ferroui_controls::{ContentDialog, Window};
+    use ferroui_controls::{ContentDialog, TextBlock, Window};
 
     let _application = crate::tests::start_winui();
     let root = page();

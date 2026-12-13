@@ -60,7 +60,7 @@ impl LspServer {
         if method == "$/cancelRequest" {
             self.cancelled
                 .lock()
-                .unwrap()
+                .unwrap_or_else(|e| e.into_inner())
                 .insert(params["id"].to_string());
             return Vec::new();
         }
@@ -72,7 +72,12 @@ impl LspServer {
             return Vec::new();
         }
         if let Some(id) = &id {
-            if self.cancelled.lock().unwrap().remove(&id.to_string()) {
+            if self
+                .cancelled
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .remove(&id.to_string())
+            {
                 return vec![error(id.clone(), -32800, "Request cancelled")];
             }
         }
@@ -95,7 +100,12 @@ impl LspServer {
             notifications.push(json!({"jsonrpc":"2.0", "method":"ferroui/projectLibraryChanged", "params":{}}));
         }
         if let Some(id) = id {
-            if self.cancelled.lock().unwrap().remove(&id.to_string()) {
+            if self
+                .cancelled
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .remove(&id.to_string())
+            {
                 notifications.push(error(id, -32800, "Request cancelled"));
             } else {
                 notifications.push(match result {
@@ -614,10 +624,12 @@ impl LspServer {
                 )
             });
             document.edits.dedup();
-            crate::apply_text_edits(
-                self.service.document(&document.uri).unwrap().source(),
-                &document.edits,
-            )?;
+            let source = self
+                .service
+                .document(&document.uri)
+                .ok_or_else(|| LanguageError(format!("Document is not indexed: {}", document.uri)))?
+                .source();
+            crate::apply_text_edits(source, &document.edits)?;
         }
         Ok(self.workspace_edit(WorkspaceEdit {
             document_changes: grouped.into_values().collect(),
@@ -771,7 +783,7 @@ pub fn serve<R: BufRead + Send + 'static, W: Write>(
                     if message["method"] == "$/cancelRequest" {
                         cancelled
                             .lock()
-                            .unwrap()
+                            .unwrap_or_else(|e| e.into_inner())
                             .insert(message["params"]["id"].to_string());
                         continue;
                     }
