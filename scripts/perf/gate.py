@@ -180,6 +180,7 @@ CAPI_PACKAGE = "ferroui-capi"
 CAPI_BENCHES = Path("src/FerroUI.CApi/benches")
 CAPI_SAMPLE = Path("samples/CApi")
 CAPI_C_FILES = (CAPI_SAMPLE / "call_overhead.c", CAPI_SAMPLE / "Makefile")
+CAPI_CSHARP_PROJECT = CAPI_SAMPLE / "csharp" / "call_overhead" / "call_overhead.csproj"
 CAPI_PROTOCOL = "CALL_OVERHEAD_GATE"
 CAPI_BENCH = ["bench", "-p", CAPI_PACKAGE, "--no-default-features", "--bench", "call_overhead"]
 CAPI_C_CARGO_FLAGS = "--release --no-default-features --features type-tables"
@@ -1389,6 +1390,43 @@ def capi_c_available() -> bool:
     return os.name != "nt" and shutil.which("make") is not None and bool(compiler) and shutil.which(compiler[0]) is not None
 
 
+def capi_csharp_available(root: Path) -> bool:
+    """Whether the C# call_overhead twin can be built and run for `root`."""
+    return capi_c_available() and shutil.which("dotnet") is not None and (root / CAPI_CSHARP_PROJECT).is_file()
+
+
+def capi_c_library(side: Side) -> Path:
+    """The dynamic ferroui_capi library built beside the C twin of `side`."""
+    suffix = "dylib" if platform.system() == "Darwin" else "so"
+    return capi_c_target(side) / "release" / f"libferroui_capi.{suffix}"
+
+
+def capi_csharp_dll(side: Side) -> Path:
+    """The compiled C# call_overhead assembly built under the C twin target of `side`."""
+    return capi_c_target(side) / "capi" / "csharp_call_overhead" / "call_overhead.dll"
+
+
+def build_capi_csharp(side: Side, log: Path, echo: bool) -> None:
+    """Builds the C# call_overhead benchmark reusing the dynamic library already built by `build_capi_c`."""
+    out_dir = capi_csharp_dll(side).parent
+    obj_dir = capi_c_target(side) / "capi" / "csharp_call_overhead_obj"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    command = [
+        "dotnet",
+        "build",
+        str(side.root / CAPI_CSHARP_PROJECT),
+        "-c",
+        "Release",
+        f"-p:BaseIntermediateOutputPath={obj_dir}{os.sep}",
+        "-o",
+        str(out_dir),
+    ]
+    print(f"[{side.name}] {' '.join(shlex.quote(part) for part in command)}", flush=True)
+    output = run_tool(command, env=dict(os.environ), cwd=side.root, log=log)
+    if echo:
+        sys.stdout.write(output)
+
+
 def build_capi_c(side: Side, log: Path, echo: bool) -> None:
     """Builds the C twin of the benchmark of `side` (`make bench-build`), with the cargo of the
     gate for its library."""
@@ -1408,8 +1446,8 @@ def build_capi_c(side: Side, log: Path, echo: bool) -> None:
         sys.stdout.write(output)
 
 
-def run_capi(side: Side, env: dict[str, str], log: Path, echo: bool, with_c: bool) -> str:
-    """A run of the C ABI suite on `side`: the Rust benchmark, then the C twin when it is built."""
+def run_capi(side: Side, env: dict[str, str], log: Path, echo: bool, with_c: bool, with_csharp: bool = False) -> str:
+    """A run of the C ABI suite on `side`: the Rust benchmark, then the C and C# twins when built."""
     output = run_cargo(side, capi_args(side, SUITES["capi"]["run"]), env, log, echo, measuring=True)
     if not with_c:
         return output
@@ -1417,14 +1455,47 @@ def run_capi(side: Side, env: dict[str, str], log: Path, echo: bool, with_c: boo
     kept = kept_output(side, ["capi-c"], env, c_log)
     if kept is not None and kept.is_file():
         print(f"[{side.name}] kept from the run before: {c_log.name}", flush=True)
-        return output + kept.read_text(encoding="utf-8")
-    binary = capi_c_target(side) / "capi" / "call_overhead"
-    print(f"[{side.name}] {binary}", flush=True)
+        output += kept.read_text(encoding="utf-8")
+    else:
+        binary = capi_c_target(side) / "capi" / "call_overhead"
+        print(f"[{side.name}] {binary}", flush=True)
+        try:
+            result = subprocess.run(
+                [str(binary)],
+                cwd=side.root,
+                env={**os.environ, **env},
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                errors="replace",
+                timeout=STALL_SECONDS,
+            )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise GateError(f"[{side.name}] {binary}: {error}") from None
+        c_log.parent.mkdir(parents=True, exist_ok=True)
+        c_log.write_text(result.stdout, encoding="utf-8")
+        if echo:
+            sys.stdout.write(result.stdout)
+        if result.returncode != 0:
+            raise GateError(f"[{side.name}] {binary} failed with status {result.returncode}; the log is {c_log}")
+        if kept is not None:
+            keep_output(kept, result.stdout)
+        output += result.stdout
+    if not with_csharp or not capi_csharp_dll(side).is_file():
+        return output
+    cs_log = log.with_name(f"{log.stem}-csharp{log.suffix}")
+    kept_cs = kept_output(side, ["capi-csharp"], env, cs_log)
+    if kept_cs is not None and kept_cs.is_file():
+        print(f"[{side.name}] kept from the run before: {cs_log.name}", flush=True)
+        return output + kept_cs.read_text(encoding="utf-8")
+    dll = capi_csharp_dll(side)
+    cs_env = {**os.environ, **env, "FERROUI_LIBRARY": str(capi_c_library(side))}
+    print(f"[{side.name}] dotnet {dll}", flush=True)
     try:
         result = subprocess.run(
-            [str(binary)],
+            ["dotnet", str(dll)],
             cwd=side.root,
-            env={**os.environ, **env},
+            env=cs_env,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
@@ -1432,15 +1503,15 @@ def run_capi(side: Side, env: dict[str, str], log: Path, echo: bool, with_c: boo
             timeout=STALL_SECONDS,
         )
     except (OSError, subprocess.TimeoutExpired) as error:
-        raise GateError(f"[{side.name}] {binary}: {error}") from None
-    c_log.parent.mkdir(parents=True, exist_ok=True)
-    c_log.write_text(result.stdout, encoding="utf-8")
+        raise GateError(f"[{side.name}] dotnet {dll}: {error}") from None
+    cs_log.parent.mkdir(parents=True, exist_ok=True)
+    cs_log.write_text(result.stdout, encoding="utf-8")
     if echo:
         sys.stdout.write(result.stdout)
     if result.returncode != 0:
-        raise GateError(f"[{side.name}] {binary} failed with status {result.returncode}; the log is {c_log}")
-    if kept is not None:
-        keep_output(kept, result.stdout)
+        raise GateError(f"[{side.name}] dotnet {dll} failed with status {result.returncode}; the log is {cs_log}")
+    if kept_cs is not None:
+        keep_output(kept_cs, result.stdout)
     return output + result.stdout
 
 
@@ -2543,6 +2614,8 @@ def gate(options: argparse.Namespace) -> int:
                 run_cargo(side, SUITES[suite]["build"], env[suite], logs / f"build-{suite}-{side.name}.log", options.verbose)
             if suite == "capi" and capi_c:
                 build_capi_c(side, logs / f"build-capi-c-{side.name}.log", options.verbose)
+                if capi_csharp_available(side.root):
+                    build_capi_csharp(side, logs / f"build-capi-csharp-{side.name}.log", options.verbose)
 
     frames: dict[str, list[str]] = {}
     if "frames" in suites:
@@ -2607,7 +2680,7 @@ def gate(options: argparse.Namespace) -> int:
                         suite_of.update((metric.key, suite) for metric, _ in found)
                     continue
                 if suite == "capi":
-                    found = parse_capi(run_capi(side, env[suite], log, options.verbose, capi_c))
+                    found = parse_capi(run_capi(side, env[suite], log, options.verbose, capi_c, capi_csharp_available(side.root)))
                     if not found and only is None:
                         raise GateError(f"[{side.name}] the capi run printed no CAPI line; the log is {log}")
                     record(side, found)
