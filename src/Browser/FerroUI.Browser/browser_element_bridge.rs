@@ -173,6 +173,11 @@ pub enum BrowserElementAction {
     /// runs the element's own action with the activation of the press. Ends
     /// when the request is cancelled, or with a press elsewhere in the view.
     Arm,
+    /// Reports the events of the element (the values the browser fills in,
+    /// as autofill does) and runs nothing: no focus, no activation, no
+    /// presses. Ends only when the request is cancelled or superseded, or
+    /// the element is released; a press on the view does not end it.
+    Observe,
 }
 
 impl BrowserElementAction {
@@ -183,6 +188,7 @@ impl BrowserElementAction {
             Self::Click => 1,
             Self::Focus => 2,
             Self::Arm => 3,
+            Self::Observe => 4,
         }
     }
 
@@ -785,6 +791,7 @@ impl BrowserElementBridge {
 
         let status = match action {
             BrowserElementAction::Arm => return Ok(self.arm(id, request)),
+            BrowserElementAction::Observe => return Ok(BrowserElementRequestState::Running),
             BrowserElementAction::ShowPicker | BrowserElementAction::Click if !activation => {
                 return Ok(self.arm(id, request));
             }
@@ -841,15 +848,18 @@ impl BrowserElementBridge {
     }
 
     /// A pointer went down on the view itself, not on an element of the
-    /// bridge: the requests of the view end. Called before the framework
-    /// sees the press, so a request made for this press stays.
+    /// bridge: the requests of the view end, but those that only observe
+    /// their element. Called before the framework sees the press, so a
+    /// request made for this press stays.
     pub(crate) fn on_view_pointer_down(&self) {
         let pending: Vec<u32> = self
             .slots
             .borrow()
             .iter()
             .enumerate()
-            .filter(|(_, slot)| slot.request.is_some())
+            .filter(|(_, slot)| {
+                slot.request.as_ref().is_some_and(|pending| pending.action != BrowserElementAction::Observe)
+            })
             .map(|(index, _)| index as u32 + 1)
             .collect();
         for id in pending {

@@ -195,6 +195,14 @@ export class FerroExports {
         return FerroExports.group("ElementBridgeHelper", FerroExports.ELEMENT_BRIDGE_HELPER_NAMES);
     }
 
+    // Not in the original: the autofill forms of the views (autofill.ts).
+    public static get AutofillHelper() {
+        return FerroExports.group("AutofillHelper", {
+            OnFill: "AutofillHelper_OnFill",
+            OnSubmit: "AutofillHelper_OnSubmit"
+        });
+    }
+
     public static get DomHelper() {
         return FerroExports.group("DomHelper", FerroExports.DOM_HELPER_NAMES);
     }

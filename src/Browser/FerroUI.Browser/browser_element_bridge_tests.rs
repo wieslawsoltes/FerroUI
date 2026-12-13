@@ -526,6 +526,40 @@ fn a_press_on_the_view_dismisses_the_requests_made_before_it() {
 }
 
 #[test]
+fn an_observed_element_reports_its_values_and_outlives_presses_on_the_view() {
+    let fixture = Fixture::new();
+    let control = button();
+    let element = fixture
+        .bridge
+        .acquire(
+            &control,
+            &BrowserElementOptions {
+                kind: BrowserElementKind::Input("password".to_string()),
+                attributes: vec![("autocomplete".to_string(), "current-password".to_string())],
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    fixture.page.take();
+    let (events, handler) = recorder();
+    // Nothing runs in the page and the element takes no presses; no activation is needed.
+    assert_eq!(element.request(BrowserElementAction::Observe, handler), Ok(BrowserElementRequestState::Running));
+    assert_eq!(fixture.page.take(), ["attribute 1 aria-label=Date of birth", "request 1 1 4"]);
+
+    in_gesture(UserGestureKind::PointerDown, "mouse", || fixture.bridge.on_view_pointer_down());
+    fixture.bridge.on_dom_event(1, 1, DomEventKind::Blur, None);
+    fixture.bridge.on_dom_event(1, 1, DomEventKind::Input, Some("filled".to_string()));
+    fixture.bridge.on_dom_event(1, 1, DomEventKind::Change, Some("filled".to_string()));
+    assert_eq!(
+        delivered(&events),
+        [BrowserElementEvent::Input("filled".to_string()), BrowserElementEvent::Changed("filled".to_string())]
+    );
+
+    element.cancel();
+    assert_eq!(delivered(&events), [BrowserElementEvent::Completed(BrowserElementCompletion::Cancelled)]);
+}
+
+#[test]
 fn a_focused_element_ends_when_the_focus_leaves_it_and_gives_the_focus_back() {
     let fixture = Fixture::new();
     let control = button();

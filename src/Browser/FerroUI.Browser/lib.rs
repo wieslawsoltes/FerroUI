@@ -24,6 +24,8 @@ mod browser_activatable_lifetime;
 mod browser_app_builder;
 mod browser_app_notification_manager;
 mod browser_badge_notification_manager;
+#[cfg(feature = "autofill")]
+mod browser_autofill;
 mod browser_clipboard_data_transfer;
 mod browser_clipboard_data_transfer_item;
 mod browser_data_format_helper;

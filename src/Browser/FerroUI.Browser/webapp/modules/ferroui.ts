@@ -20,6 +20,7 @@ import { NativeControlHost } from "./ferroui/nativeControlHost";
 import { FerroAccessibility } from "./ferroui/accessibility";
 import { EditContextHelper } from "./ferroui/editContext";
 import { ElementBridge } from "./ferroui/elementBridge";
+import { FormAutofill } from "./ferroui/autofill";
 
 function getModuleUrl(): string {
     return import.meta.url;
@@ -69,6 +70,7 @@ export {
     FerroAccessibility,
     EditContextHelper,
     ElementBridge,
+    FormAutofill,
     StorageModule,
     registerServiceWorker,
     getModuleUrl,
