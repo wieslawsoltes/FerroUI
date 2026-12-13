@@ -80,7 +80,59 @@
 
 #![allow(clippy::missing_safety_doc)]
 
+/// The platform [`ferro_app_run`] sets its application up on (`app.rs`, `platform`). Without the
+/// features `headless` and `app-name` the platform of the operating system, as the plain chain.
+#[cfg(not(any(feature = "headless", feature = "app-name")))]
+#[cfg_attr(not(all(feature = "desktop", not(target_os = "android"))), allow(unused_macros))]
+macro_rules! app_platform {
+    ($builder:expr) => {
+        $builder.use_platform_detect()
+    };
+}
+
+/// With `headless` or `app-name`: the platform of `app::platform`, with the name of
+/// `ferro_app_set_name`.
+#[cfg(any(feature = "headless", feature = "app-name"))]
+#[cfg_attr(not(all(feature = "desktop", not(target_os = "android"))), allow(unused_macros))]
+macro_rules! app_platform {
+    ($builder:expr) => {
+        crate::app::platform(&$builder)
+    };
+}
+
+/// Has a builder give its application the name of `ferro_app_set_name` (`app_name.rs`), in the
+/// area `app-name`; without its feature nothing.
+#[cfg(not(feature = "app-name"))]
+#[cfg_attr(not(all(feature = "desktop", not(target_os = "android"))), allow(unused_macros))]
+macro_rules! name_application {
+    ($builder:expr) => {};
+}
+
+/// In the area `app-name`: the hook of `app_name::name_application`.
+#[cfg(feature = "app-name")]
+#[cfg_attr(not(all(feature = "desktop", not(target_os = "android"))), allow(unused_macros))]
+macro_rules! name_application {
+    ($builder:expr) => {
+        crate::app_name::name_application($builder)
+    };
+}
+
+// Times and easings the animation areas share (#2078).
+#[cfg(any(feature = "animations", feature = "transitions", feature = "composition-animations"))]
+mod animation_values;
+// Animations: key frames, runs and the manual clock (#2078).
+#[cfg(feature = "animations")]
+mod animations;
+// Transitions on property changes (#2078).
+#[cfg(feature = "transitions")]
+mod transitions;
+// Animations of the composition visual, run by the compositor (#2078).
+#[cfg(feature = "composition-animations")]
+mod composition_animations;
 mod app;
+// The name of the application (the area `app-name`).
+#[cfg(feature = "app-name")]
+mod app_name;
 // Compiled markup through the ABI (#2114), behind the feature `compiled-markup`.
 #[cfg(feature = "compiled-markup")]
 mod compiled;
@@ -99,6 +151,9 @@ mod api_table;
 mod api_table_selection {
     include!(concat!(env!("OUT_DIR"), "/api_table_selection.rs"));
 }
+// Automation peers of classes written in another language (#2077).
+#[cfg(feature = "accessibility")]
+mod automation;
 // The host-driven mode: the loop of a host, views in its windows (#1490).
 mod hosted;
 // The stable IDs of the API model, generated (scripts/generate_api_model.py).
@@ -111,11 +166,17 @@ mod collections;
 // The log sink, failure locations, DevTools and performance counters (#2079).
 #[cfg(feature = "diagnostics")]
 mod diagnostics;
+// The shared-buffer pattern: memory of pixels locked, used in place and released (#2069).
+#[cfg(feature = "buffers")]
+mod buffers;
 mod error;
 mod event_data;
 mod events;
 mod foreign;
 mod frame;
+// Paths, geometries, gradients, strokes and effects for custom drawing (#2074).
+#[cfg(feature = "drawing")]
+mod geometry;
 mod handles;
 // The callback types and constants of host integration (#2113), in every library.
 mod host_types;
@@ -123,6 +184,12 @@ mod ids;
 // Handle lifetimes for languages with a garbage collector (#2112), behind the feature `lifetimes`.
 #[cfg(feature = "lifetimes")]
 mod lifetimes;
+// Bitmaps from pixels, encoded bytes or writeable, and drawing them (#2069).
+#[cfg(feature = "images")]
+mod images;
+// The data of input events, pointer capture, the handled flag and routes, focus moves (#2070).
+#[cfg(feature = "input")]
+mod input;
 mod markup;
 // Asynchronous operations: one completion pattern for every asynchronous call (#2073).
 #[cfg(feature = "operations")]
@@ -144,6 +211,9 @@ mod theming;
 // Tagged values and batches of property values (#2110): the calls, behind the feature `values`.
 #[cfg(feature = "values")]
 mod tagged;
+// Text layouts for custom drawing: measure, lines, hit testing (#2074).
+#[cfg(feature = "drawing")]
+mod text;
 mod thread;
 mod timer;
 // The window of an element, for the areas that act on one.
@@ -156,6 +226,8 @@ mod tree;
 mod types;
 // The shapes of tagged values (#2110): types and constants, in every library.
 mod value_types;
+// The C types of the areas of #2069-#2078 that the function table names, in every library.
+mod area_types;
 mod values;
 
 pub use api::*;
@@ -171,6 +243,10 @@ pub use host_types::*;
 #[cfg(feature = "compiled-markup")]
 pub use compiled::ferro_compiled_load;
 pub use app::{ferro_app_run, ferro_close, ferro_quit, ferro_show};
+#[cfg(feature = "headless")]
+pub use app::ferro_window_capture_png;
+#[cfg(feature = "app-name")]
+pub use app_name::ferro_app_set_name;
 pub use hosted::{
     ferro_app_init_hosted, ferro_app_loop_kind, ferro_app_next_wake, ferro_app_pump, ferro_app_set_wake,
     ferro_app_wait_handle, ferro_view_close, ferro_view_create, ferro_view_native_handle, ferro_view_set_bounds,
@@ -191,10 +267,24 @@ pub use diagnostics::{
     FERRO_LOG_INFORMATION, FERRO_LOG_VERBOSE, FERRO_LOG_WARNING, FERRO_OVERLAY_DIRTY_RECTS, FERRO_OVERLAY_FPS,
     FERRO_OVERLAY_LAYOUT_TIME, FERRO_OVERLAY_RENDER_TIME,
 };
+#[cfg(feature = "animations")]
+pub use animations::*;
+#[cfg(feature = "composition-animations")]
+pub use composition_animations::*;
+#[cfg(feature = "transitions")]
+pub use transitions::*;
+#[cfg(feature = "accessibility")]
+pub use automation::*;
+#[cfg(feature = "buffers")]
+pub use buffers::*;
 pub use error::{ferro_clear_error, ferro_last_error, ferro_last_error_code};
 pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_event_y, ferro_focus};
+#[cfg(feature = "input")]
+pub use events::ferro_subscribe_routes;
 pub use events::{ferro_raise, ferro_subscribe, ferro_subscribe_data, ferro_subscribe_dispatch, ferro_unsubscribe};
 pub use foreign::*;
+#[cfg(feature = "drawing")]
+pub use geometry::*;
 pub use frame::{
     ferro_frame_begin, ferro_frame_bind, ferro_frame_bool, ferro_frame_clear, ferro_frame_close, ferro_frame_commit,
     ferro_frame_commit_bytes, ferro_frame_dispatch, ferro_frame_dispatcher, ferro_frame_event_f64,
@@ -207,6 +297,10 @@ pub use lifetimes::{
     ferro_handle_count, ferro_handle_counts, ferro_release_any, ferro_release_drain, ferro_release_pending, ferro_weak_free,
     ferro_weak_get, ferro_weak_new, ferro_wrapper_get, ferro_wrapper_set,
 };
+#[cfg(feature = "images")]
+pub use images::*;
+#[cfg(feature = "input")]
+pub use input::*;
 pub use ids::{ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id};
 pub use markup::{ferro_markup_find, ferro_markup_load};
 #[cfg(feature = "operations")]
@@ -253,6 +347,9 @@ pub use theming::{
 #[cfg(feature = "values")]
 pub use tagged::{ferro_get_value, ferro_get_values, ferro_set_value, ferro_set_values, ferro_subscribe_values};
 pub use value_types::*;
+pub use area_types::*;
+#[cfg(feature = "drawing")]
+pub use text::*;
 pub use thread::{ferro_init, ferro_is_ui_thread, ferro_post, ferro_post_data, ferro_run_jobs};
 pub use timer::{ferro_timer_start, ferro_timer_stop};
 #[cfg(feature = "services")]

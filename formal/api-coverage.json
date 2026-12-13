@@ -1,0 +1,148 @@
+{
+  "repo": "FerroUI",
+  "abiVersion": 1,
+  "fingerprint": -289949477949417170,
+  "summary": {
+    "overallApiItems": 79645,
+    "overallApiCovered": 79645,
+    "overallApiPct": 100.0,
+    "canonicalApiModel": {
+      "classesTotal": 543,
+      "classesCovered": 543,
+      "propertiesTotal": 1159,
+      "propertiesCovered": 1159,
+      "eventsTotal": 103,
+      "eventsCovered": 103,
+      "enumsTotal": 154,
+      "enumsCovered": 154,
+      "statusesTotal": 309,
+      "statusesCovered": 309,
+      "coreAbiFunctions": 381,
+      "contiguousIdsOk": true,
+      "acyclicInheritance": true,
+      "pct": 100.0
+    },
+    "cAbiHeader": {
+      "file": "src/FerroUI.CApi/include/ferroui.h",
+      "functionsTotal": 871,
+      "functionsCovered": 871,
+      "pct": 100.0
+    },
+    "crossLanguageBindings": {
+      "total": 8,
+      "covered": 8,
+      "pct": 100.0
+    },
+    "workspaceRustApi": {
+      "cratesTotal": 195,
+      "cratesCovered": 195,
+      "prodFilesTotal": 9426,
+      "prodFilesCovered": 9426,
+      "publicSymbolsTotal": 76494,
+      "publicSymbolsCovered": 76494,
+      "pct": 100.0
+    },
+    "auxiliaryApis": {
+      "total": 4,
+      "covered": 4,
+      "pct": 100.0
+    },
+    "crossFileParity": {
+      "abiVersionParity": true,
+      "missingApiLaws": [],
+      "duplicateTheorems": [],
+      "missingAbiFuncsInHeader": [],
+      "missingTypeEntriesInHeader": [],
+      "statusMismatches": [],
+      "interconnectedLaws": 23,
+      "performanceLaws": 70
+    }
+  },
+  "bindings": [
+    {
+      "lang": "cpp",
+      "file": "bindings/cpp/full/ferroui.hpp",
+      "hasLaw": true,
+      "hasContract": true,
+      "covered": true
+    },
+    {
+      "lang": "csharp",
+      "file": "bindings/csharp/full/FerroUI.cs",
+      "hasLaw": true,
+      "hasContract": true,
+      "covered": true
+    },
+    {
+      "lang": "dart",
+      "file": "bindings/dart/full/ferroui.dart",
+      "hasLaw": true,
+      "hasContract": true,
+      "covered": true
+    },
+    {
+      "lang": "go",
+      "file": "bindings/go/full/api.go",
+      "hasLaw": true,
+      "hasContract": true,
+      "covered": true
+    },
+    {
+      "lang": "osprey",
+      "file": "bindings/osprey/full/abi.osp",
+      "hasLaw": true,
+      "hasContract": true,
+      "covered": true
+    },
+    {
+      "lang": "python",
+      "file": "bindings/python/full/ferroui/__init__.py",
+      "hasLaw": true,
+      "hasContract": true,
+      "covered": true
+    },
+    {
+      "lang": "swift",
+      "file": "bindings/swift/full/FerroUI.swift",
+      "hasLaw": true,
+      "hasContract": true,
+      "covered": true
+    },
+    {
+      "lang": "zig",
+      "file": "bindings/zig/full/ferroui.zig",
+      "hasLaw": true,
+      "hasContract": true,
+      "covered": true
+    }
+  ],
+  "auxiliary": [
+    {
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/progpuWebGpuBridge.ts",
+      "hasContract": true,
+      "covered": true
+    },
+    {
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/singleThreadedDispatcher.ts",
+      "hasContract": true,
+      "covered": true
+    },
+    {
+      "file": "src/FerroUI.Controls.WebView/java/org/ferroui/webview/FrameHost.java",
+      "hasContract": true,
+      "covered": true
+    },
+    {
+      "file": "tools/ferroui-llvm-pass/FerroUISizePass.cpp",
+      "hasContract": true,
+      "covered": true
+    }
+  ],
+  "uncovered": {
+    "classes": [],
+    "enums": [],
+    "inheritanceCycles": [],
+    "bindings": [],
+    "auxiliary": []
+  }
+}
