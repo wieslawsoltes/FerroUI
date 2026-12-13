@@ -1,25 +1,13 @@
 import FerroLean
 
 /-!
-  # FerroLean Executable Native Oracle (`ferroui-oracle`)
+  # FerroLean Executable Lean Oracle (`Oracle.lean`)
 
-  Runs formally verified FerroLean core functions over a simple line-delimited
-  command protocol (stdin -> stdout) so Rust differential tests in `ferroui-base`
-  and `ferroui-view` can cross-check thousands of edge cases and randomized inputs
-  directly against the Lean-proven specification in milliseconds!
-
-  Protocol (one query per line, space-separated tokens, single-line response):
-  - `frame_priority <prioI32> <frameType0..2>` -> `<encodedInt> <decodedPrioI32> <decodedType>`
-  - `reeval_fixed <vLocal> <vAnim>`            -> `<value> <prioI32> <basePrioI32>`
-  - `min_max <val> <min> <max>`                -> `<lo> <hi>` (values: `nan`, `inf`, or signed int)
-  - `align <mode0..3> <avail> <size>`          -> `<offset>`
-  - `grid_clamp <idx> <span> <count>`          -> `<clampedIdx> <clampedSpan>`
-  - `grid_classify <starU0|1> <autoU0|1> <starV0|1>` -> `<group1..4>`
-  - `grid_stars <avail> <w1,w2,...>`           -> `<a1,a2,...>`
-  - `patch_list <old1,old2,...> <new1,new2,...>` -> `<res1,res2,...>`
-  - `selector_meet <r1:0..4> <r2:0..4>`        -> `<rank0..4>`
-  - `nth_child <idx1> <step> <offset>`         -> `<0|1>`
-  - `can_focus <f0|1> <e0|1> <v0|1>`           -> `<0|1>`
+  Runs formally verified FerroLean functions via `lake env lean --run Oracle.lean`
+  over a line-delimited command protocol (stdin -> stdout) so Rust differential
+  tests in `ferroui-base` and `ferroui-view` (`FERROUI_REQUIRE_LEAN_ORACLE=1`)
+  and `formal/tools/verify.py --oracle-test` can cross-check production code
+  directly against the kernel-proven Lean 4 specifications.
 -/
 
 open FerroLean

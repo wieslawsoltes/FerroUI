@@ -83,8 +83,9 @@ GROUPS = {
     "transitions": ("ferro_transition_",),
     # Animations of the composition visual, run by the compositor (section 36).
     "composition-animations": ("ferro_composition_",),
-    # The PNG capture of a window on the headless platform (section 37).
-    "headless": ("ferro_window_capture_png",),
+    # The headless API: deterministic rendering, frames, input and the testing calls (#2042), and
+    # the capture of a window to PNG (section 37), which only the headless platform implements.
+    "headless": ("ferro_headless_", "ferro_window_capture_png"),
     # The name of the application (section 5).
     "app-name": ("ferro_app_set_name",),
     # The items of a native menu as children of a `NativeMenu` in `ferro_add_child` and `ferro_remove_child`
@@ -181,8 +182,10 @@ AREAS = [
     # Its feature brings the headless platform, Skia on the CPU and the embedded Inter family; it is a default
     # feature of its own, not one of `areas`, whose builds have no renderer.
     {"name": "headless", "prefixes": list(GROUPS["headless"]), "crate": None, "features": ["headless"],
-     "default": False, "budget_bytes": 2199552,
-     "budget_rule": "1,998,686 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"},
+     "default": False, "budget_bytes": 2908160,
+     # Raised from 2,199,552 (the capture alone) by the headless API (#2042): its calls, the areas `images`
+     # and `input` its frames and its input use, and the outlines read from the bytes of a font (`skrifa`).
+     "budget_rule": "2,641,997 bytes of sections measured (2026-12-13, release, macOS arm64, vcheck --size, main 4f1bf1d60, the headless stack 2042) + 10 %, rounded up to 4 KiB"},
     {"name": "app-name", "prefixes": list(GROUPS["app-name"]), "crate": None, "features": ["app-name"],
      "default": False, "budget_bytes": 4096,
      "budget_rule": "2,139 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"},

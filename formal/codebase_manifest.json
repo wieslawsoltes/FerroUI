@@ -1170,10 +1170,5 @@
       "fileCount": 2,
       "primaryLaw": "FerroLean.DirectToolingText.richtext_oracle_tom_vtable_slots_ordered"
     }
-  ],
-  "totalUnits": 184,
-  "totalLiveFiles": 10844,
-  "unitCount": 195,
-  "totalSourceFiles": 11684,
-  "totalFileCount": 11782
+  ]
 }

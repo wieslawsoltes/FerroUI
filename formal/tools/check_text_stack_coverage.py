@@ -2,15 +2,15 @@
 """FerroLean 100% Full Text Stack Coverage & Live Drift Gate.
 
 Verifies:
-1. 100.0% of discovered FerroUI text-stack implementation units across ALL 18
+1. 100.0% of discovered FerroUI text-stack implementation units across ALL 19
    implementations (Core text_formatting, HarfBuzz, Skia, Vello, ProGPU, ProGPU.Rust,
    Quartz, Direct2D, Headless, Pretext, RichText, Documents, Text Controls, Edit.Core,
    Edit visual view, TextMate, WebFonts/Inter, Platform IMEs across 9 platforms,
    and SVG/Media3D text) are registered in `formal/text_stack_manifest.json` and
-   `formal/FerroLean/Text/TextStackCatalog.lean`.
-2. Zero stale entries and exact live Rust source file count agreement (`fileCount`).
+   `formal/FerroLean/Catalogs/TextStackCatalog.lean`.
+2. Zero stale entries and optional exact live Rust source file count agreement (`--strict-file-counts`).
 3. Every cataloged text unit's `primaryLaw` is a kernel-audited theorem present in
-   `formal/laws-manifest.json`.
+   `formal/build/laws-manifest.json`.
 """
 
 from __future__ import annotations
@@ -102,7 +102,10 @@ def main() -> int:
     repo_root = formal_dir.parent
 
     manifest = json.loads((formal_dir / "text_stack_manifest.json").read_text(encoding="utf-8"))
-    laws_manifest = json.loads((formal_dir / "laws-manifest.json").read_text(encoding="utf-8"))
+    laws_path = formal_dir / "build" / "laws-manifest.json"
+    if not laws_path.is_file():
+        laws_path = formal_dir / "laws-manifest.json"
+    laws_manifest = json.loads(laws_path.read_text(encoding="utf-8"))
     catalog_text = (formal_dir / "FerroLean" / "Catalogs" / "TextStackCatalog.lean").read_text(encoding="utf-8")
 
     audited_laws = {entry["theorem"] for entry in laws_manifest.get("laws", [])}
@@ -133,7 +136,7 @@ def main() -> int:
             elif strict_counts and entry["fileCount"] != live_cnt:
                 failures.append(f"File count drift for {uid}: manifest={entry['fileCount']} vs live={live_cnt}")
         if f'"{uid}"' not in catalog_text:
-            failures.append(f"Unit missing from FerroLean/Text/TextStackCatalog.lean: {uid}")
+            failures.append(f"Unit missing from FerroLean/Catalogs/TextStackCatalog.lean: {uid}")
         law = entry["primaryLaw"]
         if law not in audited_laws:
             failures.append(f"Unit {uid} references unaudited law: {law}")

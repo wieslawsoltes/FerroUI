@@ -75,6 +75,34 @@ export class BrotliDecStream {
         return { buf, code, input_offset: e.ferroui_brotli_input_used(this.#stream) };
     }
 
+    // Copies `input` into WASM memory once and drains all output chunks in O(N) without re-copying.
+    feedChunk(input, out, outputSize = OUTPUT_CHUNK) {
+        if (this.#exports === null) { throw new Error("the brotli stream was freed"); }
+        const e = this.#exports;
+        if (typeof e.ferroui_brotli_decode_next !== "function") {
+            let offset = 0;
+            let code;
+            do {
+                const result = this.dec(input.subarray(offset), outputSize);
+                code = result.code;
+                offset += result.input_offset;
+                if (result.buf.byteLength > 0) { out(result.buf); }
+            } while (code === BrotliStreamResultCode.NeedsMoreOutput);
+            return code;
+        }
+        const at = e.ferroui_brotli_input(this.#stream, input.byteLength);
+        new Uint8Array(e.memory.buffer, at, input.byteLength).set(input);
+        let code;
+        do {
+            code = e.ferroui_brotli_decode_next(this.#stream, outputSize);
+            const written = e.ferroui_brotli_output_len(this.#stream);
+            if (written > 0) {
+                out(new Uint8Array(e.memory.buffer, e.ferroui_brotli_output(this.#stream), written).slice());
+            }
+        } while (code === BrotliStreamResultCode.NeedsMoreOutput);
+        return code;
+    }
+
     // Frees the stream and drops the instance, and with it the memory it grew to.
     free() {
         if (this.#exports === null) { return; }
@@ -86,14 +114,7 @@ export class BrotliDecStream {
 // Feeds one chunk to `decoder`, handing every decoded piece to `out`. Returns the last result code;
 // throws on a failure.
 function feed(decoder, input, out) {
-    let offset = 0;
-    let code;
-    do {
-        const result = decoder.dec(input.subarray(offset));
-        code = result.code;
-        offset += result.input_offset;
-        if (result.buf.byteLength > 0) { out(result.buf); }
-    } while (code === BrotliStreamResultCode.NeedsMoreOutput);
+    const code = decoder.feedChunk(input, out);
     if (code === BrotliStreamResultCode.ResultFailure) {
         throw new Error("the data is not a valid brotli stream, or bytes follow the end of the stream");
     }
