@@ -5,11 +5,14 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.os.Build;
+import android.util.SparseArray;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewStructure;
 import android.view.ViewTreeObserver;
+import android.view.autofill.AutofillValue;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.widget.FrameLayout;
@@ -253,6 +256,78 @@ public final class FerroView extends FrameLayout implements ViewTreeObserver.OnG
             textMenu.hide();
         }
     }
+
+    private FerroAutofill autofill;
+
+    /** The autofill of the view, created when a text box of the framework first takes part. */
+    private FerroAutofill ensureAutofill() {
+        if (autofill == null && FerroAutofill.isSupported()) {
+            autofill = new FerroAutofill(this);
+        }
+        return autofill;
+    }
+
+    /**
+     * The focus entered a text box of the framework that takes part in autofill (#1818): the
+     * virtual child {@code id}, its bounds in device-independent pixels of the view.
+     */
+    public void autofillEntered(int id, float left, float top, float right, float bottom) {
+        FerroAutofill autofill = ensureAutofill();
+        if (autofill != null) {
+            autofill.entered(id, left, top, right, bottom);
+        }
+    }
+
+    /** The focus left the virtual child {@code id}. */
+    public void autofillExited(int id) {
+        if (autofill != null) {
+            autofill.exited(id);
+        }
+    }
+
+    /** The user changed the text of the virtual child {@code id}. */
+    public void autofillValueChanged(int id, String value) {
+        FerroAutofill autofill = ensureAutofill();
+        if (autofill != null) {
+            autofill.valueChanged(id, value);
+        }
+    }
+
+    /** The form was submitted: the autofill service may offer to save it. */
+    public void autofillCommit() {
+        if (autofill != null) {
+            autofill.commit();
+        }
+    }
+
+    /** The form was abandoned. */
+    public void autofillCancel() {
+        if (autofill != null) {
+            autofill.cancel();
+        }
+    }
+
+    @Override
+    public void onProvideAutofillVirtualStructure(ViewStructure structure, int flags) {
+        // The fields of the framework replace what the base class would derive from the
+        // accessibility nodes of the view (the compatibility mode of the system).
+        if (autofill != null) {
+            autofill.provideStructure(structure);
+        } else {
+            super.onProvideAutofillVirtualStructure(structure, flags);
+        }
+    }
+
+    @Override
+    public void autofill(SparseArray<AutofillValue> values) {
+        if (autofill != null) {
+            autofill.fill(values);
+        }
+    }
+
+    static native void nativeAutofillStructure(long handle, FerroAutofill sink);
+
+    static native boolean nativeAutofillFill(long handle, int virtualId, String value);
 
     private native long nativeCreate(Context context);
 

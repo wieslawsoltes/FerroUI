@@ -2,6 +2,8 @@
 //! reference).
 
 pub(crate) mod android_activatable_lifetime;
+#[cfg(feature = "autofill")]
+pub(crate) mod android_autofill;
 #[cfg(target_os = "android")]
 pub(crate) mod android_app_notification_manager;
 #[cfg(target_os = "android")]
