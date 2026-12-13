@@ -162,8 +162,9 @@ fn gradients_follow_the_box_they_fill() {
     let brush: &dyn IBrush = brush.as_ref();
     let transform = Matrix::create_scale(2.0, 2.0) * Matrix::create_translation(8.0, 8.0);
 
+    type DrawShapeFn<'a> = Box<dyn Fn(&mut ProGpuDrawingContext) + 'a>;
     // Local box (4, 4) to (36, 20): device (16, 16) to (80, 48).
-    let shapes: [(&str, Box<dyn Fn(&mut ProGpuDrawingContext)>); 4] = [
+    let shapes: [(&str, DrawShapeFn<'_>); 4] = [
         ("rectangle", Box::new(|context| {
             context.draw_rectangle(Some(brush), None, RoundedRect::from(Rect::new(4.0, 4.0, 32.0, 16.0)), &BoxShadows::default());
         })),

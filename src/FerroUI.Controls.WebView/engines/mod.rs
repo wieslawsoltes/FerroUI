@@ -21,10 +21,18 @@ mod windows;
 mod windows_frames;
 #[cfg(target_os = "android")]
 mod android;
+#[cfg(target_os = "android")]
+mod android_frames;
+#[cfg(any(target_os = "android", test))]
+mod android_input;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 mod browser;
 #[cfg(target_os = "linux")]
 mod linux;
+#[cfg(all(target_os = "linux", feature = "wpe"))]
+mod linux_wpe;
+#[cfg(target_os = "linux")]
+mod wpe_input;
 
 /// The engine of this platform, or `None` where the crate has none.
 pub fn default_factory() -> Option<Rc<dyn IWebViewEngineFactory>> {
@@ -44,7 +52,12 @@ pub fn default_factory() -> Option<Rc<dyn IWebViewEngineFactory>> {
     {
         Some(Rc::new(browser::BrowserEngineFactory))
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(all(target_os = "linux", feature = "wpe"))]
+    {
+        // WPE WebKit for the frame modes where it is installed, WebKitGTK otherwise (#1753).
+        Some(Rc::new(linux_wpe::LinuxFrameEngineFactory::new()))
+    }
+    #[cfg(all(target_os = "linux", not(feature = "wpe")))]
     {
         Some(Rc::new(linux::LinuxEngineFactory))
     }

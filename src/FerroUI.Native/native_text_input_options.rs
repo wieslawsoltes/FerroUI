@@ -22,7 +22,8 @@ pub(crate) enum NativeTextContentType {
     Name,
     TelephoneNumber,
     /// A masked field: the view offers only Roman input sources, so no composing input
-    /// method sees its keys.
+    /// method sees its keys. Only the macOS text input method asks for it.
+    #[cfg(target_os = "macos")]
     Secure,
     // The fields of a form in the autofill of the platform (#1819): `NSTextContentType` from
     // macOS 11 (the password kinds) or 14 (the others). The password kinds are secure entries.
