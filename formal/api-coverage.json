@@ -3,8 +3,8 @@
   "abiVersion": 1,
   "fingerprint": -289949477949417170,
   "summary": {
-    "overallApiItems": 79645,
-    "overallApiCovered": 79645,
+    "overallApiItems": 79646,
+    "overallApiCovered": 79646,
     "overallApiPct": 100.0,
     "canonicalApiModel": {
       "classesTotal": 543,
@@ -38,8 +38,8 @@
       "cratesCovered": 195,
       "prodFilesTotal": 9426,
       "prodFilesCovered": 9426,
-      "publicSymbolsTotal": 76494,
-      "publicSymbolsCovered": 76494,
+      "publicSymbolsTotal": 76495,
+      "publicSymbolsCovered": 76495,
       "pct": 100.0
     },
     "auxiliaryApis": {

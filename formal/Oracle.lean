@@ -350,9 +350,9 @@ private def handleLine (line : String) : String :=
   | ["scratch_next_cap", cap, len] =>
     toString (FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf.scratchNextCap
       (cap.toNat?.getD 0) (len.toNat?.getD 0))
-  | ["uses_edit_context", avail, masked, textInput] =>
+  | ["uses_edit_context", avail, masked, textInput, accessible] =>
     if FerroLean.Interconnected.EditContextAndModalFocusBridge.usesEditContext
-      (avail == "1") (masked == "1") (textInput == "1") then "1" else "0"
+      (avail == "1") (masked == "1") (textInput == "1") (accessible == "1") then "1" else "0"
   | ["mipmap_total_pixels", base, levels] =>
     toString (FerroLean.Performance.SectionBytesAndMipmapBounds.mipPyramidPixels
       (base.toNat?.getD 0) (levels.toNat?.getD 0))

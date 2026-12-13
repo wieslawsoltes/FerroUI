@@ -10,10 +10,10 @@
 | **Codebase Crates (Direct Live Contracts)** | 195 | 195 | **100.0%** | `[##################]` |
 | **Shipped Production Submodules (Proven)** | 676 | 676 | **100.0%** | `[##################]` |
 | **Shipped Production Source Files (Proven)** | 9411 | 9411 | **100.0%** | `[##################]` |
-| **Public Symbols in Proven Files** | 76363 | 76363 | **100.0%** | `[##################]` |
+| **Public Symbols in Proven Files** | 76364 | 76364 | **100.0%** | `[##################]` |
 | **All Units Combined Submodules (Shipped + Dev)** | 678 | 678 | **100.0%** | `[##################]` |
 | **All Units Combined Files (Shipped + Dev)** | 9426 | 9426 | **100.0%** | `[##################]` |
-| **All Units Combined Public Symbols** | 76494 | 76494 | **100.0%** | `[##################]` |
+| **All Units Combined Public Symbols** | 76495 | 76495 | **100.0%** | `[##################]` |
 
 - **Kernel-Audited Laws**: `9691` registered (`11594` total Lean theorems, `0 sorry`, `0` forbidden axioms) | **Live Contracts**: `9507`
 - **Proof Module Hygiene**: `1471` proof modules (`1604` total `.lean` files), max `244` lines (budget `<= 300`), avg `62.6` lines, median `30.0` lines, oversized=`0`, unaligned=`0`, multi-unit-dumps=`0`.

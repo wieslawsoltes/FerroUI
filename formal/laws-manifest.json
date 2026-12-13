@@ -95711,7 +95711,7 @@
     "subsystem": "Interconnected/BrowserEditContext",
     "sourceFile": "src/Browser/FerroUI.Browser/browser_text_input_method.rs",
     "sourceLines": "L15-L25",
-    "summary": "BrowserTextInputMethod::uses_edit_context activates iff available && !masked && !text_input_element.",
+    "summary": "BrowserTextInputMethod::uses_edit_context activates iff available && !masked && !text_input_element && !accessible.",
     "axioms": ["propext"]
   },
   {
