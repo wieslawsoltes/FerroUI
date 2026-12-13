@@ -1715,7 +1715,7 @@ pub extern "C" fn ferro_frame_dispatch(tag: i64, sender: FerroHandle, arg: i64) 
 
 /// The text of the value property of the event being dispatched, NUL-terminated and owned by the
 /// library until the next event; empty for a binding without a value property or outside a
-/// dispatch. UI thread only.
+/// dispatch. Never fails. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_frame_event_text() -> *const c_char {
     static EMPTY: &[u8] = b"\0";
@@ -1725,8 +1725,8 @@ pub extern "C" fn ferro_frame_event_text() -> *const c_char {
         .cast()
 }
 
-/// The value property of the event being dispatched as a number (`0` when it is not one). UI
-/// thread only.
+/// The value property of the event being dispatched as a number (`0` when it is not one). Never
+/// fails. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_frame_event_f64() -> f64 {
     STATE.with(|state| state.event_number).unwrap_or(0.0)

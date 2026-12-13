@@ -194,8 +194,10 @@ pub(crate) struct FontFace {
     has_cbdt: bool,
     has_colr: bool,
     outlines: Mutex<OutlineCache>,
-    bitmap_glyphs: Mutex<FastGlyphMap<(u16, u16), Option<Arc<crate::color_glyph::BitmapGlyph>>>>,
+    bitmap_glyphs: Mutex<BitmapGlyphCache>,
 }
+
+type BitmapGlyphCache = FastGlyphMap<(u16, u16), Option<Arc<crate::color_glyph::BitmapGlyph>>>;
 
 fn seg_to_abi(s: Segment) -> progpu_native_path_segment {
     progpu_native_path_segment {
@@ -254,9 +256,9 @@ fn compute_bounds(segments: &[progpu_native_path_segment]) -> [f32; 4] {
     }
     let mut b = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
     for seg in segments {
-        let used = if seg.kind == PROGPU_NATIVE_PATH_SEGMENT_LINE as u32 {
+        let used = if seg.kind == PROGPU_NATIVE_PATH_SEGMENT_LINE {
             2
-        } else if seg.kind == PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC as u32 {
+        } else if seg.kind == PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC {
             3
         } else {
             4
@@ -307,10 +309,13 @@ impl FontFace {
         Some(Arc::new(face))
     }
 
-    pub fn from_bytes(bytes: &[u8], face_index: u32) -> Option<Arc<FontFace>> {
-        let owned: Arc<[u8]> = Arc::from(bytes);
-        let sfnt = SfntFace::new(owned, face_index).ok()?;
+    pub fn from_shared_bytes(bytes: Arc<[u8]>, face_index: u32) -> Option<Arc<FontFace>> {
+        let sfnt = SfntFace::new(bytes, face_index).ok()?;
         Self::from_sfnt(sfnt)
+    }
+
+    pub fn from_bytes(bytes: &[u8], face_index: u32) -> Option<Arc<FontFace>> {
+        Self::from_shared_bytes(Arc::from(bytes), face_index)
     }
 
     pub(crate) fn sfnt(&self) -> &SfntFace {
@@ -632,9 +637,9 @@ impl FontFace {
 fn shear(outline: &mut GlyphOutline, skew: f32) {
     let mut bounds = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
     for segment in &mut outline.segments {
-        let used = if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_LINE as u32 {
+        let used = if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_LINE {
             2
-        } else if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC as u32 {
+        } else if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC {
             3
         } else {
             4

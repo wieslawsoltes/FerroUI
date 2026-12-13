@@ -339,6 +339,8 @@ A failed documentation build does not affect the crate on crates.io: it shows as
 | File | What it does |
 |---|---|
 | `scripts/release/crates.py` | The set, the order, the checks, the version, the README table, and the question whether crates.io has a version (the sparse index; no token). |
+| `scripts/release/vsix.py` | Verifies, records, replays, and publishes (`vsce` / `ovsx`) tested platform VSIX packages. |
+| `scripts/release/sign_vsix_helpers.py` | Code-signs, optionally notarizes (macOS), and verifies bundled native VSIX helpers (`ferroui-xaml-lsp`, `ferroui-designer-preview`) on macOS and Windows. |
 | `scripts/release/set-version.sh <version>` | Section 3. |
 | `scripts/release/readme-crates-table.sh [--check]` | Regenerates the crate table of the README between its markers. |
 | `scripts/release/publish.sh --dry-run` or `--publish` | The one list of what a release does, for the workflow and for a maintainer. |
@@ -382,9 +384,12 @@ The job `packaging` of `ci.yml` runs `publish.sh --dry-run --no-verify` on Linux
 
 FerroUI Designer has its own version in `editors/vscode/package.json` and `package-lock.json`. Bump those together when publishing an extension update. VS Code uses the extension’s version for upgrades. The toolkit version still identifies the tag and release asset filenames.
 
-1. Builds the workspace-host helpers and packages a VSIX on macOS ARM64, Linux x64 and ARM64, and Windows x64.
-2. Installs and smoke-tests each VSIX in the minimum supported and current stable versions of VS Code. Find the results in the corresponding host job.
-3. Checks the extension identity, version, and target in the installed archive before recording it. Its user guide opens at the same commit as the package. The workflow retains each passed package, checksum, and source record, which includes the toolkit version, extension version, target, commit, and checksum. The package is named `ferroui-designer-<version>-<target>.vsix`, where `<version>` is the FerroUI release version and `<target>` identifies the VS Code workspace host.
+1. Builds the workspace-host helpers and packages a VSIX on macOS ARM64, Linux x64 and ARM64, and Windows x64. Intel macOS (`macos-15-x64` -> `darwin-x64`) and Windows ARM64 (`windows-11-arm` -> `win32-arm64`) can also be dispatched individually in **Visual designer** (`installed-vsix=true`) and packaged with `package-platform.mjs --target <target>`.
+2. On macOS and Windows release/candidate runs, `scripts/release/sign_vsix_helpers.py sign` signs `ferroui-xaml-lsp` and `ferroui-designer-preview` before VSIX packaging when signing secrets are configured (macOS Developer ID: `APPLE_DEVELOPER_CERTIFICATE_P12`, `APPLE_DEVELOPER_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, plus optional notarization via `APPLE_NOTARY_API_KEY_P8`/`APPLE_NOTARY_KEY_ID`/`APPLE_NOTARY_ISSUER_ID` or `APPLE_ID`/`APPLE_TEAM_ID`/`APPLE_APP_SPECIFIC_PASSWORD`; Windows Authenticode: `WINDOWS_SIGNING_CERT_PFX`, `WINDOWS_SIGNING_CERT_PASSWORD`, optional `WINDOWS_TIMESTAMP_URL`). When those secrets are not configured, signing logs a notice and is skipped.
+3. Installs and smoke-tests each VSIX in the minimum supported and current stable versions of VS Code. Find the results in the corresponding host job.
+4. Verifies bundled helper signatures inside the packaged `.vsix` (`scripts/release/sign_vsix_helpers.py verify-vsix`) when signing credentials are configured, then checks the extension identity, version, and target before recording it with `vsix.py record`. Its user guide opens at the same commit as the package. The workflow retains each passed package, checksum, and source record, which includes the toolkit version, extension version, target, commit, and checksum. The package is named `ferroui-designer-<version>-<target>.vsix`, where `<version>` is the FerroUI release version and `<target>` identifies the VS Code workspace host.
+
+**`vscode-verify`** runs after `vscode-packages` on both dry runs and real releases. It downloads all four release VSIXs, verifies their provenance and checksums with `scripts/release/vsix.py verify`, and rehearses Marketplace / Open VSX publication with `scripts/release/vsix.py publish --dry-run` (uploading nothing).
 
 For a VSIX-only release candidate, dispatch **Visual designer** on the branch with **Validate the four release VSIXs without publishing** enabled. This runs the same four installed-package jobs from that commit and retains their release evidence as workflow artifacts. [VS Code extension guide](designer/vscode/README.md)
 
@@ -394,6 +399,7 @@ For a VSIX-only release candidate, dispatch **Visual designer** on the branch wi
 2. Runs `publish.sh --publish --no-verify` with `CARGO_REGISTRY_TOKEN` taken from the repository secret into the environment of that one step. The token is never printed or passed on a command line. The `verify` job has already built every crate from its package.
 3. Creates the GitHub release `v<version>` with generated notes if it does not exist. A preview is marked as a pre-release.
 4. Attaches the patched Skia binding, tested C ABI archives, and the four tested VSIXs with their `.sha256` files.
+5. Publishes the four verified VSIXs to the VS Code Marketplace (`vsce publish --packagePath`) and Open VSX (`ovsx publish`) via `scripts/release/vsix.py publish` using the `crates-io` environment secrets `VSCE_PAT` and `OVSX_PAT` (never printed or passed on the command line; preview versions automatically pass `--pre-release`, and `--skip-duplicate` allows safe retries). If either token is unset, that registry logs a notice and is skipped without blocking the crates.io / GitHub release.
 
 **The C ABI** (docs/release-components.md, sections 1.2 to 1.7), after `verify`, on a dry run as on a release:
 
@@ -477,6 +483,7 @@ The release:
 - [ ] Run the release workflow with `dry_run` off, or push the tag `v<version>` for the commit.
 - [ ] Check that the GitHub release has the patched Skia binding, `skia-bindings-<binding version>-ferroui-<version>.tar.gz` and its `.sha256` (#622; the release workflow uploads them with `scripts/release/skia_bindings_archive.py`, and `docs/apps.md` says how an application uses them).
 - [ ] Check that the GitHub release has `ferroui-designer-<version>-<target>.vsix` and `.vsix.sha256` for `darwin-arm64`, `linux-x64`, `linux-arm64`, and `win32-x64`.
+- [ ] If `VSCE_PAT` / `OVSX_PAT` are configured in the `crates-io` environment, check that the VS Code Marketplace and Open VSX listings show the new extension version across all four targets.
 - [ ] Check that crates.io lists every crate of section 1.1 at the version (the last lines of the job say how many were published and how many skipped).
 
 After the release:
