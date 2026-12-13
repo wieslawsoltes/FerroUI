@@ -1,5 +1,5 @@
 use ferroui_base::rendering::composition::{frames::*, ICompositionGpuInterop};
-use ferroui_media::{MediaError, MediaErrorKind};
+use ferroui_media::MediaError;
 use ferroui_media_camera::CameraProvider;
 use ferroui_media_controls::TextureFrameImporter;
 use ferroui_media_video::MediaPlayerProvider;
@@ -26,7 +26,10 @@ pub fn video(
     {
         Ok(Rc::new(ferroui_media_video_apple::AppleVideoProvider {
             device: DeviceIdentity::Luid(interop.device_luid().ok_or_else(|| {
-                MediaError::new(MediaErrorKind::Unsupported, "No admitted Apple GPU device")
+                MediaError::new(
+                    ferroui_media::MediaErrorKind::Unsupported,
+                    "No admitted Apple GPU device",
+                )
             })?),
             device_generation: interop.shared_context_generation(),
             budget,
@@ -47,13 +50,17 @@ pub fn video(
 }
 pub fn camera(
     interop: &dyn ICompositionGpuInterop,
-    budget: FrameBudget,
+    // The camera provider of Apple platforms takes no frame budget; the other platforms do.
+    #[cfg_attr(target_os = "macos", allow(unused_variables))] budget: FrameBudget,
 ) -> Result<Rc<dyn CameraProvider>, MediaError> {
     #[cfg(target_os = "macos")]
     {
         Ok(Rc::new(ferroui_media_camera_apple::AppleCameraProvider {
             device: DeviceIdentity::Luid(interop.device_luid().ok_or_else(|| {
-                MediaError::new(MediaErrorKind::Unsupported, "No admitted Apple GPU device")
+                MediaError::new(
+                    ferroui_media::MediaErrorKind::Unsupported,
+                    "No admitted Apple GPU device",
+                )
             })?),
             device_generation: interop.shared_context_generation(),
         }))

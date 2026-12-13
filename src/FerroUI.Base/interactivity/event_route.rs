@@ -33,6 +33,9 @@ fn give_back(mut route: Vec<RouteItem>) {
     // Dropping the items releases element references and can therefore run
     // arbitrary drop code: do it before touching the pool.
     route.clear();
+    if route.capacity() > 256 {
+        route.shrink_to(64);
+    }
     POOL.with(|pool| {
         let mut pool = pool.borrow_mut();
         if pool.len() < POOL_SIZE {
