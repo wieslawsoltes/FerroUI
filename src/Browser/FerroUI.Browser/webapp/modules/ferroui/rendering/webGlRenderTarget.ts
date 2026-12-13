@@ -18,6 +18,7 @@ function getGL(): EmscriptenGL {
 export interface FrameGlContext {
     context: WebGLRenderingContext;
     generation: number;
+    lost: boolean;
 }
 
 export class WebGlRenderTarget extends WebRenderTarget {
@@ -68,10 +69,20 @@ export class WebGlRenderTarget extends WebRenderTarget {
         const handle = WebGlRenderTarget._gl.registerContext(context, attrs);
         (context as any).gl_handle = handle;
         super(canvas, "webgl");
-        const frameContext = { context, generation: 1 };
+        const frameContext: FrameGlContext = {
+            context,
+            generation: 1,
+            lost: typeof context.isContextLost === "function" ? context.isContextLost() : false
+        };
         WebGlRenderTarget.frameContexts.set(handle, frameContext);
-        canvas.addEventListener("webglcontextlost", event => event.preventDefault());
-        canvas.addEventListener("webglcontextrestored", () => { frameContext.generation++; });
+        canvas.addEventListener("webglcontextlost", event => {
+            event.preventDefault();
+            frameContext.lost = true;
+        });
+        canvas.addEventListener("webglcontextrestored", () => {
+            frameContext.lost = false;
+            frameContext.generation++;
+        });
 
         this.contextHandle = handle;
         this.fboId = context.getParameter(context.FRAMEBUFFER_BINDING)?.id ?? 0;
@@ -115,7 +126,7 @@ export class WebGlRenderTarget extends WebRenderTarget {
     }
 
     public static contextLost(handle: number): boolean {
-        const context = WebGlRenderTarget.frameContexts.get(handle)?.context;
-        return !context || context.isContextLost();
+        const frameContext = WebGlRenderTarget.frameContexts.get(handle);
+        return !frameContext || frameContext.lost;
     }
 }
