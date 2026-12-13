@@ -6,10 +6,8 @@
 
 use ferroui_base::rendering::composition::ServerJobTask;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority, JoinError, JoinHandle};
-use std::error::Error;
 use std::future::Future;
 use std::pin::Pin;
-use std::rc::Rc;
 use std::task::{Context, Poll};
 
 /// Starts an asynchronous method on the current thread: the future runs up to its first

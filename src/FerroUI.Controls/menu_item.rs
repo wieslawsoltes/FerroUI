@@ -301,6 +301,8 @@ impl TemplatedControlImpl for MenuItem {
 
         if let Some(popup) = popup {
             popup.set_dependency_resolver(Some(DependencyResolver::instance()));
+            // An open submenu keeps gamepad and remote navigation inside it (#2037).
+            popup.set_keeps_directional_focus(true);
 
             let weak = this.to_ref().downgrade();
             let opened = popup.opened({

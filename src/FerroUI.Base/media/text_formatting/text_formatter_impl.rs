@@ -720,6 +720,11 @@ impl TextFormatterImpl {
                 return measured_length;
             } else if let Some(drawable_text_run) = current_run.as_drawable() {
                 if MathUtilities::greater_than(current_width + drawable_text_run.size().width, paragraph_width) {
+                    // FerroLean: drawable_measure_strict_progress — always include at least one leading run
+                    // so TextLayout::create_text_lines cannot loop forever on an oversized DrawableTextRun.
+                    if measured_length == 0 {
+                        return current_run.length();
+                    }
                     return measured_length;
                 }
 
