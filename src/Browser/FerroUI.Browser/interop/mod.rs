@@ -17,6 +17,7 @@ pub mod autofill_helper;
 pub mod canvas_helper;
 pub mod completion_helper;
 pub mod dom_helper;
+pub mod edit_context_helper;
 pub mod element_bridge_helper;
 pub mod ferro_module;
 pub mod input_helper;

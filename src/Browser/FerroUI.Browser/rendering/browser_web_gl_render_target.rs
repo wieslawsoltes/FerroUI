@@ -97,6 +97,7 @@ pub struct BrowserWebGlRenderTarget {
     js: JsObject,
     gl_info: GlInfo,
     gl_context: Rc<WebGlContext>,
+    last_size: Cell<PixelSize>,
 }
 
 impl BrowserWebGlRenderTarget {
@@ -130,6 +131,7 @@ impl BrowserWebGlRenderTarget {
             js,
             gl_info,
             gl_context,
+            last_size: Cell::new(PixelSize::new(0, 0)),
         }))
     }
 
@@ -151,7 +153,10 @@ impl BrowserWebGlRenderTarget {
     }
 
     fn update_size(&self, size: PixelSize) {
-        update_size(&self.js, size);
+        if self.last_size.get() != size {
+            self.last_size.set(size);
+            update_size(&self.js, size);
+        }
     }
 }
 
@@ -196,8 +201,11 @@ impl IGlPlatformSurfaceRenderingSession for GlSession {
                 self.size.width,
                 self.size.height,
             );
-            // The canvas of a render worker hands the frame to the page here.
-            present(&self.js, self.size, self.scaling);
+            // The canvas of a render worker hands the frame to the page here; skip the JS crossing
+            // on single-threaded pages where no presenter port exists.
+            if super::BrowserSharedRenderLoop::renders_on_render_thread() {
+                present(&self.js, self.size, self.scaling);
+            }
             restore_context.dispose();
             // Whoever waits for the first frame of this canvas is told.
             self.shared.frame_presented();
