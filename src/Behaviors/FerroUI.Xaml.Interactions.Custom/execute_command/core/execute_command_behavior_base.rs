@@ -194,7 +194,7 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ExecuteCommandBehaviorBase {
+    impl StyledElementBehaviorImpl for ExecuteCommandBehaviorBase {
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
 
@@ -210,7 +210,7 @@ ferroui_base::ferro_overrides! {
 
             Self::parent_on_detaching(this);
         }
-    } }
+    } 
 }
 
 impl ExecuteCommandBehaviorBase {

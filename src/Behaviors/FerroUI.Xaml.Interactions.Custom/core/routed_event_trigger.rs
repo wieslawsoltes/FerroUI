@@ -47,7 +47,7 @@ ferroui_base::ferro_overrides! { impl RoutedEventTriggerImpl for RoutedEventTrig
 } }
 
 ferroui_base::ferro_overrides! {
-    ferroui_base::ferro_overrides! { impl AttachedToVisualTreeTriggerBaseImpl for RoutedEventTrigger {
+    impl AttachedToVisualTreeTriggerBaseImpl for RoutedEventTrigger {
         fn on_attached_to_visual_tree_override(this: &Self) -> Rc<dyn IDisposable> {
             if let Some(interactive) = this.associated_object_as::<Interactive>() {
                 let disposable = Self::add_disposable_handler(
@@ -62,7 +62,7 @@ ferroui_base::ferro_overrides! {
 
             DisposableAction::empty()
         }
-    } }
+    } 
 }
 
 impl RoutedEventTrigger {

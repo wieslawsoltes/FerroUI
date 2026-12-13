@@ -19,7 +19,7 @@ ferro_class_info!(PanelDragBehavior { new: PanelDragBehavior::new });
 ferroui_base::ferro_impl_classes!(PanelDragBehavior: FerroObjectImpl, StyledElementImpl);
 
 ferroui_base::ferro_overrides! {
-    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for PanelDragBehavior {
+    impl StyledElementBehaviorImpl for PanelDragBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             Self::parent_on_attached_to_visual_tree(this);
 
@@ -31,7 +31,7 @@ ferroui_base::ferro_overrides! {
                 .map(|associated_object| Rc::new(ElementRef::of(&associated_object)) as BoxedValue);
             this.set_context(context);
         }
-    } }
+    } 
 }
 
 ferroui_base::ferro_overrides! { impl ContextDragBehaviorBaseImpl for PanelDragBehavior {

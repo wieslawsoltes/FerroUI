@@ -51,7 +51,7 @@ ferroui_base::ferro_overrides! { impl ItemsControlContainerEventsBehaviorImpl fo
 } }
 
 ferroui_base::ferro_overrides! {
-    ferroui_base::ferro_overrides! { impl DisposingBehaviorImpl for ItemsControlContainerEventsBehavior {
+    impl DisposingBehaviorImpl for ItemsControlContainerEventsBehavior {
         fn on_attached_override(this: &Self) -> Rc<dyn IDisposable> {
             let Some(items_control) = this.associated_object_as::<ItemsControl>() else {
                 return DisposableAction::empty();
@@ -100,7 +100,7 @@ ferroui_base::ferro_overrides! {
                 container_clearing.dispose();
             })
         }
-    } }
+    } 
 }
 
 impl ItemsControlContainerEventsBehavior {

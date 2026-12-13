@@ -137,21 +137,21 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    ferroui_base::ferro_overrides! { impl DisposingBehaviorImpl for PropertyValidationBehavior {
+    impl DisposingBehaviorImpl for PropertyValidationBehavior {
         fn on_attached_override(this: &Self) -> Rc<dyn IDisposable> {
             this.subscribe()
         }
-    } }
+    } 
 }
 
 ferroui_base::ferro_overrides! {
-    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for PropertyValidationBehavior {
+    impl StyledElementBehaviorImpl for PropertyValidationBehavior {
         fn on_loaded(this: &Self) {
             Self::parent_on_loaded(this);
 
             this.validate();
         }
-    } }
+    } 
 }
 
 impl PropertyValidationBehavior {

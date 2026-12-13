@@ -28,11 +28,11 @@ ferroui_base::ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! {
-    ferroui_base::ferro_overrides! { impl RoutedEventTriggerBaseOfTImpl for ToolTipOpeningTrigger {
+    impl RoutedEventTriggerBaseOfTImpl for ToolTipOpeningTrigger {
         fn routed_event(_this: &Self) -> RoutedEvent {
             ToolTip::tool_tip_opening_event().as_routed_event()
         }
-    } }
+    } 
 }
 
 impl ToolTipOpeningTrigger {

@@ -38,7 +38,7 @@ ferroui_base::ferro_overrides! { impl DataContextChangedBehaviorImpl for DataCon
 } }
 
 ferroui_base::ferro_overrides! {
-    ferroui_base::ferro_overrides! { impl DisposingBehaviorImpl for DataContextChangedBehavior {
+    impl DisposingBehaviorImpl for DataContextChangedBehavior {
         fn on_attached_override(this: &Self) -> Rc<dyn IDisposable> {
             let behavior = this.to_ref().downgrade();
             DisposableAction::create(move || {
@@ -47,17 +47,17 @@ ferroui_base::ferro_overrides! {
                 }
             })
         }
-    } }
+    } 
 }
 
 ferroui_base::ferro_overrides! {
-    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for DataContextChangedBehavior {
+    impl StyledElementBehaviorImpl for DataContextChangedBehavior {
         fn on_data_context_changed_event(this: &Self) {
             // The reference replaces the resource without disposing the previous one.
             let disposable = this.on_data_context_changed_event_override();
             *this.disposable.borrow_mut() = Some(disposable);
         }
-    } }
+    } 
 }
 
 impl DataContextChangedBehavior {

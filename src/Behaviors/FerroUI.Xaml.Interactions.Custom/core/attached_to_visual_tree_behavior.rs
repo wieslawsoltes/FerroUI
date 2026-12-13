@@ -46,7 +46,7 @@ ferroui_base::ferro_overrides! { impl AttachedToVisualTreeBehaviorImpl for Attac
 } }
 
 ferroui_base::ferro_overrides! {
-    ferroui_base::ferro_overrides! { impl DisposingBehaviorImpl for AttachedToVisualTreeBehavior {
+    impl DisposingBehaviorImpl for AttachedToVisualTreeBehavior {
         fn on_attached_override(this: &Self) -> Rc<dyn IDisposable> {
             let behavior = this.to_ref().downgrade();
             DisposableAction::create(move || {
@@ -55,11 +55,11 @@ ferroui_base::ferro_overrides! {
                 }
             })
         }
-    } }
+    } 
 }
 
 ferroui_base::ferro_overrides! {
-    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for AttachedToVisualTreeBehavior {
+    impl StyledElementBehaviorImpl for AttachedToVisualTreeBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             this.on_delayed_dispose();
             let disposable = this.on_attached_to_visual_tree_override();
@@ -69,7 +69,7 @@ ferroui_base::ferro_overrides! {
         fn on_detached_from_visual_tree(this: &Self) {
             this.on_delayed_dispose();
         }
-    } }
+    } 
 }
 
 impl AttachedToVisualTreeBehavior {

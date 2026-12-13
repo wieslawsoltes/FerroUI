@@ -36,7 +36,7 @@ ferroui_base::ferro_overrides! { impl DisposingTriggerImpl for DisposingTrigger 
 } }
 
 ferroui_base::ferro_overrides! {
-    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for DisposingTrigger {
+    impl StyledElementBehaviorImpl for DisposingTrigger {
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
 
@@ -56,7 +56,7 @@ ferroui_base::ferro_overrides! {
                 disposable.dispose();
             }
         }
-    } }
+    } 
 }
 
 impl DisposingTrigger {

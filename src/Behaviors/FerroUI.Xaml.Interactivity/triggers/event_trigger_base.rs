@@ -111,7 +111,7 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for EventTriggerBase {
+    impl StyledElementBehaviorImpl for EventTriggerBase {
         /// Called after the behavior is attached to the associated object.
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
@@ -124,7 +124,7 @@ ferroui_base::ferro_overrides! {
             Self::parent_on_detaching(this);
             this.set_resolved_source(this.event_name().as_deref(), None);
         }
-    } }
+    } 
 }
 
 /// Whether two sources are the same object (`==` of the reference: reference equality).

@@ -187,7 +187,7 @@ ferroui_base::ferro_overrides! {
 }
 
 ferroui_base::ferro_overrides! {
-    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for DragDropCommandsBehavior {
+    impl StyledElementBehaviorImpl for DragDropCommandsBehavior {
         fn on_attached(this: &Self) {
             Self::parent_on_attached(this);
 
@@ -201,7 +201,7 @@ ferroui_base::ferro_overrides! {
 
             Self::parent_on_detaching(this);
         }
-    } }
+    } 
 }
 
 ferroui_base::ferro_overrides! { impl DragAndDropEventsBehaviorImpl for DragDropCommandsBehavior {

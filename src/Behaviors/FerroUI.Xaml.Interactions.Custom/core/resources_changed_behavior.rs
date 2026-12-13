@@ -38,7 +38,7 @@ ferroui_base::ferro_overrides! { impl ResourcesChangedBehaviorImpl for Resources
 } }
 
 ferroui_base::ferro_overrides! {
-    ferroui_base::ferro_overrides! { impl DisposingBehaviorImpl for ResourcesChangedBehavior {
+    impl DisposingBehaviorImpl for ResourcesChangedBehavior {
         fn on_attached_override(this: &Self) -> Rc<dyn IDisposable> {
             let behavior = this.to_ref().downgrade();
             DisposableAction::create(move || {
@@ -47,17 +47,17 @@ ferroui_base::ferro_overrides! {
                 }
             })
         }
-    } }
+    } 
 }
 
 ferroui_base::ferro_overrides! {
-    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for ResourcesChangedBehavior {
+    impl StyledElementBehaviorImpl for ResourcesChangedBehavior {
         fn on_resources_changed_event(this: &Self) {
             // The reference replaces the resource without disposing the previous one.
             let disposable = this.on_resources_changed_event_override();
             *this.disposable.borrow_mut() = Some(disposable);
         }
-    } }
+    } 
 }
 
 impl ResourcesChangedBehavior {

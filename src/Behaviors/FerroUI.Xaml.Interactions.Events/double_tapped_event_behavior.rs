@@ -34,7 +34,7 @@ ferroui_base::ferro_overrides! { impl DoubleTappedEventBehaviorImpl for DoubleTa
 } }
 
 ferroui_base::ferro_overrides! {
-    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for DoubleTappedEventBehavior {
+    impl StyledElementBehaviorImpl for DoubleTappedEventBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Interactive>() else {
                 return;
@@ -63,7 +63,7 @@ ferroui_base::ferro_overrides! {
                 associated_object.remove_handler(InputElement::double_tapped_event(), handler);
             }
         }
-    } }
+    } 
 }
 
 impl DoubleTappedEventBehavior {

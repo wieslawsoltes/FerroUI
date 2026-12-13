@@ -71,7 +71,7 @@ ferro_properties! {
 }
 
 ferroui_base::ferro_overrides! {
-    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for DragAndDropEventsBehavior {
+    impl StyledElementBehaviorImpl for DragAndDropEventsBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(target_control) = this.target_control().or_else(|| this.associated_object_as::<Control>()) else {
                 return;
@@ -87,7 +87,7 @@ ferroui_base::ferro_overrides! {
 
             this.detach_events(&target_control);
         }
-    } }
+    } 
 }
 
 ferroui_base::ferro_overrides! {

@@ -32,7 +32,7 @@ ferroui_base::ferro_overrides! { impl GotFocusEventBehaviorImpl for GotFocusEven
 } }
 
 ferroui_base::ferro_overrides! {
-    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for GotFocusEventBehavior {
+    impl StyledElementBehaviorImpl for GotFocusEventBehavior {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Interactive>() else {
                 return;
@@ -61,7 +61,7 @@ ferroui_base::ferro_overrides! {
                 associated_object.remove_handler(InputElement::got_focus_event(), handler);
             }
         }
-    } }
+    } 
 }
 
 impl GotFocusEventBehavior {

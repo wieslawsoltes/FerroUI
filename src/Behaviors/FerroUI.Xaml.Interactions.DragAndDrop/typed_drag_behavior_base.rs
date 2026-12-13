@@ -81,7 +81,7 @@ const ALL_ROUTES: RoutingStrategies =
     RoutingStrategies::DIRECT.union(RoutingStrategies::TUNNEL).union(RoutingStrategies::BUBBLE);
 
 ferroui_base::ferro_overrides! {
-    ferroui_base::ferro_overrides! { impl StyledElementBehaviorImpl for TypedDragBehaviorBase {
+    impl StyledElementBehaviorImpl for TypedDragBehaviorBase {
         fn on_attached_to_visual_tree(this: &Self) {
             let Some(associated_object) = this.associated_object_as::<Control>() else {
                 return;
@@ -128,7 +128,7 @@ ferroui_base::ferro_overrides! {
         fn on_detached_from_visual_tree(this: &Self) {
             this.handlers.clear();
         }
-    } }
+    } 
 }
 
 /// Not from the reference: whether `value` is of `data_type` (`Type.IsInstanceOfType`): an object
