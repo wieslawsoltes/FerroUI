@@ -371,8 +371,16 @@ internal static class Program
         var kind = FerroHost.LoopKind();
         Check(kind == FerroLoopKind.System || kind == FerroLoopKind.Pumped, "FerroHost.LoopKind valid");
 
-        // Drain any work left queued by earlier tests so the next post transitions the queue from idle.
-        FerroHost.Pump(0);
+        // Drain the queue as a host does before it waits (docs/c-abi.md, section 19): pump while
+        // NextWake() is 0. One pump is not enough: a job that posts another job leaves the queue
+        // signaled, so a post from another thread finds it busy and needs no wake. Such a job is
+        // queued here on purpose, so the drain is exercised on every run.
+        Ferro.Post(static () => Ferro.Post(static () => { }));
+        for (var drain = 0; drain < 100 && FerroHost.NextWake() == 0; drain++)
+        {
+            FerroHost.Pump(0);
+        }
+        Check(FerroHost.NextWake() != 0, "FerroHost drained before waiting");
         var wakes = 0;
         FerroHost.SetWake(() => System.Threading.Interlocked.Increment(ref wakes));
         var pumped = false;
