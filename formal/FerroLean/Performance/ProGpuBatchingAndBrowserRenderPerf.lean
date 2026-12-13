@@ -93,10 +93,17 @@ theorem analytic_clip_elision_and_inline_chain_zero_layers (depth : Nat) :
   simp [hle]
 
 /-- Disjoint multi-rect region clipping (`drawing_context.rs:285-342` vs per-draw clip targets):
-    decomposing `k ≥ 1` clip rects into disjoint strips runs `1` scene walk instead of `k` walks,
-    eliminating `(k - 1)` redundant tree traversals. -/
-theorem disjoint_clip_region_single_walk_vs_k_passes (k : Nat) (hk : 1 ≤ k) :
-    1 ≤ k ∧ k - 1 + 1 = k := by
+    decomposing `k ≥ 1` clip rects into disjoint strips walks `nodes` scene items once (`1 * nodes`)
+    instead of `k` separate passes (`k * nodes`), eliminating `(k - 1) * nodes` redundant visits. -/
+def singleWalkCost (nodes _strips : Nat) : Nat := nodes
+def perStripWalkCost (nodes strips : Nat) : Nat := strips * nodes
+
+theorem disjoint_clip_region_single_walk_vs_k_passes (nodes k : Nat) (hk : 1 ≤ k) :
+    singleWalkCost nodes k ≤ perStripWalkCost nodes k ∧
+    perStripWalkCost nodes k - singleWalkCost nodes k = (k - 1) * nodes := by
+  unfold singleWalkCost perStripWalkCost
+  have hmul : k * nodes = (1 + (k - 1)) * nodes := congrArg (· * nodes) (by omega)
+  rw [Nat.add_mul, Nat.one_mul] at hmul
   omega
 
 /-- Pipeline/shader/gradient cache hit monotonicity (`navigation-cost.mjs`: `relinked: 0`):
@@ -131,10 +138,18 @@ def pipelineStep (st : PipelineHysteresis) (isLate : Bool) : PipelineHysteresis 
     else if st.streak + 1 ≥ pipelineLateFrames then { pipelined := true, streak := 0 }
     else { pipelined := false, streak := st.streak + 1 }
 
-theorem pipelined_layer_hysteresis_prevents_single_frame_oscillation :
-    (pipelineStep { pipelined := false, streak := 0 } true).pipelined = false ∧
-    (pipelineStep { pipelined := true, streak := 0 } false).pipelined = true ∧
+theorem pipelined_layer_hysteresis_prevents_single_frame_oscillation (kLate kLight : Nat)
+    (hLate : kLate + 1 < pipelineLateFrames) (hLight : kLight + 1 < pipelineLightFrames) :
+    (pipelineStep { pipelined := false, streak := kLate } true).pipelined = false ∧
+    (pipelineStep { pipelined := false, streak := kLate } true).streak = kLate + 1 ∧
+    (pipelineStep { pipelined := true, streak := kLight } false).pipelined = true ∧
+    (pipelineStep { pipelined := true, streak := kLight } false).streak = kLight + 1 ∧
+    (pipelineStep { pipelined := false, streak := pipelineLateFrames - 1 } true).pipelined = true ∧
+    (pipelineStep { pipelined := true, streak := pipelineLightFrames - 1 } false).pipelined = false ∧
     pipelineLateFrames < pipelineLightFrames := by
-  decide
+  unfold pipelineStep pipelineLateFrames pipelineLightFrames at *
+  have h1 : ¬ kLate + 1 ≥ 4 := by omega
+  have h2 : ¬ kLight + 1 ≥ 90 := by omega
+  refine ⟨by simp [h1], by simp [h1], by simp [h2], by simp [h2], by decide, by decide, by decide⟩
 
 end FerroLean.Performance.ProGpuBatchingAndBrowserRenderPerf

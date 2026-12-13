@@ -2,41 +2,56 @@ import FerroLean.Core.Models.FileInvariants
 
 /-!
   # FerroUI C-ABI Core Public API Proofs (`src/FerroUI.CApi/include/ferroui.h`)
-  Formalizes all 17 `ferro_status` error codes (`0` down to `-16`), ABI version `1`,
-  UI-thread affinity guard, handle retain/release lifecycle, typed property get/set
-  contracts (including `FERRO_READ_ONLY` and `FERRO_BUFFER_TOO_SMALL`), panel child
-  tree, draw push/pop stack balance, and view bounds invariants.
+  Formalizes the `ferro_status` code space (`-18..=0` plus positive non-error `+1` = `FERRO_PENDING` /
+  `FERRO_ASSET_PENDING`), ABI version `1`, UI-thread affinity guard, handle retain/release lifecycle,
+  typed property get/set contracts (including `FERRO_READ_ONLY` and `FERRO_BUFFER_TOO_SMALL`),
+  draw push/pop stack balance, and view bounds invariants.
 -/
 
 namespace FerroLean.Api.CApiSurfaceCore
 
 def ferroCApiVersion : Nat := 1
 def ferroOk : Int := 0
-def ferroMinStatus : Int := (-16)
+def ferroPending : Int := 1
+def ferroMinStatus : Int := (-18)
 
-/-- Complete 17-element `ferro_status` code table from `ferroui-api.json` & `ferroui.h`. -/
+/-- Core status code values spanning `FERRO_PENDING (+1)`, `FERRO_OK (0)`, and errors `(-1..-18)`
+    including `FERRO_CANCELED (-17)` and `FERRO_ACCESS_DENIED (-18)` from `ferroui.h` & `ferroui-api.json`. -/
 def ferroStatusTable : List Int :=
-  [0, (-1), (-2), (-3), (-4), (-5), (-6), (-7), (-8), (-9),
-   (-10), (-11), (-12), (-13), (-14), (-15), (-16)]
+  [1, 0, (-1), (-2), (-3), (-4), (-5), (-6), (-7), (-8), (-9),
+   (-10), (-11), (-12), (-13), (-14), (-15), (-16), (-17), (-18)]
 
 def isFerroError (status : Int) : Bool := decide (status < 0)
 
-/-- `ferroui.h`: ABI version is `1`, all 17 status codes span `[(-16), 0]`, `0` is the
-    unique non-error status, and every negative status is an error. -/
+/-- 3-way status classification: `-1` = error (`status < 0`), `0` = ok (`status = 0`), `+1` = pending (`status > 0`). -/
+def classifyFerroStatus (status : Int) : Int :=
+  if status < 0 then (-1) else if status = 0 then 0 else 1
+
+/-- `ferroui.h`: ABI version is `1`, core status values span `[(-18), 1]` (`20` distinct values),
+    and status values partition cleanly into errors (`< 0`), ok (`= 0`), and positive non-error pending (`> 0`). -/
 theorem capi_status_code_partition_and_abi_version (status : Int)
-    (hlo : ferroMinStatus ≤ status) (hhi : status ≤ ferroOk) :
+    (hlo : ferroMinStatus ≤ status) (hhi : status ≤ ferroPending) :
     ferroCApiVersion = 1 ∧
-    ferroStatusTable.length = 17 ∧
-    (isFerroError status = false ↔ status = 0) ∧
-    (isFerroError status = true ↔ status < 0) := by
-  refine ⟨rfl, rfl, ?_, ?_⟩
-  · unfold isFerroError ferroOk ferroMinStatus at *
-    constructor
-    · intro h
-      have hnot : ¬(status < 0) := by simpa using h
-      omega
-    · intro h; subst h; decide
+    ferroStatusTable.length = 20 ∧
+    (ferroMinStatus ≤ status ∧ status ≤ ferroPending) ∧
+    (isFerroError status = true ↔ status < 0) ∧
+    (classifyFerroStatus status = 0 ↔ status = 0) ∧
+    (classifyFerroStatus status = 1 ↔ status = 1) ∧
+    (isFerroError ferroPending = false) := by
+  refine ⟨rfl, rfl, ⟨hlo, hhi⟩, ?_, ?_, ?_, by decide⟩
   · unfold isFerroError; simp
+  · unfold classifyFerroStatus
+    by_cases hneg : status < 0
+    · simp [hneg]; omega
+    · by_cases hz : status = 0
+      · simp [hneg, hz]
+      · simp [hneg, hz]
+  · unfold classifyFerroStatus ferroPending at *
+    by_cases hneg : status < 0
+    · simp [hneg]; omega
+    · by_cases hz : status = 0
+      · simp [hneg, hz]
+      · simp [hneg, hz]; omega
 
 /-- UI-thread & initialization gate guarding every UI-thread `ferro_*` entrypoint:
     not initialized -> `FERRO_NOT_INITIALIZED (-8)`, wrong thread -> `FERRO_WRONG_THREAD (-7)`. -/
@@ -79,9 +94,10 @@ theorem capi_property_set_and_retain_release_invariants
     checkSetProperty true isValid = (-10) ∧
     checkSetProperty false false = (-11) ∧
     (checkSetProperty isReadOnly isValid = 0 ↔ isReadOnly = false ∧ isValid = true) ∧
+    0 < rc ∧
     (rc + 1) - 1 = rc ∧
-    0 < rc + 1 := by
-  refine ⟨by simp [checkSetProperty], by simp [checkSetProperty], ?_, by omega, by omega⟩
+    1 < rc + 1 := by
+  refine ⟨by simp [checkSetProperty], by simp [checkSetProperty], ?_, hrc, by omega, by omega⟩
   unfold checkSetProperty
   cases isReadOnly <;> cases isValid <;> decide
 

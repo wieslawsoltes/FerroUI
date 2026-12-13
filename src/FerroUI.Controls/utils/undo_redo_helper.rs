@@ -194,7 +194,7 @@ impl<TState: Clone + PartialEq + 'static> UndoRedoHelper<TState> {
                 let limit = self.limit.get();
 
                 // FerroLean: evict_to_limit_bounded — loop eviction handles lowered limits cleanly.
-                while limit != -1 && states.len() as i64 > limit as i64 {
+                while limit != -1 && !states.is_empty() && states.len() as i64 > limit as i64 {
                     let first = states.pop_front();
 
                     *current_node = match (states.len(), first) {

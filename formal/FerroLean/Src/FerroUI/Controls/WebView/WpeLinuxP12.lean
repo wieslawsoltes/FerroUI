@@ -22,25 +22,24 @@ theorem webview_linux_wpe_dmabuf_frame_host_invariants
     (FerroLean.Core.FileInvariants.closeLifecycle_laws s).1,
     (FerroLean.Core.FileInvariants.closeLifecycle_laws s).2.1⟩
 
-/-- `src/FerroUI.Controls.WebView/engines/wpe_input.rs`: WPE keyboard & pointer modifier
+/-- `src/FerroUI.Controls.WebView/engines/wpe_input.rs`: all 7 WPE keyboard & pointer modifier
     bitflags (`CONTROL=1<<0`, `SHIFT=1<<1`, `ALT=1<<2`, `META=1<<3`, `BUTTON_LEFT=1<<20`,
-    `BUTTON_RIGHT=1<<21`) are pairwise bit-disjoint and preserve exact flag round-trips. -/
+    `BUTTON_RIGHT=1<<21`, `BUTTON_MIDDLE=1<<22`) are pairwise bit-disjoint. -/
 def wpeModifierControl : Nat := 1 <<< 0
 def wpeModifierShift : Nat := 1 <<< 1
 def wpeModifierAlt : Nat := 1 <<< 2
 def wpeModifierMeta : Nat := 1 <<< 3
 def wpeModifierButtonLeft : Nat := 1 <<< 20
 def wpeModifierButtonRight : Nat := 1 <<< 21
+def wpeModifierButtonMiddle : Nat := 1 <<< 22
+
+def wpeAllModifiers : List Nat :=
+  [wpeModifierControl, wpeModifierShift, wpeModifierAlt, wpeModifierMeta,
+   wpeModifierButtonLeft, wpeModifierButtonRight, wpeModifierButtonMiddle]
 
 theorem webview_wpe_input_modifier_bitflags_disjoint :
-    FerroLean.Core.FileInvariants.allDistinctNat
-      [wpeModifierControl, wpeModifierShift, wpeModifierAlt, wpeModifierMeta,
-       wpeModifierButtonLeft, wpeModifierButtonRight] = true ∧
-    (wpeModifierControl &&& wpeModifierShift) = 0 ∧
-    (wpeModifierAlt &&& wpeModifierMeta) = 0 ∧
-    ((wpeModifierControl ||| wpeModifierShift ||| wpeModifierAlt ||| wpeModifierMeta) &&&
-     (wpeModifierButtonLeft ||| wpeModifierButtonRight)) = 0 ∧
-    (wpeModifierButtonLeft &&& wpeModifierButtonRight) = 0 := by
+    FerroLean.Core.FileInvariants.allDistinctNat wpeAllModifiers = true ∧
+    (wpeAllModifiers.all fun a => wpeAllModifiers.all fun b => !(a != b) || (a &&& b) == 0) = true := by
   decide
 
 end FerroLean.Src.FerroUI.Controls.WebView.WpeLinuxP12

@@ -2,7 +2,7 @@
 //! `ferroui-base` directly to the Lean 4 `FerroLean` executable oracle (`formal/Oracle.lean`).
 //!
 //! Run with:
-//!   `CARGO_TARGET_DIR=/Volumes/1TB-macOS/ferroui-target-val /Volumes/1TB-macOS/fcargo test -p ferroui-base --lib lean_formal_tests`
+//!   `FERROUI_REQUIRE_LEAN_ORACLE=1 cargo test -p ferroui-base --lib lean_formal_tests`
 
 use crate::data::BindingPriority;
 use crate::ferro_object_tests::Class1;
@@ -481,7 +481,7 @@ fn differential_phase3_full_text_stack_against_lean_oracle() {
 /// Cross-validates Phase 4 full-codebase proofs & regression fixes against the
 /// `FerroLean` executable Lean 4 oracle:
 /// - `BidiDictionary::add` atomic duplicate validation preserves bijection on panic recovery
-/// - 182-crate / 10-domain 100% codebase catalog completeness (`codebase_unit_count`)
+/// - 195-crate / 10-domain 100% codebase catalog completeness (`codebase_unit_count`)
 /// - Dock, TreeDataGrid, Behaviors, Controls, DynamicData, ReactiveUI, DI, CApi, Markup,
 ///   MCP, BSON, VNC, Vulkan, QR, Headless, Wayland, and Brotli oracle laws.
 #[test]
@@ -507,7 +507,7 @@ fn differential_phase4_full_codebase_against_lean_oracle() {
     let mut queries = Vec::new();
     let mut expected = Vec::new();
     for &(q, exp) in &[
-        ("codebase_unit_count", "191"),
+        ("codebase_unit_count", "195"),
         ("dock_resize 5000 5000 4500 1000 9000 2000 9000", "8000 2000"),
         ("tdg_cell_end 3 -5 6", "0"),
         ("tdg_move_index 1 1 4 2", "4"),
@@ -624,8 +624,8 @@ fn differential_phase5_new_crates_and_live_base_against_lean_oracle() {
     }
 }
 
-/// Phase 11–12 complete differential coverage across EVERY remaining `FerroLean` executable
-/// Oracle command (closing 100% of all 89 Oracle commands):
+/// Phase 11–14 complete differential coverage across EVERY remaining `FerroLean` executable
+/// Oracle command (closing 100% of all 105 Oracle commands):
 /// - Layout/Grid/Reactive/Input/Virtualization (`ping`, `align`, `grid_clamp`, `grid_classify`,
 ///   `grid_stars`, `patch_list`, `can_focus`, `coerce_offset`, `extended_viewport`, `items_replaced`,
 ///   `regular_snap`, `vello_reduction`, `std140_align`, `winui_corners`)
@@ -638,11 +638,11 @@ fn differential_phase12_complete_oracle_surface_against_lean_oracle() {
     let mut queries = Vec::new();
     let mut expected = Vec::new();
 
-    // 1. Live Rust cross-checks for Phase 11–12 Interconnected & Performance models.
-    // 64-bit generational C-ABI handle packing bijection (`capi_gen_handle`).
+    // 1. Live Rust cross-checks for Phase 11–14 Interconnected & Performance models.
+    // 64-bit generational C-ABI handle packing bijection matching `handles.rs:145` (1-based low 32 bits).
     let (slot, gen_id) = (42u64, 3u64);
-    let packed_handle = slot + (gen_id << 32);
-    assert_eq!(packed_handle & 0xFFFF_FFFF, slot);
+    let packed_handle = (slot + 1) | (gen_id << 32);
+    assert_eq!((packed_handle & 0xFFFF_FFFF) - 1, slot);
     assert_eq!(packed_handle >> 32, gen_id);
     queries.push(format!("capi_gen_handle {slot} {gen_id}"));
     expected.push(packed_handle.to_string());
@@ -749,6 +749,7 @@ fn differential_phase12_complete_oracle_surface_against_lean_oracle() {
         ("cache_dim_fixed 5", "1"),
         ("stack_extent 8 10,20,30", "76"),
         ("regular_snap_nearest 101 100 100", "100"),
+        ("regular_snap_nearest 150 100 100", "200"),
         ("realized_rem_fixed 5 8 5", "0 0"),
         ("realized_rem_fixed 5 0 4", "0 1"),
         ("compound_match_fixed 2 4 4", "2"),
@@ -764,7 +765,8 @@ fn differential_phase12_complete_oracle_surface_against_lean_oracle() {
         ("wrap_spacing_fixed 0", "0"),
         ("wrap_spacing_fixed 4", "3"),
         ("vsp_nearing_edge 1 0 1 1", "1"),
-        ("webgpu_pending_cap 0 64", "64 1"),
+        ("webgpu_pending_cap 0 63", "64 1"),
+        ("webgpu_pending_cap 0 64", "0 0"),
         ("webgpu_pending_cap 1 10", "0 0"),
         ("a11y_next_id 4294967295", "1"),
     ] {

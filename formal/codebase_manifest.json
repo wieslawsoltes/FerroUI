@@ -297,8 +297,26 @@
     {
       "path": "src/FerroUI.CApi",
       "domain": "dataReactiveDi",
-      "fileCount": 72,
+      "fileCount": 73,
       "primaryLaw": "FerroLean.Data.capi_handle_nonzero_and_roundtrip"
+    },
+    {
+      "path": "src/FerroUI.CApi.App",
+      "domain": "dataReactiveDi",
+      "fileCount": 1,
+      "primaryLaw": "FerroLean.Src.FerroUI.CApiApp.Root.capi_app_feature_gated_pay_for_use"
+    },
+    {
+      "path": "src/FerroUI.CApi.Base",
+      "domain": "dataReactiveDi",
+      "fileCount": 7,
+      "primaryLaw": "FerroLean.Src.FerroUI.CApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected"
+    },
+    {
+      "path": "src/FerroUI.CApi.Controls",
+      "domain": "dataReactiveDi",
+      "fileCount": 6,
+      "primaryLaw": "FerroLean.Src.FerroUI.CApiControls.Root.capi_controls_generated_enum_conversion_sound"
     },
     {
       "path": "src/FerroUI.Controls",
@@ -1135,6 +1153,12 @@
       "primaryLaw": "FerroLean.Platform.ios_screen_bounds_preserves_area"
     },
     {
+      "path": "src/tools/FerroUI.CApi.Generator",
+      "domain": "designerAndDevTools",
+      "fileCount": 13,
+      "primaryLaw": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_ids_20bit_pack_bijection"
+    },
+    {
       "path": "src/tools/MicroCom.CodeGenerator",
       "domain": "designerAndDevTools",
       "fileCount": 10,
@@ -1149,6 +1173,7 @@
   ],
   "totalUnits": 184,
   "totalLiveFiles": 10844,
-  "unitCount": 191,
-  "totalSourceFiles": 11684
+  "unitCount": 195,
+  "totalSourceFiles": 11684,
+  "totalFileCount": 11761
 }

@@ -118,9 +118,34 @@ theorem capi_compiled_load_validates_count_and_null_before_insert (count : Int) 
 def ferroTryIsError (status : Int) : Bool :=
   decide (status < 0)
 
-theorem capi_helpers_ferro_try_fails_iff_negative (status : Int) :
-    ferroTryIsError status = true ↔ status < 0 := by
-  unfold ferroTryIsError
-  simp
+def ferroStrLiteralLen (bytesWithNul : Nat) : Nat :=
+  bytesWithNul - 1
+
+theorem capi_helpers_ferro_try_fails_iff_negative (status : Int) (bytesWithNul : Nat) (hNul : 1 ≤ bytesWithNul) :
+    (ferroTryIsError status = true ↔ status < 0) ∧
+    ferroStrLiteralLen bytesWithNul + 1 = bytesWithNul := by
+  unfold ferroTryIsError ferroStrLiteralLen
+  refine ⟨by simp, by omega⟩
+
+/-- `src/FerroUI.CApi/shim.rs`: `optional_object` treats handle `0` as `Ok(None)` iff on UI thread
+    (never performing handle lookup on `0`), while non-zero handles require valid lookup + class match;
+    `optional_handle(None) = 0`. -/
+def shimOptionalObjectStatus (onUiThread : Bool) (handle : Nat) (handleValid classMatches : Bool) : Int :=
+  if !onUiThread then (-7)
+  else if handle = 0 then 0
+  else if !handleValid then (-4)
+  else if !classMatches then (-5)
+  else 0
+
+theorem capi_shim_optional_object_and_handle_contract (handle : Nat) (valid matchesClass : Bool) :
+    shimOptionalObjectStatus false handle valid matchesClass = (-7) ∧
+    shimOptionalObjectStatus true 0 valid matchesClass = 0 ∧
+    (handle ≠ 0 → shimOptionalObjectStatus true handle false matchesClass = (-4)) ∧
+    (handle ≠ 0 → shimOptionalObjectStatus true handle true false = (-5)) ∧
+    shimOptionalObjectStatus true (handle + 1) true true = 0 := by
+  unfold shimOptionalObjectStatus
+  refine ⟨by simp, by simp, ?_, ?_, by simp⟩
+  · intro hne; simp [hne]
+  · intro hne; simp [hne]
 
 end FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14

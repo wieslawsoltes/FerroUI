@@ -123,13 +123,18 @@ def main (args : List String) : IO UInt32 := do
   let mut auditedRows : Array (FerroLean.LawEntry × String × List String) := #[]
   let mut axCache : NameMap (Array Name) := {}
 
-  -- 1. Audit every registered law
+  -- 1. Audit every registered law (strictly require `.thmInfo` and reject duplicate registrations)
+  let mut seenLaws : NameSet := {}
   for law in FerroLean.Registry.allLaws do
     let n := parseName law.theoremName
+    if seenLaws.contains n then
+      failures := failures.push s!"DUPLICATE theorem registration in Registry.allLaws: {law.theoremName}"
+    else
+      seenLaws := seenLaws.insert n
     match env.find? n with
     | none =>
       failures := failures.push s!"MISSING theorem in environment: {law.theoremName}"
-    | some _ =>
+    | some (.thmInfo _) =>
       let (axs, axCache') := collectMemoAux env `FerroLean axCache {} n
       axCache := axCache'
       let axList := axs.toList
@@ -139,6 +144,8 @@ def main (args : List String) : IO UInt32 := do
       let axNames := (axList.map toString).mergeSort (· < ·)
       let modName := moduleOfDecl env n
       auditedRows := auditedRows.push (law, modName, axNames)
+    | some _ =>
+      failures := failures.push s!"NON-THEOREM registered in Registry.allLaws: {law.theoremName}"
 
   -- 2. Also sweep EVERY FerroLean.* theorem in the environment to guarantee zero hidden `sorryAx`
   let envThms : Array Name := env.constants.fold (init := #[]) fun acc name info =>

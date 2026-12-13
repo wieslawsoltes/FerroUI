@@ -150,15 +150,15 @@ theorem realized_stack_items_removed_bug_and_fix (first oldCount index count dra
 
 /-- **Verified BUG B8 Optimality (`src/FerroUI.Controls/presenters/scroll_content_presenter.rs:1617-1668`)**:
     Given `step > 0` and `offset`, the fixed floor-bracket `(prev, next)` (`prev = ((est - offset)/step)*step + offset`,
-    `next = prev + step`) satisfies `prev ≤ est < next`, and choosing `prev` when `2*(est - prev) ≤ step` else `next`
-    minimizes distance `|est - snap|` among the bracketing snap points! -/
+    `next = prev + step`) satisfies `prev ≤ est < next`, and choosing `prev` when `2*(est - prev) < step` else `next`
+    (matching Rust's strict `estimated_offset < mid_point`!) minimizes distance `|est - snap|` among the bracketing snap points! -/
 def regularSnapPrev (est offset step : Int) : Int :=
   ((est - offset) / step) * step + offset
 
 def regularSnapNearest (est offset step : Int) : Int :=
   let prev := regularSnapPrev est offset step
   let next := prev + step
-  if 2 * (est - prev) ≤ step then prev else next
+  if 2 * (est - prev) < step then prev else next
 
 theorem regular_snap_nearest_optimal (est offset step : Int) (hstep : 0 < step) :
     let prev := regularSnapPrev est offset step

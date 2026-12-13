@@ -12,6 +12,9 @@ on:
       - 'components/**'
       - 'external/XamlX/**'
       - 'native/FerroUI.Native/**'
+      - 'bindings/**'
+      - 'tools/ferroui-llvm-pass/**'
+      - 'scripts/capi/**'
       - 'Cargo.toml'
       - '.github/workflows/lean-formal-verification.yml'
   push:
@@ -22,6 +25,9 @@ on:
       - 'components/**'
       - 'external/XamlX/**'
       - 'native/FerroUI.Native/**'
+      - 'bindings/**'
+      - 'tools/ferroui-llvm-pass/**'
+      - 'scripts/capi/**'
       - 'Cargo.toml'
       - '.github/workflows/lean-formal-verification.yml'
   workflow_dispatch:
@@ -67,13 +73,23 @@ jobs:
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Run FerroLean proofs, contracts, 100% coverage, shipped-code change-proof gate, and oracle tests
+        env:
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
         run: |
           BASE_ARGS=()
-          if [ -n "${{ github.base_ref }}" ]; then
-            git fetch --no-tags origin "${{ github.base_ref }}"
-            BASE_ARGS=(--base-ref "origin/${{ github.base_ref }}")
-          elif [ "${{ github.event_name }}" = "push" ] && [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
-            BASE_ARGS=(--base-ref "${{ github.event.before }}")
+          if [ -n "$GITHUB_BASE_REF" ]; then
+            git fetch --no-tags origin "$GITHUB_BASE_REF"
+            BASE_ARGS=(--base-ref "origin/$GITHUB_BASE_REF")
+          elif [ "$GITHUB_EVENT_NAME" = "push" ] && [ -n "$GITHUB_EVENT_BEFORE" ] && [ "$GITHUB_EVENT_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            BASE_ARGS=(--base-ref "$GITHUB_EVENT_BEFORE")
           fi
           python3 formal/tools/verify.py --all --write-laws "${BASE_ARGS[@]}"
-          git diff --exit-code -- formal/laws-manifest.json formal/LAWS.md
+          git diff --exit-code -- \
+            formal/laws-manifest.json \
+            formal/LAWS.md \
+            formal/proof-coverage.json \
+            formal/PROOF_COVERAGE.md \
+            formal/api-coverage.json \
+            formal/API_COVERAGE.md

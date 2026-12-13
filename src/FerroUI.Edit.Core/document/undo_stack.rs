@@ -499,7 +499,6 @@ impl UndoStack {
             history.enforce_limit();
             (group, history.last_group_descriptor.take())
         };
-        Self::flush_retired(&self.history);
         struct ResetReplay(SharedUndoHistory);
         impl Drop for ResetReplay {
             fn drop(&mut self) {
@@ -507,6 +506,7 @@ impl UndoStack {
             }
         }
         let reset = ResetReplay(self.history.clone());
+        Self::flush_retired(&self.history);
         let mut updates = Vec::new();
         let mut replay = |operation: &UndoOperation| self.replay_operation(operation, redo, &mut updates);
         if redo {

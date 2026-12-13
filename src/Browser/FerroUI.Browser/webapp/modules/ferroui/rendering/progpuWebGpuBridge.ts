@@ -453,6 +453,8 @@ export class ProGpuWebGpuBridge {
         }
         const gpu = getNavigatorGpu();
         if (gpu == null) {
+            this.deviceLost = true;
+            this.pendingPackets = [];
             return await Promise.resolve(false);
         }
         this.preferredCanvasFormat = gpu.getPreferredCanvasFormat() === "rgba8unorm" ? "rgba8unorm" : "bgra8unorm";
@@ -552,6 +554,8 @@ export class ProGpuWebGpuBridge {
                 return true;
             } catch (err) {
                 console.error("[ProGPU.WebGPU] initialization failed:", err);
+                this.deviceLost = true;
+                this.pendingPackets = [];
                 this.initPromise = undefined;
                 return false;
             }
@@ -795,7 +799,10 @@ export class ProGpuWebGpuBridge {
                 return false;
             }
             if (this.pendingPackets.length >= 64) {
-                this.pendingPackets.shift();
+                console.error("[ProGPU.WebGPU] pending packet queue overflow (>= 64) before device init; failing closed");
+                this.deviceLost = true;
+                this.pendingPackets = [];
+                return false;
             }
             this.pendingPackets.push({ targetId, bytes: heap.slice(ptr, ptr + totalLen) });
             void this.ensureInitialized();

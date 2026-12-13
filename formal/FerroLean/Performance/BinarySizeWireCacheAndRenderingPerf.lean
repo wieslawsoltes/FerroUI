@@ -98,7 +98,7 @@ theorem uleb128_compact_wire_bounds (v : Nat) :
 /-- Bounded cache eviction invariant (`StaticViewLocator <= 64`, `GradientBrushCache <= 4096`,
     `UndoStack`, `ClipboardHistory`, `PdfTileCache`): inserting with eviction preserves `size <= cap`. -/
 def boundedCacheInsert (cur cap : Nat) : Nat :=
-  if cur < cap then cur + 1 else cap
+  if cur < cap then cur + 1 else cur
 
 theorem bounded_cache_eviction_never_exceeds_cap (cur cap : Nat) (hcur : cur ≤ cap) :
     boundedCacheInsert cur cap ≤ cap ∧

@@ -1,11 +1,11 @@
 import FerroLean.Core.Models.FileInvariants
 
 /-!
-  # FerroUI Cross-Language C-ABI Bindings Invariants (`bindings/{cpp,csharp,dart,go,osprey,swift,zig}`)
+  # FerroUI Cross-Language C-ABI Bindings Invariants (`bindings/{cpp,csharp,dart,go,osprey,python,swift,zig}`)
 
   Formalizes shared ABI version (`1`), 64-bit object handle alignment/width,
   non-zero status error propagation, finite enum discriminant injectivity, and
-  fail-closed handle/subscription release across all 7 generated language bindings.
+  fail-closed handle/subscription release across all 8 generated language bindings.
 -/
 
 namespace FerroLean.Bindings.CrossLanguageAbi

@@ -4,7 +4,7 @@ import FerroLean.Catalogs.TextStackCatalog
   # FerroLean.CodebaseCatalog
 
   Machine-checked 100.0% direct self-anchored codebase coverage catalog enumerating
-  ALL 191 FerroUI crates (11684 live source files) across ALL 10 domains.
+  ALL 195 FerroUI crates (11761 live source files) across ALL 10 domains.
   Every single crate's `primaryLaw` is anchored directly to a source file inside that crate.
 -/
 
@@ -54,7 +54,7 @@ private def fcbChunk1 : List CodebaseUnit := [
   ⟨"src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI", .controlsAndThemes, 22, "FerroLean.DirectDockBehaviors.behaviors_reactiveui_nav_back_prevents_underflow"⟩,
   ⟨"src/Behaviors/FerroUI.Xaml.Interactions.Responsive", .controlsAndThemes, 14, "FerroLean.Tooling.responsive_adaptive_interval_and_unset_guard"⟩,
   ⟨"src/Behaviors/FerroUI.Xaml.Interactivity", .controlsAndThemes, 98, "FerroLean.DirectDockBehaviors.behaviors_interactivity_cmp_duality"⟩,
-  ⟨"src/Browser/FerroUI.Browser", .platformOs, 129, "FerroLean.Platform.browser_seqlock_write_is_odd_and_commit_is_even"⟩,
+  ⟨"src/Browser/FerroUI.Browser", .platformOs, 131, "FerroLean.Platform.browser_seqlock_write_is_odd_and_commit_is_even"⟩,
   ⟨"src/Browser/FerroUI.Browser.Brotli", .platformOs, 2, "FerroLean.Platform.browser_brotli_rejects_trailing_bytes"⟩,
   ⟨"src/Dock/FerroDock.Controls.DeferredContentControl", .dockAndGrid, 14, "FerroLean.DirectDockBehaviors.dock_deferred_batch_size_bounded"⟩,
   ⟨"src/Dock/FerroDock.Controls.ProportionalStackPanel", .dockAndGrid, 22, "FerroLean.Controls.dock_resizer_conserves_sum_and_bounds"⟩,
@@ -88,22 +88,25 @@ private def fcbChunk2 : List CodebaseUnit := [
 private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.AnimatedVisuals", .coreFramework, 29, "FerroLean.Data.anim_visuals_clock_bounded"⟩,
   ⟨"src/FerroUI.Base", .coreFramework, 1811, "FerroLean.Data.base_dispatcher_priority_monotone"⟩,
-  ⟨"src/FerroUI.Build.Scan", .coreFramework, 55, "FerroLean.DirectControlsThemes.build_scan_names_collide_refl_symm"⟩,
+  ⟨"src/FerroUI.Build.Scan", .coreFramework, 56, "FerroLean.DirectControlsThemes.build_scan_names_collide_refl_symm"⟩,
   ⟨"src/FerroUI.Build.Tasks", .coreFramework, 20, "FerroLean.DirectControlsThemes.build_tasks_deterministic_ids_distinct_mod_u32"⟩,
-  ⟨"src/FerroUI.CApi", .dataReactiveDi, 72, "FerroLean.Data.capi_handle_nonzero_and_roundtrip"⟩,
-  ⟨"src/FerroUI.Controls", .controlsAndThemes, 1222, "FerroLean.Controls.controls_selection_coerce_range_in_bounds"⟩,
+  ⟨"src/FerroUI.CApi", .dataReactiveDi, 73, "FerroLean.Data.capi_handle_nonzero_and_roundtrip"⟩,
+  ⟨"src/FerroUI.CApi.App", .dataReactiveDi, 1, "FerroLean.Src.FerroUI.CApiApp.Root.capi_app_feature_gated_pay_for_use"⟩,
+  ⟨"src/FerroUI.CApi.Base", .dataReactiveDi, 7, "FerroLean.Src.FerroUI.CApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected"⟩,
+  ⟨"src/FerroUI.CApi.Controls", .dataReactiveDi, 6, "FerroLean.Src.FerroUI.CApiControls.Root.capi_controls_generated_enum_conversion_sound"⟩,
+  ⟨"src/FerroUI.Controls", .controlsAndThemes, 1224, "FerroLean.Controls.controls_selection_coerce_range_in_bounds"⟩,
   ⟨"src/FerroUI.Controls.Charts", .controlsAndThemes, 29, "FerroLean.DirectControlsThemes.controls_charts_axis_valid_implies_pos_span"⟩,
-  ⟨"src/FerroUI.Controls.ColorPicker", .controlsAndThemes, 70, "FerroLean.DirectControlsThemes.controls_colorpicker_rec709_unity_and_monotone"⟩,
+  ⟨"src/FerroUI.Controls.ColorPicker", .controlsAndThemes, 71, "FerroLean.DirectControlsThemes.controls_colorpicker_rec709_unity_and_monotone"⟩,
   ⟨"src/FerroUI.Controls.ContextHelp", .controlsAndThemes, 16, "FerroLean.DirectControlsThemes.controls_context_help_card_contained"⟩,
   ⟨"src/FerroUI.Controls.FlipView", .controlsAndThemes, 7, "FerroLean.DirectControlsThemes.controls_flipview_edge_buttons_hidden_without_wrap"⟩,
   ⟨"src/FerroUI.Controls.Icons", .controlsAndThemes, 10, "FerroLean.DirectControlsThemes.controls_icons_rejects_degenerate_dims"⟩,
-  ⟨"src/FerroUI.Controls.Inking", .controlsAndThemes, 41, "FerroLean.DirectControlsThemes.controls_inking_shortest_twist_delta_bounded"⟩,
-  ⟨"src/FerroUI.Controls.ItemsView", .controlsAndThemes, 10, "FerroLean.DirectControlsThemes.controls_itemsview_target_in_bounds_and_empty_safe"⟩,
-  ⟨"src/FerroUI.Controls.KeyTips", .controlsAndThemes, 6, "FerroLean.DirectControlsThemes.controls_keytips_limit_contained_and_idempotent"⟩,
-  ⟨"src/FerroUI.Controls.LiveCharts", .controlsAndThemes, 26, "FerroLean.DirectControlsThemes.controls_livecharts_tooltip_progress_unit_and_zero_dur_safe"⟩
+  ⟨"src/FerroUI.Controls.Inking", .controlsAndThemes, 41, "FerroLean.DirectControlsThemes.controls_inking_shortest_twist_delta_bounded"⟩
 ]
 
 private def fcbChunk4 : List CodebaseUnit := [
+  ⟨"src/FerroUI.Controls.ItemsView", .controlsAndThemes, 10, "FerroLean.DirectControlsThemes.controls_itemsview_target_in_bounds_and_empty_safe"⟩,
+  ⟨"src/FerroUI.Controls.KeyTips", .controlsAndThemes, 6, "FerroLean.DirectControlsThemes.controls_keytips_limit_contained_and_idempotent"⟩,
+  ⟨"src/FerroUI.Controls.LiveCharts", .controlsAndThemes, 26, "FerroLean.DirectControlsThemes.controls_livecharts_tooltip_progress_unit_and_zero_dur_safe"⟩,
   ⟨"src/FerroUI.Controls.Markdown", .controlsAndThemes, 13, "FerroLean.Controls.controls_markdown_blocks_unsafe_schemes"⟩,
   ⟨"src/FerroUI.Controls.Motion", .controlsAndThemes, 10, "FerroLean.DirectControlsThemes.controls_motion_ticks_nonneg_and_monotone"⟩,
   ⟨"src/FerroUI.Controls.PasswordBox", .controlsAndThemes, 7, "FerroLean.DirectControlsThemes.controls_password_box_hidden_never_exposes"⟩,
@@ -111,17 +114,17 @@ private def fcbChunk4 : List CodebaseUnit := [
   ⟨"src/FerroUI.Controls.Repeater", .controlsAndThemes, 79, "FerroLean.DirectControlsThemes.controls_repeater_index_path_rejects_negative"⟩,
   ⟨"src/FerroUI.Controls.SplitMenu", .controlsAndThemes, 6, "FerroLean.DirectControlsThemes.controls_splitmenu_narrow_never_hits_primary"⟩,
   ⟨"src/FerroUI.Controls.TeachingTip", .controlsAndThemes, 8, "FerroLean.DirectControlsThemes.controls_teaching_tip_tail_opposite_involution"⟩,
-  ⟨"src/FerroUI.Controls.WebView", .controlsAndThemes, 21, "FerroLean.DirectControlsThemes.controls_webview_closed_permanently_blocks_engine"⟩,
+  ⟨"src/FerroUI.Controls.WebView", .controlsAndThemes, 25, "FerroLean.DirectControlsThemes.controls_webview_closed_permanently_blocks_engine"⟩,
   ⟨"src/FerroUI.Controls.Wizard", .controlsAndThemes, 15, "FerroLean.Controls.controls_wizard_backward_always_allowed"⟩,
   ⟨"src/FerroUI.DependencyInjection", .dataReactiveDi, 8, "FerroLean.Data.di_scoped_never_captured_by_singleton"⟩,
   ⟨"src/FerroUI.Designer", .designerAndDevTools, 504, "FerroLean.DirectToolingText.designer_snap_tolerance_bounded_and_antitone"⟩,
-  ⟨"src/FerroUI.Designer.Animation", .designerAndDevTools, 82, "FerroLean.Tooling.designer_animation_endpoints_exact"⟩,
-  ⟨"src/FerroUI.Designer.Collaboration", .designerAndDevTools, 5, "FerroLean.Tooling.designer_crdt_causal_space_transitive"⟩,
-  ⟨"src/FerroUI.Designer.Collaboration.Host", .designerAndDevTools, 13, "FerroLean.DirectToolingText.designer_collab_host_invite_forbids_owner_escalation"⟩,
-  ⟨"src/FerroUI.Designer.Core", .designerAndDevTools, 20, "FerroLean.Tooling.designer_patch_offset_monotone"⟩
+  ⟨"src/FerroUI.Designer.Animation", .designerAndDevTools, 82, "FerroLean.Tooling.designer_animation_endpoints_exact"⟩
 ]
 
 private def fcbChunk5 : List CodebaseUnit := [
+  ⟨"src/FerroUI.Designer.Collaboration", .designerAndDevTools, 5, "FerroLean.Tooling.designer_crdt_causal_space_transitive"⟩,
+  ⟨"src/FerroUI.Designer.Collaboration.Host", .designerAndDevTools, 13, "FerroLean.DirectToolingText.designer_collab_host_invite_forbids_owner_escalation"⟩,
+  ⟨"src/FerroUI.Designer.Core", .designerAndDevTools, 20, "FerroLean.Tooling.designer_patch_offset_monotone"⟩,
   ⟨"src/FerroUI.Designer.Language", .designerAndDevTools, 91, "FerroLean.DirectToolingText.designer_language_range_ordered_and_bounded"⟩,
   ⟨"src/FerroUI.Designer.Preview", .designerAndDevTools, 78, "FerroLean.Tooling.preview_hosted_unpremul_u16_safe_and_exact"⟩,
   ⟨"src/FerroUI.Designer.Project", .designerAndDevTools, 57, "FerroLean.DirectToolingText.designer_project_confined_path_strictly_inside_root"⟩,
@@ -133,13 +136,13 @@ private def fcbChunk5 : List CodebaseUnit := [
   ⟨"src/FerroUI.Diagnostics", .designerAndDevTools, 81, "FerroLean.DirectToolingText.diagnostics_thickness_reentrancy_no_cycle"⟩,
   ⟨"src/FerroUI.Dialogs", .controlsAndThemes, 29, "FerroLean.DirectControlsThemes.dialogs_glob_prefix_suffix_non_overlapping"⟩,
   ⟨"src/FerroUI.DynamicData", .dataReactiveDi, 469, "FerroLean.Data.dd_batch_insert_sound_position"⟩,
-  ⟨"src/FerroUI.Edit", .textAndEdit, 110, "FerroLean.DirectToolingText.edit_bracket_bitset_slot_in_bounds"⟩,
-  ⟨"src/FerroUI.Edit.Core", .textAndEdit, 114, "FerroLean.Text.rope_metrics_empty_left"⟩,
-  ⟨"src/FerroUI.Fonts.Inter", .textAndEdit, 5, "FerroLean.DirectToolingText.fonts_inter_face_subset_and_counts"⟩,
-  ⟨"src/FerroUI.Fonts.Web", .textAndEdit, 20, "FerroLean.DirectToolingText.fonts_web_stream_read_bounds_and_conservation"⟩
+  ⟨"src/FerroUI.Edit", .textAndEdit, 110, "FerroLean.DirectToolingText.edit_bracket_bitset_slot_in_bounds"⟩
 ]
 
 private def fcbChunk6 : List CodebaseUnit := [
+  ⟨"src/FerroUI.Edit.Core", .textAndEdit, 114, "FerroLean.Text.rope_metrics_empty_left"⟩,
+  ⟨"src/FerroUI.Fonts.Inter", .textAndEdit, 5, "FerroLean.DirectToolingText.fonts_inter_face_subset_and_counts"⟩,
+  ⟨"src/FerroUI.Fonts.Web", .textAndEdit, 20, "FerroLean.DirectToolingText.fonts_web_stream_read_bounds_and_conservation"⟩,
   ⟨"src/FerroUI.Fonts.Web.Core", .textAndEdit, 38, "FerroLean.Text.checked_add_u32_no_wrap"⟩,
   ⟨"src/FerroUI.FreeDesktop", .platformOs, 77, "FerroLean.Platform.freedesktop_relative_to_preserves_size"⟩,
   ⟨"src/FerroUI.HotPatch", .markupAndReload, 6, "FerroLean.Tooling.hotpatch_revision_monotone_and_latch_absorbing"⟩,
@@ -151,13 +154,13 @@ private def fcbChunk6 : List CodebaseUnit := [
   ⟨"src/FerroUI.Media", .mediaAndCamera, 5, "FerroLean.DirectMediaPlatform.media_project_identity_and_behind_plane_rejected"⟩,
   ⟨"src/FerroUI.Media.Android", .mediaAndCamera, 1, "FerroLean.Shaders.bt1886_srgb_linear_segment_monotone"⟩,
   ⟨"src/FerroUI.Media.Apple", .mediaAndCamera, 5, "FerroLean.DirectMediaPlatform.media_apple_import_rejects_stale_gen_or_wrong_device"⟩,
-  ⟨"src/FerroUI.Media.Browser", .mediaAndCamera, 3, "FerroLean.DirectMediaPlatform.media_browser_frame_budget_encloses_plane"⟩,
-  ⟨"src/FerroUI.Media.Camera", .mediaAndCamera, 2, "FerroLean.DirectMediaPlatform.media_camera_recording_cancel_idempotent_and_terminal"⟩,
-  ⟨"src/FerroUI.Media.Camera.Android", .mediaAndCamera, 1, "FerroLean.DirectMediaPlatform.media_camera_android_photo_len_positive_and_64mib_bounded"⟩,
-  ⟨"src/FerroUI.Media.Camera.Apple", .mediaAndCamera, 4, "FerroLean.DirectMediaPlatform.media_camera_apple_rejects_unknown_color_or_no_surface"⟩
+  ⟨"src/FerroUI.Media.Browser", .mediaAndCamera, 3, "FerroLean.DirectMediaPlatform.media_browser_frame_budget_encloses_plane"⟩
 ]
 
 private def fcbChunk7 : List CodebaseUnit := [
+  ⟨"src/FerroUI.Media.Camera", .mediaAndCamera, 2, "FerroLean.DirectMediaPlatform.media_camera_recording_cancel_idempotent_and_terminal"⟩,
+  ⟨"src/FerroUI.Media.Camera.Android", .mediaAndCamera, 1, "FerroLean.DirectMediaPlatform.media_camera_android_photo_len_positive_and_64mib_bounded"⟩,
+  ⟨"src/FerroUI.Media.Camera.Apple", .mediaAndCamera, 4, "FerroLean.DirectMediaPlatform.media_camera_apple_rejects_unknown_color_or_no_surface"⟩,
   ⟨"src/FerroUI.Media.Camera.Browser", .mediaAndCamera, 2, "FerroLean.DirectMediaPlatform.media_camera_browser_settings_strictly_positive"⟩,
   ⟨"src/FerroUI.Media.Camera.Controls", .mediaAndCamera, 5, "FerroLean.DirectMediaPlatform.media_camera_controls_qr_corner_in_unit_square"⟩,
   ⟨"src/FerroUI.Media.Camera.Linux", .mediaAndCamera, 5, "FerroLean.DirectMediaPlatform.media_camera_linux_fps_quant_positive_and_u32_safe"⟩,
@@ -169,13 +172,13 @@ private def fcbChunk7 : List CodebaseUnit := [
   ⟨"src/FerroUI.Media.Qr", .mediaAndCamera, 4, "FerroLean.Graphics.media_qr_plane_pixel_in_bounds"⟩,
   ⟨"src/FerroUI.Media.Qr.Android", .mediaAndCamera, 1, "FerroLean.DirectMediaPlatform.media_qr_android_age_clamped_and_plane_bounded"⟩,
   ⟨"src/FerroUI.Media.Qr.Apple", .mediaAndCamera, 6, "FerroLean.DirectMediaPlatform.media_qr_apple_admit_bounds"⟩,
-  ⟨"src/FerroUI.Media.Video", .mediaAndCamera, 5, "FerroLean.DirectMediaPlatform.media_video_volume_and_rate_closed_intervals"⟩,
-  ⟨"src/FerroUI.Media.Video.Android", .mediaAndCamera, 1, "FerroLean.DirectMediaPlatform.media_video_android_seek_fence_blocks_stale"⟩,
-  ⟨"src/FerroUI.Media.Video.Apple", .mediaAndCamera, 5, "FerroLean.DirectMediaPlatform.media_video_apple_clean_aperture_contained"⟩,
-  ⟨"src/FerroUI.Media.Video.Browser", .mediaAndCamera, 2, "FerroLean.DirectMediaPlatform.media_video_browser_resource_cap_fits_u32"⟩
+  ⟨"src/FerroUI.Media.Video", .mediaAndCamera, 5, "FerroLean.DirectMediaPlatform.media_video_volume_and_rate_closed_intervals"⟩
 ]
 
 private def fcbChunk8 : List CodebaseUnit := [
+  ⟨"src/FerroUI.Media.Video.Android", .mediaAndCamera, 1, "FerroLean.DirectMediaPlatform.media_video_android_seek_fence_blocks_stale"⟩,
+  ⟨"src/FerroUI.Media.Video.Apple", .mediaAndCamera, 5, "FerroLean.DirectMediaPlatform.media_video_apple_clean_aperture_contained"⟩,
+  ⟨"src/FerroUI.Media.Video.Browser", .mediaAndCamera, 2, "FerroLean.DirectMediaPlatform.media_video_browser_resource_cap_fits_u32"⟩,
   ⟨"src/FerroUI.Media.Video.Controls", .mediaAndCamera, 7, "FerroLean.Graphics.media_seek_skip_in_bounds"⟩,
   ⟨"src/FerroUI.Media.Video.Linux", .mediaAndCamera, 1, "FerroLean.DirectMediaPlatform.media_video_linux_file_uri_length_bounds"⟩,
   ⟨"src/FerroUI.Media.Video.Windows", .mediaAndCamera, 1, "FerroLean.DirectMediaPlatform.media_video_windows_eos_restart_requires_seek_flush"⟩,
@@ -187,13 +190,13 @@ private def fcbChunk8 : List CodebaseUnit := [
   ⟨"src/FerroUI.Motion.Editor", .designerAndDevTools, 7, "FerroLean.Tooling.motion_editor_timeline_rows_disjoint_and_inverse"⟩,
   ⟨"src/FerroUI.Native", .platformOs, 66, "FerroLean.DirectMediaPlatform.native_deferred_framebuffer_bgra8_aligned4"⟩,
   ⟨"src/FerroUI.OpenGL", .graphicsAndGpu, 55, "FerroLean.Graphics.opengl_swapchain_never_reuses_broken"⟩,
-  ⟨"src/FerroUI.OspreyNative", .platformOs, 17, "FerroLean.Platform.osprey_placement_respects_zoom_cap"⟩,
-  ⟨"src/FerroUI.Pdfium.Sys", .graphicsAndGpu, 3, "FerroLean.DirectMediaPlatform.pdfium_sys_fs_matrix_identity_preserves_point"⟩,
-  ⟨"src/FerroUI.Reactive", .dataReactiveDi, 170, "FerroLean.Data.rx_refcount_disposes_on_last_release"⟩,
-  ⟨"src/FerroUI.Reactive.Testing", .dataReactiveDi, 1, "FerroLean.DirectToolingText.reactive_testing_due_time_strict_forward_progress"⟩
+  ⟨"src/FerroUI.OspreyNative", .platformOs, 17, "FerroLean.Platform.osprey_placement_respects_zoom_cap"⟩
 ]
 
 private def fcbChunk9 : List CodebaseUnit := [
+  ⟨"src/FerroUI.Pdfium.Sys", .graphicsAndGpu, 3, "FerroLean.DirectMediaPlatform.pdfium_sys_fs_matrix_identity_preserves_point"⟩,
+  ⟨"src/FerroUI.Reactive", .dataReactiveDi, 170, "FerroLean.Data.rx_refcount_disposes_on_last_release"⟩,
+  ⟨"src/FerroUI.Reactive.Testing", .dataReactiveDi, 1, "FerroLean.DirectToolingText.reactive_testing_due_time_strict_forward_progress"⟩,
   ⟨"src/FerroUI.ReactiveUI", .dataReactiveDi, 303, "FerroLean.Data.rxui_command_mutual_exclusivity"⟩,
   ⟨"src/FerroUI.ReactiveUI.Controls", .dataReactiveDi, 64, "FerroLean.DirectToolingText.reactiveui_controls_scheduler_single_in_flight_drain"⟩,
   ⟨"src/FerroUI.ReactiveUI.Testing", .dataReactiveDi, 9, "FerroLean.DirectToolingText.reactiveui_testing_scheduler_bracket_restores_exact"⟩,
@@ -205,31 +208,31 @@ private def fcbChunk9 : List CodebaseUnit := [
   ⟨"src/FerroUI.System", .dataReactiveDi, 52, "FerroLean.Data.system_slot_order_map_conservation"⟩,
   ⟨"src/FerroUI.TextMate", .textAndEdit, 28, "FerroLean.DirectToolingText.textmate_encoded_attrs_pack_unpack_bijection"⟩,
   ⟨"src/FerroUI.TextMate.Grammars", .textAndEdit, 2, "FerroLean.DirectToolingText.textmate_grammars_full_catalog_dominates_demo"⟩,
-  ⟨"src/FerroUI.Themes.Fluent", .controlsAndThemes, 26, "FerroLean.DirectControlsThemes.themes_fluent_7shade_lightness_monotone"⟩,
-  ⟨"src/FerroUI.Themes.MacOS", .controlsAndThemes, 34, "FerroLean.DirectControlsThemes.themes_macos_tab_clamp_min_dominates_and_nonneg"⟩,
-  ⟨"src/FerroUI.Themes.Material", .controlsAndThemes, 69, "FerroLean.Controls.themes_material_sheet_anchors_ordered"⟩,
-  ⟨"src/FerroUI.Themes.Simple", .controlsAndThemes, 23, "FerroLean.DirectControlsThemes.themes_simple_asset_partition_conserves_count"⟩
+  ⟨"src/FerroUI.Themes.Fluent", .controlsAndThemes, 26, "FerroLean.DirectControlsThemes.themes_fluent_7shade_lightness_monotone"⟩
 ]
 
 private def fcbChunk10 : List CodebaseUnit := [
+  ⟨"src/FerroUI.Themes.MacOS", .controlsAndThemes, 34, "FerroLean.DirectControlsThemes.themes_macos_tab_clamp_min_dominates_and_nonneg"⟩,
+  ⟨"src/FerroUI.Themes.Material", .controlsAndThemes, 69, "FerroLean.Controls.themes_material_sheet_anchors_ordered"⟩,
+  ⟨"src/FerroUI.Themes.Simple", .controlsAndThemes, 23, "FerroLean.DirectControlsThemes.themes_simple_asset_partition_conserves_count"⟩,
   ⟨"src/FerroUI.Themes.WinUI", .controlsAndThemes, 35, "FerroLean.Controls.themes_winui_tab_width_min_wins"⟩,
   ⟨"src/FerroUI.View", .coreFramework, 78, "FerroLean.Platform.view_async_stale_generation_ignored"⟩,
   ⟨"src/FerroUI.View.Macros", .coreFramework, 5, "FerroLean.DirectControlsThemes.view_macros_route_rejects_segment_after_rest"⟩,
   ⟨"src/FerroUI.View.Syntax", .markupAndReload, 2, "FerroLean.Tooling.view_syntax_macro_path_bounds_and_mod3"⟩,
   ⟨"src/FerroUI.Vulkan", .graphicsAndGpu, 38, "FerroLean.Graphics.vulkan_frame_ring_bounded_and_involution"⟩,
-  ⟨"src/FerroUI.Wayland", .platformOs, 90, "FerroLean.Platform.wayland_window_geom_in_bounds_and_nonempty"⟩,
+  ⟨"src/FerroUI.Wayland", .platformOs, 91, "FerroLean.Platform.wayland_window_geom_in_bounds_and_nonempty"⟩,
   ⟨"src/FerroUI.X11", .platformOs, 104, "FerroLean.DirectMediaPlatform.x11_pixel_density_in_sane_set_and_resets_absurd"⟩,
   ⟨"src/HarfBuzz/FerroUI.HarfBuzz", .textAndEdit, 10, "FerroLean.Text.plain_ascii_rejects_kerx_and_trak"⟩,
   ⟨"src/Headless/FerroUI.Headless", .platformOs, 35, "FerroLean.Platform.headless_row_bytes_aligned_and_ge"⟩,
   ⟨"src/Headless/FerroUI.Headless.Vnc", .graphicsAndGpu, 51, "FerroLean.Graphics.vnc_tight_compact_len_roundtrip"⟩,
   ⟨"src/Linux/FerroUI.LinuxFramebuffer", .platformOs, 45, "FerroLean.DirectMediaPlatform.linux_fb_locked_slice_never_exceeds_mmap"⟩,
-  ⟨"src/Markup/FerroUI.Markup", .markupAndReload, 46, "FerroLean.Tooling.markup_zigzag_roundtrip_int"⟩,
-  ⟨"src/Markup/FerroUI.Markup.Syntax", .markupAndReload, 14, "FerroLean.Tooling.markup_syntax_reader_byte_offset_sound"⟩,
-  ⟨"src/Markup/FerroUI.Markup.Xaml", .markupAndReload, 108, "FerroLean.Tooling.xaml_xbind_trigger_requires_twoway"⟩,
-  ⟨"src/Markup/FerroUI.Markup.Xaml.Loader", .markupAndReload, 162, "FerroLean.DirectToolingText.markup_xaml_loader_diagnostic_bands_disjoint"⟩
+  ⟨"src/Markup/FerroUI.Markup", .markupAndReload, 46, "FerroLean.Tooling.markup_zigzag_roundtrip_int"⟩
 ]
 
 private def fcbChunk11 : List CodebaseUnit := [
+  ⟨"src/Markup/FerroUI.Markup.Syntax", .markupAndReload, 14, "FerroLean.Tooling.markup_syntax_reader_byte_offset_sound"⟩,
+  ⟨"src/Markup/FerroUI.Markup.Xaml", .markupAndReload, 108, "FerroLean.Tooling.xaml_xbind_trigger_requires_twoway"⟩,
+  ⟨"src/Markup/FerroUI.Markup.Xaml.Loader", .markupAndReload, 163, "FerroLean.DirectToolingText.markup_xaml_loader_diagnostic_bands_disjoint"⟩,
   ⟨"src/Markup/FerroUI.Markup.Xaml.WinUI", .markupAndReload, 13, "FerroLean.DirectToolingText.markup_xaml_winui_edits_non_overlapping"⟩,
   ⟨"src/Pretext/FerroUI.Pretext", .textAndEdit, 20, "FerroLean.Text.pretext_slice_preserves_first_x_offset"⟩,
   ⟨"src/Pretext/FerroUI.Pretext.Contracts", .textAndEdit, 4, "FerroLean.DirectToolingText.pretext_contracts_default_family_nonempty"⟩,
@@ -241,13 +244,13 @@ private def fcbChunk11 : List CodebaseUnit := [
   ⟨"src/ProTranslate/FerroUI.ProTranslate.Build", .markupAndReload, 4, "FerroLean.DirectToolingText.protranslate_build_arity_exceeds_last"⟩,
   ⟨"src/ProTranslate/FerroUI.ProTranslate.Core", .markupAndReload, 18, "FerroLean.Tooling.protranslate_bcp47_parent_terminates"⟩,
   ⟨"src/ProTranslate/FerroUI.ProTranslate.Formats", .markupAndReload, 7, "FerroLean.DirectToolingText.protranslate_formats_surrogate_decode_valid_scalar"⟩,
-  ⟨"src/ProTranslate/FerroUI.ProTranslate.Studio", .markupAndReload, 11, "FerroLean.DirectToolingText.protranslate_studio_session_alignment_and_fresh_id"⟩,
-  ⟨"src/Quartz/FerroUI.Quartz", .graphicsAndGpu, 24, "FerroLean.Shaders.blend_screen_multiply_demorgan"⟩,
-  ⟨"src/Skia/FerroUI.Skia", .graphicsAndGpu, 153, "FerroLean.Graphics.skia_two_level_cache_bounded"⟩,
-  ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator", .markupAndReload, 6, "FerroLean.DirectToolingText.svl_table_first_entry_wins"⟩
+  ⟨"src/ProTranslate/FerroUI.ProTranslate.Studio", .markupAndReload, 11, "FerroLean.DirectToolingText.protranslate_studio_session_alignment_and_fresh_id"⟩
 ]
 
 private def fcbChunk12 : List CodebaseUnit := [
+  ⟨"src/Quartz/FerroUI.Quartz", .graphicsAndGpu, 24, "FerroLean.Shaders.blend_screen_multiply_demorgan"⟩,
+  ⟨"src/Skia/FerroUI.Skia", .graphicsAndGpu, 153, "FerroLean.Graphics.skia_two_level_cache_bounded"⟩,
+  ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator", .markupAndReload, 6, "FerroLean.DirectToolingText.svl_table_first_entry_wins"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator.Build", .markupAndReload, 19, "FerroLean.Tooling.svl_immutable_snapshot_order_independent"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator.Macros", .markupAndReload, 1, "FerroLean.DirectToolingText.svl_macros_mapping_requires_exact_pair"⟩,
   ⟨"src/TreeDataGrid/FerroUI.Controls.TreeDataGrid", .dockAndGrid, 147, "FerroLean.Controls.tdg_items_replaced_overlap_captured"⟩,
@@ -257,6 +260,7 @@ private def fcbChunk12 : List CodebaseUnit := [
   ⟨"src/Windows/FerroUI.Win32", .platformOs, 165, "FerroLean.Platform.win32_fb_dims_positive"⟩,
   ⟨"src/Windows/FerroUI.WinUI", .platformOs, 37, "FerroLean.Platform.winui_surrogate_pair_in_astral_range"⟩,
   ⟨"src/iOS/FerroUI.iOS", .platformOs, 52, "FerroLean.Platform.ios_screen_bounds_preserves_area"⟩,
+  ⟨"src/tools/FerroUI.CApi.Generator", .designerAndDevTools, 13, "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_ids_20bit_pack_bijection"⟩,
   ⟨"src/tools/MicroCom.CodeGenerator", .designerAndDevTools, 10, "FerroLean.DirectToolingText.microcom_codegen_vtable_slots_monotone_ge_iunknown"⟩,
   ⟨"src/tools/RichTextOracle", .designerAndDevTools, 2, "FerroLean.DirectToolingText.richtext_oracle_tom_vtable_slots_ordered"⟩
 ]
@@ -334,11 +338,11 @@ private theorem fcbPrefix4_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++ f
   rw [List.map_append]
   apply strictlySorted_append _ _ fcbPrefix3_sorted fcbChunk4_sorted
   intro a b ha hb
-  have ha_eq : a = "src/FerroUI.Controls.LiveCharts" := by
-    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3).map CodebaseUnit.path).getLast? = some "src/FerroUI.Controls.LiveCharts" := by decide
+  have ha_eq : a = "src/FerroUI.Controls.Inking" := by
+    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3).map CodebaseUnit.path).getLast? = some "src/FerroUI.Controls.Inking" := by decide
     rw [hlast] at ha; injection ha with h; exact h.symm
-  have hb_eq : b = "src/FerroUI.Controls.Markdown" := by
-    have hhead : (fcbChunk4.map CodebaseUnit.path).head? = some "src/FerroUI.Controls.Markdown" := by decide
+  have hb_eq : b = "src/FerroUI.Controls.ItemsView" := by
+    have hhead : (fcbChunk4.map CodebaseUnit.path).head? = some "src/FerroUI.Controls.ItemsView" := by decide
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
@@ -346,11 +350,11 @@ private theorem fcbPrefix5_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++ f
   rw [List.map_append]
   apply strictlySorted_append _ _ fcbPrefix4_sorted fcbChunk5_sorted
   intro a b ha hb
-  have ha_eq : a = "src/FerroUI.Designer.Core" := by
-    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4).map CodebaseUnit.path).getLast? = some "src/FerroUI.Designer.Core" := by decide
+  have ha_eq : a = "src/FerroUI.Designer.Animation" := by
+    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4).map CodebaseUnit.path).getLast? = some "src/FerroUI.Designer.Animation" := by decide
     rw [hlast] at ha; injection ha with h; exact h.symm
-  have hb_eq : b = "src/FerroUI.Designer.Language" := by
-    have hhead : (fcbChunk5.map CodebaseUnit.path).head? = some "src/FerroUI.Designer.Language" := by decide
+  have hb_eq : b = "src/FerroUI.Designer.Collaboration" := by
+    have hhead : (fcbChunk5.map CodebaseUnit.path).head? = some "src/FerroUI.Designer.Collaboration" := by decide
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
@@ -358,11 +362,11 @@ private theorem fcbPrefix6_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++ f
   rw [List.map_append]
   apply strictlySorted_append _ _ fcbPrefix5_sorted fcbChunk6_sorted
   intro a b ha hb
-  have ha_eq : a = "src/FerroUI.Fonts.Web" := by
-    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4 ++ fcbChunk5).map CodebaseUnit.path).getLast? = some "src/FerroUI.Fonts.Web" := by decide
+  have ha_eq : a = "src/FerroUI.Edit" := by
+    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4 ++ fcbChunk5).map CodebaseUnit.path).getLast? = some "src/FerroUI.Edit" := by decide
     rw [hlast] at ha; injection ha with h; exact h.symm
-  have hb_eq : b = "src/FerroUI.Fonts.Web.Core" := by
-    have hhead : (fcbChunk6.map CodebaseUnit.path).head? = some "src/FerroUI.Fonts.Web.Core" := by decide
+  have hb_eq : b = "src/FerroUI.Edit.Core" := by
+    have hhead : (fcbChunk6.map CodebaseUnit.path).head? = some "src/FerroUI.Edit.Core" := by decide
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
@@ -370,11 +374,11 @@ private theorem fcbPrefix7_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++ f
   rw [List.map_append]
   apply strictlySorted_append _ _ fcbPrefix6_sorted fcbChunk7_sorted
   intro a b ha hb
-  have ha_eq : a = "src/FerroUI.Media.Camera.Apple" := by
-    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4 ++ fcbChunk5 ++ fcbChunk6).map CodebaseUnit.path).getLast? = some "src/FerroUI.Media.Camera.Apple" := by decide
+  have ha_eq : a = "src/FerroUI.Media.Browser" := by
+    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4 ++ fcbChunk5 ++ fcbChunk6).map CodebaseUnit.path).getLast? = some "src/FerroUI.Media.Browser" := by decide
     rw [hlast] at ha; injection ha with h; exact h.symm
-  have hb_eq : b = "src/FerroUI.Media.Camera.Browser" := by
-    have hhead : (fcbChunk7.map CodebaseUnit.path).head? = some "src/FerroUI.Media.Camera.Browser" := by decide
+  have hb_eq : b = "src/FerroUI.Media.Camera" := by
+    have hhead : (fcbChunk7.map CodebaseUnit.path).head? = some "src/FerroUI.Media.Camera" := by decide
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
@@ -382,11 +386,11 @@ private theorem fcbPrefix8_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++ f
   rw [List.map_append]
   apply strictlySorted_append _ _ fcbPrefix7_sorted fcbChunk8_sorted
   intro a b ha hb
-  have ha_eq : a = "src/FerroUI.Media.Video.Browser" := by
-    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4 ++ fcbChunk5 ++ fcbChunk6 ++ fcbChunk7).map CodebaseUnit.path).getLast? = some "src/FerroUI.Media.Video.Browser" := by decide
+  have ha_eq : a = "src/FerroUI.Media.Video" := by
+    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4 ++ fcbChunk5 ++ fcbChunk6 ++ fcbChunk7).map CodebaseUnit.path).getLast? = some "src/FerroUI.Media.Video" := by decide
     rw [hlast] at ha; injection ha with h; exact h.symm
-  have hb_eq : b = "src/FerroUI.Media.Video.Controls" := by
-    have hhead : (fcbChunk8.map CodebaseUnit.path).head? = some "src/FerroUI.Media.Video.Controls" := by decide
+  have hb_eq : b = "src/FerroUI.Media.Video.Android" := by
+    have hhead : (fcbChunk8.map CodebaseUnit.path).head? = some "src/FerroUI.Media.Video.Android" := by decide
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
@@ -394,11 +398,11 @@ private theorem fcbPrefix9_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++ f
   rw [List.map_append]
   apply strictlySorted_append _ _ fcbPrefix8_sorted fcbChunk9_sorted
   intro a b ha hb
-  have ha_eq : a = "src/FerroUI.Reactive.Testing" := by
-    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4 ++ fcbChunk5 ++ fcbChunk6 ++ fcbChunk7 ++ fcbChunk8).map CodebaseUnit.path).getLast? = some "src/FerroUI.Reactive.Testing" := by decide
+  have ha_eq : a = "src/FerroUI.OspreyNative" := by
+    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4 ++ fcbChunk5 ++ fcbChunk6 ++ fcbChunk7 ++ fcbChunk8).map CodebaseUnit.path).getLast? = some "src/FerroUI.OspreyNative" := by decide
     rw [hlast] at ha; injection ha with h; exact h.symm
-  have hb_eq : b = "src/FerroUI.ReactiveUI" := by
-    have hhead : (fcbChunk9.map CodebaseUnit.path).head? = some "src/FerroUI.ReactiveUI" := by decide
+  have hb_eq : b = "src/FerroUI.Pdfium.Sys" := by
+    have hhead : (fcbChunk9.map CodebaseUnit.path).head? = some "src/FerroUI.Pdfium.Sys" := by decide
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
@@ -406,11 +410,11 @@ private theorem fcbPrefix10_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++ 
   rw [List.map_append]
   apply strictlySorted_append _ _ fcbPrefix9_sorted fcbChunk10_sorted
   intro a b ha hb
-  have ha_eq : a = "src/FerroUI.Themes.Simple" := by
-    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4 ++ fcbChunk5 ++ fcbChunk6 ++ fcbChunk7 ++ fcbChunk8 ++ fcbChunk9).map CodebaseUnit.path).getLast? = some "src/FerroUI.Themes.Simple" := by decide
+  have ha_eq : a = "src/FerroUI.Themes.Fluent" := by
+    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4 ++ fcbChunk5 ++ fcbChunk6 ++ fcbChunk7 ++ fcbChunk8 ++ fcbChunk9).map CodebaseUnit.path).getLast? = some "src/FerroUI.Themes.Fluent" := by decide
     rw [hlast] at ha; injection ha with h; exact h.symm
-  have hb_eq : b = "src/FerroUI.Themes.WinUI" := by
-    have hhead : (fcbChunk10.map CodebaseUnit.path).head? = some "src/FerroUI.Themes.WinUI" := by decide
+  have hb_eq : b = "src/FerroUI.Themes.MacOS" := by
+    have hhead : (fcbChunk10.map CodebaseUnit.path).head? = some "src/FerroUI.Themes.MacOS" := by decide
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
@@ -418,11 +422,11 @@ private theorem fcbPrefix11_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++ 
   rw [List.map_append]
   apply strictlySorted_append _ _ fcbPrefix10_sorted fcbChunk11_sorted
   intro a b ha hb
-  have ha_eq : a = "src/Markup/FerroUI.Markup.Xaml.Loader" := by
-    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4 ++ fcbChunk5 ++ fcbChunk6 ++ fcbChunk7 ++ fcbChunk8 ++ fcbChunk9 ++ fcbChunk10).map CodebaseUnit.path).getLast? = some "src/Markup/FerroUI.Markup.Xaml.Loader" := by decide
+  have ha_eq : a = "src/Markup/FerroUI.Markup" := by
+    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4 ++ fcbChunk5 ++ fcbChunk6 ++ fcbChunk7 ++ fcbChunk8 ++ fcbChunk9 ++ fcbChunk10).map CodebaseUnit.path).getLast? = some "src/Markup/FerroUI.Markup" := by decide
     rw [hlast] at ha; injection ha with h; exact h.symm
-  have hb_eq : b = "src/Markup/FerroUI.Markup.Xaml.WinUI" := by
-    have hhead : (fcbChunk11.map CodebaseUnit.path).head? = some "src/Markup/FerroUI.Markup.Xaml.WinUI" := by decide
+  have hb_eq : b = "src/Markup/FerroUI.Markup.Syntax" := by
+    have hhead : (fcbChunk11.map CodebaseUnit.path).head? = some "src/Markup/FerroUI.Markup.Syntax" := by decide
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
@@ -430,16 +434,16 @@ private theorem fcbPrefix12_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++ 
   rw [List.map_append]
   apply strictlySorted_append _ _ fcbPrefix11_sorted fcbChunk12_sorted
   intro a b ha hb
-  have ha_eq : a = "src/StaticViewLocator/FerroUI.StaticViewLocator" := by
-    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4 ++ fcbChunk5 ++ fcbChunk6 ++ fcbChunk7 ++ fcbChunk8 ++ fcbChunk9 ++ fcbChunk10 ++ fcbChunk11).map CodebaseUnit.path).getLast? = some "src/StaticViewLocator/FerroUI.StaticViewLocator" := by decide
+  have ha_eq : a = "src/ProTranslate/FerroUI.ProTranslate.Studio" := by
+    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4 ++ fcbChunk5 ++ fcbChunk6 ++ fcbChunk7 ++ fcbChunk8 ++ fcbChunk9 ++ fcbChunk10 ++ fcbChunk11).map CodebaseUnit.path).getLast? = some "src/ProTranslate/FerroUI.ProTranslate.Studio" := by decide
     rw [hlast] at ha; injection ha with h; exact h.symm
-  have hb_eq : b = "src/StaticViewLocator/FerroUI.StaticViewLocator.Build" := by
-    have hhead : (fcbChunk12.map CodebaseUnit.path).head? = some "src/StaticViewLocator/FerroUI.StaticViewLocator.Build" := by decide
+  have hb_eq : b = "src/Quartz/FerroUI.Quartz" := by
+    have hhead : (fcbChunk12.map CodebaseUnit.path).head? = some "src/Quartz/FerroUI.Quartz" := by decide
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
-/-- Exact count of ALL cataloged FerroUI codebase crates (191 crates across 10 domains). -/
-theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 191 := by
+/-- Exact count of ALL cataloged FerroUI codebase crates (195 crates across 10 domains). -/
+theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 195 := by
   unfold allFerroCodebaseUnits
   simp only [List.length_append]
   decide

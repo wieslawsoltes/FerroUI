@@ -229,18 +229,66 @@ def strip_lean_comments_and_blank(lines: list[str]) -> list[str]:
     return substantive
 
 
-def parse_substantive_lean_files_from_diff(diff_text: str, pkg_prefix: str) -> set[str]:
-    """Return set of `formal/<Pkg>/...lean` paths with substantive non-comment additions/changes."""
+def lean_line_substantive_flags(full_text: str) -> list[bool]:
+    """Compute per-line (0-indexed) substantive non-comment flags on the full Lean file."""
+    flags: list[bool] = []
+    block_depth = 0
+    for raw in full_text.splitlines():
+        out: list[str] = []
+        i = 0
+        n = len(raw)
+        while i < n:
+            if block_depth > 0:
+                if i + 1 < n and raw[i:i + 2] == "/-":
+                    block_depth += 1
+                    i += 2
+                elif i + 1 < n and raw[i:i + 2] == "-/":
+                    block_depth -= 1
+                    i += 2
+                else:
+                    i += 1
+            else:
+                if i + 1 < n and raw[i:i + 2] == "--":
+                    break
+                if i + 1 < n and raw[i:i + 2] == "/-":
+                    block_depth += 1
+                    i += 2
+                else:
+                    out.append(raw[i])
+                    i += 1
+        flags.append(bool("".join(out).strip()))
+    return flags
+
+
+def parse_substantive_lean_files_from_diff(
+    diff_text: str, pkg_prefix: str, repo_root: pathlib.Path | None = None
+) -> set[str]:
+    """Return set of `formal/<Pkg>/...lean` paths with substantive non-comment additions/changes.
+
+    Evaluates added line numbers against the FULL post-diff Lean file when `repo_root` is provided
+    so edits inside pre-existing `/- ... -/` block comments can never spoof substantive code!
+    """
+    hunk_re = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
     current_file: str | None = None
-    added_by_file: dict[str, list[str]] = {}
+    cur_line = 0
+    added_by_file: dict[str, list[tuple[int, str]]] = {}
     for line in diff_text.splitlines():
         if line.startswith("+++ b/"):
             current_file = _norm(line[6:].strip())
             added_by_file.setdefault(current_file, [])
+            cur_line = 0
         elif line.startswith("+++ /dev/null"):
             current_file = None
+            cur_line = 0
+        elif current_file is not None and line.startswith("@@ "):
+            m = hunk_re.match(line)
+            if m:
+                cur_line = int(m.group(1))
         elif current_file is not None and line.startswith("+") and not line.startswith("+++"):
-            added_by_file[current_file].append(line[1:])
+            added_by_file[current_file].append((cur_line, line[1:]))
+            cur_line += 1
+        elif current_file is not None and not line.startswith("-") and not line.startswith("\\"):
+            cur_line += 1
 
     substantive_files: set[str] = set()
     excluded = {
@@ -250,18 +298,22 @@ def parse_substantive_lean_files_from_diff(diff_text: str, pkg_prefix: str) -> s
         "formal/Audit.lean",
         "formal/Oracle.lean",
     }
-    for rel, added_lines in added_by_file.items():
+    for rel, added_items in added_by_file.items():
         if not rel.startswith(f"formal/{pkg_prefix}/") or not rel.endswith(".lean"):
             continue
         if rel in excluded or rel.startswith(f"formal/{pkg_prefix}/Registry/") or rel.startswith(f"formal/{pkg_prefix}/Catalogs/"):
             continue
-        if strip_lean_comments_and_blank(added_lines):
+        if repo_root is not None and (repo_root / rel).is_file():
+            full_flags = lean_line_substantive_flags((repo_root / rel).read_text(encoding="utf-8", errors="ignore"))
+            if any(1 <= ln <= len(full_flags) and full_flags[ln - 1] for ln, _ in added_items):
+                substantive_files.add(rel)
+        elif strip_lean_comments_and_blank([txt for _, txt in added_items]):
             substantive_files.add(rel)
     return substantive_files
 
 
 def index_lean_module_theorems(formal_dir: pathlib.Path, pkg_prefix: str) -> dict[str, set[str]]:
-    """Map `formal/<Pkg>/...lean` -> set of full (and short) theorem/lemma names declared inside."""
+    """Map `formal/<Pkg>/...lean` -> set of full qualified theorem/lemma names declared inside."""
     pkg_dir = formal_dir / pkg_prefix
     result: dict[str, set[str]] = {}
     if not pkg_dir.is_dir():
@@ -284,11 +336,12 @@ def index_lean_module_theorems(formal_dir: pathlib.Path, pkg_prefix: str) -> dic
             m_decl = LEAN_DECL_RE.match(line)
             if m_decl:
                 short = m_decl.group(1)
-                names.add(short)
                 if ns_stack:
                     prefix = ".".join(ns_stack)
                     names.add(f"{prefix}.{short}")
                     names.add(f"{ns_stack[-1]}.{short}")
+                else:
+                    names.add(short)
         result[rel] = names
     return result
 
@@ -348,10 +401,19 @@ def get_modified_contract_files(
         except json.JSONDecodeError:
             pass
 
+    def _substantive_contract_sig(c: dict) -> tuple:
+        return (
+            _norm(str(c.get("file", ""))),
+            str(c.get("pattern", "")),
+            str(c.get("expected", "")) if "expected" in c else None,
+            bool(c.get("dotall", False)),
+            str(c.get("law", "")),
+        )
+
     changed_files: set[str] = set()
     for c in current_contracts.get("contracts", []):
         cid = c.get("id")
-        if cid not in base_map or base_map[cid] != c:
+        if cid not in base_map or _substantive_contract_sig(base_map[cid]) != _substantive_contract_sig(c):
             if "file" in c:
                 changed_files.add(_norm(c["file"]))
     return changed_files
@@ -558,7 +620,7 @@ def check_gate(
                 ["diff", "-U0", f"{base_commit}..{head_ref}", "--", "formal/"],
                 check=False,
             ).stdout
-            substantive_lean_files = parse_substantive_lean_files_from_diff(formal_diff, pkg_prefix)
+            substantive_lean_files = parse_substantive_lean_files_from_diff(formal_diff, pkg_prefix, repo_root=repo_root)
             module_theorems = index_lean_module_theorems(formal_dir, pkg_prefix)
             modified_contract_files = get_modified_contract_files(repo_root, base_commit, contracts_data)
             modified_attestations = get_modified_attestations(repo_root, base_commit, valid_attestations)
@@ -572,9 +634,9 @@ def check_gate(
                 laws_by_unit.setdefault(uid, set()).add(plaw)
             for thm, entry in audited_laws.items():
                 sf = _norm(entry.get("sourceFile", ""))
-                for uid in manifest_units:
-                    if sf == uid or sf.startswith(uid + "/"):
-                        laws_by_unit.setdefault(uid, set()).add(thm)
+                owner = owner_of_path(sf)
+                if owner is not None:
+                    laws_by_unit.setdefault(owner, set()).add(thm)
 
             uncovered_changes: list[str] = []
             unit_verdicts: dict[str, str] = {}
@@ -591,11 +653,11 @@ def check_gate(
                 unit_laws = laws_by_unit.get(uid, set())
                 matched_laws = sorted(
                     thm for thm in unit_laws
-                    if thm in substantive_theorems or thm.rsplit(".", 1)[-1] in substantive_theorems
+                    if thm in substantive_theorems
                 )
                 matched_contracts = sorted(
                     cf for cf in modified_contract_files
-                    if cf == uid or cf.startswith(uid + "/")
+                    if owner_of_path(cf) == uid
                 )
                 attested_files: set[str] = set()
                 for att in modified_attestations:

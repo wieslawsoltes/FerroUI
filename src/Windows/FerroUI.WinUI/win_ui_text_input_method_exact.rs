@@ -29,9 +29,8 @@ impl WinUITextInputMethod {
         let text_length = length(&self.ime_text.borrow());
         let sel = state.selection;
         let (s, e) = (clamp(sel.start, 0, text_length), clamp(sel.end, 0, text_length));
-        let (lo, hi) = (s.min(e), s.max(e));
-        let selection = TextSelection::new(lo, hi);
-        self.ime_selection.set(range(lo, hi));
+        let selection = TextSelection::new(s, e);
+        self.ime_selection.set(range(s.min(e), s.max(e)));
         self.synchronization.borrow_mut().update(TextInputMethodState { text: state.text, selection });
         if notify_server {
             self.flush_notifications();
@@ -55,7 +54,11 @@ impl WinUITextInputMethod {
             let Some(pending) = pending else {
                 break;
             };
-            let selection = range(pending.selection.start, pending.selection.end);
+            let (lo, hi) = (
+                pending.selection.start.min(pending.selection.end),
+                pending.selection.start.max(pending.selection.end),
+            );
+            let selection = range(lo, hi);
             let result = if pending.text_changed {
                 context.notify_text_changed(range(0, pending.old_length), pending.new_length, selection)
             } else {

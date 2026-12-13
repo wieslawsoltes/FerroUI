@@ -6,7 +6,7 @@ import FerroLean.Core.Models.FileInvariants
     - `VirtualizingStackPanel`/`ItemsRepeater`/`TreeDataGrid`: `O(viewport)` realized visual cap
       completely independent of total dataset size `N`.
     - `DynamicData` `Pager`/`Virtualiser`: `O(pageSize)` memory & window bound independent of `N`.
-    - `Utf16Rope` AVL height / Fibonacci recurrence: `avlMinNodes (2 * k) >= 2^k` (strict `O(log N)` height).
+    - `Utf16Rope` AVL height / Fibonacci recurrence: `avlMinNodes (2 * k + 1) >= 2^k` (strict `O(log N)` height).
     - `TextAnchorTree` lazy subtree shift: `1` write instead of `M` eager writes, exact additive composition.
     - `DispatcherPriorityQueue`: `O(1)` fixed-bucket lookup independent of queued job count `Q`.
 -/

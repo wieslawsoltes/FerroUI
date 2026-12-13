@@ -309,6 +309,37 @@ class FerroUiChangeProofGateTests(unittest.TestCase):
             self.assertEqual(code, 1, report)
             self.assertTrue(any("proxy/cross-crate primaryLaw" in f for f in report["failures"]), report)
 
+    def test_12_block_comment_addition_inside_existing_comment_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo, _ = _make_fixture_repo(pathlib.Path(td))
+            _write(
+                repo / "formal" / "FerroLean" / "AlphaProofs.lean",
+                "/- Existing\n   block comment\n-/\nnamespace FerroLean.Alpha\ntheorem alpha_max_pos : 0 < 64 := by decide\nend FerroLean.Alpha\n",
+            )
+            base2 = _commit_all(repo, "add existing block comment")
+            _write(repo / "src" / "FerroUI.Alpha" / "lib.rs", "pub const MAX_ITEMS: usize = 256;\n")
+            _write(
+                repo / "formal" / "FerroLean" / "AlphaProofs.lean",
+                "/- Existing\n   fake code line inside comment: theorem sneaky : True := trivial\n   block comment\n-/\nnamespace FerroLean.Alpha\ntheorem alpha_max_pos : 0 < 64 := by decide\nend FerroLean.Alpha\n",
+            )
+            _commit_all(repo, "edit inside existing block comment")
+            code, report = gate.check_gate(repo, base_ref=base2, head_ref="HEAD")
+            self.assertEqual(code, 1, report)
+            self.assertTrue(any("src/FerroUI.Alpha" in f for f in report["failures"]), report)
+
+    def test_13_cosmetic_contract_note_edit_fails_antigaming(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo, base = _make_fixture_repo(pathlib.Path(td))
+            _write(repo / "src" / "FerroUI.Alpha" / "lib.rs", "pub const MAX_ITEMS: usize = 128;\n")
+            cpath = repo / "formal" / "contracts.json"
+            contracts = json.loads(cpath.read_text())
+            contracts["contracts"][0]["note"] = "cosmetic note edit only"
+            _write(cpath, json.dumps(contracts, indent=2))
+            _commit_all(repo, "cosmetic note edit on contract")
+            code, report = gate.check_gate(repo, base_ref=base, head_ref="HEAD")
+            self.assertEqual(code, 1, report)
+            self.assertTrue(any("src/FerroUI.Alpha" in f for f in report["failures"]), report)
+
 
 if __name__ == "__main__":
     unittest.main()

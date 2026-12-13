@@ -1,8 +1,8 @@
 {
   "suite": "FerroLean",
   "leanVersion": "4.14.0",
-  "lawCount": 9655,
-  "totalTheorems": 11536,
+  "lawCount": 9678,
+  "totalTheorems": 11572,
   "laws": [
   {
     "theorem": "FerroLean.Layout.Panels.stackMeasure_cross_ge_visible",
@@ -95572,7 +95572,7 @@
     "sourceFile": "src/FerroUI.CApi/ids.rs",
     "sourceLines": "L1-L90",
     "summary": "64-bit generational handle packing (slot, gen) round-trips bijectively and guarantees ABA immunity.",
-    "axioms": ["Quot.sound", "propext"]
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
   },
   {
     "theorem": "FerroLean.Interconnected.CApiCrossLanguageBindingsBridge.capi_thread_local_error_isolation",
@@ -96122,7 +96122,7 @@
     "sourceFile": "src/FerroUI.Base/rendering/composition/server/server_composition_target.rs",
     "sourceLines": "L925-L934",
     "summary": "ServerCompositionTarget::request_full_redraw sets full_redraw_requested so retained targets draw.",
-    "axioms": []
+    "axioms": ["propext"]
   },
   {
     "theorem": "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf.children_table_chunk_indexing_sound_and_o_n_over_64",
@@ -96202,7 +96202,7 @@
     "sourceFile": "src/ProGPU/FerroUI.ProGPU/pipelined_layer.rs",
     "sourceLines": "L1-L120",
     "summary": "PipelinedLayer 4-late / 90-light hysteresis prevents single-frame mode thrashing.",
-    "axioms": []
+    "axioms": ["Quot.sound", "propext"]
   },
   {
     "theorem": "FerroLean.Performance.MemoryPoolsAndWeakEvents.pool_slot_conservation_and_steady_state_zero_growth",
@@ -96335,6 +96335,16 @@
     "axioms": ["Quot.sound", "propext"]
   },
   {
+    "theorem": "FerroLean.Performance.Utf16RopeHeavyBranchProof.rope_balance_preserves_len_heavy_and_avl",
+    "leanModule": "FerroLean.Performance.Utf16RopeHeavyBranchProof",
+    "leanFile": "formal/FerroLean/Performance/Utf16RopeHeavyBranchProof.lean",
+    "subsystem": "Performance/MemoryEdit",
+    "sourceFile": "src/FerroUI.Edit.Core/utils/rope.rs",
+    "sourceLines": "L130-L173",
+    "summary": "Complete 4-case AVL rotation proof: Utf16Rope::balance preserves exact length, heavy-branch, and AVL balance.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
     "theorem": "FerroLean.Performance.Utf16RopeHeavyBranchProof.merge_or_branch_eliminates_tiny_branch_counterexample",
     "leanModule": "FerroLean.Performance.Utf16RopeHeavyBranchProof",
     "leanFile": "formal/FerroLean/Performance/Utf16RopeHeavyBranchProof.lean",
@@ -96362,7 +96372,7 @@
     "sourceFile": "src/FerroUI.Base/styled_element.rs",
     "sourceLines": "L1179-L1200",
     "summary": "ControlTheme::based_on visited-set traversal terminates on cyclic theme graphs without stack overflow.",
-    "axioms": []
+    "axioms": ["Quot.sound", "propext"]
   },
   {
     "theorem": "FerroLean.Performance.LayoutStyleMemoryWave2Fixes.object_pool_cas_bounded_and_overflow_free",
@@ -96392,7 +96402,7 @@
     "sourceFile": "src/FerroUI.Base/property_store/value_store.rs",
     "sourceLines": "L980-L1118",
     "summary": "ValueStore clears inherited_lookups on reparent/detach to drop stale strong ancestor Rc references.",
-    "axioms": []
+    "axioms": ["propext"]
   },
   {
     "theorem": "FerroLean.Performance.GridWrapVspWave2Fixes.grid_choose_zero_star_returns_some_true",
@@ -96552,7 +96562,227 @@
     "sourceFile": "src/FerroUI.CApi/include/ferroui_helpers.h",
     "sourceLines": "L26-L56",
     "summary": "C helper macro FERRO_TRY fails closed iff status < 0 and FERRO_STR computes compile-time byte length.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14.capi_shim_optional_object_and_handle_contract",
+    "leanModule": "FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApi/CapiCompiledHostLifetimesP14.lean",
+    "subsystem": "CApi/Shim",
+    "sourceFile": "src/FerroUI.CApi/shim.rs",
+    "sourceLines": "L74-L110",
+    "summary": "Generated C-ABI shim optional_object guards UI thread, treats handle 0 as None, and rejects type mismatch.",
     "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApiApp.Root.capi_app_feature_gated_pay_for_use",
+    "leanModule": "FerroLean.Src.FerroUI.CApiApp.Root",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApiApp/Root.lean",
+    "subsystem": "CApi/App",
+    "sourceFile": "src/FerroUI.CApi.App/lib.rs",
+    "sourceLines": "L1-L15",
+    "summary": "FerroUI.CApi.App feature-gates area-base and area-controls for pay-for-use binary linking.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected",
+    "leanModule": "FerroLean.Src.FerroUI.CApiBase.Root",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApiBase/Root.lean",
+    "subsystem": "CApi/Base",
+    "sourceFile": "src/FerroUI.CApi.Base/memory.rs",
+    "sourceLines": "L22-L110",
+    "summary": "FerroSlice 32B repr(C) generational view token bijection and double-release ABA rejection.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApiBase.Root.capi_base_lib_reexport_and_header_parity",
+    "leanModule": "FerroLean.Src.FerroUI.CApiBase.Root",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApiBase/Root.lean",
+    "subsystem": "CApi/Base",
+    "sourceFile": "src/FerroUI.CApi.Base/lib.rs",
+    "sourceLines": "L1-L26",
+    "summary": "FerroUI.CApi.Base re-exports generated shims and memory module cleanly.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApiBase.Root.capi_base_generated_enum_roundtrip",
+    "leanModule": "FerroLean.Src.FerroUI.CApiBase.Root",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApiBase/Root.lean",
+    "subsystem": "CApi/Base",
+    "sourceFile": "src/FerroUI.CApi.Base/generated.rs",
+    "sourceLines": "L1-L40",
+    "summary": "FerroUI.CApi.Base generated enum conversions validate discriminant bounds.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApiBase.Root.capi_base_header_ferro_slice_abi_layout",
+    "leanModule": "FerroLean.Src.FerroUI.CApiBase.Root",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApiBase/Root.lean",
+    "subsystem": "CApi/Base",
+    "sourceFile": "src/FerroUI.CApi.Base/include/ferroui_base.h",
+    "sourceLines": "L1-L40",
+    "summary": "ferroui_base.h FerroSlice struct matches 32-byte 4x8B Rust repr(C) ABI layout.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApiControls.Root.capi_controls_lib_area_isolation",
+    "leanModule": "FerroLean.Src.FerroUI.CApiControls.Root",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApiControls/Root.lean",
+    "subsystem": "CApi/Controls",
+    "sourceFile": "src/FerroUI.CApi.Controls/lib.rs",
+    "sourceLines": "L1-L22",
+    "summary": "FerroUI.CApi.Controls area crate is isolated from ferroui-capi core.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApiControls.Root.capi_controls_generated_enum_conversion_sound",
+    "leanModule": "FerroLean.Src.FerroUI.CApiControls.Root",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApiControls/Root.lean",
+    "subsystem": "CApi/Controls",
+    "sourceFile": "src/FerroUI.CApi.Controls/generated.rs",
+    "sourceLines": "L1-L40",
+    "summary": "FerroUI.CApi.Controls generated enum conversions reject out-of-range i32 discriminants.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApiControls.Root.capi_controls_header_enum_discriminants_distinct",
+    "leanModule": "FerroLean.Src.FerroUI.CApiControls.Root",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApiControls/Root.lean",
+    "subsystem": "CApi/Controls",
+    "sourceFile": "src/FerroUI.CApi.Controls/include/ferroui_controls.h",
+    "sourceLines": "L1-L40",
+    "summary": "ferroui_controls.h enum discriminants are pairwise distinct and match Rust.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_ids_20bit_pack_bijection",
+    "leanModule": "FerroLean.Src.Tools.FerroUICApiGenerator.Root",
+    "leanFile": "formal/FerroLean/Src/Tools/FerroUICApiGenerator/Root.lean",
+    "subsystem": "Tools/CApiGenerator",
+    "sourceFile": "src/tools/FerroUI.CApi.Generator/ids.rs",
+    "sourceLines": "L1-L60",
+    "summary": "C-ABI generator ITEM_BITS=20 canonical ID packing bijection (crateId << 20) | itemIdx.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_coverage_percent_bounded",
+    "leanModule": "FerroLean.Src.Tools.FerroUICApiGenerator.Root",
+    "leanFile": "formal/FerroLean/Src/Tools/FerroUICApiGenerator/Root.lean",
+    "subsystem": "Tools/CApiGenerator",
+    "sourceFile": "src/tools/FerroUI.CApi.Generator/coverage.rs",
+    "sourceLines": "L1-L60",
+    "summary": "C-ABI generator coverage percent is bounded in [0, 100] with zero division by zero.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_model_format_v2_monotone",
+    "leanModule": "FerroLean.Src.Tools.FerroUICApiGenerator.Root",
+    "leanFile": "formal/FerroLean/Src/Tools/FerroUICApiGenerator/Root.lean",
+    "subsystem": "Tools/CApiGenerator",
+    "sourceFile": "src/tools/FerroUI.CApi.Generator/model.rs",
+    "sourceLines": "L1-L40",
+    "summary": "C-ABI generator MODEL_FORMAT=2 is strictly monotonic over format v1.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_api_defkind_partition",
+    "leanModule": "FerroLean.Src.Tools.FerroUICApiGenerator.Root",
+    "leanFile": "formal/FerroLean/Src/Tools/FerroUICApiGenerator/Root.lean",
+    "subsystem": "Tools/CApiGenerator",
+    "sourceFile": "src/tools/FerroUI.CApi.Generator/api.rs",
+    "sourceLines": "L1-L60",
+    "summary": "C-ABI generator API definition classifier partitions reached, excluded, and unsupported items.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_code_file_bytes_nonneg",
+    "leanModule": "FerroLean.Src.Tools.FerroUICApiGenerator.Root",
+    "leanFile": "formal/FerroLean/Src/Tools/FerroUICApiGenerator/Root.lean",
+    "subsystem": "Tools/CApiGenerator",
+    "sourceFile": "src/tools/FerroUI.CApi.Generator/code.rs",
+    "sourceLines": "L1-L60",
+    "summary": "C-ABI generator emitted CodeFile output preserves header + body length monotonicity.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_facts_scoped_lookup_bounded",
+    "leanModule": "FerroLean.Src.Tools.FerroUICApiGenerator.Root",
+    "leanFile": "formal/FerroLean/Src/Tools/FerroUICApiGenerator/Root.lean",
+    "subsystem": "Tools/CApiGenerator",
+    "sourceFile": "src/tools/FerroUI.CApi.Generator/facts.rs",
+    "sourceLines": "L1-L60",
+    "summary": "C-ABI generator scoped facts extraction matches <= total scanned items.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_items_generic_call_crates_count",
+    "leanModule": "FerroLean.Src.Tools.FerroUICApiGenerator.Root",
+    "leanFile": "formal/FerroLean/Src/Tools/FerroUICApiGenerator/Root.lean",
+    "subsystem": "Tools/CApiGenerator",
+    "sourceFile": "src/tools/FerroUI.CApi.Generator/items.rs",
+    "sourceLines": "L1-L40",
+    "summary": "C-ABI generator generic call crates are distinct from hand-written ferroui_capi.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_json_object_insert_grows_by_one",
+    "leanModule": "FerroLean.Src.Tools.FerroUICApiGenerator.Root",
+    "leanFile": "formal/FerroLean/Src/Tools/FerroUICApiGenerator/Root.lean",
+    "subsystem": "Tools/CApiGenerator",
+    "sourceFile": "src/tools/FerroUI.CApi.Generator/json.rs",
+    "sourceLines": "L1-L50",
+    "summary": "C-ABI generator Json object builder increments key cardinality strictly by 1 per insertion.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_lib_exports_all_submodules",
+    "leanModule": "FerroLean.Src.Tools.FerroUICApiGenerator.Root",
+    "leanFile": "formal/FerroLean/Src/Tools/FerroUICApiGenerator/Root.lean",
+    "subsystem": "Tools/CApiGenerator",
+    "sourceFile": "src/tools/FerroUI.CApi.Generator/lib.rs",
+    "sourceLines": "L1-L36",
+    "summary": "C-ABI generator lib.rs exports all 11 generator submodules.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_main_cli_parse_exit_code",
+    "leanModule": "FerroLean.Src.Tools.FerroUICApiGenerator.Root",
+    "leanFile": "formal/FerroLean/Src/Tools/FerroUICApiGenerator/Root.lean",
+    "subsystem": "Tools/CApiGenerator",
+    "sourceFile": "src/tools/FerroUI.CApi.Generator/main.rs",
+    "sourceLines": "L1-L60",
+    "summary": "C-ABI generator CLI returns binary exit status in {0, 1}.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_shape_generic_mention_monotone",
+    "leanModule": "FerroLean.Src.Tools.FerroUICApiGenerator.Root",
+    "leanFile": "formal/FerroLean/Src/Tools/FerroUICApiGenerator/Root.lean",
+    "subsystem": "Tools/CApiGenerator",
+    "sourceFile": "src/tools/FerroUI.CApi.Generator/shape.rs",
+    "sourceLines": "L1-L60",
+    "summary": "C-ABI generator Shape::mentions_generic is monotone under disjunction.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_shims_area_spec_nonempty",
+    "leanModule": "FerroLean.Src.Tools.FerroUICApiGenerator.Root",
+    "leanFile": "formal/FerroLean/Src/Tools/FerroUICApiGenerator/Root.lean",
+    "subsystem": "Tools/CApiGenerator",
+    "sourceFile": "src/tools/FerroUI.CApi.Generator/shims.rs",
+    "sourceLines": "L1-L60",
+    "summary": "C-ABI generator AreaSpec list is non-empty for generated area crates.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_workspace_skip_partitions_crates",
+    "leanModule": "FerroLean.Src.Tools.FerroUICApiGenerator.Root",
+    "leanFile": "formal/FerroLean/Src/Tools/FerroUICApiGenerator/Root.lean",
+    "subsystem": "Tools/CApiGenerator",
+    "sourceFile": "src/tools/FerroUI.CApi.Generator/workspace.rs",
+    "sourceLines": "L1-L60",
+    "summary": "C-ABI generator workspace discovery cleanly partitions kept vs skipped crates.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
   }
   ]
 }

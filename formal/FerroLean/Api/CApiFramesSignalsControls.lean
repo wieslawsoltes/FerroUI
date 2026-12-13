@@ -2,8 +2,8 @@ import FerroLean.Core.Models.FileInvariants
 
 /-!
   # FerroUI Canonical API Model, Frames, Signals, Foreign Controls & Size-Gate Proofs
-  Covers `bindings/model/ferroui-api.json` (`543` classes, `1,159` properties, `103` events,
-  `154` enums, `492` `ferro_type_*` entrypoints), `frame` wire encoding, `signals` table,
+  Covers `bindings/model/ferroui-api.json` (`classes`, `properties`, `events`, `enums`,
+  and creatable `ferro_type_*` entrypoints), `frame` wire encoding, `signals` table,
   `controls` foreign class registration, and C-ABI pay-for-use size gate (`size_gate.py`).
 -/
 

@@ -46,11 +46,11 @@ theorem dirty_rect_union_overapproximates_both (a b : IRect) (x y : Int) :
   rcases h with ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩ <;> omega
 
 /-- Adding a dirty rect to a bounded collector of capacity `maxRects` never exceeds `maxRects`:
-    if `count < maxRects` it appends (`count + 1`), else it merges a pair keeping `count = maxRects`. -/
+    if `count < maxRects` it appends (`count + 1`), else it merges a pair keeping `count = cur`. -/
 def dirtyRegionAddCount (maxRects cur : Nat) : Nat :=
-  if cur < maxRects then cur + 1 else maxRects
+  if cur < maxRects then cur + 1 else cur
 
-theorem dirty_region_count_bounded (maxRects cur : Nat) :
+theorem dirty_region_count_bounded (maxRects cur : Nat) (hcur : cur ≤ maxRects) :
     dirtyRegionAddCount maxRects cur ≤ maxRects ∧
     dirtyRegionAddCount defaultMaxDirtyRects defaultMaxDirtyRects = 24 ∧
     separateDirtyRectsCap ≤ defaultMaxDirtyRects := by
@@ -84,33 +84,45 @@ theorem dirty_region_fallback_is_empty_bug_and_fix (allEmpty : Bool) :
 def targetDrawsFrame (drawnAhead dirtyEmpty fullRedrawRequested : Bool) : Bool :=
   !drawnAhead && (fullRedrawRequested || !dirtyEmpty)
 
+/-- Composition dirty field bitmask (`dirty_inputs.rs:6-18`): `TEXT_OPTIONS` bit is included in `COMPOSITION_FIELDS_MASK`. -/
+def textOptionsFieldBit : Nat := 1 <<< 9
+def compositionFieldsMask : Nat := (1 <<< 12) - 1
+
 theorem request_full_redraw_guarantees_draw_on_retained_target :
     -- Buggy (`fullRedrawRequested = false`) skipped draw when `dirtyEmpty = true`:
     targetDrawsFrame false true false = false ∧
     -- Fixed (`fullRedrawRequested = true`) guarantees draw even when `dirtyEmpty = true`:
-    targetDrawsFrame false true true = true := by
+    targetDrawsFrame false true true = true ∧
+    -- `COMPOSITION_FIELDS_MASK` includes `TEXT_OPTIONS`:
+    (compositionFieldsMask &&& textOptionsFieldBit) = textOptionsFieldBit := by
   decide
 
 /-- `ChildrenTable` 64-child chunk/bitset culling (`server_composition_visual_collection.rs:15-341`):
-    child `i` belongs to chunk `i / 64` at bit `i % 64`.
+    child `i` belongs to chunk `i / 64` at bit `i % 64` (`mask = 1 <<< (i % 64)`).
     If ANY child `i` in a chunk is dirty, chunk-level bitset skipping (`O(N / 64)`) visits chunk `i / 64`
     (zero false negatives!) while skipping clean 64-child chunks in 1 bit-test instead of 64 visits. -/
 def chunkIndex (childIdx : Nat) : Nat := childIdx / childrenChunkSize
 def chunkBit (childIdx : Nat) : Nat := childIdx % childrenChunkSize
+def chunkBitMask (childIdx : Nat) : Nat := 1 <<< chunkBit childIdx
 def numChunks (n : Nat) : Nat := (n + childrenChunkSize - 1) / childrenChunkSize
 
 theorem children_table_chunk_indexing_sound_and_o_n_over_64 (n i : Nat) (hi : i < n) :
     chunkBit i < 64 ∧
+    0 < chunkBitMask i ∧
     chunkIndex i * 64 + chunkBit i = i ∧
     chunkIndex i < numChunks n ∧
     numChunks n ≤ n := by
-  unfold chunkIndex chunkBit numChunks childrenChunkSize
+  unfold chunkIndex chunkBit chunkBitMask numChunks childrenChunkSize
   have hlt : i % 64 < 64 := Nat.mod_lt i (by omega)
   have hdiv : i / 64 * 64 + i % 64 = i := by
     have := Nat.div_add_mod i 64
     rw [Nat.mul_comm] at this
     exact this
-  refine ⟨hlt, hdiv, ?_, ?_⟩
+  have hMaskPos : 0 < 1 <<< (i % 64) := by
+    rw [Nat.shiftLeft_eq]
+    have hpow : 0 < 2 ^ (i % 64) := Nat.pow_pos (by omega)
+    omega
+  refine ⟨hlt, hMaskPos, hdiv, ?_, ?_⟩
   · rcases Nat.lt_or_ge (i / 64) ((n + 64 - 1) / 64) with hlt' | hge
     · exact hlt'
     · have hmul : (n + 64 - 1) / 64 * 64 ≤ i / 64 * 64 := Nat.mul_le_mul_right 64 hge

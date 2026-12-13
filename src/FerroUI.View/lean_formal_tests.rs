@@ -3,7 +3,7 @@
 //! `FerroLean` executable oracle (`formal/Oracle.lean`).
 //!
 //! Run with:
-//!   `CARGO_TARGET_DIR=/Volumes/1TB-macOS/ferroui-target-val /Volumes/1TB-macOS/fcargo test -p ferroui-view --lib lean_formal_tests`
+//!   `FERROUI_REQUIRE_LEAN_ORACLE=1 cargo test -p ferroui-view --lib lean_formal_tests`
 
 use crate::mount::{Host, Placed};
 use ferroui_base::BoxedValue;

@@ -306,9 +306,7 @@ private def handleLine (line : String) : String :=
   | ["keytip_budget", pending, free, prefixes] =>
     toString (FerroLean.Controls.singleCharKeyTipBudget (pending.toInt?.getD 0) (free.toInt?.getD 0) (prefixes.toInt?.getD 0))
   | ["keytip_compat", a, b] =>
-    let parseList (s : String) : List Nat :=
-      if s.isEmpty then [] else (s.splitOn ",").map (fun x => x.toNat?.getD 0)
-    if FerroLean.Controls.tipsCompatible (parseList a) (parseList b) then "1" else "0"
+    if FerroLean.Controls.tipsCompatible (parseNatCsv a) (parseNatCsv b) then "1" else "0"
   | ["ribbon_reduce", canCol, cur, tgt, total, curW, nextW] =>
     let parseSt (s : String) : FerroLean.Controls.RibbonGroupState :=
       match s with
@@ -368,10 +366,8 @@ private def handleLine (line : String) : String :=
     toString (FerroLean.Performance.LayoutManagerAndRoundingPerf.cachePixelDimFixed
       (tenths.toNat?.getD 0))
   | ["stack_extent", spacing, csv] =>
-    let parseList (s : String) : List Nat :=
-      if s.isEmpty then [] else (s.splitOn ",").map (fun x => x.toNat?.getD 0)
     toString (FerroLean.Performance.GridWrapAndVirtualizationPerf.stackExtent
-      (spacing.toNat?.getD 0) (parseList csv))
+      (spacing.toNat?.getD 0) (parseNatCsv csv))
   | ["regular_snap_nearest", est, off, step] =>
     toString (FerroLean.Performance.GridWrapAndVirtualizationPerf.regularSnapNearest
       (est.toInt?.getD 0) (off.toInt?.getD 0) (step.toInt?.getD 1))

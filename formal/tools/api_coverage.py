@@ -321,7 +321,7 @@ def render_markdown(rep: dict) -> str:
         f"| **Canonical API Model (`ferroui-api.json`)** | `{m['classesCovered']}/{m['classesTotal']}` classes, `{m['propertiesCovered']}/{m['propertiesTotal']}` props, `{m['eventsCovered']}/{m['eventsTotal']}` events, `{m['enumsCovered']}/{m['enumsTotal']}` enums, `{m['statusesCovered']}/{m['statusesTotal']}` statuses | **{m['pct']:.2f}%** | `{bar(m['pct'])}` |",
         f"| **C-ABI Header (`ferroui.h`)** | `{s['cAbiHeader']['functionsCovered']}/{s['cAbiHeader']['functionsTotal']}` `ferro_*` functions | **{s['cAbiHeader']['pct']:.2f}%** | `{bar(s['cAbiHeader']['pct'])}` |",
         f"| **Cross-Language Bindings (8 languages)** | `{s['crossLanguageBindings']['covered']}/{s['crossLanguageBindings']['total']}` (`cpp, csharp, dart, go, osprey, python, swift, zig`) | **{s['crossLanguageBindings']['pct']:.2f}%** | `{bar(s['crossLanguageBindings']['pct'])}` |",
-        f"| **Workspace Rust Public API (191 crates)** | `{s['workspaceRustApi']['publicSymbolsCovered']:,}/{s['workspaceRustApi']['publicSymbolsTotal']:,}` symbols (`{s['workspaceRustApi']['prodFilesCovered']:,}/{s['workspaceRustApi']['prodFilesTotal']:,}` files) | **{s['workspaceRustApi']['pct']:.2f}%** | `{bar(s['workspaceRustApi']['pct'])}` |",
+        f"| **Workspace Rust Public API ({s['workspaceRustApi']['cratesTotal']} crates)** | `{s['workspaceRustApi']['publicSymbolsCovered']:,}/{s['workspaceRustApi']['publicSymbolsTotal']:,}` symbols (`{s['workspaceRustApi']['prodFilesCovered']:,}/{s['workspaceRustApi']['prodFilesTotal']:,}` files) | **{s['workspaceRustApi']['pct']:.2f}%** | `{bar(s['workspaceRustApi']['pct'])}` |",
         f"| **Auxiliary Cross-Boundary APIs (TS/Java/LLVM)** | `{s['auxiliaryApis']['covered']}/{s['auxiliaryApis']['total']}` | **{s['auxiliaryApis']['pct']:.2f}%** | `{bar(s['auxiliaryApis']['pct'])}` |",
         f"| **OVERALL PUBLIC API SURFACE** | `{s['overallApiCovered']:,}/{s['overallApiItems']:,}` | **{s['overallApiPct']:.2f}%** | `{bar(s['overallApiPct'])}` |",
         "",
@@ -368,6 +368,21 @@ def main() -> int:
 
     if args.check:
         issues = []
+        parity = s["crossFileParity"]
+        if not parity["abiVersionParity"]:
+            issues.append("FERRO_ABI_VERSION mismatch between ferroui-api.json and ferroui.h")
+        if parity["missingApiLaws"]:
+            issues.append(f"Missing required C-ABI / bindings API theorems: {parity['missingApiLaws']}")
+        if parity["duplicateTheorems"]:
+            issues.append(f"Duplicate theorem registrations in laws-manifest.json: {parity['duplicateTheorems'][:5]}")
+        if parity["missingAbiFuncsInHeader"]:
+            issues.append(f"ferroui-api.json abi.functions missing in ferroui.h: {parity['missingAbiFuncsInHeader'][:5]}")
+        if parity["missingTypeEntriesInHeader"]:
+            issues.append(f"Creatable ferro_type_* entries missing in ferroui.h: {parity['missingTypeEntriesInHeader'][:5]}")
+        if parity["statusMismatches"]:
+            issues.append(f"ferroui-api.json <-> ferroui.h status mismatches: {parity['statusMismatches'][:5]}")
+        if parity["interconnectedLaws"] == 0 or parity["performanceLaws"] == 0:
+            issues.append("Missing audited Interconnected/ or Performance/ theorem suites")
         if args.require_api_100:
             if not m["contiguousIdsOk"]:
                 issues.append("Canonical API model IDs are not contiguous 1..N")
@@ -385,21 +400,6 @@ def main() -> int:
                 issues.append(f"Uncovered auxiliary APIs: {rep['uncovered']['auxiliary']}")
             if s["overallApiCovered"] < s["overallApiItems"]:
                 issues.append(f"Overall API coverage {s['overallApiCovered']}/{s['overallApiItems']} < 100.0%")
-            parity = s["crossFileParity"]
-            if not parity["abiVersionParity"]:
-                issues.append("FERRO_ABI_VERSION mismatch between ferroui-api.json and ferroui.h")
-            if parity["missingApiLaws"]:
-                issues.append(f"Missing required C-ABI / bindings API theorems: {parity['missingApiLaws']}")
-            if parity["duplicateTheorems"]:
-                issues.append(f"Duplicate theorem registrations in laws-manifest.json: {parity['duplicateTheorems'][:5]}")
-            if parity["missingAbiFuncsInHeader"]:
-                issues.append(f"ferroui-api.json abi.functions missing in ferroui.h: {parity['missingAbiFuncsInHeader'][:5]}")
-            if parity["missingTypeEntriesInHeader"]:
-                issues.append(f"Creatable ferro_type_* entries missing in ferroui.h: {parity['missingTypeEntriesInHeader'][:5]}")
-            if parity["statusMismatches"]:
-                issues.append(f"ferroui-api.json <-> ferroui.h status mismatches: {parity['statusMismatches'][:5]}")
-            if parity["interconnectedLaws"] == 0 or parity["performanceLaws"] == 0:
-                issues.append("Missing audited Interconnected/ or Performance/ theorem suites")
         if issues:
             print(f"[ferroui-api-cov] FAIL ({len(issues)} issues):", file=sys.stderr)
             for i in issues:
@@ -407,7 +407,8 @@ def main() -> int:
             return 1
         print(
             f"[ferroui-api-cov] PASS: 100.0% FerroUI public API proof coverage verified "
-            f"({s['overallApiCovered']}/{s['overallApiItems']} API items across canonical model, C-ABI, 8 bindings, 191 Rust crates, and auxiliary APIs)."
+            f"({s['overallApiCovered']}/{s['overallApiItems']} API items across canonical model, C-ABI, 8 bindings, "
+            f"{s['workspaceRustApi']['cratesTotal']} Rust crates, and auxiliary APIs)."
         )
     return 0
 

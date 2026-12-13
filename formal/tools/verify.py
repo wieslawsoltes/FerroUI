@@ -89,7 +89,7 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("css_mirror_style 1 1", "1"),
     ("css_mirror_style 0 14", "-14"),
     ("sfnt_checksum 0", "2981146554"),
-    ("codebase_unit_count", "191"),
+    ("codebase_unit_count", "195"),
     ("dock_resize 5000 5000 4500 1000 9000 2000 9000", "8000 2000"),
     ("tdg_cell_end 3 -5 6", "0"),
     ("tdg_move_index 1 1 4 2", "4"),
@@ -155,7 +155,7 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("x11_density 350", "100"),
     ("virtualized_cap 1000000 800 40 2", "25"),
     ("avl_min_nodes 7", "33"),
-    ("capi_gen_handle 42 3", "12884901930"),
+    ("capi_gen_handle 42 3", "12884901931"),
     ("scratch_next_cap 8388608 10000000", "11048576"),
     ("uses_edit_context 1 0 0", "1"),
     ("uses_edit_context 1 1 0", "0"),
@@ -166,6 +166,7 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("cache_dim_fixed 5", "1"),
     ("stack_extent 8 10,20,30", "76"),
     ("regular_snap_nearest 101 100 100", "100"),
+    ("regular_snap_nearest 150 100 100", "200"),
     ("realized_rem_fixed 5 8 5", "0 0"),
     ("realized_rem_fixed 5 0 4", "0 1"),
     ("compound_match_fixed 2 4 4", "2"),
@@ -181,7 +182,8 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("wrap_spacing_fixed 0", "0"),
     ("wrap_spacing_fixed 4", "3"),
     ("vsp_nearing_edge 1 0 1 1", "1"),
-    ("webgpu_pending_cap 0 64", "64 1"),
+    ("webgpu_pending_cap 0 63", "64 1"),
+    ("webgpu_pending_cap 0 64", "0 0"),
     ("webgpu_pending_cap 1 10", "0 0"),
     ("a11y_next_id 4294967295", "1"),
 ]
@@ -267,12 +269,12 @@ def main() -> int:
         if args.all or args.text_coverage:
             timings.append((
                 "100% text stack coverage",
-                run_step("100% text stack coverage", [sys.executable, str(formal_dir / "tools" / "check_text_stack_coverage.py")], formal_dir),
+                run_step("100% text stack coverage", [sys.executable, str(formal_dir / "tools" / "check_text_stack_coverage.py"), "--strict-file-counts"], formal_dir),
             ))
         if args.all or args.codebase_coverage:
             timings.append((
                 "100% codebase coverage",
-                run_step("100% codebase coverage", [sys.executable, str(formal_dir / "tools" / "check_codebase_coverage.py")], formal_dir),
+                run_step("100% codebase coverage", [sys.executable, str(formal_dir / "tools" / "check_codebase_coverage.py"), "--strict-file-counts"], formal_dir),
             ))
         if args.all or args.proof_coverage or args.write_laws:
             pc_cmd = [

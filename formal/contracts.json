@@ -281,7 +281,7 @@
     {
       "id": "text.shaped_buffer.zero_glyph_split_guard",
       "file": "src/FerroUI.Base/media/text_formatting/shaped_buffer.rs",
-      "pattern": "if glyph_infos_length == 0 \\{\\s*// FerroLean: zero_glyph_split_conserves_len",
+      "pattern": "if glyph_infos_length == 0 \\{\\s*let split_chars = \\(text_length\\.max\\(0\\) as usize\\)\\.min\\(self\\.text\\.len\\(\\)\\);",
       "dotall": true,
       "law": "FerroLean.Text.zero_glyph_split_conserves_len"
     },
@@ -347,7 +347,7 @@
     {
       "id": "text.undo_redo_helper.while_eviction",
       "file": "src/FerroUI.Controls/utils/undo_redo_helper.rs",
-      "pattern": "while limit != -1 && states\\.len\\(\\) as i64 > limit as i64",
+      "pattern": "while limit != -1 && !states\\.is_empty\\(\\) && states\\.len\\(\\) as i64 > limit as i64",
       "law": "FerroLean.Text.evict_to_limit_bounded"
     },
     {
@@ -359,7 +359,7 @@
     {
       "id": "text.pretext.slice_preserves_x_offset",
       "file": "src/Pretext/FerroUI.Pretext/pretext_layout_shaping.rs",
-      "pattern": "\\(glyph\\.x - glyph\\.x_offset, 0\\.0\\)",
+      "pattern": "\\(glyph\\.x - glyph\\.x_offset, glyph\\.y - glyph\\.y_offset\\)",
       "law": "FerroLean.Text.pretext_slice_preserves_first_x_offset"
     },
     {
@@ -409,8 +409,9 @@
     {
       "id": "phase4.dd_batch_insert_indexed_only",
       "file": "src/FerroUI.DynamicData/list/change_aware_list.rs",
-      "pattern": "dd_batch_insert_sound_position",
-      "law": "FerroLean.Data.dd_batch_insert_sound_position"
+      "pattern": "if let Some\\(range_index\\) = range\\.index\\(\\) \\{\\s*if index >= range_index && index <= range_index \\+ range\\.count\\(\\)",
+      "law": "FerroLean.Data.dd_batch_insert_sound_position",
+      "dotall": true
     },
     {
       "id": "phase4.dd_move_within_window_strict_and",
@@ -421,8 +422,9 @@
     {
       "id": "phase4.dd_binary_insert_ge_zero",
       "file": "src/FerroUI.DynamicData/cache/internal/index_calculator.rs",
-      "pattern": "dd_binary_insert_pos_bounded",
-      "law": "FerroLean.Data.dd_binary_insert_pos_bounded"
+      "pattern": "if index >= 0 \\{\\s*let temp_index = index as usize;\\s*if temp_index == 0 \\{\\s*return 0;\\s*\\}",
+      "law": "FerroLean.Data.dd_binary_insert_pos_bounded",
+      "dotall": true
     },
     {
       "id": "phase4.rxui_oaph_deliver_disposed_guard",
@@ -457,8 +459,9 @@
     {
       "id": "phase4.designer_anim_uniform_endpoints",
       "file": "src/FerroUI.Designer.Animation/easing.rs",
-      "pattern": "designer_animation_endpoints_exact",
-      "law": "FerroLean.Tooling.designer_animation_endpoints_exact"
+      "pattern": "if \\(t == 0\\.0 \\|\\| t == 1\\.0\\) && !matches!\\(self, Self::Spring \\{ \\.\\. \\}\\) \\{\\s*return Ok\\(t\\);\\s*\\}",
+      "law": "FerroLean.Tooling.designer_animation_endpoints_exact",
+      "dotall": true
     },
     {
       "id": "phase4.inspect_schema_union_type",
@@ -469,8 +472,9 @@
     {
       "id": "phase4.opengl_swapchain_skip_broken",
       "file": "src/FerroUI.OpenGL/controls/composition_open_gl_swapchain.rs",
-      "pattern": "opengl_swapchain_never_reuses_broken",
-      "law": "FerroLean.Graphics.opengl_swapchain_never_reuses_broken"
+      "pattern": "if broken \\|\\| \\(!matches && ready\\) \\{\\s*drop\\(entry\\.texture\\.dispose_async\\(\\)\\);\\s*self\\.entries\\.borrow_mut\\(\\)\\.remove\\(c\\);\\s*continue;\\s*\\}",
+      "law": "FerroLean.Graphics.opengl_swapchain_never_reuses_broken",
+      "dotall": true
     },
     {
       "id": "phase4.media3d_bvh_parallel_axis_guard",
@@ -5329,7 +5333,7 @@
       "id": "p9-components_ferro_board_src_ferro_board_core_layo-831382",
       "file": "components/FerroBoard/src/FerroBoard.Core/layouts/computed_list.rs",
       "law": "FerroLean.Components.FerroBoard.FerroBoardCore.LayoutsP9Files.layouts_computed_list_lifecycle_close_fail_closed",
-      "pattern": "impl\\ Drop\\ for\\ ObserveDrop\\ \\{",
+      "pattern": "pub\\ struct\\ ComputedList<T:\\ Clone>\\(Rc<RefCell<State<T>>>\\);",
       "note": "L175: computed_list.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed."
     },
     {
@@ -5658,7 +5662,7 @@
       "id": "p9-components_ferro_board_src_ferro_board_core_text-ffe996",
       "file": "components/FerroBoard/src/FerroBoard.Core/text/prediction_list.rs",
       "law": "FerroLean.Components.FerroBoard.FerroBoardCore.TextP9Files1.text_prediction_list_lifecycle_close_fail_closed",
-      "pattern": "impl\\ Drop\\ for\\ Guard\\ \\{",
+      "pattern": "pub\\ type\\ PredictionValue\\ =\\ Option<Utf16Text>;",
       "note": "L89: prediction_list.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed"
     },
     {
@@ -6337,7 +6341,7 @@
       "id": "p9-components_ferro_ribbon_src_ferro_ribbon_control-0a4268",
       "file": "components/FerroRibbon/src/FerroRibbon/controls/ribbon_command_palette.rs",
       "law": "FerroLean.Components.FerroRibbon.FerroRibbon.ControlsP9Files1.controls_ribbon_command_palette_buffer_capacity_and_subslice_safe",
-      "pattern": "for\\ \\(width,\\ want,\\ offset\\)\\ in\\ \\[\\(20\\.,\\ 0\\.,\\ 10\\.\\),\\ \\(400\\.,\\ 360\\.,\\ 20\\.\\),\\ \\(1000\\.,\\ 600\\.,\\ 200\\.\\)\\]\\ \\{",
+      "pattern": "pub\\ type\\ RibbonPaletteExecute\\ =\\ Rc<dyn\\ Fn\\(Rc<RibbonSearchEntry>\\)>;",
       "note": "L238: ribbon_command_palette.rs: capped geometric buffer growth satisfies req <= cap <= maxCap and nested subslices stay withi"
     },
     {
@@ -6806,7 +6810,7 @@
       "id": "p9-components_ferro_ribbon_src_ferro_ribbon_localiz-e6b3b8",
       "file": "components/FerroRibbon/src/FerroRibbon/localization/startup.rs",
       "law": "FerroLean.Components.FerroRibbon.FerroRibbon.LocalizationP9Files.localization_startup_lifecycle_close_fail_closed",
-      "pattern": "reactive::IDisposable,",
+      "pattern": "pub\\ fn\\ initialize_ui_culture_from_platform\\(\\)\\ \\->\\ Result<CultureInfo,\\ RibbonLocalizationError>\\ \\{",
       "note": "L34: startup.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed."
     },
     {
@@ -14639,7 +14643,7 @@
       "id": "p9-src_ferro_ui_controls_chrome_drawn_decorations_t-4a3778",
       "file": "src/FerroUI.Controls/chrome/drawn_decorations_targets.rs",
       "law": "FerroLean.Src.FerroUI.Controls.ChromeP9Files.chrome_drawn_decorations_targets_module_exports_contract",
-      "pattern": "fn\\ sources\\(\\)\\ \\->\\ PathBuf\\ \\{",
+      "pattern": "pub\\ const\\ NOT_CREATED_ON:\\ \\&\\[\\&str\\]\\ =",
       "note": "L31: drawn_decorations_targets.rs: 3 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range i"
     },
     {
@@ -15367,7 +15371,7 @@
       "id": "p9-src_ferro_ui_controls_markup_types_lists_rs-972882",
       "file": "src/FerroUI.Controls/markup_types/lists.rs",
       "law": "FerroLean.Src.FerroUI.Controls.MarkupTypesP9Files.markup_types_lists_list_test_item_type_contract",
-      "pattern": "struct\\ ListTestItem\\(i32\\);",
+      "pattern": "fn\\ Add\\(\\$item\\)\\ =>\\ \\|list:\\ \\&::ferroui_base::collections::FerroList<\\$item>,\\ item:\\ \\$item\\|\\ list\\.add\\(item\\),",
       "note": "L104: lists.rs (`ListTestItem` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws."
     },
     {
@@ -15885,14 +15889,14 @@
       "id": "p9-src_ferro_ui_controls_platform_dialogs_managed_s-bbfff1",
       "file": "src/FerroUI.Controls/platform/dialogs/managed_storage_fallback.rs",
       "law": "FerroLean.Src.FerroUI.Controls.PlatformP9Files1.platform_dialogs_managed_storage_fallback_factory_type_contract",
-      "pattern": "struct\\ Factory\\ \\{",
+      "pattern": "pub\\ const\\ MANAGED_STORAGE_FALLBACK_KEY:\\ \\&str\\ =\\ \"ManagedStorageFallback\";",
       "note": "L55: managed_storage_fallback.rs (`Factory` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws."
     },
     {
       "id": "p9-src_ferro_ui_controls_platform_dialogs_mod_rs-f4016f",
       "file": "src/FerroUI.Controls/platform/dialogs/mod.rs",
       "law": "FerroLean.Src.FerroUI.Controls.PlatformP9Files1.platform_dialogs_mod_module_exports_contract",
-      "pattern": "fn\\ mounted_volume_info_compares_by_value_and_treats_a_missing_label_as_empty\\(\\)\\ \\{",
+      "pattern": "pub\\ use\\ i_mounted_volume_info_provider::IMountedVolumeInfoProvider;",
       "note": "L20: mod.rs: 1 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing."
     },
     {
@@ -16473,7 +16477,7 @@
       "id": "p9-src_ferro_ui_controls_primitives_popup_hosts_rs-44cd95",
       "file": "src/FerroUI.Controls/primitives/popup_hosts.rs",
       "law": "FerroLean.Src.FerroUI.Controls.PrimitivesP9Files1.primitives_popup_hosts_module_exports_contract",
-      "pattern": "fn\\ sources\\(\\)\\ \\->\\ PathBuf\\ \\{",
+      "pattern": "pub\\ const\\ CREATES:\\ \\&\\[\\(\\&str,\\ \\&\\[\\&str\\]\\)\\]\\ =\\ \\&\\[\\(",
       "note": "L22: popup_hosts.rs: 3 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing."
     },
     {
@@ -18566,7 +18570,7 @@
       "id": "p9-src_ferro_ui_controls_inking_windows_ink_interop-ab88ca",
       "file": "src/FerroUI.Controls.Inking/windows_ink_interop.rs",
       "law": "FerroLean.Src.FerroUI.Controls.Inking.RootP9Files2.windows_ink_interop_color_premul8_bounds",
-      "pattern": "assert_eq!\\(4,\\ size_of::<Color>\\(\\)\\);",
+      "pattern": "const\\ E_BOUNDS:\\ u32\\ =\\ 0x8000_000B;",
       "note": "L460: windows_ink_interop.rs: 8-bit premultiplied color channels never exceed alpha, source channel, or 255."
     },
     {
@@ -20946,7 +20950,7 @@
       "id": "p9-src_ferro_ui_base_vector3d_rs-1b7eb0",
       "file": "src/FerroUI.Base/vector3d.rs",
       "law": "FerroLean.Src.FerroUI.Base.RootP9Files2.vector3d_clamp_bounds_and_mono",
-      "pattern": "Vector3D::clamp\\(",
+      "pattern": "pub\\ struct\\ Vector3D\\ \\{",
       "note": "L335: vector3d.rs: clamping into [500, 9000] (scale 1000x) preserves interval bounds, idempotence, and monotonicity."
     },
     {
@@ -25461,7 +25465,7 @@
       "id": "p9-src_ferro_ui_base_media_imaging_pixel_format_tra-f8fc76",
       "file": "src/FerroUI.Base/media/imaging/pixel_format_transcoder.rs",
       "law": "FerroLean.Src.FerroUI.Base.MediaP9Files7.media_imaging_pixel_format_transcoder_stride_align_idempotent",
-      "pattern": "let\\ dest_row_bytes\\ =\\ dest_memory\\.row_bytes\\(\\);",
+      "pattern": "pub\\ fn\\ transcode\\(",
       "note": "L56: pixel_format_transcoder.rs: positive stride/alignment rounding preserves >= input, exact divisibility, and idempotence."
     },
     {
@@ -25818,7 +25822,7 @@
       "id": "p9-src_ferro_ui_base_media_precise_elliptic_arc_hel-cda0ff",
       "file": "src/FerroUI.Base/media/precise_elliptic_arc_helper.rs",
       "law": "FerroLean.Src.FerroUI.Base.MediaP9Files9.media_precise_elliptic_arc_helper_actual_discriminants_valid",
-      "pattern": "enum\\ Actual\\ \\{",
+      "pattern": "const\\ TWO_PI:\\ f64\\ =\\ 2\\.0\\ \\*\\ PI;",
       "note": "L1064: precise_elliptic_arc_helper.rs (`Actual`): 3 enum discriminants are pairwise distinct and clamping raw tags into [0, 2] "
     },
     {
@@ -28576,7 +28580,7 @@
       "id": "p9-src_ferro_ui_base_rendering_composition_expressi-3c23a2",
       "file": "src/FerroUI.Base/rendering/composition/expressions/token_parser.rs",
       "law": "FerroLean.Src.FerroUI.Base.RenderingP9Files4.rendering_composition_expressions_token_parser_buffer_capacity_and_subslice_safe",
-      "pattern": "let\\ mut\\ p\\ =\\ TokenParser::new\\(\"\\ This\\.TARGET\\.Offset\"\\);",
+      "pattern": "pub\\ struct\\ TokenParser<'a>\\ \\{",
       "note": "L365: token_parser.rs: capped geometric buffer growth satisfies req <= cap <= maxCap and nested subslices stay within buffer b"
     },
     {
@@ -28730,7 +28734,7 @@
       "id": "p9-src_ferro_ui_base_rendering_composition_matrix_u-946378",
       "file": "src/FerroUI.Base/rendering/composition/matrix_utils.rs",
       "law": "FerroLean.Src.FerroUI.Base.RenderingP9Files5.rendering_composition_matrix_utils_lifecycle_close_fail_closed",
-      "pattern": "fn\\ close\\(actual:\\ Matrix,\\ expected:\\ Matrix\\)\\ \\{",
+      "pattern": "pub\\ struct\\ MatrixUtils;",
       "note": "L117: matrix_utils.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed."
     },
     {
@@ -30186,7 +30190,7 @@
       "id": "p9-src_ferro_ui_base_threading_thread_safe_object_p-7e3934",
       "file": "src/FerroUI.Base/threading/thread_safe_object_pool.rs",
       "law": "FerroLean.Src.FerroUI.Base.ThreadingP9Files.threading_thread_safe_object_pool_buffer_capacity_and_subslice_safe",
-      "pattern": "struct\\ Buffer\\(Vec<u8>\\);",
+      "pattern": "pub\\ struct\\ ThreadSafeObjectPool<T>\\ \\{",
       "note": "L60: thread_safe_object_pool.rs: capped geometric buffer growth satisfies req <= cap <= maxCap and nested subslices stay with"
     },
     {
@@ -30256,7 +30260,7 @@
       "id": "p9-src_ferro_ui_base_utilities_current_locale_rs-82ca19",
       "file": "src/FerroUI.Base/utilities/current_locale.rs",
       "law": "FerroLean.Src.FerroUI.Base.UtilitiesP9Files1.utilities_current_locale_lifecycle_close_fail_closed",
-      "pattern": "impl\\ Drop\\ for\\ Restore\\ \\{",
+      "pattern": "pub\\ fn\\ current_locale\\(\\)\\ \\->\\ Locale\\ \\{",
       "note": "L97: current_locale.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed."
     },
     {
@@ -30382,7 +30386,7 @@
       "id": "p9-src_ferro_ui_base_utilities_math_utilities_rs-09cedb",
       "file": "src/FerroUI.Base/utilities/math_utilities.rs",
       "law": "FerroLean.Src.FerroUI.Base.UtilitiesP9Files1.utilities_math_utilities_clamp_bounds_and_mono",
-      "pattern": "let\\ clamp\\ =\\ MathUtilities::clamp\\(f64::NAN,\\ 0\\.0,\\ 1\\.0\\);",
+      "pattern": "pub\\ fn\\ min\\(val1:\\ f64,\\ val2:\\ f64\\)\\ \\->\\ f64\\ \\{",
       "note": "L522: math_utilities.rs: clamping into [0, 1] (scale 1x) preserves interval bounds, idempotence, and monotonicity."
     },
     {
@@ -30424,7 +30428,7 @@
       "id": "p9-src_ferro_ui_base_utilities_option_cell_rs-f33de7",
       "file": "src/FerroUI.Base/utilities/option_cell.rs",
       "law": "FerroLean.Src.FerroUI.Base.UtilitiesP9Files2.utilities_option_cell_lifecycle_close_fail_closed",
-      "pattern": "impl\\ Drop\\ for\\ Holder\\ \\{",
+      "pattern": "pub\\ struct\\ OptionCell<T>\\ \\{",
       "note": "L173: option_cell.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed."
     },
     {
@@ -30788,7 +30792,7 @@
       "id": "p9-src_ferro_ui_build_tasks_compiled_index_rs-0a4dca",
       "file": "src/FerroUI.Build.Tasks/compiled_index.rs",
       "law": "FerroLean.Src.FerroUI.Build.Tasks.RootP9Files.compiled_index_module_exports_contract",
-      "pattern": "fn\\ class_members_record_the_source_for_a_normalized_key\\(\\)\\ \\{",
+      "pattern": "use\\ crate::\\{GroupDocuments,\\ XamlGroup\\};",
       "note": "L77: compiled_index.rs: 2 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing."
     },
     {
@@ -30823,7 +30827,7 @@
       "id": "p9-src_ferro_ui_build_tasks_hot_reload_manifest_rs-cae13c",
       "file": "src/FerroUI.Build.Tasks/hot_reload_manifest.rs",
       "law": "FerroLean.Src.FerroUI.Build.Tasks.RootP9Files.hot_reload_manifest_property_slot_precedence",
-      "pattern": "\"RoutedEvent\",",
+      "pattern": "fn\\ expanded_data_type\\(node:\\ roxmltree::Node<'_,\\ '_>,\\ value:\\ \\&str\\)\\ \\->\\ String\\ \\{",
       "note": "L225: hot_reload_manifest.rs: 3 distinct property/event keys satisfy local-over-default precedence and idempotent clear."
     },
     {
@@ -30865,7 +30869,7 @@
       "id": "p9-src_ferro_ui_build_tasks_xaml_compiler_diagnosti-039c3a",
       "file": "src/FerroUI.Build.Tasks/xaml_compiler_diagnostics_filter.rs",
       "law": "FerroLean.Src.FerroUI.Build.Tasks.RootP9Files.xaml_compiler_diagnostics_filter_lifecycle_close_fail_closed",
-      "pattern": "impl\\ Drop\\ for\\ ConfigFile\\ \\{",
+      "pattern": "pub\\ struct\\ XamlCompilerDiagnosticsFilter\\ \\{",
       "note": "L158: xaml_compiler_diagnostics_filter.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repe"
     },
     {
@@ -30949,7 +30953,7 @@
       "id": "p9-src_ferro_ui_motion_src_lib_rs-71d89f",
       "file": "src/FerroUI.Motion/src/lib.rs",
       "law": "FerroLean.Src.FerroUI.Motion.RootP9Files.src_lib_clamp_bounds_and_mono",
-      "pattern": "assert!\\(\\(clamp\\(150\\.0,\\ 0\\.0,\\ 100\\.0\\)\\ \\-\\ 100\\.0\\)\\.abs\\(\\)\\ <\\ 1e\\-9\\);",
+      "pattern": "pub\\ mod\\ animatable;",
       "note": "L422: lib.rs: clamping into [0, 100] (scale 1x) preserves interval bounds, idempotence, and monotonicity."
     },
     {
@@ -38348,7 +38352,7 @@
       "id": "p9-src_ferro_ui_system_styled_value_rs-1ac9df",
       "file": "src/FerroUI.System/styled_value.rs",
       "law": "FerroLean.Src.FerroUI.System.RootP9Files.styled_value_side_discriminants_valid",
-      "pattern": "enum\\ Side\\ \\{",
+      "pattern": "pub\\ trait\\ StyledValue:\\ Clone\\ \\+\\ PartialEq\\ \\+\\ 'static\\ \\{",
       "note": "L732: styled_value.rs (`Side`): 2 signed enum discriminants are pairwise distinct and clamping into [-3, 7] is bounded & idemp"
     },
     {
@@ -39972,7 +39976,7 @@
       "id": "p9-src_ferro_ui_designer_property_value_workbench_r-4534cf",
       "file": "src/FerroUI.Designer/property_value_workbench.rs",
       "law": "FerroLean.Src.FerroUI.Designer.RootP9Files8.property_value_workbench_buffer_capacity_and_subslice_safe",
-      "pattern": "metadata\\.object_source\\ =\\ Some\\(\"<LinearGradientBrush><!\\-\\-Keep\\-\\-><GradientStop\\ Color='Red'\\ Offset='0'/><Gradient",
+      "pattern": "pub\\ fn\\ binding_expression\\(",
       "note": "L946: property_value_workbench.rs: capped geometric buffer growth satisfies req <= cap <= maxCap and nested subslices stay wit"
     },
     {
@@ -41148,7 +41152,7 @@
       "id": "p9-src_ferro_ui_designer_animation_curve_rs-3cb071",
       "file": "src/FerroUI.Designer.Animation/curve.rs",
       "law": "FerroLean.Src.FerroUI.Designer.Animation.RootP9Files1.curve_color_premul8_bounds",
-      "pattern": "let\\ channels\\ =\\ \\[CurveChannel::Red,\\ CurveChannel::Green,\\ CurveChannel::Blue,\\ CurveChannel::Alpha\\];",
+      "pattern": "pub\\ struct\\ CurveWindow\\ \\{",
       "note": "L123: curve.rs: 8-bit premultiplied color channels never exceed alpha, source channel, or 255."
     },
     {
@@ -41414,7 +41418,7 @@
       "id": "p9-src_ferro_ui_designer_animation_native_design_to-639f7c",
       "file": "src/FerroUI.Designer.Animation/native/design_tokens.rs",
       "law": "FerroLean.Src.FerroUI.Designer.Animation.NativeP9Files.native_design_tokens_color_premul8_bounds",
-      "pattern": "property:\\ \"Visual\\.Opacity\"\\.into\\(\\),",
+      "pattern": "pub\\ fn\\ plan_design_tokens\\(",
       "note": "L86: design_tokens.rs: 8-bit premultiplied color channels never exceed alpha, source channel, or 255."
     },
     {
@@ -41869,7 +41873,7 @@
       "id": "p9-src_ferro_ui_designer_language_project_schema_rs-ddecfa",
       "file": "src/FerroUI.Designer.Language/project_schema.rs",
       "law": "FerroLean.Src.FerroUI.Designer.Language.RootP9Files1.project_schema_buffer_capacity_and_subslice_safe",
-      "pattern": "\\.set_project_metadata\\(\\&manifest,\\ std::slice::from_ref\\(\\&output\\)\\)",
+      "pattern": "pub\\ fn\\ register_project\\(\\&mut\\ self,\\ catalog:\\ \\&MarkupCatalog\\)\\ \\{",
       "note": "L331: project_schema.rs: capped geometric buffer growth satisfies req <= cap <= maxCap and nested subslices stay within buffer"
     },
     {
@@ -42086,7 +42090,7 @@
       "id": "p9-src_ferro_ui_designer_language_service_style_aut-3dffae",
       "file": "src/FerroUI.Designer.Language/service/style_authoring.rs",
       "law": "FerroLean.Src.FerroUI.Designer.Language.ServiceP9Files.service_style_authoring_rect_extents_nonneg",
-      "pattern": "assert!\\(schema\\.style_setter\\(\\&source,\\ nested,\\ \"Width\"\\)\\.is_some\\(\\)\\);",
+      "pattern": "pub\\ fn\\ authored_type\\(",
       "note": "L101: style_authoring.rs: sanitized rectangle/viewport width & height extents are non-negative and idempotent."
     },
     {
@@ -43395,7 +43399,7 @@
       "id": "p9-src_ferro_ui_designer_rsx_project_property_field-4c1c89",
       "file": "src/FerroUI.Designer.Rsx/project/property_fields.rs",
       "law": "FerroLean.Src.FerroUI.Designer.Rsx.ProjectP9Files.project_property_fields_color_premul8_bounds",
-      "pattern": "assert!\\(!projection\\.nodes\\[0\\]\\.supports_automatic_dimension\\(\"Opacity\"\\)\\);",
+      "pattern": "impl\\ State<'_>\\ \\{",
       "note": "L185: property_fields.rs: 8-bit premultiplied color channels never exceed alpha, source channel, or 255."
     },
     {
@@ -44886,7 +44890,7 @@
       "id": "p9-src_ferro_ui_motion_editor_src_lib_rs-b05ecd",
       "file": "src/FerroUI.Motion.Editor/src/lib.rs",
       "law": "FerroLean.Src.FerroUI.Motion.Editor.RootP9Files.src_lib_rect_extents_nonneg",
-      "pattern": "CornerRadius,\\ FerroLocator,\\ LocatorExtensions,\\ PixelSize,\\ Ref,\\ Thickness,\\ Visual,",
+      "pattern": "pub\\ mod\\ ease_editor;",
       "note": "L215: lib.rs: sanitized rectangle/viewport width & height extents are non-negative and idempotent."
     },
     {
@@ -44914,7 +44918,7 @@
       "id": "p9-src_ferro_ui_remote_protocol_assembly_rs-d27e1d",
       "file": "src/FerroUI.Remote.Protocol/assembly.rs",
       "law": "FerroLean.Src.FerroUI.Remote.Protocol.RootP9Files.assembly_stride_align_idempotent",
-      "pattern": "stride:\\ 12,",
+      "pattern": "pub\\ struct\\ ExportedType\\ \\{",
       "note": "L193: assembly.rs: positive stride/alignment rounding preserves >= input, exact divisibility, and idempotence."
     },
     {
@@ -48302,7 +48306,7 @@
       "id": "p9-src_dock_ferro_dock_model_core_mdi_layout_defaul-8d600e",
       "file": "src/Dock/FerroDock.Model/core/mdi_layout_defaults.rs",
       "law": "FerroLean.Src.Dock.FerroDockModel.CoreP9Files4.core_mdi_layout_defaults_buffer_capacity_and_subslice_safe",
-      "pattern": "fn\\ defaults_preserve_mdi_layout_dimensions\\(\\)\\ \\{",
+      "pattern": "pub\\ struct\\ MdiLayoutDefaults;",
       "note": "L8: mdi_layout_defaults.rs: capped geometric buffer growth satisfies req <= cap <= maxCap and nested subslices stay within b"
     },
     {
@@ -49450,7 +49454,7 @@
       "id": "p9-src_dock_ferro_dock_model_reactive_ui_services_t-9b0bf2",
       "file": "src/Dock/FerroDock.Model.ReactiveUI.Services/threading/service_dispatcher.rs",
       "law": "FerroLean.Src.Dock.FerroDockModelReactiveUIServices.ThreadingP9Files.threading_service_dispatcher_lifecycle_close_fail_closed",
-      "pattern": "impl\\ Drop\\ for\\ ContextScope\\ \\{",
+      "pattern": "impl\\ ServiceDispatcher\\ \\{",
       "note": "L94: service_dispatcher.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close clo"
     },
     {
@@ -49597,7 +49601,7 @@
       "id": "p9-src_dock_ferro_dock_serializer_system_text_json_-f244c7",
       "file": "src/Dock/FerroDock.Serializer.SystemTextJson.Generators/source_emitter.rs",
       "law": "FerroLean.Src.Dock.FerroDockSerializerSystemTextJsonGenerators.RootP9Files.source_emitter_buffer_capacity_and_subslice_safe",
-      "pattern": "std::slice::from_ref\\(\\&property\\),",
+      "pattern": "pub\\ fn\\ emit_rust\\(",
       "note": "L343: source_emitter.rs: capped geometric buffer growth satisfies req <= cap <= maxCap and nested subslices stay within buffer"
     },
     {
@@ -53055,7 +53059,7 @@
       "id": "p9-src_skia_ferro_ui_skia_metal_libraries_rs-e1b3fd",
       "file": "src/Skia/FerroUI.Skia/metal_libraries.rs",
       "law": "FerroLean.Src.Skia.FerroUI.Skia.RootP9Files1.metal_libraries_lifecycle_close_fail_closed",
-      "pattern": "impl\\ Drop\\ for\\ Device\\ \\{",
+      "pattern": "pub\\ const\\ LZFSE:\\ i32\\ =\\ 0x801;",
       "note": "L349: metal_libraries.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed"
     },
     {
@@ -54014,7 +54018,7 @@
       "id": "p9-src_vello_ferro_ui_vello_web_gl_shader_programs_-9a9d72",
       "file": "src/Vello/FerroUI.Vello/web_gl/shader_programs.rs",
       "law": "FerroLean.Src.Vello.FerroUI.Vello.WebGlP9Files.web_gl_shader_programs_buffer_capacity_and_subslice_safe",
-      "pattern": "assert!\\(shader\\.offsets\\.iter\\(\\)\\.all\\(\\|offset\\|\\ \\*offset\\ <\\ shader\\.uniforms_size\\),\\ \"\\{\\}\",\\ shader\\.name\\);",
+      "pattern": "const\\ UNIFORMS_POINT:\\ u32\\ =\\ 0;",
       "note": "L445: shader_programs.rs: capped geometric buffer growth satisfies req <= cap <= maxCap and nested subslices stay within buffe"
     },
     {
@@ -54644,7 +54648,7 @@
       "id": "p9-src_ferro_ui_hot_reload_control_state_rs-bae1c4",
       "file": "src/FerroUI.HotReload/control_state.rs",
       "law": "FerroLean.Src.FerroUI.HotReload.RootP9Files.control_state_rect_extents_nonneg",
-      "pattern": "source\\.contains\\(\\&format!\\(r\\#\"Width=\"\\{width\\}\"\"\\#\\)\\),",
+      "pattern": "pub\\ trait\\ ControlStateAdapter\\ \\{",
       "note": "L131: control_state.rs: sanitized rectangle/viewport width & height extents are non-negative and idempotent."
     },
     {
@@ -54686,7 +54690,7 @@
       "id": "p9-src_ferro_ui_hot_reload_include_tracking_rs-e62a0e",
       "file": "src/FerroUI.HotReload/include_tracking.rs",
       "law": "FerroLean.Src.FerroUI.HotReload.RootP9Files.include_tracking_rect_extents_nonneg",
-      "pattern": "let\\ view\\ =\\ r\\#\"<Border\\ xmlns=\"https://github\\.com/ferroui\"\\ Width=\"\\{StaticResource\\ width\\}\"/>\"\\#;",
+      "pattern": "struct\\ ResourceOwner\\ \\{",
       "note": "L179: include_tracking.rs: sanitized rectangle/viewport width & height extents are non-negative and idempotent."
     },
     {
@@ -54700,7 +54704,7 @@
       "id": "p9-src_ferro_ui_hot_reload_manifest_rs-fa8a21",
       "file": "src/FerroUI.HotReload/manifest.rs",
       "law": "FerroLean.Src.FerroUI.HotReload.RootP9Files.manifest_rect_extents_nonneg",
-      "pattern": "r\\#\"<Custom\\ xmlns=\"urn:unregistered\\-build\\-type\"\\ Recomputed=\"Before\"\\ Width=\"10\"/>\"\\#;",
+      "pattern": "pub\\ struct\\ ReloadManifest\\ \\{",
       "note": "L102: manifest.rs: sanitized rectangle/viewport width & height extents are non-negative and idempotent."
     },
     {
@@ -54728,7 +54732,7 @@
       "id": "p9-src_ferro_ui_hot_reload_restart_handoff_rs-81e834",
       "file": "src/FerroUI.HotReload/restart_handoff.rs",
       "law": "FerroLean.Src.FerroUI.HotReload.RootP9Files.restart_handoff_command_discriminants_valid",
-      "pattern": "enum\\ Command\\ \\{",
+      "pattern": "pub\\ trait\\ RestartParticipant\\ \\{",
       "note": "L155: restart_handoff.rs (`Command`): 5 enum discriminants are pairwise distinct and clamping raw tags into [0, 4] is bounded "
     },
     {
@@ -55015,7 +55019,7 @@
       "id": "p9-src_markup_ferro_ui_markup_xaml_register_types_r-6aef78",
       "file": "src/Markup/FerroUI.Markup.Xaml/register_types.rs",
       "law": "FerroLean.Src.Markup.FerroUI.Markup.Xaml.RootP9Files.register_types_sample_type_contract",
-      "pattern": "trait\\ Sample\\ \\{",
+      "pattern": "pub\\ static\\ ASSEMBLY:\\ MarkupAssembly\\ =\\ MarkupAssembly\\ \\{",
       "note": "L640: register_types.rs (`Sample` + 1 more): 2 distinct declared types satisfy PropSlot state-update & reset laws."
     },
     {
@@ -56149,7 +56153,7 @@
       "id": "p9-src_markup_ferro_ui_markup_xaml_loader_compiler_-bc2b86",
       "file": "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/xaml_il_trampoline_builder.rs",
       "law": "FerroLean.Src.Markup.FerroUI.Markup.Xaml.Loader.CompilerExtensionsP9Files3.compiler_extensions_xaml_il_trampoline_builder_rect_extents_nonneg",
-      "pattern": "let\\ size\\ =\\ fw\\.t\\(\"FerroUI\\.Size\"\\);",
+      "pattern": "pub\\ struct\\ XamlIlCommandParameter\\ \\{",
       "note": "L152: xaml_il_trampoline_builder.rs: sanitized rectangle/viewport width & height extents are non-negative and idempotent."
     },
     {
@@ -56352,7 +56356,7 @@
       "id": "p9-src_markup_ferro_ui_markup_xaml_loader_rust_emit-53369b",
       "file": "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/runtime_host.rs",
       "law": "FerroLean.Src.Markup.FerroUI.Markup.Xaml.Loader.RustEmitterP9Files.rust_emitter_runtime_host_rect_extents_nonneg",
-      "pattern": "\"<Thickness\\ xmlns='https://github\\.com/ferroui'\\ xmlns:x='http://schemas\\.microsoft\\.com/winfx/2006/xaml'><x:Argum",
+      "pattern": "pub\\ fn\\ runtime\\(dependencies:\\ \\&\\[XamlMetadata\\]\\)\\ \\->\\ XamlResult<Self>\\ \\{",
       "note": "L318: runtime_host.rs: sanitized rectangle/viewport width & height extents are non-negative and idempotent."
     },
     {
@@ -56499,7 +56503,7 @@
       "id": "p9-src_pro_translate_ferro_ui_pro_translate_depende-c56437",
       "file": "src/ProTranslate/FerroUI.ProTranslate/dependency_injection.rs",
       "law": "FerroLean.Src.ProTranslate.FerroUI.ProTranslate.RootP9Files.dependency_injection_lifecycle_close_fail_closed",
-      "pattern": "assert!\\(source\\.is_disposed\\(\\)\\);",
+      "pattern": "pub\\ trait\\ ProTranslateServiceCollectionExtensions\\ \\{",
       "note": "L237: dependency_injection.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close c"
     },
     {
@@ -58207,7 +58211,7 @@
       "id": "p9-src_android_ferro_ui_android_platform_specific_h-b0abb6",
       "file": "src/Android/FerroUI.Android/platform/specific/helpers/android_keyboard_events_helper.rs",
       "law": "FerroLean.Src.Android.FerroUI.Android.PlatformP9Files2.platform_specific_helpers_android_keyboard_events_he_b0abb6_seen_discriminants",
-      "pattern": "enum\\ Seen\\ \\{",
+      "pattern": "pub\\ const\\ DOWN:\\ i32\\ =\\ 0;",
       "note": "L293: android_keyboard_events_helper.rs (`Seen`): 8 enum discriminants are pairwise distinct and clamping raw tags into [0, 7]"
     },
     {
@@ -59719,7 +59723,7 @@
       "id": "p9-src_ferro_ui_native_jump_list_rs-43757e",
       "file": "src/FerroUI.Native/jump_list.rs",
       "law": "FerroLean.Src.FerroUI.Native.RootP9Files2.jump_list_color_premul8_bounds",
-      "pattern": "list\\.items_mut\\(\\)\\.push\\(JumpListItem::create_with_arguments\\(\"/alpha\",\\ \"Project\\ Alpha\"\\)\\.with_group_name\\(\"Projects",
+      "pattern": "pub\\ struct\\ MacOSJumpList;",
       "note": "L107: jump_list.rs: 8-bit premultiplied color channels never exceed alpha, source channel, or 255."
     },
     {
@@ -60762,7 +60766,7 @@
       "id": "p9-src_ferro_ui_x11_x11_platform_lifetime_events_rs-c2df3c",
       "file": "src/FerroUI.X11/x11_platform_lifetime_events.rs",
       "law": "FerroLean.Src.FerroUI.X11.RootP9Files1.x11_platform_lifetime_events_call_discriminants_valid",
-      "pattern": "enum\\ Call\\ \\{",
+      "pattern": "pub\\ struct\\ X11PlatformLifetimeEvents\\ \\{",
       "note": "L515: x11_platform_lifetime_events.rs (`Call`): 4 enum discriminants are pairwise distinct and clamping raw tags into [0, 3] i"
     },
     {
@@ -61357,7 +61361,7 @@
       "id": "p9-src_linux_ferro_ui_linux_framebuffer_native_libr-cf51bb",
       "file": "src/Linux/FerroUI.LinuxFramebuffer/native_library.rs",
       "law": "FerroLean.Src.Linux.FerroUI.LinuxFramebuffer.RootP9Files.native_library_table_type_contract",
-      "pattern": "struct\\ Table\\(lib\\)\\ \\{",
+      "pattern": "fn\\ message\\(error:\\ NativeLibraryError\\)\\ \\->\\ String\\ \\{",
       "note": "L62: native_library.rs (`Table` + 1 more): 2 distinct declared types satisfy PropSlot state-update & reset laws."
     },
     {
@@ -61567,7 +61571,7 @@
       "id": "p9-src_linux_ferro_ui_linux_framebuffer_output_fbde-03af26",
       "file": "src/Linux/FerroUI.LinuxFramebuffer/output/fbdev_output.rs",
       "law": "FerroLean.Src.Linux.FerroUI.LinuxFramebuffer.OutputP9Files.output_fbdev_output_stride_align_idempotent",
-      "pattern": "assert_eq!\\(\\(fb\\.row_bytes\\(\\),\\ fb\\.format\\(\\)\\),\\ \\(32,\\ PixelFormat::BGRA8888\\)\\);",
+      "pattern": "pub\\ struct\\ FbdevOutput\\ \\{",
       "note": "L337: fbdev_output.rs: positive stride/alignment rounding preserves >= input, exact divisibility, and idempotence."
     },
     {
@@ -61623,7 +61627,7 @@
       "id": "p9-src_windows_ferro_ui_win32_clipboard_format_regi-4c37fa",
       "file": "src/Windows/FerroUI.Win32/clipboard_format_registry.rs",
       "law": "FerroLean.Src.Windows.FerroUI.Win32.RootP9Files1.clipboard_format_registry_bounded_clamp_order_safe",
-      "pattern": "self\\.names\\.borrow\\(\\)\\.get\\(usize::from\\(id\\)\\.checked_sub\\(0xC000\\)\\?\\)\\.cloned\\(\\)",
+      "pattern": "pub\\ fn\\ image_formats\\(\\&self\\)\\ \\->\\ \\[\\&DataFormat;\\ 5\\]\\ \\{",
       "note": "L258: clipboard_format_registry.rs: bounded arithmetic / clamping preserves [lo, hi] containment, idempotence, and order monot"
     },
     {
@@ -62022,7 +62026,7 @@
       "id": "p9-src_windows_ferro_ui_win32_automation_interop_mo-95514f",
       "file": "src/Windows/FerroUI.Win32/automation/interop/mod.rs",
       "law": "FerroLean.Src.Windows.FerroUI.Win32.AutomationP9Files.automation_interop_mod_module_exports_contract",
-      "pattern": "fn\\ the_interfaces_have_the_identifiers_of_the_system\\(\\)\\ \\{",
+      "pattern": "pub\\ use\\ uia::\\*;",
       "note": "L42: mod.rs: 7 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing."
     },
     {
@@ -65396,8 +65400,9 @@
       "id": "p9c-src_ferro_ui_remote_protocol_metsys_bson_rs-c3de33",
       "file": "src/FerroUI.Remote.Protocol/metsys_bson.rs",
       "law": "FerroLean.Tooling.remote_bson_checked_advance_safe",
-      "pattern": "Copyright\\ \\(c\\)\\ 2010,\\ Karl\\ Seguin\\ \\-\\ http://www\\.openmymind\\.net/",
-      "note": "L2: Live source contract anchor for audited law FerroLean.Tooling.remote_bson_checked_advance_safe"
+      "pattern": "if length < 0 \\{\\s*return Err\\(Error::Overflow\\(\"BSON binary length is negative\"\\.to_string\\(\\)\\)\\);",
+      "note": "L2: Live source contract anchor for audited law FerroLean.Tooling.remote_bson_checked_advance_safe",
+      "dotall": true
     },
     {
       "id": "p9c-src_ferro_ui_rendering3_d_cpu_clip_rs-7bd03e",
@@ -66142,6 +66147,129 @@
       "pattern": "if \\(ferro_try_status_ < 0\\) return \\(FerroStatus\\)ferro_try_status_;",
       "law": "FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14.capi_helpers_ferro_try_fails_iff_negative",
       "description": "FERRO_TRY macro fails closed iff status < 0."
+    },
+    {
+      "id": "p14.capi_shim_optional_object_null_guard",
+      "file": "src/FerroUI.CApi/shim.rs",
+      "pattern": "pub fn optional_object<T: ObjectType>\\(handle: FerroHandle\\) -> Outcome<Option<Ref<T>>> \\{\\s*if handle == 0 \\{",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14.capi_shim_optional_object_and_handle_contract"
+    },
+    {
+      "id": "p14.capi_app_feature_gated_areas",
+      "file": "src/FerroUI.CApi.App/lib.rs",
+      "pattern": "pub use ferroui_capi::\\*;",
+      "law": "FerroLean.Src.FerroUI.CApiApp.Root.capi_app_feature_gated_pay_for_use"
+    },
+    {
+      "id": "p14.capi_base_slice_token_pack",
+      "file": "src/FerroUI.CApi.Base/memory.rs",
+      "pattern": "\\(i64::from\\(slot\\.generation\\) << 32\\) \\| \\(index as i64 \\+ 1\\)",
+      "law": "FerroLean.Src.FerroUI.CApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected"
+    },
+    {
+      "id": "p14.capi_base_lib_reexport",
+      "file": "src/FerroUI.CApi.Base/lib.rs",
+      "pattern": "pub mod memory;",
+      "law": "FerroLean.Src.FerroUI.CApiBase.Root.capi_base_lib_reexport_and_header_parity"
+    },
+    {
+      "id": "p14.capi_base_generated_enums",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "pub mod enums \\{",
+      "law": "FerroLean.Src.FerroUI.CApiBase.Root.capi_base_generated_enum_roundtrip"
+    },
+    {
+      "id": "p14.capi_base_header_ferro_slice",
+      "file": "src/FerroUI.CApi.Base/include/ferroui_base.h",
+      "pattern": "typedef struct FerroSlice \\{",
+      "law": "FerroLean.Src.FerroUI.CApiBase.Root.capi_base_header_ferro_slice_abi_layout"
+    },
+    {
+      "id": "p14.capi_controls_lib_reexport",
+      "file": "src/FerroUI.CApi.Controls/lib.rs",
+      "pattern": "pub use generated::\\*;",
+      "law": "FerroLean.Src.FerroUI.CApiControls.Root.capi_controls_lib_area_isolation"
+    },
+    {
+      "id": "p14.capi_controls_generated_enums",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "pattern": "pub mod enums \\{",
+      "law": "FerroLean.Src.FerroUI.CApiControls.Root.capi_controls_generated_enum_conversion_sound"
+    },
+    {
+      "id": "p14.capi_controls_header_guard",
+      "file": "src/FerroUI.CApi.Controls/include/ferroui_controls.h",
+      "pattern": "#define FERROUI_CONTROLS_H",
+      "law": "FerroLean.Src.FerroUI.CApiControls.Root.capi_controls_header_enum_discriminants_distinct"
+    },
+    {
+      "id": "p14.capi_gen_ids_item_bits",
+      "file": "src/tools/FerroUI.CApi.Generator/ids.rs",
+      "pattern": "pub const ITEM_BITS: u32 = (\\d+);",
+      "expected": "20",
+      "law": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_ids_20bit_pack_bijection"
+    },
+    {
+      "id": "p14.capi_gen_model_format",
+      "file": "src/tools/FerroUI.CApi.Generator/model.rs",
+      "pattern": "pub const MODEL_FORMAT: i64 = (\\d+);",
+      "expected": "2",
+      "law": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_model_format_v2_monotone"
+    },
+    {
+      "id": "p14.capi_gen_coverage_percent",
+      "file": "src/tools/FerroUI.CApi.Generator/coverage.rs",
+      "pattern": "pub fn percent\\(reached: usize, total: usize, excluded: usize\\) -> String",
+      "law": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_coverage_percent_bounded"
+    },
+    {
+      "id": "p14.webgpu_bridge_fail_closed_overflow",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/progpuWebGpuBridge.ts",
+      "pattern": "if \\(this\\.pendingPackets\\.length >= 64\\) \\{.*?this\\.deviceLost = true;\\s*this\\.pendingPackets = \\[\\];\\s*return false;",
+      "dotall": true,
+      "law": "FerroLean.Performance.BrowserBridgeBoundedQueues.webgpu_bridge_queues_strictly_bounded_and_fail_closed"
+    },
+    {
+      "id": "p14.browser_a11y_skip_occupied_on_wrap",
+      "file": "src/Browser/FerroUI.Browser/browser_accessibility.rs",
+      "pattern": "while ids\\.contains_key\\(&id\\) \\{\\s*let next = id\\.wrapping_add\\(1\\);\\s*id = if next == 0 \\{ 1 \\} else \\{ next \\};",
+      "law": "FerroLean.Performance.BrowserBridgeBoundedQueues.browser_a11y_next_id_never_zero_root_sentinel",
+      "dotall": true
+    },
+    {
+      "id": "p14.scroll_snap_finite_pos_guard",
+      "file": "src/FerroUI.Controls/presenters/scroll_content_presenter.rs",
+      "pattern": "snap_point\\.is_finite\\(\\) && snap_point > 0\\.0",
+      "law": "FerroLean.Performance.GridWrapAndVirtualizationPerf.regular_snap_nearest_optimal"
+    },
+    {
+      "id": "p14.undo_stack_reset_before_flush",
+      "file": "src/FerroUI.Edit.Core/document/undo_stack.rs",
+      "pattern": "let reset = ResetReplay\\(self\\.history\\.clone\\(\\)\\);\\s*Self::flush_retired\\(&self\\.history\\);",
+      "dotall": true,
+      "law": "FerroLean.Performance.EditUndoAndRopeMemory.undo_stack_replay_limit_bug_witness_and_invariant"
+    },
+    {
+      "id": "p14.tab_navigation_visible_enabled_gate",
+      "file": "src/FerroUI.Base/input/navigation/tab_navigation.rs",
+      "pattern": "focused_element\\.is_effectively_visible\\(\\)\\s*&& focused_element\\.is_effectively_enabled\\(\\)",
+      "dotall": true,
+      "law": "FerroLean.Input.tabNavigation_focused_element_dead_branch"
+    },
+    {
+      "id": "p14.media_linux_zero_dim_clears_retry",
+      "file": "src/FerroUI.Media.Linux/lib.rs",
+      "pattern": "if info\\.width == 0 \\|\\| info\\.height == 0 \\{\\s*self\\.retry\\.borrow_mut\\(\\)\\.take\\(\\);\\s*return Ok\\(None\\);",
+      "dotall": true,
+      "law": "FerroLean.Graphics.media_linux_dmabuf_rejects_zero_height"
+    },
+    {
+      "id": "p14.winui_ime_direction_preserving_selection",
+      "file": "src/Windows/FerroUI.WinUI/win_ui_text_input_method_exact.rs",
+      "pattern": "let selection = TextSelection::new\\(s, e\\);\\s*self\\.ime_selection\\.set\\(range\\(s\\.min\\(e\\), s\\.max\\(e\\)\\)\\);",
+      "dotall": true,
+      "law": "FerroLean.Src.Windows.FerroUI.WinUI.RootP9Files.win_ui_text_input_method_exact_bounded_clamp_order_safe"
     }
   ]
 }

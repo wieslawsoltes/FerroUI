@@ -43,17 +43,17 @@ theorem capi_operation_progress_before_completion_order (phase : Nat) (done : Bo
   unfold opNextPhase
   cases done <;> by_cases h2 : phase ≥ 2 <;> simp [h2] <;> omega
 
-/-- `src/FerroUI.CApi/services.rs`: platform service `canceled` and `not_supported` outcomes
-    produce strictly negative error codes, never aliasing `FERRO_OK = 0`. -/
+/-- `src/FerroUI.CApi/services.rs`: platform service `canceled` (`-17`), `not_supported` (`-12`),
+    and `access_denied` (`-18`) outcomes produce strictly negative error codes, never aliasing `FERRO_OK = 0`. -/
 theorem capi_services_storage_provider_fail_closed (errCode : Int) (hneg : errCode < 0) :
-    errCode ≠ 0 ∧ (-1 : Int) < 0 ∧ (-4 : Int) < 0 := by
+    errCode ≠ 0 ∧ (-17 : Int) < 0 ∧ (-12 : Int) < 0 ∧ (-18 : Int) < 0 := by
   omega
 
-/-- `src/FerroUI.CApi/system.rs`: screen rect kinds `[0, 1]` and window lifecycle event
-    discriminants `[1, 2, 3, 4]` (`ACTIVATED..RESIZED`) are pairwise distinct. -/
+/-- `src/FerroUI.CApi/system.rs`: screen rect kinds `[0, 1]` and all 6 window lifecycle event
+    discriminants `[1, 2, 3, 4, 5, 6]` (`ACTIVATED..SAFE_AREA`) are pairwise distinct. -/
 theorem capi_system_screen_and_window_event_codes_distinct :
     FerroLean.Core.FileInvariants.allDistinctNat [0, 1] = true ∧
-    FerroLean.Core.FileInvariants.allDistinctNat [1, 2, 3, 4] = true := by
+    FerroLean.Core.FileInvariants.allDistinctNat [1, 2, 3, 4, 5, 6] = true := by
   decide
 
 /-- `src/FerroUI.CApi/theming.rs`: C-string length validation rejects negative lengths
@@ -77,10 +77,10 @@ theorem capi_top_level_handle_null_guard (h : Nat) :
   simp
 
 /-- `src/FerroUI.CApi/transfer.rs`: transfer format kinds `[0, 1, 2, 3]` are pairwise distinct
-    and drag effect flags `FERRO_DRAG_COPY = 1` / `FERRO_DRAG_MOVE = 2` are bit-disjoint. -/
+    and all 3 drag effect flags `FERRO_DRAG_COPY = 1`, `MOVE = 2`, `LINK = 4` are pairwise bit-disjoint. -/
 theorem capi_transfer_format_and_drag_flags_disjoint :
     FerroLean.Core.FileInvariants.allDistinctNat [0, 1, 2, 3] = true ∧
-    (1 &&& 2) = 0 ∧ (1 ||| 2) = 3 := by
+    (1 &&& 2) = 0 ∧ (1 &&& 4) = 0 ∧ (2 &&& 4) = 0 ∧ (1 ||| 2 ||| 4) = 7 := by
   decide
 
 end FerroLean.Src.FerroUI.CApi.AreasP12

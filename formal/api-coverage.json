@@ -1,10 +1,10 @@
 {
   "repo": "FerroUI",
   "abiVersion": 1,
-  "fingerprint": 4202609419379379804,
+  "fingerprint": -289949477949417170,
   "summary": {
-    "overallApiItems": 77718,
-    "overallApiCovered": 77718,
+    "overallApiItems": 79319,
+    "overallApiCovered": 79319,
     "overallApiPct": 100.0,
     "canonicalApiModel": {
       "classesTotal": 543,
@@ -34,12 +34,12 @@
       "pct": 100.0
     },
     "workspaceRustApi": {
-      "cratesTotal": 191,
-      "cratesCovered": 191,
-      "prodFilesTotal": 9391,
-      "prodFilesCovered": 9391,
-      "publicSymbolsTotal": 74837,
-      "publicSymbolsCovered": 74837,
+      "cratesTotal": 195,
+      "cratesCovered": 195,
+      "prodFilesTotal": 9413,
+      "prodFilesCovered": 9413,
+      "publicSymbolsTotal": 76438,
+      "publicSymbolsCovered": 76438,
       "pct": 100.0
     },
     "auxiliaryApis": {
@@ -55,7 +55,7 @@
       "missingTypeEntriesInHeader": [],
       "statusMismatches": [],
       "interconnectedLaws": 23,
-      "performanceLaws": 69
+      "performanceLaws": 70
     }
   },
   "bindings": [
