@@ -5,7 +5,7 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = 3992804405886523955;
+pub(crate) const API_FINGERPRINT: i64 = -8891123127824795183;
 
 /// The classes, by type ID.
 pub(crate) static TYPE_NAMES: [&str; 543] = [
@@ -915,7 +915,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1160] = [
     "GroupHeaderTemplate",
     "GroupName",
     "GroupPadding",
-    "HapticFeedback.IsEnabled",
     "HasBorder",
     "HasMirrorTransform",
     "HasOverflowContent",
@@ -1276,7 +1275,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1160] = [
     "PlatformDialog.DestructiveButton",
     "PlatformDialog.UseSystemDialog",
     "PlatformFeedback.FeedbackType",
-    "PlatformPicker.UseSystemPicker",
     "PlatformTransparencyCompensationLevel",
     "Point",
     "Point1",
@@ -1377,8 +1375,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1160] = [
     "ScrollViewer.IsDeferredScrollingEnabled",
     "ScrollViewer.IsScrollChainingEnabled",
     "ScrollViewer.IsScrollInertiaEnabled",
-    "ScrollViewer.OverscrollEffect",
-    "ScrollViewer.ScrollPhysics",
     "ScrollViewer.VerticalScrollBarVisibility",
     "ScrollViewer.VerticalSnapPointsAlignment",
     "ScrollViewer.VerticalSnapPointsType",
@@ -1716,6 +1712,10 @@ pub(crate) static PROPERTY_NAMES: [&str; 1160] = [
     "ZoomMode",
     "ZoomedInView",
     "ZoomedOutView",
+    "HapticFeedback.IsEnabled",
+    "ScrollViewer.OverscrollEffect",
+    "ScrollViewer.ScrollPhysics",
+    "PlatformPicker.UseSystemPicker",
 ];
 
 /// The routed events, by event ID.

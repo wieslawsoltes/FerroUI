@@ -1,6 +1,7 @@
 //! Pure-Rust WebGPU device (`wgpu 30`) and `ProGPU.Rust` `NativeEngine` wrapper with zero-copy
 //! macOS Metal interop (`wgpu::hal::api::Metal`).
 
+#[cfg(any(target_os = "macos", target_os = "ios", test))]
 use crate::native_abi::groups::*;
 use crate::native_abi::progpu::*;
 use crate::outline_log::{self, Entry};
@@ -257,9 +258,7 @@ fn pipeline_record_cache_path(format: TargetFormat) -> Option<std::path::PathBuf
         return Some(std::path::PathBuf::from(raw));
     }
     #[cfg(test)]
-    if std::env::var_os("FERROUI_SHADER_CACHE_DIR").is_none() {
-        return None;
-    }
+    std::env::var_os("FERROUI_SHADER_CACHE_DIR")?;
     let root = if let Some(dir) = std::env::var_os("FERROUI_SHADER_CACHE_DIR") {
         std::path::PathBuf::from(dir)
     } else {
@@ -312,12 +311,11 @@ fn write_bytes_atomic(path: &std::path::Path, bytes: &[u8]) {
         let _ = std::fs::create_dir_all(parent);
     }
     let tmp = path.with_extension(format!("tmp.{}", std::process::id()));
-    if std::fs::write(&tmp, bytes).is_ok() {
-        if std::fs::rename(&tmp, path).is_err() {
+    if std::fs::write(&tmp, bytes).is_ok()
+        && std::fs::rename(&tmp, path).is_err() {
             let _ = std::fs::write(path, bytes);
             let _ = std::fs::remove_file(&tmp);
         }
-    }
 }
 
 fn device_descriptor(adapter: &wgpu::Adapter) -> wgpu::DeviceDescriptor<'static> {
@@ -925,23 +923,21 @@ impl ProGpuEngine {
             #[cfg(not(target_os = "emscripten"))]
             saved_pipeline_keys: Cell::new(0),
         };
-        instance.maybe_prewarm_from_env();
         Ok(instance)
     }
 
     /// Loads any persisted `PGPR` pipeline record and starts background worker-thread prewarming
-    /// (full parity with C++ `FerroUI.ProGPU`).
+    /// after Frame 1 has been presented so startup never contends with shader compilation.
     #[cfg(not(target_os = "emscripten"))]
     fn maybe_prewarm_from_env(&self) {
         let Some(path) = self.pipeline_record_path.as_ref() else {
             return;
         };
         if let Ok(bytes) = std::fs::read(path) {
-            if !bytes.is_empty() && self.read_pipeline_record(&bytes) {
-                if self.prewarm() {
+            if !bytes.is_empty() && self.read_pipeline_record(&bytes)
+                && self.prewarm() {
                     self.prewarm_started.set(true);
                 }
-            }
         }
     }
 
@@ -958,18 +954,21 @@ impl ProGpuEngine {
         !self.device.is_software_adapter
     }
 
-    /// Starts background worker-thread prewarming after the first presented frame on cold
-    /// launches (0 ms startup impact) and persists the observed `PGPR` record and driver
+    /// Starts background worker-thread prewarming after the first presented frame
+    /// (0 ms startup impact) and persists the observed `PGPR` record and driver
     /// `wgpu::PipelineCache` asynchronously so warm launches benefit even on signal exit.
     #[cfg(not(target_os = "emscripten"))]
     fn note_frame_rendered(&self) {
         let frame = self.rendered_frames.get().saturating_add(1);
         self.rendered_frames.set(frame);
         if frame == 1 && !self.prewarm_started.get() && self.should_auto_prewarm() {
-            self.prewarm_started.set(true);
-            let _ = self.prewarm();
+            self.maybe_prewarm_from_env();
+            if !self.prewarm_started.get() {
+                self.prewarm_started.set(true);
+                let _ = self.prewarm();
+            }
         }
-        if frame != 2 && frame != 16 && frame % 32 != 0 {
+        if frame != 2 && frame != 16 && !frame.is_multiple_of(32) {
             return;
         }
         let counters = self.engine.borrow().read_frame_counters();
@@ -1192,6 +1191,8 @@ impl ProGpuEngine {
     }
 
     /// Zero-copy borrowed scene render (fast path: never copies `stream`).
+    // Public API mirrors `ferroui_progpu::ProGpuEngine::render_scene_borrowed`.
+    #[allow(clippy::too_many_arguments)]
     pub fn render_scene_borrowed(
         &self,
         stream: &[u8],
@@ -1225,6 +1226,8 @@ impl ProGpuEngine {
     }
 
     /// Renders the retained scene to `view`.
+    // Public API mirrors `ferroui_progpu::ProGpuEngine::render_scene`.
+    #[allow(clippy::too_many_arguments)]
     pub fn render_scene(
         &self,
         scene_id: u64,
@@ -1256,13 +1259,13 @@ impl ProGpuEngine {
     }
 
     /// One-call stream/group-delta submission and render.
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) fn submit_scene_stream(
         &self,
         stream: &[u8],
         view: &wgpu::TextureView,
         texture: Option<&wgpu::Texture>,
-        width: u32,
-        height: u32,
+        size: (u32, u32),
         preserve: bool,
         clear_color: Option<progpu_native_color>,
     ) -> Result<progpu_native_scene_frame_metrics, String> {
@@ -1270,8 +1273,8 @@ impl ProGpuEngine {
         eng.adopt_owner_thread();
         self.sync_outlines(&mut eng);
         let frame = NativeEngineFrame {
-            width,
-            height,
+            width: size.0,
+            height: size.1,
             dpi_scale: 1.0,
             clear_color: clear_color
                 .map(|c| [c.r, c.g, c.b, c.a])
@@ -1280,7 +1283,7 @@ impl ProGpuEngine {
             damage_rect: None,
         };
         let is_delta = stream.get(16..20).is_some_and(|b| {
-            u32::from_le_bytes([b[0], b[1], b[2], b[3]]) & PROGPU_NATIVE_SCENE_FLAG_GROUP_DELTA as u32 != 0
+            u32::from_le_bytes([b[0], b[1], b[2], b[3]]) & PROGPU_NATIVE_SCENE_FLAG_GROUP_DELTA != 0
         });
         eng.submit_scene_stream(&frame, stream, view, texture).map_err(|e| {
             if is_delta {
@@ -1297,6 +1300,7 @@ impl ProGpuEngine {
     }
 
     /// Applies an atomic group-delta update.
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) fn apply_group_delta(
         &self,
         delta: &[u8],
@@ -1320,6 +1324,8 @@ impl ProGpuEngine {
     }
 
     /// Renders the retained scene to `view` with an explicit clear color.
+    // Public API mirrors `ferroui_progpu::ProGpuEngine::render_scene_cleared`.
+    #[allow(clippy::too_many_arguments)]
     pub fn render_scene_cleared(
         &self,
         scene_id: u64,
@@ -1348,6 +1354,7 @@ impl ProGpuEngine {
     }
 
     /// Diagnostic description if a group delta was refused.
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) fn group_delta_refusal(&self, delta: &[u8]) -> String {
         match self.apply_group_delta(delta) {
             Ok(_) => "accepted".to_string(),

@@ -4,7 +4,7 @@
 use super::*;
 #[allow(unused_imports)]
 use crate::{PropertyValue, StyledProperty};
-use crate::{FerroObjectImpl, FerroPropertyRegistry, Ref, StaticType, StyledPropertyOptions, WeakRef};
+use crate::{FerroObjectImpl, FerroPropertyRegistry, Ref, StyledPropertyOptions, WeakRef};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicUsize, Ordering};
 

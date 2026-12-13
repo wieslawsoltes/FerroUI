@@ -116,6 +116,17 @@ impl Node {
 
 type Link = Option<Arc<Node>>;
 
+fn merge_or_branch(left: Arc<Node>, right: Arc<Node>) -> Arc<Node> {
+    if left.metrics.length + right.metrics.length <= LEAF_CAPACITY {
+        let mut text = Vec::with_capacity(left.metrics.length + right.metrics.length);
+        copy_node(&left, 0, left.metrics.length, &mut text);
+        copy_node(&right, 0, right.metrics.length, &mut text);
+        let length = text.len();
+        return Node::leaf(text.into(), 0, length);
+    }
+    Node::branch(left, right)
+}
+
 fn balance(left: Arc<Node>, right: Arc<Node>) -> Arc<Node> {
     if left.height > right.height + 1 {
         if let NodeKind::Branch {
@@ -124,16 +135,16 @@ fn balance(left: Arc<Node>, right: Arc<Node>) -> Arc<Node> {
         } = &left.kind
         {
             if ll.height >= lr.height {
-                return Node::branch(ll.clone(), Node::branch(lr.clone(), right));
+                return merge_or_branch(ll.clone(), merge_or_branch(lr.clone(), right));
             }
             if let NodeKind::Branch {
                 left: lrl,
                 right: lrr,
             } = &lr.kind
             {
-                return Node::branch(
-                    Node::branch(ll.clone(), lrl.clone()),
-                    Node::branch(lrr.clone(), right),
+                return merge_or_branch(
+                    merge_or_branch(ll.clone(), lrl.clone()),
+                    merge_or_branch(lrr.clone(), right),
                 );
             }
         }
@@ -144,30 +155,26 @@ fn balance(left: Arc<Node>, right: Arc<Node>) -> Arc<Node> {
         } = &right.kind
         {
             if rr.height >= rl.height {
-                return Node::branch(Node::branch(left, rl.clone()), rr.clone());
+                return merge_or_branch(merge_or_branch(left, rl.clone()), rr.clone());
             }
             if let NodeKind::Branch {
                 left: rll,
                 right: rlr,
             } = &rl.kind
             {
-                return Node::branch(
-                    Node::branch(left, rll.clone()),
-                    Node::branch(rlr.clone(), rr.clone()),
+                return merge_or_branch(
+                    merge_or_branch(left, rll.clone()),
+                    merge_or_branch(rlr.clone(), rr.clone()),
                 );
             }
         }
     }
-    Node::branch(left, right)
+    merge_or_branch(left, right)
 }
 
 fn concat_nodes(left: Arc<Node>, right: Arc<Node>) -> Arc<Node> {
     if left.metrics.length + right.metrics.length <= LEAF_CAPACITY {
-        let mut text = Vec::with_capacity(left.metrics.length + right.metrics.length);
-        copy_node(&left, 0, left.metrics.length, &mut text);
-        copy_node(&right, 0, right.metrics.length, &mut text);
-        let length = text.len();
-        return Node::leaf(text.into(), 0, length);
+        return merge_or_branch(left, right);
     }
     if left.height > right.height + 1 {
         if let NodeKind::Branch {
@@ -187,7 +194,7 @@ fn concat_nodes(left: Arc<Node>, right: Arc<Node>) -> Arc<Node> {
             return balance(concat_nodes(left, rl.clone()), rr.clone());
         }
     }
-    Node::branch(left, right)
+    merge_or_branch(left, right)
 }
 
 fn concat(left: Link, right: Link) -> Link {
@@ -733,5 +740,48 @@ mod tests {
         for i in 0..=5000 {
             assert_eq!(rope.line_index_at(i), Some(i / 2));
         }
+    }
+
+    #[test]
+    fn balance_preserves_heavy_branch_and_linear_leaf_cap() {
+        fn check_heavy_and_count(node: &Node) -> usize {
+            match &node.kind {
+                NodeKind::Leaf { .. } => 1,
+                NodeKind::Branch { left, right } => {
+                    assert!(
+                        node.metrics.length > LEAF_CAPACITY,
+                        "heavy-branch invariant violated: branch len {} <= {}",
+                        node.metrics.length,
+                        LEAF_CAPACITY
+                    );
+                    check_heavy_and_count(left) + check_heavy_and_count(right)
+                }
+            }
+        }
+
+        // Exact 4-step counterexample that previously created Branch(Leaf(1), Leaf(1)):
+        let l1 = Node::leaf(vec![b'a' as u16; 1].into(), 0, 1);
+        let l512 = Node::leaf(vec![b'b' as u16; LEAF_CAPACITY].into(), 0, LEAF_CAPACITY);
+        let b1 = concat_nodes(l1.clone(), l512);
+        let a = concat_nodes(l1.clone(), b1);
+        let root = concat_nodes(a, l1);
+        validate(&root);
+        let leaves = check_heavy_and_count(&root);
+        assert!(LEAF_CAPACITY * leaves < 3 * root.metrics.length);
+
+        // Adversarial alternating front/back 1-unit inserts + deletions:
+        let mut rope = Utf16Rope::new();
+        for i in 0..2000 {
+            let pos = if i % 2 == 0 { 0 } else { rope.len() };
+            rope = rope.replace(pos, 0, &Utf16Rope::from_utf16(&[b'x' as u16])).unwrap();
+        }
+        let r = rope.root.as_deref().unwrap();
+        validate(r);
+        let leaves = check_heavy_and_count(r);
+        assert!(
+            LEAF_CAPACITY * leaves < 3 * r.metrics.length,
+            "512 * {leaves} must be < 3 * {}",
+            r.metrics.length
+        );
     }
 }

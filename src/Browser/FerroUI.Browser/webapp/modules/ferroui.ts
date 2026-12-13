@@ -18,6 +18,7 @@ import { NavigationHelper } from "./ferroui/navigationHelper";
 import { StreamHelper } from "./ferroui/stream";
 import { NativeControlHost } from "./ferroui/nativeControlHost";
 import { FerroAccessibility } from "./ferroui/accessibility";
+import { EditContextHelper } from "./ferroui/editContext";
 import { ElementBridge } from "./ferroui/elementBridge";
 import { PickerHelper } from "./ferroui/pickers";
 
@@ -67,6 +68,7 @@ export {
     StreamHelper,
     NativeControlHost,
     FerroAccessibility,
+    EditContextHelper,
     ElementBridge,
     PickerHelper,
     StorageModule,

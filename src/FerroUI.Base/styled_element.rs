@@ -1177,10 +1177,25 @@ impl StyledElement {
     }
 
     fn apply_control_theme_core(&self, theme: &ControlTheme, type_: FrameType) -> Result<(), DuplicateSetterError> {
+        let mut visited = Vec::new();
+        self.apply_control_theme_visited(theme, type_, &mut visited)
+    }
+
+    fn apply_control_theme_visited(
+        &self,
+        theme: &ControlTheme,
+        type_: FrameType,
+        visited: &mut Vec<usize>,
+    ) -> Result<(), DuplicateSetterError> {
         debug_assert!(matches!(type_, FrameType::Theme | FrameType::TemplatedParentTheme));
+        let ptr = theme as *const ControlTheme as usize;
+        if visited.contains(&ptr) {
+            return Ok(());
+        }
+        visited.push(ptr);
 
         if let Some(based_on) = theme.based_on() {
-            self.apply_control_theme_core(&based_on, type_)?;
+            self.apply_control_theme_visited(&based_on, type_, visited)?;
         }
 
         // The setters of a theme are for the control it is applied to. An element of its template
