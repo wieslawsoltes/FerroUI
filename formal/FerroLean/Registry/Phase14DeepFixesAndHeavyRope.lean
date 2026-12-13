@@ -68,7 +68,8 @@ def lawsPhase14DeepFixesAndHeavyRope : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUI.CApi.AreasP15.capi_images_bitmap_flags_and_interpolation" "CApi/Images" "src/FerroUI.CApi/images.rs" "L1-L50" "C-ABI bitmap writeable flag and interpolation modes are distinct.",
   LawEntry.mk "FerroLean.Src.FerroUI.CApi.AreasP15.capi_input_modifier_bitflags_disjoint" "CApi/Input" "src/FerroUI.CApi/input.rs" "L1-L50" "C-ABI input modifier bitflags (ALT=1, CONTROL=2, SHIFT=4) are pairwise bit-disjoint.",
   LawEntry.mk "FerroLean.Src.FerroUI.CApi.AreasP15.capi_text_wrapping_modes_distinct" "CApi/Text" "src/FerroUI.CApi/text.rs" "L1-L50" "C-ABI text wrapping modes (NONE=0, WRAP=1, WRAP_OVERFLOW=2) are pairwise distinct.",
-  LawEntry.mk "FerroLean.Src.FerroUI.CApi.AreasP15.capi_transitions_duration_and_handle_guard" "CApi/Transitions" "src/FerroUI.CApi/transitions.rs" "L1-L117" "C-ABI transition add/clear guards reject negative durations and null handles."
+  LawEntry.mk "FerroLean.Src.FerroUI.CApi.AreasP15.capi_transitions_duration_and_handle_guard" "CApi/Transitions" "src/FerroUI.CApi/transitions.rs" "L1-L117" "C-ABI transition add/clear guards reject negative durations and null handles.",
+  LawEntry.mk "FerroLean.Src.FerroUI.CApi.AreasP15.capi_app_name_hook_and_empty_guard" "CApi/AppName" "src/FerroUI.CApi/app_name.rs" "L39-L74" "C-ABI ferro_app_set_name rejects empty names fail-closed and monotonically installs the lazy NAMING hook."
 ]
 
 end FerroLean.Registry

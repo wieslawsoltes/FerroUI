@@ -3,8 +3,8 @@ import FerroLean.Core.Models.FileInvariants
 /-!
   # FerroLean.Src.FerroUI.CApi.AreasP15
 
-  Formal invariants for the PR #2093 C-ABI area expansion (`src/FerroUI.CApi/`, 11 new modules):
-  `animation_values.rs`, `animations.rs`, `area_types.rs`, `automation.rs`, `buffers.rs`,
+  Formal invariants for the PR #2093 / #2131 C-ABI area expansion (`src/FerroUI.CApi/`, 12 new modules):
+  `animation_values.rs`, `animations.rs`, `app_name.rs`, `area_types.rs`, `automation.rs`, `buffers.rs`,
   `composition_animations.rs`, `geometry.rs`, `images.rs`, `input.rs`, `text.rs`, `transitions.rs`.
 -/
 
@@ -79,5 +79,38 @@ theorem capi_text_wrapping_modes_distinct :
 theorem capi_transitions_duration_and_handle_guard (h : Nat) :
     validAnimSeconds (-1) = false ∧ (decide (0 < h) = true ↔ 0 < h) := by
   refine ⟨by decide, by simp⟩
+
+/-- State of `src/FerroUI.CApi/app_name.rs` lazy `NAME` + `NAMING` hook. -/
+structure AppNameState where
+  storedLen : Option Nat
+  hookInstalled : Bool
+  deriving DecidableEq, Repr
+
+/-- Model of `ferro_app_set_name`: empty/whitespace names fail closed (`FERRO_INVALID_ARGUMENT = -2`),
+    while non-empty names return `FERRO_OK = 0`, store the name, and install the lazy `NAMING` hook. -/
+def setAppName (trimmedLen : Nat) (st : AppNameState) : Int × AppNameState :=
+  if trimmedLen = 0 then
+    (-2, st)
+  else
+    (0, { storedLen := some trimmedLen, hookInstalled := true })
+
+/-- `src/FerroUI.CApi/app_name.rs`: empty/whitespace names fail closed without installing the hook,
+    non-empty names return `FERRO_OK (0)` and install `NAMING`, and hook installation is monotone. -/
+theorem capi_app_name_hook_and_empty_guard (trimmedLen : Nat) (st : AppNameState) :
+    setAppName 0 st = (-2, st) ∧
+    (0 < trimmedLen →
+      (setAppName trimmedLen st).1 = 0 ∧
+      (setAppName trimmedLen st).2.hookInstalled = true ∧
+      (setAppName trimmedLen st).2.storedLen = some trimmedLen) ∧
+    (st.hookInstalled = true → (setAppName trimmedLen st).2.hookInstalled = true) := by
+  unfold setAppName
+  refine ⟨by simp, ?_, ?_⟩
+  · intro hpos
+    have hne : trimmedLen ≠ 0 := by omega
+    simp [hne]
+  · intro hhook
+    by_cases hz : trimmedLen = 0
+    · simp [hz, hhook]
+    · simp [hz]
 
 end FerroLean.Src.FerroUI.CApi.AreasP15

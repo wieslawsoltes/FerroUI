@@ -297,7 +297,7 @@
     {
       "path": "src/FerroUI.CApi",
       "domain": "dataReactiveDi",
-      "fileCount": 93,
+      "fileCount": 94,
       "primaryLaw": "FerroLean.Data.capi_handle_nonzero_and_roundtrip"
     },
     {

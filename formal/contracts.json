@@ -66343,6 +66343,12 @@
       "file": "src/FerroUI.CApi/transitions.rs",
       "pattern": "pub unsafe extern \\\"C\\\" fn ferro_transition_add\\(",
       "law": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_transitions_duration_and_handle_guard"
+    },
+    {
+      "id": "p15.capi_app_name_set",
+      "file": "src/FerroUI.CApi/app_name.rs",
+      "pattern": "pub unsafe extern \\\"C\\\" fn ferro_app_set_name\\(",
+      "law": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_app_name_hook_and_empty_guard"
     }
   ]
 }

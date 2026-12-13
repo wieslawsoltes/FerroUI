@@ -1,6 +1,6 @@
 # FerroLean Verified Laws Catalog
 
-> Auto-generated and kernel-audited by `ferroui-audit` (`Lean 4.14.0`). Total registered laws: **9690** (0 `sorry`, 0 custom axioms).
+> Auto-generated and kernel-audited by `ferroui-audit` (`Lean 4.14.0`). Total registered laws: **9691** (0 `sorry`, 0 custom axioms).
 
 | Subsystem | Theorem | Proof Module | Rust Anchor | Axioms | Summary |
 |---|---|---|---|---|---|
@@ -9694,3 +9694,4 @@
 | CApi/Input | `FerroLean.Src.FerroUI.CApi.AreasP15.capi_input_modifier_bitflags_disjoint` | `FerroLean.Src.FerroUI.CApi.AreasP15` | `src/FerroUI.CApi/input.rs:L1-L50` | `propext` | C-ABI input modifier bitflags (ALT=1, CONTROL=2, SHIFT=4) are pairwise bit-disjoint. |
 | CApi/Text | `FerroLean.Src.FerroUI.CApi.AreasP15.capi_text_wrapping_modes_distinct` | `FerroLean.Src.FerroUI.CApi.AreasP15` | `src/FerroUI.CApi/text.rs:L1-L50` | `none` (constructive) | C-ABI text wrapping modes (NONE=0, WRAP=1, WRAP_OVERFLOW=2) are pairwise distinct. |
 | CApi/Transitions | `FerroLean.Src.FerroUI.CApi.AreasP15.capi_transitions_duration_and_handle_guard` | `FerroLean.Src.FerroUI.CApi.AreasP15` | `src/FerroUI.CApi/transitions.rs:L1-L117` | `propext` | C-ABI transition add/clear guards reject negative durations and null handles. |
+| CApi/AppName | `FerroLean.Src.FerroUI.CApi.AreasP15.capi_app_name_hook_and_empty_guard` | `FerroLean.Src.FerroUI.CApi.AreasP15` | `src/FerroUI.CApi/app_name.rs:L39-L74` | `Quot.sound`, `propext` | C-ABI ferro_app_set_name rejects empty names fail-closed and monotonically installs the lazy NAMING hook. |
