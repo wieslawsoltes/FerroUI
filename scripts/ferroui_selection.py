@@ -198,8 +198,8 @@ AREAS = [
     # own, not one of `areas`, whose builds have no renderer.
     {"name": "capture", "prefixes": list(GROUPS["capture"]), "crate": None, "features": ["capture"],
      "default": False, "calls": False, "extends": ["ferro_window_capture_png"],
-     "budget_bytes": None,
-     "budget_rule": "not measured yet"},
+     "budget_bytes": 32768,
+     "budget_rule": "28,638 bytes of sections measured (2026-12-13, release, macOS arm64, vcheck --size, capi/2257-capture-shown 53a6cc354 on the headless stack 2042) + 10 %, rounded up to 4 KiB"},
     {"name": "app-name", "prefixes": list(GROUPS["app-name"]), "crate": None, "features": ["app-name"],
      "default": False, "budget_bytes": 4096,
      "budget_rule": "2,139 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"},
