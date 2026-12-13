@@ -45229,6 +45229,13 @@
       "pattern": "pub\\(crate\\)\\ enum\\ PresentBlit\\ \\{"
     },
     {
+      "id": "src.ferro_ui_pro_gpu.byte_budgeted_bitmap_cache",
+      "file": "src/ProGPU/FerroUI.ProGPU/gpu.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_band_count_valid",
+      "pattern": "const\\s+BITMAP_CACHE_MAX_BYTES:\\s*u64\\s*=",
+      "note": "ProGPU caches bitmap GPU textures under an explicit byte-budgeted LRU cap with deterministic retirement eviction."
+    },
+    {
       "id": "src.ferro_ui_pro_gpu.groups_piece_discriminants_valid",
       "file": "src/ProGPU/FerroUI.ProGPU/groups.rs",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.groups_piece_discriminants_valid",
@@ -45413,6 +45420,13 @@
       "file": "src/ProGPU/FerroUI.ProGPU.Rust/gpu.rs",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart01.gpu_present_blit_discriminants_valid",
       "pattern": "pub\\(crate\\)\\ enum\\ PresentBlit\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.byte_budgeted_bitmap_cache",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/gpu.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_bitmap_row_copy_in_bounds",
+      "pattern": "const\\s+BITMAP_CACHE_MAX_BYTES:\\s*u64\\s*=",
+      "note": "ProGPU.Rust caches bitmap GPU textures under an explicit byte-budgeted LRU cap with deterministic retirement eviction and Drop texture.destroy()."
     },
     {
       "id": "src.ferro_ui_pro_gpu_rust.groups_piece_discriminants_valid",
