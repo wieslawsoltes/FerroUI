@@ -371,8 +371,16 @@ internal static class Program
         var kind = FerroHost.LoopKind();
         Check(kind == FerroLoopKind.System || kind == FerroLoopKind.Pumped, "FerroHost.LoopKind valid");
 
-        // Drain any work left queued by earlier tests so the next post transitions the queue from idle.
-        FerroHost.Pump(0);
+        // Drain the queue as a host does before it waits (docs/c-abi.md, section 19): pump while
+        // NextWake() is 0. One pump is not enough: a job that posts another job leaves the queue
+        // signaled, so a post from another thread finds it busy and needs no wake. Such a job is
+        // queued here on purpose, so the drain is exercised on every run.
+        Ferro.Post(static () => Ferro.Post(static () => { }));
+        for (var drain = 0; drain < 100 && FerroHost.NextWake() == 0; drain++)
+        {
+            FerroHost.Pump(0);
+        }
+        Check(FerroHost.NextWake() != 0, "FerroHost drained before waiting");
         var wakes = 0;
         FerroHost.SetWake(() => System.Threading.Interlocked.Increment(ref wakes));
         var pumped = false;
@@ -386,6 +394,81 @@ internal static class Program
         Check(wakes >= 1, "FerroHost wake callback fired");
         FerroHost.SetWake(null);
         _ = FerroHost.TryGetWaitHandle(out _);
+    }
+
+    // Bitmaps belong to the renderer of an application: without one (these tests) they throw with their
+    // status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 32).
+    private static void TestImages()
+    {
+        const int NotSupported = -12;
+        try
+        {
+            var bitmap = Bitmap.Create(8, 8);
+            using (var locked = bitmap.Lock())
+            {
+                Check(locked.Buffer.Width == 8 && locked.Buffer.Stride >= 32, "the memory of a lock");
+                locked.Row(0)[0] = 7;
+            }
+            Check(bitmap.Generation == 2, "a release after a write raises the generation");
+            Span<byte> pixel = stackalloc byte[4];
+            bitmap.ReadPixels(0, 0, 1, 1, pixel, 4);
+            Check(pixel[0] == 7, "read back");
+            bitmap.Release();
+        }
+        catch (FerroException error)
+        {
+            Check(error.Status == NotSupported, "a bitmap needs a renderer");
+        }
+        var button = Button.Create();
+        var thrown = false;
+        try
+        {
+            using var locked = new BufferLock(button);
+        }
+        catch (FerroException error)
+        {
+            thrown = error.Status == NotSupported;
+        }
+        Check(thrown, "a button has no memory to lock");
+        button.Release();
+    }
+
+    // The data of the event being handled, from a handler (docs/c-abi.md, section 34).
+    private static void TestEventData()
+    {
+        var button = Button.Create();
+        var handled = -1.0;
+        var fromSource = false;
+        button.OnClick(sender =>
+        {
+            handled = Event.Value(Event.Handled);
+            var source = Event.Source();
+            fromSource = source.Handle == sender.Handle;
+            source.Release();
+            Event.SetHandled();
+        });
+        Ferro.Raise(button, Ferro.EventId("Click"));
+        Check(handled == 0 && fromSource, "the data of the event from a handler");
+        Check(double.IsNaN(Event.Value(Event.Key)), "no event outside a handler");
+        button.Release();
+    }
+
+    // An animation on the manual clock (docs/c-abi.md, section 36).
+    private static void TestAnimations()
+    {
+        KeyFrameAnimation.ClockManual(true);
+        var text = TextBlock.Create();
+        var opacity = Ferro.PropertyId("Opacity");
+        var fade = KeyFrameAnimation.Create(1.0).KeyFrame(0, opacity, 0).KeyFrame(1, opacity, 1).Easing("LinearEasing");
+        var run = fade.Start(text);
+        KeyFrameAnimation.ClockAdvance(0);
+        KeyFrameAnimation.ClockAdvance(0.5);
+        Check(Math.Abs(text.Opacity() - 0.5) < 1e-6, "an animation on the manual clock");
+        run.Stop();
+        Check(text.Opacity() == 1.0, "a stopped run gives the value back");
+        KeyFrameAnimation.ClockManual(false);
+        fade.Release();
+        text.Release();
     }
 
     private static int Main()
@@ -403,6 +486,9 @@ internal static class Program
         TestFramesAndDispatcher();
         TestJobsTimersAndMarkup();
         TestHostedLoop();
+        TestImages();
+        TestEventData();
+        TestAnimations();
         Console.WriteLine($"ok: {checks} checks");
         return 0;
     }

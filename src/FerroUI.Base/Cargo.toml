@@ -42,6 +42,11 @@ trackpad-scroll = []
 hot-reload = []
 # Exposes the render test doubles in `rendering::testing` to other crates.
 testing = []
+# The capture of the frame a composition target shows (`CompositionTarget::capture_frame`, #2257): the
+# pixels of the frame read back from the renderer that drew them, for a test of a window on screen
+# (the C ABI's `ferro_window_capture_png`). Off by default, so an application that does not capture
+# links none of it.
+frame-capture = []
 # Frames paced by a host and the clock of a host (`rendering::host_frames`, #2113): a render loop
 # made after a host installed its timer ticks when the host calls it, and a compositor reads the
 # host's clock. Enabled by the C ABI (`ferroui-capi`, feature `host-frames`); an application that
