@@ -45907,6 +45907,13 @@
       "pattern": "impl\\ Drop\\ for\\ GaneshGrContext\\ \\{"
     },
     {
+      "id": "src.ferro_ui_skia.ganesh_scratch_purge_on_retirement",
+      "file": "src/Skia/FerroUI.Skia/gpu/ganesh/ganesh_gr_context.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded",
+      "pattern": "context\\.purge_unlocked_resources\\(gpu::PurgeResourceOptions::ScratchResourcesOnly\\);",
+      "note": "GaneshGrContext purges unlocked scratch GPU resources deterministically when raster images retire."
+    },
+    {
       "id": "src.ferro_ui_skia.gpu_ganesh_mod_module_exports_contract",
       "file": "src/Skia/FerroUI.Skia/gpu/ganesh/mod.rs",
       "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_ganesh_mod_module_exports_contract",
