@@ -2194,7 +2194,7 @@ impl<'r, 'a> Deserializer<'r, 'a> {
     fn read_binary(&mut self) -> Result<Value, Error> {
         let length = self.reader.read_int32()?;
         if length < 0 {
-            return Err(Error::Overflow("BSON binary length is negative".to_string()));
+            return Err(Error::Argument("Non-negative number required. (Parameter 'count')".to_string()));
         }
         let sub_type = self.reader.read_byte()?;
         let advance = 5i32
@@ -2227,7 +2227,7 @@ impl<'r, 'a> Deserializer<'r, 'a> {
     fn read_string(&mut self) -> Result<String, Error> {
         let length = self.reader.read_int32()?;
         if length <= 0 {
-            return Err(Error::Overflow("BSON string length must be positive".to_string()));
+            return Err(Error::Argument("Non-negative number required. (Parameter 'count')".to_string()));
         }
         let buffer = self.reader.read_bytes(length - 1)?; //todo: again, look at fragmentation prevention
         self.reader.read_byte()?; //null;

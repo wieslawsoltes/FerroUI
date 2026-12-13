@@ -65400,7 +65400,7 @@
       "id": "p9c-src_ferro_ui_remote_protocol_metsys_bson_rs-c3de33",
       "file": "src/FerroUI.Remote.Protocol/metsys_bson.rs",
       "law": "FerroLean.Tooling.remote_bson_checked_advance_safe",
-      "pattern": "if length < 0 \\{\\s*return Err\\(Error::Overflow\\(\"BSON binary length is negative\"\\.to_string\\(\\)\\)\\);",
+      "pattern": "if length < 0 \\{\\s*return Err\\(Error::Argument\\(\"Non-negative number required\\. \\(Parameter 'count'\\)\"\\.to_string\\(\\)\\)\\);",
       "note": "L2: Live source contract anchor for audited law FerroLean.Tooling.remote_bson_checked_advance_safe",
       "dotall": true
     },
