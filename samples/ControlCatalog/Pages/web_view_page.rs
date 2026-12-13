@@ -37,6 +37,13 @@ impl WebViewPage {
 
         let status = this.get_control::<TextBlock>("Status");
         let view = this.get_control::<WebView2>("View");
+        // The mode the view starts in, for runs that cannot click (`FERROUI_CATALOG_WEBVIEW_MODE`:
+        // `Embedded`, `GpuSurface` or `Offscreen`).
+        match std::env::var("FERROUI_CATALOG_WEBVIEW_MODE").as_deref() {
+            Ok("GpuSurface") => view.set_airspace_mode(WebViewAirspaceMode::GpuSurface),
+            Ok("Offscreen") => view.set_airspace_mode(WebViewAirspaceMode::Offscreen),
+            _ => {}
+        }
 
         let weak_status = status.downgrade();
         let weak_view = view.downgrade();

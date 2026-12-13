@@ -20,5 +20,11 @@
     </StackPanel>
     <TextBlock x:Name="Status" Grid.Row="2" Margin="0,0,0,8" TextWrapping="Wrap" Text="Starting the web engine." />
     <WebView2 x:Name="View" Grid.Row="3" />
+    <!-- FerroUI content in the same cell, over the page: it shows only where the page is in
+         FerroUI's scene (GpuSurface, Offscreen); a native view (Embedded) covers it. -->
+    <Border x:Name="Overlay" Grid.Row="3" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+            Margin="12" Padding="10,6" CornerRadius="4" Background="#CC0063B1" IsHitTestVisible="False" ZIndex="1">
+      <TextBlock Foreground="White" Text="FerroUI content over the page" />
+    </Border>
   </Grid>
 </ContentPage>
