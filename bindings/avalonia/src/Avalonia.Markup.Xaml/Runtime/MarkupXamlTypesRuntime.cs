@@ -606,11 +606,23 @@ namespace Avalonia.Markup.Xaml.Templates
         {
             if (templateContent is null) return null;
             if (templateContent is TemplateResult<T> tr) return tr;
+            if (templateContent is IDeferredContent deferred)
+            {
+                var scope = new NameScope();
+                var res = deferred.Build(new TemplateServiceProvider(scope));
+                if (res is TemplateResult<T> r) return r;
+                if (res is ITemplateResult itr && itr.Result is T typedFromItr)
+                    return new TemplateResult<T>(typedFromItr, itr.NameScope ?? scope);
+                if (res is T typed) return new TemplateResult<T>(typed, scope);
+                return null;
+            }
             if (templateContent is Func<IServiceProvider?, object?> factory)
             {
                 var scope = new NameScope();
                 var res = factory(new TemplateServiceProvider(scope));
                 if (res is TemplateResult<T> r) return r;
+                if (res is ITemplateResult itr && itr.Result is T typedFromItr)
+                    return new TemplateResult<T>(typedFromItr, itr.NameScope ?? scope);
                 if (res is T typed) return new TemplateResult<T>(typed, scope);
                 return null;
             }

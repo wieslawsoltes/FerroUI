@@ -1,8 +1,10 @@
 #nullable enable
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using Avalonia.Data;
 using Avalonia.Media;
@@ -24,6 +26,8 @@ namespace Avalonia
 
         private ulong _ferroHandle;
         private bool _handleInitialized;
+        private ulong _ownInheritedMask;
+        internal ulong _effectiveInheritedMask;
         private Dictionary<int, object?>? _localValues;
         private Dictionary<int, SortedDictionary<int, List<(object? Value, PriorityLease? Lease)>>>? _priorityValues;
         private Dictionary<int, (object? UncoercedValue, object? CoercedValue, BindingPriority AttachedPriority)>? _overriddenCurrentValues;
@@ -61,9 +65,11 @@ namespace Avalonia
             }
             internal set
             {
+                bool wasZero = _ferroHandle == 0;
                 _ferroHandle = value;
                 _handleInitialized = true;
-                if (value != 0) FerroHandleRegistry.Register(value, this);
+                if (value != 0 && wasZero)
+                    GC.ReRegisterForFinalize(this);
             }
         }
 
@@ -87,10 +93,15 @@ namespace Avalonia
             {
                 var t = GetType();
                 typeId = ResolveCachedTypeId(t);
+                if (typeId < 0)
+                    return 0;
                 if (typeId == 0)
                 {
                     var dyn = FerroNative.CreateByName(t.Name);
                     if (dyn != 0) return dyn;
+                    // Negative-cache non-native types (SolidColorBrush, RotateTransform, Run, Style, Binding...)
+                    // so subsequent constructions take 0 FFI calls!
+                    s_typeIdCache[t] = -1;
                     return 0;
                 }
             }
@@ -108,13 +119,15 @@ namespace Avalonia
                 if (h != 0)
                 {
                     _ferroHandle = h;
-                    FerroHandleRegistry.Register(h, this);
                     OnNativeHandleCreated(h);
+                    return;
                 }
             }
             catch
             {
             }
+            // No native handle: suppress finalization so transient Brushes/Transforms/Bindings stay off the GC finalizer queue!
+            GC.SuppressFinalize(this);
         }
 
         protected virtual void OnNativeHandleCreated(ulong handle) { }
@@ -128,6 +141,42 @@ namespace Avalonia
                 VerifyAccess();
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private void UpdateInheritedMask(AvaloniaProperty property)
+        {
+            ulong bit = property.InheritedBit;
+            if (bit == 0) return;
+            if (HasOwnValue(property.Id))
+                _ownInheritedMask |= bit;
+            else
+                _ownInheritedMask &= ~bit;
+            ulong newEff = _ownInheritedMask | (_inheritanceParent?._effectiveInheritedMask ?? 0UL);
+            if (newEff != _effectiveInheritedMask)
+                PropagateEffectiveInheritedMask(newEff);
+        }
+
+        private void PropagateEffectiveInheritedMask(ulong newEff)
+        {
+            _effectiveInheritedMask = newEff;
+            var children = _inheritanceChildren;
+            if (children == null || children.Count == 0) return;
+            for (int i = children.Count - 1; i >= 0; i--)
+            {
+                if (children[i].TryGetTarget(out var child))
+                {
+                    ulong childEff = child._ownInheritedMask | newEff;
+                    if (childEff != child._effectiveInheritedMask)
+                        child.PropagateEffectiveInheritedMask(childEff);
+                }
+                else
+                {
+                    int last = children.Count - 1;
+                    children[i] = children[last];
+                    children.RemoveAt(last);
+                }
+            }
+        }
+
         protected internal AvaloniaObject? InheritanceParent
         {
             get => _inheritanceParent;
@@ -135,15 +184,50 @@ namespace Avalonia
             {
                 if (ReferenceEquals(_inheritanceParent, value)) return;
                 var oldParent = _inheritanceParent;
+                ulong oldParentMask = oldParent?._effectiveInheritedMask ?? 0UL;
+                ulong newParentMask = value?._effectiveInheritedMask ?? 0UL;
+                ulong affectedMask = (oldParentMask | newParentMask) & ~_ownInheritedMask;
+
+                // O(1) zero-allocation fast path: neither old nor new ancestor chain sets any inherited property
+                // that isn't already shadowed by `this`!
+                if (affectedMask == 0 && !AvaloniaProperty.HasOverflowInherited)
+                {
+                    oldParent?.RemoveInheritanceChild(this);
+                    _inheritanceParent = value;
+                    value?.AddInheritanceChild(this);
+                    ulong fastEff = _ownInheritedMask | newParentMask;
+                    if (fastEff != _effectiveInheritedMask)
+                        PropagateEffectiveInheritedMask(fastEff);
+                    OnInheritanceParentChanged();
+                    return;
+                }
+
+                // Slow path: capture old values ONLY for properties present in affectedMask (or overflow).
                 List<(AvaloniaProperty Prop, object? OldVal)>? inheritedSnapshot = null;
-                if (oldParent != null || value != null)
+                if (!AvaloniaProperty.HasOverflowInherited)
+                {
+                    ulong m = affectedMask;
+                    while (m != 0)
+                    {
+                        int bitIdx = BitOperations.TrailingZeroCount(m);
+                        m &= m - 1;
+                        var p = AvaloniaProperty.s_inheritedByBit[bitIdx];
+                        if (p != null)
+                        {
+                            inheritedSnapshot ??= new List<(AvaloniaProperty, object?)>(4);
+                            inheritedSnapshot.Add((p, oldParent != null ? oldParent.GetValueInternal(p) : p.GetDefaultValueUntyped(GetType())));
+                        }
+                    }
+                }
+                else
                 {
                     var inheritedProps = AvaloniaPropertyRegistry.Instance.GetAllInheritedProperties();
-                    foreach (var p in inheritedProps)
+                    for (int i = 0; i < inheritedProps.Length; i++)
                     {
+                        var p = inheritedProps[i];
                         if (!HasOwnValue(p.Id))
                         {
-                            inheritedSnapshot ??= new List<(AvaloniaProperty, object?)>();
+                            inheritedSnapshot ??= new List<(AvaloniaProperty, object?)>(8);
                             inheritedSnapshot.Add((p, GetValueInternal(p)));
                         }
                     }
@@ -152,6 +236,9 @@ namespace Avalonia
                 oldParent?.RemoveInheritanceChild(this);
                 _inheritanceParent = value;
                 value?.AddInheritanceChild(this);
+                ulong newEff = _ownInheritedMask | newParentMask;
+                if (newEff != _effectiveInheritedMask)
+                    PropagateEffectiveInheritedMask(newEff);
                 OnInheritanceParentChanged();
 
                 if (inheritedSnapshot != null)
@@ -163,7 +250,8 @@ namespace Avalonia
                         var newVal = GetValueInternal(prop);
                         if (!Equals(oldVal, newVal))
                         {
-                            SyncPropertyToFerro(prop, oldVal, newVal);
+                            // Native FerroUI inherits TextElement.* / FlowDirection / Cursor down its own
+                            // visual tree; do NOT stamp local native overrides onto every descendant!
                             RaiseUntypedChanged(prop, oldVal, newVal, BindingPriority.Inherited);
                             PropagateInheritedPropertyChanged(prop, oldVal, newVal);
                         }
@@ -174,55 +262,106 @@ namespace Avalonia
 
         private void AddInheritanceChild(AvaloniaObject child)
         {
-            _inheritanceChildren ??= new List<WeakReference<AvaloniaObject>>(2);
-            for (int i = _inheritanceChildren.Count - 1; i >= 0; i--)
+            var list = _inheritanceChildren;
+            if (list == null)
             {
-                if (!_inheritanceChildren[i].TryGetTarget(out var existing))
-                    _inheritanceChildren.RemoveAt(i);
-                else if (ReferenceEquals(existing, child))
-                    return;
+                list = new List<WeakReference<AvaloniaObject>>(2);
+                _inheritanceChildren = list;
             }
-            _inheritanceChildren.Add(new WeakReference<AvaloniaObject>(child));
+            else if (list.Count >= 64 && (list.Count & (list.Count - 1)) == 0)
+            {
+                // Periodic O(N) amortized dead-ref compaction at power-of-two growth thresholds
+                for (int i = list.Count - 1; i >= 0; i--)
+                {
+                    if (!list[i].TryGetTarget(out _))
+                    {
+                        int last = list.Count - 1;
+                        list[i] = list[last];
+                        list.RemoveAt(last);
+                    }
+                }
+            }
+            // O(1) append: InheritanceParent enforces single-parent detachment before re-attachment.
+            list.Add(new WeakReference<AvaloniaObject>(child));
         }
 
         private void RemoveInheritanceChild(AvaloniaObject child)
         {
-            if (_inheritanceChildren is null) return;
-            for (int i = _inheritanceChildren.Count - 1; i >= 0; i--)
+            var list = _inheritanceChildren;
+            if (list is null) return;
+            for (int i = list.Count - 1; i >= 0; i--)
             {
-                if (!_inheritanceChildren[i].TryGetTarget(out var existing) || ReferenceEquals(existing, child))
-                    _inheritanceChildren.RemoveAt(i);
+                if (!list[i].TryGetTarget(out var existing) || ReferenceEquals(existing, child))
+                {
+                    int last = list.Count - 1;
+                    list[i] = list[last];
+                    list.RemoveAt(last);
+                    if (ReferenceEquals(existing, child))
+                        return;
+                }
             }
         }
 
         private void PropagateInheritedPropertyChanged(AvaloniaProperty property, object? oldValue, object? newValue)
         {
-            if (!property.Inherits || _inheritanceChildren is null || _inheritanceChildren.Count == 0) return;
-            List<AvaloniaObject>? live = null;
-            for (int i = _inheritanceChildren.Count - 1; i >= 0; i--)
+            var children = _inheritanceChildren;
+            if (!property.Inherits || children is null || children.Count == 0) return;
+
+            // Fast path: single inheritance child (zero allocation)
+            ulong bit = property.InheritedBit;
+            bool parentProvidesValue = bit != 0 && (_effectiveInheritedMask & bit) != 0;
+            if (children.Count == 1)
             {
-                if (_inheritanceChildren[i].TryGetTarget(out var child))
+                if (!children[0].TryGetTarget(out var single))
                 {
-                    live ??= new List<AvaloniaObject>(_inheritanceChildren.Count);
-                    live.Add(child);
+                    children.Clear();
+                    return;
                 }
-                else
-                {
-                    _inheritanceChildren.RemoveAt(i);
-                }
-            }
-            if (live is null) return;
-            for (int i = live.Count - 1; i >= 0; i--)
-            {
-                var child = live[i];
-                if (child.HasOwnValue(property.Id)) continue;
-                var childNewVal = child.GetValueInternal(property);
+                if (single.HasOwnValue(property.Id)) return;
+                var childNewVal = parentProvidesValue ? newValue : single.GetValueInternal(property);
                 if (!Equals(oldValue, childNewVal))
                 {
-                    child.SyncPropertyToFerro(property, oldValue, childNewVal);
-                    child.RaiseUntypedChanged(property, oldValue, childNewVal, BindingPriority.Inherited);
-                    child.PropagateInheritedPropertyChanged(property, oldValue, childNewVal);
+                    single.RaiseUntypedChanged(property, oldValue, childNewVal, BindingPriority.Inherited);
+                    single.PropagateInheritedPropertyChanged(property, oldValue, childNewVal);
                 }
+                return;
+            }
+
+            // Pooled snapshot for multi-child nodes (zero GC heap allocation; safe against re-entrant detach)
+            int count = children.Count;
+            var rented = ArrayPool<AvaloniaObject>.Shared.Rent(count);
+            int liveCount = 0;
+            try
+            {
+                for (int i = children.Count - 1; i >= 0; i--)
+                {
+                    if (children[i].TryGetTarget(out var child))
+                    {
+                        rented[liveCount++] = child;
+                    }
+                    else
+                    {
+                        int last = children.Count - 1;
+                        children[i] = children[last];
+                        children.RemoveAt(last);
+                    }
+                }
+                for (int i = liveCount - 1; i >= 0; i--)
+                {
+                    var child = rented[i];
+                    if (child.HasOwnValue(property.Id)) continue;
+                    var childNewVal = parentProvidesValue ? newValue : child.GetValueInternal(property);
+                    if (!Equals(oldValue, childNewVal))
+                    {
+                        child.RaiseUntypedChanged(property, oldValue, childNewVal, BindingPriority.Inherited);
+                        child.PropagateInheritedPropertyChanged(property, oldValue, childNewVal);
+                    }
+                }
+            }
+            finally
+            {
+                Array.Clear(rented, 0, liveCount);
+                ArrayPool<AvaloniaObject>.Shared.Return(rented);
             }
         }
 
@@ -389,10 +528,18 @@ namespace Avalonia
 
         private bool HasInheritedValueFromAncestor(AvaloniaProperty property, out object? value)
         {
+            ulong bit = property.InheritedBit;
+            if (bit != 0 && (_inheritanceParent == null || (_inheritanceParent._effectiveInheritedMask & bit) == 0))
+            {
+                value = null;
+                return false;
+            }
             for (var p = _inheritanceParent; p != null; p = p._inheritanceParent)
             {
                 if (p.TryGetEffectiveStoredValue(property.Id, out value))
                     return true;
+                if (bit != 0 && (p._effectiveInheritedMask & bit) == 0)
+                    break;
             }
             value = null;
             return false;
@@ -443,8 +590,11 @@ namespace Avalonia
             if (TryGetEffectiveStoredValue(property.Id, out var found))
                 return found;
 
-            if (property.Inherits && _inheritanceParent != null)
+            if (property.Inherits && _inheritanceParent != null
+                && (property.InheritedBit == 0 || (_inheritanceParent._effectiveInheritedMask & property.InheritedBit) != 0))
+            {
                 return _inheritanceParent.GetValueInternal(property);
+            }
 
             return property.GetDefaultValueUntyped(GetType());
         }
@@ -466,7 +616,8 @@ namespace Avalonia
                 if (raw is null) return default!;
                 return FerroTypeConverter.Convert(raw, typeof(T)) is T converted ? converted : property.GetDefaultValue(this);
             }
-            if (property.Inherits && _inheritanceParent != null)
+            if (property.Inherits && _inheritanceParent != null
+                && (property.InheritedBit == 0 || (_inheritanceParent._effectiveInheritedMask & property.InheritedBit) != 0))
             {
                 var inherited = _inheritanceParent.GetValueInternal(property);
                 if (inherited is T itv) return itv;
@@ -535,7 +686,7 @@ namespace Avalonia
             }
         }
 
-        private static bool TryConvertForSetValue(object? value, Type targetType, out object? converted)
+        internal static bool TryConvertForSetValue(object? value, Type targetType, out object? converted)
         {
             if (value is null)
             {
@@ -657,6 +808,7 @@ namespace Avalonia
 
             PriorityLease? lease = priority == BindingPriority.LocalValue ? null : new PriorityLease(this, property, priority);
             StoreValue(property.Id, value, priority, lease);
+            if (property.InheritedBit != 0) UpdateInheritedMask(property);
 
             var effective = GetValueInternal(property);
             var effPrio = GetEffectivePriority(property);
@@ -689,6 +841,50 @@ namespace Avalonia
             if (property.ValidateValue != null && !property.ValidateValue(coerced))
                 throw new ArgumentException($"Invalid value '{coerced}' for property {property.Name}.");
 
+            // Fast path: LocalValue with no higher/style/override slots (99% of calls!)
+            if (priority == BindingPriority.LocalValue && _priorityValues == null && _overriddenCurrentValues == null && _styleValues == null)
+            {
+                bool hadLocalFast = false;
+                T oldValFast;
+                if (_localValues != null && _localValues.TryGetValue(property.Id, out var rawOld) && !ReferenceEquals(rawOld, AvaloniaProperty.UnsetValue))
+                {
+                    hadLocalFast = true;
+                    oldValFast = rawOld is T tv ? tv : (rawOld is null ? default! : (FerroTypeConverter.Convert(rawOld, typeof(T)) is T c ? c : property.GetDefaultValue(this)));
+                }
+                else if (_coercedDefaultValues != null && _coercedDefaultValues.TryGetValue(property.Id, out var cdv))
+                {
+                    oldValFast = cdv is T tv ? tv : default!;
+                }
+                else if (property.Inherits && _inheritanceParent != null
+                    && (property.InheritedBit == 0 || (_inheritanceParent._effectiveInheritedMask & property.InheritedBit) != 0))
+                {
+                    var inh = _inheritanceParent.GetValueInternal(property);
+                    oldValFast = inh is T itv ? itv : (inh is null ? default! : property.GetDefaultValue(this));
+                }
+                else
+                {
+                    oldValFast = property.GetDefaultValue(this);
+                }
+
+                _localValues ??= new Dictionary<int, object?>(4);
+                _localValues[property.Id] = coerced;
+                if (property.InheritedBit != 0) UpdateInheritedMask(property);
+
+                if (!EqualityComparer<T>.Default.Equals(oldValFast, coerced))
+                {
+                    SyncPropertyToFerroTyped(property, oldValFast, coerced);
+                    var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(oldValFast), new BindingValue<T>(coerced), BindingPriority.LocalValue);
+                    RaiseChanged(property, args);
+                    if (property.Inherits)
+                        PropagateInheritedPropertyChanged(property, oldValFast, coerced);
+                }
+                else if (!hadLocalFast)
+                {
+                    SyncPropertyToFerroTyped(property, oldValFast, coerced);
+                }
+                return null;
+            }
+
             bool hadLocal = priority == BindingPriority.LocalValue
                 && _localValues != null && _localValues.ContainsKey(property.Id);
             var oldValue = GetValue(property);
@@ -704,8 +900,9 @@ namespace Avalonia
 
             PriorityLease? lease = priority == BindingPriority.LocalValue ? null : new PriorityLease(this, property, priority);
             StoreValue(property.Id, coerced, priority, lease);
+            if (property.InheritedBit != 0) UpdateInheritedMask(property);
 
-            var effective = (_priorityValues == null && _overriddenCurrentValues == null && _styleValues == null) ? coerced : GetValue(property);
+            var effective = GetValue(property);
             var effPrio = GetEffectivePriority(property);
             if (!EqualityComparer<T>.Default.Equals(oldValue, effective))
             {
@@ -762,6 +959,7 @@ namespace Avalonia
             var prio = TryGetEffectiveSlot(property.Id, out _, out var sp) ? sp : BindingPriority.Unset;
             _overriddenCurrentValues ??= new Dictionary<int, (object?, object?, BindingPriority)>(2);
             _overriddenCurrentValues[property.Id] = (uncoerced, coerced, prio);
+            if (property.InheritedBit != 0) UpdateInheritedMask(property);
             if (!Equals(oldValue, coerced))
             {
                 SyncPropertyToFerro(property, oldValue, coerced);
@@ -788,6 +986,7 @@ namespace Avalonia
             var prio = TryGetEffectiveSlot(property.Id, out _, out var sp) ? sp : BindingPriority.Unset;
             _overriddenCurrentValues ??= new Dictionary<int, (object?, object?, BindingPriority)>(2);
             _overriddenCurrentValues[property.Id] = (value, coerced, prio);
+            if (property.InheritedBit != 0) UpdateInheritedMask(property);
             if (!EqualityComparer<T>.Default.Equals(oldValue, coerced))
             {
                 SyncPropertyToFerroTyped(property, oldValue, coerced);
@@ -809,6 +1008,7 @@ namespace Avalonia
             _coercedDefaultValues?.Remove(property.Id);
             _localValues?.Remove(property.Id);
             _directStore?.Remove(property.Id);
+            if (property.InheritedBit != 0) UpdateInheritedMask(property);
 
             if (property.IsDirect)
             {
@@ -823,7 +1023,12 @@ namespace Avalonia
                 if (property.FastSyncKind != FerroFastSyncKind.Generic)
                     SyncPropertyToFerro(property, oldValue, newValue);
                 else if (property.FerroPropertyId > 0)
-                    FerroNative.Clear(_ferroHandle, property.FerroPropertyId);
+                {
+                    if (FerroSharedRing.ActiveBatchRing is { } ring)
+                        ring.EnqueueClear(_ferroHandle, property.FerroPropertyId);
+                    else
+                        FerroNative.Clear(_ferroHandle, property.FerroPropertyId);
+                }
             }
 
             if (!Equals(oldValue, newValue))
@@ -882,6 +1087,7 @@ namespace Avalonia
                         _coercedDefaultValues[property.Id] = coerced;
                     }
                 }
+                if (property.InheritedBit != 0) UpdateInheritedMask(property);
                 SyncPropertyToFerro(property, oldValue, coerced);
                 RaiseUntypedChanged(property, oldValue, coerced, GetEffectivePriority(property));
                 if (property.Inherits)
@@ -915,6 +1121,7 @@ namespace Avalonia
                 if (curOv.AttachedPriority == priority || curOv.AttachedPriority == BindingPriority.Unset)
                     _overriddenCurrentValues.Remove(property.Id);
             }
+            if (property.InheritedBit != 0) UpdateInheritedMask(property);
             var newValue = GetValueInternal(property);
             if (!Equals(oldValue, newValue))
             {
@@ -937,6 +1144,7 @@ namespace Avalonia
                 if (curOv.AttachedPriority == priority || curOv.AttachedPriority == BindingPriority.Unset)
                     _overriddenCurrentValues.Remove(property.Id);
             }
+            if (property.InheritedBit != 0) UpdateInheritedMask(property);
             var newValue = GetValueInternal(property);
             if (!Equals(oldValue, newValue))
             {
@@ -1025,6 +1233,7 @@ namespace Avalonia
                 {
                     _overriddenCurrentValues.Remove(property.Id);
                 }
+                if (property.InheritedBit != 0) UpdateInheritedMask(property);
                 var newValue = GetValueInternal(property);
                 if (!Equals(oldValue, newValue))
                 {
@@ -1108,6 +1317,7 @@ namespace Avalonia
                 _styleValues[property.Id] = (value, frame.Priority, frame, entry);
             }
 
+            if (property.InheritedBit != 0) UpdateInheritedMask(property);
             var effective = GetValueInternal(property);
             var effPrio = GetEffectivePriority(property);
             if (!Equals(oldValue, effective))
@@ -1260,42 +1470,42 @@ namespace Avalonia
                 if (typeof(T) == typeof(long)) { signals.WriteI64(sig.Slot, Unsafe.As<T, long>(ref value)); return; }
             }
 
-            // Fast path 2: active shared-memory command ring batch
-            var ring = FerroSharedRing.GetOrInit();
-            bool useRing = ring.IsBatching;
+            // Fast path 2: active shared-memory command ring batch (single field read when not batching)
+            var ring = FerroSharedRing.ActiveBatchRing;
+            bool useRing = ring != null;
 
             if (typeof(T) == typeof(double))
             {
                 double d = Unsafe.As<T, double>(ref value);
-                if (useRing) ring.EnqueueSetF64(handle, prop.FerroPropertyId, d);
+                if (useRing) ring!.EnqueueSetF64(handle, prop.FerroPropertyId, d);
                 else FerroNative.SetF64(handle, prop.FerroPropertyId, d);
                 return;
             }
             if (typeof(T) == typeof(bool))
             {
                 bool b = Unsafe.As<T, bool>(ref value);
-                if (useRing) ring.EnqueueSetBool(handle, prop.FerroPropertyId, b);
+                if (useRing) ring!.EnqueueSetBool(handle, prop.FerroPropertyId, b);
                 else FerroNative.SetBool(handle, prop.FerroPropertyId, b);
                 return;
             }
             if (typeof(T) == typeof(int))
             {
                 long i = Unsafe.As<T, int>(ref value);
-                if (useRing) ring.EnqueueSetI64(handle, prop.FerroPropertyId, i);
+                if (useRing) ring!.EnqueueSetI64(handle, prop.FerroPropertyId, i);
                 else FerroNative.SetI64(handle, prop.FerroPropertyId, i);
                 return;
             }
             if (typeof(T) == typeof(long))
             {
                 long l = Unsafe.As<T, long>(ref value);
-                if (useRing) ring.EnqueueSetI64(handle, prop.FerroPropertyId, l);
+                if (useRing) ring!.EnqueueSetI64(handle, prop.FerroPropertyId, l);
                 else FerroNative.SetI64(handle, prop.FerroPropertyId, l);
                 return;
             }
             if (typeof(T) == typeof(string))
             {
                 var s = Unsafe.As<T, string?>(ref value);
-                if (useRing) ring.EnqueueSetStr16(handle, prop.FerroPropertyId, s);
+                if (useRing) ring!.EnqueueSetStr16(handle, prop.FerroPropertyId, s);
                 else FerroNative.SetStr16(handle, prop.FerroPropertyId, s);
                 return;
             }
@@ -1308,8 +1518,8 @@ namespace Avalonia
             var handle = _ferroHandle;
             if (handle == 0 || !FerroNative.IsAvailable) return;
 
-            var ring = FerroSharedRing.GetOrInit();
-            bool useRing = ring.IsBatching;
+            var ring = FerroSharedRing.ActiveBatchRing;
+            bool useRing = ring != null;
 
             // v2 zero-parse binary setters (handles null clearing & rich Avalonia media/transform/layout types!)
             switch (prop.FastSyncKind)
@@ -1438,7 +1648,8 @@ namespace Avalonia
             var pid = prop.FerroPropertyId;
             if (value is null || ReferenceEquals(value, AvaloniaProperty.UnsetValue))
             {
-                FerroNative.Clear(handle, pid);
+                if (useRing) ring!.EnqueueClear(handle, pid);
+                else FerroNative.Clear(handle, pid);
                 return;
             }
 

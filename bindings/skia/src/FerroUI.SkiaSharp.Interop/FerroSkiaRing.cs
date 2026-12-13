@@ -178,6 +178,18 @@ public sealed unsafe class FerroSkiaRing
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private byte* Reserve(void* canvas, uint sizeAligned)
     {
+        if (_activeCanvas == canvas && sizeAligned <= _cap - _pos)
+        {
+            byte* ptr = _buf + _pos;
+            _pos += sizeAligned;
+            return ptr;
+        }
+        return ReserveSlow(canvas, sizeAligned);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private byte* ReserveSlow(void* canvas, uint sizeAligned)
+    {
         if (_activeCanvas != canvas)
         {
             if (_pos != 0 && _activeCanvas != null)
@@ -234,6 +246,18 @@ public sealed unsafe class FerroSkiaRing
     {
         uint paintSize = SelectPaintEncoding(canvas, in pod, nativePaint, out flags);
         totalSize = baseSize + paintSize;
+        if (_activeCanvas == canvas && totalSize <= _cap - _pos)
+        {
+            byte* ptr = _buf + _pos;
+            _pos += totalSize;
+            return ptr;
+        }
+        return ReserveWithPaintSlow(canvas, baseSize, ref flags, ref totalSize);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private byte* ReserveWithPaintSlow(void* canvas, uint baseSize, ref ushort flags, ref uint totalSize)
+    {
         if (_activeCanvas != canvas)
         {
             if (_pos != 0 && _activeCanvas != null)

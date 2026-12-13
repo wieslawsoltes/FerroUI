@@ -443,6 +443,8 @@ namespace Avalonia.Controls.Shapes
 
     public partial class Rectangle
     {
+        private Size _arrangedSize;
+
         static Rectangle()
         {
             StretchProperty.OverrideDefaultValue<Rectangle>(Stretch.Fill);
@@ -450,24 +452,40 @@ namespace Avalonia.Controls.Shapes
         }
 
         protected override Geometry CreateDefiningGeometry()
-            => new RectangleGeometry(new Rect(Bounds.Size));
+            => new RectangleGeometry(new Rect(_arrangedSize));
 
         protected override Size MeasureOverride(Size availableSize)
             => default;
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            _arrangedSize = finalSize;
+            InvalidateGeometry();
+            return base.ArrangeOverride(finalSize);
+        }
     }
 
     public partial class Ellipse
     {
+        private Size _arrangedSize;
+
         static Ellipse()
         {
             StretchProperty.OverrideDefaultValue<Ellipse>(Stretch.Fill);
         }
 
         protected override Geometry CreateDefiningGeometry()
-            => new EllipseGeometry(new Rect(Bounds.Size));
+            => new EllipseGeometry(new Rect(_arrangedSize));
 
         protected override Size MeasureOverride(Size availableSize)
             => default;
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            _arrangedSize = finalSize;
+            InvalidateGeometry();
+            return base.ArrangeOverride(finalSize);
+        }
     }
 
     public partial class Line
@@ -569,6 +587,9 @@ namespace Avalonia.Controls.Primitives
         {
             UpdatePseudoClasses(IsChecked);
         }
+
+        internal override bool ShouldBridgeNativeEvent(global::Avalonia.Interactivity.RoutedEvent routedEvent)
+            => routedEvent != IsCheckedChangedEvent && base.ShouldBridgeNativeEvent(routedEvent);
 
         private void UpdatePseudoClasses(bool? isChecked)
         {

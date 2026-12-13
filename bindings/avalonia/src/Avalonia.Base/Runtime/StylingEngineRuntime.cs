@@ -1105,8 +1105,9 @@ namespace Avalonia.Styling
 
     public partial class ControlTheme
     {
-        public ControlTheme() { }
-        public ControlTheme(Type targetType) { TargetType = targetType; }
+        internal static volatile bool s_anyCreated;
+        public ControlTheme() { s_anyCreated = true; }
+        public ControlTheme(Type targetType) { s_anyCreated = true; TargetType = targetType; }
         public Type? TargetType { get; set; }
         public ControlTheme? BasedOn { get; set; }
 

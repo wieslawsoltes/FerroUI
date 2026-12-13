@@ -821,7 +821,6 @@ namespace Avalonia.Controls.Primitives
         protected override void OnKeyDown(global::Avalonia.Input.KeyEventArgs e) { base.OnKeyDown(e); }
         protected override void OnLostFocus(global::Avalonia.Input.FocusChangedEventArgs e) { base.OnLostFocus(e); }
         protected override void OnPointerExited(global::Avalonia.Input.PointerEventArgs e) { base.OnPointerExited(e); }
-        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         public void RaiseColorChanged() { }
     }
 }

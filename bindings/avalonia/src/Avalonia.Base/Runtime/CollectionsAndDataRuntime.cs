@@ -1300,7 +1300,12 @@ namespace Avalonia.Data
 
         private object? ResolveDataContext(StyledElement? hostSe)
         {
-            if (hostSe == null) return null;
+            if (hostSe == null)
+            {
+                if (_targetProperty != StyledElement.DataContextProperty)
+                    return _target.GetValue(StyledElement.DataContextProperty);
+                return null;
+            }
             if (_targetProperty == StyledElement.DataContextProperty && ReferenceEquals(hostSe, _target))
             {
                 var p = hostSe.Parent ?? (hostSe is Visual v ? v.VisualParent as StyledElement : null);
@@ -1515,7 +1520,21 @@ namespace Avalonia.Data
             }
 
             if (_converter != null)
+            {
                 raw = _converter.Convert(raw, _targetProperty.PropertyType, _converterParam, _converterCulture ?? CultureInfo.CurrentCulture);
+                if (ReferenceEquals(raw, BindingOperations.DoNothing))
+                    return;
+                if (ReferenceEquals(raw, AvaloniaProperty.UnsetValue))
+                {
+                    if (!ReferenceEquals(_fallbackValue, AvaloniaProperty.UnsetValue))
+                        raw = _fallbackValue;
+                    else
+                    {
+                        DeliverValue(AvaloniaProperty.UnsetValue);
+                        return;
+                    }
+                }
+            }
             if (raw is null && !ReferenceEquals(_targetNullValue, AvaloniaProperty.UnsetValue))
                 raw = _targetNullValue;
             if (!string.IsNullOrEmpty(_stringFormat) && raw != null)
@@ -1618,9 +1637,23 @@ namespace Avalonia.Data
             try
             {
                 if (_valueSink != null)
+                {
                     _valueSink(raw);
+                }
                 else
+                {
+                    if (raw != null
+                        && !ReferenceEquals(raw, AvaloniaProperty.UnsetValue)
+                        && !ReferenceEquals(raw, BindingOperations.DoNothing)
+                        && raw is not BindingNotification
+                        && !_targetProperty!.IsValidValue(raw)
+                        && !AvaloniaObject.TryConvertForSetValue(raw, _targetProperty.PropertyType, out _)
+                        && !ReferenceEquals(_fallbackValue, AvaloniaProperty.UnsetValue))
+                    {
+                        raw = _fallbackValue;
+                    }
                     _target.ApplyUntypedBindingValueInternal(_targetProperty!, raw, _priority);
+                }
             }
             finally { _updating = false; }
         }
@@ -2212,6 +2245,10 @@ namespace Avalonia.Data
             {
                 var fmt = FerroBindingExpression.NormalizeStringFormat(_multi.StringFormat!);
                 result = string.Format(_multi.ConverterCulture ?? CultureInfo.CurrentCulture, fmt, _values);
+            }
+            else if (_targetProperty.PropertyType.IsAssignableFrom(typeof(object?[])))
+            {
+                result = _values.ToArray();
             }
             else
             {

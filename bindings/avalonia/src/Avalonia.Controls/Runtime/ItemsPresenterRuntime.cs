@@ -77,7 +77,14 @@ namespace Avalonia.Controls.Presenters
                 if (_panel is VirtualizingPanel oldVp && oldVp.UsesCustomVirtualization)
                     oldVp.Detach();
                 else
+                {
+                    if (_owner != null)
+                    {
+                        foreach (var c in _panel.Children)
+                            if (c.Parent == _owner) _owner.LogicalChildren.Remove(c);
+                    }
                     _panel.Children.Clear();
+                }
                 VisualChildren.Remove(_panel);
                 _panel = null;
             }
@@ -132,6 +139,11 @@ namespace Avalonia.Controls.Presenters
                 return;
             }
 
+            foreach (var oldC in _panel.Children)
+            {
+                if (oldC.Parent == owner)
+                    owner.LogicalChildren.Remove(oldC);
+            }
             _panel.Children.Clear();
             for (int i = 0; i < view.Count; i++)
             {
@@ -174,6 +186,9 @@ namespace Avalonia.Controls.Presenters
                     cp.ContentTemplate = owner.ItemTemplate;
             }
 
+            if (container.Parent == null && !owner.LogicalChildren.Contains(container))
+                owner.LogicalChildren.Add(container);
+
             owner.PrepareContainerForItemOverride(container, item, index);
             owner.ContainerForItemPreparedOverride(container, item, index);
             return container;
@@ -210,6 +225,7 @@ namespace Avalonia.Controls.Presenters
                     {
                         var c = children[e.OldStartingIndex];
                         children.RemoveAt(e.OldStartingIndex);
+                        if (c.Parent == _owner) _owner.LogicalChildren.Remove(c);
                         _owner.ClearContainerForItemOverride(c);
                     }
                     break;
@@ -235,6 +251,7 @@ namespace Avalonia.Controls.Presenters
                     for (int i = 0; i < e.NewItems.Count && e.NewStartingIndex + i < children.Count; i++)
                     {
                         var oldC = children[e.NewStartingIndex + i];
+                        if (oldC.Parent == _owner) _owner.LogicalChildren.Remove(oldC);
                         _owner.ClearContainerForItemOverride(oldC);
                         children[e.NewStartingIndex + i] = CreateAndPrepareContainer(_owner, e.NewItems[i], e.NewStartingIndex + i);
                     }
@@ -292,6 +309,9 @@ namespace Avalonia.Controls
         {
             base.OnPointerPressed(e);
             if (e.Handled) return;
+            var props = e.GetCurrentPoint(this).Properties;
+            if (e.Pointer.Type is PointerType.Pen or PointerType.Touch && !props.IsRightButtonPressed)
+                return;
             var owner = SelectingItemsControl.ItemsControlFromItemContainer(this);
             if (owner != null)
                 owner.UpdateSelectionFromEvent(this, e);

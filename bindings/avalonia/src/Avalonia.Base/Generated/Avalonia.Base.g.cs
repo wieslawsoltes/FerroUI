@@ -1422,10 +1422,6 @@ namespace Avalonia.Input
     }
     public partial class ContextRequestedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
-        public ContextRequestedEventArgs() { }
-        public ContextRequestedEventArgs(global::Avalonia.Input.PointerEventArgs pointerEventArgs) { }
-        public ContextRequestedEventArgs(global::Avalonia.Input.ContextRequestedEventArgs contextRequestedEventArgs) { }
-        public bool TryGetPosition(global::Avalonia.Input.InputElement relativeTo, out global::Avalonia.Point point) { point = default!; return default!; }
     }
     public partial class Cursor : global::System.IDisposable
     {
@@ -3153,7 +3149,7 @@ namespace Avalonia.Layout
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Layout.Layoutable, global::Avalonia.Size> DesiredSizeProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Layout.Layoutable, global::Avalonia.Size>("DesiredSize", static o => o.DesiredSize, null);
         public static readonly global::Avalonia.StyledProperty<double> HeightProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, double>("Height", double.NaN, false, global::Avalonia.Data.BindingMode.OneWay, static v => double.IsNaN(v) || (v >= 0.0 && !double.IsPositiveInfinity(v)));
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Layout.HorizontalAlignment> HorizontalAlignmentProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, global::Avalonia.Layout.HorizontalAlignment>("HorizontalAlignment");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Thickness> MarginProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, global::Avalonia.Thickness>("Margin");
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Thickness> MarginProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, global::Avalonia.Thickness>("Margin", validate: static t => !double.IsNaN(t.Left) && !double.IsNaN(t.Top) && !double.IsNaN(t.Right) && !double.IsNaN(t.Bottom) && !double.IsInfinity(t.Left) && !double.IsInfinity(t.Top) && !double.IsInfinity(t.Right) && !double.IsInfinity(t.Bottom));
         public static readonly global::Avalonia.StyledProperty<double> MaxHeightProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, double>("MaxHeight", double.PositiveInfinity, false, global::Avalonia.Data.BindingMode.OneWay, static v => !double.IsNaN(v) && v >= 0.0);
         public static readonly global::Avalonia.StyledProperty<double> MaxWidthProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, double>("MaxWidth", double.PositiveInfinity, false, global::Avalonia.Data.BindingMode.OneWay, static v => !double.IsNaN(v) && v >= 0.0);
         public static readonly global::Avalonia.StyledProperty<double> MinHeightProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Layout.Layoutable, double>("MinHeight", 0.0, false, global::Avalonia.Data.BindingMode.OneWay, static v => !double.IsNaN(v) && v >= 0.0 && !double.IsPositiveInfinity(v));
@@ -7021,16 +7017,6 @@ namespace Avalonia.Platform
     }
     public partial class PlatformHandle : global::Avalonia.Platform.IPlatformHandle, global::System.IEquatable<global::Avalonia.Platform.PlatformHandle>
     {
-        public PlatformHandle(nint handle, string descriptor) { }
-        protected internal PlatformHandle() { }
-        public nint Handle { get => default!; }
-        public string HandleDescriptor { get => default!; }
-        public bool Equals(global::Avalonia.Platform.PlatformHandle other) { return default!; }
-        public override bool Equals(object obj) { return base.Equals(obj); }
-        public override int GetHashCode() { return base.GetHashCode(); }
-        public override string ToString() { return base.ToString(); }
-        public static bool operator ==(global::Avalonia.Platform.PlatformHandle left, global::Avalonia.Platform.PlatformHandle right) { return default!; }
-        public static bool operator !=(global::Avalonia.Platform.PlatformHandle left, global::Avalonia.Platform.PlatformHandle right) { return default!; }
     }
     public readonly partial struct PlatformRenderTargetState
     {

@@ -718,6 +718,59 @@ internal static class Program
             Assert(msData.Size == 3 && ms.Position == 5 && msData.ToArray()[0] == 30, "SKData.Create(MemoryStream) advances Position");
         });
 
+        // 15. Round 4: Polyline snapshot reuse, color-only fast-path paint diff, DrawText REUSE_LAST_PAINT, and ring ReserveSlow auto-flush
+        RunTest("Round4_PolylineSnapshotColorFastPathDrawTextAndColdSplit", () =>
+        {
+            using var surf = SKSurface.Create(new SKImageInfo(200, 120, SKColorType.Rgba8888, SKAlphaType.Premul))!;
+            var canvas = surf.Canvas;
+            canvas.Clear(SKColors.Black);
+
+            // Repeated polyline draws exercising snapshot() buffer reuse (no detach realloc per call)
+            using var strokePaint = new SKPaint
+            {
+                Color = new SKColor(20, 220, 120, 255),
+                Style = SKPaintStyle.Stroke,
+                StrokeWidth = 3f,
+                IsAntialias = false,
+            };
+            using var poly = new SKPath();
+            for (int run = 0; run < 8; run++)
+            {
+                poly.Rewind();
+                float y = 10f + run * 8f;
+                poly.MoveTo(10f, y);
+                poly.LineTo(60f, y);
+                poly.LineTo(110f, y);
+                canvas.DrawPath(poly, strokePaint);
+            }
+
+            // Color-only fast-path paint diff: same Style/StrokeWidth/AA, only Color changes across 256 draws
+            using var barPaint = new SKPaint { Style = SKPaintStyle.Fill, IsAntialias = false };
+            for (int i = 0; i < 64; i++)
+            {
+                barPaint.Color = i == 63
+                    ? new SKColor(250, 40, 90, 255)
+                    : new SKColor((byte)(20 + i * 3), 80, (byte)(255 - i * 3), 255);
+                canvas.DrawRect(130, 10, 50, 40, barPaint);
+            }
+
+            // DrawText with consecutive identical paint (REUSE_LAST_PAINT) & non-null font
+            using var textPaint = new SKPaint { Color = SKColors.White, IsAntialias = true };
+            using var font = new SKFont(SKTypeface.Default, 16f);
+            canvas.DrawText("R4", 10, 105, SKTextAlign.Left, font, textPaint);
+            canvas.DrawText("OK", 45, 105, SKTextAlign.Left, font, textPaint);
+
+            // Force ring wrap/auto-flush through ReserveWithPaintSlow (> 1024 records in one batch)
+            using var fill = new SKPaint { Color = new SKColor(15, 180, 240, 255), Style = SKPaintStyle.Fill };
+            for (int i = 0; i < 2000; i++)
+                canvas.DrawRect(130, 70, 50, 35, fill);
+
+            using var pm = surf.PeekPixels()!;
+            AssertColorClose(pm.GetPixelColor(60, 10), new SKColor(20, 220, 120, 255), 2, "Polyline snapshot pixel");
+            AssertColorClose(pm.GetPixelColor(155, 30), new SKColor(250, 40, 90, 255), 1, "Color-only fast path final rect");
+            AssertColorClose(pm.GetPixelColor(155, 85), new SKColor(15, 180, 240, 255), 1, "Post-ReserveSlow auto-flush rect");
+        });
+
         Console.WriteLine($"=== Summary: {s_passed} passed, {s_failed} failed ===");
         return s_failed == 0 ? 0 : 1;
     }

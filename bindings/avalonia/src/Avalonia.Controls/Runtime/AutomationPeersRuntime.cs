@@ -337,7 +337,51 @@ namespace Avalonia.Automation.Peers
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Pane;
         protected override string? GetHelpTextCore() => base.GetHelpTextCore();
         protected override string? GetNameCore()
-            => base.GetNameCore() ?? (Owner.Content is string s ? s : Owner.Content is TextBlock tb ? tb.Text : null);
+        {
+            var baseName = base.GetNameCore();
+            if (!string.IsNullOrEmpty(baseName)) return baseName;
+            var content = Owner.Content;
+            if (content is null) return null;
+            if (content is string s) return s;
+            if (content is Visual vis)
+                return FindFirstTextBlockText(vis);
+            return content.ToString();
+        }
+
+        private static string? FindFirstTextBlockText(Visual root)
+        {
+            if (root is TextBlock tb && !string.IsNullOrEmpty(tb.Text))
+                return tb.Text;
+            if (root is Panel p)
+            {
+                for (int i = 0; i < p.Children.Count; i++)
+                {
+                    var found = FindFirstTextBlockText(p.Children[i]);
+                    if (!string.IsNullOrEmpty(found)) return found;
+                }
+            }
+            if (root is Decorator dec && dec.Child != null)
+            {
+                var found = FindFirstTextBlockText(dec.Child);
+                if (!string.IsNullOrEmpty(found)) return found;
+            }
+            if (root is ContentControl cc && cc.Content is Visual cv)
+            {
+                var found = FindFirstTextBlockText(cv);
+                if (!string.IsNullOrEmpty(found)) return found;
+            }
+            if (root.HasVisualChildren)
+            {
+                var vc = root.VisualChildren;
+                for (int i = 0; i < vc.Count; i++)
+                {
+                    var found = FindFirstTextBlockText(vc[i]);
+                    if (!string.IsNullOrEmpty(found)) return found;
+                }
+            }
+            return null;
+        }
+
         protected override bool IsContentElementCore() => base.IsContentElementCore();
         protected override bool IsControlElementCore() => base.IsControlElementCore();
     }
@@ -444,8 +488,13 @@ namespace Avalonia.Automation.Peers
         protected override string GetClassNameCore() => "ToggleSplitButton";
         public void Toggle()
         {
+            if (!IsEnabled()) throw new ElementNotEnabledException();
             var old = ToggleState;
-            Owner.IsChecked = !Owner.IsChecked;
+            Owner.SetCurrentValue(ToggleSplitButton.IsCheckedProperty, !Owner.IsChecked);
+            Owner.RaiseEvent(new RoutedEventArgs(SplitButton.ClickEvent, Owner));
+            var cmd = Owner.Command;
+            if (cmd != null && cmd.CanExecute(Owner.CommandParameter))
+                cmd.Execute(Owner.CommandParameter);
             RaisePropertyChangedEvent(TogglePatternIdentifiers.ToggleStateProperty, old, ToggleState);
         }
     }
@@ -561,9 +610,7 @@ namespace Avalonia.Automation.Peers
             {
                 if (e.Property == NumericUpDown.ValueProperty)
                 {
-                    double oldV = ClampToDouble(e.GetOldValue<decimal?>(), owner.Minimum, owner.Maximum);
-                    double newV = ClampToDouble(e.GetNewValue<decimal?>(), owner.Minimum, owner.Maximum);
-                    RaisePropertyChangedEvent(RangeValuePatternIdentifiers.ValueProperty, oldV, newV);
+                    RaisePropertyChangedEvent(RangeValuePatternIdentifiers.ValueProperty, e.OldValue, e.NewValue);
                 }
                 else if (e.Property == NumericUpDown.MinimumProperty)
                 {
@@ -623,7 +670,7 @@ namespace Avalonia.Automation.Peers
             owner.PropertyChanged += (_, e) =>
             {
                 if (e.Property == AutoCompleteBox.TextProperty)
-                    RaisePropertyChangedEvent(ValuePatternIdentifiers.ValueProperty, e.OldValue, e.NewValue);
+                    RaisePropertyChangedEvent(ValuePatternIdentifiers.ValueProperty, e.OldValue ?? string.Empty, e.NewValue ?? string.Empty);
                 else if (e.Property == AutoCompleteBox.IsDropDownOpenProperty)
                     RaisePropertyChangedEvent(ExpandCollapsePatternIdentifiers.ExpandCollapseStateProperty,
                         e.GetOldValue<bool>() ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed,
@@ -681,7 +728,7 @@ namespace Avalonia.Automation.Peers
         public bool IsReadOnly => !Owner.IsEffectivelyEnabled;
         public bool ShowsMenu => true;
         public string? Value => Owner.Text ?? Owner.SelectedDate?.ToShortDateString();
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.ComboBox;
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Button;
         protected override string GetClassNameCore() => "CalendarDatePicker";
         protected override bool IsContentElementCore() => true;
         protected override bool IsControlElementCore() => true;
@@ -706,7 +753,7 @@ namespace Avalonia.Automation.Peers
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Custom;
         public void SetValue(string? value)
         {
-            if (DateTimeOffset.TryParse(value, out var dt)) Owner.SelectedDate = dt;
+            if (DateTimeOffset.TryParse(value, out var dt)) Owner.SetCurrentValue(DatePicker.SelectedDateProperty, (DateTimeOffset?)dt);
         }
     }
 
@@ -720,7 +767,7 @@ namespace Avalonia.Automation.Peers
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Custom;
         public void SetValue(string? value)
         {
-            if (TimeSpan.TryParse(value, out var ts)) Owner.SelectedTime = ts;
+            if (TimeSpan.TryParse(value, out var ts)) Owner.SetCurrentValue(TimePicker.SelectedTimeProperty, (TimeSpan?)ts);
         }
     }
 
@@ -817,22 +864,48 @@ namespace Avalonia.Automation.Peers
 
     public partial class TreeViewAutomationPeer
     {
+        private IReadOnlyList<AutomationPeer> _lastVisibleSelection = Array.Empty<AutomationPeer>();
+
         public TreeViewAutomationPeer(TreeView owner) : base(owner)
         {
-            owner.AddHandler(SelectingItemsControl.SelectionChangedEvent, (_, _) =>
-                RaisePropertyChangedEvent(SelectionPatternIdentifiers.SelectionProperty, null, GetSelection()),
-                handledEventsToo: true);
-            owner.PropertyChanged += (_, e) =>
+            _lastVisibleSelection = GetSelection();
+            owner.AddHandler(SelectingItemsControl.SelectionChangedEvent, (_, e) =>
             {
-                if (e.Property == TreeView.SelectedItemProperty)
-                    RaisePropertyChangedEvent(SelectionPatternIdentifiers.SelectionProperty, null, GetSelection());
-            };
+                if (!ReferenceEquals(e.Source, owner)) return;
+                _lastVisibleSelection = GetSelection();
+                RaisePropertyChangedEvent(SelectionPatternIdentifiers.SelectionProperty, null, _lastVisibleSelection);
+            }, handledEventsToo: true);
+            owner.AddHandler(TreeViewItem.ExpandedEvent, (_, _) => RefreshVisibleSelection(), handledEventsToo: true);
+            owner.AddHandler(TreeViewItem.CollapsedEvent, (_, _) => RefreshVisibleSelection(), handledEventsToo: true);
+            owner.LayoutUpdated += (_, _) => RefreshVisibleSelection();
         }
         protected internal TreeViewAutomationPeer() : base() { }
         public new TreeView Owner => (TreeView)base.Owner;
         public bool CanSelectMultiple => Owner.SelectionMode.HasFlag(SelectionMode.Multiple);
-        public bool IsSelectionRequired => Owner.SelectionMode.HasFlag(SelectionMode.AlwaysSelected);
+        public bool IsSelectionRequired => false;
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Tree;
+
+        private void RefreshVisibleSelection()
+        {
+            var cur = GetSelection();
+            if (cur.Count == _lastVisibleSelection.Count)
+            {
+                bool same = true;
+                for (int i = 0; i < cur.Count; i++)
+                {
+                    if (!ReferenceEquals(cur[i], _lastVisibleSelection[i]))
+                    {
+                        same = false;
+                        break;
+                    }
+                }
+                if (same) return;
+            }
+            var prev = _lastVisibleSelection;
+            _lastVisibleSelection = cur;
+            RaisePropertyChangedEvent(SelectionPatternIdentifiers.SelectionProperty, prev, cur);
+        }
+
         public IReadOnlyList<AutomationPeer> GetSelection()
         {
             var list = new List<AutomationPeer>();
@@ -858,19 +931,32 @@ namespace Avalonia.Automation.Peers
 
     public partial class TreeViewItemAutomationPeer
     {
+        private ExpandCollapseState _lastExpandState;
+
         public TreeViewItemAutomationPeer(TreeViewItem owner) : base(owner)
         {
+            _lastExpandState = ExpandCollapseState;
             owner.PropertyChanged += (_, e) =>
             {
-                if (e.Property == TreeViewItem.IsExpandedProperty)
-                    RaisePropertyChangedEvent(ExpandCollapsePatternIdentifiers.ExpandCollapseStateProperty,
-                        e.GetOldValue<bool>() ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed,
-                        e.GetNewValue<bool>() ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed);
+                if (e.Property == TreeViewItem.IsExpandedProperty || e.Property == ItemsControl.ItemCountProperty)
+                    UpdateExpandCollapseState();
                 else if (e.Property == TreeViewItem.IsSelectedProperty)
                     RaisePropertyChangedEvent(SelectionItemPatternIdentifiers.IsSelectedProperty, e.OldValue, e.NewValue);
             };
+            owner.ItemsView.CollectionChanged += (_, _) => UpdateExpandCollapseState();
+            owner.Items.CollectionChanged += (_, _) => UpdateExpandCollapseState();
         }
         protected internal TreeViewItemAutomationPeer() : base() { }
+
+        private void UpdateExpandCollapseState()
+        {
+            var next = ExpandCollapseState;
+            if (next == _lastExpandState) return;
+            var prev = _lastExpandState;
+            _lastExpandState = next;
+            RaisePropertyChangedEvent(ExpandCollapsePatternIdentifiers.ExpandCollapseStateProperty, prev, next);
+        }
+
         public new TreeViewItem Owner => (TreeViewItem)base.Owner;
         public bool ShowsMenu => false;
         public bool IsSelected => Owner.IsSelected;
@@ -923,6 +1009,13 @@ namespace Avalonia.Automation.Peers
         void IToggleProvider.Toggle() => Owner.SetCurrentValue(MenuItem.IsCheckedProperty, !Owner.IsChecked);
     }
 
+    public partial class NativeMenuBarAutomationPeer
+    {
+        public NativeMenuBarAutomationPeer(NativeMenuBar owner) : base(owner) { }
+        protected internal NativeMenuBarAutomationPeer() : base() { }
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.MenuBar;
+    }
+
     public partial class PipsPagerAutomationPeer
     {
         public PipsPagerAutomationPeer(PipsPager owner) : base(owner) { }
@@ -960,7 +1053,7 @@ namespace Avalonia.Automation.Peers
         protected internal NavigationPageAutomationPeer() : base() { }
         public new NavigationPage Owner => (NavigationPage)base.Owner;
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Pane;
-        protected override string? GetNameCore() => base.GetNameCore() ?? Owner.Header?.ToString();
+        protected override string? GetNameCore() => base.GetNameCore() ?? Owner.Header?.ToString() ?? Owner.CurrentPage?.Header?.ToString();
         protected override string GetClassNameCore() => "NavigationPage";
     }
 
@@ -969,7 +1062,7 @@ namespace Avalonia.Automation.Peers
         public TabbedPageAutomationPeer(TabbedPage owner) : base(owner) { }
         protected internal TabbedPageAutomationPeer() : base() { }
         public new TabbedPage Owner => (TabbedPage)base.Owner;
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Tab;
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Pane;
         protected override string? GetNameCore() => base.GetNameCore() ?? Owner.Header?.ToString();
         protected override string GetClassNameCore() => "TabbedPage";
     }
@@ -1182,6 +1275,7 @@ namespace Avalonia.Controls
     public partial class TreeViewItem { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.TreeViewItemAutomationPeer(this); }
     public partial class Expander { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Controls.Automation.Peers.ExpanderAutomationPeer(this); }
     public partial class MenuItem { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.MenuItemAutomationPeer(this); }
+    public partial class NativeMenuBar { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.NativeMenuBarAutomationPeer(this); }
     public partial class PipsPager { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.PipsPagerAutomationPeer(this); }
     public partial class ScrollViewer { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.ScrollViewerAutomationPeer(this); }
     public partial class ContentPage { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.ContentPageAutomationPeer(this); }

@@ -142,6 +142,36 @@ namespace Avalonia.Themes.Fluent
         {
             FerroBackendHost.SetTheme(FerroThemeKind.Fluent);
             Resources.MergedDictionaries.Add(new FluentPaletteResourceProvider(this));
+
+            var cpTheme = new ControlTheme(typeof(ContentPage));
+            cpTheme.Setters.Add(new Setter(Avalonia.Controls.Primitives.TemplatedControl.TemplateProperty,
+                new Avalonia.Controls.Templates.FuncControlTemplate<ContentPage>((parent, scope) =>
+                {
+                    var topBar = new Avalonia.Controls.Presenters.ContentPresenter { Name = "PART_TopCommandBar" };
+                    topBar[!Avalonia.Controls.Presenters.ContentPresenter.ContentProperty] = parent[!ContentPage.TopCommandBarProperty];
+                    scope.Register("PART_TopCommandBar", topBar);
+                    DockPanel.SetDock(topBar, Dock.Top);
+
+                    var bottomBar = new Avalonia.Controls.Presenters.ContentPresenter { Name = "PART_BottomCommandBar" };
+                    bottomBar[!Avalonia.Controls.Presenters.ContentPresenter.ContentProperty] = parent[!ContentPage.BottomCommandBarProperty];
+                    scope.Register("PART_BottomCommandBar", bottomBar);
+                    DockPanel.SetDock(bottomBar, Dock.Bottom);
+
+                    var content = new Avalonia.Controls.Presenters.ContentPresenter { Name = "PART_ContentPresenter" };
+                    content[!Avalonia.Controls.Presenters.ContentPresenter.ContentProperty] = parent[!ContentPage.ContentProperty];
+                    content[!Avalonia.Controls.Presenters.ContentPresenter.ContentTemplateProperty] = parent[!ContentPage.ContentTemplateProperty];
+                    scope.Register("PART_ContentPresenter", content);
+
+                    var dock = new DockPanel
+                    {
+                        Children = { topBar, bottomBar, content },
+                    };
+
+                    var bg = new Border { Child = dock };
+                    bg[!Border.BackgroundProperty] = parent[!Avalonia.Controls.Primitives.TemplatedControl.BackgroundProperty];
+                    return bg;
+                })));
+            Resources[typeof(ContentPage)] = cpTheme;
         }
 
         public DensityStyle DensityStyle

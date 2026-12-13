@@ -201,6 +201,8 @@ namespace Avalonia.UnitTests
             var app = new UnitTestApplication(services);
             if (app.Services.GlobalClock is IObservable<TimeSpan> clockObs)
                 AvaloniaLocator.CurrentMutable.Bind<IObservable<TimeSpan>>().ToConstant(clockObs);
+            if (app.Services.WindowingPlatform != null)
+                AvaloniaLocator.CurrentMutable.Bind<IWindowingPlatform>().ToConstant(app.Services.WindowingPlatform);
             return Disposable.Create(() =>
             {
                 Dispatcher.UIThread.RunJobs();
@@ -233,7 +235,6 @@ namespace Avalonia.UnitTests
             if (useGlobalStyles)
                 StylingParent = UnitTestApplication.Current;
             Child = child;
-            ExecuteInitialLayoutPass();
         }
 
         public Size ClientSize { get; set; } = new Size(1000, 1000);

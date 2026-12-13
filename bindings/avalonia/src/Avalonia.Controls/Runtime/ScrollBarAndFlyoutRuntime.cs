@@ -153,6 +153,13 @@ namespace Avalonia.Controls.Primitives
             OrientationProperty.OverrideDefaultValue<ScrollBar>(Orientation.Vertical);
             Thumb.DragDeltaEvent.AddClassHandler<ScrollBar>((x, e) => x.OnThumbDragDelta(e));
             Thumb.DragCompletedEvent.AddClassHandler<ScrollBar>((x, e) => x.OnThumbDragCompleted(e));
+            ContextRequestedEvent.AddClassHandler<ScrollBar>((x, e) => x.OnContextRequested(e));
+        }
+
+        private void OnContextRequested(ContextRequestedEventArgs e)
+        {
+            if (e.PointerType is PointerType.Touch or PointerType.Pen)
+                e.Handled = true;
         }
 
         public ScrollBar()
@@ -298,8 +305,8 @@ namespace Avalonia.Controls.Primitives
         public void PageUp() => LargeDecrement();
         public void PageRight() => LargeIncrement();
         public void PageLeft() => LargeDecrement();
-        public void ScrollToHome() { Value = Minimum; OnScroll(ScrollEventType.EndScroll); }
-        public void ScrollToEnd() { Value = Maximum; OnScroll(ScrollEventType.EndScroll); }
+        public void ScrollToHome() { Value = Minimum; OnScroll(ScrollEventType.LargeDecrement); }
+        public void ScrollToEnd() { Value = Maximum; OnScroll(ScrollEventType.LargeIncrement); }
 
         protected void OnScroll(ScrollEventType scrollEventType)
         {
@@ -354,8 +361,13 @@ namespace Avalonia.Controls.Primitives
             var presenter = CreatePresenter();
             if (presenter != null)
             {
-                if (placementTarget.TemplatedParent != null && presenter.TemplatedParent == null)
-                    presenter.TemplatedParent = placementTarget.TemplatedParent;
+                if (placementTarget.TemplatedParent != null)
+                {
+                    if (presenter.TemplatedParent == null)
+                        presenter.TemplatedParent = placementTarget.TemplatedParent;
+                    if (this is Flyout flyout && flyout.Content is StyledElement contentSe && contentSe.TemplatedParent == null)
+                        contentSe.TemplatedParent = placementTarget.TemplatedParent;
+                }
                 Popup.Child = presenter;
             }
             Popup.PlacementTarget = placementTarget;

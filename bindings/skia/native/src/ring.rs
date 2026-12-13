@@ -284,6 +284,13 @@ unsafe fn resolve_paint(
         if pod.color != last.color {
             p.set_color(sk::Color::new(pod.color));
         }
+        if pod.flags == last.flags
+            && pod.stroke_width.to_bits() == last.stroke_width.to_bits()
+            && pod.stroke_miter.to_bits() == last.stroke_miter.to_bits()
+        {
+            scratch.last_pod.color = pod.color;
+            return &scratch.inline_paint;
+        }
         if pod.flags != last.flags {
             let diff = pod.flags ^ last.flags;
             if (diff & 0x3) != 0 {
@@ -628,7 +635,7 @@ unsafe fn replay_buffer(
                     let pts = std::slice::from_raw_parts(rec.add(pts_off).cast::<sk::Point>(), count);
                     scratch.polyline_builder.reset();
                     scratch.polyline_builder.add_polygon(pts, closed);
-                    let path = scratch.polyline_builder.detach();
+                    let path = scratch.polyline_builder.snapshot();
                     let p = resolve_paint(rec, 16, flags, scratch);
                     canvas.draw_path(&path, p);
                     ops += 1;
@@ -738,7 +745,6 @@ unsafe fn replay_buffer(
                 let y = read_f32(rec, 20);
                 let byte_len = read_u32(rec, 24) as usize;
                 let str_off = 32 + paint_payload_size(flags);
-                let _ = resolve_paint(rec, 32, flags, scratch);
                 if byte_len > 0 && byte_len <= size - str_off {
                     let bytes = std::slice::from_raw_parts(rec.add(str_off), byte_len);
                     if let Ok(text) = std::str::from_utf8(bytes) {
@@ -747,6 +753,7 @@ unsafe fn replay_buffer(
                             canvas.draw_str(text, (x, y), &*font_ptr, p);
                         } else {
                             let _ = scratch.default_font();
+                            let _ = resolve_paint(rec, 32, flags, scratch);
                             let p: &sk::Paint = if (flags & FERRO_SKIA_FLAG_REUSE_LAST_PAINT) == 0
                                 && (flags & FERRO_SKIA_FLAG_NATIVE_PAINT) != 0
                             {
@@ -764,7 +771,11 @@ unsafe fn replay_buffer(
                             }
                         }
                         ops += 1;
+                    } else {
+                        let _ = resolve_paint(rec, 32, flags, scratch);
                     }
+                } else {
+                    let _ = resolve_paint(rec, 32, flags, scratch);
                 }
             }
             SKOP_DRAW_TEXT_BLOB if size >= 24 + paint_payload_size(flags) => {

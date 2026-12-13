@@ -41,6 +41,31 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class ColorSpectrum
     {
+        private bool _updatingColor;
+
+        static ColorSpectrum()
+        {
+            HsvColorProperty.OverrideDefaultValue<ColorSpectrum>(Colors.White.ToHsv());
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (_updatingColor) return;
+            if (change.Property == HsvColorProperty)
+            {
+                _updatingColor = true;
+                try { Color = change.GetNewValue<HsvColor>().ToRgb(); }
+                finally { _updatingColor = false; }
+            }
+            else if (change.Property == ColorProperty)
+            {
+                _updatingColor = true;
+                try { HsvColor = change.GetNewValue<Color>().ToHsv(); }
+                finally { _updatingColor = false; }
+            }
+        }
+
         protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer()
             => new global::Avalonia.Automation.Peers.ColorSpectrumAutomationPeer(this);
     }

@@ -216,17 +216,34 @@ public sealed unsafe class FerroSharedRing
     public const ushort OpInvalidateVisual = 30;
     public const ushort OpInvalidateMeasure = 31;
     public const ushort OpInvalidateArrange = 32;
+    public const ushort OpSetThickness = 33;
+    public const ushort OpSetCornerRadius = 34;
 
     private static readonly Lock s_initLock = new();
     private static FerroSharedRing? _instance;
+    private static FerroSharedRing? s_activeBatchRing;
     private readonly FerroAvaloniaRingNative* _ring;
+    private byte* _buf;
+    private uint _cap;
     private uint _pos;
     private int _batchDepth;
 
-    private FerroSharedRing(FerroAvaloniaRingNative* ring) => _ring = ring;
+    private FerroSharedRing(FerroAvaloniaRingNative* ring)
+    {
+        _ring = ring;
+        _buf = ring->Buffer;
+        _cap = ring->Capacity;
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static FerroSharedRing? TryGetExisting() => Volatile.Read(ref _instance);
+
+    /// <summary>Fast-path accessor returning the ring ONLY when an active batch is open (single field read).</summary>
+    public static FerroSharedRing? ActiveBatchRing
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => s_activeBatchRing;
+    }
 
     public static FerroSharedRing GetOrInit(uint capacityBytes = 512 * 1024)
     {
@@ -245,13 +262,15 @@ public sealed unsafe class FerroSharedRing
 
     public bool IsBatching => _batchDepth > 0;
     public bool HasPending => _pos > 0;
-    public uint Capacity => _ring->Capacity;
+    public uint Capacity => _cap;
     public ulong AppliedCount => Volatile.Read(ref *_ring->AppliedCount);
     public ulong ErrorCount => Volatile.Read(ref *_ring->ErrorCount);
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public BatchScope BeginBatch()
     {
-        _batchDepth++;
+        if (++_batchDepth == 1)
+            s_activeBatchRing = this;
         return new BatchScope(this, _batchDepth);
     }
 
@@ -267,7 +286,9 @@ public sealed unsafe class FerroSharedRing
             if (--owner._batchDepth <= 0)
             {
                 owner._batchDepth = 0;
-                owner.Flush();
+                s_activeBatchRing = null;
+                if (owner._pos != 0)
+                    owner.Flush();
             }
         }
     }
@@ -291,22 +312,36 @@ public sealed unsafe class FerroSharedRing
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private byte* Reserve(uint size)
     {
+        if (FerroNative.IsUiThread && size <= _cap - _pos)
+        {
+            var p = _buf + _pos;
+            _pos += size;
+            return p;
+        }
+        return ReserveSlow(size);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private byte* ReserveSlow(uint size)
+    {
         if (!FerroNative.IsUiThread)
             return null;
-        uint cap = _ring->Capacity;
-        if (size > cap)
+        _buf = _ring->Buffer;
+        _cap = _ring->Capacity;
+        if (size > _cap)
             return null;
         int retries = 0;
-        while (size > cap - _pos)
+        while (size > _cap - _pos)
         {
             if (retries++ >= 4)
                 return null;
             Flush();
-            cap = _ring->Capacity;
-            if (size > cap)
+            _buf = _ring->Buffer;
+            _cap = _ring->Capacity;
+            if (size > _cap)
                 return null;
         }
-        var p = _ring->Buffer + _pos;
+        var p = _buf + _pos;
         _pos += size;
         return p;
     }
@@ -410,6 +445,42 @@ public sealed unsafe class FerroSharedRing
         Unsafe.WriteUnaligned(p + 8, handle);
         Unsafe.WriteUnaligned(p + 16, propSlot);
         Unsafe.WriteUnaligned(p + 20, argb);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void EnqueueClear(ulong handle, long propertyId)
+    {
+        var p = Reserve(24);
+        if (p == null) { FerroNative.Clear(handle, propertyId); return; }
+        WriteHeader(p, OpClear, 0, 24u);
+        Unsafe.WriteUnaligned(p + 8, handle);
+        Unsafe.WriteUnaligned(p + 16, propertyId);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void EnqueueSetThickness(ulong handle, int propSlot, double l, double t, double r, double b)
+    {
+        var p = Reserve(48);
+        if (p == null) { FerroNative.Api->SetThickness(handle, propSlot, l, t, r, b); return; }
+        WriteHeader(p, OpSetThickness, (ushort)propSlot, 48u);
+        Unsafe.WriteUnaligned(p + 8, handle);
+        Unsafe.WriteUnaligned(p + 16, l);
+        Unsafe.WriteUnaligned(p + 24, t);
+        Unsafe.WriteUnaligned(p + 32, r);
+        Unsafe.WriteUnaligned(p + 40, b);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void EnqueueSetCornerRadius(ulong handle, double tl, double tr, double br, double bl)
+    {
+        var p = Reserve(48);
+        if (p == null) { FerroNative.Api->SetCornerRadius(handle, tl, tr, br, bl); return; }
+        WriteHeader(p, OpSetCornerRadius, 0, 48u);
+        Unsafe.WriteUnaligned(p + 8, handle);
+        Unsafe.WriteUnaligned(p + 16, tl);
+        Unsafe.WriteUnaligned(p + 24, tr);
+        Unsafe.WriteUnaligned(p + 32, br);
+        Unsafe.WriteUnaligned(p + 40, bl);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

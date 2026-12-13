@@ -208,6 +208,7 @@ namespace Avalonia.Controls.Mixins
             {
                 if (e.NewValue is bool b)
                     x.Classes.Set(":selected", b);
+                x.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(SelectingItemsControl.IsSelectedChangedEvent, x));
             });
         }
     }

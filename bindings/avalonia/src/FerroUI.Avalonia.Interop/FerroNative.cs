@@ -352,9 +352,12 @@ public static unsafe partial class FerroNative
             FerroHandleRegistry.DrainPendingReleases();
             if (s_animCallbacks.TryRemove(token, out var cb))
             {
-                cb(TimeSpan.FromTicks(ticks));
+                using (FerroSharedRing.GetOrInit().BeginBatch())
+                {
+                    cb(TimeSpan.FromTicks(ticks));
+                }
             }
-            if (FerroSharedRing.TryGetExisting() is { } ring && !ring.IsBatching)
+            if (FerroSharedRing.TryGetExisting() is { HasPending: true, IsBatching: false } ring)
             {
                 ring.Flush();
             }
@@ -748,7 +751,7 @@ public static unsafe partial class FerroNative
     public static void InvalidateVisual(ulong handle)
     {
         if (handle == 0 || !IsAvailable) return;
-        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+        if (FerroSharedRing.ActiveBatchRing is { } ring)
             ring.EnqueueInvalidate(handle, FerroSharedRing.OpInvalidateVisual);
         else
             Api->Invalidate(handle, 0);
@@ -758,7 +761,7 @@ public static unsafe partial class FerroNative
     public static void InvalidateMeasure(ulong handle)
     {
         if (handle == 0 || !IsAvailable) return;
-        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+        if (FerroSharedRing.ActiveBatchRing is { } ring)
             ring.EnqueueInvalidate(handle, FerroSharedRing.OpInvalidateMeasure);
         else
             Api->Invalidate(handle, 1);
@@ -768,7 +771,7 @@ public static unsafe partial class FerroNative
     public static void InvalidateArrange(ulong handle)
     {
         if (handle == 0 || !IsAvailable) return;
-        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+        if (FerroSharedRing.ActiveBatchRing is { } ring)
             ring.EnqueueInvalidate(handle, FerroSharedRing.OpInvalidateArrange);
         else
             Api->Invalidate(handle, 2);
@@ -842,7 +845,7 @@ public static unsafe partial class FerroNative
     public static void SetSolidBrush(ulong handle, int propSlot, uint argb, bool isNull = false)
     {
         if (handle == 0 || !IsAvailable) return;
-        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+        if (FerroSharedRing.ActiveBatchRing is { } ring)
             ring.EnqueueSetSolidBrush(handle, propSlot, argb, isNull);
         else
         {
@@ -877,7 +880,10 @@ public static unsafe partial class FerroNative
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void SetThickness(ulong handle, int propSlot, double l, double t, double r, double b)
     {
-        if (handle != 0 && IsAvailable)
+        if (handle == 0 || !IsAvailable) return;
+        if (FerroSharedRing.ActiveBatchRing is { } ring)
+            ring.EnqueueSetThickness(handle, propSlot, l, t, r, b);
+        else
         {
             FerroSharedRing.FlushIfPending();
             Api->SetThickness(handle, propSlot, l, t, r, b);
@@ -887,7 +893,10 @@ public static unsafe partial class FerroNative
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void SetCornerRadius(ulong handle, double tl, double tr, double br, double bl)
     {
-        if (handle != 0 && IsAvailable)
+        if (handle == 0 || !IsAvailable) return;
+        if (FerroSharedRing.ActiveBatchRing is { } ring)
+            ring.EnqueueSetCornerRadius(handle, tl, tr, br, bl);
+        else
         {
             FerroSharedRing.FlushIfPending();
             Api->SetCornerRadius(handle, tl, tr, br, bl);
@@ -908,7 +917,7 @@ public static unsafe partial class FerroNative
     public static void SetTransform(ulong handle, double tx, double ty, double angleDeg, double sx, double sy)
     {
         if (handle == 0 || !IsAvailable) return;
-        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+        if (FerroSharedRing.ActiveBatchRing is { } ring)
             ring.EnqueueSetTransform(handle, tx, ty, angleDeg, sx, sy);
         else
         {
@@ -931,7 +940,7 @@ public static unsafe partial class FerroNative
     public static void GridSetCell(ulong child, int row, int col, int rowSpan = -1, int colSpan = -1)
     {
         if (child == 0 || !IsAvailable) return;
-        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+        if (FerroSharedRing.ActiveBatchRing is { } ring)
             ring.EnqueueGridSetCell(child, row, col, rowSpan, colSpan);
         else
         {
@@ -944,7 +953,7 @@ public static unsafe partial class FerroNative
     public static void CanvasSetPos(ulong child, double left, double top)
     {
         if (child == 0 || !IsAvailable) return;
-        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+        if (FerroSharedRing.ActiveBatchRing is { } ring)
             ring.EnqueueCanvasSetPos(child, left, top);
         else
         {
@@ -957,7 +966,7 @@ public static unsafe partial class FerroNative
     public static void PanelInsertChild(ulong parent, int index, ulong child)
     {
         if (parent == 0 || child == 0 || !IsAvailable) return;
-        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+        if (FerroSharedRing.ActiveBatchRing is { } ring)
             ring.EnqueuePanelInsertChild(parent, index, child);
         else
         {
@@ -970,7 +979,7 @@ public static unsafe partial class FerroNative
     public static void PanelMoveChild(ulong parent, int oldIndex, int newIndex)
     {
         if (parent == 0 || !IsAvailable) return;
-        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+        if (FerroSharedRing.ActiveBatchRing is { } ring)
             ring.EnqueuePanelMoveChild(parent, oldIndex, newIndex);
         else
         {
@@ -983,7 +992,7 @@ public static unsafe partial class FerroNative
     public static void PanelClear(ulong parent)
     {
         if (parent == 0 || !IsAvailable) return;
-        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+        if (FerroSharedRing.ActiveBatchRing is { } ring)
             ring.EnqueuePanelClear(parent);
         else
         {
@@ -1057,7 +1066,7 @@ public static unsafe partial class FerroNative
     public static void ScrollSetOffset(ulong scroller, double x, double y)
     {
         if (scroller == 0 || !IsAvailable) return;
-        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+        if (FerroSharedRing.ActiveBatchRing is { } ring)
             ring.EnqueueSetScrollOffset(scroller, x, y);
         else
         {

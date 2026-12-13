@@ -11,28 +11,53 @@ namespace Avalonia
 {
     internal sealed class FerroSubject<T> : IObservable<T>
     {
-        private readonly List<IObserver<T>> _observers = new();
+        private readonly Lock _lock = new();
+        private volatile IObserver<T>[] _snapshot = Array.Empty<IObserver<T>>();
 
         public IDisposable Subscribe(IObserver<T> observer)
         {
-            lock (_observers) _observers.Add(observer);
+            lock (_lock)
+            {
+                var cur = _snapshot;
+                var next = new IObserver<T>[cur.Length + 1];
+                Array.Copy(cur, next, cur.Length);
+                next[cur.Length] = observer;
+                _snapshot = next;
+            }
             return new Sub(this, observer);
         }
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value)
         {
-            IObserver<T>[] snapshot;
-            lock (_observers)
+            var snap = _snapshot;
+            if (snap.Length == 0) return;
+            for (int i = 0; i < snap.Length; i++)
+                snap[i].OnNext(value);
+        }
+
+        private void Unsubscribe(IObserver<T> obs)
+        {
+            lock (_lock)
             {
-                if (_observers.Count == 0) return;
-                snapshot = _observers.ToArray();
+                var cur = _snapshot;
+                int idx = Array.IndexOf(cur, obs);
+                if (idx < 0) return;
+                if (cur.Length == 1)
+                {
+                    _snapshot = Array.Empty<IObserver<T>>();
+                    return;
+                }
+                var next = new IObserver<T>[cur.Length - 1];
+                if (idx > 0) Array.Copy(cur, 0, next, 0, idx);
+                if (idx < cur.Length - 1) Array.Copy(cur, idx + 1, next, idx, cur.Length - idx - 1);
+                _snapshot = next;
             }
-            foreach (var obs in snapshot) obs.OnNext(value);
         }
 
         private sealed class Sub(FerroSubject<T> owner, IObserver<T> obs) : IDisposable
         {
-            public void Dispose() { lock (owner._observers) owner._observers.Remove(obs); }
+            public void Dispose() => owner.Unsubscribe(obs);
         }
     }
 
@@ -60,9 +85,15 @@ namespace Avalonia
     public abstract partial class AvaloniaProperty
     {
         private static int s_nextId;
+        private static int s_nextInheritedBit;
+        internal static readonly AvaloniaProperty?[] s_inheritedByBit = new AvaloniaProperty?[64];
+        private static volatile bool s_hasOverflowInherited;
+        internal static bool HasOverflowInherited => s_hasOverflowInherited;
+
         public static readonly object UnsetValue = UnsetValueType.Instance;
 
         internal int Id { get; private set; }
+        internal ulong InheritedBit { get; private set; }
         internal long FerroPropertyId { get; private set; }
         internal FerroPropKind FerroKind { get; private set; }
         internal FerroFastSyncKind FastSyncKind { get; private set; }
@@ -86,6 +117,19 @@ namespace Avalonia
             _propertyType = propertyType;
             _defaultMetadata = metadata;
             _inherits = inherits || IsAuthenticInheritedProperty(name);
+            if (_inherits)
+            {
+                int bitIdx = Interlocked.Increment(ref s_nextInheritedBit) - 1;
+                if ((uint)bitIdx < 64u)
+                {
+                    InheritedBit = 1UL << bitIdx;
+                    Volatile.Write(ref s_inheritedByBit[bitIdx], this);
+                }
+                else
+                {
+                    s_hasOverflowInherited = true;
+                }
+            }
             _isAttached = isAttached;
             _isDirect = isDirect;
             _isReadOnly = isReadOnly;
@@ -622,10 +666,17 @@ namespace Avalonia
         private readonly ConcurrentDictionary<string, AvaloniaProperty> _byOwnerAndName = new(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, AvaloniaProperty> _byName = new(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<int, AvaloniaProperty> _allInherited = new();
+        private volatile AvaloniaProperty[] _allInheritedSnapshot = Array.Empty<AvaloniaProperty>();
 
         public static AvaloniaPropertyRegistry Instance => s_instance;
 
-        internal ICollection<AvaloniaProperty> GetAllInheritedProperties() => _allInherited.Values;
+        internal AvaloniaProperty[] GetAllInheritedProperties() => _allInheritedSnapshot;
+
+        private void TrackInherited(AvaloniaProperty property)
+        {
+            if (property.Inherits && _allInherited.TryAdd(property.Id, property))
+                _allInheritedSnapshot = _allInherited.Values.ToArray();
+        }
 
         public void Register(Type type, AvaloniaProperty property)
         {
@@ -636,7 +687,7 @@ namespace Avalonia
             }
             _byOwnerAndName[$"{type.FullName}.{property.Name}"] = property;
             _byName.TryAdd(property.Name, property);
-            if (property.Inherits) _allInherited.TryAdd(property.Id, property);
+            TrackInherited(property);
         }
 
         public void RegisterAttached(Type type, AvaloniaProperty property)
@@ -648,7 +699,7 @@ namespace Avalonia
             }
             _byOwnerAndName[$"{property.OwnerType.FullName}.{property.Name}"] = property;
             _byName.TryAdd($"{property.OwnerType.Name}.{property.Name}", property);
-            if (property.Inherits) _allInherited.TryAdd(property.Id, property);
+            TrackInherited(property);
         }
 
         public AvaloniaProperty? FindRegistered(AvaloniaObject o, string name) => FindRegistered(o.GetType(), name);

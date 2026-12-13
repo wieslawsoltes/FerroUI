@@ -207,6 +207,7 @@ namespace Avalonia.Controls
         static ListBoxItem()
         {
             FocusableProperty.OverrideDefaultValue<ListBoxItem>(true);
+            Avalonia.Controls.Mixins.SelectableMixin.Attach<ListBoxItem>(IsSelectedProperty);
         }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -368,9 +369,12 @@ namespace Avalonia.Controls.Selection
         }
 
         private bool _singleSelect = true;
+        private int _selectedIndex = -1;
         private int _anchorIndex = -1;
         private int _batchDepth;
         private bool _sourceInitialized;
+        private bool _hasPendingSelectedItem;
+        private T? _pendingSelectedItem;
         private List<int>? _batchStartSelection;
         private Dictionary<int, T?>? _batchStartItems;
         private int _batchStartSelectedIndex = -1;
@@ -404,6 +408,7 @@ namespace Avalonia.Controls.Selection
                     {
                         var toRemove = _selected.Where(i => i != keep).ToList();
                         foreach (var idx in toRemove) _selected.Remove(idx);
+                        _selectedIndex = keep;
                     }
                 }
                 RaisePropertyChanged(nameof(SingleSelect));
@@ -420,7 +425,7 @@ namespace Avalonia.Controls.Selection
                 bool hadSource = _sourceInitialized || base.Source != null;
                 var oldItems = SnapshotSelectedItems();
                 var oldIndexes = _selected.ToList();
-                var oldSelIdx = SelectedIndex;
+                var oldSelIdx = _selectedIndex;
                 var oldAnchor = _anchorIndex;
                 var oldCount = Count;
 
@@ -430,17 +435,47 @@ namespace Avalonia.Controls.Selection
 
                 if (!hadSource && value != null)
                 {
+                    if (_hasPendingSelectedItem)
+                    {
+                        var pending = _pendingSelectedItem;
+                        _hasPendingSelectedItem = false;
+                        _pendingSelectedItem = default;
+                        _selected.Clear();
+                        int found = pending != null && ItemsView != null ? ItemsView.IndexOf(pending) : -1;
+                        if (found >= 0)
+                        {
+                            _selected.Add(found);
+                            _selectedIndex = found;
+                            _anchorIndex = found;
+                        }
+                        else
+                        {
+                            _selectedIndex = -1;
+                            _anchorIndex = -1;
+                        }
+                        if (_selectedIndex != oldSelIdx) RaisePropertyChanged(nameof(SelectedIndex));
+                        if (_anchorIndex != oldAnchor) RaisePropertyChanged(nameof(AnchorIndex));
+                        if (Count != oldCount) RaisePropertyChanged(nameof(Count));
+                        RaisePropertyChanged(nameof(SelectedItem));
+                        RaisePropertyChanged(nameof(SelectedItems));
+                        RaisePropertyChanged(nameof(SelectedIndexes));
+                        return;
+                    }
+
                     // Initializing source after pre-selection: retain valid indexes, remove invalid ones
                     int maxCount = ItemsView?.Count ?? 0;
                     var invalid = _selected.Where(i => i < 0 || i >= maxCount).ToList();
                     if (invalid.Count > 0)
                     {
                         foreach (var idx in invalid) _selected.Remove(idx);
-                        if (_anchorIndex >= maxCount) _anchorIndex = _selected.Count > 0 ? _selected.Min : -1;
+                        if (_selectedIndex < 0 || !_selected.Contains(_selectedIndex))
+                            _selectedIndex = _selected.Count > 0 ? _selected.Min : -1;
+                        if (_anchorIndex >= maxCount || (_anchorIndex >= 0 && !_selected.Contains(_anchorIndex)))
+                            _anchorIndex = _selected.Count > 0 ? _selected.Min : -1;
                         var deselectedItems = invalid.Select(_ => default(T)).ToList();
                         RaiseSelectionChanged(invalid, Array.Empty<int>(), deselectedItems, Array.Empty<T?>());
                     }
-                    if (SelectedIndex != oldSelIdx) RaisePropertyChanged(nameof(SelectedIndex));
+                    if (_selectedIndex != oldSelIdx) RaisePropertyChanged(nameof(SelectedIndex));
                     if (_anchorIndex != oldAnchor) RaisePropertyChanged(nameof(AnchorIndex));
                     if (Count != oldCount) RaisePropertyChanged(nameof(Count));
                     RaisePropertyChanged(nameof(SelectedItem));
@@ -449,10 +484,13 @@ namespace Avalonia.Controls.Selection
                 }
                 else
                 {
+                    _hasPendingSelectedItem = false;
+                    _pendingSelectedItem = default;
                     // Replacing source: reset selection
-                    if (oldIndexes.Count > 0)
+                    if (oldIndexes.Count > 0 || _selectedIndex != -1)
                     {
                         _selected.Clear();
+                        _selectedIndex = -1;
                         _anchorIndex = -1;
                         RaiseSelectionChanged(oldIndexes, Array.Empty<int>(), oldItems, Array.Empty<T?>());
                         RaisePropertyChanged(nameof(SelectedIndex));
@@ -487,25 +525,29 @@ namespace Avalonia.Controls.Selection
 
         public int SelectedIndex
         {
-            get => _selected.Count > 0 ? _selected.Min : -1;
+            get => _selectedIndex;
             set
             {
-                if (value < 0)
+                _hasPendingSelectedItem = false;
+                _pendingSelectedItem = default;
+                if (value < 0 || (ItemsView != null && value >= ItemsView.Count))
                 {
-                    if (_selected.Count == 0) return;
+                    if (_selected.Count == 0 && _selectedIndex == -1) return;
                     using (BatchUpdate())
                     {
                         _selected.Clear();
+                        _selectedIndex = -1;
+                        if (value >= 0)
+                            _anchorIndex = -1;
                     }
                     return;
                 }
-                if (ItemsView != null && value >= ItemsView.Count)
-                    return;
 
                 using (BatchUpdate())
                 {
                     _selected.Clear();
                     _selected.Add(value);
+                    _selectedIndex = value;
                     _anchorIndex = value;
                 }
             }
@@ -517,12 +559,23 @@ namespace Avalonia.Controls.Selection
         {
             get
             {
+                if (ItemsView == null && _hasPendingSelectedItem)
+                    return _pendingSelectedItem;
                 int idx = SelectedIndex;
                 return idx >= 0 ? GetItemAt(idx) : default;
             }
             set
             {
-                if (value == null || ItemsView == null)
+                if (ItemsView == null)
+                {
+                    _selected.Clear();
+                    _selectedIndex = -1;
+                    _anchorIndex = -1;
+                    _hasPendingSelectedItem = value != null;
+                    _pendingSelectedItem = value;
+                    return;
+                }
+                if (value == null)
                 {
                     SelectedIndex = -1;
                     return;
@@ -585,7 +638,7 @@ namespace Avalonia.Controls.Selection
                 _batchStartItems = new Dictionary<int, T?>();
                 foreach (var idx in _batchStartSelection)
                     _batchStartItems[idx] = GetItemAt(idx);
-                _batchStartSelectedIndex = SelectedIndex;
+                _batchStartSelectedIndex = _selectedIndex;
                 _batchStartAnchorIndex = _anchorIndex;
                 _batchStartCount = Count;
             }
@@ -630,7 +683,7 @@ namespace Avalonia.Controls.Selection
             bool selectionChanged = deselectedIdx.Count > 0 || selectedIdx.Count > 0;
             if (selectionChanged)
             {
-                if (SelectedIndex != _batchStartSelectedIndex) RaisePropertyChanged(nameof(SelectedIndex));
+                if (_selectedIndex != _batchStartSelectedIndex) RaisePropertyChanged(nameof(SelectedIndex));
                 RaisePropertyChanged(nameof(SelectedItem));
                 RaisePropertyChanged(nameof(SelectedIndexes));
                 RaisePropertyChanged(nameof(SelectedItems));
@@ -650,11 +703,20 @@ namespace Avalonia.Controls.Selection
         {
             if (index < 0) return;
             if (ItemsView != null && index >= ItemsView.Count) return;
+            _hasPendingSelectedItem = false;
+            _pendingSelectedItem = default;
 
             using (BatchUpdate())
             {
                 if (_singleSelect)
+                {
                     _selected.Clear();
+                    _selectedIndex = index;
+                }
+                else if (_selectedIndex < 0)
+                {
+                    _selectedIndex = index;
+                }
                 _selected.Add(index);
                 _anchorIndex = index;
             }
@@ -666,6 +728,8 @@ namespace Avalonia.Controls.Selection
             using (BatchUpdate())
             {
                 _selected.Remove(index);
+                if (_selectedIndex == index)
+                    _selectedIndex = _selected.Count > 0 ? _selected.Min : -1;
                 if (_selected.Count == 0)
                     _anchorIndex = -1;
             }
@@ -676,15 +740,18 @@ namespace Avalonia.Controls.Selection
             if (start > end) (start, end) = (end, start);
             if (ItemsView != null)
             {
-                start = Math.Clamp(start, 0, Math.Max(0, ItemsView.Count - 1));
-                end = Math.Clamp(end, 0, Math.Max(0, ItemsView.Count - 1));
-                if (ItemsView.Count == 0) return;
+                if (ItemsView.Count == 0 || end < 0 || start >= ItemsView.Count)
+                    return;
+                start = Math.Clamp(start, 0, ItemsView.Count - 1);
+                end = Math.Clamp(end, 0, ItemsView.Count - 1);
             }
             else
             {
-                if (start < 0) start = 0;
                 if (end < 0) return;
+                if (start < 0) start = 0;
             }
+            _hasPendingSelectedItem = false;
+            _pendingSelectedItem = default;
 
             using (BatchUpdate())
             {
@@ -692,11 +759,13 @@ namespace Avalonia.Controls.Selection
                 {
                     _selected.Clear();
                     _selected.Add(end);
+                    _selectedIndex = end;
                 }
                 else
                 {
                     for (int i = start; i <= end; i++)
                         _selected.Add(i);
+                    if (_selectedIndex < 0) _selectedIndex = start;
                 }
                 if (_anchorIndex < 0) _anchorIndex = start;
             }
@@ -709,6 +778,8 @@ namespace Avalonia.Controls.Selection
             {
                 for (int i = start; i <= end; i++)
                     _selected.Remove(i);
+                if (_selectedIndex >= start && _selectedIndex <= end)
+                    _selectedIndex = _selected.Count > 0 ? _selected.Min : -1;
                 if (_selected.Count == 0) _anchorIndex = -1;
             }
         }
@@ -722,11 +793,14 @@ namespace Avalonia.Controls.Selection
 
         public void Clear()
         {
-            if (_selected.Count == 0 && _anchorIndex == -1) return;
+            _hasPendingSelectedItem = false;
+            _pendingSelectedItem = default;
+            if (_selected.Count == 0 && _anchorIndex == -1 && _selectedIndex == -1) return;
             bool hadSelection = _selected.Count > 0;
             using (BatchUpdate())
             {
                 _selected.Clear();
+                _selectedIndex = -1;
                 _anchorIndex = -1;
                 if (hadSelection && _selected.Count == 0)
                     LostSelection?.Invoke(this, EventArgs.Empty);
@@ -760,7 +834,25 @@ namespace Avalonia.Controls.Selection
 
         protected override void OnSourceReset()
         {
-            Clear();
+            bool hadSelection = _selected.Count > 0 || _selectedIndex != -1 || _anchorIndex != -1;
+            int oldSelIdx = _selectedIndex;
+            int oldAnchor = _anchorIndex;
+            int oldCount = Count;
+
+            _selected.Clear();
+            _selectedIndex = -1;
+            _anchorIndex = -1;
+
+            if (hadSelection)
+            {
+                if (oldSelIdx != -1) RaisePropertyChanged(nameof(SelectedIndex));
+                RaisePropertyChanged(nameof(SelectedItem));
+                RaisePropertyChanged(nameof(SelectedIndexes));
+                RaisePropertyChanged(nameof(SelectedItems));
+                if (oldCount != 0) RaisePropertyChanged(nameof(Count));
+                if (oldAnchor != -1) RaisePropertyChanged(nameof(AnchorIndex));
+            }
+
             SourceReset?.Invoke(this, EventArgs.Empty);
         }
 
@@ -774,16 +866,27 @@ namespace Avalonia.Controls.Selection
                     int addCount = e.NewItems?.Count ?? 0;
                     if (addIndex >= 0 && addCount > 0)
                     {
-                        var oldSelIdx = SelectedIndex;
-                        var oldAnchor = _anchorIndex;
                         var shifted = _selected.Where(i => i >= addIndex).ToList();
+                        if (ItemsView != null)
+                        {
+                            if ((_selectedIndex >= addIndex && _selectedIndex + addCount >= ItemsView.Count) ||
+                                (_anchorIndex >= addIndex && _anchorIndex + addCount >= ItemsView.Count) ||
+                                (shifted.Count > 0 && shifted[^1] + addCount >= ItemsView.Count))
+                            {
+                                break;
+                            }
+                        }
+
+                        var oldSelIdx = _selectedIndex;
+                        var oldAnchor = _anchorIndex;
                         if (shifted.Count > 0)
                         {
                             foreach (var i in shifted) _selected.Remove(i);
                             foreach (var i in shifted) _selected.Add(i + addCount);
+                            if (_selectedIndex >= addIndex) _selectedIndex += addCount;
                             if (_anchorIndex >= addIndex) _anchorIndex += addCount;
                             IndexesChanged?.Invoke(this, new SelectionModelIndexesChangedEventArgs(addIndex, addCount));
-                            if (SelectedIndex != oldSelIdx) RaisePropertyChanged(nameof(SelectedIndex));
+                            if (_selectedIndex != oldSelIdx) RaisePropertyChanged(nameof(SelectedIndex));
                             RaisePropertyChanged(nameof(SelectedIndexes));
                             if (_anchorIndex != oldAnchor) RaisePropertyChanged(nameof(AnchorIndex));
                         }
@@ -796,7 +899,7 @@ namespace Avalonia.Controls.Selection
                     int remCount = e.OldItems?.Count ?? 0;
                     if (remIndex >= 0 && remCount > 0)
                     {
-                        int oldSelIdx = SelectedIndex;
+                        int oldSelIdx = _selectedIndex;
                         int oldAnchor = _anchorIndex;
                         int oldCount = Count;
 
@@ -814,6 +917,11 @@ namespace Avalonia.Controls.Selection
                             foreach (var i in shifted) _selected.Remove(i);
                             foreach (var i in shifted) _selected.Add(i - remCount);
                         }
+
+                        if (_selectedIndex >= remIndex && _selectedIndex < remIndex + remCount)
+                            _selectedIndex = _selected.Count > 0 ? _selected.Min : -1;
+                        else if (_selectedIndex >= remIndex + remCount)
+                            _selectedIndex -= remCount;
 
                         if (_anchorIndex >= remIndex && _anchorIndex < remIndex + remCount)
                             _anchorIndex = _selected.Count > 0 ? _selected.Min : -1;
@@ -848,7 +956,7 @@ namespace Avalonia.Controls.Selection
                         if (removedItems.Count > 0 || reselectedIndexes.Count > 0)
                             RaiseSelectionChanged(Array.Empty<int>(), reselectedIndexes, removedItems, reselectedItems);
 
-                        if (SelectedIndex != oldSelIdx) RaisePropertyChanged(nameof(SelectedIndex));
+                        if (_selectedIndex != oldSelIdx) RaisePropertyChanged(nameof(SelectedIndex));
                         if (removedItems.Count > 0 || reselectedIndexes.Count > 0)
                         {
                             RaisePropertyChanged(nameof(SelectedItem));
@@ -865,22 +973,27 @@ namespace Avalonia.Controls.Selection
                 {
                     int repIndex = e.NewStartingIndex >= 0 ? e.NewStartingIndex : e.OldStartingIndex;
                     int count = e.OldItems?.Count ?? 0;
-                    var deselectedIdx = new List<int>();
+                    int oldSelIdx = _selectedIndex;
                     var deselectedItems = new List<T?>();
                     for (int k = 0; k < count; k++)
                     {
                         int idx = repIndex + k;
                         if (_selected.Remove(idx))
                         {
-                            deselectedIdx.Add(idx);
                             deselectedItems.Add(e.OldItems![k] is T t ? t : default);
                         }
                     }
-                    if (deselectedIdx.Count > 0)
+                    if (deselectedItems.Count > 0)
                     {
+                        int oldAnchor = _anchorIndex;
+                        if (_selectedIndex >= repIndex && _selectedIndex < repIndex + count)
+                            _selectedIndex = _selected.Count > 0 ? _selected.Min : -1;
+                        if (_anchorIndex >= repIndex && _anchorIndex < repIndex + count)
+                            _anchorIndex = _selected.Count > 0 ? _selected.Min : -1;
                         if (_selected.Count == 0) _anchorIndex = -1;
-                        RaiseSelectionChanged(deselectedIdx, Array.Empty<int>(), deselectedItems, Array.Empty<T?>());
-                        RaisePropertyChanged(nameof(SelectedIndex));
+                        RaiseSelectionChanged(Array.Empty<int>(), Array.Empty<int>(), deselectedItems, Array.Empty<T?>());
+                        if (_selectedIndex != oldSelIdx) RaisePropertyChanged(nameof(SelectedIndex));
+                        if (_anchorIndex != oldAnchor) RaisePropertyChanged(nameof(AnchorIndex));
                         RaisePropertyChanged(nameof(SelectedItem));
                         RaisePropertyChanged(nameof(SelectedIndexes));
                         RaisePropertyChanged(nameof(SelectedItems));
@@ -896,7 +1009,7 @@ namespace Avalonia.Controls.Selection
                     int count = e.OldItems?.Count ?? 1;
                     if (oldIdx >= 0 && newIdx >= 0 && oldIdx != newIdx)
                     {
-                        int oldSelIdx = SelectedIndex;
+                        int oldSelIdx = _selectedIndex;
                         int oldAnchor = _anchorIndex;
                         int oldCount = Count;
                         int insertIdx = newIdx > oldIdx ? newIdx - (count - 1) : newIdx;
@@ -919,6 +1032,16 @@ namespace Avalonia.Controls.Selection
 
                         _selected.Clear();
                         foreach (var idx in afterAdd) _selected.Add(idx);
+
+                        if (_selectedIndex >= oldIdx && _selectedIndex < oldIdx + count)
+                            _selectedIndex = _selected.Count > 0 ? _selected.Min : -1;
+                        else if (_selectedIndex >= oldIdx + count)
+                        {
+                            int s = _selectedIndex - count;
+                            _selectedIndex = s >= insertIdx ? s + count : s;
+                        }
+                        else if (_selectedIndex >= insertIdx)
+                            _selectedIndex += count;
 
                         if (_anchorIndex >= oldIdx && _anchorIndex < oldIdx + count)
                             _anchorIndex = _selected.Count > 0 ? _selected.Min : -1;
@@ -948,7 +1071,7 @@ namespace Avalonia.Controls.Selection
                         if (removedItems.Count > 0 || reselectedIndexes.Count > 0)
                             RaiseSelectionChanged(Array.Empty<int>(), reselectedIndexes, removedItems, reselectedItems);
 
-                        if (SelectedIndex != oldSelIdx) RaisePropertyChanged(nameof(SelectedIndex));
+                        if (_selectedIndex != oldSelIdx) RaisePropertyChanged(nameof(SelectedIndex));
                         if (removedItems.Count > 0 || reselectedIndexes.Count > 0)
                         {
                             RaisePropertyChanged(nameof(SelectedItem));
@@ -972,24 +1095,71 @@ namespace Avalonia.Controls.Selection
 
 namespace Avalonia.Controls.Primitives
 {
+    public partial class TabStrip
+    {
+        static TabStrip()
+        {
+            SelectionModeProperty.OverrideDefaultValue<TabStrip>(SelectionMode.AlwaysSelected);
+        }
+
+        protected internal override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
+        {
+            recycleKey = DefaultRecycleKey;
+            return item is not TabStripItem && item is not TabItem;
+        }
+
+        protected internal override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
+            => new TabStripItem();
+    }
+
     public partial class SelectingItemsControl
     {
         private ISelectionModel? _selection;
         private bool _syncingSelection;
         private IList? _selectedItemsProxy;
         private INotifyCollectionChanged? _subscribedSource;
+        private bool _hasPendingSelectedValue;
+        private object? _pendingSelectedValue;
 
         static SelectingItemsControl()
         {
             SelectedItemProperty.OverrideMetadata<SelectingItemsControl>(
                 new DirectPropertyMetadata<object>(enableDataValidation: true));
             AutoScrollToSelectedItemProperty.OverrideDefaultValue<SelectingItemsControl>(true);
+            IsSelectedChangedEvent.AddClassHandler<SelectingItemsControl>((x, e) => x.OnContainerIsSelectedChanged(e));
         }
 
         public SelectingItemsControl()
         {
             InitSelectionModel(new SelectionModel<object?>());
             HookSourceCollection();
+        }
+
+        private void OnContainerIsSelectedChanged(RoutedEventArgs e)
+        {
+            if (_syncingSelection || e.Source is not Control container)
+                return;
+            int idx = IndexFromContainer(container);
+            if (idx < 0)
+                return;
+            bool isSelected = GetIsSelected(container);
+            if (isSelected)
+            {
+                if (!Selection.IsSelected(idx))
+                    Selection.Select(idx);
+            }
+            else
+            {
+                if (Selection.IsSelected(idx))
+                    Selection.Deselect(idx);
+            }
+        }
+
+        protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+        {
+            base.OnApplyTemplate(e);
+            if (AlwaysSelected && Selection.SelectedIndex < 0 && ItemCount > 0)
+                Selection.Select(0);
         }
 
         protected bool AlwaysSelected => SelectionMode.HasFlag(SelectionMode.AlwaysSelected);
@@ -1136,7 +1306,8 @@ namespace Avalonia.Controls.Primitives
                 if (sm == null) return;
                 SetCurrentValue(SelectedIndexProperty, sm.SelectedIndex);
                 SetCurrentValue(SelectedItemProperty, sm.SelectedItem!);
-                SetCurrentValue(SelectedValueProperty, EvaluateSelectedValue(sm.SelectedItem)!);
+                if (!_hasPendingSelectedValue)
+                    SetCurrentValue(SelectedValueProperty, EvaluateSelectedValue(sm.SelectedItem)!);
                 if (syncSelectedItemsList && _selectedItemsProxy is AvaloniaList<object?> al)
                 {
                     al.Clear();
@@ -1185,8 +1356,29 @@ namespace Avalonia.Controls.Primitives
                 Selection.Source = EffectiveSource();
                 HookSourceCollection();
                 Presenter?.NotifyOwnerItemsChanged();
-                if (AlwaysSelected && Selection.SelectedIndex < 0 && ItemCount > 0)
+                if (_hasPendingSelectedValue)
+                {
+                    var pendingVal = _pendingSelectedValue;
+                    _hasPendingSelectedValue = false;
+                    _pendingSelectedValue = null;
+                    int found = FindIndexBySelectedValue(pendingVal);
+                    if (found >= 0)
+                    {
+                        _syncingSelection = true;
+                        try { Selection.SelectedIndex = found; }
+                        finally { _syncingSelection = false; }
+                    }
+                    else
+                    {
+                        _syncingSelection = true;
+                        try { SetCurrentValue(SelectedValueProperty, null!); }
+                        finally { _syncingSelection = false; }
+                    }
+                }
+                else if (AlwaysSelected && Selection.SelectedIndex < 0 && ItemCount > 0)
+                {
                     Selection.Select(0);
+                }
                 SyncPropertiesFromSelection();
             }
             else if (change.Property == SelectionModeProperty)
@@ -1197,6 +1389,8 @@ namespace Avalonia.Controls.Primitives
             }
             else if (change.Property == SelectedIndexProperty && change.NewValue is int idx)
             {
+                _hasPendingSelectedValue = false;
+                _pendingSelectedValue = null;
                 _syncingSelection = true;
                 try { Selection.SelectedIndex = idx; }
                 finally { _syncingSelection = false; }
@@ -1204,24 +1398,34 @@ namespace Avalonia.Controls.Primitives
             }
             else if (change.Property == SelectedItemProperty)
             {
+                _hasPendingSelectedValue = false;
+                _pendingSelectedValue = null;
                 _syncingSelection = true;
                 try { Selection.SelectedItem = change.NewValue; }
                 finally { _syncingSelection = false; }
                 SyncPropertiesFromSelection();
             }
-            else if (change.Property == SelectedValueProperty || change.Property == SelectedValueBindingProperty)
+            else if (change.Property == SelectedValueBindingProperty)
+            {
+                if (!_hasPendingSelectedValue && Selection.SelectedIndex >= 0)
+                {
+                    _syncingSelection = true;
+                    try { SetCurrentValue(SelectedValueProperty, EvaluateSelectedValue(Selection.SelectedItem)!); }
+                    finally { _syncingSelection = false; }
+                }
+            }
+            else if (change.Property == SelectedValueProperty)
             {
                 var targetVal = SelectedValue;
-                var view = ItemsSourceView.GetOrCreate(EffectiveSource());
-                int found = -1;
-                for (int i = 0; i < view.Count; i++)
+                if (ItemsSource == null && Items.Count == 0)
                 {
-                    if (Equals(EvaluateSelectedValue(view[i]), targetVal))
-                    {
-                        found = i;
-                        break;
-                    }
+                    _hasPendingSelectedValue = targetVal != null;
+                    _pendingSelectedValue = targetVal;
+                    return;
                 }
+                _hasPendingSelectedValue = false;
+                _pendingSelectedValue = null;
+                int found = targetVal == null ? -1 : FindIndexBySelectedValue(targetVal);
                 if (found != Selection.SelectedIndex)
                 {
                     _syncingSelection = true;
@@ -1230,6 +1434,18 @@ namespace Avalonia.Controls.Primitives
                     SyncPropertiesFromSelection();
                 }
             }
+        }
+
+        private int FindIndexBySelectedValue(object? targetVal)
+        {
+            if (targetVal == null) return -1;
+            var view = ItemsSourceView.GetOrCreate(EffectiveSource());
+            for (int i = 0; i < view.Count; i++)
+            {
+                if (Equals(EvaluateSelectedValue(view[i]), targetVal))
+                    return i;
+            }
+            return -1;
         }
     }
 }

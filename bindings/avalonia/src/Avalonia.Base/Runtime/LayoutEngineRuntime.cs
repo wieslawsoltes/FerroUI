@@ -503,8 +503,8 @@ namespace Avalonia.Layout
                 return;
 
             _previousArrange = rect;
-            ArrangeCore(rect);
             _isArrangeValid = true;
+            ArrangeCore(rect);
         }
 
         protected virtual Size MeasureCore(Size availableSize)

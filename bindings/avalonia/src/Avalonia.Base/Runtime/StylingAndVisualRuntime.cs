@@ -169,7 +169,7 @@ namespace Avalonia
 
         public StyledElement? Parent => _parent;
         ILogical? ILogical.LogicalParent => _parent;
-        IAvaloniaReadOnlyList<ILogical> ILogical.LogicalChildren => _logicalChildren ?? s_emptyLogical;
+        IAvaloniaReadOnlyList<ILogical> ILogical.LogicalChildren => LogicalChildren;
         protected internal IAvaloniaList<ILogical> LogicalChildren => _logicalChildren ??= CreateLogicalChildren();
 
         public AvaloniaObject? TemplatedParent
@@ -180,7 +180,6 @@ namespace Avalonia
                 if (ReferenceEquals(_templatedParent, value)) return;
                 var old = _templatedParent;
                 _templatedParent = value;
-                SetDirectStoreValue(TemplatedParentProperty, value);
                 RaisePropertyChanged(TemplatedParentProperty, old!, value!);
             }
         }
@@ -321,13 +320,22 @@ namespace Avalonia
 
             if (_logicalChildren != null && _logicalChildren.Count > 0)
             {
-                var snapshot = _logicalChildren.ToArray();
-                for (int i = 0; i < snapshot.Length; i++)
+                int count = _logicalChildren.Count;
+                if (count == 1)
                 {
-                    var child = snapshot[i];
-                    if (!_logicalChildren.Contains(child)) continue;
+                    var child = _logicalChildren[0];
                     if (!child.IsAttachedToLogicalTree)
                         child.NotifyAttachedToLogicalTree(e);
+                }
+                else
+                {
+                    // Zero-alloc fast path when OnAttachedToLogicalTree doesn't mutate _logicalChildren
+                    for (int i = 0; i < _logicalChildren.Count; i++)
+                    {
+                        var child = _logicalChildren[i];
+                        if (!child.IsAttachedToLogicalTree)
+                            child.NotifyAttachedToLogicalTree(e);
+                    }
                 }
             }
         }
@@ -345,10 +353,9 @@ namespace Avalonia
 
             if (_logicalChildren != null && _logicalChildren.Count > 0)
             {
-                var snapshot = _logicalChildren.ToArray();
-                for (int i = 0; i < snapshot.Length; i++)
+                for (int i = 0; i < _logicalChildren.Count; i++)
                 {
-                    var child = snapshot[i];
+                    var child = _logicalChildren[i];
                     if (child.IsAttachedToLogicalTree)
                         child.NotifyDetachedFromLogicalTree(e);
                 }
@@ -363,13 +370,15 @@ namespace Avalonia
             if (ReferenceEquals(_parent, parent)) return;
             var oldParent = _parent;
             bool hasOwnDc = IsSet(DataContextProperty);
-            object? oldDc = hasOwnDc ? null : DataContext;
+            ulong dcBit = DataContextProperty.InheritedBit;
+            object? oldDc = hasOwnDc
+                ? null
+                : (dcBit != 0 && (_effectiveInheritedMask & dcBit) == 0 && (this is not Visual v0 || v0.VisualParent == null) ? null : DataContext);
 
             if (parent == null)
             {
                 var prevRoot = _logicalRoot;
                 _parent = null;
-                SetDirectStoreValue<StyledElement?>(ParentProperty, null);
                 InheritanceParent = null;
 
                 if (prevRoot != null && this is not ILogicalRoot)
@@ -386,7 +395,6 @@ namespace Avalonia
             }
 
             _parent = parent;
-            SetDirectStoreValue(ParentProperty, parent);
             InheritanceParent = parent;
 
             var root = parent.GetLogicalRoot();
@@ -398,11 +406,18 @@ namespace Avalonia
 
             RaisePropertyChanged(ParentProperty, oldParent!, parent);
 
-            if (HasAnyAncestorResources(parent))
+            bool hasAnyListenerOrChild = ResourcesChanged != null
+                || (_logicalChildren != null && _logicalChildren.Count > 0)
+                || (this is Visual vv && vv.HasVisualChildren);
+            if (hasAnyListenerOrChild && HasAnyAncestorResources(parent))
                 ((ILogical)this).NotifyResourcesChanged(ResourcesChangedEventArgs.Create());
 
-            if (!hasOwnDc && !Equals(oldDc, DataContext))
-                RaiseDataContext3Phase();
+            if (!hasOwnDc)
+            {
+                object? newDc = (dcBit != 0 && (_effectiveInheritedMask & dcBit) == 0 && (this is not Visual v1 || v1.VisualParent == null)) ? null : DataContext;
+                if (!Equals(oldDc, newDc))
+                    RaiseDataContext3Phase();
+            }
         }
 
         private static bool HasAnyAncestorResources(StyledElement? node)
@@ -534,7 +549,7 @@ namespace Avalonia
         {
             ControlTheme? desired = Theme;
             bool isImplicit = false;
-            if (desired == null)
+            if (desired == null && ControlTheme.s_anyCreated)
             {
                 if (TryFindResource(StyleKey, ActualThemeVariant, out var res) && res is ControlTheme ct)
                 {
@@ -585,7 +600,7 @@ namespace Avalonia
 
         private void DetachTemplatedChildrenTheme()
         {
-            if (this is not Visual v) return;
+            if (this is not Visual v || !v.HasVisualChildren) return;
             VisitTemplateDescendants(v, this, static child =>
             {
                 DetachAttachments(child._templatedParentThemeAttachments);
@@ -595,7 +610,7 @@ namespace Avalonia
 
         private void RefreshTemplatedChildrenTheme()
         {
-            if (this is not Visual v) return;
+            if (this is not Visual v || !v.HasVisualChildren) return;
             VisitTemplateDescendants(v, this, static child =>
             {
                 child.ApplyTemplatedParentThemeIfNeeded();
@@ -604,33 +619,49 @@ namespace Avalonia
 
         private static void VisitTemplateDescendants(Visual root, StyledElement owner, Action<StyledElement> action)
         {
+            if (!root.HasVisualChildren) return;
             var children = root.VisualChildren;
             for (int i = 0; i < children.Count; i++)
             {
                 var c = children[i];
                 if (ReferenceEquals(c.TemplatedParent, owner))
                     action(c);
-                VisitTemplateDescendants(c, owner, action);
+                if (c.HasVisualChildren)
+                    VisitTemplateDescendants(c, owner, action);
             }
         }
 
         private void AttachAncestorStyles()
         {
-            var hosts = new List<IStyleHost>(6);
-            IStyleHost? cur = this;
-            while (cur != null)
+            // Zero-allocation pre-scan: skip list & attachment allocations when no ancestor host defines styles.
+            IStyleHost? singleHost = null;
+            int hostCount = 0;
+            for (IStyleHost? cur = this; cur != null; cur = cur.StylingParent)
             {
-                hosts.Add(cur);
-                cur = cur.StylingParent;
+                if (cur.IsStylesInitialized && cur.Styles.Count > 0)
+                {
+                    singleHost = cur;
+                    hostCount++;
+                }
+            }
+            if (hostCount == 0) return;
+
+            _styleAttachments ??= new List<StyleAttachment>(4);
+            if (hostCount == 1)
+            {
+                singleHost!.Styles.TryAttachAll(this, _styleAttachments);
+                return;
+            }
+
+            var hosts = new List<IStyleHost>(hostCount);
+            for (IStyleHost? cur = this; cur != null; cur = cur.StylingParent)
+            {
+                if (cur.IsStylesInitialized && cur.Styles.Count > 0)
+                    hosts.Add(cur);
             }
             // Attach from root-most host down to self so nearer/later styles win
-            _styleAttachments ??= new List<StyleAttachment>(4);
             for (int i = hosts.Count - 1; i >= 0; i--)
-            {
-                var h = hosts[i];
-                if (h.IsStylesInitialized)
-                    h.Styles.TryAttachAll(this, _styleAttachments);
-            }
+                hosts[i].Styles.TryAttachAll(this, _styleAttachments);
         }
 
         internal void AttachAdditionalStyles(IReadOnlyList<IStyle> styles)
@@ -641,17 +672,19 @@ namespace Avalonia
                 Styles.AttachGenericIStyle(styles[i], this, _styleAttachments);
 
             // Propagate to logical and visual children
-            var visited = new HashSet<StyledElement>();
-            if (_logicalChildren != null)
+            HashSet<StyledElement>? visited = null;
+            if (_logicalChildren != null && _logicalChildren.Count > 0)
             {
+                visited = new HashSet<StyledElement>();
                 for (int i = 0; i < _logicalChildren.Count; i++)
                 {
                     if (_logicalChildren[i] is StyledElement child && visited.Add(child))
                         child.AttachAdditionalStyles(styles);
                 }
             }
-            if (this is Visual v)
+            if (this is Visual v && v.HasVisualChildren)
             {
+                visited ??= new HashSet<StyledElement>();
                 var vc = v.VisualChildren;
                 for (int i = 0; i < vc.Count; i++)
                 {
@@ -689,17 +722,19 @@ namespace Avalonia
                 AttachAdditionalStyles(styles);
             else
             {
-                var visited = new HashSet<StyledElement>();
-                if (_logicalChildren != null)
+                HashSet<StyledElement>? visited = null;
+                if (_logicalChildren != null && _logicalChildren.Count > 0)
                 {
+                    visited = new HashSet<StyledElement>();
                     for (int i = 0; i < _logicalChildren.Count; i++)
                     {
                         if (_logicalChildren[i] is StyledElement child && visited.Add(child))
                             child.AttachAdditionalStyles(styles);
                     }
                 }
-                if (this is Visual v)
+                if (this is Visual v && v.HasVisualChildren)
                 {
+                    visited ??= new HashSet<StyledElement>();
                     var vc = v.VisualChildren;
                     for (int i = 0; i < vc.Count; i++)
                     {
@@ -745,7 +780,7 @@ namespace Avalonia
                 for (int i = 0; i < _logicalChildren.Count; i++)
                     _logicalChildren[i].NotifyResourcesChanged(e);
             }
-            if (this is Visual v && v.VisualChildren.Count > 0)
+            if (this is Visual v && v.HasVisualChildren)
             {
                 var vc = v.VisualChildren;
                 for (int i = 0; i < vc.Count; i++)
@@ -848,6 +883,7 @@ namespace Avalonia
         internal ulong NativePanelParentHandle;
 
         protected internal IAvaloniaList<Visual> VisualChildren => _visualChildren ??= CreateVisualChildren();
+        internal bool HasVisualChildren => _visualChildren != null && _visualChildren.Count > 0;
         protected internal Visual? VisualParent => _visualParent;
         protected internal Visual? VisualRoot => _visualRoot;
         public bool IsEffectivelyVisible => IsVisible && (_visualParent == null || _visualParent.IsEffectivelyVisible);
@@ -925,7 +961,6 @@ namespace Avalonia
                 _hasManagedBounds = true;
                 var old = _bounds;
                 _bounds = value;
-                SetDirectStoreValue(BoundsProperty, value);
                 if (old != value)
                     RaisePropertyChanged(BoundsProperty, old, value);
             }
@@ -1001,7 +1036,7 @@ namespace Avalonia
         internal void AttachVisualChild(Visual child)
         {
             var list = VisualChildren;
-            if (!list.Contains(child))
+            if (!ReferenceEquals(child._visualParent, this))
                 list.Add(child);
             if (!ReferenceEquals(child.Parent, this) && child.Parent == null)
                 child.SetLogicalParent(this);
@@ -1036,6 +1071,13 @@ namespace Avalonia
 
         protected internal virtual void InvalidateMirrorTransform()
         {
+            ulong fdBit = FlowDirectionProperty.InheritedBit;
+            if (!_hasMirrorTransform && fdBit != 0
+                && (_effectiveInheritedMask & fdBit) == 0
+                && (_visualParent == null || (_visualParent._effectiveInheritedMask & fdBit) == 0))
+            {
+                return;
+            }
             bool parentRtl = _visualParent != null && _visualParent.FlowDirection == FlowDirection.RightToLeft;
             bool selfRtl = FlowDirection == FlowDirection.RightToLeft;
             bool mirror = !BypassFlowDirectionPolicies && (selfRtl != parentRtl);

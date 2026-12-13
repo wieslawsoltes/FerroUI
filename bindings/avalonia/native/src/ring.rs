@@ -13,7 +13,8 @@
 use crate::backend::{
     ferro_avalonia_canvas_set_pos, ferro_avalonia_grid_set_cell, ferro_avalonia_invalidate,
     ferro_avalonia_panel_clear, ferro_avalonia_panel_insert_child, ferro_avalonia_panel_move_child,
-    ferro_avalonia_scroll_set_offset, ferro_avalonia_set_solid_brush, ferro_avalonia_set_transform,
+    ferro_avalonia_scroll_set_offset, ferro_avalonia_set_corner_radius,
+    ferro_avalonia_set_solid_brush, ferro_avalonia_set_thickness, ferro_avalonia_set_transform,
 };
 use ferroui_capi::{
     ferro_add_child, ferro_clear, ferro_draw_brush, ferro_draw_ellipse, ferro_draw_line, ferro_draw_path,
@@ -63,6 +64,8 @@ pub const FERRO_RING_OP_DRAW_PUSH_TRANSFORM: u16 = 29;
 pub const FERRO_RING_OP_INVALIDATE_VISUAL: u16 = 30;
 pub const FERRO_RING_OP_INVALIDATE_MEASURE: u16 = 31;
 pub const FERRO_RING_OP_INVALIDATE_ARRANGE: u16 = 32;
+pub const FERRO_RING_OP_SET_THICKNESS: u16 = 33;
+pub const FERRO_RING_OP_SET_CORNER_RADIUS: u16 = 34;
 
 /// Shared-memory command ring exposed directly to .NET 11 (`Span<byte>` + `Unsafe`).
 /// Pinned for the lifetime of the process; all fields are safe to read/write according
@@ -576,6 +579,22 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
         }
         FERRO_RING_OP_INVALIDATE_ARRANGE if rec.len() >= 16 => {
             ferro_avalonia_invalidate(read_u64(rec, 8), 2)
+        }
+        FERRO_RING_OP_SET_THICKNESS if rec.len() >= 48 => {
+            let handle: FerroHandle = read_u64(rec, 8);
+            let l = read_f64(rec, 16);
+            let t = read_f64(rec, 24);
+            let r = read_f64(rec, 32);
+            let b = read_f64(rec, 40);
+            ferro_avalonia_set_thickness(handle, i32::from(flags), l, t, r, b)
+        }
+        FERRO_RING_OP_SET_CORNER_RADIUS if rec.len() >= 48 => {
+            let handle: FerroHandle = read_u64(rec, 8);
+            let tl = read_f64(rec, 16);
+            let tr = read_f64(rec, 24);
+            let br = read_f64(rec, 32);
+            let bl = read_f64(rec, 40);
+            ferro_avalonia_set_corner_radius(handle, tl, tr, br, bl)
         }
         _ => FERRO_INVALID_ARGUMENT,
     }

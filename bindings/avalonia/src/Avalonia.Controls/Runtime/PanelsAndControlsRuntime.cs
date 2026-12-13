@@ -507,6 +507,25 @@ namespace Avalonia.Controls
 
     public static partial class Flex
     {
+        static Flex()
+        {
+            var props = new AvaloniaProperty[]
+            {
+                AlignSelfProperty, BasisProperty, GrowProperty, OrderProperty, ShrinkProperty,
+            };
+            for (int i = 0; i < props.Length; i++)
+            {
+                props[i].Changed.AddClassHandler<Layoutable>(static (child, _) =>
+                {
+                    if (child.VisualParent is Layoutable parent)
+                    {
+                        parent.InvalidateMeasure();
+                        parent.InvalidateArrange();
+                    }
+                });
+            }
+        }
+
         public static FlexAlignItems? GetAlignSelf(Layoutable layoutable) => layoutable.GetValue(AlignSelfProperty);
         public static void SetAlignSelf(Layoutable layoutable, FlexAlignItems? value) => layoutable.SetValue(AlignSelfProperty, value);
         public static FlexBasis GetBasis(Layoutable layoutable) => layoutable.GetValue(BasisProperty);
@@ -554,7 +573,7 @@ namespace Avalonia.Controls
             }
             if (double.TryParse(t, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var px))
                 return new FlexBasis(px, FlexBasisKind.Absolute);
-            throw new FormatException($"Invalid FlexBasis '{str}'.");
+            throw new ArgumentException($"Invalid FlexBasis '{str}'.", nameof(str));
         }
 
         public bool Equals(FlexBasis other) => _kind == other._kind && (_kind == FlexBasisKind.Auto || _value.Equals(other._value));
@@ -591,6 +610,13 @@ namespace Avalonia.Controls
             public double MainSize;
             public double CrossSize;
         }
+
+        private List<FlexLine>? _measuredLines;
+        private bool _measuredIsRow;
+        private bool _measuredIsRevMain;
+        private bool _measuredIsRevCross;
+        private double _measuredMainSpacing;
+        private double _measuredCrossSpacing;
 
         private List<FlexLine> BuildLines(Size avail, out bool isRow, out bool isRevMain, out bool isRevCross, out double mainSpacing, out double crossSpacing)
         {
@@ -662,42 +688,68 @@ namespace Avalonia.Controls
             }
             lines.Add(cur);
 
-            // Resolve flex grow / shrink per line when maxMain is finite
-            if (!double.IsInfinity(maxMain))
-            {
-                foreach (var line in lines)
-                {
-                    double free = maxMain - line.MainSize;
-                    if (free > 0)
-                    {
-                        double totalGrow = line.Items.Sum(x => x.Grow);
-                        if (totalGrow > 0)
-                        {
-                            foreach (var it in line.Items)
-                                it.Main = it.BaseMain + free * (it.Grow / totalGrow);
-                            line.MainSize = maxMain;
-                        }
-                    }
-                    else if (free < 0)
-                    {
-                        double totalScaledShrink = line.Items.Sum(x => x.Shrink * x.BaseMain);
-                        if (totalScaledShrink > 0)
-                        {
-                            double overflow = -free;
-                            foreach (var it in line.Items)
-                                it.Main = Math.Max(0, it.BaseMain - overflow * ((it.Shrink * it.BaseMain) / totalScaledShrink));
-                            line.MainSize = line.Items.Sum(x => x.Main) + Math.Max(0, line.Items.Count - 1) * mainSpacing;
-                        }
-                    }
-                }
-            }
+            ResolveFlexibleLengths(lines, maxMain, mainSpacing);
             _ = maxCross;
             return lines;
         }
 
+        private static void ResolveFlexibleLengths(List<FlexLine> lines, double maxMain, double mainSpacing)
+        {
+            if (double.IsInfinity(maxMain))
+                return;
+
+            foreach (var line in lines)
+            {
+                double baseSum = line.Items.Sum(x => x.BaseMain) + Math.Max(0, line.Items.Count - 1) * mainSpacing;
+                double free = maxMain - baseSum;
+                if (free > 0)
+                {
+                    double totalGrow = line.Items.Sum(x => x.Grow);
+                    if (totalGrow > 0)
+                    {
+                        foreach (var it in line.Items)
+                            it.Main = it.BaseMain + free * (it.Grow / totalGrow);
+                        line.MainSize = maxMain;
+                    }
+                    else
+                    {
+                        foreach (var it in line.Items) it.Main = it.BaseMain;
+                        line.MainSize = baseSum;
+                    }
+                }
+                else if (free < 0)
+                {
+                    double totalScaledShrink = line.Items.Sum(x => x.Shrink * x.BaseMain);
+                    if (totalScaledShrink > 0)
+                    {
+                        double overflow = -free;
+                        foreach (var it in line.Items)
+                            it.Main = Math.Max(0, it.BaseMain - overflow * ((it.Shrink * it.BaseMain) / totalScaledShrink));
+                        line.MainSize = line.Items.Sum(x => x.Main) + Math.Max(0, line.Items.Count - 1) * mainSpacing;
+                    }
+                    else
+                    {
+                        foreach (var it in line.Items) it.Main = it.BaseMain;
+                        line.MainSize = baseSum;
+                    }
+                }
+                else
+                {
+                    foreach (var it in line.Items) it.Main = it.BaseMain;
+                    line.MainSize = baseSum;
+                }
+            }
+        }
+
         protected override Size MeasureOverride(Size availableSize)
         {
-            var lines = BuildLines(availableSize, out bool isRow, out _, out _, out _, out double crossSpacing);
+            var lines = BuildLines(availableSize, out bool isRow, out bool isRevMain, out bool isRevCross, out double mainSpacing, out double crossSpacing);
+            _measuredLines = lines;
+            _measuredIsRow = isRow;
+            _measuredIsRevMain = isRevMain;
+            _measuredIsRevCross = isRevCross;
+            _measuredMainSpacing = mainSpacing;
+            _measuredCrossSpacing = crossSpacing;
             double maxMain = 0, totalCross = 0;
             for (int i = 0; i < lines.Count; i++)
             {
@@ -710,7 +762,23 @@ namespace Avalonia.Controls
 
         protected override Size ArrangeOverride(Size finalSize)
         {
-            var lines = BuildLines(finalSize, out bool isRow, out bool isRevMain, out bool isRevCross, out double mainSpacing, out double crossSpacing);
+            List<FlexLine> lines;
+            bool isRow, isRevMain, isRevCross;
+            double mainSpacing, crossSpacing;
+            if (_measuredLines != null)
+            {
+                lines = new List<FlexLine>(_measuredLines);
+                isRow = _measuredIsRow;
+                isRevMain = _measuredIsRevMain;
+                isRevCross = _measuredIsRevCross;
+                mainSpacing = _measuredMainSpacing;
+                crossSpacing = _measuredCrossSpacing;
+                ResolveFlexibleLengths(lines, isRow ? finalSize.Width : finalSize.Height, mainSpacing);
+            }
+            else
+            {
+                lines = BuildLines(finalSize, out isRow, out isRevMain, out isRevCross, out mainSpacing, out crossSpacing);
+            }
             if (lines.Count == 0) return finalSize;
 
             double containerMain = isRow ? finalSize.Width : finalSize.Height;
@@ -1763,14 +1831,18 @@ namespace Avalonia.Controls
                 _pipsList.Height = visible * pipSize;
                 _pipsList.Width = double.NaN;
             }
+            if (NumberOfPages <= MaxVisiblePips && _pipsList.Scroll is ScrollViewer sv)
+            {
+                sv.Offset = default;
+            }
         }
 
         private void UpdatePseudoClasses()
         {
             int n = NumberOfPages;
             int idx = SelectedPageIndex;
-            PseudoClasses.Set(":first-page", n <= 0 || idx == 0);
-            PseudoClasses.Set(":last-page", n <= 0 || idx >= n - 1);
+            PseudoClasses.Set(":first-page", n > 0 && idx == 0);
+            PseudoClasses.Set(":last-page", n > 0 && idx >= n - 1);
             PseudoClasses.Set(":horizontal", Orientation == Orientation.Horizontal);
             PseudoClasses.Set(":vertical", Orientation == Orientation.Vertical);
         }

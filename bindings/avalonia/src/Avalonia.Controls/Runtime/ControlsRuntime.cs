@@ -182,16 +182,16 @@ namespace Avalonia.Controls
             var ph = FerroHandle;
             var ch = child.FerroHandle;
             if (ph == 0 || ch == 0 || !FerroNative.IsAvailable) return;
-            var ring = FerroSharedRing.GetOrInit();
-            if (ring.IsBatching) ring.EnqueueSetHandle(ph, FerroIds.Properties.Child, ch);
+            if (FerroSharedRing.ActiveBatchRing is { } ring) ring.EnqueueSetHandle(ph, FerroIds.Properties.Child, ch);
             else FerroNative.SetHandle(ph, FerroIds.Properties.Child, ch);
         }
 
         private void ClearNativeChild()
         {
             var ph = FerroHandle;
-            if (ph != 0 && FerroNative.IsAvailable)
-                FerroNative.Clear(ph, FerroIds.Properties.Child);
+            if (ph == 0 || !FerroNative.IsAvailable) return;
+            if (FerroSharedRing.ActiveBatchRing is { } ring) ring.EnqueueClear(ph, FerroIds.Properties.Child);
+            else FerroNative.Clear(ph, FerroIds.Properties.Child);
         }
 
         protected override Size MeasureOverride(Size availableSize)
@@ -361,8 +361,8 @@ namespace Avalonia.Controls
         private void OnChildrenChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             var ph = FerroHandle;
-            var ring = FerroNative.IsAvailable ? FerroSharedRing.GetOrInit() : null;
-            bool useRing = ring != null && ring.IsBatching;
+            var ring = FerroSharedRing.ActiveBatchRing;
+            bool useRing = ring != null;
 
             switch (e.Action)
             {
@@ -625,6 +625,15 @@ namespace Avalonia.Controls
 
     public partial class DockPanel
     {
+        static DockPanel()
+        {
+            DockProperty.Changed.AddClassHandler<Control>(static (c, _) =>
+            {
+                if (c.VisualParent is DockPanel dp) dp.InvalidateMeasure();
+                else if (c.Parent is DockPanel dp2) dp2.InvalidateMeasure();
+            });
+        }
+
         public static Dock GetDock(Control control) => control.GetValue(DockProperty);
         public static void SetDock(Control control, Dock value) => control.SetValue(DockProperty, value);
     }
@@ -836,6 +845,7 @@ namespace Avalonia.Controls
                 SetDirectStoreValue(ViewportProperty, viewport);
                 RaisePropertyChanged(ViewportProperty, oldViewport, viewport);
             }
+            SyncOffsetFromPresenter(offset);
             UpdateScrollBars();
         }
 
@@ -1081,6 +1091,8 @@ namespace Avalonia.Controls
 
         protected internal virtual void PrepareContainerForItemOverride(Control container, object? item, int index)
         {
+            if (!ReferenceEquals(container, item) && item is not Control)
+                container.DataContext = item;
             if (container is ContentPresenter cp)
                 cp.Content = item;
             else if (container is ContentControl cc && item is not Control)
@@ -1154,6 +1166,7 @@ namespace Avalonia.Controls
             if (change.Property == ItemsSourceProperty)
             {
                 AttachItemsSource(change.NewValue as IEnumerable);
+                Presenter?.NotifyOwnerItemsChanged();
             }
         }
 
@@ -1587,7 +1600,13 @@ namespace Avalonia.Controls
     public partial class ItemCollection
     {
         private readonly AvaloniaList<object?> _list = new();
-        public int Count => _list.Count;
+
+        internal ItemCollection()
+        {
+            SetSource(_list);
+        }
+
+        public new int Count => _list.Count;
         public object? this[int index] { get => _list[index]; set => _list[index] = value; }
         public int Add(object? value) { _list.Add(value); return _list.Count - 1; }
         public void Clear() => _list.Clear();
@@ -1606,6 +1625,7 @@ namespace Avalonia.Controls
 
     public partial class TopLevel : Avalonia.Layout.ILayoutRoot
     {
+        private readonly Avalonia.Platform.ITopLevelImpl? _platformImpl;
         private Size _clientSize;
         private Avalonia.Layout.ILayoutManager? _layoutManager;
         internal double? OverrideRenderScaling;
@@ -1615,6 +1635,16 @@ namespace Avalonia.Controls
 
         internal static Func<bool>? SupportsWindowPositioningProvider;
         internal static Func<bool>? UseLogicalDesktopCoordinatesProvider;
+
+        public TopLevel(Avalonia.Platform.ITopLevelImpl? impl)
+        {
+            _platformImpl = impl;
+            if (impl != null && this is not WindowBase)
+                AttachAsVisualRoot();
+        }
+
+        public Avalonia.Platform.ITopLevelImpl? PlatformImpl => _platformImpl;
+        public Avalonia.Controls.Platform.IInputPane? InputPane => _platformImpl?.TryGetFeature(typeof(Avalonia.Controls.Platform.IInputPane)) as Avalonia.Controls.Platform.IInputPane;
 
         double Avalonia.Layout.ILayoutRoot.LayoutScaling => RenderScaling;
         Avalonia.Layout.ILayoutManager Avalonia.Layout.ILayoutRoot.LayoutManager => LayoutManager;
@@ -1657,6 +1687,8 @@ namespace Avalonia.Controls
             {
                 if (OverrideRenderScaling.HasValue)
                     return OverrideRenderScaling.Value;
+                if (_platformImpl != null && _platformImpl.RenderScaling > 0)
+                    return _platformImpl.RenderScaling;
                 var h = FerroHandle;
                 if (h != 0 && FerroNative.IsAvailable)
                     return FerroNative.GetRenderScaling(h);
@@ -1698,12 +1730,37 @@ namespace Avalonia.Controls
         protected internal void RaiseClosed() => OnClosed(EventArgs.Empty);
     }
 
+    public partial class WindowBase
+    {
+        public WindowBase(Avalonia.Platform.IWindowBaseImpl? impl) : base(impl) { }
+        public WindowBase(Avalonia.Platform.IWindowBaseImpl? impl, IAvaloniaDependencyResolver? dependencyResolver) : base(impl) { }
+        protected internal WindowBase() : base(null) { }
+        public new Avalonia.Platform.IWindowBaseImpl? PlatformImpl => base.PlatformImpl as Avalonia.Platform.IWindowBaseImpl;
+    }
+
     public partial class Window
     {
         static Window()
         {
             IsVisibleProperty.OverrideDefaultValue<Window>(false);
         }
+
+        public Window() : this(TryCreatePlatformWindowImpl()) { }
+        public Window(Avalonia.Platform.IWindowImpl? impl) : base(impl) { }
+
+        private static Avalonia.Platform.IWindowImpl? TryCreatePlatformWindowImpl()
+        {
+            try
+            {
+                return AvaloniaLocator.Current.GetService<Avalonia.Platform.IWindowingPlatform>()?.CreateWindow();
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        public new Avalonia.Platform.IWindowImpl? PlatformImpl => base.PlatformImpl as Avalonia.Platform.IWindowImpl;
 
         public bool IsShown { get; private set; }
 
@@ -2047,6 +2104,11 @@ namespace Avalonia.Controls.Primitives
             var tpl = Template ?? GetDefaultControlTemplate();
             if (_templateApplied && ReferenceEquals(_appliedTemplate, tpl))
                 return;
+            if (_templateChild != null && tpl != null && ReferenceEquals(_appliedTemplate, tpl))
+            {
+                _templateApplied = true;
+                return;
+            }
 
             if (_templateChild != null)
             {
@@ -2176,32 +2238,50 @@ namespace Avalonia.Controls.Presenters
         private Control? _presentedChild;
         internal Control? PresentedChild => _presentedChild;
 
+        private bool IsContentPresenterRooted => VisualRoot != null || TemplatedParent != null || Parent != null;
+
         public sealed override void ApplyTemplate()
         {
-            UpdateChild();
+            if (IsContentPresenterRooted)
+                UpdateChild();
         }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
             if (change.Property == ContentProperty || change.Property == ContentTemplateProperty)
-                UpdateChild();
+            {
+                if (IsContentPresenterRooted || (change.Property == ContentProperty && Content == null))
+                    UpdateChild();
+            }
         }
 
         public void UpdateChild()
         {
-            Control? next = Content as Control;
-            if (next == null && Content != null)
+            Control? next = null;
+            if (Content != null)
             {
-                var tpl = ContentTemplate ?? FindDataTemplateForContent(Content);
-                if (tpl != null)
+                if (ContentTemplate != null)
                 {
-                    next = tpl.Build(Content);
+                    next = ContentTemplate.Build(Content);
                     if (next != null) next.DataContext = Content;
+                }
+                else if (Content is Control ctrl)
+                {
+                    next = ctrl;
                 }
                 else
                 {
-                    next = new TextBlock { Text = Content.ToString() ?? string.Empty };
+                    var tpl = FindDataTemplateForContent(Content);
+                    if (tpl != null)
+                    {
+                        next = tpl.Build(Content);
+                        if (next != null) next.DataContext = Content;
+                    }
+                    else
+                    {
+                        next = new TextBlock { Text = Content.ToString() ?? string.Empty };
+                    }
                 }
             }
             if (ReferenceEquals(_presentedChild, next)) return;

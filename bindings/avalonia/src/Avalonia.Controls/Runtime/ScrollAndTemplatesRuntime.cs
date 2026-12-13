@@ -41,8 +41,8 @@ namespace Avalonia.Controls.Templates
                 if (ReferenceEquals(current.TemplatedParent, control))
                 {
                     yield return current;
-                    PushChildren(current, stack);
                 }
+                PushChildren(current, stack);
             }
         }
 
@@ -62,12 +62,50 @@ namespace Avalonia.Controls
         public static void BringIntoView(this Control control)
         {
             if (control is null) throw new ArgumentNullException(nameof(control));
-            control.BringIntoView(new Rect(control.Bounds.Size));
+            BringIntoViewCore(control, null);
         }
 
         public static void BringIntoView(this Control control, Rect rect)
         {
             if (control is null) throw new ArgumentNullException(nameof(control));
+            BringIntoViewCore(control, rect);
+        }
+
+        private static ILayoutRoot? FindLayoutRoot(Control control)
+        {
+            if (control.VisualRoot is ILayoutRoot vr) return vr;
+            for (Visual? cur = control; cur != null; cur = cur.VisualParent)
+                if (cur is ILayoutRoot lr) return lr;
+            for (StyledElement? cur = control; cur != null; cur = cur.Parent)
+                if (cur is ILayoutRoot lr) return lr;
+            return null;
+        }
+
+        private static void BringIntoViewCore(Control control, Rect? rect)
+        {
+            if (!control.IsEffectivelyVisible)
+                return;
+
+            var layoutRoot = FindLayoutRoot(control);
+            if (layoutRoot != null && (!control.IsMeasureValid || !control.IsArrangeValid))
+            {
+                EventHandler? handler = null;
+                handler = (_, _) =>
+                {
+                    layoutRoot.LayoutManager.LayoutUpdated -= handler;
+                    if (!control.IsEffectivelyVisible)
+                        return;
+                    RaiseBringIntoView(control, rect ?? new Rect(control.Bounds.Size));
+                };
+                layoutRoot.LayoutManager.LayoutUpdated += handler;
+                return;
+            }
+
+            RaiseBringIntoView(control, rect ?? new Rect(control.Bounds.Size));
+        }
+
+        private static void RaiseBringIntoView(Control control, Rect rect)
+        {
             var args = new RequestBringIntoViewEventArgs
             {
                 RoutedEvent = Control.RequestBringIntoViewEvent,
@@ -1624,6 +1662,9 @@ namespace Avalonia.Controls.Presenters
         private Size _extent;
         private Size _viewport;
         private bool _syncingFromOwner;
+        private bool _syncingLogical;
+        private ILogicalScrollable? _logicalScrollable;
+        private bool _wasLogicalScrollEnabled;
 
         static ScrollContentPresenter()
         {
@@ -1637,6 +1678,97 @@ namespace Avalonia.Controls.Presenters
 
         public Size Extent => _extent;
         public Size Viewport => _viewport;
+
+        private bool IsLogicalScrollActive => _logicalScrollable is { IsLogicalScrollEnabled: true };
+
+        private void AttachLogicalScrollable(Control? child)
+        {
+            var next = child as ILogicalScrollable;
+            if (ReferenceEquals(_logicalScrollable, next))
+                return;
+
+            if (_logicalScrollable != null)
+            {
+                _logicalScrollable.ScrollInvalidated -= OnLogicalScrollInvalidated;
+                _logicalScrollable = null;
+            }
+
+            if (next != null)
+            {
+                _logicalScrollable = next;
+                _logicalScrollable.ScrollInvalidated += OnLogicalScrollInvalidated;
+                _logicalScrollable.CanHorizontallyScroll = CanHorizontallyScroll;
+                _logicalScrollable.CanVerticallyScroll = CanVerticallyScroll;
+                _wasLogicalScrollEnabled = _logicalScrollable.IsLogicalScrollEnabled;
+                if (_wasLogicalScrollEnabled)
+                {
+                    SyncFromLogicalScrollable(_logicalScrollable);
+                }
+                else
+                {
+                    ResetOffsetSilently();
+                }
+            }
+            else
+            {
+                if (_wasLogicalScrollEnabled)
+                {
+                    _wasLogicalScrollEnabled = false;
+                    ResetOffsetSilently();
+                }
+            }
+        }
+
+        private void ResetOffsetSilently()
+        {
+            if (Offset != default)
+            {
+                _syncingLogical = true;
+                try { Offset = default; }
+                finally { _syncingLogical = false; }
+                if (TemplatedParent is ScrollViewer sv)
+                    sv.SyncOffsetFromPresenter(default);
+            }
+        }
+
+        private void OnLogicalScrollInvalidated(object? sender, EventArgs e)
+        {
+            var ls = _logicalScrollable;
+            if (ls == null) return;
+            bool enabled = ls.IsLogicalScrollEnabled;
+            if (enabled)
+            {
+                _wasLogicalScrollEnabled = true;
+                SyncFromLogicalScrollable(ls);
+            }
+            else if (_wasLogicalScrollEnabled)
+            {
+                _wasLogicalScrollEnabled = false;
+                ResetOffsetSilently();
+            }
+            InvalidateMeasure();
+            InvalidateArrange();
+        }
+
+        private void SyncFromLogicalScrollable(ILogicalScrollable ls)
+        {
+            _syncingLogical = true;
+            try
+            {
+                var ext = ls.Extent;
+                var vp = ls.Viewport;
+                var off = ls.Offset;
+                if (Offset != off)
+                    Offset = off;
+                SetExtentAndViewport(ext, vp);
+                if (TemplatedParent is ScrollViewer sv)
+                    sv.SyncOffsetFromPresenter(off);
+            }
+            finally
+            {
+                _syncingLogical = false;
+            }
+        }
 
         internal void SetExtentAndViewport(Size extent, Size viewport)
         {
@@ -1664,10 +1796,12 @@ namespace Avalonia.Controls.Presenters
             _syncingFromOwner = true;
             try
             {
-                var clamped = ClampOffset(offset);
+                var clamped = IsLogicalScrollActive ? offset : ClampOffset(offset);
                 if (Offset != clamped)
                 {
                     Offset = clamped;
+                    if (_logicalScrollable is { IsLogicalScrollEnabled: true } ls && !_syncingLogical)
+                        ls.Offset = clamped;
                     InvalidateArrange();
                 }
             }
@@ -1689,14 +1823,36 @@ namespace Avalonia.Controls.Presenters
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
-            if (change.Property == OffsetProperty)
+            if (change.Property == ChildProperty)
             {
+                AttachLogicalScrollable(change.NewValue as Control);
+            }
+            else if (change.Property == ContentProperty && change.NewValue == null && _logicalScrollable != null)
+            {
+                AttachLogicalScrollable(null);
+            }
+            else if (change.Property == OffsetProperty)
+            {
+                if (_logicalScrollable is { IsLogicalScrollEnabled: true } ls && !_syncingLogical)
+                {
+                    _syncingLogical = true;
+                    try { ls.Offset = Offset; }
+                    finally { _syncingLogical = false; }
+                }
                 InvalidateArrange();
                 if (!_syncingFromOwner && TemplatedParent is ScrollViewer sv)
                     sv.SyncOffsetFromPresenter(Offset);
             }
-            else if (change.Property == CanHorizontallyScrollProperty || change.Property == CanVerticallyScrollProperty)
+            else if (change.Property == CanHorizontallyScrollProperty)
             {
+                if (_logicalScrollable != null)
+                    _logicalScrollable.CanHorizontallyScroll = CanHorizontallyScroll;
+                InvalidateMeasure();
+            }
+            else if (change.Property == CanVerticallyScrollProperty)
+            {
+                if (_logicalScrollable != null)
+                    _logicalScrollable.CanVerticallyScroll = CanVerticallyScroll;
                 InvalidateMeasure();
             }
         }
@@ -1705,6 +1861,7 @@ namespace Avalonia.Controls.Presenters
         {
             UpdateChild();
             var child = PresentedChild;
+            AttachLogicalScrollable(child);
             if (child == null)
             {
                 SetExtentAndViewport(default, new Size(
@@ -1715,6 +1872,13 @@ namespace Avalonia.Controls.Presenters
 
             if (TemplatedParent is ScrollViewer sv)
                 sv.SyncScrollCapabilitiesToPresenter(this);
+
+            if (_logicalScrollable is { IsLogicalScrollEnabled: true } ls)
+            {
+                child.Measure(availableSize);
+                SyncFromLogicalScrollable(ls);
+                return child.DesiredSize;
+            }
 
             var constraint = new Size(
                 CanHorizontallyScroll ? double.PositiveInfinity : availableSize.Width,
@@ -1740,6 +1904,12 @@ namespace Avalonia.Controls.Presenters
             if (child == null)
             {
                 SetExtentAndViewport(default, finalSize);
+                return finalSize;
+            }
+
+            if (_logicalScrollable is { IsLogicalScrollEnabled: true })
+            {
+                child.Arrange(new Rect(finalSize));
                 return finalSize;
             }
 

@@ -87,6 +87,35 @@ namespace Avalonia
         public virtual void OnFrameworkInitializationCompleted() { }
         public virtual void RegisterServices() { }
 
+        public static readonly StyledProperty<object> DataContextProperty =
+            StyledElement.DataContextProperty.AddOwner<Application>();
+
+        public static readonly DirectProperty<Application, string> NameProperty =
+            AvaloniaProperty.RegisterDirect<Application, string>(
+                nameof(Name),
+                static o => o.Name,
+                static (o, v) => o.Name = v);
+
+        private string? _name;
+
+        public object? DataContext
+        {
+            get => GetValue(DataContextProperty);
+            set => SetValue(DataContextProperty, value!);
+        }
+
+        public string? Name
+        {
+            get => _name;
+            set
+            {
+                if (string.Equals(_name, value, StringComparison.Ordinal)) return;
+                var old = _name;
+                _name = value;
+                RaisePropertyChanged(NameProperty, old!, value!);
+            }
+        }
+
         public bool TryGetResource(object key, ThemeVariant? theme, out object? value)
         {
             var effective = theme ?? ActualThemeVariant;
@@ -392,5 +421,35 @@ namespace Avalonia.Controls.ApplicationLifetimes
     public partial class SingleViewApplicationLifetime
     {
         public Control? MainView { get; set; }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public static partial class DesktopApplicationExtensions
+    {
+        public static void Run(this Application app, Avalonia.Input.ICloseable closable)
+        {
+            if (app is null) throw new ArgumentNullException(nameof(app));
+            if (closable is null) throw new ArgumentNullException(nameof(closable));
+        }
+
+        public static void Run(this Application app, Window mainWindow)
+        {
+            if (app is null) throw new ArgumentNullException(nameof(app));
+            if (mainWindow is null) throw new ArgumentNullException(nameof(mainWindow));
+            mainWindow.Show();
+        }
+
+        public static void Run(this Application app, System.Threading.CancellationToken token)
+        {
+            if (app is null) throw new ArgumentNullException(nameof(app));
+        }
+
+        public static void RunWithMainWindow<TWindow>(this Application app) where TWindow : Window, new()
+        {
+            if (app is null) throw new ArgumentNullException(nameof(app));
+            app.Run(new TWindow());
+        }
     }
 }

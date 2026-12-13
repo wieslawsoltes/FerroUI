@@ -62,6 +62,7 @@ internal static class Program
         Run("19. Virtualizing ItemsControl, Container Recycling & ScrollViewer", TestVirtualizingItemsControl);
         Run("20. TextBlock Inlines, Run, TextElement & MultiBinding Live INPC", TestInlinesAndMultiBindingInpc);
         Run("21. Round 3: BatchRelease, Focus, Popup, Themes, Crates, EventRoute & XAML Inlines", TestRound3Regressions);
+        Run("22. Round 4: Zero-Override Inheritance, Ring Opcodes 33-34 & Control Parity", TestRound4Regressions);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -729,5 +730,134 @@ internal static class Program
         Assert(FerroNative.Api->SetTheme((int)FerroThemeKind.Simple) == 0, "Simple theme SetTheme FERRO_OK");
         Assert(FerroNative.Api->SetTheme((int)FerroThemeKind.Fluent) == 0, "Fluent theme SetTheme FERRO_OK");
         FerroBackendHost.SetThemeVariant(dark: false);
+    }
+
+    private sealed class Round4NonNativeObj : AvaloniaObject { }
+
+    private sealed class Round4FallbackConverter : IValueConverter
+    {
+        public object? Convert(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture)
+            => value is string s && s == "skip" ? BindingOperations.DoNothing : AvaloniaProperty.UnsetValue;
+        public object? ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture)
+            => BindingOperations.DoNothing;
+    }
+
+    private sealed class Round4Command(bool canExec) : ICommand
+    {
+        private bool _canExec = canExec;
+        public int ExecutedCount { get; private set; }
+        public event EventHandler? CanExecuteChanged;
+        public bool CanExecute(object? parameter) => _canExec;
+        public void Execute(object? parameter) => ExecutedCount++;
+        public void SetCanExecute(bool v) { _canExec = v; CanExecuteChanged?.Invoke(this, EventArgs.Empty); }
+    }
+
+    private sealed class Round4PopupHost : global::Avalonia.Controls.Primitives.PopupPositioning.IManagedPopupPositionerPopup
+    {
+        public IReadOnlyList<global::Avalonia.Controls.Primitives.PopupPositioning.ManagedPopupPositionerScreenInfo> Screens { get; } =
+            [new(new Rect(0, 0, 1000, 1000), new Rect(0, 0, 1000, 1000)),
+             new(new Rect(1000, 0, 1000, 1000), new Rect(1000, 0, 1000, 1000))];
+        public Rect ParentClientAreaScreenGeometry => new(0, 0, 1000, 1000);
+        public double Scaling => 1.0;
+        public Point LastPos { get; private set; }
+        public void MoveAndResize(Point devicePoint, Size virtualSize) => LastPos = devicePoint;
+    }
+
+    private static void TestRound4Regressions()
+    {
+        // 1. Inherited property bitmask propagation does NOT stamp redundant local native overrides onto descendants!
+        var root = new StackPanel();
+        TextElement.SetFontSize(root, 22.0);
+        TextElement.SetFontFamily(root, new FontFamily("Inter"));
+        var children = new List<TextBlock>(64);
+        for (int i = 0; i < 64; i++)
+        {
+            var tb = new TextBlock { Text = $"Cell {i}" };
+            root.Children.Add(tb);
+            children.Add(tb);
+        }
+        Assert(Math.Abs(children[0].FontSize - 22.0) < 0.001, "Inherited FontSize propagated");
+        Assert(!children[0].IsSet(TextElement.FontSizeProperty), "Inherited FontSize must not become a local value");
+        TextElement.SetFontSize(root, 28.0);
+        Assert(Math.Abs(children[63].FontSize - 28.0) < 0.001, "Updated inherited FontSize propagated via bitmask");
+
+        // 2. Non-native AvaloniaObject negative-cache + GC.SuppressFinalize
+        for (int i = 0; i < 16; i++)
+        {
+            var obj = new Round4NonNativeObj();
+            Assert(obj.FerroHandle == 0, "Non-native AvaloniaObject keeps FerroHandle == 0");
+        }
+
+        // 3. Shared-memory ring batching for Thickness (op 33), CornerRadius (op 34), and Clear (op 6)
+        using (FerroSharedRing.GetOrInit().BeginBatch())
+        {
+            var b = new Border
+            {
+                Margin = new Thickness(4, 6, 8, 10),
+                Padding = new Thickness(2, 3, 4, 5),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(3, 5, 7, 9),
+                Width = 120,
+            };
+            b.ClearValue(Layoutable.WidthProperty);
+            Assert(double.IsNaN(b.Width), "Batched ClearValue cleared Width");
+            Assert(b.CornerRadius.TopLeft == 3 && b.CornerRadius.BottomLeft == 9, "Batched CornerRadius preserved");
+        }
+
+        // 4. RadioButton group mutual exclusion
+        var radioHost = new StackPanel();
+        var r1 = new RadioButton { GroupName = "r4g", IsChecked = true };
+        var r2 = new RadioButton { GroupName = "r4g" };
+        radioHost.Children.Add(r1);
+        radioHost.Children.Add(r2);
+        r2.IsChecked = true;
+        Assert(r1.IsChecked == false && r2.IsChecked == true, "RadioButton group unchecks sibling");
+
+        // 5. ReversibleStackPanel reverses arrange order
+        var rsp = new ReversibleStackPanel { ReverseOrder = true };
+        var c1 = new Border { Width = 40, Height = 20 };
+        var c2 = new Border { Width = 40, Height = 30 };
+        rsp.Children.Add(c1);
+        rsp.Children.Add(c2);
+        rsp.Measure(new Size(100, 100));
+        rsp.Arrange(new Rect(0, 0, 100, 100));
+        Assert(Math.Abs(c2.Bounds.Y - 0) < 0.01 && Math.Abs(c1.Bounds.Y - 30) < 0.01, "ReversibleStackPanel reverses layout");
+
+        // 6. NativeMenuItem Command.CanExecute drives IsEnabled
+        var cmd = new Round4Command(false);
+        var mi = new NativeMenuItem("Action") { Command = cmd };
+        Assert(!mi.IsEnabled, "NativeMenuItem disabled when CanExecute is false");
+        cmd.SetCanExecute(true);
+        Assert(mi.IsEnabled, "NativeMenuItem re-enabled when CanExecuteChanged fires");
+
+        // 7. ManagedPopupPositioner picks anchor screen and slides into bounds
+        var popupHost = new Round4PopupHost();
+        var positioner = new global::Avalonia.Controls.Primitives.PopupPositioning.ManagedPopupPositioner(popupHost);
+        positioner.Update(new global::Avalonia.Controls.Primitives.PopupPositioning.PopupPositionerParameters
+        {
+            Size = new Size(400, 400),
+            AnchorRectangle = new Rect(900, 900, 200, 200),
+            Anchor = global::Avalonia.Controls.Primitives.PopupPositioning.PopupAnchor.TopRight,
+            Gravity = global::Avalonia.Controls.Primitives.PopupPositioning.PopupGravity.None,
+            ConstraintAdjustment = global::Avalonia.Controls.Primitives.PopupPositioning.PopupPositionerConstraintAdjustment.All,
+        });
+        Assert(Math.Abs(popupHost.LastPos.X - 1000) < 0.01 && Math.Abs(popupHost.LastPos.Y - 600) < 0.01, $"ManagedPopupPositioner slides onto right screen, got {popupHost.LastPos}");
+
+        // 8. TreeView selection + Control.DataTemplates + Binding FallbackValue/DoNothing
+        var tv = new TreeView();
+        var n1 = new TreeViewItem { Header = "Root" };
+        tv.Items.Add(n1);
+        tv.SelectedItem = n1;
+        Assert(ReferenceEquals(tv.SelectedItem, n1) && n1.IsSelected, "TreeView SelectedItem sets TreeViewItem.IsSelected");
+
+        var hostCtrl = new Border();
+        hostCtrl.DataTemplates.Add(new FuncDataTemplate<int>((x, _) => new TextBlock { Text = $"#{x}" }));
+        Assert(hostCtrl.DataTemplates.Count == 1, "Control.DataTemplates non-null and writable");
+
+        var dst = new TextBlock { Text = "initial", DataContext = "fallback-trigger" };
+        dst.Bind(TextBlock.TextProperty, new Binding(".") { Converter = new Round4FallbackConverter(), FallbackValue = "FB" });
+        Assert(dst.Text == "FB", "UnsetValue falls back to FallbackValue");
+        dst.DataContext = "skip";
+        Assert(dst.Text == "FB", "DoNothing preserves existing target value");
     }
 }

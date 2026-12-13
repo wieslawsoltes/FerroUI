@@ -366,7 +366,7 @@ namespace Avalonia.Markup.Xaml
             }
         }
 
-        private static object? MaterializeElement(XElement el, object? rootInstance, ParseContext parentCtx, Type? targetTypeHint)
+        private static object? MaterializeElement(XElement el, object? rootInstance, ParseContext parentCtx, Type? targetTypeHint, Action<object>? attachToParent = null)
         {
             var ctx = parentCtx.CloneForChild();
             CollectIgnorableNamespaces(el, ctx);
@@ -409,6 +409,20 @@ namespace Avalonia.Markup.Xaml
                 if (IsOptionsMarkupExtensionType(resolvedType))
                     return EvaluateOptionsMarkupElement(resolvedType, el, ctx, targetTypeHint);
 
+                // Parse primitive / value-type / Color / Thickness / Uri text-content elements directly (e.g. <sys:Double>10</sys:Double>, <Color>Black</Color>)
+                if (!el.HasElements && !string.IsNullOrEmpty(el.Value)
+                    && (resolvedType.IsValueType || resolvedType == typeof(string) || resolvedType == typeof(Uri))
+                    && el.Attributes().All(a => a.IsNamespaceDeclaration || a.Name.Namespace == XamlNs))
+                {
+                    var converted = ConvertValue(el.Value.Trim(), resolvedType, el, ctx);
+                    if (converted != null && resolvedType.IsInstanceOfType(converted))
+                    {
+                        if (ctx.CreateSourceInfo && !resolvedType.IsValueType && resolvedType != typeof(string))
+                            XamlSourceInfo.SetXamlSourceInfo(converted, CreateSourceInfo(el, ctx));
+                        return converted;
+                    }
+                }
+
                 instance = CreateInstance(resolvedType, ctx.BaseUri, el, ctx);
                 if (ctx.RootOwner == null) ctx.RootOwner = instance;
                 if (instance is StyledElement se && NameScope.GetNameScope(se) == null)
@@ -423,6 +437,10 @@ namespace Avalonia.Markup.Xaml
             if (instance is ISupportInitialize init)
                 init.BeginInit();
 
+            // Attach child controls to parent BEFORE setting properties (matches Avalonia XamlX initialization order)
+            if (attachToParent != null)
+                attachToParent(instance);
+
             // Assign x:DataType to CLR DataType property when present (DataTemplate, TreeDataTemplate, etc.)
             if (dataTypeAttr != null && ctx.DataType != null)
             {
@@ -436,8 +454,11 @@ namespace Avalonia.Markup.Xaml
 
             ctx.ParentStack.Add(instance);
 
-            // Check if this is a deferred template element (DataTemplate, ControlTemplate, TreeDataTemplate, ItemsPanelTemplate, Template)
-            bool isTemplateObj = instance is DataTemplate or TreeDataTemplate or ControlTemplate or ItemsPanelTemplate or Template;
+            // Check if this is a deferred template element (built-in templates OR custom [TemplateContent] property)
+            var templateContentProp = instance.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .FirstOrDefault(p => p.GetCustomAttribute<TemplateContentAttribute>() != null);
+            bool isTemplateObj = templateContentProp != null
+                || instance is DataTemplate or TreeDataTemplate or ControlTemplate or ItemsPanelTemplate or Template;
 
             // 1. Apply XML attributes (process TargetType/Selector/Name before Property before Value)
             var orderedAttrs = el.Attributes()
@@ -489,6 +510,7 @@ namespace Avalonia.Markup.Xaml
             // 2. Apply child elements & text content
             var contentChildren = new List<object>();
             var deferredTemplateElements = new List<XElement>();
+            bool attachedDirectChild = false;
 
             foreach (var node in el.Nodes())
             {
@@ -525,8 +547,49 @@ namespace Avalonia.Markup.Xaml
                             continue;
                         }
 
-                        var childObj = MaterializeElement(childEl, null, ctx, targetTypeHint: null);
-                        if (childObj != null)
+                        Action<object>? earlyAttach = null;
+                        bool earlyAttached = false;
+                        if (keyAttr == null)
+                        {
+                            if (instance is ContentControl parentCc && !attachedDirectChild)
+                            {
+                                earlyAttach = c =>
+                                {
+                                    if (c is Control && c is not MarkupExtension)
+                                    {
+                                        parentCc.Content = c;
+                                        earlyAttached = true;
+                                        attachedDirectChild = true;
+                                    }
+                                };
+                            }
+                            else if (instance is Decorator parentDec && !attachedDirectChild)
+                            {
+                                earlyAttach = c =>
+                                {
+                                    if (c is Control ctrl && c is not MarkupExtension)
+                                    {
+                                        parentDec.Child = ctrl;
+                                        earlyAttached = true;
+                                        attachedDirectChild = true;
+                                    }
+                                };
+                            }
+                            else if (instance is Panel parentPanel)
+                            {
+                                earlyAttach = c =>
+                                {
+                                    if (c is Control ctrl && c is not MarkupExtension)
+                                    {
+                                        parentPanel.Children.Add(ctrl);
+                                        earlyAttached = true;
+                                    }
+                                };
+                            }
+                        }
+
+                        var childObj = MaterializeElement(childEl, null, ctx, targetTypeHint: null, attachToParent: earlyAttach);
+                        if (childObj != null && !earlyAttached)
                         {
                             if (keyAttr != null)
                             {
@@ -559,16 +622,27 @@ namespace Avalonia.Markup.Xaml
             {
                 var templateChildEl = deferredTemplateElements[0];
                 var snapCtx = ctx.CloneForChild();
+                var tplAttr = templateContentProp?.GetCustomAttribute<TemplateContentAttribute>();
+                var declaredResultType = tplAttr?.TemplateResultType;
                 Func<IServiceProvider?, object?> factory = sp =>
                 {
                     var buildCtx = snapCtx.CloneForChild();
                     buildCtx.Scope = sp?.GetService(typeof(INameScope)) as NameScope ?? new NameScope();
                     var built = MaterializeElement(templateChildEl, null, buildCtx, null);
                     buildCtx.Scope.Complete();
+                    if (built != null)
+                    {
+                        var resType = declaredResultType ?? (built is Control ? typeof(Control) : built.GetType());
+                        if (resType.IsInstanceOfType(built))
+                        {
+                            var trType = typeof(TemplateResult<>).MakeGenericType(resType);
+                            return Activator.CreateInstance(trType, built, buildCtx.Scope);
+                        }
+                    }
                     return built;
                 };
-                var contentProp = instance.GetType().GetProperty("Content", BindingFlags.Public | BindingFlags.Instance);
-                contentProp?.SetValue(instance, factory);
+                var contentProp = templateContentProp ?? instance.GetType().GetProperty("Content", BindingFlags.Public | BindingFlags.Instance);
+                contentProp?.SetValue(instance, new FerroDeferredContent(factory));
             }
             else if (contentChildren.Count > 0)
             {
@@ -659,13 +733,20 @@ namespace Avalonia.Markup.Xaml
             var attachedProp = pi == null ? FindAttachedProperty(ownerName, propName, propEl, ctx.LocalAsm) : null;
             var targetPropType = pi?.PropertyType ?? attachedProp?.PropertyType;
 
+            var childCtx = ctx;
+            if (propName is "Template" or "ItemsPanel")
+            {
+                childCtx = ctx.CloneForChild();
+                childCtx.TemplateTargetType = instance.GetType();
+            }
+
             var items = new List<object?>();
             var keyedItems = new List<(object Key, object? Value, XElement Element, bool NotShared)>();
             bool hasChildElements = false;
 
             foreach (var child in propEl.Elements())
             {
-                if (IsIgnorable(child.Name, ctx)) continue;
+                if (IsIgnorable(child.Name, childCtx)) continue;
                 hasChildElements = true;
                 var keyAttr = child.Attribute(XamlNs + "Key");
                 var sharedAttr = child.Attribute(XamlNs + "Shared");
@@ -673,20 +754,20 @@ namespace Avalonia.Markup.Xaml
 
                 if (keyAttr != null)
                 {
-                    var keyObj = EvaluateResourceKey(keyAttr.Value, child, ctx);
+                    var keyObj = EvaluateResourceKey(keyAttr.Value, child, childCtx);
                     if (isNotShared)
                     {
                         keyedItems.Add((keyObj, null, child, true));
                     }
                     else
                     {
-                        var val = MaterializeElement(child, null, ctx, targetPropType);
+                        var val = MaterializeElement(child, null, childCtx, targetPropType);
                         keyedItems.Add((keyObj, val, child, false));
                     }
                 }
                 else
                 {
-                    var val = MaterializeElement(child, null, ctx, targetPropType);
+                    var val = MaterializeElement(child, null, childCtx, targetPropType);
                     items.Add(val);
                 }
             }
@@ -704,6 +785,11 @@ namespace Avalonia.Markup.Xaml
                 var existing = pi.CanRead ? pi.GetValue(instance) : null;
                 if (existing is IResourceDictionary rdict)
                 {
+                    if (keyedItems.Count == 0 && items.Count == 1 && items[0] is IResourceDictionary explicitRd && pi.CanWrite)
+                    {
+                        pi.SetValue(instance, explicitRd);
+                        return;
+                    }
                     foreach (var (k, v, cel, notShared) in keyedItems)
                     {
                         if (notShared && rdict is ResourceDictionary concreteRd)
@@ -955,6 +1041,44 @@ namespace Avalonia.Markup.Xaml
                     contentAttrProp.SetValue(instance, ConvertValue(children[0], contentAttrProp.PropertyType, el, ctx));
                     return;
                 }
+            }
+
+            // Prefer IAddChild<T> matching child runtime type, then non-generic IAddChild
+            if (children.Count > 0)
+            {
+                var ifaces = t.GetInterfaces();
+                bool handledAddChild = false;
+                foreach (var c in children)
+                {
+                    if (c == null) continue;
+                    var ct = c.GetType();
+                    MethodInfo? genericAdd = null;
+                    for (int i = 0; i < ifaces.Length; i++)
+                    {
+                        var iface = ifaces[i];
+                        if (iface.IsGenericType && iface.GetGenericTypeDefinition() == typeof(IAddChild<>))
+                        {
+                            var argT = iface.GetGenericArguments()[0];
+                            if (argT.IsAssignableFrom(ct))
+                            {
+                                genericAdd = iface.GetMethod("AddChild");
+                                break;
+                            }
+                        }
+                    }
+                    if (genericAdd != null)
+                    {
+                        genericAdd.Invoke(instance, new[] { c });
+                        handledAddChild = true;
+                    }
+                    else if (instance is IAddChild iac)
+                    {
+                        iac.AddChild(c);
+                        handledAddChild = true;
+                    }
+                }
+                if (handledAddChild)
+                    return;
             }
 
             foreach (var name in new[] { "Content", "Child", "Text" })
@@ -1360,9 +1484,11 @@ namespace Avalonia.Markup.Xaml
                     return ResolveStaticMember(rest.Trim(), ctxEl, ctx.LocalAsm);
                 default:
                 {
-                    // Generic / custom MarkupExtension or OptionsMarkupExtension
+                    // Generic / custom MarkupExtension or OptionsMarkupExtension (including open generic `1 definitions)
                     var extType = ResolveTypeName(kind, ctxEl, ctx.LocalAsm)
-                        ?? ResolveTypeName(kind + "Extension", ctxEl, ctx.LocalAsm);
+                        ?? ResolveTypeName(kind + "Extension", ctxEl, ctx.LocalAsm)
+                        ?? ResolveTypeName(kind + "`1", ctxEl, ctx.LocalAsm)
+                        ?? ResolveTypeName(kind + "Extension`1", ctxEl, ctx.LocalAsm);
                     if (extType != null)
                     {
                         if (IsOptionsMarkupExtensionType(extType))
@@ -1421,6 +1547,26 @@ namespace Avalonia.Markup.Xaml
             var nonOptionProps = new List<(PropertyInfo Prop, string RawVal)>();
             Type? effectiveType = targetType;
 
+            // Pre-scan x:DataType / x:TypeArguments so open generic extType is closed before property lookup!
+            for (int i = 0; i < parts.Count; i++)
+            {
+                var part = parts[i].Trim();
+                int eq = FindTopLevelEquals(part);
+                if (eq < 0) continue;
+                var k = part[..eq].Trim();
+                var v = part[(eq + 1)..].Trim();
+                if (k == "x:DataType" || k == "x:TypeArguments")
+                {
+                    var argT = ResolveTypeName(Unquote(v), ctxEl, ctx.LocalAsm);
+                    if (argT != null)
+                    {
+                        effectiveType = argT;
+                        if (extType.IsGenericTypeDefinition && extType.GetGenericArguments().Length == 1)
+                            extType = extType.MakeGenericType(argT);
+                    }
+                }
+            }
+
             for (int i = 0; i < parts.Count; i++)
             {
                 var part = parts[i].Trim();
@@ -1434,16 +1580,7 @@ namespace Avalonia.Markup.Xaml
                 var k = part[..eq].Trim();
                 var v = part[(eq + 1)..].Trim();
                 if (k == "x:DataType" || k == "x:TypeArguments")
-                {
-                    var argT = ResolveTypeName(Unquote(v), ctxEl, ctx.LocalAsm);
-                    if (argT != null)
-                    {
-                        effectiveType = argT;
-                        if (extType.IsGenericTypeDefinition && extType.GetGenericArguments().Length == 1)
-                            extType = extType.MakeGenericType(argT);
-                    }
                     continue;
-                }
                 var prop = extType.GetProperty(k, BindingFlags.Public | BindingFlags.Instance);
                 if (prop == null) continue;
                 if (prop.GetCustomAttribute<MarkupExtensionDefaultOptionAttribute>() != null || k == "Default")

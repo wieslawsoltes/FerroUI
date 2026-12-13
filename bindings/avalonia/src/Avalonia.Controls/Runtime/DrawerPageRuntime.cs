@@ -400,6 +400,11 @@ namespace Avalonia.Controls
 
         protected override Type StyleKeyOverride => typeof(DrawerPage);
 
+        internal override bool ShouldBridgeNativeEvent(RoutedEvent routedEvent)
+            => routedEvent != OpenedEvent
+                && routedEvent != ClosedEvent
+                && routedEvent != ClosingEvent;
+
         protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
         {
             base.OnApplyTemplate(e);
@@ -421,7 +426,8 @@ namespace Avalonia.Controls
             ApplyForeground(_drawerHeaderPresenter, DrawerHeaderForeground);
             ApplyForeground(_drawerFooterPresenter, DrawerFooterForeground);
             ApplyDrawerBackground();
-            UpdateSplitViewDisplayMode();
+            if (!IsSet(DisplayModeProperty) || DrawerBreakpointLength > 0)
+                UpdateSplitViewDisplayMode();
             UpdatePanePlacement();
             UpdateBackdropState();
             UpdateContentSafeAreaPadding();
@@ -442,7 +448,8 @@ namespace Avalonia.Controls
 
                 if (change.Property == ContentProperty)
                 {
-                    _hasHadFirstPage = false;
+                    if (VisualRoot == null)
+                        _hasHadFirstPage = false;
                     UpdateDetailNavBarVisiblePseudoClass();
                 }
             }
@@ -499,9 +506,22 @@ namespace Avalonia.Controls
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
         {
             base.OnAttachedToVisualTree(e);
-            UpdateSplitViewDisplayMode();
+            if (!IsSet(DisplayModeProperty) || DrawerBreakpointLength > 0)
+                UpdateSplitViewDisplayMode();
             UpdatePanePlacement();
             UpdateBackdropState();
+
+            if (!_hasHadFirstPage && CurrentPage != null)
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (VisualRoot != null && !_hasHadFirstPage && CurrentPage != null)
+                    {
+                        _hasHadFirstPage = true;
+                        CurrentPage.SendNavigatedTo(new NavigatedToEventArgs(null, NavigationType.Push));
+                    }
+                }, DispatcherPriority.Loaded);
+            }
         }
 
         protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -852,7 +872,12 @@ namespace Avalonia.Controls
         public static double GetHorizontalOffset(Control element) => element.GetValue(HorizontalOffsetProperty);
         public static void SetHorizontalOffset(Control element, double value) => element.SetValue(HorizontalOffsetProperty, value);
         public static bool GetIsOpen(Control element) => element.GetValue(IsOpenProperty);
-        public static void SetIsOpen(Control element, bool value) => element.SetValue(IsOpenProperty, value);
+        public static void SetIsOpen(Control element, bool value)
+        {
+            if (value && element.TemplatedParent != null && GetTip(element) is StyledElement tipSe && tipSe.TemplatedParent == null)
+                tipSe.TemplatedParent = element.TemplatedParent;
+            element.SetValue(IsOpenProperty, value);
+        }
         public static PlacementMode GetPlacement(Control element) => element.GetValue(PlacementProperty);
         public static void SetPlacement(Control element, PlacementMode value) => element.SetValue(PlacementProperty, value);
         public static bool GetServiceEnabled(Control element) => element.GetValue(ServiceEnabledProperty);

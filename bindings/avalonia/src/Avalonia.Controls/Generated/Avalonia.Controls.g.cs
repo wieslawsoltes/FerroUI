@@ -23,11 +23,7 @@ namespace Avalonia
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.Application;
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Styling.ThemeVariant> ActualThemeVariantProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Application, global::Avalonia.Styling.ThemeVariant>("ActualThemeVariant");
-        public static readonly global::Avalonia.StyledProperty<object> DataContextProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Application, object>("DataContext");
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Application, string> NameProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Application, string>("Name", static _ => default!, null);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Styling.ThemeVariant> RequestedThemeVariantProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Application, global::Avalonia.Styling.ThemeVariant>("RequestedThemeVariant");
-        public object DataContext { get => GetValue(DataContextProperty); set => SetValue(DataContextProperty, value); }
-        public string Name { get => GetValue(NameProperty); set => SetValue(NameProperty, value); }
         public global::Avalonia.Platform.IPlatformSettings PlatformSettings { get => default!; }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         public object TryGetFeature(global::System.Type featureType) { return default!; }
@@ -345,9 +341,6 @@ namespace Avalonia.Automation.Peers
     }
     public partial class NativeMenuBarAutomationPeer : global::Avalonia.Automation.Peers.ControlAutomationPeer
     {
-        public NativeMenuBarAutomationPeer(global::Avalonia.Controls.NativeMenuBar owner) : base((global::Avalonia.Controls.Control)default!) { }
-        protected internal NativeMenuBarAutomationPeer() : base((global::Avalonia.Controls.Control)default!) { }
-        protected override global::Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() { return base.GetAutomationControlTypeCore(); }
     }
     public partial class NavigationPageAutomationPeer : global::Avalonia.Automation.Peers.ControlAutomationPeer
     {
@@ -702,7 +695,7 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.IBrush> BackgroundProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Border, global::Avalonia.Media.IBrush>("Background");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.BackgroundSizing> BackgroundSizingProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Border, global::Avalonia.Media.BackgroundSizing>("BackgroundSizing");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.IBrush> BorderBrushProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Border, global::Avalonia.Media.IBrush>("BorderBrush");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Thickness> BorderThicknessProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Border, global::Avalonia.Thickness>("BorderThickness");
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Thickness> BorderThicknessProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Border, global::Avalonia.Thickness>("BorderThickness", validate: static t => !double.IsNaN(t.Left) && !double.IsNaN(t.Top) && !double.IsNaN(t.Right) && !double.IsNaN(t.Bottom) && !double.IsInfinity(t.Left) && !double.IsInfinity(t.Top) && !double.IsInfinity(t.Right) && !double.IsInfinity(t.Bottom));
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.BoxShadows> BoxShadowProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Border, global::Avalonia.Media.BoxShadows>("BoxShadow");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.CornerRadius> CornerRadiusProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Border, global::Avalonia.CornerRadius>("CornerRadius");
         public Border() { }
@@ -1213,7 +1206,6 @@ namespace Avalonia.Controls
         public Control() { }
         public global::Avalonia.Controls.Primitives.FlyoutBase ContextFlyout { get => GetValue(ContextFlyoutProperty); set => SetValue(ContextFlyoutProperty, value); }
         public global::Avalonia.Controls.ContextMenu ContextMenu { get => GetValue(ContextMenuProperty); set => SetValue(ContextMenuProperty, value); }
-        public global::Avalonia.Controls.Templates.DataTemplates DataTemplates { get => default!; }
         public global::Avalonia.Controls.ITemplate<global::Avalonia.Controls.Control> FocusAdorner { get => GetValue(FocusAdornerProperty); set => SetValue(FocusAdornerProperty, value); }
         public object Tag { get => GetValue(TagProperty); set => SetValue(TagProperty, value); }
         public event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Loaded { add => AddHandler(LoadedEvent, value); remove => RemoveHandler(LoadedEvent, value); }
@@ -1226,11 +1218,9 @@ namespace Avalonia.Controls
         protected override void OnKeyUp(global::Avalonia.Input.KeyEventArgs e) { base.OnKeyUp(e); }
         protected virtual void OnLoaded(global::Avalonia.Interactivity.RoutedEventArgs e) { }
         protected override void OnLostFocus(global::Avalonia.Input.FocusChangedEventArgs e) { base.OnLostFocus(e); }
-        protected override void OnPointerReleased(global::Avalonia.Input.PointerReleasedEventArgs e) { base.OnPointerReleased(e); }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         protected virtual void OnSizeChanged(global::Avalonia.Controls.SizeChangedEventArgs e) { }
         protected virtual void OnUnloaded(global::Avalonia.Interactivity.RoutedEventArgs e) { }
-        bool global::Avalonia.Controls.Templates.IDataTemplateHost.IsDataTemplatesInitialized { get => default!; }
         void global::Avalonia.Styling.ISetterValue.Initialize(global::Avalonia.Styling.SetterBase setter) { }
     }
     public static partial class ControlExtensions
@@ -1347,7 +1337,7 @@ namespace Avalonia.Controls
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.Decorator;
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Control> ChildProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Decorator, global::Avalonia.Controls.Control>("Child");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Thickness> PaddingProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Decorator, global::Avalonia.Thickness>("Padding");
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Thickness> PaddingProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Decorator, global::Avalonia.Thickness>("Padding", validate: static t => !double.IsNaN(t.Left) && !double.IsNaN(t.Top) && !double.IsNaN(t.Right) && !double.IsNaN(t.Bottom) && !double.IsInfinity(t.Left) && !double.IsInfinity(t.Top) && !double.IsInfinity(t.Right) && !double.IsInfinity(t.Bottom));
         public Decorator() { }
         public global::Avalonia.Controls.Control Child { get => GetValue(ChildProperty); set => SetValue(ChildProperty, value); }
         public global::Avalonia.Thickness Padding { get => GetValue(PaddingProperty); set => SetValue(PaddingProperty, value); }
@@ -1376,10 +1366,6 @@ namespace Avalonia.Controls
     }
     public static partial class DesktopApplicationExtensions
     {
-        public static void Run(this global::Avalonia.Application app, global::Avalonia.Input.ICloseable closable) { }
-        public static void Run(this global::Avalonia.Application app, global::Avalonia.Controls.Window mainWindow) { }
-        public static void Run(this global::Avalonia.Application app, global::System.Threading.CancellationToken token) { }
-        public static void RunWithMainWindow<TWindow>(this global::Avalonia.Application app) where TWindow : global::Avalonia.Controls.Window, new() { }
     }
     public enum Dock : int
     {
@@ -1840,13 +1826,7 @@ namespace Avalonia.Controls
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.InputPaneAwareDecorator;
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.InputPaneAwareDecorator, global::Avalonia.Controls.InputPaneAwareBehavior> BehaviorProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.InputPaneAwareDecorator, global::Avalonia.Controls.InputPaneAwareBehavior>("Behavior", static _ => default!, null);
-        public InputPaneAwareDecorator() { }
-        public global::Avalonia.Controls.InputPaneAwareBehavior Behavior { get => GetValue(BehaviorProperty); set => SetValue(BehaviorProperty, value); }
-        protected override global::Avalonia.Size ArrangeOverride(global::Avalonia.Size finalSize) { return base.ArrangeOverride(finalSize); }
-        protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) { return base.MeasureOverride(availableSize); }
-        protected override void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); }
-        protected override void OnDetachedFromVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); }
-        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
+
     }
     public partial class ItemCollection : global::Avalonia.Controls.ItemsSourceView
     {
@@ -2157,7 +2137,6 @@ namespace Avalonia.Controls
         public NativeMenuBar() { }
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); }
-        protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() { return base.OnCreateAutomationPeer(); }
         protected override void OnDetachedFromVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); }
     }
     public partial class NativeMenuItem : global::Avalonia.Controls.NativeMenuItemBase, global::Avalonia.Controls.INativeMenuItemExporterEventsImplBridge
@@ -2174,23 +2153,7 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.NativeMenu> MenuProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.NativeMenuItem, global::Avalonia.Controls.NativeMenu>("Menu");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.MenuItemToggleType> ToggleTypeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.NativeMenuItem, global::Avalonia.Controls.MenuItemToggleType>("ToggleType");
         public static readonly global::Avalonia.StyledProperty<string> ToolTipProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.NativeMenuItem, string>("ToolTip");
-        public NativeMenuItem() { }
-        public NativeMenuItem(string header) { }
-        public global::System.Windows.Input.ICommand Command { get => GetValue(CommandProperty); set => SetValue(CommandProperty, value); }
-        public object CommandParameter { get => GetValue(CommandParameterProperty); set => SetValue(CommandParameterProperty, value); }
-        public global::Avalonia.Input.KeyGesture Gesture { get => GetValue(GestureProperty); set => SetValue(GestureProperty, value); }
-        public bool HasClickHandlers { get => default!; }
-        public string Header { get => GetValue(HeaderProperty); set => SetValue(HeaderProperty, value); }
-        public global::Avalonia.Media.Imaging.Bitmap Icon { get => GetValue(IconProperty); set => SetValue(IconProperty, value); }
-        public bool IsChecked { get => GetValue(IsCheckedProperty); set => SetValue(IsCheckedProperty, value); }
-        public bool IsEnabled { get => GetValue(IsEnabledProperty); set => SetValue(IsEnabledProperty, value); }
-        public bool IsVisible { get => GetValue(IsVisibleProperty); set => SetValue(IsVisibleProperty, value); }
-        public global::Avalonia.Controls.NativeMenu Menu { get => GetValue(MenuProperty); set => SetValue(MenuProperty, value); }
-        public global::Avalonia.Controls.MenuItemToggleType ToggleType { get => GetValue(ToggleTypeProperty); set => SetValue(ToggleTypeProperty, value); }
-        public string ToolTip { get => GetValue(ToolTipProperty); set => SetValue(ToolTipProperty, value); }
-        public event global::System.EventHandler Click;
-        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
-        void global::Avalonia.Controls.INativeMenuItemExporterEventsImplBridge.RaiseClicked() { }
+
     }
     public partial class NativeMenuItemBase : global::Avalonia.AvaloniaObject
     {
@@ -2596,12 +2559,7 @@ namespace Avalonia.Controls
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.RadioButton;
         public static readonly global::Avalonia.StyledProperty<string> GroupNameProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.RadioButton, string>("GroupName");
-        public RadioButton() { }
-        public string GroupName { get => GetValue(GroupNameProperty); set => SetValue(GroupNameProperty, value); }
-        protected override void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); }
-        protected override void OnDetachedFromVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); }
-        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
-        protected override void Toggle() { base.Toggle(); }
+
     }
     public partial class RefreshCompletionDeferral
     {
@@ -2746,9 +2704,7 @@ namespace Avalonia.Controls
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.ReversibleStackPanel;
         public static readonly global::Avalonia.StyledProperty<bool> ReverseOrderProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.ReversibleStackPanel, bool>("ReverseOrder");
-        public ReversibleStackPanel() { }
-        public bool ReverseOrder { get => GetValue(ReverseOrderProperty); set => SetValue(ReverseOrderProperty, value); }
-        protected override global::Avalonia.Size ArrangeOverride(global::Avalonia.Size finalSize) { return base.ArrangeOverride(finalSize); }
+
     }
     public partial class RowDefinition : global::Avalonia.Controls.DefinitionBase
     {
@@ -3213,14 +3169,14 @@ namespace Avalonia.Controls
         }
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.IBrush> BackgroundProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TextBlock, global::Avalonia.Media.IBrush>("Background");
         public static readonly global::Avalonia.AttachedProperty<double> BaselineOffsetProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Controls.TextBlock, global::Avalonia.AvaloniaObject, double>("BaselineOffset");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontFamily> FontFamilyProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TextBlock, global::Avalonia.Media.FontFamily>("FontFamily");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontFeatureCollection> FontFeaturesProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TextBlock, global::Avalonia.Media.FontFeatureCollection>("FontFeatures");
-        public static readonly global::Avalonia.StyledProperty<double> FontSizeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TextBlock, double>("FontSize");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontStretch> FontStretchProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TextBlock, global::Avalonia.Media.FontStretch>("FontStretch");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontStyle> FontStyleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TextBlock, global::Avalonia.Media.FontStyle>("FontStyle");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontVariationSettings> FontVariationsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TextBlock, global::Avalonia.Media.FontVariationSettings>("FontVariations");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontWeight> FontWeightProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TextBlock, global::Avalonia.Media.FontWeight>("FontWeight");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.IBrush> ForegroundProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TextBlock, global::Avalonia.Media.IBrush>("Foreground");
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontFamily> FontFamilyProperty = global::Avalonia.Controls.Documents.TextElement.FontFamilyProperty.AddOwner<global::Avalonia.Controls.TextBlock>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontFeatureCollection> FontFeaturesProperty = global::Avalonia.Controls.Documents.TextElement.FontFeaturesProperty.AddOwner<global::Avalonia.Controls.TextBlock>();
+        public static readonly global::Avalonia.StyledProperty<double> FontSizeProperty = global::Avalonia.Controls.Documents.TextElement.FontSizeProperty.AddOwner<global::Avalonia.Controls.TextBlock>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontStretch> FontStretchProperty = global::Avalonia.Controls.Documents.TextElement.FontStretchProperty.AddOwner<global::Avalonia.Controls.TextBlock>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontStyle> FontStyleProperty = global::Avalonia.Controls.Documents.TextElement.FontStyleProperty.AddOwner<global::Avalonia.Controls.TextBlock>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontVariationSettings> FontVariationsProperty = global::Avalonia.Controls.Documents.TextElement.FontVariationsProperty.AddOwner<global::Avalonia.Controls.TextBlock>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontWeight> FontWeightProperty = global::Avalonia.Controls.Documents.TextElement.FontWeightProperty.AddOwner<global::Avalonia.Controls.TextBlock>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.IBrush> ForegroundProperty = global::Avalonia.Controls.Documents.TextElement.ForegroundProperty.AddOwner<global::Avalonia.Controls.TextBlock>();
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.TextBlock, global::Avalonia.Controls.Documents.InlineCollection> InlinesProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.TextBlock, global::Avalonia.Controls.Documents.InlineCollection>("Inlines", static _ => default!, null);
         public static readonly global::Avalonia.StyledProperty<double> LetterSpacingProperty = global::Avalonia.Controls.Documents.TextElement.LetterSpacingProperty.AddOwner<global::Avalonia.Controls.TextBlock>();
         public static readonly global::Avalonia.AttachedProperty<double> LineHeightProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Controls.TextBlock, global::Avalonia.AvaloniaObject, double>("LineHeight");
@@ -3620,15 +3576,12 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Media.SolidColorBrush> SystemBarColorProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Controls.TopLevel, global::Avalonia.AvaloniaObject, global::Avalonia.Media.SolidColorBrush>("SystemBarColor");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.IBrush> TransparencyBackgroundFallbackProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TopLevel, global::Avalonia.Media.IBrush>("TransparencyBackgroundFallback");
         public static readonly global::Avalonia.StyledProperty<global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.WindowTransparencyLevel>> TransparencyLevelHintProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TopLevel, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.WindowTransparencyLevel>>("TransparencyLevelHint");
-        public TopLevel(global::Avalonia.Platform.ITopLevelImpl impl) { }
         public global::Avalonia.Controls.WindowTransparencyLevel ActualTransparencyLevel { get => GetValue(ActualTransparencyLevelProperty); }
         protected override bool BypassFlowDirectionPolicies { get => default!; }
         public global::Avalonia.Input.Platform.IClipboard Clipboard { get => default!; }
         public global::System.Nullable<global::Avalonia.Size> FrameSize { get => GetValue(FrameSizeProperty); protected set => SetValue(FrameSizeProperty, value); }
-        public global::Avalonia.Controls.Platform.IInputPane InputPane { get => default!; }
         public global::Avalonia.Controls.Platform.IInsetsManager InsetsManager { get => default!; }
         public global::Avalonia.Platform.Storage.ILauncher Launcher { get => default!; }
-        public global::Avalonia.Platform.ITopLevelImpl PlatformImpl { get => default!; }
         public global::Avalonia.Rendering.RendererDiagnostics RendererDiagnostics { get => default!; }
         public global::Avalonia.Styling.ThemeVariant RequestedThemeVariant { get => GetValue(RequestedThemeVariantProperty); set => SetValue(RequestedThemeVariantProperty, value); }
         public global::Avalonia.Platform.Storage.IStorageProvider StorageProvider { get => default!; }
@@ -3707,31 +3660,6 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.TreeView, object> SelectedItemProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.TreeView, object>("SelectedItem", static _ => default!, null);
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.TreeView, global::System.Collections.IList> SelectedItemsProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.TreeView, global::System.Collections.IList>("SelectedItems", static _ => default!, null);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.SelectionMode> SelectionModeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TreeView, global::Avalonia.Controls.SelectionMode>("SelectionMode");
-        public TreeView() { }
-        public bool AutoScrollToSelectedItem { get => GetValue(AutoScrollToSelectedItemProperty); set => SetValue(AutoScrollToSelectedItemProperty, value); }
-        public object SelectedItem { get => GetValue(SelectedItemProperty); set => SetValue(SelectedItemProperty, value); }
-        public global::System.Collections.IList SelectedItems { get => GetValue(SelectedItemsProperty); set => SetValue(SelectedItemsProperty, value); }
-        public global::Avalonia.Controls.SelectionMode SelectionMode { get => GetValue(SelectionModeProperty); set => SetValue(SelectionModeProperty, value); }
-        public event global::System.EventHandler<global::Avalonia.Controls.SelectionChangedEventArgs> SelectionChanged;
-        public void CollapseSubTree(global::Avalonia.Controls.TreeViewItem item) { }
-        protected internal override void ContainerForItemPreparedOverride(global::Avalonia.Controls.Control container, object item, int index) { base.ContainerForItemPreparedOverride(container, item, index); }
-        protected internal override global::Avalonia.Controls.Control CreateContainerForItemOverride(object item, int index, object recycleKey) { return base.CreateContainerForItemOverride(item, index, recycleKey); }
-        public void ExpandSubTree(global::Avalonia.Controls.TreeViewItem item) { }
-        protected global::Avalonia.Controls.TreeViewItem GetContainerFromEventSource(object eventSource) { return default!; }
-        public global::System.Collections.Generic.IEnumerable<global::Avalonia.Controls.Control> GetRealizedTreeContainers() { return default!; }
-        protected internal override bool NeedsContainerOverride(object item, int index, out object recycleKey) { return base.NeedsContainerOverride(item, index, out recycleKey); }
-        protected override void OnGotFocus(global::Avalonia.Input.FocusChangedEventArgs e) { base.OnGotFocus(e); }
-        protected override void OnKeyDown(global::Avalonia.Input.KeyEventArgs e) { base.OnKeyDown(e); }
-        public void SelectAll() { }
-        protected virtual bool ShouldTriggerSelection(global::Avalonia.Visual selectable, global::Avalonia.Input.PointerEventArgs eventArgs) { return default!; }
-        protected virtual bool ShouldTriggerSelection(global::Avalonia.Visual selectable, global::Avalonia.Input.KeyEventArgs eventArgs) { return default!; }
-        public global::Avalonia.Controls.Control TreeContainerFromItem(object item) { return default!; }
-        public object TreeItemFromContainer(global::Avalonia.Controls.Control container) { return default!; }
-        public void UnselectAll() { }
-        protected void UpdateSelectionFromContainer(global::Avalonia.Controls.Control container, bool select = true, bool rangeModifier = false, bool toggleModifier = false, bool rightButton = false) { }
-        public virtual bool UpdateSelectionFromEvent(global::Avalonia.Controls.Control container, global::Avalonia.Interactivity.RoutedEventArgs eventArgs) { return default!; }
-        protected bool UpdateSelectionFromEventSource(object eventSource, bool select = true, bool rangeModifier = false, bool toggleModifier = false, bool rightButton = false) { return default!; }
-        global::System.ValueTuple<bool, global::Avalonia.Input.IInputElement> global::Avalonia.Input.ICustomKeyboardNavigation.GetNext(global::Avalonia.Input.IInputElement element, global::Avalonia.Input.NavigationDirection direction) { return default!; }
     }
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_Header", typeof(global::Avalonia.Controls.Control))]
     [global::Avalonia.Controls.Metadata.PseudoClassesAttribute(new string[] { ":pressed", ":selected" })]
@@ -3743,23 +3671,6 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.StyledProperty<bool> IsExpandedProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TreeViewItem, bool>("IsExpanded");
         public static readonly global::Avalonia.StyledProperty<bool> IsSelectedProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.TreeViewItem, bool>("IsSelected");
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.TreeViewItem, int> LevelProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.TreeViewItem, int>("Level", static _ => default!, null);
-        public TreeViewItem() { }
-        public bool IsExpanded { get => GetValue(IsExpandedProperty); set => SetValue(IsExpandedProperty, value); }
-        public bool IsSelected { get => GetValue(IsSelectedProperty); set => SetValue(IsSelectedProperty, value); }
-        public int Level { get => GetValue(LevelProperty); }
-        public event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Collapsed { add => AddHandler(CollapsedEvent, value); remove => RemoveHandler(CollapsedEvent, value); }
-        public event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Expanded { add => AddHandler(ExpandedEvent, value); remove => RemoveHandler(ExpandedEvent, value); }
-        protected internal override void ContainerForItemPreparedOverride(global::Avalonia.Controls.Control container, object item, int index) { base.ContainerForItemPreparedOverride(container, item, index); }
-        protected internal override global::Avalonia.Controls.Control CreateContainerForItemOverride(object item, int index, object recycleKey) { return base.CreateContainerForItemOverride(item, index, recycleKey); }
-        protected internal override bool NeedsContainerOverride(object item, int index, out object recycleKey) { return base.NeedsContainerOverride(item, index, out recycleKey); }
-        protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
-        protected override void OnAttachedToLogicalTree(global::Avalonia.LogicalTree.LogicalTreeAttachmentEventArgs e) { base.OnAttachedToLogicalTree(e); }
-        protected virtual void OnHeaderDoubleTapped(global::Avalonia.Input.TappedEventArgs e) { }
-        protected override void OnKeyDown(global::Avalonia.Input.KeyEventArgs e) { base.OnKeyDown(e); }
-        protected override void OnPointerPressed(global::Avalonia.Input.PointerPressedEventArgs e) { base.OnPointerPressed(e); }
-        protected override void OnPointerReleased(global::Avalonia.Input.PointerReleasedEventArgs e) { base.OnPointerReleased(e); }
-        protected virtual void OnRequestBringIntoView(global::Avalonia.Controls.RequestBringIntoViewEventArgs e) { }
-        protected internal override void PrepareContainerForItemOverride(global::Avalonia.Controls.Control container, object item, int index) { base.PrepareContainerForItemOverride(container, item, index); }
     }
     public partial class UserControl : global::Avalonia.Controls.ContentControl
     {
@@ -3828,8 +3739,7 @@ namespace Avalonia.Controls
     public static partial class WaylandProperties
     {
         public static readonly global::Avalonia.AttachedProperty<string> AppIdProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("AppId", typeof(global::Avalonia.Controls.WaylandProperties));
-        public static string GetAppId(global::Avalonia.Controls.Window obj) { return default!; }
-        public static void SetAppId(global::Avalonia.Controls.Window obj, string value) { }
+
     }
     public static partial class Win32Properties
     {
@@ -3893,8 +3803,7 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.Interactivity.RoutedEvent<global::Avalonia.Interactivity.RoutedEventArgs> WindowOpenedEvent = global::Avalonia.Interactivity.RoutedEvent.Register<global::Avalonia.Controls.Window, global::Avalonia.Interactivity.RoutedEventArgs>("WindowOpened", global::Avalonia.Interactivity.RoutingStrategies.Bubble);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.WindowStartupLocation> WindowStartupLocationProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Window, global::Avalonia.Controls.WindowStartupLocation>("WindowStartupLocation");
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.Window, global::Avalonia.Controls.WindowState> WindowStateProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.Window, global::Avalonia.Controls.WindowState>("WindowState", static _ => default!, null);
-        public Window() : base((global::Avalonia.Platform.IWindowBaseImpl)default!) { }
-        public Window(global::Avalonia.Platform.IWindowImpl impl) : base((global::Avalonia.Platform.IWindowBaseImpl)default!) { }
+
         public bool CanMaximize { get => GetValue(CanMaximizeProperty); set => SetValue(CanMaximizeProperty, value); }
         public bool CanMinimize { get => GetValue(CanMinimizeProperty); set => SetValue(CanMinimizeProperty, value); }
         public bool CanResize { get => GetValue(CanResizeProperty); set => SetValue(CanResizeProperty, value); }
@@ -3906,7 +3815,6 @@ namespace Avalonia.Controls
         public bool IsExtendedIntoWindowDecorations { get => GetValue(IsExtendedIntoWindowDecorationsProperty); }
         public global::Avalonia.Thickness OffScreenMargin { get => GetValue(OffScreenMarginProperty); }
         public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.Window> OwnedWindows { get => default!; }
-        public global::Avalonia.Platform.IWindowImpl PlatformImpl { get => default!; }
         public bool ShowActivated { get => GetValue(ShowActivatedProperty); set => SetValue(ShowActivatedProperty, value); }
         public bool ShowInTaskbar { get => GetValue(ShowInTaskbarProperty); set => SetValue(ShowInTaskbarProperty, value); }
         public global::Avalonia.Controls.SizeToContent SizeToContent { get => GetValue(SizeToContentProperty); set => SetValue(SizeToContentProperty, value); }
@@ -3937,13 +3845,10 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.WindowBase, bool> IsActiveProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.WindowBase, bool>("IsActive", static _ => default!, null);
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Controls.WindowBase, global::Avalonia.Controls.WindowBase> OwnerProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Controls.WindowBase, global::Avalonia.Controls.WindowBase>("Owner", static _ => default!, null);
         public static readonly global::Avalonia.StyledProperty<bool> TopmostProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.WindowBase, bool>("Topmost");
-        public WindowBase(global::Avalonia.Platform.IWindowBaseImpl impl) : base((global::Avalonia.Platform.ITopLevelImpl)default!) { }
-        public WindowBase(global::Avalonia.Platform.IWindowBaseImpl impl, global::Avalonia.IAvaloniaDependencyResolver dependencyResolver) : base((global::Avalonia.Platform.ITopLevelImpl)default!) { }
-        protected internal WindowBase() : base((global::Avalonia.Platform.ITopLevelImpl)default!) { }
+
         protected bool IgnoreVisibilityChanges { get => default!; }
         public bool IsActive { get => GetValue(IsActiveProperty); }
         public global::Avalonia.Controls.WindowBase Owner { get => GetValue(OwnerProperty); protected set => SetValue(OwnerProperty, value); }
-        public global::Avalonia.Platform.IWindowBaseImpl PlatformImpl { get => default!; }
         public bool Topmost { get => GetValue(TopmostProperty); set => SetValue(TopmostProperty, value); }
         public event global::System.EventHandler Activated;
         public event global::System.EventHandler Deactivated;
@@ -4744,11 +4649,6 @@ namespace Avalonia.Controls.Platform
     }
     public abstract partial class InputPaneBase : global::Avalonia.Controls.Platform.IInputPane
     {
-        protected InputPaneBase() { }
-        public virtual global::Avalonia.Rect OccludedRect { get; protected set; }
-        public virtual global::Avalonia.Controls.Platform.InputPaneState State { get; protected set; }
-        public event global::System.EventHandler<global::Avalonia.Controls.Platform.InputPaneStateEventArgs> StateChanged;
-        protected void OnStateChanged(global::Avalonia.Controls.Platform.InputPaneStateEventArgs eventArgs) { }
     }
     public enum InputPaneState : int
     {
@@ -4757,14 +4657,6 @@ namespace Avalonia.Controls.Platform
     }
     public sealed partial class InputPaneStateEventArgs : global::System.EventArgs
     {
-        public InputPaneStateEventArgs(global::Avalonia.Controls.Platform.InputPaneState newState, global::System.Nullable<global::Avalonia.Rect> startRect, global::Avalonia.Rect endRect) { }
-        public InputPaneStateEventArgs(global::Avalonia.Controls.Platform.InputPaneState newState, global::System.Nullable<global::Avalonia.Rect> startRect, global::Avalonia.Rect endRect, global::System.TimeSpan animationDuration, global::Avalonia.Animation.Easings.IEasing easing) { }
-        protected internal InputPaneStateEventArgs() { }
-        public global::System.TimeSpan AnimationDuration { get => default!; }
-        public global::Avalonia.Animation.Easings.IEasing Easing { get => default!; }
-        public global::Avalonia.Rect EndRect { get => default!; }
-        public global::Avalonia.Controls.Platform.InputPaneState NewState { get => default!; }
-        public global::System.Nullable<global::Avalonia.Rect> StartRect { get => default!; }
     }
     public abstract partial class InsetsManagerBase : global::Avalonia.Controls.Platform.IInsetsManager
     {
@@ -4851,13 +4743,13 @@ namespace Avalonia.Controls.Presenters
         public static readonly global::Avalonia.StyledProperty<object> ContentProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Presenters.ContentPresenter, object>("Content");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate> ContentTemplateProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Presenters.ContentPresenter, global::Avalonia.Controls.Templates.IDataTemplate>("ContentTemplate");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.CornerRadius> CornerRadiusProperty = global::Avalonia.Controls.Border.CornerRadiusProperty.AddOwner<global::Avalonia.Controls.Presenters.ContentPresenter>();
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontFamily> FontFamilyProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Presenters.ContentPresenter, global::Avalonia.Media.FontFamily>("FontFamily");
-        public static readonly global::Avalonia.StyledProperty<double> FontSizeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Presenters.ContentPresenter, double>("FontSize");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontStretch> FontStretchProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Presenters.ContentPresenter, global::Avalonia.Media.FontStretch>("FontStretch");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontStyle> FontStyleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Presenters.ContentPresenter, global::Avalonia.Media.FontStyle>("FontStyle");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontVariationSettings> FontVariationsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Presenters.ContentPresenter, global::Avalonia.Media.FontVariationSettings>("FontVariations");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontWeight> FontWeightProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Presenters.ContentPresenter, global::Avalonia.Media.FontWeight>("FontWeight");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.IBrush> ForegroundProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Presenters.ContentPresenter, global::Avalonia.Media.IBrush>("Foreground");
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontFamily> FontFamilyProperty = global::Avalonia.Controls.Documents.TextElement.FontFamilyProperty.AddOwner<global::Avalonia.Controls.Presenters.ContentPresenter>();
+        public static readonly global::Avalonia.StyledProperty<double> FontSizeProperty = global::Avalonia.Controls.Documents.TextElement.FontSizeProperty.AddOwner<global::Avalonia.Controls.Presenters.ContentPresenter>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontStretch> FontStretchProperty = global::Avalonia.Controls.Documents.TextElement.FontStretchProperty.AddOwner<global::Avalonia.Controls.Presenters.ContentPresenter>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontStyle> FontStyleProperty = global::Avalonia.Controls.Documents.TextElement.FontStyleProperty.AddOwner<global::Avalonia.Controls.Presenters.ContentPresenter>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontVariationSettings> FontVariationsProperty = global::Avalonia.Controls.Documents.TextElement.FontVariationsProperty.AddOwner<global::Avalonia.Controls.Presenters.ContentPresenter>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontWeight> FontWeightProperty = global::Avalonia.Controls.Documents.TextElement.FontWeightProperty.AddOwner<global::Avalonia.Controls.Presenters.ContentPresenter>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.IBrush> ForegroundProperty = global::Avalonia.Controls.Documents.TextElement.ForegroundProperty.AddOwner<global::Avalonia.Controls.Presenters.ContentPresenter>();
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Layout.HorizontalAlignment> HorizontalContentAlignmentProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Presenters.ContentPresenter, global::Avalonia.Layout.HorizontalAlignment>("HorizontalContentAlignment");
         public static readonly global::Avalonia.StyledProperty<double> LetterSpacingProperty = global::Avalonia.Controls.Documents.TextElement.LetterSpacingProperty.AddOwner<global::Avalonia.Controls.Presenters.ContentPresenter>();
         public static readonly global::Avalonia.StyledProperty<double> LineHeightProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Presenters.ContentPresenter, double>("LineHeight");
@@ -5197,10 +5089,8 @@ namespace Avalonia.Controls.Primitives
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.Templates.IDataTemplate> HeaderTemplateProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.HeaderedItemsControl, global::Avalonia.Controls.Templates.IDataTemplate>("HeaderTemplate");
         public HeaderedItemsControl() { }
         public object Header { get => GetValue(HeaderProperty); set => SetValue(HeaderProperty, value); }
-        public global::Avalonia.Controls.Presenters.ContentPresenter HeaderPresenter { get => default!; }
         public global::Avalonia.Controls.Templates.IDataTemplate HeaderTemplate { get => GetValue(HeaderTemplateProperty); set => SetValue(HeaderTemplateProperty, value); }
         protected override void OnAttachedToLogicalTree(global::Avalonia.LogicalTree.LogicalTreeAttachmentEventArgs e) { base.OnAttachedToLogicalTree(e); }
-        protected virtual bool RegisterContentPresenter(global::Avalonia.Controls.Presenters.ContentPresenter presenter) { return default!; }
     }
     public partial class HeaderedSelectingItemsControl : global::Avalonia.Controls.Primitives.SelectingItemsControl
     {
@@ -5476,7 +5366,6 @@ namespace Avalonia.Controls.Primitives
         protected override void ContainerIndexChangedOverride(global::Avalonia.Controls.Control container, int oldIndex, int newIndex) { base.ContainerIndexChangedOverride(container, oldIndex, newIndex); }
         public override void EndInit() { base.EndInit(); }
         protected bool MoveSelection(global::Avalonia.Controls.Control from, global::Avalonia.Input.NavigationDirection direction, bool wrap = false, bool rangeModifier = false) { return default!; }
-        protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); }
         protected override void OnDataContextBeginUpdate() { base.OnDataContextBeginUpdate(); }
         protected override void OnDataContextEndUpdate() { base.OnDataContextEndUpdate(); }
@@ -5516,8 +5405,6 @@ namespace Avalonia.Controls.Primitives
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.TabStrip;
         public TabStrip() { }
-        protected internal override global::Avalonia.Controls.Control CreateContainerForItemOverride(object item, int index, object recycleKey) { return base.CreateContainerForItemOverride(item, index, recycleKey); }
-        protected internal override bool NeedsContainerOverride(object item, int index, out object recycleKey) { return base.NeedsContainerOverride(item, index, out recycleKey); }
         protected override bool ShouldTriggerSelection(global::Avalonia.Visual selectable, global::Avalonia.Input.PointerEventArgs e) { return base.ShouldTriggerSelection(selectable, e); }
         public override bool UpdateSelectionFromEvent(global::Avalonia.Controls.Control container, global::Avalonia.Interactivity.RoutedEventArgs eventArgs) { return base.UpdateSelectionFromEvent(container, eventArgs); }
     }
@@ -5542,14 +5429,14 @@ namespace Avalonia.Controls.Primitives
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.IBrush> BorderBrushProperty = global::Avalonia.Controls.Border.BorderBrushProperty.AddOwner<global::Avalonia.Controls.Primitives.TemplatedControl>();
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Thickness> BorderThicknessProperty = global::Avalonia.Controls.Border.BorderThicknessProperty.AddOwner<global::Avalonia.Controls.Primitives.TemplatedControl>();
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.CornerRadius> CornerRadiusProperty = global::Avalonia.Controls.Border.CornerRadiusProperty.AddOwner<global::Avalonia.Controls.Primitives.TemplatedControl>();
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontFamily> FontFamilyProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.Media.FontFamily>("FontFamily");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontFeatureCollection> FontFeaturesProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.Media.FontFeatureCollection>("FontFeatures");
-        public static readonly global::Avalonia.StyledProperty<double> FontSizeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.TemplatedControl, double>("FontSize");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontStretch> FontStretchProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.Media.FontStretch>("FontStretch");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontStyle> FontStyleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.Media.FontStyle>("FontStyle");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontVariationSettings> FontVariationsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.Media.FontVariationSettings>("FontVariations");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontWeight> FontWeightProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.Media.FontWeight>("FontWeight");
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.IBrush> ForegroundProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.Media.IBrush>("Foreground");
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontFamily> FontFamilyProperty = global::Avalonia.Controls.Documents.TextElement.FontFamilyProperty.AddOwner<global::Avalonia.Controls.Primitives.TemplatedControl>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontFeatureCollection> FontFeaturesProperty = global::Avalonia.Controls.Documents.TextElement.FontFeaturesProperty.AddOwner<global::Avalonia.Controls.Primitives.TemplatedControl>();
+        public static readonly global::Avalonia.StyledProperty<double> FontSizeProperty = global::Avalonia.Controls.Documents.TextElement.FontSizeProperty.AddOwner<global::Avalonia.Controls.Primitives.TemplatedControl>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontStretch> FontStretchProperty = global::Avalonia.Controls.Documents.TextElement.FontStretchProperty.AddOwner<global::Avalonia.Controls.Primitives.TemplatedControl>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontStyle> FontStyleProperty = global::Avalonia.Controls.Documents.TextElement.FontStyleProperty.AddOwner<global::Avalonia.Controls.Primitives.TemplatedControl>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontVariationSettings> FontVariationsProperty = global::Avalonia.Controls.Documents.TextElement.FontVariationsProperty.AddOwner<global::Avalonia.Controls.Primitives.TemplatedControl>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FontWeight> FontWeightProperty = global::Avalonia.Controls.Documents.TextElement.FontWeightProperty.AddOwner<global::Avalonia.Controls.Primitives.TemplatedControl>();
+        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.IBrush> ForegroundProperty = global::Avalonia.Controls.Documents.TextElement.ForegroundProperty.AddOwner<global::Avalonia.Controls.Primitives.TemplatedControl>();
         public static readonly global::Avalonia.AttachedProperty<bool> IsTemplateFocusTargetProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.AvaloniaObject, bool>("IsTemplateFocusTarget");
         public static readonly global::Avalonia.StyledProperty<double> LetterSpacingProperty = global::Avalonia.Controls.Documents.TextElement.LetterSpacingProperty.AddOwner<global::Avalonia.Controls.Primitives.TemplatedControl>();
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Thickness> PaddingProperty = global::Avalonia.Controls.Decorator.PaddingProperty.AddOwner<global::Avalonia.Controls.Primitives.TemplatedControl>();
@@ -5738,9 +5625,6 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
     }
     public partial class ManagedPopupPositioner : global::Avalonia.Controls.Primitives.PopupPositioning.IPopupPositioner
     {
-        public ManagedPopupPositioner(global::Avalonia.Controls.Primitives.PopupPositioning.IManagedPopupPositionerPopup popup) { }
-        protected internal ManagedPopupPositioner() { }
-        public void Update(global::Avalonia.Controls.Primitives.PopupPositioning.PopupPositionerParameters parameters) { }
     }
     public partial class ManagedPopupPositionerPopupImplHelper : global::Avalonia.Controls.Primitives.PopupPositioning.IManagedPopupPositionerPopup
     {
@@ -5754,10 +5638,6 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
     }
     public partial class ManagedPopupPositionerScreenInfo
     {
-        public ManagedPopupPositionerScreenInfo(global::Avalonia.Rect bounds, global::Avalonia.Rect workingArea) { }
-        protected internal ManagedPopupPositionerScreenInfo() { }
-        public global::Avalonia.Rect Bounds { get => default!; }
-        public global::Avalonia.Rect WorkingArea { get => default!; }
     }
     [global::System.Flags]
     public enum PopupAnchor : int
@@ -6093,8 +5973,6 @@ namespace Avalonia.Controls.Utils
 {
     public static partial class AncestorFinder
     {
-        public static global::System.IObservable<T> Create<T>(global::Avalonia.StyledElement control) where T : global::Avalonia.StyledElement { return default!; }
-        public static global::System.IObservable<global::Avalonia.StyledElement> Create(global::Avalonia.StyledElement control, global::System.Type ancestorType) { return default!; }
     }
     public partial interface ISelectionAdapter
     {
@@ -6268,11 +6146,6 @@ namespace Avalonia.Platform
     }
     public partial class PlatformScreen : global::Avalonia.Platform.Screen
     {
-        public PlatformScreen(global::Avalonia.Platform.IPlatformHandle platformHandle) { }
-        protected internal PlatformScreen() { }
-        public override bool Equals(global::Avalonia.Platform.Screen obj) { return default!; }
-        public override int GetHashCode() { return default!; }
-        public override global::Avalonia.Platform.IPlatformHandle TryGetPlatformHandle() { return base.TryGetPlatformHandle(); }
     }
     public abstract partial class Screen : global::System.IEquatable<global::Avalonia.Platform.Screen>
     {

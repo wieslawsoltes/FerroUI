@@ -87,6 +87,99 @@ namespace Avalonia.Themes.Simple
                 return panel;
             })));
             Resources[typeof(CommandBarToggleButton)] = toggleTheme;
+
+            var tvTheme = new ControlTheme(typeof(TreeView));
+            tvTheme.Setters.Add(new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<TreeView>((parent, scope) =>
+            {
+                var presenter = new ItemsPresenter { Name = "PART_ItemsPresenter" };
+                scope.Register("PART_ItemsPresenter", presenter);
+                var sv = new ScrollViewer
+                {
+                    HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                    VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                    Content = presenter,
+                };
+                return sv;
+            })));
+            Resources[typeof(TreeView)] = tvTheme;
+
+            var tviTheme = new ControlTheme(typeof(TreeViewItem));
+            tviTheme.Setters.Add(new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<TreeViewItem>((parent, scope) =>
+            {
+                var header = new ContentPresenter
+                {
+                    Name = "PART_HeaderPresenter",
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                };
+                header[!ContentPresenter.ContentProperty] = parent[!HeaderedItemsControl.HeaderProperty];
+                scope.Register("PART_HeaderPresenter", header);
+
+                var headerBorder = new Border
+                {
+                    Name = "PART_Header",
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Child = header,
+                };
+                scope.Register("PART_Header", headerBorder);
+
+                var items = new ItemsPresenter { Name = "PART_ItemsPresenter" };
+                items[!Visual.IsVisibleProperty] = parent[!TreeViewItem.IsExpandedProperty];
+                scope.Register("PART_ItemsPresenter", items);
+
+                return new StackPanel { Children = { headerBorder, items } };
+            })));
+            Resources[typeof(TreeViewItem)] = tviTheme;
+
+            var pipsTheme = new ControlTheme(typeof(PipsPager));
+            pipsTheme.Setters.Add(new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<PipsPager>((parent, scope) =>
+            {
+                var prevBtn = new Button { Name = "PART_PreviousButton" };
+                prevBtn[!StyledElement.ThemeProperty] = parent[!PipsPager.PreviousButtonThemeProperty];
+                scope.Register("PART_PreviousButton", prevBtn);
+
+                var list = new ListBox { Name = "PART_PipsPagerList" };
+                scope.Register("PART_PipsPagerList", list);
+
+                var nextBtn = new Button { Name = "PART_NextButton" };
+                nextBtn[!StyledElement.ThemeProperty] = parent[!PipsPager.NextButtonThemeProperty];
+                scope.Register("PART_NextButton", nextBtn);
+
+                return new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Children = { prevBtn, list, nextBtn },
+                };
+            })));
+            Resources[typeof(PipsPager)] = pipsTheme;
+
+            var cpTheme = new ControlTheme(typeof(ContentPage));
+            cpTheme.Setters.Add(new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<ContentPage>((parent, scope) =>
+            {
+                var topBar = new ContentPresenter { Name = "PART_TopCommandBar" };
+                topBar[!ContentPresenter.ContentProperty] = parent[!ContentPage.TopCommandBarProperty];
+                scope.Register("PART_TopCommandBar", topBar);
+                DockPanel.SetDock(topBar, Dock.Top);
+
+                var bottomBar = new ContentPresenter { Name = "PART_BottomCommandBar" };
+                bottomBar[!ContentPresenter.ContentProperty] = parent[!ContentPage.BottomCommandBarProperty];
+                scope.Register("PART_BottomCommandBar", bottomBar);
+                DockPanel.SetDock(bottomBar, Dock.Bottom);
+
+                var content = new ContentPresenter { Name = "PART_ContentPresenter" };
+                content[!ContentPresenter.ContentProperty] = parent[!ContentPage.ContentProperty];
+                content[!ContentPresenter.ContentTemplateProperty] = parent[!ContentPage.ContentTemplateProperty];
+                scope.Register("PART_ContentPresenter", content);
+
+                var dock = new DockPanel
+                {
+                    Children = { topBar, bottomBar, content },
+                };
+
+                var bg = new Border { Child = dock };
+                bg[!Border.BackgroundProperty] = parent[!TemplatedControl.BackgroundProperty];
+                return bg;
+            })));
+            Resources[typeof(ContentPage)] = cpTheme;
         }
     }
 }
