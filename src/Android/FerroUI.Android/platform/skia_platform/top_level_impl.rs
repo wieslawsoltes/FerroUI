@@ -23,6 +23,8 @@ use crate::platform::specific::helpers::android_motion_events_helper::{
 };
 use crate::ferro_activity::FerroActivity;
 use crate::i_android_navigation_service::IActivityNavigationService;
+#[cfg(feature = "passkeys")]
+use crate::platform::android_credentials::AndroidCredentials;
 use crate::platform::android_launcher::AndroidLauncher;
 #[cfg(feature = "alerts")]
 use crate::platform::android_platform_dialog::{AndroidPlatformDialog, ViewAlertHost};
@@ -44,8 +46,8 @@ use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::{IInputDevice, IInputRoot, NavigationDirection};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
-    ITextMenuImpl,
-    ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl, PlatformThemeVariant,
+    ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl, ITextMenuImpl,
+    PlatformThemeVariant,
 };
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::rendering::composition::Compositor;
@@ -665,6 +667,20 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         if feature_type == TypeId::of::<dyn IInputPane>() {
             let input_pane: Rc<dyn IInputPane> = self.insets_manager.clone()?;
             return Some(Rc::new(input_pane));
+        }
+
+        // Passkeys (#1821) with the `passkeys` feature only: this arm names the credential
+        // manager, so an application built without the feature links none of it.
+        #[cfg(feature = "passkeys")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
+            // The credential manager of the system shows its UI over an activity; created when it
+            // is asked for.
+            if !is_instance_of(&self.context, "android/app/Activity") {
+                return None;
+            }
+            let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =
+                Rc::new(AndroidCredentials::new(self.context.clone()));
+            return Some(Rc::new(credentials));
         }
 
         if feature_type == TypeId::of::<dyn IScreenImpl>() {
