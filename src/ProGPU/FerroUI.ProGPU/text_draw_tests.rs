@@ -195,7 +195,7 @@ fn aliased_text_has_no_grey() {
     let Some(engine) = engine() else { return };
     let black = black();
     let text = run("Rag", 24.0, Point::new(8.3, 40.0));
-    let grey = |frame: &Frame| frame.pixels.chunks_exact(4).filter(|pixel| pixel[1] != 0 && pixel[1] != 255).count();
+    let grey = |frame: &Frame| frame.pixels.as_chunks::<4>().0.iter().filter(|pixel| pixel[1] != 0 && pixel[1] != 255).count();
     let smooth = render(&engine, |context| context.draw_glyph_run(Some(&black), &text));
     assert!(grey(&smooth) > 50, "antialiased text has grey edges");
 
@@ -239,7 +239,7 @@ fn unhinted_text_keeps_antialiasing_without_platform_weight() {
         context.pop_text_options();
     });
     assert_ne!(calibrated.pixels, unhinted.pixels);
-    assert!(unhinted.pixels.chunks_exact(4).any(|pixel| (1..255).contains(&pixel[1])));
+    assert!(unhinted.pixels.as_chunks::<4>().0.iter().any(|pixel| (1..255).contains(&pixel[1])));
     let calibrated_again = render(&engine, |context| context.draw_glyph_run(Some(&ink), &text));
     assert_eq!(calibrated.pixels, calibrated_again.pixels);
 }
@@ -345,7 +345,7 @@ fn text_follows_the_transform() {
     let ratio = doubled_ink as f64 / plain_ink as f64;
     assert!((3.8..4.2).contains(&ratio), "twice the size is four times the ink: {plain_ink} then {doubled_ink}");
     assert_eq!(0, doubled.ink_in(0..46, 0..HEIGHT), "the text is moved");
-    assert!(doubled.pixels.chunks_exact(4).any(|pixel| pixel == [0, 0, 0, 255]), "the stems of the scaled text are full ink");
+    assert!(doubled.pixels.as_chunks::<4>().0.contains(&[0, 0, 0, 255]), "the stems of the scaled text are full ink");
 
     // A quarter turn about the origin of the run: the same ink, lying on its side.
     let turned = render(&engine, |context| {

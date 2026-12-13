@@ -571,9 +571,10 @@ fn rotated_and_nested_clips_restrict_shapes_images_and_paths() {
     let ellipse = interface.create_ellipse_geometry(Rect::new(-40.0, -40.0, 176.0, 176.0));
     let quarter_turn_half = Matrix::create_rotation_at(std::f64::consts::FRAC_PI_4, Point::new(48.0, 48.0));
 
+    type DrawCaseFn<'a> = Box<dyn Fn(&mut dyn IDrawingContextImpl) + 'a>;
     // A square turned by 45 degrees about the middle of the target clips to a diamond that
     // reaches 28 pixels from the middle; what is drawn is drawn without the rotation.
-    let draws: [(&str, Box<dyn Fn(&mut dyn IDrawingContextImpl)>); 3] = [
+    let draws: [(&str, DrawCaseFn<'_>); 3] = [
         ("a rectangle", Box::new(|frame| fill(frame, &green, whole))),
         ("a bitmap", Box::new(|frame| frame.draw_bitmap(&*bitmap, 1.0, Rect::new(0.0, 0.0, 2.0, 2.0), whole))),
         ("a path", Box::new(|frame| frame.draw_geometry(Some(&green as &dyn IBrush), None, &*ellipse))),
@@ -1108,7 +1109,7 @@ fn oversized_rounded_rect_radii_stay_inside_bounds() {
     locked.with_data(&mut |data| {
         for y in 0..64usize {
             for x in 0..64usize {
-                if x < 19 || x > 24 || y < 19 || y > 37 {
+                if !(19..=24).contains(&x) || !(19..=37).contains(&y) {
                     let off = (y * 64 + x) * 4;
                     assert_eq!([255, 255, 255, 255], [data[off], data[off + 1], data[off + 2], data[off + 3]], "leaked pixel at ({x}, {y})");
                 }
