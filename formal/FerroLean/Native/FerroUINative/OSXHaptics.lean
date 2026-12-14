@@ -33,7 +33,7 @@ theorem native_haptic_pattern_switch (p : Int) (h : p < 0 ∨ 2 < p) :
       performHapticFeedback a = performHapticFeedback b → a = b) := by
   refine ⟨rfl, rfl, rfl, ?_, ?_⟩
   · unfold performHapticFeedback
-    rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+    simp [show p ≠ 0 by omega, show p ≠ 1 by omega, show p ≠ 2 by omega]
   · intro a b ha1 ha2 hb1 hb2 he
     have : a = 0 ∨ a = 1 ∨ a = 2 := by omega
     have : b = 0 ∨ b = 1 ∨ b = 2 := by omega
