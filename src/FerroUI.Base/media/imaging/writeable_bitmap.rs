@@ -297,14 +297,6 @@ impl ILockedFramebuffer for MemoryLockedFramebuffer {
     }
 }
 
-impl Drop for MemoryLockedFramebuffer {
-    fn drop(&mut self) {
-        if !self.disposed.get() {
-            self.dispose();
-        }
-    }
-}
-
 impl IImage for WriteableBitmap {
     fn size(&self) -> Size {
         self.base.size()
