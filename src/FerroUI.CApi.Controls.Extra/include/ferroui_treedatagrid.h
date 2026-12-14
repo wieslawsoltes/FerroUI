@@ -1428,6 +1428,10 @@ FerroStatus ferro_tree_data_grid_element_factory_new(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_tree_data_grid_element_factory_recycle_element(FerroHandle this, FerroHandle element);
 
+// Calls `ferroui_controls_treedatagrid::primitives::TreeDataGridElementFactory::clear`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_tree_data_grid_element_factory_clear(FerroHandle this);
+
 // Calls `ferroui_controls_treedatagrid::primitives::TreeDataGridExpanderCell::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_data_grid_expander_cell_new(FerroHandle* out);

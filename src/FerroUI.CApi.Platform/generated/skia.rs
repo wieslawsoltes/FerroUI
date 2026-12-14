@@ -95,6 +95,19 @@ pub unsafe extern "C" fn ferro_i_skia_gpu_try_get_gr_context(this: FerroHandle, 
     })
 }
 
+/// Calls `ferroui_skia::gpu::ISkiaGpu::trim_memory` (generated; see `include/ferroui_skia.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_skia_gpu_trim_memory(this: FerroHandle, level: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_skia::gpu::ISkiaGpu, _>(this, |receiver| {
+            ::ferroui_skia::gpu::ISkiaGpu::trim_memory(receiver, ::ferroui_capi_base::enums::memory_trim_level_from(level)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_skia::gpu::ISkiaSurface::can_blit` (generated; see `include/ferroui_skia.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_skia_surface_can_blit(this: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -419,6 +432,19 @@ pub unsafe extern "C" fn ferro_i_skia_gr_context_begin_prewarm(this: FerroHandle
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_skia::gpu::ISkiaGrContext, _>(this, |receiver| {
             let result = ::ferroui_skia::gpu::ISkiaGrContext::begin_prewarm(receiver);
             out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_skia::gpu::SkiaPrewarm>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_skia::gpu::ISkiaGrContext::trim_memory` (generated; see `include/ferroui_skia.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_skia_gr_context_trim_memory(this: FerroHandle, level: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_skia::gpu::ISkiaGrContext, _>(this, |receiver| {
+            ::ferroui_skia::gpu::ISkiaGrContext::trim_memory(receiver, ::ferroui_capi_base::enums::memory_trim_level_from(level)?);
             Ok(())
         })?;
         Ok(())

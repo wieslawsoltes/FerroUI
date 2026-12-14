@@ -146,3 +146,5 @@
 145	method ferroui_skia::TextRenderingSource::settings
 146	constructor ferroui_skia::TransformedGeometryImpl::new
 147	constructor ferroui_skia::WriteableBitmapImpl::new
+148	trait_method ferroui_skia::gpu::ISkiaGpu::trim_memory
+149	trait_method ferroui_skia::gpu::ISkiaGrContext::trim_memory
