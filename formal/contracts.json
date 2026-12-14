@@ -57719,6 +57719,12 @@
       "file": "src/FerroUI.Controls/back_navigation.rs",
       "law": "FerroLean.Src.Android.FerroUIAndroid.RootPart02.android_predictive_back_callback_and_edge_mapping",
       "pattern": "pub\\(crate\\) fn can_take_back\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_ios.back_gesture_complete_velocity",
+      "file": "src/iOS/FerroUI.iOS/ios_back_gesture.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Root.ios_back_gesture_leading_edge_and_completion",
+      "pattern": "pub const COMPLETE_VELOCITY: f64 = 300\\.0;"
     }
   ]
 }
