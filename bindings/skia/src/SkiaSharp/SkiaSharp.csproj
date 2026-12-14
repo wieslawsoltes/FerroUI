@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>SkiaSharp</AssemblyName>
+    <RootNamespace>SkiaSharp</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(FerroSkiaOutDir)' != ''">
+    <OutputPath>$(FerroSkiaOutDir)</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(FerroSkiaIntDir)' != ''">
+    <IntermediateOutputPath>$(FerroSkiaIntDir)</IntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.SkiaSharp.Interop/FerroUI.SkiaSharp.Interop.csproj" />
+  </ItemGroup>
+</Project>

@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlBehaviorsAnimations.Transitions
 -/
 
-namespace FerroLean.BehaviorsAnimations.Transitions
+namespace FerroLean.Src.Behaviors.FerroUIXamlBehaviorsAnimations.Transitions
 
 def addTrans (st : Option (List Nat)) (t : Nat) : Option (List Nat) :=
   some (st.getD [] ++ [t])
@@ -20,4 +20,4 @@ theorem transition_operations_add_clear_and_replace_roundtrip
     (let (cur, old) := replaceTrans st newSt; (replaceTrans cur old).1 = st) := by
   cases st <;> simp [addTrans, clearTrans, replaceTrans]
 
-end FerroLean.BehaviorsAnimations.Transitions
+end FerroLean.Src.Behaviors.FerroUIXamlBehaviorsAnimations.Transitions

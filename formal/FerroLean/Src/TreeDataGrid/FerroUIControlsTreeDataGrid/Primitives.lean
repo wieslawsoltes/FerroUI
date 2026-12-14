@@ -2,7 +2,7 @@
   # FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Primitives
 -/
 
-namespace FerroLean.Controls
+namespace FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Primitives
 
 /-- `RealizedStackElements::items_replaced` fixed start clamp (fixes `TreeDataGrid` Bug B4!):
     clamping `startIdx = max(0, index - firstIdx)` ensures partial-overlap replacements
@@ -34,4 +34,4 @@ theorem tdg_map_moved_index_forward_roundtrip (idx oldIdx newIdx count : Nat)
   unfold mapMovedIndex
   repeat (first | omega | split)
 
-end FerroLean.Controls
+end FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Primitives

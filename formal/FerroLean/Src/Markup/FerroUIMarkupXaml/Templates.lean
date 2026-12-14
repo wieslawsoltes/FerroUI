@@ -2,7 +2,7 @@
   # FerroLean.Src.Markup.FerroUIMarkupXaml.Templates
 -/
 
-namespace FerroLean.MarkupXaml.Templates
+namespace FerroLean.Src.Markup.FerroUIMarkupXaml.Templates
 
 def dtMatch (reqType dataType : Option Nat) : Bool :=
   match reqType with
@@ -23,4 +23,4 @@ theorem data_template_match_none_and_recycle_short_circuit (r e fresh : Nat) (dt
     dtBuild (some e) fresh = e := by
   simp [dtMatch, dtBuild]
 
-end FerroLean.MarkupXaml.Templates
+end FerroLean.Src.Markup.FerroUIMarkupXaml.Templates

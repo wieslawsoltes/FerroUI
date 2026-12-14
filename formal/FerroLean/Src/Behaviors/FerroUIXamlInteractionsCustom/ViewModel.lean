@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ViewModel
 -/
 
-namespace FerroLean.InteractionsCustom.ViewModel
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ViewModel
 
 def incProp (ok : Bool) (d v : Int) : Int := if ok then v + d else v
 
@@ -13,4 +13,4 @@ theorem increment_vm_property_additive_group_and_gate (d1 d2 v : Int) :
     incProp true (-d1) (incProp true d1 v) = v := by
   refine ⟨rfl, ?_, ?_, ?_⟩ <;> simp [incProp] <;> omega
 
-end FerroLean.InteractionsCustom.ViewModel
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ViewModel

@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Multimedia
 -/
 
-namespace FerroLean.InteractionsCustom.Multimedia
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Multimedia
 
 def runBeep (en writeOk flushOk : Bool) : Bool × List Nat :=
   if !en then (false, [])
@@ -15,4 +15,4 @@ theorem console_beep_gated_bel_byte_and_result (en w f : Bool) :
     (runBeep true true f).2 = [7] := by
   cases en <;> cases w <;> cases f <;> decide
 
-end FerroLean.InteractionsCustom.Multimedia
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Multimedia
