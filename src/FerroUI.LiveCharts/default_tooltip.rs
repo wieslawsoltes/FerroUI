@@ -13,8 +13,8 @@ use crate::tooltips::PopUpPlacement;
 use ferroui_base::media::Color;
 use ferroui_base::{Point, Rect, Size};
 
-/// The native text size of a tooltip.
-const TEXT_SIZE: f64 = 12.0;
+/// The native text size of a tooltip, when the chart sets no `TooltipTextSize`.
+pub const DEFAULT_TOOLTIP_TEXT_SIZE: f64 = 12.0;
 /// `Px` and `Py` of `SKDefaultTooltip`.
 const PADDING_X: f64 = 8.0;
 const PADDING_Y: f64 = 4.0;
@@ -34,6 +34,28 @@ const VALUE_PADDING_Y: f64 = 2.0;
 /// The control points of a quarter circle of radius one.
 const QUARTER_CIRCLE: f64 = 0.552_284_749_830_793_6;
 
+/// The shadow of the default background of the tooltip (`SKDefaultTooltip.Initialize`: a
+/// `DropShadow` 2 px right and down with a deviation of 6 px, in red 50 at an alpha of 100). A
+/// chart that sets its own `TooltipBackgroundPaint` has no shadow, as the paint of the source
+/// carries it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TooltipShadow {
+    pub offset_x: f64,
+    pub offset_y: f64,
+    /// The standard deviation of the blur.
+    pub sigma: f64,
+    pub color: Color,
+}
+
+impl TooltipShadow {
+    pub const DEFAULT: Self = Self {
+        offset_x: 2.0,
+        offset_y: 2.0,
+        sigma: 6.0,
+        color: Color::from_argb(100, 50, 0, 0),
+    };
+}
+
 #[derive(Clone, Debug, PartialEq)]
 struct Row {
     miniature: Option<Color>,
@@ -51,6 +73,7 @@ pub struct DefaultTooltip {
     name_width: f64,
     value_width: f64,
     content: Size,
+    text_size: f64,
 }
 
 impl DefaultTooltip {
@@ -62,12 +85,29 @@ impl DefaultTooltip {
         miniatures: bool,
         measure: &mut impl FnMut(&str, f64) -> Size,
     ) -> Self {
+        Self::with_text_size(points, legend, miniatures, DEFAULT_TOOLTIP_TEXT_SIZE, measure)
+    }
+
+    /// [`Self::new`] at `text_size` (the `TooltipTextSize` of the chart; a size that is not
+    /// positive and finite is the native size). The rows and the miniatures keep their sizes.
+    pub fn with_text_size(
+        points: &[HitRegion],
+        legend: &[LegendItem],
+        miniatures: bool,
+        text_size: f64,
+        measure: &mut impl FnMut(&str, f64) -> Size,
+    ) -> Self {
+        let text_size = if text_size.is_finite() && text_size > 0.0 {
+            text_size.min(4096.0)
+        } else {
+            DEFAULT_TOOLTIP_TEXT_SIZE
+        };
         // A label breaks at `MaxTooltipsAndLegendsLabelsWidth` less its padding.
         let mut wrap = |text: &str, padding: f64| {
             LabelLines::wrap(
                 &mut *measure,
                 text,
-                TEXT_SIZE,
+                text_size,
                 DATA_LABELS_MAX_WIDTH - padding,
             )
         };
@@ -129,7 +169,22 @@ impl DefaultTooltip {
                 table_width.max(header_size.width),
                 header_height + table_height,
             ),
+            text_size,
         }
+    }
+
+    /// The size of its text.
+    pub fn text_size(&self) -> f64 {
+        self.text_size
+    }
+
+    /// The rounded box of the tooltip with its top left corner at `origin`, without its wedge,
+    /// and the radius of its corners: where the shadow of the default background falls.
+    pub fn body(&self, origin: Point, placement: PopUpPlacement, control: Size) -> (Rect, f64) {
+        let size = self.size(placement, control);
+        let body = pop_up_body(Rect::new(origin.x, origin.y, size.width, size.height), placement);
+        let radius = (BORDER_RADIUS * 0.5).min(body.width * 0.5).min(body.height * 0.5);
+        (body, radius.max(0.0))
     }
 
     /// The left, top, right and bottom padding of the content (`AlignWedge`).
@@ -179,7 +234,7 @@ impl DefaultTooltip {
                         Geometry::Text {
                             origin: Point::new(at.x, at.y + i as f64 * block.line_height),
                             text: line.clone(),
-                            size: TEXT_SIZE,
+                            size: self.text_size,
                             rotation: 0.0,
                             anchor: TextAnchor::Start,
                         },
@@ -339,6 +394,52 @@ mod tests {
                 _ => None,
             })
             .collect()
+    }
+
+    /// `TooltipTextSize` of the chart (`GetLayout` reads it, a negative size is the theme's): the
+    /// texts are drawn and measured at it; a size that is not positive is the native 12.
+    #[test]
+    fn text_size_sets_the_size_of_every_text() {
+        let points = [point(0, "Alpha", "Mon", "1")];
+        let items = [legend(0, Color::from_rgb(255, 0, 0))];
+        let mut sizes = Vec::new();
+        let mut recording = |text: &str, size: f64| {
+            sizes.push(size);
+            measure(text, size)
+        };
+        let tooltip = DefaultTooltip::with_text_size(&points, &items, true, 20.0, &mut recording);
+        assert_eq!(tooltip.text_size(), 20.0);
+        assert!(!sizes.is_empty() && sizes.iter().all(|size| *size == 20.0));
+        let drawn = tooltip.primitives(
+            Point::new(0.0, 0.0),
+            PopUpPlacement::Top,
+            Size::new(500.0, 500.0),
+            PaintStyle::fill(Color::from_rgb(1, 1, 1)),
+            Color::from_rgb(2, 2, 2),
+        );
+        assert!(drawn.iter().all(|p| match &p.geometry {
+            Geometry::Text { size, .. } => *size == 20.0,
+            _ => true,
+        }));
+        for size in [-1.0, 0.0, f64::NAN] {
+            let tooltip = DefaultTooltip::with_text_size(&points, &items, true, size, &mut measure);
+            assert_eq!(tooltip.text_size(), DEFAULT_TOOLTIP_TEXT_SIZE);
+        }
+    }
+
+    /// The shadow of the default background falls under the rounded box, without the wedge.
+    #[test]
+    fn body_is_the_box_without_its_wedge() {
+        let points = [point(0, "Alpha", "Mon", "1")];
+        let tooltip = DefaultTooltip::new(&points, &[], false, &mut measure);
+        let control = Size::new(500.0, 500.0);
+        let size = tooltip.size(PopUpPlacement::Top, control);
+        let (body, radius) = tooltip.body(Point::new(10.0, 20.0), PopUpPlacement::Top, control);
+        assert_eq!(body, Rect::new(10.0, 20.0, size.width, size.height - WEDGE));
+        assert_eq!(radius, BORDER_RADIUS * 0.5);
+        let (body, _) = tooltip.body(Point::new(10.0, 20.0), PopUpPlacement::Right, control);
+        assert_eq!(body.x, 10.0 + WEDGE);
+        assert_eq!(TooltipShadow::DEFAULT.color, Color::from_argb(100, 50, 0, 0));
     }
 
     #[test]

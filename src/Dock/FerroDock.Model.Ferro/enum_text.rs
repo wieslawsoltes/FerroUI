@@ -41,7 +41,7 @@ pub(crate) fn parse(
         Some(number)
     });
     number
-        .and_then(|number| (metadata.enum_from_value?)(number))
+        .and_then(|number| metadata.enum_from_value(number))
         .map(Some)
         .ok_or_else(|| {
             MarkupInvokeError::Failed(format!("Invalid {} value '{text}'.", metadata.name))
@@ -61,10 +61,7 @@ mod tests {
     fn native_type_converter_metadata_uses_original_members_and_nullable_values() {
         crate::register_types();
         for metadata in [
-            crate::SplitViewDisplayModeMetadata::MARKUP,
-            crate::SplitViewPanePlacementMetadata::MARKUP,
-            crate::OrientationMetadata::MARKUP,
-            crate::GridResizeDirectionMetadata::MARKUP,
+            crate::DockGridResizeDirectionMetadata::MARKUP,
             crate::DockModeMetadata::MARKUP,
             crate::DocumentTabLayoutMetadata::MARKUP,
             crate::AlignmentMetadata::MARKUP,
@@ -84,7 +81,7 @@ mod tests {
                         .unwrap()
                         .unwrap();
                     assert_eq!(
-                        (metadata.enum_to_value.unwrap())(&*converted),
+                        metadata.enum_to_value(&*converted),
                         Some(member.value),
                         "{} {text}",
                         metadata.name
@@ -110,12 +107,12 @@ mod tests {
         assert_eq!(
             ValueTypes::try_convert(
                 Some(&input),
-                ValueType::of::<ferrodock_model::core::GridResizeDirection>()
+                ValueType::of::<ferrodock_model::core::DockGridResizeDirection>()
             )
             .unwrap()
             .unwrap()
-            .downcast_ref::<ferrodock_model::core::GridResizeDirection>(),
-            Some(&ferrodock_model::core::GridResizeDirection::Rows)
+            .downcast_ref::<ferrodock_model::core::DockGridResizeDirection>(),
+            Some(&ferrodock_model::core::DockGridResizeDirection::Rows)
         );
     }
 }

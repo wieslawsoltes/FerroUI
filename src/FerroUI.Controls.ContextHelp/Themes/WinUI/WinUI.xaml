@@ -1,0 +1,34 @@
+<!-- The control themes of the context help controls for an application with the WinUI theme. An
+     application that uses HelpCard or HelpOverlay includes this document; one that does not links
+     none of it. -->
+<Styles xmlns="https://github.com/ferroui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <MergeResourceInclude Source="ferres://FerroUI.Controls.ContextHelp/Themes/WinUI/ContextHelp.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <!-- The body of a card, which HelpCard builds from its topic. -->
+  <Style Selector="HelpCard TextBlock.help-heading">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Margin" Value="0,4,0,0" />
+  </Style>
+  <Style Selector="HelpCard TextBlock.help-paragraph">
+    <Setter Property="FontSize" Value="14" />
+  </Style>
+  <Style Selector="HelpCard TextBlock.help-shortcut-keys">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Margin" Value="0,0,12,0" />
+  </Style>
+  <Style Selector="HelpCard Button.help-related">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="Padding" Value="12,8" />
+  </Style>
+</Styles>

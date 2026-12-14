@@ -163,7 +163,9 @@ impl IFramebufferRenderTarget for X11ShmFramebufferRenderTarget {
         }
 
         // The reference reads the geometry unchecked; a window that is gone has no size.
+        xlib::x_lock_display(self.deferred_display);
         let geometry = xlib::x_get_geometry(self.deferred_display, self.window_x_id).unwrap_or_default();
+        xlib::x_unlock_display(self.deferred_display);
         let size = PixelSize::new(geometry.width, geometry.height);
 
         let image = self.get_or_create_image(size);

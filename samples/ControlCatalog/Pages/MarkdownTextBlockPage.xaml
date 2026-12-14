@@ -1,0 +1,26 @@
+<ContentPage xmlns="https://github.com/ferroui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="ControlCatalog.Pages.MarkdownTextBlockPage"
+             Header="MarkdownTextBlock">
+  <!-- Not from upstream: the page of the Markdown control of ferroui-controls-markdown, whose
+       control theme is included here as an application that uses the control includes it. -->
+  <ContentPage.Styles>
+    <StyleInclude Source="ferres://FerroUI.Controls.Markdown/Themes/WinUI/WinUI.xaml" />
+  </ContentPage.Styles>
+  <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="*,*" ColumnSpacing="16" RowSpacing="12" Margin="20">
+    <StackPanel Grid.ColumnSpan="2" Spacing="6">
+      <TextBlock Classes="h2" Text="MarkdownTextBlock" />
+      <TextBlock TextWrapping="Wrap"
+                 Text="Markdown shown as rich text: CommonMark with tables, task lists, strikethrough, footnotes, autolinks and alerts. Edit the text on the left; the document on the right follows it. Its text can be selected across blocks, and its headings are headings to a screen reader." />
+    </StackPanel>
+    <TextBox x:Name="MarkdownSource" Grid.Row="1" AcceptsReturn="True" TextWrapping="Wrap"
+             FontFamily="Cascadia Code, Consolas, Menlo, monospace"
+             AutomationProperties.Name="Markdown source" />
+    <ScrollViewer Grid.Row="1" Grid.Column="1">
+      <MarkdownTextBlock x:Name="MarkdownView" Margin="0,0,12,0"
+                         Markdown="{Binding #MarkdownSource.Text}" />
+    </ScrollViewer>
+    <TextBlock x:Name="LinkStatus" Grid.Row="2" Grid.ColumnSpan="2" TextWrapping="Wrap"
+               Text="Click a link: a web address opens in the browser, a relative one is shown here." />
+  </Grid>
+</ContentPage>

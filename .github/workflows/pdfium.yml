@@ -1,0 +1,168 @@
+name: PDFium
+
+# Builds PDFium as a static library for every platform of the PDF control (#285,
+# external/pdfium/README.md) and publishes the archives as files of a GitHub release of this
+# repository, which the build script of ferroui-pdfium-sys downloads. PDFium is checked out at the
+# commit of external/pdfium/REVISION with depot_tools, patched with the read-only patch, and built
+# without V8 and without XFA (scripts/pdfium/build.py).
+#
+# A build of all targets takes hours and tens of gigabytes per runner, so the workflow never runs
+# on a pull request or a push: it is started by hand, and by the release workflow when the
+# revision changes.
+
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "Rust targets to build, comma separated (empty: all)"
+        required: false
+        default: ""
+      publish:
+        description: "Publish the archives to the release named in external/pdfium/REVISION"
+        type: boolean
+        required: false
+        default: false
+  workflow_call:
+    inputs:
+      targets:
+        type: string
+        required: false
+        default: ""
+      publish:
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pdfium-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  matrix:
+    name: Targets
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.targets.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Patch is read-only
+        run: python3 scripts/pdfium/apply_patch.py --verify
+      - id: targets
+        env:
+          TARGETS: ${{ inputs.targets }}
+        run: |
+          matrix=$(python3 - <<'EOF'
+          import json, os, subprocess
+          everything = json.loads(subprocess.check_output(["python3", "scripts/pdfium/build.py", "targets"]))
+          wanted = {name.strip() for name in os.environ.get("TARGETS", "").split(",") if name.strip()}
+          include = [entry for entry in everything["include"] if not wanted or entry["target"] in wanted]
+          unknown = wanted - {entry["target"] for entry in everything["include"]}
+          if unknown or not include:
+              raise SystemExit(f"unknown or no targets: {sorted(unknown)}")
+          print(json.dumps({"include": include}))
+          EOF
+          )
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: PDFium ${{ matrix.target }}
+    needs: matrix
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.matrix.outputs.matrix) }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      # depot_tools: no telemetry, no update of itself during the build, and on Windows the
+      # toolchain of the installed Visual Studio rather than Google's packaged one.
+      DEPOT_TOOLS_METRICS: "0"
+      DEPOT_TOOLS_UPDATE: "0"
+      DEPOT_TOOLS_WIN_TOOLCHAIN: "0"
+      WORK: ${{ github.workspace }}/../pdfium-work
+    steps:
+      # Git on the Windows runners converts line endings on checkout (core.autocrlf), and the
+      # patch then no longer applies to PDFium's files: both checkouts keep the bytes of the
+      # repositories.
+      - name: Long paths and line endings for git
+        if: runner.os == 'Windows'
+        run: |
+          git config --global core.longpaths true
+          git config --global core.autocrlf false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Free disk space
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h .
+      - name: depot_tools
+        run: |
+          git clone --depth 1 https://chromium.googlesource.com/chromium/tools/depot_tools.git "$RUNNER_TEMP/depot_tools"
+          echo "$RUNNER_TEMP/depot_tools" >> "$GITHUB_PATH"
+          # DEPOT_TOOLS_UPDATE=0 also skips the bootstrap of depot_tools (its Python and tools),
+          # which the gn and ninja wrappers need: it runs here once, on the fresh clone.
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            DEPOT_TOOLS_UPDATE=1 cmd //c "$(cygpath -w "$RUNNER_TEMP/depot_tools/update_depot_tools.bat")"
+          else
+            "$RUNNER_TEMP/depot_tools/ensure_bootstrap"
+          fi
+      - name: Check out PDFium
+        run: python3 scripts/pdfium/build.py checkout "$WORK" "${{ matrix.target }}"
+      - name: Build
+        run: |
+          python3 scripts/pdfium/build.py gn-args "${{ matrix.target }}"
+          python3 scripts/pdfium/build.py build "$WORK" "${{ matrix.target }}"
+      - name: Package
+        run: python3 scripts/pdfium/build.py package "$WORK" "${{ matrix.target }}" "$RUNNER_TEMP/pdfium-out"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pdfium-${{ matrix.target }}
+          path: ${{ runner.temp }}/pdfium-out/*
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish the archives
+    needs: build
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: pdfium-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/pdfium-out
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(python3 -c "import sys; sys.path.insert(0, 'scripts/pdfium'); from pdfium_revision import read_revision; print(read_revision()['release'])")
+          cd "$RUNNER_TEMP/pdfium-out"
+          # A run of some targets keeps the lines of the others: the release's SHA256SUMS is merged,
+          # and a line of this run replaces the line of the same archive.
+          cat *.sha256 > new.sums
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --output old.sums || : > old.sums
+          else
+            : > old.sums
+          fi
+          awk '{ sums[$2] = $0 } END { for (name in sums) print sums[name] }' old.sums new.sums | sort -k2 > SHA256SUMS
+          rm new.sums old.sums
+          cat SHA256SUMS
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+              --title "PDFium for the PDF control ($tag)" \
+              --notes "Static PDFium libraries for ferroui-pdfium-sys, built by .github/workflows/pdfium.yml from external/pdfium/REVISION with the read-only patch (no V8, no XFA)."
+          fi
+          gh release upload "$tag" ./*.tar.gz ./*.sha256 SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber

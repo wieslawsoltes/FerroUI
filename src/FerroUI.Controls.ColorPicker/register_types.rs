@@ -29,8 +29,10 @@ pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
     crate_name: "ferroui_controls_color_picker",
     xmlns_definitions: &[
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Converters" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Collections" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Primitives" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Primitives.Converters" },
     ],
     xmlns_prefixes: &[],
     metadata: &[],
@@ -79,8 +81,14 @@ pub fn register_types() {
 }
 
 /// What [`register_types`] registers except the assets and the loader table of
-/// the compiled markup: what building a compiled document of the crate needs.
-pub(crate) fn register_classes() {
+/// the compiled markup: what building a compiled document of the crate needs, and
+/// what markup the run-time loader parses needs to construct the controls of the
+/// crate. An application that styles the controls with
+/// [`ColorPickerFluentTheme`](crate::ColorPickerFluentTheme) and loads its own
+/// markup at run time calls this instead of [`register_types`], so that the
+/// loader table (and with it the Simple styles) is not linked. Cheap and
+/// idempotent.
+pub fn register_classes() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         // The runtime library of compiled markup (the markup extensions the compiled

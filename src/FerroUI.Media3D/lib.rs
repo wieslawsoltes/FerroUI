@@ -102,7 +102,8 @@ pub use transform_3d::{
     Transform3DImplExt, Transform3DVTable, TranslateTransform3D,
 };
 pub use ui_element_3d::{ContainerUIElement3D, ModelUIElement3D, Pointer3DEventArgs, UIElement3D};
-pub use vector_3d::Vector3D;
+/// The vector of the 3D scene model: the base library's `Vector3D`, shared with the composition API.
+pub use ferroui_base::Vector3D;
 pub use viewport_3d_visual::Viewport3DVisual;
 pub use visual_3d::{ModelVisual3D, Visual3D};
 

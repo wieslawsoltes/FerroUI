@@ -11,5 +11,5 @@ ferro_markup_enum!(AsyncActionMode { Sequence, Parallel });
 pub(super) const TYPES: &[&MarkupType] = &[<AsyncActionMode as MarkupTyped>::MARKUP];
 
 pub(super) fn register_value_types() {
-    ValueTypes::register_nullable::<AsyncActionMode>();
+    ValueTypes::register_nullable_enum::<AsyncActionMode>();
 }

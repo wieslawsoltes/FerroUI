@@ -15,7 +15,8 @@
 //! does not work fails the run), for the window suite of a backend that is not the platform's
 //! default: on Linux `glx`, `egl`, `vulkan` or `software`; on Windows `angle`, `wgl`, `vulkan`,
 //! `d3d11` or `software`. Unset, the platform's own order applies. It prints
-//! `PERF rendering <mode>` when it is set.
+//! `PERF rendering <mode>` when it is set. Built with the feature `progpu`, `FERROUI_RENDERER=progpu`
+//! draws the scene with the ProGPU backend instead (`PERF backend progpu`).
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 fn main() -> std::process::ExitCode {
@@ -35,8 +36,29 @@ fn main() -> std::process::ExitCode {
         ..Default::default()
     }));
     let builder = rendering_options(builder);
-    let exit_code = builder.use_platform_detect().start_with_classic_desktop_lifetime(&args);
+    let builder = backend(builder.use_platform_detect());
+    let exit_code = builder.start_with_classic_desktop_lifetime(&args);
     std::process::ExitCode::from(exit_code as u8)
+}
+
+/// The render backend: the platform's, or with the feature `progpu` and `FERROUI_RENDERER=progpu`
+/// the ProGPU backend (its render interface, font manager and text shaper in place of the
+/// platform's). It prints `PERF backend progpu` then.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+fn backend(builder: ferroui_controls::AppBuilder) -> ferroui_controls::AppBuilder {
+    #[cfg(feature = "progpu")]
+    if std::env::var("FERROUI_RENDERER").is_ok_and(|value| value.trim() == "progpu") {
+        use ferroui_progpu::ProGpuApplicationExtensions;
+        println!("PERF backend progpu");
+        return builder.use_progpu();
+    }
+    #[cfg(feature = "progpu-rust")]
+    if std::env::var("FERROUI_RENDERER").is_ok_and(|value| value.trim() == "progpu-rust") {
+        use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+        println!("PERF backend progpu-rust");
+        return builder.use_progpu_rust();
+    }
+    builder
 }
 
 /// The rendering mode `FRAMES_RENDERING` names, on the X11 backend.

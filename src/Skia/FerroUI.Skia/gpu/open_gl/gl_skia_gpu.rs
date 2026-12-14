@@ -82,6 +82,10 @@ impl GlSkiaGpu {
         let avoid_stencil_buffers = SkiaOptions::should_avoid_stencil_buffers(use_stencil_buffers);
         let mut options = ContextOptions::default();
         options.avoid_stencil_buffers = avoid_stencil_buffers;
+        #[cfg(not(debug_assertions))]
+        {
+            options.skip_gl_error_checks = skia_safe::gpu::ganesh::context_options::Enable::Yes;
+        }
         let gr_context = direct_contexts::make_gl(iface, &options)
             .map(GaneshGrContext::new)
             .unwrap_or_else(|| {

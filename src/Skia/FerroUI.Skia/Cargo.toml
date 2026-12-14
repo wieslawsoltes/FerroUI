@@ -21,15 +21,22 @@ path = "lib.rs"
 [dependencies]
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
-ferroui-opengl.workspace = true
-ferroui-metal.workspace = true
-ferroui-vulkan.workspace = true
+ferroui-opengl = { workspace = true, optional = true }
+ferroui-metal = { workspace = true, optional = true }
+ferroui-vulkan = { workspace = true, optional = true }
 skia-safe.workspace = true
 # Stack buffers for gradient stops and dash intervals (already a dependency of ferroui-base).
 smallvec.workspace = true
+# The outlines of glyphs read from the bytes of a font, the same on every platform (feature
+# `outline-text`, #2042): the deterministic text of the headless renderer of the C ABI.
+skrifa = { workspace = true, optional = true }
 # The CPU reference of 3D scenes (`Viewport3D`, #608), drawn as an image where the backend has no GPU
 # executor (feature `media3d`; Graphite draws them with the Metal executor of `ferroui-metal`).
 ferroui-render3d = { workspace = true, optional = true }
+# The native functions of the bindings that Graphite on Vulkan uses (feature `graphite-vulkan`):
+# the Graphite Vulkan backend textures of the patched bindings and the context option skia-safe has
+# no setter for. Apple targets with Graphite depend on the bindings below in any case.
+skia-bindings = { version = "=0.153.3", default-features = false, optional = true }
 
 [dev-dependencies]
 ferroui-controls = { workspace = true, features = ["testing"] }
@@ -93,23 +100,50 @@ skia-safe = { workspace = true, features = ["gl"] }
 [[test]]
 name = "vulkan_frames"
 path = "gpu/vulkan/frames_test.rs"
+required-features = ["vulkan-interop"]
+
+[[test]]
+name = "graphite_vulkan"
+path = "gpu/vulkan/graphite_vulkan_test.rs"
+required-features = ["graphite-vulkan"]
 
 [features]
+default = ["opengl", "metal", "vulkan-interop"]
+# OpenGL / OpenGL ES / WebGL GPU interop contracts (`ferroui-opengl`). Disable with
+# `default-features = false` on platforms or software-only builds that do not use Ganesh on OpenGL.
+opengl = ["dep:ferroui-opengl"]
+# Metal GPU interop contracts and precompiled shader library registry (`ferroui-metal`). Disable
+# on non-Apple targets or software-only builds that do not use Metal.
+metal = ["dep:ferroui-metal"]
+# Vulkan GPU interop contracts (`ferroui-vulkan`, `ash`). Disable with `default-features = false`
+# on targets that do not use Vulkan (e.g. macOS Metal-only, Windows ANGLE-only, or browser builds).
+vulkan-interop = ["dep:ferroui-vulkan"]
+# Text drawn as outlines (`set_text_as_outlines`, #2042): the deterministic text of the headless
+# renderer of the C ABI, whose feature `headless` turns it on. The outlines of its glyphs are read
+# from the bytes of the font with `skrifa`, the same on every platform, instead of from the font
+# scaler of the system (CoreText, DirectWrite and FreeType each give their own rounding). Off by
+# default, so that the draw of a glyph run on any other renderer has no check of it.
+outline-text = ["dep:skrifa"]
 # Development-only independent native GPU fixtures.
 native-frame-tests = []
 # The Vulkan GPU of the backend (`gpu/vulkan`) on a target whose table above does not have it: Skia
-# with Ganesh on Vulkan. Off by default. On Linux the GPU is always built and the feature changes
-# nothing. A binary of Skia with the resulting feature set is published for Android; on Windows
-# and on Apple targets there is none, and the bindings then compile Skia from source
-# (docs/porting/vulkan.md, section 2).
-vulkan = ["skia-safe/vulkan", "skia-safe/ganesh"]
+# with Ganesh on Vulkan. Off by default. On Linux the GPU is always built (with `vulkan-interop`)
+# and the feature changes nothing. A binary of Skia with the resulting feature set is published for
+# Android; on Windows and on Apple targets there is none, and the bindings then compile Skia from
+# source (docs/porting/vulkan.md, section 2).
+vulkan = ["vulkan-interop", "skia-safe/vulkan", "skia-safe/ganesh"]
 # 3D scenes (`DrawScene3D` of `Viewport3D`, #608, docs/porting/media3d.md): on Graphite (Metal) drawn on
 # the GPU by the Metal executor of `ferroui-metal` (its feature `scene3d`, step D5); on raster drawn by
 # the CPU reference of `ferroui-render3d` as an image, and on the other GPU surfaces (Ganesh) the same,
 # counted as the last resort until their executors land. Off by default, so an application without 3D
 # links none of it; the facade's `media3d` turns it on. Without it a scene draws nothing and is
 # counted (`rendering::scene3d::scenes_not_drawn`).
-media3d = ["dep:ferroui-render3d", "ferroui-metal/scene3d", "ferroui-opengl/scene3d", "ferroui-vulkan/scene3d"]
+media3d = ["dep:ferroui-render3d", "ferroui-metal?/scene3d", "ferroui-opengl?/scene3d", "ferroui-vulkan?/scene3d"]
+# Graphite on the Vulkan device (`gpu/vulkan/graphite_vulkan.rs`, #1365): Skia with Graphite and
+# Vulkan, which no published binary of Skia has, so the bindings compile Skia from source (with the
+# patched bindings' Graphite Vulkan backend textures, FERROUI-PATCH.md). Off by default; the CI job
+# `graphite-vulkan.yml` builds and tests it. Ganesh stays the GPU of the default build.
+graphite-vulkan = ["vulkan", "skia-safe/graphite", "dep:skia-bindings"]
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]

@@ -146,6 +146,37 @@ impl IRenderLoopTask for ServerCompositorLoopTask {
 /// by both threads.
 pub type SharedCompositorClock = Arc<dyn Fn() -> Duration + Send + Sync>;
 
+#[inline(never)]
+fn create_server(
+    gpu: Option<Arc<dyn IPlatformGraphics>>,
+    options: Option<CompositionOptions>,
+    server_clock: CompositorClock,
+) -> (
+    Arc<BatchQueue>,
+    Arc<super::server::ReadbackIndices>,
+    Arc<super::server::LockedServerCompositor>,
+    u64,
+) {
+    let options = options
+        .or_else(|| FerroLocator::current().get_service::<CompositionOptions>().map(|o| *o))
+        .unwrap_or_default();
+    let batches = Arc::new(BatchQueue::default());
+    let readback = Arc::new(super::server::ReadbackIndices::new());
+    let server = Arc::new(super::server::LockedServerCompositor::new(ServerCompositor::new(
+        gpu,
+        options,
+        batches.clone(),
+        readback.clone(),
+        server_clock,
+    )));
+    let key = NEXT_COMPOSITOR_KEY.fetch_add(1, Ordering::SeqCst);
+    (batches, readback, server, key)
+}
+
+fn to_compositor_clock(clock: SharedCompositorClock) -> CompositorClock {
+    Rc::new(move || clock())
+}
+
 /// The render loop task of a compositor in the render-thread mode: the
 /// thread that ticks renders, under the compositor lock.
 struct RenderThreadLoopTask {
@@ -157,6 +188,10 @@ struct RenderThreadLoopTask {
     /// Set by the compositor when it is dropped, where `confined`: the next
     /// tick releases the server graph instead of rendering.
     release_requested: AtomicBool,
+    /// Set by `Compositor::prepare_render_interface()` when `confined` so the
+    /// render thread creates its GPU context and triggers pipeline prewarm
+    /// while the UI thread builds the first screen.
+    prewarm_requested: AtomicBool,
     removal_posted: AtomicBool,
     render_loop: std::sync::Weak<dyn IRenderLoop>,
     dispatcher: Arc<Dispatcher>,
@@ -167,6 +202,12 @@ impl RenderThreadLoopTask {
     /// tick. From then on no frame is rendered.
     fn request_release(&self) {
         self.release_requested.store(true, Ordering::SeqCst);
+    }
+
+    /// Asks the render thread to eagerly create its graphics backend context
+    /// on the next tick.
+    fn request_prewarm(&self) {
+        self.prewarm_requested.store(true, Ordering::Release);
     }
 
     /// Takes the task out of the render loop once the graph is released. A
@@ -199,8 +240,16 @@ impl IRenderLoopTask for RenderThreadLoopTask {
         // it enters the lock to take its handles back, so a frame either
         // ends before that or does not start.
         let rendered = self.server.try_with(|server| {
-            (!self.release_requested.load(Ordering::SeqCst))
-                .then(|| (server.render(), server.take_late_batch_tick_request()))
+            if self.release_requested.load(Ordering::SeqCst) {
+                return None;
+            }
+            if self.prewarm_requested.swap(false, Ordering::AcqRel) {
+                let render_interface = server.render_interface();
+                if render_interface.is_ready() {
+                    render_interface.ensure_valid_backend_context();
+                }
+            }
+            Some((server.render(), server.take_late_batch_tick_request()))
         });
         match rendered {
             Some(Some((wants_next_tick, late_batch))) => {
@@ -259,30 +308,15 @@ impl Compositor {
         options: Option<CompositionOptions>,
         clock: Option<SharedCompositorClock>,
     ) -> Rc<Compositor> {
-        let options = options
-            .or_else(|| FerroLocator::current().get_service::<CompositionOptions>().map(|o| *o))
-            .unwrap_or_default();
         // The clock is read by both threads. Each side has a handle of its
         // own to it: the server graph may be released by the render thread.
-        let clock = clock.unwrap_or_else(|| {
+        let clock = clock.or_else(|| render_loop.compositor_clock()).unwrap_or_else(|| {
             let origin = std::time::Instant::now();
             Arc::new(move || origin.elapsed())
         });
-        let server_clock: CompositorClock = {
-            let clock = clock.clone();
-            Rc::new(move || clock())
-        };
-        let clock: CompositorClock = Rc::new(move || clock());
-        let batches = Arc::new(BatchQueue::default());
-        let readback = Arc::new(super::server::ReadbackIndices::new());
-        let server = Arc::new(super::server::LockedServerCompositor::new(ServerCompositor::new(
-            gpu,
-            options,
-            batches.clone(),
-            readback.clone(),
-            server_clock,
-        )));
-        let key = NEXT_COMPOSITOR_KEY.fetch_add(1, Ordering::SeqCst);
+        let server_clock = to_compositor_clock(clock.clone());
+        let clock = to_compositor_clock(clock);
+        let (batches, readback, server, key) = create_server(gpu, options, server_clock);
         // The condition of the reference for a thread of the compositor that
         // never renders (`UseUiThreadForSynchronousCommits: false`,
         // `Loop.RunsInBackground: true`).
@@ -296,6 +330,7 @@ impl Compositor {
             server: server.clone(),
             confined,
             release_requested: AtomicBool::new(false),
+            prewarm_requested: AtomicBool::new(false),
             removal_posted: AtomicBool::new(false),
             render_loop: Arc::downgrade(&render_loop),
             dispatcher: dispatcher.clone(),
@@ -366,24 +401,12 @@ impl Compositor {
         options: Option<CompositionOptions>,
         clock: Option<CompositorClock>,
     ) -> Rc<Compositor> {
-        let options = options
-            .or_else(|| FerroLocator::current().get_service::<CompositionOptions>().map(|o| *o))
-            .unwrap_or_default();
-        let clock = clock.unwrap_or_else(|| {
+        let clock = clock.or_else(|| render_loop.compositor_clock().map(to_compositor_clock)).unwrap_or_else(|| {
             let platform_impl = dispatcher.platform_impl();
             let origin = platform_impl.now();
             Rc::new(move || Duration::from_millis((platform_impl.now() - origin).max(0) as u64))
         });
-        let batches = Arc::new(BatchQueue::default());
-        let readback = Arc::new(super::server::ReadbackIndices::new());
-        let server = Arc::new(super::server::LockedServerCompositor::new(ServerCompositor::new(
-            gpu,
-            options,
-            batches.clone(),
-            readback.clone(),
-            clock.clone(),
-        )));
-        let key = NEXT_COMPOSITOR_KEY.fetch_add(1, Ordering::SeqCst);
+        let (batches, readback, server, key) = create_server(gpu, options, clock.clone());
         let loop_task: Arc<dyn IRenderLoopTask> = Arc::new(ServerCompositorLoopTask {
             key,
             dispatcher: dispatcher.clone(),
@@ -569,8 +592,11 @@ impl Compositor {
     /// nothing is made when the platform graphics are not ready yet or when only the render
     /// thread may touch the context.
     pub fn prepare_render_interface(&self) -> bool {
-        if self.is_confined_to_render_thread() {
-            return false;
+        if let Some(task) = &self.confined_loop_task {
+            task.request_prewarm();
+            self.render_loop.request_frame_out_of_turn();
+            self.render_loop.wakeup();
+            return true;
         }
         self.server.with(|server| {
             let render_interface = server.render_interface();
@@ -729,7 +755,37 @@ impl Compositor {
     /// Serializes the pending changes into a batch and hands it to the
     /// server compositor.
     pub fn commit(&self) -> Arc<CompositionBatch> {
-        let result = self.commit_core();
+        let (result, committed) = self.prepare_commit();
+        self.enqueue_batch(committed);
+        self.finish_commit();
+        result
+    }
+
+    /// Serializes the pending changes and renders them on this thread while holding the server
+    /// compositor lock so a background render loop cannot steal the synchronous batch between
+    /// enqueueing and rendering (e.g. macOS AppKit `updateLayer` live resize).
+    ///
+    /// # Panics
+    ///
+    /// When the compositor is confined to its render thread.
+    pub(crate) fn commit_and_render_on_this_thread(&self) -> Arc<CompositionBatch> {
+        assert!(
+            !self.is_confined_to_render_thread(),
+            "a compositor that is confined to its render thread is not rendered by the thread of the compositor"
+        );
+        let (result, committed) = self.prepare_commit();
+        self.server.with(|server| {
+            let _ = self.batches.enqueue(committed);
+            let _ = server.render();
+            if server.has_pending_frames() {
+                let _ = server.render();
+            }
+        });
+        self.finish_commit();
+        result
+    }
+
+    fn finish_commit(&self) {
         if !self.invoke_before_commit_write.borrow().is_empty() {
             self.ensure_commit_requested();
         }
@@ -738,10 +794,9 @@ impl Compositor {
                 handler();
             }
         }
-        result
     }
 
-    fn commit_core(&self) -> Arc<CompositionBatch> {
+    fn prepare_commit(&self) -> (Arc<CompositionBatch>, CommittedBatch) {
         self.dispatcher.verify_access();
 
         let commit = self.next_commit.borrow_mut().get_or_insert_with(CompositionBatch::new).clone();
@@ -850,7 +905,7 @@ impl Compositor {
             crate::diagnostics::perf_counters::PerfCounter::CompositionBatchValueBytes,
             changes.structs.len() as u64,
         );
-        self.enqueue_batch(CommittedBatch { batch: commit.clone(), changes, committed_at: self.clock_elapsed() });
+        let committed = CommittedBatch { batch: commit.clone(), changes, committed_at: self.clock_elapsed() };
 
         *self.pending_batch.lock().unwrap_or_else(|e| e.into_inner()) = Some(commit.clone());
         let pending_batch = self.pending_batch.clone();
@@ -866,7 +921,7 @@ impl Compositor {
         // batch of the frame is ended.
         self.animation_batches.on_commit();
 
-        commit
+        (commit, committed)
     }
 
     fn write_pending_creations(&self, writer: &mut BatchStreamWriter<'_>) {
@@ -1505,6 +1560,22 @@ impl<T: Send + 'static> ServerJobTask<T> {
 
     pub(crate) fn set_exception(&self, error: ServerJobError) {
         self.complete(ServerJobOutcome::Faulted(error))
+    }
+
+    /// A task whose job has not run, completed with [`complete_for_tests`](Self::complete_for_tests):
+    /// for the tests of the layers above, which play the render thread (the feature `testing`).
+    #[cfg(feature = "testing")]
+    pub fn pending_for_tests() -> Self {
+        Self::new()
+    }
+
+    /// Completes a task of [`pending_for_tests`](Self::pending_for_tests) as its job would.
+    #[cfg(feature = "testing")]
+    pub fn complete_for_tests(&self, outcome: Result<T, ServerJobError>) {
+        match outcome {
+            Ok(result) => self.set_result(result),
+            Err(error) => self.set_exception(error),
+        }
     }
 
     /// Whether the job has run.

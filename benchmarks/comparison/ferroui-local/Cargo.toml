@@ -27,8 +27,16 @@ path = "../upstream/benchmarks/compose-vs-cranpose/ferro-app/src/main.rs"
 test = false
 
 # What the comparison's manifest depends on, by path.
+[features]
+default = []
+progpu = ["ferroui-view/progpu"]
+progpu-rust = ["ferroui-view/progpu-rust"]
+quartz = ["ferroui-view/quartz"]
+quartz-metal = ["ferroui-view/quartz-metal"]
+vello-gpu = ["ferroui-view/vello-gpu"]
+
 [dependencies]
-ferroui-view = { path = "../../../src/FerroUI.View", features = ["desktop"] }
+ferroui-view = { package = "ferroui-view-bench", path = "ferroui-view-bench" }
 ferroui-base = { path = "../../../src/FerroUI.Base" }
 ferroui-controls = { path = "../../../src/FerroUI.Controls" }
 ferroui-themes-simple = { path = "../../../src/FerroUI.Themes.Simple" }

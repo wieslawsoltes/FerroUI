@@ -80,6 +80,7 @@ PERF_SCENARIO=patchwork PERF_TIER=17 PERF_FONTS=path/to/fonts PERF_CHAT=path/to/
 | `PERF_SCENARIO` | `wall` for the still wall, `patchwork` for the patchwork, else the gauntlet | the gauntlet |
 | `PERF_FONTS` | The folder of `Roboto-Regular.ttf`, `Roboto-Bold.ttf` and `DejaVuSansMono.ttf` | `fonts` |
 | `PERF_CHAT` | The folder of the chat's `spin.gif` and `progress.svg` (the patchwork only) | `chat-assets` |
+| `PERF_BANDS` | The bands of a pipelined Skia frame, kept as given (the default follows what frames cost) | the default |
 
 The fonts are those of the benchmark's `fonts` folder (the monospaced face only the patchwork
 loads), the chat's pictures those of its `chat-assets` folder.
@@ -89,7 +90,8 @@ animation frame and, with `PERF_FREEZE`, `PERF frozen frame=<k>` when it stops.
 
 The renderer is chosen with the features of the crate, as in the other desktop samples: Skia by
 default; `--features vello` adds the Vello backend, which `FERROUI_RENDERER=vello` (or
-`vello-hybrid`, `vello-gpu`, `vello-cpu`) selects at start; on macOS `--features quartz` and
+`vello-hybrid`, `vello-gpu`, `vello-cpu`) selects at start; `--features progpu` adds the ProGPU
+backend, which `FERROUI_RENDERER=progpu` selects at start; on macOS `--features quartz` and
 `--features quartz-metal` use the Quartz backend.
 
 ### Windows GPU backend comparison
@@ -138,27 +140,35 @@ hold the method and the measured results.
 
 ## The frame gate
 
-`tests/frame_gate.rs` shows both screens in a headless window (1280 x 820 points at a scaling of
-2, no pointer device) and renders them through the compositor into a raster Skia framebuffer, in
-the render-thread mode of the desktop. The screens drive their frames as in the program; after
-`GATE_WARMUP` frames (60) it measures `GATE_FRAMES` frames (240) and prints, per scenario, a line
-for the local performance gate and a summary:
+`tests/frame_gate.rs` runs **Gauntlet tier 16**, **Still wall tier 20**, and **Patchwork tier 17**
+in a headless window (1280 x 820 points at a scaling of 2, no pointer device) and renders them
+through the compositor into a raster framebuffer or an offscreen Metal texture
+(`GATE_SURFACE=metal`), in the render-thread mode of the desktop. The screens drive their frames
+as in the program; after `GATE_WARMUP` frames (60) it measures `GATE_FRAMES` frames (240) and
+prints, per scenario, a `GATE {...}` JSON line (including over-time distribution metrics and a
+24-bucket sequential `timeline_ms`), a terminal over-time sparkline, and a summary:
 
 ```text
-GATE {"bench":"gauntlet/16","frames":240,"warmup":60,"ui_ms_per_frame":...,"render_ms_per_frame":...,"wall_ms_per_frame":...,"rendered":...}
+GATE {"bench":"gauntlet/16","frames":240,"warmup":60,"ui_ms_per_frame":...,"render_ms_per_frame":...,"wall_ms_per_frame":...,"wall_p50_ms":...,"wall_p95_ms":...,"wall_p99_ms":...,"wall_max_ms":...,"worst_window_ms":...,"drift_ratio":...,"spike_pct":...,"timeline_ms":[[...],...],"rendered":...}
 GATE {"bench":"wall/20",...}
+GATE {"bench":"patchwork/17",...}
 ```
 
-The times are milliseconds per frame of the UI thread's busy time, of the render thread's ticks
-and of wall time. The tests are ignored by default; run them in an optimised build, alone:
+The times are milliseconds per frame of the UI thread's busy time, of the render thread's ticks,
+of wall time, and of the sequential per-frame wall distribution (`p50`, `p95`, `p99`, `max`,
+16-frame worst rolling average, early-to-late `drift_ratio`, and hitch `spike_pct`). Set
+`GATE_SAMPLES_JSON=<path>` to write raw per-frame timings (`wall_ms`, `ui_ms`, `render_ms`) for
+diagnosing exact frame-drop indices. The tests are ignored by default; run them in an optimised
+build, alone:
 
 ```sh
 cargo test -p gauntlet-benchmark --release --test frame_gate -- --ignored --nocapture --test-threads=1
 ```
 
 `PERF_FONTS` defaults to the Roboto files of the Material theme in this checkout. The gate that
-compares a base commit with the working tree is `scripts/perf/gate.py`; see
-`docs/porting/desktop-performance.md`, section 8.1.
+compares a base commit with the working tree (and renders Mermaid `xychart-beta` and `--graph`
+SVG over-time charts) is `scripts/perf/gate.py`; see `docs/porting/desktop-performance.md`,
+section 8.1 and `CONTRIBUTING.md`.
 
 ## In the benchmark's desktop harness
 

@@ -171,7 +171,7 @@ fn vertical_stretch_and_pivot_run_on_compositor_without_moving_layout() {
     services.run_jobs();
     close(server(&first).scale().y, 6.0); // 80 px travel / 16 px indicator + 1.
     close(server(&second).scale().y, 6.0);
-    close((server(&first).offset().y - first.bounds().y), 80.0);
+    close(server(&first).offset().y - first.bounds().y, 80.0);
     close(server(&first).center_point().y, 16.0); // Offset and pivot switch together at 200 ms.
     seek(&first, false, 0.5);
     seek(&second, false, 0.5);
@@ -179,7 +179,7 @@ fn vertical_stretch_and_pivot_run_on_compositor_without_moving_layout() {
     services.run_jobs();
     services.run_jobs();
     close(server(&first).center_point().y, 16.0);
-    close((server(&first).offset().y - first.bounds().y), 80.0);
+    close(server(&first).offset().y - first.bounds().y, 80.0);
     assert!(server(&first).scale().y > 1.0 && server(&first).scale().y < 6.0);
     assert!(server(&first).opacity() > 0.0 && server(&first).opacity() < 1.0);
     assert_eq!(visual(&first).offset(), offset);
@@ -208,7 +208,7 @@ fn horizontal_motion_preserves_unequal_widths_in_both_directions() {
         services.run_jobs();
         services.run_jobs();
         close(server(&to).scale().x, 1.0);
-        close((server(&to).offset().x - to.bounds().x), 0.0);
+        close(server(&to).offset().x - to.bounds().x, 0.0);
     }
 }
 
@@ -227,8 +227,8 @@ fn different_depth_indicators_shrink_and_grow_without_traversing_content() {
     services.run_jobs();
     assert!(server(&first).scale().y > 0.0 && server(&first).scale().y < 1.0);
     assert!(server(&second).scale().y > 0.0 && server(&second).scale().y < 1.0);
-    close((server(&first).offset().y - first.bounds().y), 0.0);
-    close((server(&second).offset().y - second.bounds().y), 0.0);
+    close(server(&first).offset().y - first.bounds().y, 0.0);
+    close(server(&second).offset().y - second.bounds().y, 0.0);
     close(server(&first).center_point().y, 16.0);
     close(server(&second).center_point().y, 0.0);
 }
@@ -252,7 +252,7 @@ fn repeated_targets_keep_the_batch_and_interruption_resets_old_visuals() {
     services.run_jobs();
     close(server(&first).opacity() as f64, 0.0);
     close(server(&first).scale().y, 1.0);
-    close((server(&first).offset().y - first.bounds().y), 0.0);
+    close(server(&first).offset().y - first.bounds().y, 0.0);
     assert!(animation.state.borrow().running.is_some());
     animation.clear();
     services.run_jobs();
@@ -261,7 +261,7 @@ fn repeated_targets_keep_the_batch_and_interruption_resets_old_visuals() {
     close(server(&third).opacity() as f64, 1.0);
     close(server(&third).scale().y, 1.0);
     close(server(&third).center_point().y, 0.0);
-    close((server(&third).offset().y - third.bounds().y), 0.0);
+    close(server(&third).offset().y - third.bounds().y, 0.0);
 }
 
 #[test]
@@ -280,7 +280,7 @@ fn scoped_batch_completion_restores_both_indicators() {
         close(server(element).opacity() as f64, opacity);
         close(server(element).scale().y, 1.0);
         close(server(element).center_point().y, 0.0);
-        close((server(element).offset().y - element.bounds().y), 0.0);
+        close(server(element).offset().y - element.bounds().y, 0.0);
     }
 }
 
@@ -358,7 +358,7 @@ fn disabled_motion_settles_an_existing_transition_and_future_selections() {
     services.run_jobs();
     assert!(animation.state.borrow().running.is_none());
     close(server(&second).scale().y, 1.0);
-    close((server(&second).offset().y - second.bounds().y), 0.0);
+    close(server(&second).offset().y - second.bounds().y, 0.0);
     animation.update(&canvas, Some(first.clone()), false);
     services.run_jobs();
     assert!(animation.state.borrow().running.is_none());
@@ -384,7 +384,7 @@ fn resizing_the_target_and_changing_orientation_cancel_old_motion() {
     animation.update(&canvas, Some(first.clone()), true);
     services.run_jobs();
     assert!(animation.state.borrow().running.is_none());
-    close((server(&first).offset().y - first.bounds().y), 0.0);
+    close(server(&first).offset().y - first.bounds().y, 0.0);
     close(server(&first).scale().y, 1.0);
 }
 

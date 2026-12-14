@@ -17,6 +17,8 @@
     SymbolIcon inherits).
   - The FerroUI contract: the visualizer is not hit-testable (IsHitTestVisible="False"), as in the
     Fluent theme, so that it does not take the input of the content it lies over.
+  - Not in WinUI (#1843): on Android and iOS the content is the indicator of the platform
+    (docs/porting/native-os-integration.md, "Pull to refresh").
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -27,18 +29,54 @@
     <Setter Property="IsTabStop" Value="False" />
     <Setter Property="IsHitTestVisible" Value="False" />
     <Setter Property="Height" Value="100" />
-    <!-- The SymbolIcon(Symbol.Refresh) of 30 x 30 the control of WinUI creates. -->
+    <!-- #1843: the indicator of the platform, chosen with OnPlatform (drawn as paths, on the GPU).
+         The visualizer turns and fades this content with the pull and spins it while refreshing.
+         - Windows, macOS, Linux and the browser: the refresh glyph of WinUI, the SymbolIcon of
+           Symbol.Refresh of 30 x 30 the control of WinUI creates.
+         - Android: the circular indicator of SwipeRefreshLayout, an arc of three quarters of a turn
+           on a raised disc of 40 dp.
+         - iOS: the spinner of UIRefreshControl, eight spokes whose opacity falls around the circle. -->
     <Setter Property="Content">
       <Template>
-        <Grid Width="30" Height="30">
-          <Path Data="{StaticResource GlyphGeometryE72C}"
-                Fill="{Binding $parent[RefreshVisualizer].Foreground}"
-                Stretch="Uniform"
-                Width="16"
-                Height="16"
+        <Panel Width="40" Height="40">
+          <Grid Width="30" Height="30"
                 HorizontalAlignment="Center"
-                VerticalAlignment="Center" />
-        </Grid>
+                VerticalAlignment="Center"
+                IsVisible="{OnPlatform True, Android=False, iOS=False}">
+            <Path Data="{StaticResource GlyphGeometryE72C}"
+                  Fill="{Binding $parent[RefreshVisualizer].Foreground}"
+                  Stretch="Uniform"
+                  Width="16"
+                  Height="16"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center" />
+          </Grid>
+          <Border Width="40" Height="40" CornerRadius="20"
+                  Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}"
+                  BoxShadow="0 1 3 0 #4D000000"
+                  IsVisible="{OnPlatform False, Android=True}">
+            <Path Width="20" Height="20"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center"
+                  Data="M 10,1 A 9,9 0 1 1 1,10"
+                  Stroke="{DynamicResource AccentFillColorDefaultBrush}"
+                  StrokeThickness="2.5"
+                  StrokeLineCap="Round" />
+          </Border>
+          <Panel Width="28" Height="28"
+                 HorizontalAlignment="Center"
+                 VerticalAlignment="Center"
+                 IsVisible="{OnPlatform False, iOS=True}">
+            <Path Width="28" Height="28" Data="M 14,3 L 14,8.5" Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="2.5" StrokeLineCap="Round" Opacity="1" RenderTransform="rotate(0deg)" />
+            <Path Width="28" Height="28" Data="M 14,3 L 14,8.5" Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="2.5" StrokeLineCap="Round" Opacity="0.875" RenderTransform="rotate(45deg)" />
+            <Path Width="28" Height="28" Data="M 14,3 L 14,8.5" Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="2.5" StrokeLineCap="Round" Opacity="0.75" RenderTransform="rotate(90deg)" />
+            <Path Width="28" Height="28" Data="M 14,3 L 14,8.5" Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="2.5" StrokeLineCap="Round" Opacity="0.625" RenderTransform="rotate(135deg)" />
+            <Path Width="28" Height="28" Data="M 14,3 L 14,8.5" Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="2.5" StrokeLineCap="Round" Opacity="0.5" RenderTransform="rotate(180deg)" />
+            <Path Width="28" Height="28" Data="M 14,3 L 14,8.5" Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="2.5" StrokeLineCap="Round" Opacity="0.375" RenderTransform="rotate(225deg)" />
+            <Path Width="28" Height="28" Data="M 14,3 L 14,8.5" Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="2.5" StrokeLineCap="Round" Opacity="0.25" RenderTransform="rotate(270deg)" />
+            <Path Width="28" Height="28" Data="M 14,3 L 14,8.5" Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="2.5" StrokeLineCap="Round" Opacity="0.125" RenderTransform="rotate(315deg)" />
+          </Panel>
+        </Panel>
       </Template>
     </Setter>
     <Setter Property="Template">

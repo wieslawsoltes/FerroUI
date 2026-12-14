@@ -39,6 +39,13 @@
       <StyleInclude x:Key="TreeDataGridFluent" Source="ferres://FerroUI.Controls.TreeDataGrid/Themes/Fluent.xaml" />
       <!-- Not in the original: the WinUI styles of the inking controls of the port (the page Inking). -->
       <StyleInclude x:Key="InkingWinUI" Source="ferres://FerroUI.Controls.Inking/Themes/WinUI.xaml" />
+      <!-- Not in the original: the styles of the contextual help and wizard controls (the pages HelpCard,
+           HelpOverlay and Wizard) for the WinUI theme, and for the Fluent theme, which the macOS and
+           Material themes take too, as they take the Fluent styles of the colour picker. -->
+      <StyleInclude x:Key="ContextHelpWinUI" Source="ferres://FerroUI.Controls.ContextHelp/Themes/WinUI/WinUI.xaml" />
+      <StyleInclude x:Key="WizardWinUI" Source="ferres://FerroUI.Controls.Wizard/Themes/WinUI/WinUI.xaml" />
+      <StyleInclude x:Key="ContextHelpFluent" Source="ferres://FerroUI.Controls.ContextHelp/Themes/Fluent/Fluent.xaml" />
+      <StyleInclude x:Key="WizardFluent" Source="ferres://FerroUI.Controls.Wizard/Themes/Fluent/Fluent.xaml" />
     </ResourceDictionary>
   </Application.Resources>
   <Application.Styles>

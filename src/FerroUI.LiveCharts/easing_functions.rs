@@ -5,6 +5,44 @@ use std::{rc::Rc, sync::OnceLock};
 
 pub type EasingFunction = Rc<dyn Fn(f64) -> f64>;
 
+/// The `EasingFunction` of a chart (the source's `Func<float, float>` of `IChartView`): how the
+/// scene transitions of the chart progress over its `AnimationsSpeed`. Two values are equal when
+/// they hold the same function.
+#[derive(Clone)]
+pub struct ChartEasing(EasingFunction);
+
+ferroui_base::styled_value!(ChartEasing);
+
+impl ChartEasing {
+    pub fn new(easing: impl Fn(f64) -> f64 + 'static) -> Self {
+        Self(Rc::new(easing))
+    }
+    /// The easing of a function built by [`EasingFunctions`] (a custom curve, key frames).
+    pub fn from_function(easing: EasingFunction) -> Self {
+        Self(easing)
+    }
+    /// The function, for a transition.
+    pub fn function(&self) -> EasingFunction {
+        self.0.clone()
+    }
+    /// The progress at `t` (0 to 1).
+    pub fn ease(&self, t: f64) -> f64 {
+        (self.0)(t)
+    }
+}
+
+impl PartialEq for ChartEasing {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl std::fmt::Debug for ChartEasing {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ChartEasing")
+    }
+}
+
 #[derive(Clone)]
 pub struct KeyFrame {
     pub time: f64,

@@ -18,6 +18,7 @@ function getGL(): EmscriptenGL {
 export interface FrameGlContext {
     context: WebGLRenderingContext;
     generation: number;
+    lost: boolean;
 }
 
 export class WebGlRenderTarget extends WebRenderTarget {
@@ -30,7 +31,10 @@ export class WebGlRenderTarget extends WebRenderTarget {
     private static _gl: EmscriptenGL | null = null;
     private static readonly frameContexts = new Map<number, FrameGlContext>();
 
-    constructor(public canvas: HTMLCanvasElement | OffscreenCanvas, mode: BrowserRenderingMode) {
+    // `failIfMajorPerformanceCaveat` is not in the original, which always refuses such a context
+    // (`BrowserPlatformOptions::fail_if_major_performance_caveat`).
+    constructor(public canvas: HTMLCanvasElement | OffscreenCanvas, mode: BrowserRenderingMode,
+        failIfMajorPerformanceCaveat = true) {
         // Skia only understands WebGL context wrapped in Emscripten.
         if (WebGlRenderTarget._gl == null) { WebGlRenderTarget._gl = getGL(); }
         if (!WebGlRenderTarget._gl) {
@@ -45,8 +49,9 @@ export class WebGlRenderTarget extends WebRenderTarget {
                 antialias: false,
                 premultipliedAlpha: true,
                 preserveDrawingBuffer: false,
-                // only supported on older browsers, which is perfect as we want to fallback to 2d there.
-                failIfMajorPerformanceCaveat: true,
+                // A context with a major performance caveat (a software WebGL) is refused unless the
+                // application allows it; the next rendering mode is tried then.
+                failIfMajorPerformanceCaveat,
                 // attrs used by Emscripten:
                 majorVersion: mode === BrowserRenderingMode.WebGL1 ? 1 : 2,
                 minorVersion: 0,
@@ -64,10 +69,20 @@ export class WebGlRenderTarget extends WebRenderTarget {
         const handle = WebGlRenderTarget._gl.registerContext(context, attrs);
         (context as any).gl_handle = handle;
         super(canvas, "webgl");
-        const frameContext = { context, generation: 1 };
+        const frameContext: FrameGlContext = {
+            context,
+            generation: 1,
+            lost: typeof context.isContextLost === "function" ? context.isContextLost() : false
+        };
         WebGlRenderTarget.frameContexts.set(handle, frameContext);
-        canvas.addEventListener("webglcontextlost", event => event.preventDefault());
-        canvas.addEventListener("webglcontextrestored", () => { frameContext.generation++; });
+        canvas.addEventListener("webglcontextlost", event => {
+            event.preventDefault();
+            frameContext.lost = true;
+        });
+        canvas.addEventListener("webglcontextrestored", () => {
+            frameContext.lost = false;
+            frameContext.generation++;
+        });
 
         this.contextHandle = handle;
         this.fboId = context.getParameter(context.FRAMEBUFFER_BINDING)?.id ?? 0;
@@ -111,7 +126,7 @@ export class WebGlRenderTarget extends WebRenderTarget {
     }
 
     public static contextLost(handle: number): boolean {
-        const context = WebGlRenderTarget.frameContexts.get(handle)?.context;
-        return !context || context.isContextLost();
+        const frameContext = WebGlRenderTarget.frameContexts.get(handle);
+        return !frameContext || frameContext.lost;
     }
 }

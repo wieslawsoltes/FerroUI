@@ -15,7 +15,7 @@ ferroui_base::ferro_markup_type!(interface dyn IProportionalDockMetadata as "IPr
     namespace:"FerroDock.Model.Controls",this:Rc<dyn IProportionalDock>,handles:[Rc<dyn IProportionalDock>,Option<Rc<dyn IProportionalDock>>],base:Rc<dyn IDock>,interfaces:[Rc<dyn IDock>,Rc<dyn ferrodock_model::core::IGlobalTarget>],
     attributes:[RequiresDataTemplate],
     properties:[
-        Orientation:ferrodock_model::core::Orientation{get:|this:&Rc<dyn IProportionalDock>|this.orientation(),try_set:|this:&Rc<dyn IProportionalDock>,value:ferrodock_model::core::Orientation|{this.set_orientation(value);Ok::<(),ferroui_base::metadata::MarkupInvokeError>(())}},
+        Orientation:ferroui_base::layout::Orientation{get:|this:&Rc<dyn IProportionalDock>|this.orientation(),try_set:|this:&Rc<dyn IProportionalDock>,value:ferroui_base::layout::Orientation|{this.set_orientation(value);Ok::<(),ferroui_base::metadata::MarkupInvokeError>(())}},
     ],
 });
 static METADATA: MarkupType = MarkupType {

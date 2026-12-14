@@ -30,10 +30,9 @@ Rust versions. Node.js and npm are also required for the browser bundle.
 ```sh
 scripts/browser/setup.sh
 source .tools/env.sh
-FERROUI_BROWSER_WORKSPACE="$PWD/components/FerroRibbon" \
-  scripts/build-browser.sh ferroribbon-browser
+scripts/build-browser.sh ferroribbon-browser
 python3 -m http.server 8000 --bind 127.0.0.1 \
-  --directory components/FerroRibbon/target/browser/ferroribbon-browser
+  --directory target/browser/ferroribbon-browser
 ```
 
 Open [FerroRibbon Gallery](http://127.0.0.1:8000/) in a browser with WebGL 2.

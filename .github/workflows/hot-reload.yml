@@ -3,6 +3,12 @@ name: Hot reload acceptance
 # Keep this explicit until both native paths pass on all three platforms.
 on:
   workflow_dispatch:
+    inputs:
+      suite:
+        description: Hot reload acceptance suite
+        type: choice
+        default: all
+        options: [all, native-patch, catalog]
 
 permissions:
   contents: read
@@ -10,6 +16,7 @@ permissions:
 jobs:
   native-patch:
     name: Native patch (${{ matrix.os }})
+    if: inputs.suite != 'catalog'
     strategy:
       fail-fast: false
       matrix:
@@ -23,12 +30,14 @@ jobs:
       PYTHONUTF8: '1'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
         with:
           toolchain: 1.93.0
       - name: Linux build prerequisites
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y pkg-config libssl-dev clang lld xvfb libfontconfig1-dev libx11-dev libx11-xcb-dev libxi-dev libxrandr-dev libxcursor-dev libxfixes-dev libxext-dev libxkbcommon-dev libgl1-mesa-dev
+        run: sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete && sudo apt-get update && sudo apt-get install -y pkg-config libssl-dev clang lld xvfb libfontconfig1-dev libx11-dev libx11-xcb-dev libxi-dev libxrandr-dev libxcursor-dev libxfixes-dev libxext-dev libxkbcommon-dev libgl1-mesa-dev
       - name: macOS build prerequisites
         if: runner.os == 'macOS'
         run: |
@@ -57,6 +66,7 @@ jobs:
 
   catalog:
     name: Catalog XAML (${{ matrix.os }})
+    if: inputs.suite != 'native-patch'
     strategy:
       fail-fast: false
       matrix:
@@ -71,12 +81,14 @@ jobs:
       FERROUI_CATALOG_WAYLAND: '0'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
         with:
           toolchain: 1.93.0
       - name: Linux catalog prerequisites
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y pkg-config clang lld xvfb xauth libfontconfig1-dev libfreetype6-dev fonts-dejavu-core libx11-dev libx11-xcb-dev libxi-dev libxrandr-dev libxcursor-dev libxfixes-dev libxext-dev libxkbcommon-dev libgl1-mesa-dev libegl1 libgl1-mesa-dri libgtk-3-0
+        run: sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete && sudo apt-get update && sudo apt-get install -y pkg-config clang lld xvfb xauth libfontconfig1-dev libfreetype6-dev fonts-dejavu-core libx11-dev libx11-xcb-dev libxi-dev libxrandr-dev libxcursor-dev libxfixes-dev libxext-dev libxkbcommon-dev libgl1-mesa-dev libegl1 libgl1-mesa-dri libgtk-3-0
       - name: Manifest tests
         run: cargo test --locked -p ferroui-build --lib
       - name: Property ownership and binding transaction regressions

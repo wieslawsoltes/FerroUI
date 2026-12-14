@@ -47,12 +47,12 @@ pub(crate) fn register() {
 
 impl ferroui_base::data::core::ValueTypeRegistration for TeachingTipPlacementMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TeachingTipPlacementMode>();
+        ValueTypes::register_nullable_enum::<TeachingTipPlacementMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for TeachingTipTailVisibility {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TeachingTipTailVisibility>();
+        ValueTypes::register_nullable_enum::<TeachingTipTailVisibility>();
     }
 }

@@ -10,3 +10,7 @@
 # Preserve the original upstream bytes of the legacy grammar test inputs.
 src/FerroUI.TextMate/tests/fixtures/pinned-grammars/*.tmLanguage.json -text
 src/FerroUI.TextMate/tests/fixtures/pinned-grammars/*.ng.json -text
+
+# The PDFium patch applies to PDFium's LF files with git apply: its bytes stay as committed in every
+# checkout (`* text=auto` would give it CRLF on Windows).
+external/pdfium/patches/*.patch -text

@@ -10,7 +10,7 @@ use crate::interop::{ferro_module, JsObject};
 use crate::rendering::BrowserSharedRenderLoop;
 use crate::win_stubs::IconLoaderStub;
 use ferroui_base::input::platform::{KeyGestureFormatInfo, PlatformHotkeyConfiguration};
-use ferroui_base::input::{IKeyboardDevice, KeyboardDevice};
+use ferroui_base::input::{IKeyboardDevice, KeyboardDevice, PlatformScrolling};
 use ferroui_base::platform::{ICursorFactory, IPlatformSettings, IRuntimePlatform, ISystemNavigationManagerImpl};
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{FerroLocator, LocatorExtensions};
@@ -98,6 +98,13 @@ impl BrowserWindowingPlatform {
             .to_constant(keyboard_device)
             .bind::<dyn IPlatformSettings>()
             .to_constant(platform_settings.clone())
+            // The scrolling of the platform of the user agent (#1844), asked when scrolling first
+            // needs it: the target of a browser build does not tell the system.
+            .bind::<PlatformScrolling>()
+            .to_func({
+                let settings = platform_settings.clone();
+                move || Some(Rc::new(settings.scrolling()))
+            })
             // With their concrete types, for the callbacks of the page: they
             // only go to the services of this backend.
             .bind_to_self(platform_settings)

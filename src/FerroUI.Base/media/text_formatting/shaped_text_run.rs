@@ -14,7 +14,6 @@ use crate::{Matrix, Point, Size};
 /// A text run that holds shaped characters.
 pub struct ShapedTextRun {
     glyph_run: OnceCell<Rc<GlyphRun>>,
-    ref_count: Cell<i32>,
     shaped_buffer: Rc<ShapedBuffer>,
     properties: Rc<dyn TextRunProperties>,
     text_metrics: TextMetrics,
@@ -29,7 +28,6 @@ impl ShapedTextRun {
 
         Self {
             glyph_run: OnceCell::new(),
-            ref_count: Cell::new(1),
             shaped_buffer,
             properties,
             text_metrics,
@@ -123,19 +121,6 @@ impl ShapedTextRun {
         self.glyph_run.get_or_init(|| self.create_glyph_run())
     }
 
-    /// Registers another owner of the run; every owner calls [`ShapedTextRun::dispose`] once.
-    // Internal upstream; public so the Skia unit tests reach it.
-    pub fn add_ref(self: &Rc<Self>) -> Rc<Self> {
-        self.add_reference();
-        self.clone()
-    }
-
-    /// Registers another owner of the run without producing a handle (for
-    /// callers that already hold the run as `Rc<dyn TextRun>` and clone that).
-    pub(crate) fn add_reference(&self) {
-        self.ref_count.set(self.ref_count.get() + 1);
-    }
-
     /// Measures the number of characters that fit into available width.
     pub fn try_measure_characters(&self, available_width: f64) -> Option<i32> {
         let length = self.shaped_buffer.find_leading_char_count_within_width(available_width);
@@ -189,23 +174,6 @@ impl ShapedTextRun {
             None,
             self.bidi_level() as i32,
         )
-    }
-
-    /// Releases one reference; the glyph run and the shaped buffer are
-    /// disposed with the last one.
-    pub fn dispose(&self) {
-        let ref_count = self.ref_count.get() - 1;
-        self.ref_count.set(ref_count);
-
-        if ref_count != 0 {
-            return;
-        }
-
-        if let Some(glyph_run) = self.glyph_run.get() {
-            glyph_run.dispose();
-        }
-
-        self.shaped_buffer.dispose();
     }
 
     fn draw_content(&self, drawing_context: &mut dyn ITextDrawingSink) {

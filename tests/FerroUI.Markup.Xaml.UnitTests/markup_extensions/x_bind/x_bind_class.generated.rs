@@ -2,13 +2,13 @@
 // Do not edit: regenerate it (see the header of the module that includes this file).
 // The document of `FerroUI.Markup.Xaml.UnitTests.XBindPage` and the 0 it calls, of a group of 1 documents.
 
-#![allow(dead_code, unused_imports)]
+#![allow(dead_code, unused_imports, clippy::approx_constant)]
 
 use ::ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
 
 /// The XML namespaces of documents of this file, as the compiler resolved them.
 const XML_NAMESPACES_0: rt::XmlNamespaceTable = &[
-    ("", &[("FerroUI", "FerroUI.Base", &[]), ("FerroUI.Animation", "FerroUI.Base", &[]), ("FerroUI.Animation.Easings", "FerroUI.Base", &[]), ("FerroUI.Controls", "FerroUI.Base", &[]), ("FerroUI.Data", "FerroUI.Base", &[]), ("FerroUI.Data.Converters", "FerroUI.Base", &[]), ("FerroUI.Input", "FerroUI.Base", &[]), ("FerroUI.Input.GestureRecognizers", "FerroUI.Base", &[]), ("FerroUI.Input.TextInput", "FerroUI.Base", &[]), ("FerroUI.Layout", "FerroUI.Base", &[]), ("FerroUI.LogicalTree", "FerroUI.Base", &[]), ("FerroUI.Media", "FerroUI.Base", &[]), ("FerroUI.Media.Imaging", "FerroUI.Base", &[]), ("FerroUI.Media.Transformation", "FerroUI.Base", &[]), ("FerroUI.Styling", "FerroUI.Base", &[]), ("FerroUI", "FerroUI.Controls", &[]), ("FerroUI.Automation", "FerroUI.Controls", &[]), ("FerroUI.Controls", "FerroUI.Controls", &[]), ("FerroUI.Controls.Embedding", "FerroUI.Controls", &[]), ("FerroUI.Controls.Presenters", "FerroUI.Controls", &[]), ("FerroUI.Controls.Primitives", "FerroUI.Controls", &[]), ("FerroUI.Controls.Shapes", "FerroUI.Controls", &[]), ("FerroUI.Controls.Templates", "FerroUI.Controls", &[]), ("FerroUI.Controls.Notifications", "FerroUI.Controls", &[]), ("FerroUI.Controls.Chrome", "FerroUI.Controls", &[]), ("FerroUI.Controls.Documents", "FerroUI.Controls", &[]), ("FerroUI.Media", "FerroUI.Controls", &[]), ("FerroUI.Markup.Xaml.MarkupExtensions", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Styling", "FerroUI.Markup.Xaml", &[]), ("FerroUI.Markup.Xaml.Templates", "FerroUI.Markup.Xaml", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[])]),
     ("x", &[]),
 ];
 
@@ -83,8 +83,8 @@ pub fn populate_x_bind_class_xaml(
     // x_bind_class.xaml(5,29) Text
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, rt::class_markup(<crate::support::x_bind::XBindPage as ::ferroui_base::StaticType>::TYPE), "Model", false, rt::markup_handle(<crate::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, false);
-        let builder = rt::path_property(&builder, <crate::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Name", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Model", ::core::option::Option::Some(rt::markup_handle(<crate::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, crate::support::x_bind::XBindPage::__markup_get_Model, ::core::option::Option::None);
+        let builder = rt::typed_path_property(&builder, "Name", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, crate::support::x_bind::XBindModel::__markup_get_Name, ::core::option::Option::Some(crate::support::x_bind::XBindModel::__markup_set_Name));
         builder.build()
     };
     let x_bind_extension_1 = ::ferroui_markup_xaml::markup_extensions::XBindExtension::__markup_new_1(path_1.clone());

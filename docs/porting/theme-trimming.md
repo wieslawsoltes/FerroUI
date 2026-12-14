@@ -28,7 +28,7 @@ PR #496 (`docs/benchmarks/compiled-theme-linux-x86_64.json` on that branch).
   compiles its markup) computes the reachable units from its documents, its sources, the type models
   and explicit roots. It writes a static table that references only those units. Compiled markup that
   constructs `<WinUITheme />` passes that table to the constructor. The linker then drops the rest.
-  `WinUITheme::new()` called from Rust code, and every build with `ferroui-base/type-tables` (the
+  `WinUITheme::new()` called from Rust code, and every build with `ferroui-base/full-themes` (the
   run-time loader, hot reload, the designer, DevTools), keep the full theme. Separately, lower the
   cold, repetitive shapes to typed tables: 95 % of the 5,695 theme resource factories have four
   shapes, and ControlTheme construction (selectors, nested styles, setters) runs once per theme.

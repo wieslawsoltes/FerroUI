@@ -28,6 +28,9 @@ ferroui-markup-xaml.workspace = true
 ferroui-build.workspace = true
 
 [dev-dependencies]
+# The tests find the types and the assembly of this crate by name, which needs full reflection
+# (`full-reflection`; bounded reflection, the default, registers no table of the framework).
+ferroui-base = { workspace = true, features = ["full-reflection"] }
 ferroui-themes-fluent.workspace = true
 ferroui-fonts-inter.workspace = true
 ferrodock-ferro-themes-fluent = { path = "../FerroDock.Ferro.Themes.Fluent" }

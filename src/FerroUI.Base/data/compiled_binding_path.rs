@@ -1013,7 +1013,7 @@ impl CompiledBindingPathBuilder {
 mod tests {
     use super::*;
     use crate::data::model::Event;
-    use crate::{StaticType, StyledElement};
+    use crate::StyledElement;
 
     struct PathVm {
         text: RefCell<String>,
@@ -1129,7 +1129,7 @@ mod tests {
     #[test]
     fn a_function_element_is_called_again_when_an_argument_path_changes() {
         use crate::data::core::{BindingExpression, BindingExpressionOptions};
-        use crate::reactive::{AnonymousObserver, IDisposable, IObservable};
+        use crate::reactive::{AnonymousObserver, IObservable};
 
         let path = CompiledBindingPathBuilder::new()
             .function(
@@ -1174,7 +1174,7 @@ mod tests {
     #[test]
     fn a_function_element_writes_back_through_its_bind_back() {
         use crate::data::core::{BindingExpression, BindingExpressionOptions};
-        use crate::reactive::{AnonymousObserver, IDisposable, IObservable};
+        use crate::reactive::{AnonymousObserver, IObservable};
 
         let written: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));
         let record = written.clone();

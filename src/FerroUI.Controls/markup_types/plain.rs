@@ -11,8 +11,8 @@ use crate::primitives::CustomPopupPlacementCallbackValue;
 use crate::templates::{DataTemplates, IDataTemplate};
 use crate::animation::{ColorKeyFrame, DoubleKeyFrame, ObjectKeyFrame, PointKeyFrame, Timeline};
 use crate::{
-    ItemsSourceView, NativeMenuItemBase, Page, StateTriggerBase, SwipeItem, TableViewColumn, VisualState, VisualStateGroup,
-    VisualTransition,
+    ItemsSourceView, KeyboardAccelerator, NativeMenuItemBase, Page, StateTriggerBase, SwipeItem, TableViewColumn,
+    VisualState, VisualStateGroup, VisualTransition,
 };
 use ferroui_base::collections::FerroList;
 use crate::{
@@ -504,6 +504,24 @@ ferro_markup_type!(class FerroListOf<Ref<SwipeItem>> as "FerroList`1" {
     methods: [fn Add(Ref<SwipeItem>) => |list: &FerroList<Ref<SwipeItem>>, item: Ref<SwipeItem>| list.add(item)],
 });
 
+// The keyboard accelerators of a command (`XamlUICommand.KeyboardAccelerators`).
+ferro_markup_type!(class FerroListOf<Ref<KeyboardAccelerator>> as "FerroList`1" {
+    namespace: "FerroUI.Collections",
+    handles: [FerroList<Ref<KeyboardAccelerator>>, Option<FerroList<Ref<KeyboardAccelerator>>>],
+    this: FerroList<Ref<KeyboardAccelerator>>,
+    generic: "FerroList`1" [Ref<KeyboardAccelerator>],
+    constructors: [() => FerroList::<Ref<KeyboardAccelerator>>::new],
+    properties: [
+        Capacity: i32 { get: list_capacity, try_set: set_list_capacity },
+        Count: i32 { get: |list: &FerroList<Ref<KeyboardAccelerator>>| list.count() as i32 },
+    ],
+    methods: [
+        fn Add(Ref<KeyboardAccelerator>) => |list: &FerroList<Ref<KeyboardAccelerator>>, item: Ref<KeyboardAccelerator>| {
+            list.add(item)
+        },
+    ],
+});
+
 // The triggers of a visual state (`VisualState.StateTriggers`).
 ferro_markup_type!(class FerroListOf<Ref<StateTriggerBase>> as "FerroList`1" {
     namespace: "FerroUI.Collections",
@@ -544,6 +562,24 @@ ferro_markup_type!(class FerroListOf<Ref<Timeline>> as "FerroList`1" {
         Count: i32 { get: |list: &FerroList<Ref<Timeline>>| list.count() as i32 },
     ],
     methods: [fn Add(Ref<Timeline>) => |list: &FerroList<Ref<Timeline>>, item: Ref<Timeline>| list.add(item)],
+});
+
+// The group styles of a list view (`ListViewBase.GroupStyle`, #1258).
+ferro_markup_type!(class FerroListOf<Ref<crate::GroupStyle>> as "FerroList`1" {
+    namespace: "FerroUI.Collections",
+    handles: [FerroList<Ref<crate::GroupStyle>>, Option<FerroList<Ref<crate::GroupStyle>>>],
+    this: FerroList<Ref<crate::GroupStyle>>,
+    generic: "FerroList`1" [Ref<crate::GroupStyle>],
+    constructors: [() => FerroList::<Ref<crate::GroupStyle>>::new],
+    properties: [
+        Capacity: i32 { get: list_capacity, try_set: set_list_capacity },
+        Count: i32 { get: |list: &FerroList<Ref<crate::GroupStyle>>| list.count() as i32 },
+    ],
+    methods: [
+        fn Add(Ref<crate::GroupStyle>) => |list: &FerroList<Ref<crate::GroupStyle>>, item: Ref<crate::GroupStyle>| {
+            list.add(item)
+        }
+    ],
 });
 
 // The key frames of a `DoubleAnimationUsingKeyFrames`.
@@ -677,8 +713,10 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <FerroListOf<Ref<VisualState>> as MarkupTyped>::MARKUP,
     <FerroListOf<Ref<StateTriggerBase>> as MarkupTyped>::MARKUP,
     <FerroListOf<Ref<SwipeItem>> as MarkupTyped>::MARKUP,
+    <FerroListOf<Ref<KeyboardAccelerator>> as MarkupTyped>::MARKUP,
     <FerroListOf<Ref<VisualTransition>> as MarkupTyped>::MARKUP,
     <FerroListOf<Ref<Timeline>> as MarkupTyped>::MARKUP,
+    <FerroListOf<Ref<crate::GroupStyle>> as MarkupTyped>::MARKUP,
     <FerroListOf<Ref<DoubleKeyFrame>> as MarkupTyped>::MARKUP,
     <FerroListOf<Ref<ColorKeyFrame>> as MarkupTyped>::MARKUP,
     <FerroListOf<Ref<PointKeyFrame>> as MarkupTyped>::MARKUP,
@@ -707,6 +745,7 @@ pub(super) fn register_value_types() {
     ValueTypes::register_nullable::<FerroList<Ref<SwipeItem>>>();
     ValueTypes::register_nullable::<FerroList<Ref<VisualTransition>>>();
     ValueTypes::register_nullable::<FerroList<Ref<Timeline>>>();
+    ValueTypes::register_nullable::<FerroList<Ref<crate::GroupStyle>>>();
     ValueTypes::register_nullable::<FerroList<Ref<DoubleKeyFrame>>>();
     ValueTypes::register_nullable::<FerroList<Ref<ColorKeyFrame>>>();
     ValueTypes::register_nullable::<FerroList<Ref<PointKeyFrame>>>();
@@ -768,8 +807,10 @@ pub(super) fn register_value_types() {
 }
 
 /// Registers every type of this file that registers when it is first used: what the
-/// tables of types (`type-tables`) register at start-up.
+/// tables of types (`full-reflection`) register at start-up.
 pub(super) fn register_value_type_table() {
+    // Registered with the first command otherwise (`commanding_helpers::install`).
+    ValueTypes::register_global(crate::ui_command::register_accelerator_list);
     ValueTypes::register_used::<dyn crate::ICommandBarElement>();
     ValueTypes::register_used::<Controls>();
     ValueTypes::register_used::<RowDefinitions>();

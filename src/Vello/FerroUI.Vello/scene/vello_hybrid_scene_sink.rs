@@ -1,6 +1,6 @@
 use crate::gpu::{log_render_failure, premultiplied_rgba, VelloGpuTexture, VelloWgpuDevice};
 use crate::scene::image_textures::{release_unused_textures, rgba_bytes, IMAGE_TEXTURE_LIFETIME};
-use crate::scene::vello_cpu_scene_sink::{axis_aligned_rect, prepare, stroke_outline, ALIASING_THRESHOLD};
+use crate::scene::vello_cpu_scene_sink::{axis_aligned_rect, stroke_outline, with_prepared, ALIASING_THRESHOLD};
 use crate::scene::{
     IVelloSceneSink, VelloSceneBrush, VelloSceneCapabilities, VelloSceneFilter, VelloSceneFilterCapabilities,
     VelloSceneGlyphRun, VelloScenePaint, VelloScenePixelRect,
@@ -41,6 +41,8 @@ struct HybridRendererState {
     /// The depth buffers of the targets by their size, with the render
     /// they were last used in.
     depth_views: HashMap<(u16, u16), (wgpu::TextureView, u64)>,
+    /// Cached check for whether a `(font_blob_id, font_index)` contains bitmap strikes.
+    bitmap_strikes: HashMap<(u64, u32), bool>,
     render_count: u64,
 }
 
@@ -115,6 +117,7 @@ impl VelloHybridSceneSink {
             renderers: HashMap::new(),
             images: HashMap::new(),
             depth_views: HashMap::new(),
+            bitmap_strikes: HashMap::new(),
             render_count: 0,
         }
     }
@@ -363,45 +366,43 @@ impl IVelloSceneSink for VelloHybridSceneSink {
         blend_mode: BlendMode,
         anti_alias: bool,
     ) {
-        let (path, path_transform) = prepare(path, transform);
+        let is_solid = matches!(paint.brush, VelloSceneBrush::Solid(_));
         let (paint_type, paint_transform) = self.paint(paint, transform);
 
         self.set_anti_alias(anti_alias);
         self.scene.set_fill_rule(fill_rule);
         self.scene.set_blend_mode(BlendMode::default());
 
-        if blend_mode.is_destructive() {
-            // The scene refuses a destructive composition of a shape that
-            // is not isolated. A layer that is clipped to the shape and
-            // holds the paint everywhere composes the same pixels: inside
-            // the shape the paint by the mode, outside it nothing, and on
-            // the edge each by the coverage of the edge.
+        with_prepared(path, transform, |path, path_transform| {
+            if blend_mode.is_destructive() {
+                self.scene.set_transform(path_transform);
+                self.scene.push_layer(Some(path), Some(blend_mode), None, None, None);
+
+                let target = self.target_path();
+                self.scene.set_transform(Affine::IDENTITY);
+                self.scene.set_fill_rule(Fill::NonZero);
+                self.scene.set_paint(paint_type);
+                if !is_solid {
+                    self.scene.set_paint_transform(paint_transform);
+                }
+                self.scene.fill_path(&target);
+                self.scene.pop_layer();
+                return;
+            }
+
             self.scene.set_transform(path_transform);
-            self.scene.push_layer(Some(&path), Some(blend_mode), None, None, None);
-
-            let target = self.target_path();
-            self.scene.set_transform(Affine::IDENTITY);
-            self.scene.set_fill_rule(Fill::NonZero);
             self.scene.set_paint(paint_type);
-            self.scene.set_paint_transform(paint_transform);
-            self.scene.fill_path(&target);
-            self.scene.pop_layer();
-            return;
-        }
-
-        // The scene places a paint by the transform of the path times the
-        // transform of the paint.
-        let relative_paint_transform = match path_transform == transform {
-            true => paint.transform,
-            false => paint_transform,
-        };
-
-        self.scene.set_transform(path_transform);
-        self.scene.set_paint(paint_type);
-        self.scene.set_paint_transform(relative_paint_transform);
-        self.scene.set_blend_mode(blend_mode);
-        self.scene.fill_path(&path);
-        self.scene.set_blend_mode(BlendMode::default());
+            if !is_solid {
+                let relative_paint_transform = match path_transform == transform {
+                    true => paint.transform,
+                    false => paint_transform,
+                };
+                self.scene.set_paint_transform(relative_paint_transform);
+            }
+            self.scene.set_blend_mode(blend_mode);
+            self.scene.fill_path(path);
+            self.scene.set_blend_mode(BlendMode::default());
+        });
     }
 
     fn fill_rect(
@@ -419,16 +420,19 @@ impl IVelloSceneSink for VelloHybridSceneSink {
             return;
         };
 
+        let is_solid = matches!(paint.brush, VelloSceneBrush::Solid(_));
         let (paint_type, paint_transform) = self.paint(paint, transform);
-        let relative_paint_transform = match rect_transform == transform {
-            true => paint.transform,
-            false => paint_transform,
-        };
 
         self.set_anti_alias(true);
         self.scene.set_transform(rect_transform);
         self.scene.set_paint(paint_type);
-        self.scene.set_paint_transform(relative_paint_transform);
+        if !is_solid {
+            let relative_paint_transform = match rect_transform == transform {
+                true => paint.transform,
+                false => paint_transform,
+            };
+            self.scene.set_paint_transform(relative_paint_transform);
+        }
         self.scene.set_blend_mode(blend_mode);
         self.scene.fill_rect(&rect);
         self.scene.set_blend_mode(BlendMode::default());
@@ -476,6 +480,11 @@ impl IVelloSceneSink for VelloHybridSceneSink {
         // The glyphs are prepared with what the renderer of the target
         // keeps between frames, under the lock of the device.
         self.device.with_renderer_state(Self::new_state, |device, state| {
+            let use_atlas = anti_alias
+                || *state
+                    .bitmap_strikes
+                    .entry((glyph_run.font.data.id(), glyph_run.font.index))
+                    .or_insert_with(|| has_bitmap_strikes(glyph_run.font));
             let resources = &mut Self::format_renderer(state, device, format, width, height).resources;
 
             let mut builder = scene
@@ -493,19 +502,7 @@ impl IVelloSceneSink for VelloHybridSceneSink {
                 builder = builder.glyph_transform(Affine::skew(glyph_run.skew, 0.0));
             }
 
-            // The glyph atlas of the renderer: a glyph is rasterized once
-            // into a texture, at a quarter of a pixel across and on a whole
-            // pixel down, and drawn from there, as Skia draws text. It is
-            // what makes text fast in this mode: the strips of every
-            // outline were made on the processor for every frame before.
-            // The pixels are those of the outlines at the quantized place,
-            // within a fraction of a percent of the CPU mode (measured in
-            // the comparison harness, `modes.rs`) and nearer to Skia than
-            // the outlines are. Aliased text is drawn as outlines: the
-            // atlas has anti-aliased glyphs only. The glyphs of a font with
-            // bitmap strikes (a colour font of pictures) are images, which
-            // this renderer takes from an atlas of the device only.
-            if anti_alias || has_bitmap_strikes(glyph_run.font) {
+            if use_atlas {
                 builder = builder.atlas_cache(true);
             }
 
@@ -517,12 +514,12 @@ impl IVelloSceneSink for VelloHybridSceneSink {
     }
 
     fn push_clip(&mut self, path: &BezPath, fill_rule: Fill, transform: Affine, anti_alias: bool) {
-        let (path, path_transform) = prepare(path, transform);
-
         self.set_anti_alias(anti_alias);
-        self.scene.set_transform(path_transform);
         self.scene.set_fill_rule(fill_rule);
-        self.scene.push_clip_path(&path);
+        with_prepared(path, transform, |path, path_transform| {
+            self.scene.set_transform(path_transform);
+            self.scene.push_clip_path(path);
+        });
     }
 
     fn push_clip_rect(&mut self, rect: kurbo::Rect, transform: Affine, anti_alias: bool) {

@@ -16,7 +16,9 @@ use std::rc::Rc;
 include!(concat!(env!("OUT_DIR"), "/page_assets.rs"));
 
 /// The standard asset loader, recording the assets of the catalog that are
-/// opened (rooted paths).
+/// opened (rooted paths). An open that fails is not recorded: a file that is
+/// not there (the AnimatedVisualPlayer page shows its fallback for one) is no
+/// file the browser host fetches.
 struct RecordingAssetLoader {
     inner: StandardAssetLoader,
     opened: RefCell<BTreeSet<String>>,
@@ -42,13 +44,15 @@ impl IAssetLoader for RecordingAssetLoader {
     }
 
     fn open(&self, uri: &UriRef, base_uri: Option<&url::Url>) -> std::io::Result<Box<dyn AssetStream>> {
+        let stream = self.inner.open(uri, base_uri)?;
         self.record(uri, base_uri);
-        self.inner.open(uri, base_uri)
+        Ok(stream)
     }
 
     fn open_and_get_assembly(&self, uri: &UriRef, base_uri: Option<&url::Url>) -> std::io::Result<(Box<dyn AssetStream>, AssetAssembly)> {
+        let opened = self.inner.open_and_get_assembly(uri, base_uri)?;
         self.record(uri, base_uri);
-        self.inner.open_and_get_assembly(uri, base_uri)
+        Ok(opened)
     }
 
     fn get_assembly(&self, uri: &UriRef, base_uri: Option<&url::Url>) -> Option<AssetAssembly> {

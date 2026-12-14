@@ -58,9 +58,7 @@ impl ShapedBufferOps {
     /// prefix sums.
     pub fn shape_and_prime(&self) -> f64 {
         let buffer = TextShaper::current().shape_text(&self.text, &self.options);
-        let total = buffer.total_glyph_advance();
-        buffer.dispose();
-        total
+        buffer.total_glyph_advance()
     }
 
     /// Repeated `total_glyph_advance` on a primed buffer.
@@ -107,21 +105,7 @@ impl ShapedBufferOps {
             + second_first.as_ref().map_or(0.0, |buffer| buffer.total_glyph_advance())
             + second_second.as_ref().map_or(0.0, |buffer| buffer.total_glyph_advance());
 
-        if let Some(buffer) = &first_first {
-            buffer.dispose();
-        }
-        if let Some(buffer) = &first_second {
-            buffer.dispose();
-        }
-        if let Some(buffer) = &second_first {
-            buffer.dispose();
-        }
-        if let Some(buffer) = &second_second {
-            buffer.dispose();
-        }
-        first.dispose();
-        second.dispose();
-
+        // The buffers are released when they go out of scope.
         total
     }
 }
