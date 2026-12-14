@@ -83,6 +83,17 @@ GROUPS = {
     "transitions": ("ferro_transition_",),
     # Animations of the composition visual, run by the compositor (section 36).
     "composition-animations": ("ferro_composition_",),
+    # The headless API: deterministic rendering, frames, input and the testing calls (#2042), and
+    # the capture of a window to PNG (section 37), which the area `capture` extends to shown windows.
+    "headless": ("ferro_headless_", "ferro_window_capture_png"),
+    # The capture of a shown window from the renderer that drew it (section 37.11, #2257): no calls of
+    # its own; it extends `ferro_window_capture_png` of `headless` (`extends` of its area).
+    "capture": (),
+    # The name of the application (section 5).
+    "app-name": ("ferro_app_set_name",),
+    # The items of a native menu as children of a `NativeMenu` in `ferro_add_child` and `ferro_remove_child`
+    # (section 4): no calls of its own; a manifest that names a menu class has it (`classes` of its area).
+    "native-menus": (),
 }
 
 
@@ -100,6 +111,10 @@ GROUPS = {
 # was first gated, plus 10 %, rounded up to 4 KiB. The growth is the bytes of the sections of the
 # library (`size_report.section_bytes`), not its file size, whose segments move in pages of 16 KiB
 # on macOS arm64. A budget is tightened, not loosened, unless a pull request says why.
+#
+# An area without calls of its own (`"calls": False`) changes what existing calls do. It may name the
+# calls of another area its feature also compiles (`extends`): a manifest that names the area exports
+# them, and the library has them with the features of either area.
 #
 # An area is a default area (`default`) when a manifest that leaves out `abi` has it: the areas of
 # before #2081. Every later area is named by the manifests that use it, and its calls are behind
@@ -171,6 +186,30 @@ AREAS = [
     {"name": "composition-animations", "prefixes": list(GROUPS["composition-animations"]), "crate": None,
      "features": ["composition-animations"], "default": False, "budget_bytes": 12288,
      "budget_rule": "7,818 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    # Its feature brings the headless platform, Skia on the CPU and the embedded Inter family; it is a default
+    # feature of its own, not one of `areas`, whose builds have no renderer.
+    {"name": "headless", "prefixes": list(GROUPS["headless"]), "crate": None, "features": ["headless"],
+     "default": False, "budget_bytes": 2908160,
+     # Raised from 2,199,552 (the capture alone) by the headless API (#2042): its calls, the areas `images`
+     # and `input` its frames and its input use, and the outlines read from the bytes of a font (`skrifa`).
+     "budget_rule": "2,641,997 bytes of sections measured (2026-12-13, release, macOS arm64, vcheck --size, main 4f1bf1d60, the headless stack 2042) + 10 %, rounded up to 4 KiB"},
+    # No calls of its own: it extends `ferro_window_capture_png` to the shown windows of the platform of
+    # the operating system, read back from their GPU renderer. Like `headless`, a default feature of its
+    # own, not one of `areas`, whose builds have no renderer.
+    {"name": "capture", "prefixes": list(GROUPS["capture"]), "crate": None, "features": ["capture"],
+     "default": False, "calls": False, "extends": ["ferro_window_capture_png"],
+     "budget_bytes": 32768,
+     "budget_rule": "28,638 bytes of sections measured (2026-12-13, release, macOS arm64, vcheck --size, capi/2257-capture-shown 53a6cc354 on the headless stack 2042) + 10 %, rounded up to 4 KiB"},
+    {"name": "app-name", "prefixes": list(GROUPS["app-name"]), "crate": None, "features": ["app-name"],
+     "default": False, "budget_bytes": 4096,
+     "budget_rule": "2,139 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"},
+    # An area without calls of its own (`"calls": False`): its feature changes what existing calls do. It is
+    # selected by its classes as well as by name: a manifest that names a class of `classes` has the area.
+    {"name": "native-menus", "prefixes": list(GROUPS["native-menus"]), "crate": None, "features": ["native-menus"],
+     "default": False, "calls": False,
+     "classes": ["NativeMenu", "NativeMenuItem", "NativeMenuItemBase", "NativeMenuItemSeparator"],
+     "budget_bytes": 4096,
+     "budget_rule": "292 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.
@@ -243,9 +282,15 @@ class AppSelection:
         unknown = set(groups) - set(GROUPS)
         if unknown:
             raise SystemExit(f"unknown groups of calls in the manifest: {sorted(unknown)} (known: {sorted(GROUPS)})")
-        self.groups = sorted(set(groups))
+        # An area that names classes (`classes`) is selected by them too: a manifest that names one has it.
+        self.groups = sorted(set(groups) | {area["name"] for area in model.get("areas", [])
+                                            if set(area.get("classes", [])) & set(self.classes)})
+        # The calls of other areas that a selected area extends (`extends`) are exported too.
+        extended = {name for area in model.get("areas", []) if area.get("name") in self.groups
+                    for name in area.get("extends", [])}
         self.functions = sorted(function["name"] for function in model["abi"]["functions"]
-                                if group_of(function["name"]) in ("core", *self.groups))
+                                if group_of(function["name"]) in ("core", *self.groups)
+                                or function["name"] in extended)
         # The generated functions the manifest names, and the generated areas (with the areas they
         # use) that hold them (`generated_areas` of the model; docs/c-abi-generator.md, section 7).
         areas = {area["name"]: area for area in model.get("generated_areas", [])}
