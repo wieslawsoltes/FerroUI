@@ -105,6 +105,9 @@ pub struct Compositor {
     /// Whether the compositor is registered to have its buffers released once a burst is over
     /// (#836).
     resting: Cell<bool>,
+    /// Whether a server object disposal occurred since the last idle GPU trim, so `rest_after_burst`
+    /// triggers at most one `MemoryTrimLevel::Idle` pass without looping commits.
+    idle_trim_pending: Cell<bool>,
 }
 
 /// The render loop task of a compositor. The loop may tick on any thread;
@@ -477,6 +480,7 @@ impl Compositor {
             default_easing: Rc::new(SplineEasing::with_key_spline(KeySpline::with_points(0.25, 0.1, 0.25, 1.0))),
             animation_batches: super::composition_batch::CompositorBatches::new(),
             resting: Cell::new(false),
+            idle_trim_pending: Cell::new(false),
         });
         COMPOSITORS.with(|compositors| {
             let mut compositors = compositors.borrow_mut();
@@ -747,6 +751,9 @@ impl Compositor {
                     queued.release_at_rest();
                 }
                 let _ = compositor.batches.release_pool_at_rest();
+                if compositor.idle_trim_pending.replace(false) {
+                    compositor.trim_memory(crate::platform::MemoryTrimLevel::Idle);
+                }
                 true
             }
         });
@@ -1060,6 +1067,7 @@ impl Compositor {
     /// server compositor drops it and its id can be reused.
     pub fn dispose_on_next_batch(&self, obj: ServerObjectId) {
         if self.queue_disposal(obj, true, true) {
+            self.idle_trim_pending.set(true);
             self.ensure_commit_requested();
         }
     }
@@ -1125,6 +1133,43 @@ impl Compositor {
             if let Some(slot) = index.get_mut(entry.id.index()) {
                 *slot = 0;
             }
+        }
+    }
+
+    /// Requests that the render thread trim GPU caches and pools at `level`.
+    pub fn trim_memory(&self, level: crate::platform::MemoryTrimLevel) {
+        self.dispatcher.verify_access();
+        self.post_server_job(move |server| server.trim_memory(level), true);
+    }
+
+    /// Trims GPU and renderer caches for every live compositor belonging to the current UI thread.
+    pub fn trim_all_on_current_thread(level: crate::platform::MemoryTrimLevel) {
+        let compositors: Vec<Rc<Compositor>> = COMPOSITORS.with(|map| {
+            let mut map = map.borrow_mut();
+            map.retain(|_, c| c.strong_count() > 0);
+            map.values().filter_map(Weak::upgrade).collect()
+        });
+        for compositor in compositors {
+            compositor.trim_memory(level);
+        }
+    }
+
+    /// Schedules a memory trim on the UI thread (safe to invoke from OS memory-pressure callbacks
+    /// on background threads).
+    pub fn request_memory_trim(level: crate::platform::MemoryTrimLevel) {
+        let Some(ui) = Dispatcher::try_get_ui_thread() else {
+            return;
+        };
+        if ui.check_access() {
+            Self::trim_all_on_current_thread(level);
+        } else {
+            let priority = match level {
+                crate::platform::MemoryTrimLevel::Critical => DispatcherPriority::DEFAULT,
+                crate::platform::MemoryTrimLevel::Background | crate::platform::MemoryTrimLevel::Idle => {
+                    DispatcherPriority::BACKGROUND
+                }
+            };
+            ui.post(move || Self::trim_all_on_current_thread(level), priority);
         }
     }
 
