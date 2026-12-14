@@ -8,6 +8,9 @@ import FerroLean.External.XamlX.XamlX.Emit
 import FerroLean.External.XamlX.XamlX.EmitFiles
 import FerroLean.External.XamlX.XamlX.Extensions
 import FerroLean.External.XamlX.XamlX.ExtensionsFiles
+import FerroLean.External.XamlX.XamlX.MarkupCompatibility
+import FerroLean.External.XamlX.XamlX.MarkupExtensionParser
+import FerroLean.External.XamlX.XamlX.OverloadAndSetterResolution
 import FerroLean.External.XamlX.XamlX.Parsers
 import FerroLean.External.XamlX.XamlX.ParsersFiles
 import FerroLean.External.XamlX.XamlX.Root
