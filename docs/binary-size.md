@@ -297,6 +297,21 @@ static library alone, as in docs/c-abi.md section 16.3, gives programs within 1.
 - **The static flags of each toolchain** (`-dead_strip`, `--gc-sections`, `/OPT:REF /OPT:ICF`,
   SwiftPM, cgo) are in docs/c-abi-languages.md, section 7.
 
+**The size gate of the C ABI** (#2119; docs/c-abi.md, section 17.2) measures, with the same
+script and the same dispatch of `Performance`, the cases a change of the ABI must not grow, by
+the bytes of their sections (the file size, which moves in pages of 16 KiB on macOS arm64, is
+reported beside them):
+
+- the per-application libraries of the sample manifests (`hello_world`, `gauge`, Osprey `counter`
+  and `temperature_signals`): +0 against the baseline, unless the manifest uses the change
+  (`capi_growth`);
+- the static `hello_world.c` and `gauge.c` against the by-use library: +0 in the same way;
+- the full and the by-use library: growth reported, the full one by crate;
+- pay for use: the growth each area of the model adds to the hello world classes, within its
+  budget (`areas[].budget_bytes`);
+- the root check: each per-application library exports its selection exactly (`nm`) and links no
+  call of an unselected area (its link map).
+
 ## 4. The changes
 
 ### 4.1 The themes of the catalog
@@ -1747,7 +1762,25 @@ them.
   the vtable order and the C ABI header are the same in both modes. `ferroui-edit` depends on
   `ferroui-native` (macOS) with the feature, so cargo turns it on for every application that links
   the editor; `ferroui-desktop` forwards it as `text-editor` for an application with span
-  operations of its own.
+  operations of its own. Since #430 the caret part is outside the feature, in every macOS
+  application: `accessibilityNumberOfCharacters`, `accessibilitySelectedTextRange`, the selected
+  text, `accessibilityStringForRange:` and the selected text notification. Only their dispatch is
+  in every application: the four Objective-C methods and the case of the notification (the class is
+  linked whole), and in the peer `TextProvider_GetDocumentSpan`, `TextProvider_GetSelectionSpan`
+  and `TextProvider_GetString` and the subscription to the selection changes, each a query of
+  `text_caret_ops()` of `ferroui-controls` that answers nothing until a text control has created
+  its automation peer. The reads behind it (`TextCaretOps`: the document span, the selected span,
+  the text of a span and the selection changes, through the text pattern and the offsets of its
+  ranges) are installed by the peers of TextBox, RichEditBox and RichTextBlock
+  (`install_text_caret_ops`), so an application without a text control links none of them; the
+  span array of a multiple selection (`TextProvider_GetSelection`, `IFrnTextSpanArray`) stays with
+  the feature. What stays in every application (the Objective-C methods, 708 bytes of code, and
+  the dispatch) is paid for in the automation peer of the backend: the three notifications the
+  wrapper of a peer subscribes to (children, focus, selection) share one handler (`notify_node`),
+  and the 21 yes-or-no queries of the peer one guarded body (`live_bool`, as the texts have
+  `live_text`). Measured with the link maps of the `dist` builds on macOS arm64 (`__text`),
+  `hello-world` and `hello_window` are each 1,256 bytes smaller than main with the caret part,
+  where the first form of #430 (the reads compiled into the peer) added 7,520.
 - **The Chromium map on macOS.** The feature `chromium-clipboard-map` of `ferroui-native` (which
   forwards to the feature of `ferroui-base`; `ferroui-edit` turns it on) compiles the code that
   publishes and reads the map, the item cache it needs, and in `clipboard.mm`
@@ -2019,7 +2052,104 @@ toolchain plugin over invasive per-control boilerplate:
 | + LLVM plugin (`2-stage` + `--oop-trim=force` + Machine Outliner, no cfg) | 6.87 MB | -2.80 MB (-29.0 %) | 5.03 MB | 1.30 MB | 617.5 ms | 96.01 MB |
 | + `--cfg ferroui_no_reflection` + LLVM plugin (`2-stage` + Machine Outliner) | **6.77 MB** | **-2.90 MB (-30.0 %)** | **4.98 MB** | **1.27 MB** | **612.2 ms** | **90.10 MB** |
 
-### 4.36 Bitmap images are linked with the first image that loads one (#1906, #1908)
+### 4.36 Enumerations are tables (#2036)
+
+An enumeration declared with `ferro_markup_enum!` cost code of its own in every crate that used
+it: the two closures of its markup metadata (`enum_from_value`, a chain of comparisons and a box
+of the member, and `enum_to_value`, a downcast), the instance of `AnyValue` that boxed a member
+(`any_value_eq`, `type_id`, `type_name`), the operation of its nullable form
+(`nullable_operation::<T>`, about 360 bytes, with the instances of `AnyValue` of `T` and
+`Option<T>`), and a copy of the list of its members (`StyledValue::MEMBERS`, an associated
+constant) in each crate with a styled property of the type. A crate built for speed compiled
+these for speed, a theme crate for size, and a dist build compiled a generic in the crate that
+used it, so the same enumeration had several copies (#1330: +224 bytes for one enumeration moved
+from a theme to `ferroui-controls`).
+
+**The change.** An enumeration is a table of data, and the code that reads it is shared:
+
+- `EnumMembers` (`ferroui-system`) holds the members as static values of the type, an array in
+  the order of the declaration, with the size of the type and the name of the Rust type.
+  `styled_enum!` (and so `ferro_markup_enum!`) declares it once, as a static of the crate that
+  declares the type; `StyledValue::MEMBERS` refers to that static, so a crate with a property of
+  the type names it and has no copy. The representation of a member is its numeric value, which
+  `EnumMembers::new` checks at compile time, so the numeric value of a value is read from the
+  value, and the member of a number is found by its place or by a scan of the array.
+- The markup metadata states the table (`MarkupEnumValues::Members`) in place of the two
+  closures; `MarkupType::enum_from_value` and `enum_to_value` are methods that read it. A member
+  made from its number is a box of the static member (`EnumMemberValue`), whose `AnyValue` is one
+  implementation for every enumeration: `as_any` is the static member, so a downcast, a type
+  check and `value_type_id` see the type of the enumeration, and equality is the numeric value
+  of the same type, as the property store compares members. A set of flags, whose values combine
+  members, and a declaration written by hand keep their two functions
+  (`MarkupEnumValues::Functions`).
+- The nullable form has a table of its own, `None` and `Some` of each member
+  (`StyledValue::NULLABLE_MEMBERS`, for a form no wider than the enumeration), and
+  `ValueTypes::register_nullable_enum` registers a stub that reads the two tables in place of
+  `nullable_operation::<T>`. The markup types generator emits it for every plain enumeration.
+
+Another crate reaches the tables through two functions of the declaring crate
+(`StyledValue::members`, `nullable_members`), not through the constants that name the statics:
+in the browser build a static of one crate that only another crate names can lose its definition
+at the link (#2036 broke the link of the browser editor that way, for `FillBehavior`). The
+functions are out of line on `wasm`, and inlined elsewhere, where they are the reference the
+constant was.
+
+The typed paths of properties are unchanged: a styled property of an enumeration keeps its value
+as an `EnumValue`, a direct property as its type, and their routes box a value of their type with
+`Rc::new`. A typed write that takes a value out of its box (the two boxed binding observers) gets
+a box of the value type: their untyped resolution copies a member held elsewhere into one, after
+one pointer comparison.
+
+Measured on the M1 (`dist`, macOS ARM64, link maps of `samples/HelloWorld` and of the
+`hello_window` example of `ferroui-desktop`), against the `main` the change is made on:
+
+| Executable | `__TEXT,__text` | All sections |
+|---|---:|---:|
+| hello world | -25,828 B | -28,108 B |
+| hello_window | -24,676 B | -27,524 B |
+
+By function, in hello world: the operations of the nullable forms (`nullable_operation`,
+-12,760 B) and the two closures of each enumeration's metadata (`FnOnce::call_once`, -11,072 B)
+are gone; the instances of `AnyValue` of the enumerations and their nullable forms that only those
+made shrink by 5.4 kB (`any_value_eq` -4,096 B); the stubs of the nullable forms (+1,752 B, one
+of about 40 bytes for each enumeration) and the type names of the tables (+1,408 B, 16 bytes for
+each table) are what is added per type, and the shared code of the tables is about 1.4 kB. The
+data shrinks too: each `MarkupType` is 8 bytes smaller and an associated list of members is no
+longer copied into each crate that reads it (`__DATA_CONST,__const` -4,480 B), against the
+tables and their arrays (`__TEXT,__const` +2,688 B). A property is 8 bytes smaller (its members
+are one pointer).
+
+### 4.37 LLVM IRPGO and hybrid thin-LTO + PGO release builds (#2235)
+
+An `llvm-profdata` cold-function census on `ferroui-gui-bench` (`quartz` raster, `rustc 1.90.0` /
+LLVM 20.1.8) showed that **86.1 %** (`113,303 / 131,563`) of functions are never executed during
+startup (`app:30`), and **69.1 %** (`141,569 / 204,933`) remain cold even across the full
+`app:30+300+3000+list:1M` corpus. Because LLVM IRPGO (`-C profile-use`) automatically shifts
+zero-count cold functions toward size optimization while keeping hot layout, text-shaping, and
+rendering loops aggressively inlined, thin-LTO + IRPGO matches `fat_lto_dist` `__text` density at a
+fraction of the build time:
+
+| Build profile (`ferroui-gui-bench`, `quartz` raster, macOS arm64) | Stripped size | `__text` | `__text` vs baseline | Build time |
+|---|---:|---:|---:|---:|
+| `baseline_thin_lto` (`release`, thin-LTO) | 19.56 MB | 15.18 MB | — | ~154 s |
+| `pgo_thin_lto` (`release` + `-C profile-use`) | 18.23 MB | 13.56 MB | **-10.7 %** | ~154 s (stage 3) |
+| `hybrid_pgo_order` (thin-LTO + PGO + cold theme crates `opt-level="z"`) | 17.85 MB | **13.15 MB** | **-13.4 %** | **3.0×–7.8× faster** than `dist` |
+| `fat_lto_dist` (`dist`, fat-LTO, `codegen-units=1`) | 17.61 MB | 13.15 MB | -13.4 % | 1,204 s |
+
+Run the 3-stage pipeline locally (supporting `fcargo` via `--cargo` and automatic `.profraw` /
+Stage 1 cleanup):
+
+```sh
+python3 scripts/perf/pgo_build.py \
+  --package ferroui-gui-bench --bin ferroui-gui-bench \
+  --no-default-features --features quartz \
+  --lto thin --hybrid-cold-crates default \
+  --startup-cmd '{bin} --backend quartz --surface raster --only app:30' \
+  --train-cmd '{bin} --backend quartz --surface raster --only app:300'
+```
+
+
+### 4.38 Bitmap images are linked with the first image that loads one (#1906, #1908)
 
 `BitmapImage` brings a loader (the load task, the fetch channel, the worker pool of the files and
 of the decoding, the shared cache of decoded images) and the platform parts it uses (the fetcher of

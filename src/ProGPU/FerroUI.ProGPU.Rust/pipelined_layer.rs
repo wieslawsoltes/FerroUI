@@ -520,6 +520,11 @@ struct Inner {
     /// present copy encode into ONE single WebGPU command buffer (`set_present_copy`).
     staged_direct: RefCell<Option<(Recording, Instant)>>,
     has_rendered_once: Cell<bool>,
+    /// Encoded scene stream byte size of the previous frame (guards against activating
+    /// multi-band pipelining on light dirty-rect frames like `wall/20`).
+    last_stream_bytes: Cell<usize>,
+    /// Dirty row span `[y0, y1)` of the current frame, set by `ServerCompositionTarget`.
+    frame_dirty_rows: Cell<Option<(i32, i32)>>,
     size: PixelSize,
     dpi: Vector,
     failed: Cell<bool>,
@@ -672,9 +677,7 @@ impl Inner {
     }
 
     fn execute_staged_direct(&self, present_dst: Option<(wgpu::Texture, Option<wgpu::TextureView>, u32, u32)>) -> Option<Instant> {
-        let Some((mut recording, started)) = self.staged_direct.borrow_mut().take() else {
-            return None;
-        };
+        let (mut recording, started) = self.staged_direct.borrow_mut().take()?;
         let had_present_dst = present_dst.is_some();
         if let (Some(engine), Some(texture)) = (&self.engine, &self.texture) {
             let (tw, th) = (texture.width(), texture.height());
@@ -711,6 +714,7 @@ impl Inner {
             if !had_present_dst {
                 self.last_frame_cost.set(Some(started.elapsed()));
             }
+            self.last_stream_bytes.set(recording.scene.built_byte_len());
         }
         *self.scene.borrow_mut() = Some(recording.scene);
         Some(started)
@@ -758,6 +762,8 @@ impl ProGpuPipelinedLayer {
                 staged: RefCell::new(None),
                 staged_direct: RefCell::new(None),
                 has_rendered_once: Cell::new(false),
+                last_stream_bytes: Cell::new(0),
+                frame_dirty_rows: Cell::new(None),
                 size,
                 dpi,
                 failed: Cell::new(false),
@@ -835,21 +841,18 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
         // shared Metal command queue before we enqueue the blit.
         let _ = self.inner.finish_workers();
         let inner = self.inner.clone();
-        let inner_done = self.inner.clone();
-        let blit_started = Instant::now();
         progpu_ctx.set_present_blit(PresentBlit::Copy(
             texture,
             Box::new(move || {
                 inner.dispatch_staged();
             }),
-            Box::new(move || {
-                let present_wait = blit_started.elapsed();
-                if let Some(prev) = inner_done.last_frame_cost.get() {
-                    inner_done.last_frame_cost.set(Some(prev + present_wait));
-                }
-            }),
+            Box::new(|| {}),
         ));
         true
+    }
+
+    fn set_frame_dirty_rows(&self, rows: Option<(i32, i32)>) {
+        self.inner.frame_dirty_rows.set(rows);
     }
 
     fn is_corrupted(&self) -> bool {
@@ -881,8 +884,12 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
         let started = Instant::now();
         let policy_wants = self.inner.policy.borrow_mut().frame_begins(started, self.inner.last_frame_cost.get());
         // Always draw the very first frame directly so `texture` holds valid pixels before the
-        // first pipelined tick blits it while holding the next frame back.
-        let pipelined = self.inner.has_rendered_once.get() && policy_wants && self.inner.ensure_workers();
+        // first pipelined tick blits it while holding the next frame back. Also keep small
+        // dirty-rect frames (e.g. `wall/20`) on the fused 1-submit direct path instead of
+        // spawning worker engines that cannot split a sub-256 KiB stream across bands.
+        let heavy_enough = self.inner.policy.borrow().mode == PipeliningMode::On
+            || self.inner.last_stream_bytes.get() >= MIN_MULTI_BAND_STREAM_BYTES;
+        let pipelined = self.inner.has_rendered_once.get() && policy_wants && heavy_enough && self.inner.ensure_workers();
         if !pipelined {
             // Make sure any previously pipelined work finishes before direct rendering touches `texture`.
             self.complete_pending_frame();
@@ -916,6 +923,7 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
                         let recycle = std::mem::take(&mut *inner.recycled_stream.borrow_mut());
                         match recording.scene.take_built_stream(recycle) {
                             Ok(stream) => {
+                                inner.last_stream_bytes.set(stream.len());
                                 let mut raw_images: Vec<RawExternalImage> = recording
                                     .images
                                     .iter()
@@ -1129,7 +1137,7 @@ mod tests {
         assert_eq!(px_single.len(), px_bands.len());
         let mut max_diff = 0u8;
         let mut diff_pixels = 0usize;
-        for (a, b) in px_single.chunks_exact(4).zip(px_bands.chunks_exact(4)) {
+        for (a, b) in px_single.as_chunks::<4>().0.iter().zip(px_bands.as_chunks::<4>().0.iter()) {
             let d = (0..4).map(|c| a[c].abs_diff(b[c])).max().unwrap_or(0);
             if d > 0 {
                 diff_pixels += 1;

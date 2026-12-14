@@ -25,26 +25,6 @@ pub fn excluded_documents() -> &'static [ExcludedDocument] {
     EXCLUDED
 }
 
-/// Whether the document with the rooted asset path `path` is left out of
-/// the theme. (Used by the tests of the crate: the constructor of the theme
-/// loads the documents its class document includes.)
-#[cfg(test)]
-pub(crate) fn is_excluded(path: &str) -> bool {
-    EXCLUDED.iter().any(|excluded| excluded.path == path)
-}
-
-/// Every document of the crate, as `(rooted asset path, content)`.
-#[cfg(test)]
-pub(crate) fn documents() -> &'static [(&'static str, &'static [u8])] {
-    DOCUMENTS
-}
-
-/// The content of the embedded document with the rooted asset path `path`.
-#[cfg(test)]
-pub(crate) fn document(path: &str) -> Option<&'static [u8]> {
-    DOCUMENTS.iter().find(|(asset_path, _)| *asset_path == path).map(|(_, content)| *content)
-}
-
 /// Registers the embedded documents with the asset loader under the name
 /// of the assembly of the theme (which makes the assembly known to it, so
 /// that a load by URI reaches the loader table of the compiled markup).

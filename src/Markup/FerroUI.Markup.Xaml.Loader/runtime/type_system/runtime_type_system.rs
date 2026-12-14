@@ -1645,19 +1645,6 @@ impl RuntimeTypeSystem {
     }
 }
 
-/// Whether a static value of metadata is the definition of a registered property or of a
-/// routed event (`WidthProperty`, `ClickEvent`): a static field of the managed original.
-/// Decided by the declared Rust type of the value.
-fn is_definition_field(type_: ValueType) -> bool {
-    let name = type_.name();
-    // The type without its path and type arguments (`RoutedEvent` of
-    // `ferroui_base::interactivity::RoutedEvent<RoutedEventArgs>`, `FerroProperty` of
-    // `&'static ferroui_base::FerroProperty`).
-    let name = name.split('<').next().unwrap_or(name);
-    let name = name.rsplit("::").next().unwrap_or(name);
-    matches!(name, "FerroProperty" | "StyledProperty" | "AttachedProperty" | "DirectProperty" | "RoutedEvent")
-}
-
 fn namespace_is(type_: &Rc<RuntimeType>, namespace: &str) -> bool {
     type_.namespace().as_deref() == Some(namespace)
 }

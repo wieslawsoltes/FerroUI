@@ -626,6 +626,7 @@ fn embedded_family_matching_keeps_real_faces_and_font_data() {
     }
 }
 
+#[cfg(feature = "metal")]
 extern "C" fn ignore_release(_: *mut std::ffi::c_void, _: *const std::ffi::c_void, _: usize) {}
 
 #[test]

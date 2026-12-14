@@ -192,7 +192,6 @@ fn items_source_item(source: &crate::ItemsSource, index: i32) -> Result<Option<B
     }
 }
 
-/// The types declared in this file.
 // FerroUI.Controls.Notifications: the data type of the notification templates of the themes.
 ferro_markup_type!(interface dyn crate::notifications::INotification as "INotification" {
     namespace: "FerroUI.Controls.Notifications",
@@ -208,6 +207,7 @@ ferro_markup_type!(interface dyn crate::notifications::INotification as "INotifi
     ],
 });
 
+/// The types declared in this file.
 pub(super) const TYPES: &[&MarkupType] = &[
     <dyn crate::notifications::INotification as MarkupTyped>::MARKUP,
     <AddChildOf<Ref<Control>> as MarkupTyped>::MARKUP,

@@ -46,6 +46,8 @@ fn a_detached_guard_keeps_the_subscription() {
 fn a_guard_in_an_option_is_released_when_cleared() {
     let (counted, handle) = handle();
     let mut field: Option<Subscription> = Some(handle.into());
+    assert!(field.is_some());
+    assert_eq!(counted.0.get(), 0);
     field = None;
     assert!(field.is_none());
     assert_eq!(counted.0.get(), 1);
