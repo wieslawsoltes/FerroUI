@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroBoard.FerroBoardControls.Icons
 -/
 
-namespace FerroLean.FerroBoardControls.Icons
+namespace FerroLean.Components.FerroBoard.FerroBoardControls.Icons
 
 structure IconCache where
   custom : List Nat
@@ -22,4 +22,4 @@ theorem icon_factory_none_excluded_and_register_invalidates
   unfold IconCache.register IconCache.hasIcon
   refine ⟨by simp, by simp, fun h => by simp [h]⟩
 
-end FerroLean.FerroBoardControls.Icons
+end FerroLean.Components.FerroBoard.FerroBoardControls.Icons

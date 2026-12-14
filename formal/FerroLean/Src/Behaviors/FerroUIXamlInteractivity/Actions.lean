@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Actions
 -/
 
-namespace FerroLean.Interactivity.Actions
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Actions
 
 def pickNode (behHost direct : Option Nat) : Option Nat :=
   behHost.orElse (fun _ => direct)
@@ -26,4 +26,4 @@ theorem invoke_command_ancestor_search_distributes_and_prioritizes
     | none => simpa [Option.orElse] using ih
     | some v => rfl
 
-end FerroLean.Interactivity.Actions
+end FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Actions
