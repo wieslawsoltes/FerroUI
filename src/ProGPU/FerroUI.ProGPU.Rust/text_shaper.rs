@@ -1282,6 +1282,37 @@ impl ITextShaperImpl for ProGpuTextShaper {
                 None
             };
 
+            let morx_shaped = typeface
+                .face
+                .as_deref()
+                .filter(|face| face.table(u32::from_be_bytes(*b"GSUB")).is_none())
+                .and_then(|face| face.table(u32::from_be_bytes(*b"morx")))
+                .and_then(|morx| {
+                    crate::aat_morx::shape_morx_run(morx, text, containing_text, start, end, options, typeface.units_per_em)
+                });
+            if let Some(shaped_buffer) = morx_shaped {
+                if !options.produce_concat_flags() {
+                    if let Some((slot, hash)) = cache_slot {
+                        let count = shaped_buffer.length();
+                        let entry = &mut shape_cache[slot];
+                        entry.hash = hash;
+                        entry.typeface_id = typeface.id;
+                        entry.font_size_bits = font_size_bits;
+                        entry.letter_spacing_bits = letter_spacing_bits;
+                        entry.bidi_level = bidi_level;
+                        entry.language_tag = lang_tag;
+                        entry.text.clear();
+                        entry.text.extend_from_slice(slice);
+                        entry.glyphs.clear();
+                        entry.glyphs.reserve(count);
+                        for index in 0..count {
+                            entry.glyphs.push(shaped_buffer.get(index));
+                        }
+                    }
+                }
+                return shaped_buffer;
+            }
+
             input.clear();
             push_scalars(input, containing_text, start, end, start);
             merge_break_pair(input);
