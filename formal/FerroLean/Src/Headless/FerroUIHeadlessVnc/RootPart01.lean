@@ -23,7 +23,7 @@ def vncTightDecodeLen : List Nat → Option Nat
 theorem vnc_tight_compact_len_roundtrip (n : Nat) (hLt : n < 4194304) :
     ∃ bs, vncTightEncodeLen n = some bs ∧ bs.length ≤ 3 ∧ vncTightDecodeLen bs = some n := by
   unfold vncTightEncodeLen
-  rw [if_neg (by omega)]
+  simp only [show ¬(n ≥ 4194304) by omega, ↓reduceIte]
   by_cases h1 : n < 128
   · refine ⟨[n], by simp [h1], by simp, ?_⟩
     simp [vncTightDecodeLen, h1]

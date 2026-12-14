@@ -142,20 +142,20 @@ def splitConditionalNamespace (ns : String) : Option CondNs :=
   | [base, rhs] =>
     if base.isEmpty then none
     else
-      let rhsTrim := rhs.trim
+      let rhsTrim := rhs.trimAscii.toString
       match rhsTrim.splitOn "(" with
       | [head, tail] =>
         if !tail.endsWith ")" then none
         else
-          let arg := (tail.dropRight 1).trim
-          let headTrim := head.trim
+          let arg := (tail.dropEnd 1).toString.trimAscii.toString
+          let headTrim := head.trimAscii.toString
           match headTrim.splitOn ":" with
           | [nameOnly] =>
-            match parseIdent nameOnly.trim with
+            match parseIdent nameOnly.trimAscii.toString with
             | some nm => some ⟨base, none, nm, arg⟩
             | none => none
           | [pfx, nm] =>
-            match parseIdent pfx.trim, parseIdent nm.trim with
+            match parseIdent pfx.trimAscii.toString, parseIdent nm.trimAscii.toString with
             | some p, some n => some ⟨base, some p, n, arg⟩
             | _, _ => none
           | _ => none

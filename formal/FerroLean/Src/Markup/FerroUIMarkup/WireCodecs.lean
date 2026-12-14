@@ -54,8 +54,7 @@ private theorem uleb_roundtrip_gen (fuel : Nat) :
     have h2 : ¬ (shift = 28 ∧ n > 15) := by omega
     have h3 : n < 128 := by omega
     have h4 : ¬ (shift > 0 ∧ n = 0) := by omega
-    simp only [h1, h2, h3, h4, ↓reduceIte, List.nil_append]
-    rfl
+    simp only [h1, h2, h3, h4, ↓reduceIte]
   | succ f ih =>
     intro shift n acc rest hsh hbound hnz
     unfold uleb128EncodeAux
@@ -65,7 +64,7 @@ private theorem uleb_roundtrip_gen (fuel : Nat) :
       have h2 : ¬ (shift = 28 ∧ n > 15) := by omega
       have h4 : ¬ (shift > 0 ∧ n = 0) := by
         intro ⟨hp, hz⟩; exact hnz hp hz
-      simp only [h1, h2, hlt, h4, ↓reduceIte]
+      simp only [h1, h2, h4, ↓reduceIte]
     · simp only [hlt, ↓reduceIte, List.cons_append, uleb128DecodePrefix]
       have h1 : ¬ (128 + n % 128 ≥ 256) := by omega
       have h2 : ¬ (shift = 28 ∧ 128 + n % 128 > 15) := by omega

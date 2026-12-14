@@ -76,23 +76,20 @@ theorem capi_handles_checked_refcount_and_nonzero_gen_wrap
     · subst htop; decide
     · have hmod : (g + 1) % 4294967296 = g + 1 := Nat.mod_eq_of_lt (by omega)
       simp only [hmod]
-      have hne : g + 1 ≠ 0 := by omega
-      simp [hne]
+      simp
   · unfold advanceGenerationNonZero u32Mod u32Max at *
     by_cases htop : g = 4294967295
     · subst htop; decide
     · have hmod : (g + 1) % 4294967296 = g + 1 := Nat.mod_eq_of_lt (by omega)
       simp only [hmod]
-      have hne : g + 1 ≠ 0 := by omega
-      simp [hne]
+      simp
       omega
   · unfold advanceGenerationNonZero u32Mod u32Max at *
     by_cases htop : g = 4294967295
     · subst htop; decide
     · have hmod : (g + 1) % 4294967296 = g + 1 := Nat.mod_eq_of_lt (by omega)
       simp only [hmod]
-      have hne : g + 1 ≠ 0 := by omega
-      simp [hne]
+      simp
 
 /-- `signals.rs` `Shared` leaked atomic slab footprint (`src/FerroUI.CApi/signals.rs:122-148`):
     `8*cap` (values) + `8*cap` (versions) + `4*cap` (kinds) + `8*w` (dirty) + `8*w` (changed)
