@@ -11,6 +11,16 @@
         "FerroLean.Src.ProTranslate.FerroUIProTranslateStudio.RootFiles.ai_ai_provider_discriminants_valid"
       ],
       "reason": "Whitespace-only rustfmt fix (remove duplicate blank line before AiModelListSource) required by protranslate.yml formatting check; zero semantic or behavioral change."
+    },
+    {
+      "unit": "src/FerroUI.View",
+      "files": [
+        "src/FerroUI.View/generated/builders.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIView.RootPart01.view_async_stale_generation_ignored"
+      ],
+      "reason": "Generated declarative builder methods for NavigationView title bar auto-padding and shoulder navigation properties; no custom logic."
     }
   ]
 }
