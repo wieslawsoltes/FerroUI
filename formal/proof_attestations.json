@@ -13,12 +13,26 @@
       "reason": "Whitespace-only rustfmt fix (remove duplicate blank line before AiModelListSource) required by protranslate.yml formatting check; zero semantic or behavioral change."
     },
     {
+      "unit": "src/FerroUI.CApi",
+      "files": [
+        "src/FerroUI.CApi/foreign.rs",
+        "src/FerroUI.CApi/frame.rs",
+        "src/FerroUI.CApi/value_types.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApi.RootFiles.foreign_lifecycle_close_fail_closed",
+        "FerroLean.Api.CApiFramesSignalsControls.capi_frame_wire_alignment_and_nesting",
+        "FerroLean.Src.FerroUICApi.CompiledHostLifetimes.capi_tagged_value_kinds_contiguous_14"
+      ],
+      "reason": "#2246: clippy-only cleanups (std::ptr::from_mut(context).cast() in foreign.rs, bytes.as_chunks::<2>().0.iter() replacing bytes.chunks_exact(2) in frame.rs, and #[cfg(feature = \"values\")] on FerroValue::NULL in value_types.rs); zero behavioral change."
+    },
+    {
       "unit": "src/FerroUI.View",
       "files": [
         "src/FerroUI.View/generated/builders.rs"
       ],
       "laws": [
-        "FerroLean.Src.FerroUIView.RootPart01.view_async_stale_generation_ignored"
+        "FerroLean.Src.FerroUIView.AsyncDataStaleImmunity.use_future_stale_completion_immune_and_empty_ready_distinct"
       ],
       "reason": "Generated declarative builder methods for NavigationView title bar auto-padding and shoulder navigation properties; no custom logic."
     }

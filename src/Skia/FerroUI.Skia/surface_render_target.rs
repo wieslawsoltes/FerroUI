@@ -278,6 +278,12 @@ impl IBitmapImpl for SurfaceRenderTarget {
     }
 }
 
+impl Drop for SurfaceRenderTarget {
+    fn drop(&mut self) {
+        self.dispose();
+    }
+}
+
 impl IDrawingContextLayerImpl for SurfaceRenderTarget {
     fn blit(&self, context: &mut dyn IDrawingContextImpl) {
         let context = context

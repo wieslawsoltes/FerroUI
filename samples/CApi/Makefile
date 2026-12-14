@@ -95,10 +95,12 @@ test-capture: $(OUT)/capture_test
 	FERROUI_HEADLESS=1 $(OUT)/capture_test $(OUT)/captures
 
 # The capture of a shown window on the platform of the system (docs/c-abi.md, section 37.11): needs a display;
-# says it skipped where there is none or where the renderer cannot read its frame back.
+# runs both ferro_app_run and host-driven ferro_app_init_hosted modes (#2257), and says it skipped where there is
+# no display or where the renderer cannot read its frame back.
 test-capture-window: $(OUT)/capture_window_test
-	rm -rf $(OUT)/window-captures && mkdir -p $(OUT)/window-captures
+	rm -rf $(OUT)/window-captures $(OUT)/window-captures-hosted && mkdir -p $(OUT)/window-captures $(OUT)/window-captures-hosted
 	env -u FERROUI_HEADLESS $(OUT)/capture_window_test $(OUT)/window-captures
+	env -u FERROUI_HEADLESS $(OUT)/capture_window_test --hosted $(OUT)/window-captures-hosted
 
 # The golden scene `form` of samples/CApi/goldens from three languages (docs/c-abi.md, section 37.7); a
 # failed comparison writes the frame and the image of the differences to $(OUT)/headless.

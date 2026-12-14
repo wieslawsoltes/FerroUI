@@ -67,7 +67,7 @@ private theorem pairwise_append_singleton {α : Type} {R : α → α → Prop}
         simp only [List.mem_append, List.mem_singleton] at hz
         rcases hz with hzy | rfl
         · exact hy z hzy
-        · exact hall y (List.mem_cons_self _ _)
+        · exact hall y (List.mem_cons_self)
       · exact ih hys (fun z hz => hall z (List.mem_cons_of_mem _ hz))
 
 theorem xaml_ns_load_conditions_nodup (scope : XamlNsScope) :
