@@ -39,8 +39,17 @@ impl RenderTargetBitmapImpl {
     }
 
     fn framebuffer_render_target(bitmap: &Arc<WriteableBitmapImpl>) -> Rc<dyn IFramebufferRenderTarget> {
-        let bitmap = bitmap.clone();
-        Rc::new(FuncFramebufferRenderTarget::new(move || bitmap.lock()))
+        let weak = Arc::downgrade(bitmap);
+        Rc::new(FuncFramebufferRenderTarget::new(move || {
+            weak.upgrade()
+                .expect("RenderTargetBitmapImpl has been dropped")
+                .lock()
+        }))
+    }
+
+    /// Snapshot of the backing bitmap pixels for shader effects and readback.
+    pub(crate) fn get_snapshot(&self) -> skia_safe::Image {
+        self.bitmap.get_snapshot()
     }
 
     /// Whether the contents of the bitmap have been lost. Never the case for
@@ -80,6 +89,12 @@ impl IBitmapImpl for RenderTargetBitmapImpl {
 
     fn as_readable_bitmap(&self) -> Option<&dyn IReadableBitmapImpl> {
         Some(self)
+    }
+}
+
+impl Drop for RenderTargetBitmapImpl {
+    fn drop(&mut self) {
+        self.dispose();
     }
 }
 

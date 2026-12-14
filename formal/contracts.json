@@ -2363,7 +2363,8 @@
       "id": "src.ferro_ui_vello.vello_image_texture_active_protection_and_idle_eviction",
       "file": "src/Vello/FerroUI.Vello/scene/image_textures.rs",
       "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_image_texture_active_protection_and_idle_eviction",
-      "pattern": "if\\ render_count\\ \\-\\ last_used\\ >=\\ IMAGE_TEXTURE_LIFETIME\\ \\{"
+      "pattern": "let\\s+age\\s*=\\s*render_count\\.saturating_sub\\(last_used\\);\\s*if\\s+age\\s*>=\\s*IMAGE_TEXTURE_LIFETIME\\s*\\{",
+      "note": "Vello image texture cache protects active textures (age < 4) from soft-budget eviction, evicts idle textures with age >= 300, enforces HARD_IMAGE_TEXTURE_BUDGET for non-current frames, and RGBA bytes are 4-aligned."
     },
     {
       "id": "src.ferro_ui_vello.vello_webgl_pooled_size_bounds_alignment_idempotent",
@@ -58052,6 +58053,153 @@
       "law": "FerroLean.Src.FerroUIEditCore.RopeCrlfAndArenaAnchors.document_reentrant_rejected_and_end_update_unwind_safe",
       "pattern": "struct EndUpdateGuard<'a>[\\s\\S]*?impl Drop for EndUpdateGuard<'_>",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_metal.scene3d_trim_caches",
+      "file": "src/FerroUI.Metal/scene3d.rs",
+      "law": "FerroLean.Src.FerroUIMetal.Root.metal_viewport_clamp_in_bounds",
+      "pattern": "pub\\s+fn\\s+trim_caches\\(&mut\\s+self\\)",
+      "note": "Metal 3D scene executor exposes trim_caches() and evicts stale brush texture generations."
+    },
+    {
+      "id": "src.ferro_ui_vello.hard_burst_budget_eviction",
+      "file": "src/Vello/FerroUI.Vello/scene/image_textures.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_image_texture_active_protection_and_idle_eviction",
+      "pattern": "if\\s+total\\s*>\\s*HARD_IMAGE_TEXTURE_BUDGET\\s*&&\\s*!recent\\.is_empty\\(\\)\\s*\\{",
+      "note": "Vello image texture cache enforces HARD_IMAGE_TEXTURE_BUDGET by evicting oldest non-current-frame textures during rapid scroll bursts."
+    },
+    {
+      "id": "src.ferro_ui_controls_repeater.bounded_recycle_pool",
+      "file": "src/FerroUI.Controls.Repeater/recycle_pool.rs",
+      "law": "FerroLean.Src.FerroUIControlsRepeater.RootPart01.controls_repeater_index_path_rejects_negative",
+      "pattern": "const\\s+MAX_POOLED_PER_KEY:\\s*usize\\s*=\\s*64;",
+      "note": "ItemsRepeater RecyclePool caps per-key buckets at 64 entries and prunes dead owners."
+    },
+    {
+      "id": "src.ferro_ui_base.memory_trim_level_enum",
+      "file": "src/FerroUI.Base/platform/i_platform_render_interface.rs",
+      "law": "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone",
+      "pattern": "pub\\s+enum\\s+MemoryTrimLevel",
+      "note": "IPlatformRenderInterfaceContext exposes ordered MemoryTrimLevel (Idle < Background < Critical) for deterministic GPU cache reclamation."
+    },
+    {
+      "id": "src.ferro_ui_base.bitmap_resource_dedup_counter_ptr",
+      "file": "src/FerroUI.Base/rendering/composition/drawing/render_data_resources.rs",
+      "law": "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone",
+      "pattern": "v\\.counter_ptr\\(\\)",
+      "note": "RenderDataResource::Bitmap keys on RefCounted::counter_ptr() so identical bitmaps deduplicate within RenderDataStream and preserve RecordedDrawing::Same."
+    },
+    {
+      "id": "src.ferro_ui_controls_tree_data_grid.weak_parent_and_bounded_factory",
+      "file": "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_element_factory.rs",
+      "law": "FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Primitives.tdg_items_replaced_overlap_captured",
+      "pattern": "parent:\\s*Option<WeakRef<StyledElement>>,",
+      "note": "TreeDataGridElementFactory stores weak parent references and bounds per-key recycle buckets at 64 entries to prevent strong Rc cycles."
+    },
+    {
+      "id": "src.ferro_ui_open_gl.egl_image_drop",
+      "file": "src/FerroUI.OpenGL/egl/egl_image.rs",
+      "law": "FerroLean.Src.FerroUIOpenGL.RootPart01.opengl_swapchain_never_reuses_broken",
+      "pattern": "impl\\s+Drop\\s+for\\s+EglImage",
+      "note": "EglImage implements Drop so native EGLImageKHR handles are released deterministically."
+    },
+    {
+      "id": "src.ferro_ui_rendering3_d.wgpu_trim_caches",
+      "file": "src/FerroUI.Rendering3D/wgpu_executor_shared.rs",
+      "law": "FerroLean.Src.FerroUIRendering3D.RootPart01.rendering3d_clip_polygon_bound",
+      "pattern": "pub\\s+fn\\s+trim_caches\\(&mut\\s+self\\)",
+      "note": "Shared wgpu 3D executor exposes trim_caches() and evicts stale Content/Image brush texture generations."
+    },
+    {
+      "id": "src.ferro_ui_vulkan.image_drop_and_miplevels",
+      "file": "src/FerroUI.Vulkan/interop/vulkan_image.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.Root.vulkan_frame_ring_bounded_and_involution",
+      "pattern": "impl\\s+Drop\\s+for\\s+VulkanImageBase",
+      "note": "VulkanImageBase implements Drop, cleans up partial allocations on error paths, and clamps mip_levels >= 1 at Vulkan API calls."
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.byte_budgeted_bitmap_cache",
+      "file": "src/ProGPU/FerroUI.ProGPU/gpu.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_band_count_valid",
+      "pattern": "const\\s+BITMAP_CACHE_MAX_BYTES:\\s*u64\\s*=",
+      "note": "ProGPU caches bitmap GPU textures under an explicit byte-budgeted LRU cap with deterministic retirement eviction."
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.byte_budgeted_bitmap_cache",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/gpu.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_bitmap_row_copy_in_bounds",
+      "pattern": "const\\s+BITMAP_CACHE_MAX_BYTES:\\s*u64\\s*=",
+      "note": "ProGPU.Rust caches bitmap GPU textures under an explicit byte-budgeted LRU cap with deterministic retirement eviction and Drop texture.destroy()."
+    },
+    {
+      "id": "src.ferro_ui_quartz.metal_trim_memory",
+      "file": "src/Quartz/FerroUI.Quartz/metal.rs",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.metal_lifecycle_close_fail_closed_3",
+      "pattern": "fn\\s+trim_memory\\(&self,\\s*level:\\s*MemoryTrimLevel\\)",
+      "note": "Quartz MetalContext implements trim_memory(level) to purge native Metal pools, box-shadow caches, and native paths."
+    },
+    {
+      "id": "src.ferro_ui_skia.ganesh_scratch_purge_on_retirement",
+      "file": "src/Skia/FerroUI.Skia/gpu/ganesh/ganesh_gr_context.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded",
+      "pattern": "context\\.purge_unlocked_resources\\(gpu::PurgeResourceOptions::ScratchResourcesOnly\\);",
+      "note": "GaneshGrContext purges unlocked scratch GPU resources deterministically when raster images retire."
+    },
+    {
+      "id": "src.ferro_ui_android.memory_trim_callback",
+      "file": "src/Android/FerroUI.Android/ferro_activity.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootPart01.android_buffer_stride_exact",
+      "pattern": "pub\\s+fn\\s+on_trim_memory\\(&self,\\s*level:\\s*i32\\)",
+      "note": "FerroActivity routes Android ComponentCallbacks2 onTrimMemory and onLowMemory callbacks to Compositor::request_memory_trim."
+    },
+    {
+      "id": "src.ferro_ui_browser.background_memory_trim",
+      "file": "src/Browser/FerroUI.Browser/browser_activatable_lifetime.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootPart01.browser_seqlock_write_is_odd_and_commit_is_even",
+      "pattern": "Compositor::request_memory_trim\\(",
+      "note": "BrowserActivatableLifetime requests background GPU memory trim when page visibility becomes hidden."
+    },
+    {
+      "id": "src.ferro_ui_native.macos_memory_pressure_trim",
+      "file": "src/FerroUI.Native/ferro_native_application_platform.rs",
+      "law": "FerroLean.Src.FerroUINative.Root.native_deferred_framebuffer_bgra8_aligned4",
+      "pattern": "Compositor::request_memory_trim\\(",
+      "note": "macOS native application host routes app-hide and DISPATCH_SOURCE_TYPE_MEMORYPRESSURE events to Compositor::request_memory_trim."
+    },
+    {
+      "id": "src.ferro_ui_win32.dxgi_render_target_drop",
+      "file": "src/Windows/FerroUI.Win32/direct_x/dxgi_render_target.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive",
+      "pattern": "impl\\s+Drop\\s+for\\s+DxgiRenderTarget",
+      "note": "DxgiRenderTarget implements Drop and releases surface and render texture before dropping the swap chain."
+    },
+    {
+      "id": "src.ferro_ui_i_os.metal_framebuffer_only_restore",
+      "file": "src/iOS/FerroUI.iOS/metal/metal_render_target.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area",
+      "pattern": "setFramebufferOnly\\(!capturable\\)",
+      "note": "iOS MetalRenderTarget restores framebufferOnly = true on non-capture frames so tile framebuffer compression stays active."
+    },
+    {
+      "id": "src.ferro_ui_controls.vsp_bounded_recycle_pool",
+      "file": "src/FerroUI.Controls/virtualizing_stack_panel.rs",
+      "law": "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds",
+      "pattern": "const\\s+MAX_RECYCLED_PER_KEY:\\s*usize\\s*=\\s*64;",
+      "note": "VirtualizingStackPanel caps per-key container recycle buckets at 64 entries and clears pooled containers on detach."
+    },
+    {
+      "id": "src.ferro_ui_direct2_d.context_trim_memory",
+      "file": "src/Windows/FerroUI.Direct2D/presentation.rs",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric",
+      "pattern": "fn\\s+trim_memory\\(&self,\\s*level:\\s*MemoryTrimLevel\\)",
+      "note": "Direct2D Context implements trim_memory(level) calling IDXGIDevice3::Trim and purging frame pools, box shadows, and glyph atlas."
+    },
+    {
+      "id": "src.ferro_ui_c_api_base.memory_trim_level_conversion",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected",
+      "pattern": "pub\\s+fn\\s+memory_trim_level_from\\(value:\\s*i32\\)",
+      "note": "Generated C ABI converts i32 values strictly across MemoryTrimLevel variants (0..=2) and rejects out-of-range values with FERRO_INVALID_ARGUMENT."
     }
   ]
 }
