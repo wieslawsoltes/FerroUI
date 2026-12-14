@@ -49,4 +49,35 @@ theorem modal_surfaces_stack_dedup_close_and_topmost (stack : List Nat) (s : Nat
   · simp [List.filter_append, List.filter_filter]
   · simp [List.filter_filter]
 
+/-- `NavigationView` overlaying pane shadow and title bar padding (`navigation_view_pane_shadow.rs`,
+    `navigation_view.rs`, #1394):
+    settling to `overlaying` yields opacity `1` (or `0` when closing) and clears a pending shadow
+    removal iff closing; title bar `TopPadding` is non-zero only when auto-padding is enabled, the
+    window extends into decorations, is not full screen, and the view sits at the top. -/
+def paneShadowSettle (overlaying clearPending : Bool) : Nat × Bool × Bool :=
+  let opacity := if overlaying then 1 else 0
+  let clearsShadow := !overlaying && clearPending
+  let nextClearPending := if !overlaying then false else clearPending
+  (opacity, clearsShadow, nextClearPending)
+
+def titleBarTopPadding (autoEnabled extended fullScreen atTop : Bool) (marginTop : Nat) : Nat :=
+  if autoEnabled && extended && !fullScreen && atTop then marginTop else 0
+
+theorem navigation_view_pane_shadow_and_title_bar_padding_postconditions
+    (overlaying clearPending autoEnabled extended fullScreen atTop : Bool) (marginTop : Nat) :
+    (paneShadowSettle true clearPending).1 = 1 ∧
+    (paneShadowSettle true clearPending).2.1 = false ∧
+    (paneShadowSettle false clearPending).1 = 0 ∧
+    (paneShadowSettle false true).2.1 = true ∧
+    (paneShadowSettle false clearPending).2.2 = false ∧
+    (paneShadowSettle overlaying clearPending).1 ≤ 1 ∧
+    titleBarTopPadding false extended fullScreen atTop marginTop = 0 ∧
+    titleBarTopPadding autoEnabled false fullScreen atTop marginTop = 0 ∧
+    titleBarTopPadding autoEnabled extended true atTop marginTop = 0 ∧
+    titleBarTopPadding autoEnabled extended fullScreen false marginTop = 0 ∧
+    titleBarTopPadding autoEnabled extended fullScreen atTop marginTop ≤ marginTop := by
+  cases overlaying <;> cases clearPending <;> cases autoEnabled <;> cases extended <;>
+    cases fullScreen <;> cases atTop <;>
+    simp [paneShadowSettle, titleBarTopPadding]
+
 end FerroLean.Src.FerroUIControls.RootPart03
