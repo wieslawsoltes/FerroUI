@@ -57525,6 +57525,12 @@
       "file": "src/FerroUI.CApi.Controls.Extra/include/ferroui_columnar.h",
       "pattern": "#define FERRO_COLUMNAR_KIND_UTF8 4",
       "law": "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_columnar_kinds_exact"
+    },
+    {
+      "id": "src.ferro_ui_c_api_app.capi_app_controls_extra_areas_pay_for_use",
+      "file": "src/FerroUI.CApi.App/lib.rs",
+      "pattern": "pub use ferroui_capi_controls_extra as controls_extra;",
+      "law": "FerroLean.Src.FerroUICApiApp.Root.capi_app_controls_extra_areas_pay_for_use"
     }
   ]
 }

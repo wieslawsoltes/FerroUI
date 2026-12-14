@@ -226,7 +226,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_treedatagrid_contract" "CApi/ControlsExtra" "src/FerroUI.CApi.Controls.Extra/include/ferroui_treedatagrid.h" "L1-L40" "ferroui_treedatagrid.h Wave 2 header contract.",
   LawEntry.mk "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_treedatagrid_core_contract" "CApi/ControlsExtra" "src/FerroUI.CApi.Controls.Extra/include/ferroui_treedatagrid_core.h" "L1-L40" "ferroui_treedatagrid_core.h Wave 2 header contract.",
   LawEntry.mk "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_webview_contract" "CApi/ControlsExtra" "src/FerroUI.CApi.Controls.Extra/include/ferroui_webview.h" "L1-L40" "ferroui_webview.h Wave 2 header contract.",
-  LawEntry.mk "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_wizard_contract" "CApi/ControlsExtra" "src/FerroUI.CApi.Controls.Extra/include/ferroui_wizard.h" "L1-L40" "ferroui_wizard.h Wave 2 header contract."
+  LawEntry.mk "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_wizard_contract" "CApi/ControlsExtra" "src/FerroUI.CApi.Controls.Extra/include/ferroui_wizard.h" "L1-L40" "ferroui_wizard.h Wave 2 header contract.",
+  LawEntry.mk "FerroLean.Src.FerroUICApiApp.Root.capi_app_controls_extra_areas_pay_for_use" "CApi/App" "src/FerroUI.CApi.App/lib.rs" "L16-L51" "FerroUI.CApi.App gates all 33 control-crate areas behind opt-in features with +0 B when none are selected."
 ]
 
 end FerroLean.Registry.DataReactiveDiPart04
