@@ -2,7 +2,7 @@
   # FerroLean.Src.Vello.FerroUIVello.DrawingContextImpl
 -/
 
-namespace FerroLean.Vello.DrawingContextImpl
+namespace FerroLean.Src.Vello.FerroUIVello.DrawingContextImpl
 
 def closedFormOk (w h sigma r : Nat) : Bool :=
   decide (1 ≤ sigma) && decide (5 * sigma ≤ min w h) && decide (3 * r ≤ min w h)
@@ -14,4 +14,4 @@ theorem vello_box_shadow_closed_form_admissibility_bounds (w h sigma r : Nat)
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hok
   omega
 
-end FerroLean.Vello.DrawingContextImpl
+end FerroLean.Src.Vello.FerroUIVello.DrawingContextImpl

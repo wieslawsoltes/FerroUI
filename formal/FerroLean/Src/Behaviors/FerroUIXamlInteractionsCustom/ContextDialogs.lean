@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ContextDialogs
 -/
 
-namespace FerroLean.InteractionsCustom.ContextDialogs
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ContextDialogs
 
 inductive DlgEvt | none_ | opened | closed deriving DecidableEq
 
@@ -15,4 +15,4 @@ theorem context_dialog_opened_closed_mutual_exclusion (isOpen : Bool) :
     updatePopup true false = .closed := by
   cases isOpen <;> decide
 
-end FerroLean.InteractionsCustom.ContextDialogs
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ContextDialogs

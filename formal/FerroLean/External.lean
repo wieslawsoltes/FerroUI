@@ -1,9 +1,1 @@
-import FerroLean.External.XamlX.Ast
-import FerroLean.External.XamlX.Compiler
-import FerroLean.External.XamlX.Diagnostics
-import FerroLean.External.XamlX.Emit
-import FerroLean.External.XamlX.Extensions
-import FerroLean.External.XamlX.Parsers
-import FerroLean.External.XamlX.Root
-import FerroLean.External.XamlX.Transform
-import FerroLean.External.XamlX.TypeSystem
+import FerroLean.External.XamlX

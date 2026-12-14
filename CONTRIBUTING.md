@@ -91,6 +91,11 @@ The rules, with their reasons and the measured cases, are in
 conventions job of CI runs it). A new case is fixed, or recorded with its reason in
 `scripts/conventions/size-rules-allowlist.txt`.
 
+`python3 scripts/ci/check_feature_coherence.py --check-wasm` verifies Cargo feature coherence across
+multi-target graphs (preventing silent feature-unification splits across shared `ferroui-base`
+dependencies and keeping `wasm32-unknown-emscripten` free of native-only leaf features); CI runs it
+in the conventions job.
+
 ## C ABI: pay only for what you use
 
 A C application links the part of the ABI it uses, and nothing else may grow its library. The

@@ -16,6 +16,8 @@ mod api_tests;
 mod compiled_tests;
 #[cfg(any(feature = "animations", feature = "transitions", feature = "composition-animations"))]
 mod animations_tests;
+#[cfg(feature = "capture")]
+mod capture_tests;
 #[cfg(feature = "accessibility")]
 mod automation_tests;
 mod events_tests;
