@@ -8,6 +8,7 @@ import FerroLean.Core.Models.FileInvariants
 -/
 
 namespace FerroLean.Interconnected.TextRopeShapingEditRendering
+open FerroLean.Core.Models.FileInvariants
 
 /-- Document edit `(offset, removalLen, insertionLen)` applied to a `Utf16Rope` of length `docLen`. -/
 def postEditLen (docLen remLen insLen : Nat) : Nat :=

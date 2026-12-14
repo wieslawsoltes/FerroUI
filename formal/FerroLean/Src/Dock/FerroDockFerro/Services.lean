@@ -2,7 +2,7 @@
   # FerroLean.Src.Dock.FerroDockFerro.Services
 -/
 
-namespace FerroLean.Dock.FerroServices
+namespace FerroLean.Src.Dock.FerroDockFerro.Services
 
 def pruneKeys (keys dockables : List Nat) (hasOther : Bool) : List Nat :=
   if hasOther then keys else keys.filter (fun k => decide (k ∉ dockables))
@@ -14,4 +14,4 @@ theorem dock_factory_prune_removes_exact_intersection (keys dockables : List Nat
   refine ⟨rfl, ?_⟩
   simp [List.mem_filter]
 
-end FerroLean.Dock.FerroServices
+end FerroLean.Src.Dock.FerroDockFerro.Services

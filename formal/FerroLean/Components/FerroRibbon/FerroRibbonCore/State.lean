@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroRibbon.FerroRibbonCore.State
 -/
 
-namespace FerroLean.FerroRibbonCore.State
+namespace FerroLean.Components.FerroRibbon.FerroRibbonCore.State
 
 structure EntryMap where
   live : Nat
@@ -23,4 +23,4 @@ theorem ribbon_state_entries_vacant_slot_conservation (m : EntryMap) (h : m.live
   · by_cases hv : 0 < m.vacant <;> simp [hv] <;> omega
   · by_cases hl : 0 < m.live <;> simp [hl] <;> omega
 
-end FerroLean.FerroRibbonCore.State
+end FerroLean.Components.FerroRibbon.FerroRibbonCore.State
