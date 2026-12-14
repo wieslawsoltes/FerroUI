@@ -580,6 +580,14 @@ impl ScrollGestureRecognizer {
         let from = self.last_time.get().saturating_sub(start);
         let elapsed = time_span.saturating_sub(start);
         let frame = elapsed.saturating_sub(from);
+        if frame.is_zero() {
+            // Wait for the clock to advance before raising an inertia step: a
+            // zero-duration tick (e.g. a coarsened browser timer) produces a
+            // zero scroll delta that ScrollContentPresenter leaves unhandled,
+            // ending the fling immediately (#2197).
+            self.request_animation_frame();
+            return;
+        }
         self.last_time.set(time_span);
 
         // The physics of the fling (#1840), without one the standard inertia. A frame moves by
@@ -713,5 +721,28 @@ mod inertia_tests {
             recognizer.inertia_tick();
             assert_eq!(ended.get(), 1, "A queued stale tick must not end a gesture twice");
         }
+    }
+
+    #[test]
+    fn scroll_inertia_zero_elapsed_frame_keeps_fling_alive() {
+        let _scope = Dispatcher::unit_test_scope();
+        let (recognizer, target, ended) = running_inertia(false, true, Vector::new(0.0, 1500.0));
+        // Mirror ScrollContentPresenter: leave a zero-delta inertial event unhandled.
+        target.scroll_gesture(|_, event| {
+            event.set_handled(event.delta() != Vector::default());
+        });
+        let now = Instant::now();
+        let elapsed = Duration::from_millis(10);
+        recognizer.stop_watch.set(Some(now));
+        recognizer.inertia_start_time.set(elapsed);
+        recognizer.last_time.set(elapsed);
+
+        recognizer.inertia_tick();
+        assert_eq!(ended.get(), 0, "A zero-elapsed inertia tick must reschedule instead of ending the fling");
+        assert!(recognizer.scrolling.get());
+        assert!(MediaContext::instance().media_context_clock().has_subscriptions());
+
+        recognizer.end_gesture();
+        Dispatcher::current_dispatcher().run_jobs(None);
     }
 }
