@@ -263,6 +263,14 @@ impl ItemsControlImpl for ItemsControl {
         });
 
         if let Some(hcc) = container.downcast_ref::<HeaderedContentControl>() {
+            if let Some(item_template) = &item_template {
+                Self::set_if_unset(
+                    hcc,
+                    HeaderedContentControl::header_template_property(),
+                    Some(item_template.clone()),
+                );
+            }
+
             Self::set_if_unset(hcc, ContentControl::content_property(), item.clone());
 
             // An item with a header: a headered content control.
@@ -272,24 +280,18 @@ impl ItemsControlImpl for ItemsControl {
             } else if !Self::is_visual(item) {
                 Self::set_if_unset(hcc, HeaderedContentControl::header_property(), item.clone());
             }
-
-            if let Some(item_template) = &item_template {
-                Self::set_if_unset(
-                    hcc,
-                    HeaderedContentControl::header_template_property(),
-                    Some(item_template.clone()),
-                );
-            }
         } else if let Some(cc) = container.downcast_ref::<ContentControl>() {
-            Self::set_if_unset(cc, ContentControl::content_property(), item.clone());
+            // Set ContentTemplate before Content so ContentPresenter resolves the item template
+            // on the first update instead of building and discarding a default TextBlock first.
             if let Some(item_template) = &item_template {
                 Self::set_if_unset(cc, ContentControl::content_template_property(), Some(item_template.clone()));
             }
+            Self::set_if_unset(cc, ContentControl::content_property(), item.clone());
         } else if let Some(p) = container.downcast_ref::<ContentPresenter>() {
-            Self::set_if_unset(p, ContentPresenter::content_property(), item.clone());
             if let Some(item_template) = &item_template {
                 Self::set_if_unset(p, ContentPresenter::content_template_property(), Some(item_template.clone()));
             }
+            Self::set_if_unset(p, ContentPresenter::content_property(), item.clone());
         } else if let Some(ic) = container.downcast_ref::<ItemsControl>() {
             if let Some(item_template) = &item_template {
                 Self::set_if_unset(ic, Self::item_template_property(), Some(item_template.clone()));
@@ -430,6 +432,12 @@ ferroui_base::ferro_properties! { impl ItemsControl {
     ferro_property!(
         fn applied_item_container_theme_property() -> AttachedProperty<Option<Ref<ControlTheme>>> {
             FerroProperty::register_attached::<ItemsControl, Control, _>("AppliedItemContainerTheme", None)
+        }
+    );
+
+    ferro_property!(
+        fn applied_item_data_context_property() -> AttachedProperty<bool> {
+            FerroProperty::register_attached::<ItemsControl, Control, _>("AppliedItemDataContext", false)
         }
     );
 } }
@@ -839,6 +847,10 @@ impl ItemsControl {
 
         if item.as_ref().and_then(Control::from_boxed).is_none() {
             container.set_data_context(item.clone());
+            container.set_value(Self::applied_item_data_context_property(), true);
+        } else if container.get_value(Self::applied_item_data_context_property()) {
+            container.clear_value(Self::applied_item_data_context_property());
+            container.clear_value(StyledElement::data_context_property());
         }
 
         self.prepare_container_for_item_override(container, item, index);
@@ -877,6 +889,10 @@ impl ItemsControl {
             for (_, handler) in self.extras.container_clearing.snapshot().iter() {
                 handler(&e);
             }
+        }
+        if container.get_value(Self::applied_item_data_context_property()) {
+            container.clear_value(Self::applied_item_data_context_property());
+            container.set_data_context(None);
         }
     }
 

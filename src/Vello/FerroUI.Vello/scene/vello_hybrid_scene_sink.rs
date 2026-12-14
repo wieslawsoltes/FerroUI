@@ -1,5 +1,8 @@
 use crate::gpu::{log_render_failure, premultiplied_rgba, VelloGpuTexture, VelloWgpuDevice};
-use crate::scene::image_textures::{release_unused_textures, rgba_bytes, IMAGE_TEXTURE_LIFETIME};
+use crate::scene::image_textures::{
+    release_retired_textures, release_unused_textures, rgba_bytes, IMAGE_TEXTURE_LIFETIME,
+};
+use ferroui_base::platform::MemoryTrimLevel;
 use crate::scene::vello_cpu_scene_sink::{axis_aligned_rect, stroke_outline, with_prepared, ALIASING_THRESHOLD};
 use crate::scene::{
     IVelloSceneSink, VelloSceneBrush, VelloSceneCapabilities, VelloSceneFilter, VelloSceneFilterCapabilities,
@@ -27,6 +30,7 @@ struct FormatRenderer {
 
 /// The texture of an image, the render it was last drawn in and its bytes.
 struct ImageTexture {
+    texture: wgpu::Texture,
     view: wgpu::TextureView,
     last_used: u64,
     bytes: u64,
@@ -38,12 +42,54 @@ struct ImageTexture {
 struct HybridRendererState {
     renderers: HashMap<wgpu::TextureFormat, FormatRenderer>,
     images: HashMap<u64, ImageTexture>,
+    retired_seen: u64,
     /// The depth buffers of the targets by their size, with the render
     /// they were last used in.
     depth_views: HashMap<(u16, u16), (wgpu::TextureView, u64)>,
     /// Cached check for whether a `(font_blob_id, font_index)` contains bitmap strikes.
     bitmap_strikes: HashMap<(u64, u32), bool>,
     render_count: u64,
+}
+
+pub(crate) fn trim_hybrid_renderer_state(device: &VelloWgpuDevice, level: MemoryTrimLevel) {
+    device.try_with_renderer_state::<HybridRendererState, _>(|device, state| {
+        let mut released = release_retired_textures(&mut state.images, &mut state.retired_seen, |img| {
+            img.texture.destroy();
+        });
+        match level {
+            MemoryTrimLevel::Idle => {
+                released += release_unused_textures(
+                    &mut state.images,
+                    state.render_count,
+                    |texture| (texture.last_used, texture.bytes),
+                    |img| img.texture.destroy(),
+                );
+            }
+            MemoryTrimLevel::Background => {
+                for (_, img) in state.images.drain() {
+                    img.texture.destroy();
+                    released += 1;
+                }
+                if !state.depth_views.is_empty() {
+                    state.depth_views.clear();
+                    released += 1;
+                }
+            }
+            MemoryTrimLevel::Critical => {
+                for (_, img) in state.images.drain() {
+                    img.texture.destroy();
+                    released += 1;
+                }
+                state.depth_views.clear();
+                state.bitmap_strikes.clear();
+                state.renderers.clear();
+                released += 1;
+            }
+        }
+        if released > 0 && !device.is_lost() {
+            let _ = device.device().poll(wgpu::PollType::Poll);
+        }
+    });
 }
 
 const _: fn() = || {
@@ -116,6 +162,7 @@ impl VelloHybridSceneSink {
         HybridRendererState {
             renderers: HashMap::new(),
             images: HashMap::new(),
+            retired_seen: 0,
             depth_views: HashMap::new(),
             bitmap_strikes: HashMap::new(),
             render_count: 0,
@@ -224,6 +271,12 @@ impl VelloHybridSceneSink {
         self.device.with_renderer_state(
             Self::new_state,
             |device, state| {
+                // Deterministically destroy GPU textures whose owning bitmaps were disposed or
+                // dropped, even on empty frames.
+                let retired = release_retired_textures(&mut state.images, &mut state.retired_seen, |img| {
+                    img.texture.destroy();
+                });
+
                 state.render_count += 1;
                 let render_count = state.render_count;
 
@@ -231,8 +284,10 @@ impl VelloHybridSceneSink {
                 for (id, image) in images {
                     let texture = state.images.entry(*id).or_insert_with(|| {
                         let texture = device.create_image_texture(image.width, image.height, &premultiplied_rgba(image));
+                        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
                         ImageTexture {
-                            view: texture.create_view(&wgpu::TextureViewDescriptor::default()),
+                            texture,
+                            view,
                             last_used: 0,
                             bytes: rgba_bytes(image.width, image.height),
                         }
@@ -287,7 +342,15 @@ impl VelloHybridSceneSink {
                 );
                 device.queue().submit([encoder.finish()]);
 
-                release_unused_textures(&mut state.images, render_count, |texture| (texture.last_used, texture.bytes), drop);
+                let evicted = release_unused_textures(
+                    &mut state.images,
+                    render_count,
+                    |texture| (texture.last_used, texture.bytes),
+                    |img| img.texture.destroy(),
+                );
+                if (retired > 0 || evicted > 0) && !device.is_lost() {
+                    let _ = device.device().poll(wgpu::PollType::Poll);
+                }
 
                 result.map_err(|error| error.to_string())
             },

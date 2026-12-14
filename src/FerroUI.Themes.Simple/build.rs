@@ -92,7 +92,7 @@ fn main() {
     // (`try_load` of `compiled_xaml.rs`).
     let compiled = |asset_path: &str| !excluded.iter().any(|(path, _)| path == asset_path);
 
-    let mut text = String::from("pub(crate) static ASSETS: &[(&str, &[u8])] = &[\n");
+    let mut text = String::from("#[cfg(not(test))]\npub(crate) static ASSETS: &[(&str, &[u8])] = &[\n");
     let mut documents = String::from("#[cfg(test)]\npub(crate) static DOCUMENTS: &[(&str, &[u8])] = &[\n");
     for (asset_path, path) in &assets {
         let path = path.canonicalize().unwrap_or_else(|e| panic!("cannot resolve {}: {e}", path.display()));

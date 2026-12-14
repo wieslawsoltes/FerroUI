@@ -103,8 +103,8 @@ pub enum TargetFormat {
 impl TargetFormat {
     fn engine_format(self) -> u32 {
         match self {
-            TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM as u32,
-            TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM as u32,
+            TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM,
+            TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM,
         }
     }
 
@@ -176,9 +176,7 @@ fn pipeline_record_cache_path(format: TargetFormat) -> Option<std::path::PathBuf
         return Some(std::path::PathBuf::from(raw));
     }
     #[cfg(test)]
-    if std::env::var_os("FERROUI_SHADER_CACHE_DIR").is_none() {
-        return None;
-    }
+    std::env::var_os("FERROUI_SHADER_CACHE_DIR")?;
     let root = if let Some(dir) = std::env::var_os("FERROUI_SHADER_CACHE_DIR") {
         std::path::PathBuf::from(dir)
     } else {
@@ -232,12 +230,11 @@ fn write_bytes_atomic(path: &std::path::Path, bytes: &[u8]) {
         let _ = std::fs::create_dir_all(parent);
     }
     let tmp = path.with_extension(format!("pgpr.tmp.{}", std::process::id()));
-    if std::fs::write(&tmp, bytes).is_ok() {
-        if std::fs::rename(&tmp, path).is_err() {
+    if std::fs::write(&tmp, bytes).is_ok()
+        && std::fs::rename(&tmp, path).is_err() {
             let _ = std::fs::write(path, bytes);
             let _ = std::fs::remove_file(&tmp);
         }
-    }
 }
 
 /// The most outlines and segments of one registration call: far below what the engine takes in
@@ -274,8 +271,9 @@ unsafe extern "C" fn on_device(status: WGPURequestDeviceStatus, device: WGPUDevi
 
 #[cfg(not(target_os = "emscripten"))]
 unsafe extern "C" fn on_mapped(status: WGPUMapAsyncStatus, _: WGPUStringView, slot: *mut c_void, _: *mut c_void) {
-    // SAFETY: `slot` is the flag of `ProGpuDevice::read_rgba8`.
-    unsafe { *(slot as *mut i32) = if status == WGPUMapAsyncStatus_Success { 1 } else { -1 } };
+    // SAFETY: `slot` is the flag of `ProGpuDevice::read_rgba8`, alive until the callback ran.
+    let flag = unsafe { &*(slot as *const std::sync::atomic::AtomicI32) };
+    flag.store(if status == WGPUMapAsyncStatus_Success { 1 } else { -1 }, std::sync::atomic::Ordering::Release);
 }
 
 #[cfg(not(target_os = "emscripten"))]
@@ -384,14 +382,25 @@ impl ProGpuDevice {
                 wgpuInstanceRelease(instance);
                 return Err(ProGpuDeviceError::NoAdapter);
             }
+            // Request at least 8 storage buffers per shader stage (ProGPU's native path raster
+            // compute pass binds 5 storage buffers; `wgpu-native`'s default downlevel fallback on
+            // iOS Simulator and some mobile adapters caps this at 4 when `descriptor` is NULL).
+            let mut limits: WGPULimits = std::mem::zeroed();
+            if wgpuAdapterGetLimits(adapter, &mut limits) != WGPUStatus_Success {
+                std::ptr::write_bytes(&mut limits as *mut WGPULimits as *mut u8, 0xFF, std::mem::size_of::<WGPULimits>());
+                limits.nextInChain = ptr::null_mut();
+                limits.maxStorageBuffersPerShaderStage = 8;
+            }
+            let mut dev_desc: WGPUDeviceDescriptor = std::mem::zeroed();
+            dev_desc.requiredLimits = &limits;
             #[cfg(any(target_os = "linux", target_os = "android"))]
-            let mut device: WGPUDevice = wgpuAdapterCreateDeviceWithVulkanDmaBuf(adapter, ptr::null());
+            let mut device: WGPUDevice = wgpuAdapterCreateDeviceWithVulkanDmaBuf(adapter, &dev_desc);
             #[cfg(not(any(target_os = "linux", target_os = "android")))]
             let mut device: WGPUDevice = ptr::null_mut();
             if device.is_null() {
                 wgpuAdapterRequestDevice(
                     adapter,
-                    ptr::null(),
+                    &dev_desc,
                     WGPURequestDeviceCallbackInfo {
                         nextInChain: ptr::null_mut(),
                         mode: WGPUCallbackMode_AllowSpontaneous,
@@ -441,7 +450,16 @@ impl ProGpuDevice {
             if instance.is_null() {
                 return Err(ProGpuDeviceError::NoAdapter);
             }
-            let device = wgpuInstanceCreateDeviceFromMetal(instance, mtl_device, mtl_queue, ptr::null());
+            // Request at least 8 storage buffers per shader stage so ProGPU's 5-storage-buffer
+            // compute path rasterizer never hits `wgpu-native`'s downlevel fallback limit (4) on
+            // iOS Simulator or mobile Metal devices.
+            let mut limits: WGPULimits = std::mem::zeroed();
+            std::ptr::write_bytes(&mut limits as *mut WGPULimits as *mut u8, 0xFF, std::mem::size_of::<WGPULimits>());
+            limits.nextInChain = ptr::null_mut();
+            limits.maxStorageBuffersPerShaderStage = 8;
+            let mut dev_desc: WGPUDeviceDescriptor = std::mem::zeroed();
+            dev_desc.requiredLimits = &limits;
+            let device = wgpuInstanceCreateDeviceFromMetal(instance, mtl_device, mtl_queue, &dev_desc);
             if device.is_null() {
                 wgpuInstanceRelease(instance);
                 return Err(ProGpuDeviceError::NoDevice);
@@ -513,7 +531,11 @@ impl ProGpuDevice {
 
     /// Wraps a host Metal texture (`id<MTLTexture>`) without allocating a `WGPUTextureView`, for
     /// copy-only present blits that have no overlay commands to render into the drawable.
-    #[cfg(target_os = "macos")]
+    ///
+    /// # Safety
+    /// `mtl_texture` is a live `id<MTLTexture>` of the device's Metal device of that size and
+    /// format, which its owner does not destroy while the texture is in use.
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub unsafe fn wrap_metal_texture_only(
         &self,
         mtl_texture: *mut c_void,
@@ -546,12 +568,16 @@ impl ProGpuDevice {
     }
 
     /// Releases a texture handle created by [`wrap_metal_texture_only`].
-    #[cfg(target_os = "macos")]
-    pub fn release_texture_only(&self, texture: WGPUTexture) {
+    ///
+    /// # Safety
+    /// `texture` is null or a texture of this device that the caller owns and gives up here: it
+    /// is not used after the call.
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    pub unsafe fn release_texture_only(&self, texture: WGPUTexture) {
         if thread_is_ending() {
             return;
         }
-        // SAFETY: the handle is owned by the caller, which gives it up here.
+        // SAFETY: the handle is owned by the caller, which gives it up here (the contract).
         unsafe {
             if !texture.is_null() {
                 wgpuTextureRelease(texture);
@@ -560,15 +586,46 @@ impl ProGpuDevice {
     }
 
     /// Releases a texture of the device and its view (`create_target`, `wrap_metal_texture`).
-    /// They are left alone on a thread that is ending ([`thread_is_ending`]).
-    pub fn release_texture(&self, texture: WGPUTexture, view: WGPUTextureView) {
+    ///
+    /// # Safety
+    /// `texture` and `view` are live handles of this device (a texture and a view of it) that
+    /// the caller owns and gives up here: neither is used after the call.
+    pub unsafe fn release_texture(&self, texture: WGPUTexture, view: WGPUTextureView) {
+        if thread_is_ending() {
+            return;
+        }
+        // SAFETY: the handles are owned by the caller, which gives them up here (the contract).
+        unsafe {
+            wgpuTextureViewRelease(view);
+            wgpuTextureRelease(texture);
+        }
+    }
+
+    /// Destroys an owned GPU texture allocation and releases its WebGPU handles immediately so
+    /// Browser WebGPU and native backends reclaim VRAM deterministically without waiting on GC.
+    ///
+    /// # Safety
+    /// `texture` and `view` must be owned handles created on this device (not borrowed/external).
+    pub unsafe fn destroy_and_release_texture(&self, texture: WGPUTexture, view: WGPUTextureView) {
         if thread_is_ending() {
             return;
         }
         // SAFETY: the handles are owned by the caller, which gives them up here.
         unsafe {
             wgpuTextureViewRelease(view);
+            wgpuTextureDestroy(texture);
             wgpuTextureRelease(texture);
+        }
+    }
+
+    /// Drives pending WebGPU destruction/completion callbacks without blocking so destroyed GPU
+    /// textures are returned promptly to the driver/OS.
+    pub(crate) fn poll_nonblocking(&self) {
+        #[cfg(not(target_os = "emscripten"))]
+        if !thread_is_ending() {
+            self.enter();
+            // SAFETY: `self.device` is live; non-blocking poll retires finished GPU allocations.
+            unsafe { wgpuDevicePoll(self.device, 0, ptr::null()) };
         }
     }
 
@@ -854,14 +911,14 @@ impl ProGpuDevice {
     }
 
     /// The WebGPU instance.
-    #[cfg(any(target_os = "linux", windows))]
+    #[cfg(any(target_os = "linux", windows, target_os = "android"))]
     pub(crate) fn instance(&self) -> WGPUInstance {
         self.enter();
         self.instance
     }
 
     /// The WebGPU adapter.
-    #[cfg(any(target_os = "linux", windows))]
+    #[cfg(any(target_os = "linux", windows, target_os = "android"))]
     pub(crate) fn adapter(&self) -> WGPUAdapter {
         self.enter();
         self.adapter
@@ -881,9 +938,35 @@ impl ProGpuDevice {
 
     /// Raw `(instance, device, queue)` handles as `usize` for a background worker thread that
     /// creates its own `progpu_native_engine` on this device while the device stays alive.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) fn raw_handles(&self) -> (usize, usize, usize) {
         (self.instance as usize, self.device as usize, self.queue as usize)
+    }
+
+    /// Creates a read-only sampled 2D `RGBA8Unorm` texture (no `RENDER_ATTACHMENT` usage) for
+    /// uploaded bitmap images.
+    pub fn create_image_texture(&self, width: u32, height: u32) -> (WGPUTexture, WGPUTextureView) {
+        self.enter();
+        // SAFETY: the calls of the WebGPU C ABI with the device; the descriptor is borrowed.
+        unsafe {
+            let texture = wgpuDeviceCreateTexture(
+                self.device,
+                &WGPUTextureDescriptor {
+                    nextInChain: ptr::null_mut(),
+                    label: no_label(),
+                    usage: WGPUTextureUsage_CopyDst | WGPUTextureUsage_TextureBinding,
+                    dimension: WGPUTextureDimension_2D,
+                    size: WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
+                    format: WGPUTextureFormat_RGBA8Unorm,
+                    mipLevelCount: 1,
+                    sampleCount: 1,
+                    viewFormatCount: 0,
+                    viewFormats: ptr::null(),
+                },
+            );
+            let view = wgpuTextureCreateView(texture, ptr::null());
+            (texture, view)
+        }
     }
 
     /// Creates a texture of `RGBA8Unorm` that can be rendered to, sampled, written and read back,
@@ -1103,7 +1186,9 @@ impl ProGpuDevice {
             wgpuQueueSubmit(self.queue, 1, &commands);
             wgpuCommandBufferRelease(commands);
             wgpuCommandEncoderRelease(encoder);
-            let mut mapped = 0i32;
+            // Set by the callback, which runs inside a poll of the device (on this thread, or on
+            // another with `AllowSpontaneous`): the loop reads it again after every poll.
+            let mapped = std::sync::atomic::AtomicI32::new(0);
             wgpuBufferMapAsync(
                 buffer,
                 WGPUMapMode_Read,
@@ -1113,15 +1198,15 @@ impl ProGpuDevice {
                     nextInChain: ptr::null_mut(),
                     mode: WGPUCallbackMode_AllowSpontaneous,
                     callback: Some(on_mapped),
-                    userdata1: &mut mapped as *mut _ as *mut c_void,
+                    userdata1: &mapped as *const std::sync::atomic::AtomicI32 as *mut c_void,
                     userdata2: ptr::null_mut(),
                 },
             );
-            while mapped == 0 {
+            while mapped.load(std::sync::atomic::Ordering::Acquire) == 0 {
                 wgpuDevicePoll(self.device, 1, ptr::null());
             }
             let mut pixels = Vec::with_capacity((width * height * 4) as usize);
-            if mapped == 1 {
+            if mapped.load(std::sync::atomic::Ordering::Acquire) == 1 {
                 let data = std::slice::from_raw_parts(wgpuBufferGetConstMappedRange(buffer, 0, size as usize) as *const u8, size as usize);
                 for row in 0..height as usize {
                     let start = row * bytes_per_row as usize;
@@ -1309,11 +1394,10 @@ impl ProGpuEngine {
             return;
         };
         if let Ok(bytes) = std::fs::read(path) {
-            if !bytes.is_empty() && self.read_pipeline_record(&bytes) {
-                if self.prewarm() {
+            if !bytes.is_empty() && self.read_pipeline_record(&bytes)
+                && self.prewarm() {
                     self.prewarm_started.set(true);
                 }
-            }
         }
     }
 
@@ -1345,7 +1429,7 @@ impl ProGpuEngine {
             self.prewarm_started.set(true);
             let _ = self.prewarm();
         }
-        if frame != 2 && frame != 16 && frame % 32 != 0 {
+        if frame != 2 && frame != 16 && !frame.is_multiple_of(32) {
             return;
         }
         let Some(path) = self.pipeline_record_path.clone() else {
@@ -1631,7 +1715,7 @@ impl ProGpuEngine {
             .iter()
             .map(|image| progpu_native_scene_external_image_binding {
                 struct_size: std::mem::size_of::<progpu_native_scene_external_image_binding>() as u32,
-                flags: PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_PRIMARY as u32,
+                flags: PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_PRIMARY,
                 resource_id: image.resource_id,
                 generation: image.generation,
                 texture_view: image.view as usize,
@@ -1702,14 +1786,14 @@ impl ProGpuEngine {
         frame.target_view = target_view as usize;
         frame.clear_color = clear;
         if preserve {
-            frame.flags = PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET as u32;
+            frame.flags = PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET;
         }
         // The times of the engine's stages are asked for only with FERROUI_PROGPU_PERF_STAGES:
         // capturing them makes the engine search its uploads for moved bytes, which costs more
         // than the frame (a frame of 600 polylines: 4.4 to 56 ms), and keeps a tree of groups on
         // the flattened path.
         if crate::perf::stages() {
-            frame.flags |= PROGPU_NATIVE_SCENE_FRAME_CAPTURE_CPU_STAGES as u32;
+            frame.flags |= PROGPU_NATIVE_SCENE_FRAME_CAPTURE_CPU_STAGES;
         }
         frame
     }
@@ -1717,6 +1801,7 @@ impl ProGpuEngine {
     /// Sends a scene stream and renders it in one call (`progpu_native_engine_submit_scene_stream`):
     /// a whole scene, or a delta of the groups of a scene (`groups.rs`). The target is cleared to
     /// `clear` first.
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) fn submit_scene_stream(
         &self,
         stream: &[u8],
@@ -1759,6 +1844,7 @@ impl ProGpuEngine {
 
     /// Why the engine refuses a group delta: the record and the validation error of its check
     /// (applying a refused delta again leaves the tree as it is).
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) fn group_delta_refusal(&self, delta: &[u8]) -> String {
         use progpu_native_sys::groups::*;
         // SAFETY: the engine is alive; the delta is borrowed for the call.
@@ -1782,6 +1868,49 @@ impl ProGpuEngine {
         // SAFETY: the engine is alive and owner-thread affine.
         unsafe {
             let _ = progpu_native_engine_trim_memory(self.enter());
+        }
+    }
+
+    /// Renders a borrowed scene stream zero-copy without retaining or hashing a copy inside the
+    /// native engine (`progpu_native_engine_render_scene_borrowed`).
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn render_scene_borrowed(
+        &self,
+        scene_id: u64,
+        generation: u64,
+        stream: &[u8],
+        target_view: WGPUTextureView,
+        width: u32,
+        height: u32,
+        preserve: bool,
+        clear: progpu_native_color,
+    ) -> Result<progpu_native_scene_frame_metrics, String> {
+        let engine = self.enter();
+        self.register_outlines(engine);
+        let mut frame = Self::frame(target_view, width, height, preserve, clear);
+        frame.scene_id = scene_id;
+        frame.generation = generation;
+        // SAFETY: the engine is alive; the stream and view are borrowed for the call.
+        unsafe {
+            let mut scene_metrics: progpu_native_scene_metrics = std::mem::zeroed();
+            scene_metrics.struct_size = std::mem::size_of::<progpu_native_scene_metrics>() as u32;
+            let mut metrics: progpu_native_scene_frame_metrics = std::mem::zeroed();
+            metrics.struct_size = std::mem::size_of::<progpu_native_scene_frame_metrics>() as u32;
+            let status = progpu_native_engine_render_scene_borrowed(
+                engine,
+                &frame,
+                stream.as_ptr().cast(),
+                stream.len(),
+                &mut scene_metrics,
+                &mut metrics,
+            );
+            if status == PROGPU_NATIVE_STATUS_SUCCESS {
+                #[cfg(not(target_os = "emscripten"))]
+                self.note_frame_rendered();
+                Ok(metrics)
+            } else {
+                Err(format!("the engine could not render the scene (status {status}): {}", self.last_error()))
+            }
         }
     }
 

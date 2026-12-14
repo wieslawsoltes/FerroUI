@@ -567,7 +567,7 @@ fn parse_args(args: &[&str]) -> Option<BrowserPlatformOptions> {
         match BrowserRenderer::parse(&name) {
             Some(renderer) if renderer.is_available() => options.renderer = renderer,
             Some(renderer) => println!(
-                "DemoBrowserPlatformOptions.Renderer: {} is not in this module (built without the feature `vello`)",
+                "DemoBrowserPlatformOptions.Renderer: {} is not in this module (built without its backend feature)",
                 renderer.name()
             ),
             None => {
@@ -578,6 +578,13 @@ fn parse_args(args: &[&str]) -> Option<BrowserPlatformOptions> {
                 return None;
             }
         }
+    } else if options.rendering_mode.first() == Some(&BrowserRenderingMode::WebGPU)
+        && BrowserRenderer::ProGpu.is_available()
+    {
+        // On multi-backend sites (e.g. `--features progpu,skia`), `?RenderingMode=WebGPU`
+        // without an explicit `&Renderer=` targets ProGPU rather than silently falling back
+        // through Skia (which has no WebGPU surface) to Software2D.
+        options.renderer = BrowserRenderer::ProGpu;
     }
 
     // Addition of the port: a module built with threads renders on a render
@@ -678,6 +685,10 @@ mod tests {
         // A module without the backend keeps the default; one with it draws with it.
         let expected_vello = if BrowserRenderer::Vello.is_available() { BrowserRenderer::Vello } else { default_renderer };
         assert_eq!(expected_vello, parse_args(&["http://localhost/?RenderingMode=WebGL2&renderer=VELLO"]).unwrap().renderer);
+        // Requesting WebGPU without an explicit Renderer selects ProGPU when available,
+        // while an explicit Renderer=Skia overrides it.
+        assert_eq!(expected_progpu, parse_args(&["http://localhost/?RenderingMode=WebGPU"]).unwrap().renderer);
+        assert_eq!(expected_skia, parse_args(&["http://localhost/?RenderingMode=WebGPU&Renderer=Skia"]).unwrap().renderer);
         assert_eq!(None, parse_args(&["http://localhost/?Renderer=Direct2D"]));
     }
 

@@ -138,6 +138,8 @@ extern "C" {
     ) -> Ptr;
     /// Draws `image` at `width` x `height` into premultiplied BGRA rows of `width * 4` bytes.
     pub fn q_render_image(image: Ptr, out: *mut u8, width: usize, height: usize, quality: i32);
+    pub fn q_decode_thumbnail(bytes: *const u8, n: usize, max_pixel_size: usize) -> Ptr;
+    pub fn q_upload_image(ctx: Ptr, image: Ptr);
     pub fn q_image_width(image: Ptr) -> usize;
     pub fn q_image_height(image: Ptr) -> usize;
     pub fn q_encode(image: Ptr, jpeg: i32, quality: f64) -> Ptr;
@@ -226,6 +228,7 @@ extern "C" {
     );
     pub fn qm_configure(device: Ptr) -> u64;
     pub fn qm_attach_queue(queue: Ptr) -> i32;
+    #[allow(dead_code)]
     pub fn qm_surface_external(texture: Ptr) -> Ptr;
     pub fn qm_validate_texture(texture: Ptr, width: i32, height: i32, bgra: i32) -> i32;
     pub fn qm_reset_effect_input_clip(surface: Ptr);
@@ -332,6 +335,7 @@ extern "C" {
 
 #[cfg(feature = "metal")]
 extern "C" {
+    pub fn qm_trim_memory(generation: u64, level: i32);
     pub fn qm_acrylic(ctx: Ptr, colors: *const f64, noise: Ptr, replace: i32);
     pub fn qm_box_shadow(
         ctx: Ptr,

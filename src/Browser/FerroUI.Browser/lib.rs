@@ -14,6 +14,8 @@
 //! invokes.
 
 pub mod interop;
+#[cfg(all(target_arch = "wasm32", feature = "live-inspector"))]
+pub mod live_inspector;
 pub mod rendering;
 pub mod storage;
 
@@ -29,6 +31,7 @@ mod browser_data_format_helper;
 mod browser_data_transfer_helper;
 mod browser_drag_data_transfer;
 mod browser_drag_data_transfer_item;
+mod browser_element_bridge;
 mod browser_image_fetcher;
 mod browser_input_handler;
 mod browser_insets_manager;
@@ -66,6 +69,10 @@ pub use browser_app_builder::{
 };
 pub use browser_image_fetcher::BrowserImageFetcher;
 pub use browser_bitmap_decoder::BrowserBitmapDecoder;
+pub use browser_element_bridge::{
+    BrowserElement, BrowserElementAction, BrowserElementBridge, BrowserElementCompletion, BrowserElementError,
+    BrowserElementEvent, BrowserElementKind, BrowserElementOptions, BrowserElementRequestState,
+};
 pub use browser_input_handler::BrowserInputHandler;
 pub use browser_insets_manager::BrowserInsetsManager;
 pub use browser_input_pane::BrowserInputPane;

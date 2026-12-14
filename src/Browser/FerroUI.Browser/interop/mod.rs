@@ -15,6 +15,8 @@ pub mod accessibility_helper;
 pub mod canvas_helper;
 pub mod completion_helper;
 pub mod dom_helper;
+pub mod edit_context_helper;
+pub mod element_bridge_helper;
 pub mod ferro_module;
 pub mod image_fetcher_helper;
 pub mod image_decoding_helper;

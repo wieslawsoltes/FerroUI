@@ -57,6 +57,10 @@ export class FerroDOM {
         host.oncontextmenu = function () { return false; };
         host.style.overflow = "hidden";
         host.style.touchAction = "none";
+        // Not in the original (#1844): a scroll that reaches the edge of the view never moves on to
+        // the page, so neither the browser's pull-to-refresh nor its bounce of the page or its
+        // swipe navigation starts from the view; the view draws the overscroll of the platform.
+        host.style.overscrollBehavior = "none";
 
         // Canvas is lazily created depending on the rendering mode. See createFerroCanvas usage.
 
@@ -172,11 +176,16 @@ export class FerroDOM {
     }
 
     public static async setFullscreen(globalThis: Window, isFullscreen: boolean) {
-        if (isFullscreen) {
-            const doc = globalThis.document.documentElement;
-            await doc.requestFullscreen();
-        } else {
-            await globalThis.document.exitFullscreen();
+        try {
+            if (isFullscreen) {
+                const doc = globalThis.document.documentElement;
+                await doc.requestFullscreen?.();
+            } else if (globalThis.document.fullscreenElement != null) {
+                await globalThis.document.exitFullscreen?.();
+            }
+        } catch {
+            // Fullscreen transitions require a transient user gesture in browsers; ignore
+            // rejections when requested programmatically (e.g. via InsetsManager on startup).
         }
     }
 
@@ -194,6 +203,7 @@ export class FerroDOM {
             // Not in the original: forced colours (the high contrast of the system the browser
             // applies) is high contrast too, with the system colours of the page (#560).
             const forcedColorsMedia = globalThis.matchMedia("(forced-colors: active)");
+            const reducedMotionMedia = globalThis.matchMedia("(prefers-reduced-motion: reduce)");
 
             colorSchemeMedia.addEventListener("change", (args: MediaQueryListEvent) => {
                 FerroExports.DomHelper?.DarkModeChanged(args.matches, prefersContrastMedia.matches || forcedColorsMedia.matches);
@@ -203,6 +213,9 @@ export class FerroDOM {
             });
             forcedColorsMedia.addEventListener("change", (args: MediaQueryListEvent) => {
                 FerroExports.DomHelper?.DarkModeChanged(colorSchemeMedia.matches, prefersContrastMedia.matches || args.matches);
+            });
+            reducedMotionMedia.addEventListener("change", (args: MediaQueryListEvent) => {
+                FerroExports.DomHelper?.AnimationsEnabledChanged?.(!args.matches);
             });
         }
 
@@ -248,10 +261,11 @@ export class FerroDOM {
     // left, top, right, bottom, so that the bottom inset became the right one and the other way
     // round.
     public static getSafeAreaPadding(globalThis: Window): number[] {
-        const top = parseFloat(getComputedStyle(globalThis.document.documentElement).getPropertyValue("--ferro-sat"));
-        const bottom = parseFloat(getComputedStyle(globalThis.document.documentElement).getPropertyValue("--ferro-sab"));
-        const left = parseFloat(getComputedStyle(globalThis.document.documentElement).getPropertyValue("--ferro-sal"));
-        const right = parseFloat(getComputedStyle(globalThis.document.documentElement).getPropertyValue("--ferro-sar"));
+        const style = getComputedStyle(globalThis.document.documentElement);
+        const top = parseFloat(style.getPropertyValue("--ferro-sat"));
+        const bottom = parseFloat(style.getPropertyValue("--ferro-sab"));
+        const left = parseFloat(style.getPropertyValue("--ferro-sal"));
+        const right = parseFloat(style.getPropertyValue("--ferro-sar"));
 
         return [left, top, right, bottom];
     }

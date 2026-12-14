@@ -12,7 +12,6 @@ use ferroui_base::rendering::composition::frames::*;
 use ferroui_base::{PixelSize, Rect, Vector};
 use progpu_native_sys::webgpu::*;
 use std::io::Cursor;
-use std::ptr;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -225,6 +224,7 @@ fn shared_frame_conversion_and_nv12_shaders_render_and_retire_on_gpu() {
 #[cfg(target_os = "macos")]
 mod metal_tests {
     use super::*;
+    use std::ptr;
     use crate::context::ProGpuContext;
     use ferroui_base::platform::{
         IExternalObjectsRenderInterfaceContextFeature, IOptionalFeatureProvider, IPlatformGraphicsContext,
