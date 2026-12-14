@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Avalonia.MicroCom</AssemblyName>
+    <RootNamespace>Avalonia.MicroCom</RootNamespace>
+    <IsAvaloniaShimAssembly>true</IsAvaloniaShimAssembly>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.Avalonia.Interop/FerroUI.Avalonia.Interop.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="MicroCom.Runtime" Version="0.11.7" />
+  </ItemGroup>
+</Project>

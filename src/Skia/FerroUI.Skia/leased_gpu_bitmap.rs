@@ -23,7 +23,7 @@ pub(crate) struct LeasedGpuBitmap {
     color: FrameColor,
     /// The `id<MTLTexture>` the image wraps on Metal, as an address: valid while the image lives
     /// (the wrapper holds a reference). 0 on the other routes.
-    #[cfg_attr(not(all(feature = "media3d", target_vendor = "apple", not(ferro_skia_apple_ganesh))), allow(dead_code))]
+    #[cfg_attr(not(all(feature = "media3d", target_vendor = "apple", not(ferro_skia_apple_ganesh), feature = "metal")), allow(dead_code))]
     metal_texture: usize,
     /// The name of the `GL_TEXTURE_2D` the image borrows on GL, valid while the frame is held. 0
     /// on the other routes and for a texture of another target.
@@ -96,7 +96,7 @@ impl LeasedGpuBitmap {
     }
 
     /// The `id<MTLTexture>` of the frame, while the frame is held and current on `context_id`.
-    #[cfg(all(feature = "media3d", target_vendor = "apple", not(ferro_skia_apple_ganesh)))]
+    #[cfg(all(feature = "media3d", target_vendor = "apple", not(ferro_skia_apple_ganesh), feature = "metal"))]
     pub(crate) fn metal_texture(&self, context_id: u64) -> Option<*mut std::ffi::c_void> {
         let held = self.frame.lock().unwrap();
         let usable = self.context_id == context_id
@@ -109,7 +109,7 @@ impl LeasedGpuBitmap {
     /// render that samples it. `false` when the frame cannot be read any more.
     #[cfg(all(
         feature = "media3d",
-        any(ferro_skia_ganesh_gl, all(target_vendor = "apple", not(ferro_skia_apple_ganesh)))
+        any(ferro_skia_ganesh_gl, all(target_vendor = "apple", not(ferro_skia_apple_ganesh), feature = "metal"))
     ))]
     pub(crate) fn retain_for_render(&self, gr: &dyn ISkiaGrContext) -> bool {
         if gr.frame_context_id() != Some(self.context_id) {

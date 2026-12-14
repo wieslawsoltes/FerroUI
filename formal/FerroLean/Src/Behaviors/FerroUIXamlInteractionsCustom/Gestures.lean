@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Gestures
 -/
 
-namespace FerroLean.InteractionsCustom.Gestures
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Gestures
 
 def gestureEvents : List String :=
   ["Tapped", "DoubleTapped", "Holding", "Pinch", "PinchEnded", "ScrollGesture",
@@ -14,4 +14,4 @@ theorem gesture_triggers_all_fourteen_override_bubble_routing :
     gestureEvents.length = 14 ∧ gestureEvents.Nodup := by
   decide
 
-end FerroLean.InteractionsCustom.Gestures
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Gestures

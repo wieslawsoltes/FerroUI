@@ -2,7 +2,7 @@
   # FerroLean.Src.Markup.FerroUIMarkupXaml.Data
 -/
 
-namespace FerroLean.MarkupXaml.Data
+namespace FerroLean.Src.Markup.FerroUIMarkupXaml.Data
 
 def shouldRepublish (evSeq lookedUpAt : Nat) : Bool := decide (lookedUpAt < evSeq)
 
@@ -13,4 +13,4 @@ theorem dynamic_resource_seq_gate_rejects_stale_and_dup (evSeq looked : Nat) :
   unfold shouldRepublish
   refine ⟨by simp, fun h => decide_eq_false (by omega), fun h => of_decide_eq_true h⟩
 
-end FerroLean.MarkupXaml.Data
+end FerroLean.Src.Markup.FerroUIMarkupXaml.Data

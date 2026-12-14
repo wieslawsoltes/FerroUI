@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroRibbon.FerroRibbon.Theming
 -/
 
-namespace FerroLean.FerroRibbon.Theming
+namespace FerroLean.Components.FerroRibbon.FerroRibbon.Theming
 
 def attachOwner (rc : Nat) : Bool × Nat := (decide (rc = 0), rc + 1)
 def detachOwner (rc : Nat) : Bool × Nat := (decide (rc = 1), rc - 1)
@@ -16,4 +16,4 @@ theorem shared_theme_host_refcount_notify_edges_and_roundtrip (rc : Nat) :
   unfold attachOwner detachOwner
   simp
 
-end FerroLean.FerroRibbon.Theming
+end FerroLean.Components.FerroRibbon.FerroRibbon.Theming

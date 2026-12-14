@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Layout
 -/
 
-namespace FerroLean.InteractionsCustom.Layout
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Layout
 
 def stepFluid (st : Int × Int) (cur : Int) : Int × Int :=
   (st.1 + (st.2 - cur), cur)
@@ -21,4 +21,4 @@ theorem fluid_move_zero_motion_suppressed_and_telescoping (p0 : Int) (ps : List 
     have h := ih (acc + (prev - p)) p
     omega
 
-end FerroLean.InteractionsCustom.Layout
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Layout

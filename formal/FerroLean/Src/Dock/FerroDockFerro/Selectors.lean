@@ -2,7 +2,7 @@
   # FerroLean.Src.Dock.FerroDockFerro.Selectors
 -/
 
-namespace FerroLean.Dock.FerroSelectors
+namespace FerroLean.Src.Dock.FerroDockFerro.Selectors
 
 def pickTitle (selTitle : Option (Bool × String)) (dockTitle : String) : String :=
   match selTitle with
@@ -15,4 +15,4 @@ theorem dock_selector_item_title_fallback_preserves_flags (dockTitle : String) :
     pickTitle (some (false, "Editor")) dockTitle = "Editor" := by
   exact ⟨rfl, rfl, rfl⟩
 
-end FerroLean.Dock.FerroSelectors
+end FerroLean.Src.Dock.FerroDockFerro.Selectors

@@ -9,6 +9,7 @@ import FerroLean.Core.Models.FileInvariants
 -/
 
 namespace FerroLean.Interconnected.CApiCrossLanguageBindingsBridge
+open FerroLean.Core.Models.FileInvariants
 
 def u32Mod : Nat := 4294967296
 
@@ -89,7 +90,7 @@ theorem capi_all_eight_bindings_abi_parity (handleCount slot gen : Nat)
     handleCount * 8 % 8 = 0 ∧
     ferroAbiVersion = 1 ∧
     packGenHandle slot gen < 2 ^ 64 ∧
-    FerroLean.Core.FileInvariants.allDistinctNat bindingLanguageIds = true := by
+    FerroLean.Core.Models.FileInvariants.allDistinctNat bindingLanguageIds = true := by
   refine ⟨rfl, by omega, rfl, ?_, by decide⟩
   unfold packGenHandle u32Mod at *
   have h264 : 2 ^ 64 = 4294967296 * 4294967296 := by decide

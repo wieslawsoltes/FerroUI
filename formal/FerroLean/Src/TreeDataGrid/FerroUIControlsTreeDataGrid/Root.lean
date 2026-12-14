@@ -2,7 +2,7 @@
   # FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Root
 -/
 
-namespace FerroLean.TreeDataGrid.Root
+namespace FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Root
 
 def modeContains (a b : Nat) : Bool := (a &&& b) == b
 
@@ -14,4 +14,4 @@ theorem tdg_selection_mode_three_bit_lattice_laws :
       modeContains (a ||| b) a && modeContains (a ||| b) b) = true := by
   decide
 
-end FerroLean.TreeDataGrid.Root
+end FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Root

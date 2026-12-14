@@ -2,7 +2,7 @@
   # FerroLean.Src.Browser.FerroUIBrowser.Interop
 -/
 
-namespace FerroLean.Browser.Interop
+namespace FerroLean.Src.Browser.FerroUIBrowser.Interop
 
 def settle (cur : Option Nat) (v : Nat) : Bool × Option Nat :=
   match cur with
@@ -39,4 +39,4 @@ theorem browser_edit_context_helper_selection_and_bounds
   dsimp only [setEditContextAttached]
   refine ⟨by omega, by omega, by omega, by omega, rfl, rfl⟩
 
-end FerroLean.Browser.Interop
+end FerroLean.Src.Browser.FerroUIBrowser.Interop
