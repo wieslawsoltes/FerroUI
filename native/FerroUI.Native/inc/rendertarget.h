@@ -7,6 +7,7 @@
 @protocol IRenderTarget
 
 -(void) resize: (FrnPixelSize) size withScale: (float) scale;
+-(void) setInLiveResize: (bool) inLiveResize;
 -(CALayer*) layer;
 // Asks for the layer to be displayed again, where the view's own request does
 // not reach it.

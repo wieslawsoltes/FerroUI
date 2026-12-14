@@ -658,7 +658,7 @@ fn vector_functions() {
     );
     assert_eq!(
         eval("Normalize(Vector3(0, 3, 4))"),
-        Vector3D::normalize(Vector3D::new(0.0, 3.0, 4.0)).into()
+        Vector3D::new(0.0, 0.6, 0.8).into()
     );
     assert_eq!(
         eval("Normalize(Vector4(0, 0, 0, 2))"),
@@ -1946,7 +1946,7 @@ fn variant_to_string() {
     assert_eq!(v2(1.0, 2.5).to_string(), "<1, 2.5>");
     assert_eq!(vd(1.0, 2.5).to_string(), Vector::new(1.0, 2.5).to_string());
     assert_eq!(v3(1.0, 2.5, 3.0).to_string(), "<1, 2.5, 3>");
-    assert_eq!(v3d(1.0, 2.5, 3.0).to_string(), Vector3D::new(1.0, 2.5, 3.0).to_string());
+    assert_eq!(v3d(1.0, 2.5, 3.0).to_string(), "Vector3D { X = 1, Y = 2.5, Z = 3 }");
     assert_eq!(v4(1.0, 2.5, 3.0, 4.0).to_string(), "<1, 2.5, 3, 4>");
     assert_eq!(
         V::from(Quaternion::new(1.0, 2.0, 3.0, 4.0)).to_string(),

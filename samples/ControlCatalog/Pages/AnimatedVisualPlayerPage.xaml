@@ -1,0 +1,52 @@
+<ContentPage Theme="{StaticResource ScrollPage}" xmlns="https://github.com/ferroui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Header="AnimatedVisualPlayer"
+             x:Class="ControlCatalog.Pages.AnimatedVisualPlayerPage">
+  <!-- Not from upstream: WinUI's AnimatedVisualPlayer of ferroui-animated-visuals (#557). A Lottie
+       document is compiled once into composition visuals whose properties the compositor animates;
+       the player moves their progress. -->
+  <StackPanel Orientation="Vertical" Spacing="4" MaxWidth="800">
+    <TextBlock Margin="2" Classes="h2" TextWrapping="Wrap">An AnimatedVisualPlayer plays an animated visual: a Lottie document, or a visual built in code such as the ones WinUI ships.</TextBlock>
+
+    <TextBlock Margin="2,12,2,2" FontSize="14" FontWeight="Bold">A Lottie document</TextBlock>
+    <TextBlock Margin="2" TextWrapping="Wrap">A circle that pulses and a rounded square that turns while its outline is drawn and erased (a trim path), played on demand.</TextBlock>
+    <StackPanel Margin="2" Orientation="Horizontal" Spacing="24">
+      <Border Width="200" Height="200" BorderThickness="1"
+              Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+        <AnimatedVisualPlayer x:Name="LottiePlayer" AutoPlay="False" />
+      </Border>
+      <StackPanel Spacing="8" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button x:Name="PlayButton" Content="Play" />
+          <ToggleButton x:Name="PauseButton" Content="Pause" />
+          <Button x:Name="StopButton" Content="Stop" />
+          <Button x:Name="ReverseButton" Content="Reverse" />
+        </StackPanel>
+        <CheckBox x:Name="LoopCheck" Content="Loop" />
+        <TextBlock Text="Playback rate" />
+        <Slider x:Name="RateSlider" Width="200" Minimum="0.25" Maximum="3" Value="1" />
+      </StackPanel>
+    </StackPanel>
+
+    <TextBlock Margin="2,12,2,2" FontSize="14" FontWeight="Bold">A visual WinUI ships</TextBlock>
+    <TextBlock Margin="2" TextWrapping="Wrap">AnimatedSettingsVisualSource, played in a loop from the moment the player is shown (AutoPlay).</TextBlock>
+    <Border Margin="2" Width="96" Height="96" HorizontalAlignment="Left">
+      <AnimatedVisualPlayer>
+        <AnimatedVisualPlayer.Source><AnimatedSettingsVisualSource /></AnimatedVisualPlayer.Source>
+      </AnimatedVisualPlayer>
+    </Border>
+
+    <TextBlock Margin="2,12,2,2" FontSize="14" FontWeight="Bold">Fallback content</TextBlock>
+    <TextBlock Margin="2" TextWrapping="Wrap">A document that cannot be loaded leaves the player with its FallbackContent.</TextBlock>
+    <Border Margin="2" Width="200" Height="60" HorizontalAlignment="Left">
+      <AnimatedVisualPlayer x:Name="BrokenPlayer">
+        <AnimatedVisualPlayer.FallbackContent>
+          <DataTemplate>
+            <TextBlock Text="The animation is not available." VerticalAlignment="Center" />
+          </DataTemplate>
+        </AnimatedVisualPlayer.FallbackContent>
+      </AnimatedVisualPlayer>
+    </Border>
+  </StackPanel>
+</ContentPage>

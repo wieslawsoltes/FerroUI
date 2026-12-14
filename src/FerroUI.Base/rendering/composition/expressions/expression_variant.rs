@@ -592,7 +592,15 @@ impl fmt::Display for ExpressionVariant {
             V::Vector2(v) => v.fmt(f),
             V::Vector(v) => v.fmt(f),
             V::Vector3(v) => v.fmt(f),
-            V::Vector3D(v) => v.fmt(f),
+            // The reference's text of its double-precision 3D vector; the vector's own text form
+            // is WPF's "x,y,z".
+            V::Vector3D(v) => write!(
+                f,
+                "Vector3D {{ X = {}, Y = {}, Z = {} }}",
+                InvariantF64(v.x),
+                InvariantF64(v.y),
+                InvariantF64(v.z)
+            ),
             V::Vector4(v) => v.fmt(f),
             V::Quaternion(v) => v.fmt(f),
             V::Matrix3x2(v) => v.fmt(f),

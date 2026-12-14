@@ -5,7 +5,7 @@
 use super::support::{catalogue_crate, run_jobs, start_application, RecordingLauncher};
 use crate::{CrateDetailsView, CrateDetailsViewModel, MainWindow};
 use ferroui_base::input::{InputElement, TextInputEventArgs};
-use ferroui_reactiveui::{IViewFor, IViewLocator, ViewLocator};
+use ferroui_reactiveui::ViewLocator;
 use ferroui_reactiveui_controls::view_control;
 use std::any::Any;
 use std::rc::Rc;

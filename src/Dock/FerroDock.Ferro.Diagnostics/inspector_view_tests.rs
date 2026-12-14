@@ -346,8 +346,8 @@ fn splitter_inspectors_edit_live_original_models_through_erased_contracts() {
         assert_eq!(text(&view, 0).text().as_deref(), Some("Columns"));
         text(&view, 0).set_text(Some("Rows"));
         drain(&window);
-        assert_eq!(model.resize_direction(), GridResizeDirection::Rows);
-        model.set_resize_direction(GridResizeDirection::Columns);
+        assert_eq!(model.resize_direction(), DockGridResizeDirection::Rows);
+        model.set_resize_direction(DockGridResizeDirection::Columns);
         drain(&window);
         assert_eq!(text(&view, 0).text().as_deref(), Some("Columns"));
         window.close();
@@ -698,7 +698,7 @@ fn enum_text_edits_match_the_24_unchanged_original_view_cases() {
             let expected = fields[3].parse::<i32>().unwrap();
             let actual = match fields[1] {
                 "GridSplitter" => {
-                    grid_model.set_resize_direction(GridResizeDirection::Columns);
+                    grid_model.set_resize_direction(DockGridResizeDirection::Columns);
                     drain(&grid_window);
                     text(&grid, 0).set_text(Some(fields[2]));
                     drain(&grid_window);

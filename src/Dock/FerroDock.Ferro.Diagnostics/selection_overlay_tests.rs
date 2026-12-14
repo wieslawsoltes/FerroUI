@@ -320,6 +320,10 @@ fn native_metadata_retains_original_plain_highlight_property_and_class_name() {
                     xml_namespace: FERRO_XML_NAMESPACE,
                     namespace: "FerroDock.Ferro.Diagnostics.Controls"
                 },
+                XmlnsDefinition {
+                    xml_namespace: FERRO_XML_NAMESPACE,
+                    namespace: "FerroDock.Ferro.Diagnostics.Behaviors"
+                },
             ]
         );
         let class = SelectionOverlayAdorner::TYPE;

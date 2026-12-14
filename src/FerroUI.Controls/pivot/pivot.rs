@@ -12,7 +12,7 @@ use super::pivot_state_machine::{PivotCollectionChange, PivotStateMachine, Pivot
 use super::{PivotHeaderItem, PivotHeaderPanel, PivotItem, PivotItemEventArgs, PivotPanel};
 use crate::generators::RecycleKey;
 use crate::hosting::ElementCompositionPreview;
-use crate::presenters::ItemsPresenter;
+use crate::presenters::{ItemsPresenter, ScrollContentPresenter};
 use crate::primitives::{
     SelectingItemsControl, SelectingItemsControlImpl, SnapPointsType, TemplateAppliedEventArgs, TemplatedControlImpl,
     TemplatedControlImplExt,
@@ -109,6 +109,12 @@ struct Runtime {
     current_pivot_item: Option<WeakRef<PivotItem>>,
     /// Between the first scroll gesture of a manipulation and its end.
     in_manipulation: bool,
+    /// The native sequence owning a deferred cancellation or end callback.
+    manipulation_id: i32,
+    manipulation_generation: u64,
+    /// Last native selection/section pair, readable inside machine callbacks.
+    settled_index: i32,
+    settled_offset: f64,
     /// WinUI's `m_isDirectManipulationInProgress`: the neighbours are shown while it is set.
     is_direct_manipulation_in_progress: bool,
     pivot_drag_direction: PivotAnimationDirection,
@@ -127,6 +133,10 @@ impl Default for Runtime {
             previous_selected_index: -1,
             current_pivot_item: None,
             in_manipulation: false,
+            manipulation_id: 0,
+            manipulation_generation: 0,
+            settled_index: -1,
+            settled_offset: 0.0,
             is_direct_manipulation_in_progress: false,
             pivot_drag_direction: PivotAnimationDirection::Center,
             keyboard_focus_to_next_pivot_item_pending: false,
@@ -675,6 +685,55 @@ impl Pivot {
         self.set_value(Self::is_locked_property(), value)
     }
 
+    /// Cancels a held pan or released scroll inertia, restoring the native
+    /// settled section without replacing selection bindings or viewport settings.
+    pub fn cancel_manipulation(&self) -> bool {
+        let Some(recognizer) = self
+            .scroll_gesture_recognizer()
+            .filter(|recognizer| recognizer.is_active())
+        else {
+            return false;
+        };
+        let (id, generation, in_manipulation, cached) = {
+            let runtime = self.runtime.borrow();
+            (
+                runtime.manipulation_id,
+                runtime.manipulation_generation,
+                runtime.in_manipulation,
+                (runtime.settled_index, runtime.settled_offset),
+            )
+        };
+        if !in_manipulation {
+            // A pre-threshold contact has no displaced section to restore.
+            return recognizer.cancel();
+        }
+        let (index, offset) = self.machine.try_borrow()
+            .map(|machine| (machine.current_index(), machine.static_viewport_offset()))
+            .unwrap_or(cached);
+        let viewer = self.parts.borrow().scroll_viewer.clone();
+        // Restore before ending the recognizer, including within a machine
+        // callback: capture loss can snap synchronously, so deferred rollback
+        // is too late. A newer public selection must not be rewound to an old
+        // cached section; its native selection transition remains authoritative.
+        if index == self.selected_index() {
+            if let Some(presenter) = viewer.and_then(|viewer| viewer.scroll_content_presenter()) {
+                let mut position = presenter.offset();
+                position.x = offset;
+                presenter.set_current_value(ScrollContentPresenter::offset_property(), position);
+            }
+        }
+        // Restoring the offset raises property notifications. A callback can
+        // already have ended this sequence and started another one.
+        let current = {
+            let runtime = self.runtime.borrow();
+            runtime.manipulation_id == id && runtime.manipulation_generation == generation
+        };
+        if current {
+            recognizer.cancel();
+        }
+        true
+    }
+
     pub fn is_header_items_carousel_enabled(&self) -> bool {
         self.get_value(Self::is_header_items_carousel_enabled_property())
     }
@@ -760,6 +819,13 @@ impl Pivot {
         self.parts.borrow().panel.clone()
     }
 
+    /// Delivers an application callback under the state transition's borrow.
+    #[cfg(test)]
+    pub(crate) fn during_transition_for_tests(&self, callback: impl FnOnce()) {
+        let _machine = self.machine.borrow_mut();
+        callback();
+    }
+
     /// The headers, for the tests.
     #[cfg(test)]
     pub(crate) fn header_items(&self) -> Vec<Ref<PivotHeaderItem>> {
@@ -815,7 +881,15 @@ impl Pivot {
 
     /// The layout element is arranged at the section the viewport rests on.
     fn sync_layout_offset(&self) {
-        let offset = self.machine.borrow().static_viewport_offset();
+        let (index, offset) = {
+            let machine = self.machine.borrow();
+            (machine.current_index(), machine.static_viewport_offset())
+        };
+        {
+            let mut runtime = self.runtime.borrow_mut();
+            runtime.settled_index = index;
+            runtime.settled_offset = offset;
+        }
         if let Some(panel) = self.parts.borrow().panel.clone() {
             panel.set_section_offset(offset);
         }
@@ -939,7 +1013,14 @@ impl Pivot {
         }
         let offset = self.scroll_offset();
         let section_offset = self.runtime.borrow().section_offset;
-        self.with_machine(move |machine, cb| machine.view_changed_event(cb, false, offset, offset, section_offset));
+        let generation = self.runtime.borrow().manipulation_generation;
+        let weak = self.to_ref().downgrade();
+        self.with_machine(move |machine, cb| {
+            let Some(this) = weak.upgrade() else { return };
+            if this.runtime.borrow().manipulation_generation == generation {
+                machine.view_changed_event(cb, false, offset, offset, section_offset);
+            }
+        });
     }
 
     fn scroll_offset(&self) -> f64 {
@@ -947,13 +1028,15 @@ impl Pivot {
     }
 
     /// The first scroll gesture of a manipulation (WinUI's `DirectManipulationStarted`).
-    fn on_scroll_gesture(&self, _e: &ScrollGestureEventArgs) {
+    fn on_scroll_gesture(&self, e: &ScrollGestureEventArgs) {
         if self.runtime.borrow().in_manipulation {
             return;
         }
         {
             let mut runtime = self.runtime.borrow_mut();
             runtime.in_manipulation = true;
+            runtime.manipulation_id = e.id();
+            runtime.manipulation_generation = runtime.manipulation_generation.wrapping_add(1);
             runtime.is_direct_manipulation_in_progress = true;
         }
         let direction = self.runtime.borrow().pivot_drag_direction;
@@ -963,20 +1046,36 @@ impl Pivot {
     /// The manipulation and its inertia ended, the scroll viewer snapped to a section: the view
     /// is final (WinUI's last `ViewChanging` of the inertia, then `ViewChanged` and
     /// `DirectManipulationCompleted`).
-    fn on_scroll_gesture_ended(&self, _e: &ScrollGestureEndedEventArgs) {
-        if !self.runtime.borrow().in_manipulation {
-            return;
+    fn on_scroll_gesture_ended(&self, e: &ScrollGestureEndedEventArgs) {
+        {
+            let mut runtime = self.runtime.borrow_mut();
+            if !runtime.in_manipulation || runtime.manipulation_id != e.id() {
+                return;
+            }
+            runtime.in_manipulation = false;
+            runtime.manipulation_id = 0;
+            runtime.is_direct_manipulation_in_progress = false;
         }
-        self.runtime.borrow_mut().in_manipulation = false;
         let offset = self.scroll_offset();
         let section_offset = self.runtime.borrow().section_offset;
+        let generation = self.runtime.borrow().manipulation_generation;
+        let weak = self.to_ref().downgrade();
         self.with_machine(move |machine, cb| {
+            let Some(this) = weak.upgrade() else { return };
+            if this.runtime.borrow().manipulation_generation != generation {
+                return;
+            }
             machine.view_changed_event(cb, true, offset, offset, section_offset);
-            machine.final_view_event(cb);
+            // View changes can raise application callbacks that start another
+            // native sequence before this closure finishes.
+            if this.runtime.borrow().manipulation_generation == generation {
+                machine.final_view_event(cb);
+            }
         });
-        self.runtime.borrow_mut().is_direct_manipulation_in_progress = false;
-        let direction = self.runtime.borrow().pivot_drag_direction;
-        self.update_visible_content(self.selected_index(), direction);
+        if !self.runtime.borrow().in_manipulation {
+            let direction = self.runtime.borrow().pivot_drag_direction;
+            self.update_visible_content(self.selected_index(), direction);
+        }
     }
 
     /// WinUI's `UpdateVisibleContent`: the selected item is shown; while a manipulation runs its
@@ -1753,8 +1852,7 @@ impl PivotStateMachineCallbacks for Pivot {
     }
 
     fn cancel_manipulation_animations(&self) {
-        // FerroUI's scroll gestures cannot be cancelled from outside: the manipulation ends with
-        // its gesture, and the deferred offset is set then.
+        self.cancel_manipulation();
     }
 
     /// WinUI's `UpdateScrollViewerDragDirection`: with two items the other one moves to the side
@@ -1803,7 +1901,7 @@ fn apply_slide_in_animation(item: &PivotItem, direction: PivotAnimationDirection
     const DURATION_MS: u64 = 700;
     const LINEAR_PORTION: f32 = 0.5;
     const LINEAR_TO_EXP_VALUE_FACTOR: f64 = 0.283_350_521_296_607_65;
-    const EASE_EXPONENT: f32 = -2.302_585_1;
+    const EASE_EXPONENT: f32 = -std::f32::consts::LN_10;
     let side = if direction == PivotAnimationDirection::Left { -1.0 } else { 1.0 };
     let mut stack: Vec<Ref<Visual>> = item.visual_children().snapshot().iter().cloned().collect();
     while let Some(visual) = stack.pop() {

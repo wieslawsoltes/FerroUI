@@ -10,7 +10,6 @@ use crate::models::MachineSnapshot;
 use crate::services::ILocalMachineMetricsService;
 use crate::view_models::{MainViewModel, MetricCardViewModel, MetricsViewModel, FAILURE_MESSAGE};
 use crate::views::{CommandLabView, FeatureView, MainWindow, MemoryMetricCardView, MetricsView, OverviewView, PerformanceMetricCardView};
-use ferroui_base::input::ICommand as _;
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{BoxedValue, Ref};

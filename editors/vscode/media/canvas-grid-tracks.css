@@ -1,0 +1,75 @@
+.grid-tracks-overlay {
+    --grid-track-color: var(--vscode-charts-blue, #4c92d5);
+    --grid-track-insert-color: var(--vscode-focusBorder, var(--grid-track-color));
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+#grid-track-lines { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.grid-track-label {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    padding: 1px 5px;
+    border: 1px solid var(--vscode-widget-border, var(--grid-track-color));
+    border-radius: 3px;
+    background: var(--vscode-editorWidget-background);
+    color: var(--vscode-editorWidget-foreground);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.grid-track-grip {
+    position: absolute;
+    inline-size: 24px;
+    block-size: 24px;
+    min-block-size: 0;
+    padding: 0;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    touch-action: none;
+    cursor: pointer;
+}
+.grid-track-grip[data-resizable] { cursor: var(--grip-cursor); }
+.grid-track-grip[data-track-selecting] { cursor: pointer; }
+.grid-track-grip::before {
+    content: '';
+    position: absolute;
+    inset: 4px 8px;
+    transform: rotate(var(--axis));
+    border: 1px solid var(--vscode-editorWidget-background);
+    border-radius: 2px;
+    background: var(--grid-track-color);
+    box-shadow: 0 0 0 1px var(--grid-track-color);
+}
+.grid-track-grip[aria-disabled=true] { opacity: .58; cursor: default; }
+.grid-track-grip[aria-pressed=true] {
+    z-index: 1;
+    background: var(--vscode-list-activeSelectionBackground, var(--vscode-button-background));
+    box-shadow: inset 0 0 0 1px var(--vscode-focusBorder);
+}
+.grid-track-grip[aria-pressed=true]::before {
+    background: var(--vscode-list-activeSelectionForeground, var(--vscode-button-foreground));
+}
+.grid-track-grip:is(:hover, :focus-visible) { z-index: 1; }
+.canvas:is([data-pan=ready], [data-pan=dragging]) .grid-track-grip { pointer-events: none; }
+#grid-track-value { z-index: 2; transform: translate(13px, 12px); }
+#grid-track-actions {
+    position: absolute;
+    z-index: 2;
+    inset-inline-end: 10px;
+    inset-block-end: 10px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--vscode-editorWidget-border, var(--line));
+    border-radius: 4px;
+    color: var(--vscode-editorWidget-foreground, var(--vscode-foreground));
+    background: var(--vscode-editorWidget-background, var(--vscode-editor-background));
+    box-shadow: 0 2px 8px var(--vscode-widget-shadow, #0003);
+}
+#grid-track-selection-count {
+    padding-inline: 5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}

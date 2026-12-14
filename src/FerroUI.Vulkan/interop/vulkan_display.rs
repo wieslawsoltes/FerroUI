@@ -638,12 +638,16 @@ impl VulkanDisplay {
     }
 
     fn record_blit(&self, command_buffer: &VulkanCommandBuffer, image: &VulkanImage, size: PixelSize) {
+        // Copy 1:1 anchored at top-left rather than stretching an old-size image across a resized
+        // swap chain (eliminates rubber-banding on OUT_OF_DATE resize races).
+        let copy_w = image.size().width.min(size.width).max(1);
+        let copy_h = image.size().height.min(size.height).max(1);
         let src_blit_region = vk::ImageBlit {
             src_offsets: [
                 vk::Offset3D::default(),
-                vk::Offset3D { x: image.size().width, y: image.size().height, z: 1 },
+                vk::Offset3D { x: copy_w, y: copy_h, z: 1 },
             ],
-            dst_offsets: [vk::Offset3D::default(), vk::Offset3D { x: size.width, y: size.height, z: 1 }],
+            dst_offsets: [vk::Offset3D::default(), vk::Offset3D { x: copy_w, y: copy_h, z: 1 }],
             src_subresource: vk::ImageSubresourceLayers {
                 aspect_mask: vk::ImageAspectFlags::COLOR,
                 layer_count: 1,
@@ -663,7 +667,7 @@ impl VulkanDisplay {
             self.current_image(),
             vk::ImageLayout::TRANSFER_DST_OPTIMAL,
             &[src_blit_region],
-            vk::Filter::LINEAR,
+            vk::Filter::NEAREST,
         );
     }
 

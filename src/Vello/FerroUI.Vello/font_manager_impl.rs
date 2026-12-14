@@ -8,11 +8,118 @@ use fontique::{
     Collection, CollectionOptions, FallbackKey, FamilyId, FamilyInfo, FontInfo, GenericFamily, Language, SourceCache,
     SourceCacheOptions,
 };
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
 use std::io::Read;
 use std::rc::Rc;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, OnceLock};
+
+/// Known fast-path OS font locations checked before scanning every installed font with
+/// `fontique::Collection::new(system_fonts: true)` (which takes 50-250 ms at startup).
+#[cfg(target_vendor = "apple")]
+const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 4] = [
+    ("Helvetica", &["/System/Library/Fonts/Helvetica.ttc"]),
+    ("SF Pro", &["/System/Library/Fonts/SFNS.ttf"]),
+    ("Menlo", &["/System/Library/Fonts/Menlo.ttc"]),
+    ("Arial", &["/System/Library/Fonts/Supplemental/Arial.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf"]),
+];
+#[cfg(target_os = "windows")]
+const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 3] = [
+    (
+        "Segoe UI",
+        &[
+            "C:\\Windows\\Fonts\\segoeui.ttf",
+            "C:\\Windows\\Fonts\\segoeuib.ttf",
+            "C:\\Windows\\Fonts\\segoeuii.ttf",
+            "C:\\Windows\\Fonts\\segoeuiz.ttf",
+        ],
+    ),
+    ("Consolas", &["C:\\Windows\\Fonts\\consola.ttf", "C:\\Windows\\Fonts\\consolab.ttf"]),
+    ("Arial", &["C:\\Windows\\Fonts\\arial.ttf", "C:\\Windows\\Fonts\\arialbd.ttf"]),
+];
+#[cfg(target_os = "android")]
+const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 1] = [(
+    "Roboto",
+    &["/system/fonts/Roboto-Regular.ttf", "/system/fonts/Roboto-Bold.ttf", "/system/fonts/Roboto-Italic.ttf"],
+)];
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
+const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 3] = [
+    (
+        "DejaVu Sans",
+        &[
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        ],
+    ),
+    (
+        "Liberation Sans",
+        &[
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        ],
+    ),
+    (
+        "Noto Sans",
+        &[
+            "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+        ],
+    ),
+];
+#[cfg(not(any(target_vendor = "apple", target_os = "windows", unix)))]
+const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 0] = [];
+
+fn fast_default_candidate() -> Option<(&'static str, &'static [&'static str])> {
+    static CANDIDATE: OnceLock<Option<(&'static str, &'static [&'static str])>> = OnceLock::new();
+    *CANDIDATE.get_or_init(|| {
+        FAST_DEFAULT_CANDIDATES
+            .iter()
+            .copied()
+            .find(|(_, paths)| paths.first().is_some_and(|p| std::path::Path::new(p).is_file()))
+    })
+}
+
+fn fast_candidate_by_name(family_name: &str) -> Option<(&'static str, &'static [&'static str])> {
+    FAST_DEFAULT_CANDIDATES
+        .iter()
+        .copied()
+        .find(|(family, _)| family_name.eq_ignore_ascii_case(family))
+}
+
+struct FastFaceEntry {
+    blob: fontique::Blob<u8>,
+    index: u32,
+    weight: i32,
+    italic: bool,
+}
+
+fn load_fast_candidate_entries(family: &'static str, paths: &'static [&'static str]) -> Option<Arc<[FastFaceEntry]>> {
+    static CACHE: OnceLock<Mutex<HashMap<&'static str, Option<Arc<[FastFaceEntry]>>>>> = OnceLock::new();
+    let map = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Some(cached) = map.lock().unwrap_or_else(|e| e.into_inner()).get(family) {
+        return cached.clone();
+    }
+    let mut loaded = Vec::new();
+    for path in paths {
+        let Ok(bytes) = std::fs::read(path) else { continue };
+        let blob = fontique::Blob::new(Arc::new(bytes));
+        let max_faces: u32 = if path.ends_with(".ttc") || path.ends_with(".otc") { 16 } else { 1 };
+        for index in 0..max_faces {
+            let Some(tf) = VelloTypeface::new(blob.clone(), index, FontSimulations::None, &[]) else {
+                break;
+            };
+            loaded.push(FastFaceEntry {
+                blob: blob.clone(),
+                index,
+                weight: tf.weight().0,
+                italic: tf.style() != FontStyle::Normal,
+            });
+        }
+    }
+    let result: Option<Arc<[FastFaceEntry]>> = (!loaded.is_empty()).then(|| Arc::from(loaded));
+    let mut guard = map.lock().unwrap_or_else(|e| e.into_inner());
+    guard.entry(family).or_insert_with(|| result.clone()).clone()
+}
 
 /// The fonts of the system as they were last enumerated, for every font
 /// manager of the process: enumerating them reads every font file of the
@@ -170,12 +277,13 @@ fn from_width(width: fontique::FontWidth) -> FontStretch {
 pub struct FontManagerImpl {
     /// The fonts of the system, enumerated when they are first asked for.
     system_fonts: RefCell<Option<SystemFonts>>,
+    default_family: OnceCell<String>,
 }
 
 impl FontManagerImpl {
     /// Creates a font manager over the system's fonts.
     pub fn new() -> Self {
-        Self { system_fonts: RefCell::new(None) }
+        Self { system_fonts: RefCell::new(None), default_family: OnceCell::new() }
     }
 
     fn system_fonts(&self) -> std::cell::RefMut<'_, SystemFonts> {
@@ -311,25 +419,34 @@ impl Default for FontManagerImpl {
 
 impl IFontManagerImpl for FontManagerImpl {
     fn get_default_font_family_name(&self) -> String {
-        let mut system_fonts = self.system_fonts();
-        let system_fonts = &mut *system_fonts;
+        self.default_family
+            .get_or_init(|| {
+                if self.system_fonts.borrow().is_none() {
+                    if let Some((family, _)) = fast_default_candidate() {
+                        return family.to_owned();
+                    }
+                }
+                let mut system_fonts = self.system_fonts();
+                let system_fonts = &mut *system_fonts;
 
-        // The family the system sets plain text in: Skia's default typeface
-        // on the platforms the port runs on is its sans-serif family.
-        let families: Vec<FamilyId> = [GenericFamily::SansSerif, GenericFamily::SystemUi]
-            .into_iter()
-            .flat_map(|generic| system_fonts.collection.generic_families(generic).collect::<Vec<_>>())
-            .collect();
+                // The family the system sets plain text in: Skia's default typeface
+                // on the platforms the port runs on is its sans-serif family.
+                let families: Vec<FamilyId> = [GenericFamily::SansSerif, GenericFamily::SystemUi]
+                    .into_iter()
+                    .flat_map(|generic| system_fonts.collection.generic_families(generic).collect::<Vec<_>>())
+                    .collect();
 
-        families
-            .into_iter()
-            .find_map(|family| system_fonts.collection.family_name(family).map(str::to_owned))
-            .or_else(|| {
-                let mut names: Vec<String> = system_fonts.collection.family_names().map(str::to_owned).collect();
-                names.sort();
-                names.into_iter().find(|name| !name.starts_with('.'))
+                families
+                    .into_iter()
+                    .find_map(|family| system_fonts.collection.family_name(family).map(str::to_owned))
+                    .or_else(|| {
+                        let mut names: Vec<String> = system_fonts.collection.family_names().map(str::to_owned).collect();
+                        names.sort();
+                        names.into_iter().find(|name| !name.starts_with('.'))
+                    })
+                    .unwrap_or_default()
             })
-            .unwrap_or_default()
+            .clone()
     }
 
     fn get_installed_font_family_names(&self, check_for_updates: bool) -> Vec<String> {
@@ -411,6 +528,28 @@ impl IFontManagerImpl for FontManagerImpl {
         weight: FontWeight,
         stretch: FontStretch,
     ) -> Option<Rc<dyn IPlatformTypeface>> {
+        if self.system_fonts.borrow().is_none() {
+            if let Some((canonical, paths)) = fast_candidate_by_name(family_name) {
+                if let Some(entries) = load_fast_candidate_entries(canonical, paths) {
+                    let want_italic = style != FontStyle::Normal;
+                    if let Some(best) = entries.iter().min_by_key(|entry| {
+                        let slant_penalty = if entry.italic == want_italic { 0 } else { 10_000 };
+                        slant_penalty + (entry.weight - weight.0).abs()
+                    }) {
+                        let mut simulations = FontSimulations::None;
+                        if weight.0 >= 600 && best.weight < 600 {
+                            simulations |= FontSimulations::Bold;
+                        }
+                        if style == FontStyle::Italic && !best.italic {
+                            simulations |= FontSimulations::Oblique;
+                        }
+                        if let Some(tf) = VelloTypeface::new(best.blob.clone(), best.index, simulations, &[]) {
+                            return Some(tf as Rc<dyn IPlatformTypeface>);
+                        }
+                    }
+                }
+            }
+        }
         let mut system_fonts = self.system_fonts();
 
         let family = system_fonts.collection.family_by_name(family_name)?;

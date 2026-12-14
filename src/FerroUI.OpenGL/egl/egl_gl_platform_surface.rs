@@ -156,10 +156,25 @@ impl EglPlatformSurfaceRenderTarget for RenderTarget {
     /// # Panics
     /// Panics when the window surface cannot be created or the context cannot be made
     /// current with it (the exceptions of the original).
-    fn begin_draw_core(&self, _scene_info: &RenderTargetSceneInfo) -> Rc<dyn IGlPlatformSurfaceRenderingSession> {
-        // TODO: use expectedPixelSize
+    fn begin_draw_core(&self, scene_info: &RenderTargetSceneInfo) -> Rc<dyn IGlPlatformSurfaceRenderingSession> {
+        self.try_begin_draw_core(scene_info).unwrap_or_else(|error| panic!("{error}"))
+    }
+
+    fn try_begin_draw_core(
+        &self,
+        scene_info: &RenderTargetSceneInfo,
+    ) -> Result<Rc<dyn IGlPlatformSurfaceRenderingSession>, RenderTargetError> {
         let handle = self.info.handle();
         let size = self.info.size();
+        if handle == 0 || size.width <= 0 || size.height <= 0 {
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+        }
+        if scene_info.size.width > 0
+            && scene_info.size.height > 0
+            && ((scene_info.size.width - size.width).abs() > 1 || (scene_info.size.height - size.height).abs() > 1)
+        {
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+        }
         let existing = self.gl_surface.borrow().clone();
         let gl_surface = match existing {
             Some(gl_surface) if size == self.current_size.get() && self.handle.get() == handle => gl_surface,
@@ -176,10 +191,9 @@ impl EglPlatformSurfaceRenderTarget for RenderTarget {
             }
         };
 
-        match self.base.begin_draw(&gl_surface, size, self.info.scaling(), None, false, None, self.skip_waits) {
-            Ok(session) => session,
-            Err(error) => panic!("{error}"),
-        }
+        self.base
+            .begin_draw(&gl_surface, size, self.info.scaling(), None, false, None, self.skip_waits)
+            .map_err(|error| ferroui_base::RenderTargetCorruptedError::new_with_message(error.to_string()).into())
     }
 }
 

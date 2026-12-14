@@ -257,7 +257,7 @@ impl CompositionDrawListVisual {
         let result = CompositionVisual::create(compositor, CompositionVisualKind::DrawList(data), server_content);
         // A visual with a custom hit test decides for itself whether it is
         // hit, whatever its bounds are.
-        let has_custom_hit_test = visual.is_some_and(|visual| visual.custom_hit_test(Point::default()).is_some());
+        let has_custom_hit_test = visual.is_some_and(Visual::has_custom_hit_test);
         result.custom_hit_test_count_in_sub_tree.set(i32::from(has_custom_hit_test));
         CompositionDrawListVisual(result)
     }

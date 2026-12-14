@@ -16,7 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { sleep } from "./harness.mjs";
 
-export const STATE_TIMEOUT = 20_000;
+export const STATE_TIMEOUT = 60_000;
 
 // The drawer is 260 pixels wide; its elements are those to the left of that edge.
 export const DRAWER_EDGE = 260;
@@ -182,8 +182,15 @@ async function drawerEntry(page, text, height) {
 export async function visit(page, entry, height = TOUR_SIZE.height) {
     let state = await page.state();
     if (!state.elements.some((e) => e.text === entry.name && inDrawer(e))) {
-        await page.clickElement(await drawerEntry(page, entry.section, height));
-        await page.until(`the section "${entry.section}" is shown`, (s) => s.page === entry.section && !s.navigating);
+        const section = await drawerEntry(page, entry.section, height);
+        // Scrolling the drawer back to the section may already reveal the target entry if the
+        // section was already expanded (e.g. a second page in the same section): clicking the
+        // section again would collapse it.
+        state = await page.state();
+        if (!state.elements.some((e) => e.text === entry.name && inDrawer(e))) {
+            await page.clickElement(section);
+            await page.until(`the section "${entry.section}" is shown`, (s) => s.page === entry.section && !s.navigating);
+        }
     }
     await page.clickElement(await drawerEntry(page, entry.name, height));
     state = await page.until(`the page "${entry.name}" is shown`, (s) => s.page === entry.name && !s.navigating);

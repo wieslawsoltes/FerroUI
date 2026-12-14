@@ -134,6 +134,18 @@ impl IPlatformRenderInterface for ProGpuPlatformRenderInterface {
         }
     }
 
+    fn try_build_glyph_run_geometry(&self, glyph_run: &GlyphRun) -> Option<Arc<dyn IGeometryImpl>> {
+        let glyph_infos = glyph_run.glyph_infos();
+        let glyph_infos = glyph_infos.borrow();
+        glyph_run::try_outline_geometry(
+            glyph_run.glyph_typeface(),
+            glyph_run.font_rendering_em_size(),
+            &glyph_infos,
+            glyph_run.baseline_origin(),
+        )
+        .map(|data| ProGpuGeometry::new(data) as Arc<dyn IGeometryImpl>)
+    }
+
     fn create_glyph_run(
         &self,
         glyph_typeface: &Rc<GlyphTypeface>,
@@ -226,6 +238,10 @@ impl IPlatformRenderInterface for ProGpuPlatformRenderInterface {
     }
 
     fn supports_regions(&self) -> bool {
+        true
+    }
+
+    fn supports_compositing_layers(&self) -> bool {
         true
     }
 

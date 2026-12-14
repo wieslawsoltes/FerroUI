@@ -13,7 +13,12 @@ use std::{
     cell::{Cell, RefCell},
     rc::Rc,
 };
-pub(super) fn check(name: &str, mut actual: Value) {
+pub(super) fn check(name: &str, actual: Value) {
+    check_except(name, actual, &[]);
+}
+/// [`check`] without the recorded fields in `skip`: a field whose behaviour is a documented
+/// deviation of the port, which the test checks on its own.
+pub(super) fn check_except(name: &str, mut actual: Value, skip: &[&str]) {
     let v: Value =
         serde_json::from_str(include_str!("../../../tests/fixtures/element-factory.json")).unwrap();
     let expected = v["corpus"]["cases"]
@@ -37,6 +42,9 @@ pub(super) fn check(name: &str, mut actual: Value) {
         }
     }
     let mut expected = expected.clone();
+    for field in skip {
+        expected.as_object_mut().unwrap().remove(*field);
+    }
     doubles(&mut expected);
     doubles(&mut actual);
     assert_eq!(actual, expected);

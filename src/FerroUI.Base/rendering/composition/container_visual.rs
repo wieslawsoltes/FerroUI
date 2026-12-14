@@ -1,7 +1,7 @@
 //! `CompositionContainerVisual`: every visual has children, so the members
 //! of the container class are members of [`CompositionVisual`].
 
-use super::hit_testing::{CompositionHitTestAabbTree, ICompositionHitTester};
+use super::hit_testing::{CompositionHitTestAabbTree, ICompositionHitTester, ORDER_BUCKET_SIZE};
 use super::CompositionVisual;
 use std::rc::Rc;
 
@@ -45,11 +45,22 @@ impl CompositionVisual {
         input: &H::Input,
         results: &mut Vec<(Rc<CompositionVisual>, usize)>,
     ) -> bool {
-        self.try_query_hit_test_children_until::<H, ()>(input, &mut |child, index| {
+        if self.children().count() < HIT_TEST_AABB_TREE_THRESHOLD {
+            *self.hit_test_children.borrow_mut() = None;
+            return false;
+        }
+
+        let compositor = self.compositor();
+        let readback = compositor.readback();
+        let read_revision = readback.read_revision();
+        let mut tree = self.hit_test_children.borrow_mut();
+        let tree = tree.get_or_insert_with(|| Box::new(CompositionHitTestAabbTree::new(self.children().clone())));
+        tree.hear_written(read_revision, readback);
+        tree.query_until::<H, ()>(input, read_revision, &mut |child, index| {
             results.push((child.clone(), index));
             None
-        })
-        .is_some()
+        });
+        true
     }
 
     /// Calls `each` with the children that may be hit by `input`, topmost first, and with
@@ -67,11 +78,38 @@ impl CompositionVisual {
 
         let compositor = self.compositor();
         let readback = compositor.readback();
-        let read_revision = readback.read_revision();
-        let mut tree = self.hit_test_children.borrow_mut();
-        let tree = tree.get_or_insert_with(|| Box::new(CompositionHitTestAabbTree::new(self.children().clone())));
-        tree.hear_written(read_revision, readback);
-        Some(tree.query_until::<H, R>(input, read_revision, each))
+        let bucket_count = {
+            let read_revision = readback.read_revision();
+            let mut tree = self.hit_test_children.borrow_mut();
+            let tree = tree.get_or_insert_with(|| Box::new(CompositionHitTestAabbTree::new(self.children().clone())));
+            tree.hear_written(read_revision, readback);
+            tree.bucket_count()
+        };
+
+        let mut candidates: Vec<(Rc<CompositionVisual>, i32)> = Vec::with_capacity(ORDER_BUCKET_SIZE as usize);
+        let mut stack: Vec<i32> = Vec::with_capacity(16);
+
+        for i in (0..bucket_count).rev() {
+            {
+                let mut tree = self.hit_test_children.borrow_mut();
+                let Some(tree) = tree.as_mut() else {
+                    return Some(None);
+                };
+                let read_revision = readback.read_revision();
+                tree.hear_written(read_revision, readback);
+                tree.query_bucket_into::<H>(i, input, read_revision, &mut candidates, &mut stack);
+            }
+            // Drop the `hit_test_children` borrow before invoking `each`, because custom hit
+            // tests (such as `LightDismissOverlayLayer::hit_test`) run re-entrant hit tests
+            // against the same visual tree.
+            for (child, order) in candidates.drain(..) {
+                if let Some(answer) = each(&child, order as usize) {
+                    return Some(Some(answer));
+                }
+            }
+        }
+
+        Some(None)
     }
 
     fn update_hit_test_child_order(&self, tree: &mut CompositionHitTestAabbTree) {

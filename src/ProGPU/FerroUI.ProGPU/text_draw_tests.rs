@@ -6,7 +6,7 @@ use crate::outline_log;
 use crate::{ProGpuDevice, ProGpuDrawingContext, ProGpuEngine, ProGpuFontManager, ProGpuGlyphRun, ProGpuTextShaper, SceneBuilder, TargetFormat};
 use ferroui_base::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush, ImmutableSolidColorBrush};
 use ferroui_base::media::text_formatting::{GlyphInfo, TextShaperOptions};
-use ferroui_base::media::{Color, FontSimulations, GlyphTypeface, GradientSpreadMethod, RenderOptions, TextOptions, TextRenderingMode};
+use ferroui_base::media::{Color, FontSimulations, GlyphTypeface, GradientSpreadMethod, RenderOptions, TextHintingMode, TextOptions, TextRenderingMode};
 use ferroui_base::platform::{IDrawingContextImpl, IFontManagerImpl, ITextShaperImpl};
 use ferroui_base::utilities::ReadOnlyMemory;
 use ferroui_base::{FerroLocator, Matrix, Point, Rect, RelativePoint, RelativeUnit};
@@ -23,7 +23,7 @@ fn engine() -> Option<ProGpuEngine> {
     match ProGpuDevice::new().and_then(|device| ProGpuEngine::new(&Rc::new(device), TargetFormat::Rgba8)) {
         Ok(engine) => Some(engine),
         Err(error) => {
-            eprintln!("skipped: {error}");
+            crate::skip_or_fail_gpu_test(&error);
             None
         }
     }
@@ -84,7 +84,8 @@ fn present(engine: &ProGpuEngine, scene: &mut SceneBuilder) -> Frame {
     let (texture, view) = device.create_target(WIDTH, HEIGHT);
     let metrics = engine.render_scene(scene.scene_id(), scene.generation(), view, WIDTH, HEIGHT, false).expect("the frame");
     let pixels = device.read_rgba8(texture, WIDTH, HEIGHT);
-    device.release_texture(texture, view);
+    // SAFETY: the target made above on this device, not used after.
+    unsafe { device.release_texture(texture, view) };
     Frame { pixels, metrics }
 }
 
@@ -194,7 +195,7 @@ fn aliased_text_has_no_grey() {
     let Some(engine) = engine() else { return };
     let black = black();
     let text = run("Rag", 24.0, Point::new(8.3, 40.0));
-    let grey = |frame: &Frame| frame.pixels.chunks_exact(4).filter(|pixel| pixel[1] != 0 && pixel[1] != 255).count();
+    let grey = |frame: &Frame| frame.pixels.as_chunks::<4>().0.iter().filter(|pixel| pixel[1] != 0 && pixel[1] != 255).count();
     let smooth = render(&engine, |context| context.draw_glyph_run(Some(&black), &text));
     assert!(grey(&smooth) > 50, "antialiased text has grey edges");
 
@@ -222,6 +223,25 @@ fn aliased_text_has_no_grey() {
         context.pop_render_options();
     });
     assert_eq!(smooth.pixels, antialiased_again.pixels);
+}
+
+#[test]
+fn unhinted_text_keeps_antialiasing_without_platform_weight() {
+    let Some(engine) = engine() else { return };
+    let text = run("Rag", 24.0, Point::new(8.3, 40.0));
+    let ink = black();
+    let calibrated = render(&engine, |context| context.draw_glyph_run(Some(&ink), &text));
+    let unhinted = render(&engine, |context| {
+        context.push_text_options(TextOptions { text_hinting_mode: TextHintingMode::None, ..Default::default() });
+        context.push_text_options(TextOptions { text_rendering_mode: TextRenderingMode::Antialias, ..Default::default() });
+        context.draw_glyph_run(Some(&ink), &text);
+        context.pop_text_options();
+        context.pop_text_options();
+    });
+    assert_ne!(calibrated.pixels, unhinted.pixels);
+    assert!(unhinted.pixels.as_chunks::<4>().0.iter().any(|pixel| (1..255).contains(&pixel[1])));
+    let calibrated_again = render(&engine, |context| context.draw_glyph_run(Some(&ink), &text));
+    assert_eq!(calibrated.pixels, calibrated_again.pixels);
 }
 
 #[test]
@@ -325,7 +345,7 @@ fn text_follows_the_transform() {
     let ratio = doubled_ink as f64 / plain_ink as f64;
     assert!((3.8..4.2).contains(&ratio), "twice the size is four times the ink: {plain_ink} then {doubled_ink}");
     assert_eq!(0, doubled.ink_in(0..46, 0..HEIGHT), "the text is moved");
-    assert!(doubled.pixels.chunks_exact(4).any(|pixel| pixel == [0, 0, 0, 255]), "the stems of the scaled text are full ink");
+    assert!(doubled.pixels.as_chunks::<4>().0.contains(&[0, 0, 0, 255]), "the stems of the scaled text are full ink");
 
     // A quarter turn about the origin of the run: the same ink, lying on its side.
     let turned = render(&engine, |context| {
@@ -537,4 +557,61 @@ fn color_emoji_glyphs_render_visible_colored_pixels() {
     if cfg!(target_os = "macos") {
         assert!(colored > 100, "Apple Color Emoji sbix glyph should render in color, got {colored} colored pixels");
     }
+}
+
+#[test]
+fn try_build_glyph_run_geometry_returns_monochrome_outlines_and_rejects_color_fonts() {
+    use ferroui_base::media::{FontStretch, FontStyle, FontWeight, GlyphInfoList, GlyphRun};
+    use ferroui_base::platform::IPlatformRenderInterface;
+
+    let scope = FerroLocator::enter_scope();
+    let render_interface: Rc<dyn IPlatformRenderInterface> = Rc::new(crate::ProGpuPlatformRenderInterface);
+    let font_manager: Rc<dyn IFontManagerImpl> = Rc::new(ProGpuFontManager::new());
+    let shaper: Rc<dyn ITextShaperImpl> = Rc::new(ProGpuTextShaper::new());
+    FerroLocator::current_mutable().bind::<dyn IPlatformRenderInterface>().to_constant(render_interface.clone());
+    FerroLocator::current_mutable().bind::<dyn IFontManagerImpl>().to_constant(font_manager.clone());
+    FerroLocator::current_mutable().bind::<dyn ITextShaperImpl>().to_constant(shaper.clone());
+
+    let mono_typeface = font_manager
+        .try_create_glyph_typeface(
+            &font_manager.get_default_font_family_name(),
+            FontStyle::Normal,
+            FontWeight::Normal,
+            FontStretch::Normal,
+        )
+        .expect("default monochrome typeface");
+    let mono_gt = GlyphTypeface::new(mono_typeface, FontSimulations::None).expect("monochrome glyph typeface");
+    let units = ReadOnlyMemory::from_vec("office FerroUI".encode_utf16().collect());
+    let options = TextShaperOptions::with_all(mono_gt.clone(), 32.0, 0, None, 0.0, 0.0, None);
+    let glyphs: Vec<GlyphInfo> = shaper.shape_text(&units, &options).glyph_infos().to_vec();
+    let run = GlyphRun::new(mono_gt.clone(), 32.0, units, GlyphInfoList::from(glyphs), Some(Point::new(0.0, 32.0)), 0);
+    let geometry = render_interface
+        .try_build_glyph_run_geometry(&run)
+        .expect("monochrome run must expose complete outline geometry");
+    let path_data = geometry.try_get_path_data().expect("ProGPU outline geometry exposes path data");
+    assert!(path_data.fill.is_some(), "monochrome glyph outlines must contain filled contours");
+    mono_gt.dispose();
+
+    if let Some(emoji_typeface) = font_manager.try_match_character(
+        0x1F600,
+        FontStyle::Normal,
+        FontWeight::Normal,
+        FontStretch::Normal,
+        None,
+        None,
+    ) {
+        let emoji_gt = GlyphTypeface::new(emoji_typeface, FontSimulations::None).expect("emoji glyph typeface");
+        let emoji_units = ReadOnlyMemory::from_vec("😀".encode_utf16().collect());
+        let emoji_options = TextShaperOptions::with_all(emoji_gt.clone(), 32.0, 0, None, 0.0, 0.0, None);
+        let emoji_glyphs: Vec<GlyphInfo> = shaper.shape_text(&emoji_units, &emoji_options).glyph_infos().to_vec();
+        let emoji_run =
+            GlyphRun::new(emoji_gt.clone(), 32.0, emoji_units, GlyphInfoList::from(emoji_glyphs), Some(Point::new(0.0, 32.0)), 0);
+        assert!(
+            render_interface.try_build_glyph_run_geometry(&emoji_run).is_none(),
+            "color/bitmap emoji font must return None from try_build_glyph_run_geometry"
+        );
+        emoji_gt.dispose();
+    }
+
+    scope.dispose();
 }

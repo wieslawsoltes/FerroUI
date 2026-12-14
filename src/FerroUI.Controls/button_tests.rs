@@ -855,9 +855,10 @@ mod platform_feedback_tests {
         assert!(target.perform_feedback(FeedbackAction::hold()));
         assert_eq!(2, feedback.performed.borrow().len());
 
-        // No feedback is requested for the element.
+        // No feedback is requested for the element. (A hold would still play the haptic long
+        // press of `HapticFeedback`, #1835.)
         PlatformFeedback::set_feedback_type(&target, FeedbackType::None);
-        assert!(!target.perform_feedback(FeedbackAction::hold()));
+        assert!(!target.perform_feedback(FeedbackAction::click()));
         assert_eq!(2, feedback.performed.borrow().len());
     }
 

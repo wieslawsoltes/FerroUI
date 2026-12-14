@@ -83,8 +83,6 @@ pub use class_binding_manager::ClassBindingManager;
 pub use corner_radius::CornerRadius;
 pub use direct_property::{DirectProperty, DirectPropertyBase};
 pub use ferro_internal_exception::FerroInternalError;
-#[allow(deprecated)]
-pub use ferro_internal_exception::FerroInternalException;
 pub use ferro_locator::{FerroLocator, IFerroDependencyResolver, LocatorExtensions, RegistrationHelper, ServiceHandle};
 pub use ferro_object::{FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroObjectVTable, DEVELOPMENT_OBJECT_BYTES};
 pub use ferro_object_extensions::{to_binding, FerroObjectExtensions, ObjectPropertyChangedObservable, TypedProperty};
@@ -93,7 +91,10 @@ pub use ferro_property::{
     PropertyValue, StyledPropertyOptions, UnsetValueType,
 };
 #[doc(hidden)]
-pub use ferro_property::{__NoPropertyValueType, __NoValueMarkup, __RegisterPropertyValueType, __RegisterValueMarkup, __ValueMarkupProbe};
+pub use ferro_property::{
+    __property_first_use, __NoPropertyValueType, __NoValueMarkup, __RegisterPropertyValueType, __RegisterValueMarkup,
+    __ValueMarkupProbe,
+};
 pub use ferro_property_changed_event_args::{FerroPropertyChangedEventArgs, OwnedFerroPropertyChangedEventArgs};
 pub use property_change_handler::PropertyChangeHandler;
 pub use ferro_property_metadata::{
@@ -119,16 +120,12 @@ pub use relative_point::{RelativePoint, RelativeUnit};
 pub use relative_rect::RelativeRect;
 pub use relative_scalar::RelativeScalar;
 pub use render_target_corrupted_exception::RenderTargetCorruptedError;
-#[allow(deprecated)]
-pub use render_target_corrupted_exception::RenderTargetCorruptedException;
 pub use render_target_not_ready_exception::RenderTargetNotReadyError;
-#[allow(deprecated)]
-pub use render_target_not_ready_exception::RenderTargetNotReadyException;
 pub use rounded_rect::RoundedRect;
 pub use size::Size;
 pub use styled_element::{StyledElement, StyledElementImpl, StyledElementImplExt, StyledElementVTable};
 pub use styled_property::{AttachedProperty, StyledProperty};
-pub use ferroui_system::{EnumValue, StyledValue};
+pub use ferroui_system::{EnumMembers, EnumValue, StyledValue};
 #[doc(no_inline)]
 pub use ferroui_system::{styled_enum, styled_value};
 #[doc(hidden)]
@@ -153,6 +150,8 @@ pub use vector3d::Vector3D;
 mod ferro_object_tests;
 #[cfg(test)]
 mod flow_direction_tests;
+#[cfg(test)]
+mod lean_formal_tests;
 
 #[cfg(test)]
 mod tree_tests;

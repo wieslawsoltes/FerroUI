@@ -175,14 +175,16 @@ impl MarkupTyped for KeyboardVisibilityMode {
                     rust_variant: Some("Manual"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v)
-                    .ok()
-                    .map(|v| Rc::new(KeyboardVisibilityMode(v)) as BoxedValue)
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<KeyboardVisibilityMode>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v)
+                        .ok()
+                        .map(|v| Rc::new(KeyboardVisibilityMode(v)) as BoxedValue)
+                },
+                to_value: |v| {
+                    v.downcast_ref::<KeyboardVisibilityMode>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };

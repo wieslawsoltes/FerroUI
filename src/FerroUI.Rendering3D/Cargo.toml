@@ -29,11 +29,15 @@ path = "lib.rs"
 ferroui-base.workspace = true
 # The executor of the GPU modes of the Vello backend (feature `wgpu`, step D4).
 wgpu = { workspace = true, optional = true }
+# The wgpu 31 executor for `ferroui-progpu-rust` (feature `wgpu31`).
+wgpu31 = { workspace = true, optional = true }
 
 [features]
 default = []
 # The wgpu executor (`wgpu_executor`): `ferroui-vello` turns it on with its GPU modes and `media3d`.
 wgpu = ["dep:wgpu"]
+# The wgpu 31 executor (`wgpu31_executor`): `ferroui-progpu-rust` turns it on for ProGPU Rust.
+wgpu31 = ["dep:wgpu31"]
 # The shader in the Metal Shading Language (`shader::msl`, step D5), for the Metal executor of
 # `ferroui-metal` (feature `scene3d`) that the Skia backend draws with on Graphite. naga runs in the
 # build script only: nothing of it is linked.

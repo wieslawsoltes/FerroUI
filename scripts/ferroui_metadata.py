@@ -17,9 +17,11 @@ anything:
                          direct properties, the documentation of the classes,
                          and the enumerations with their members
 
-Two generators use it: `generate_view_builders.py` (the element builders of
-`ferroui-view`) and `generate_api_model.py` (the language-neutral API model of
-the bindings, `bindings/model/ferroui-api.json`). Standard library only.
+The element builders of `ferroui-view` use the walk
+(`generate_view_builders.py`). The API model of the bindings
+(`generate_api_model.py`) uses only its `Model`, which it fills with the facts
+the extractor `ferroui-capi-gen` reads with `syn` (docs/c-abi-generator.md).
+Standard library only.
 """
 
 import os

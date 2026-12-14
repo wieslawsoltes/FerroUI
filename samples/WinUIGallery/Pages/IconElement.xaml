@@ -1,7 +1,8 @@
 <!-- Ported from the six pinned IconElement examples of WinUI Gallery (14061eea) and the code behind
      of IconElementPage.xaml.cs (brush_samples.rs); see ../NOTICE.md. BitmapIcon and ImageIcon are the
-     controls of ferroui-controls-icons, whose bitmaps the code behind loads.
-     FerroUI decodes no SVG and the remote SVG of the source is not loaded: that button says so.
+     controls of ferroui-controls-icons, whose bitmaps the code behind loads. An SVG is read only from
+     the assets of the application, so the button of the remote SVG of the source shows the SVG asset
+     of the gallery, drawn as vectors by {SvgImage}.
      BodyTextBlockStyle is the default text. The glyphs need the source's icon fonts. -->
 <StackPanel xmlns="https://github.com/ferroui"
             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Spacing="24">
@@ -38,8 +39,8 @@
   <StackPanel x:Name="Example4" Spacing="8">
     <TextBlock Text="A ImageIcon using a SVG image in a button" FontSize="18" />
     <Button x:Name="ImageExample2" AutomationProperties.Name="ImageExample2">
-      <TextBlock x:Name="SvgUnavailable" TextWrapping="Wrap"
-                 Text="SVG images are not decoded: the remote libre-camera-panorama.svg is not shown." />
+      <Image x:Name="ImageExample2Icon" Width="96" Stretch="Uniform"
+             Source="{SvgImage ferres://WinUIGallery/Assets/SampleMedia/MirrorPCConsent.svg}" />
     </Button>
   </StackPanel>
 

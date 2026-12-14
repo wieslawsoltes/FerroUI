@@ -1,0 +1,236 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "FerroUI XAML",
+  "scopeName": "text.xml.ferroui-xaml",
+  "fileTypes": ["xaml"],
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#cdata" },
+    { "include": "#processing-instruction" },
+    { "include": "#doctype" },
+    { "include": "#tag" },
+    { "include": "text.xml" }
+  ],
+  "repository": {
+    "comment": {
+      "name": "comment.block.xml",
+      "begin": "<!--",
+      "end": "-->",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.comment.xml" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.comment.xml" }
+      }
+    },
+    "cdata": {
+      "name": "string.unquoted.cdata.xml",
+      "begin": "<!\\[CDATA\\[",
+      "end": "\\]\\]>",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.string.begin.xml" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.string.end.xml" }
+      }
+    },
+    "processing-instruction": {
+      "name": "meta.tag.preprocessor.xml",
+      "begin": "<\\?",
+      "end": "\\?>",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.tag.xml" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.tag.xml" }
+      }
+    },
+    "doctype": {
+      "name": "meta.tag.sgml.doctype.xml",
+      "begin": "<!DOCTYPE\\b",
+      "end": ">",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.tag.xml" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.tag.xml" }
+      }
+    },
+    "tag": {
+      "patterns": [
+        { "include": "#closing-tag" },
+        { "include": "#opening-tag" }
+      ]
+    },
+    "closing-tag": {
+      "name": "meta.tag.xml",
+      "match": "(</)(?:([A-Za-z_][\\w.-]*)(:))?([A-Za-z_][\\w-]*)(?:(\\.)([A-Za-z_][\\w-]*))?\\s*(>)",
+      "captures": {
+        "1": { "name": "punctuation.definition.tag.xml" },
+        "2": { "name": "entity.name.tag.namespace.xml" },
+        "3": { "name": "punctuation.separator.namespace.xml" },
+        "4": { "name": "entity.name.tag.localname.xml" },
+        "5": { "name": "punctuation.accessor.property.ferroui-xaml" },
+        "6": { "name": "entity.other.attribute-name.property-element.ferroui-xaml" },
+        "7": { "name": "punctuation.definition.tag.xml" }
+      }
+    },
+    "opening-tag": {
+      "name": "meta.tag.xml",
+      "begin": "(<)(?:([A-Za-z_][\\w.-]*)(:))?([A-Za-z_][\\w-]*)(?:(\\.)([A-Za-z_][\\w-]*))?(?=\\s|/?>|$)",
+      "end": "(/?>)",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.tag.xml" },
+        "2": { "name": "entity.name.tag.namespace.xml" },
+        "3": { "name": "punctuation.separator.namespace.xml" },
+        "4": { "name": "entity.name.tag.localname.xml" },
+        "5": { "name": "punctuation.accessor.property.ferroui-xaml" },
+        "6": { "name": "entity.other.attribute-name.property-element.ferroui-xaml" }
+      },
+      "endCaptures": {
+        "1": { "name": "punctuation.definition.tag.xml" }
+      },
+      "patterns": [
+        { "include": "#xmlns-attribute" },
+        { "include": "#directive-attribute" },
+        { "include": "#attached-attribute" },
+        { "include": "#prefixed-attribute" },
+        { "include": "#plain-attribute" },
+        { "include": "#attribute-value" }
+      ]
+    },
+    "xmlns-attribute": {
+      "match": "\\b(xmlns)(?:(:)(?:([A-Za-z_][\\w.-]*)))?\\s*(=)",
+      "captures": {
+        "1": { "name": "entity.other.attribute-name.namespace.xml" },
+        "2": { "name": "punctuation.separator.namespace.xml" },
+        "3": { "name": "entity.other.attribute-name.localname.xml" },
+        "4": { "name": "punctuation.separator.key-value.xml" }
+      }
+    },
+    "directive-attribute": {
+      "match": "\\b(x|d)(:)([A-Za-z_][\\w.-]*)\\s*(=)",
+      "captures": {
+        "1": { "name": "keyword.other.directive.prefix.ferroui-xaml" },
+        "2": { "name": "punctuation.separator.namespace.xml" },
+        "3": { "name": "entity.other.attribute-name.directive.ferroui-xaml" },
+        "4": { "name": "punctuation.separator.key-value.xml" }
+      }
+    },
+    "attached-attribute": {
+      "match": "\\b(?:([A-Za-z_][\\w.-]*)(:))?([A-Za-z_][\\w-]*)(\\.)([A-Za-z_][\\w-]*)\\s*(=)",
+      "captures": {
+        "1": { "name": "entity.other.attribute-name.namespace.xml" },
+        "2": { "name": "punctuation.separator.namespace.xml" },
+        "3": { "name": "support.type.attached-owner.ferroui-xaml" },
+        "4": { "name": "punctuation.accessor.property.ferroui-xaml" },
+        "5": { "name": "entity.other.attribute-name.attached.ferroui-xaml" },
+        "6": { "name": "punctuation.separator.key-value.xml" }
+      }
+    },
+    "prefixed-attribute": {
+      "match": "\\b([A-Za-z_][\\w.-]*)(:)([A-Za-z_][\\w.-]*)\\s*(=)",
+      "captures": {
+        "1": { "name": "entity.other.attribute-name.namespace.xml" },
+        "2": { "name": "punctuation.separator.namespace.xml" },
+        "3": { "name": "entity.other.attribute-name.localname.xml" },
+        "4": { "name": "punctuation.separator.key-value.xml" }
+      }
+    },
+    "plain-attribute": {
+      "match": "\\b([A-Za-z_][\\w-]*)\\s*(=)",
+      "captures": {
+        "1": { "name": "entity.other.attribute-name.localname.xml" },
+        "2": { "name": "punctuation.separator.key-value.xml" }
+      }
+    },
+    "attribute-value": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.xml",
+          "begin": "\"",
+          "end": "\"",
+          "beginCaptures": { "0": { "name": "punctuation.definition.string.begin.xml" } },
+          "endCaptures": { "0": { "name": "punctuation.definition.string.end.xml" } },
+          "patterns": [
+            { "include": "#attribute-value-contents" }
+          ]
+        },
+        {
+          "name": "string.quoted.single.xml",
+          "begin": "'",
+          "end": "'",
+          "beginCaptures": { "0": { "name": "punctuation.definition.string.begin.xml" } },
+          "endCaptures": { "0": { "name": "punctuation.definition.string.end.xml" } },
+          "patterns": [
+            { "include": "#attribute-value-contents" }
+          ]
+        }
+      ]
+    },
+    "attribute-value-contents": {
+      "patterns": [
+        {
+          "name": "constant.character.escape.ferroui-xaml",
+          "match": "^\\{\\}"
+        },
+        { "include": "#markup-extension" },
+        { "include": "#hex-color" },
+        { "include": "#entity" }
+      ]
+    },
+    "markup-extension": {
+      "name": "meta.markup-extension.ferroui-xaml",
+      "begin": "(\\{)\\s*(?:([A-Za-z_][\\w.-]*)(:))?([A-Za-z_][\\w.-]*)",
+      "end": "(\\})",
+      "beginCaptures": {
+        "1": { "name": "punctuation.section.braces.begin.ferroui-xaml" },
+        "2": { "name": "entity.name.namespace.markup-extension.ferroui-xaml" },
+        "3": { "name": "punctuation.separator.namespace.xml" },
+        "4": { "name": "support.class.markup-extension.ferroui-xaml" }
+      },
+      "endCaptures": {
+        "1": { "name": "punctuation.section.braces.end.ferroui-xaml" }
+      },
+      "patterns": [
+        { "include": "#markup-extension" },
+        {
+          "match": "\\b([A-Za-z_][\\w.-]*)\\s*(=)",
+          "captures": {
+            "1": { "name": "variable.parameter.markup-extension.ferroui-xaml" },
+            "2": { "name": "punctuation.separator.key-value.ferroui-xaml" }
+          }
+        },
+        {
+          "name": "variable.other.element-ref.ferroui-xaml",
+          "match": "#[A-Za-z_][\\w-]*"
+        },
+        {
+          "name": "string.quoted.single.markup-extension.ferroui-xaml",
+          "match": "'[^']*'"
+        },
+        {
+          "name": "constant.language.boolean.ferroui-xaml",
+          "match": "\\b(?:True|False|true|false)\\b"
+        },
+        {
+          "name": "constant.numeric.ferroui-xaml",
+          "match": "(?<![\\w.-])-?\\d+(?:\\.\\d+)?\\b"
+        },
+        {
+          "name": "punctuation.separator.comma.ferroui-xaml",
+          "match": ","
+        },
+        { "include": "#entity" }
+      ]
+    },
+    "hex-color": {
+      "name": "constant.other.color.rgb-value.ferroui-xaml",
+      "match": "(?<![\\w#])#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{3})(?![0-9A-Fa-f])"
+    },
+    "entity": {
+      "name": "constant.character.entity.xml",
+      "match": "&(?:[A-Za-z][A-Za-z0-9._-]*|#[0-9]+|#x[0-9A-Fa-f]+);"
+    }
+  }
+}

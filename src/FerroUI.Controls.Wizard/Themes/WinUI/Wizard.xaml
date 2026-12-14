@@ -1,0 +1,199 @@
+<!-- The control themes of Wizard and its parts for an application with the WinUI theme, with
+     the brushes of the WinUI theme. -->
+<ResourceDictionary xmlns="https://github.com/ferroui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    x:ClassModifier="internal">
+  <ControlTheme x:Key="{x:Type WizardHeader}" TargetType="WizardHeader">
+    <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="16,8" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Template">
+      <ControlTemplate TargetType="WizardHeader">
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                Padding="{TemplateBinding Padding}">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <StackPanel Spacing="4" MinWidth="0">
+              <TextBlock x:Name="PART_Title"
+                         Text="{TemplateBinding Title}"
+                         FontSize="16"
+                         FontWeight="SemiBold"
+                         MaxLines="2"
+                         TextTrimming="CharacterEllipsis"
+                         TextWrapping="Wrap" />
+              <TextBlock x:Name="PART_ProgressText"
+                         Text="{TemplateBinding ProgressText}"
+                         FontSize="12"
+                         TextWrapping="Wrap"
+                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                         AutomationProperties.LiveSetting="Polite" />
+              <ProgressBar x:Name="PART_Progress"
+                           Minimum="0"
+                           Maximum="{TemplateBinding ProgressMaximum}"
+                           Value="{TemplateBinding ProgressValue}"
+                           IsIndeterminate="{TemplateBinding IsBusy}"
+                           ShowProgressText="False"
+                           Height="3"
+                           MinHeight="3"
+                           MinWidth="0"
+                           HorizontalAlignment="Stretch" />
+            </StackPanel>
+            <Button x:Name="PART_HelpButton"
+                    Grid.Column="1"
+                    IsVisible="{TemplateBinding IsHelpButtonVisible}"
+                    Width="44"
+                    Height="44"
+                    Padding="8"
+                    VerticalAlignment="Center"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    ToolTip.Tip="Help for this step"
+                    AutomationProperties.Name="Help for this step">
+              <PathIcon Width="16" Height="16" Data="F0 M12,1A11,11 0 1 1 12,23A11,11 0 1 1 12,1Z M12,3A9,9 0 1 0 12,21A9,9 0 1 0 12,3Z M8,8A4,4 0 0 1 16,8C16,10 14,11 13,12V14H11V11C12,10 14,9 14,8A2,2 0 0 0 10,8Z M11,16H13V18H11Z" />
+            </Button>
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^[IsCompact=True]">
+      <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="^[IsCompact=True] /template/ TextBlock#PART_Title">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="MaxLines" Value="1" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type WizardStepView}" TargetType="WizardStepView">
+    <Setter Property="Padding" Value="16" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Template">
+      <ControlTemplate TargetType="WizardStepView">
+        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+          <StackPanel Spacing="8" MinWidth="0">
+            <TextBlock x:Name="PART_StepTitle"
+                       Text="{TemplateBinding StepTitle}"
+                       FontSize="16"
+                       FontWeight="SemiBold"
+                       TextWrapping="Wrap" />
+            <TextBlock x:Name="PART_Instruction"
+                       Text="{TemplateBinding Instruction}"
+                       FontSize="13"
+                       TextWrapping="Wrap" />
+            <TextBlock x:Name="PART_ErrorText"
+                       IsVisible="{TemplateBinding HasError}"
+                       Text="{TemplateBinding ErrorText}"
+                       FontSize="13"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                       AutomationProperties.LiveSetting="Polite" />
+            <TextBlock x:Name="PART_StatusText"
+                       IsVisible="{TemplateBinding HasStatus}"
+                       Text="{TemplateBinding StatusText}"
+                       FontSize="12"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                       AutomationProperties.LiveSetting="Polite" />
+          </StackPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^[IsCompact=True]">
+      <Setter Property="Padding" Value="12" />
+    </Style>
+    <Style Selector="^[IsCompact=True] /template/ TextBlock#PART_StepTitle">
+      <Setter Property="FontSize" Value="14" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type WizardFooter}" TargetType="WizardFooter">
+    <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="Padding" Value="16,8" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Template">
+      <ControlTemplate TargetType="WizardFooter">
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                Padding="{TemplateBinding Padding}">
+          <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+            <Button x:Name="PART_BackButton"
+                    Content="{TemplateBinding BackText}"
+                    IsEnabled="{TemplateBinding CanGoBack}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    MinHeight="44"
+                    MinWidth="44"
+                    AutomationProperties.HelpText="Review the previous step" />
+            <Button x:Name="PART_NextButton"
+                    Grid.Column="1"
+                    Classes="accent"
+                    Content="{TemplateBinding NextButtonText}"
+                    IsEnabled="{TemplateBinding CanGoNext}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    MinHeight="44"
+                    MinWidth="44" />
+            <Button x:Name="PART_CancelButton"
+                    Grid.Column="2"
+                    Content="{TemplateBinding CancelText}"
+                    IsVisible="{TemplateBinding IsCancelButtonVisible}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    MinHeight="44"
+                    MinWidth="44"
+                    AutomationProperties.HelpText="Close the guide and return to your work" />
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^[IsCompact=True]">
+      <Setter Property="Padding" Value="12,8" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type Wizard}" TargetType="Wizard">
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="16,0,16,16" />
+    <Setter Property="Template">
+      <ControlTemplate TargetType="Wizard">
+        <Grid RowDefinitions="Auto,*,Auto" MinWidth="0" MinHeight="0">
+          <WizardHeader x:Name="PART_Header"
+                        Session="{TemplateBinding Session}"
+                        IsCompact="{TemplateBinding IsCompact}"
+                        IsHelpButtonVisible="{TemplateBinding IsHelpButtonVisible}" />
+          <ScrollViewer x:Name="PART_ScrollViewer"
+                        Grid.Row="1"
+                        MinHeight="0"
+                        HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="8" MinWidth="0">
+              <WizardStepView x:Name="PART_Step"
+                              Session="{TemplateBinding Session}"
+                              IsCompact="{TemplateBinding IsCompact}" />
+              <ContentPresenter x:Name="PART_ContentPresenter"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                Padding="{TemplateBinding Padding}"
+                                MinWidth="0" />
+            </StackPanel>
+          </ScrollViewer>
+          <WizardFooter x:Name="PART_Footer"
+                        Grid.Row="2"
+                        Session="{TemplateBinding Session}"
+                        IsCompact="{TemplateBinding IsCompact}"
+                        IsCancelButtonVisible="{TemplateBinding IsCancelButtonVisible}" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^[IsCompact=True]">
+      <Setter Property="Padding" Value="12,0,12,12" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

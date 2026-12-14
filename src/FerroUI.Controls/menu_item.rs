@@ -301,6 +301,8 @@ impl TemplatedControlImpl for MenuItem {
 
         if let Some(popup) = popup {
             popup.set_dependency_resolver(Some(DependencyResolver::instance()));
+            // An open submenu keeps gamepad and remote navigation inside it (#2037).
+            popup.set_keeps_directional_focus(true);
 
             let weak = this.to_ref().downgrade();
             let opened = popup.opened({
@@ -945,6 +947,7 @@ impl MenuItem {
             }
         }
         self.try_update_can_execute_with(new_command.as_ref(), self.command_parameter().as_ref());
+        crate::ui_command::command_changed(self, crate::ui_command::UICommandSource::MenuItem, new_command.as_ref());
     }
 
     fn on_access_key_pressed(sender: &MenuItem, e: &AccessKeyPressedEventArgs) {

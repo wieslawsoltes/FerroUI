@@ -24,6 +24,8 @@ pub(crate) const DRAW_ITEM_REDRAWN: u8 = 2;
 pub(crate) const DRAW_ITEM_OFFSET: u8 = 4;
 /// What an update of an item carries: its clip is another one.
 pub(crate) const DRAW_ITEM_CLIP: u8 = 8;
+/// What an update of an item carries: its effective visibility changed.
+pub(crate) const DRAW_ITEM_VISIBLE: u8 = 16;
 
 /// The rectangles of removed items that are kept apart; the ones after them are united with
 /// the last.
@@ -87,6 +89,8 @@ pub struct ServerDrawItem {
     announced: Cell<Option<LtrbRect>>,
     /// Whether something of the item changed since.
     dirty: Cell<bool>,
+    /// Whether the item's visual is effectively visible.
+    visible: Cell<bool>,
     /// Where the item is among the items of its holder: the range it belongs to is told when
     /// its drawing changes.
     index: Cell<u32>,
@@ -109,12 +113,14 @@ impl ServerDrawItem {
             clip: Cell::new(None),
             announced: Cell::new(None),
             dirty: Cell::new(true),
+            visible: Cell::new(true),
             index: Cell::new(0),
             changed: super::unchanged_drawings::ChangedFrame::now(),
         });
         item.read_data(compositor, reader);
         item.read_offset(reader);
         item.read_clip(reader);
+        item.visible.set(reader.read::<u8>() != 0);
         item
     }
 
@@ -154,6 +160,9 @@ impl ServerDrawItem {
 
     /// The bounds of the item in the holder, as it is now.
     fn bounds(&self) -> Option<LtrbRect> {
+        if !self.visible.get() {
+            return None;
+        }
         let bounds = self.data.get()?.bounds()?;
         let (x, y) = self.offset.get();
         let bounds = LtrbRect::new(bounds.left + x, bounds.top + y, bounds.right + x, bounds.bottom + y);
@@ -285,6 +294,9 @@ impl ServerDrawItems {
             }
             if bits & DRAW_ITEM_CLIP != 0 {
                 item.read_clip(reader);
+            }
+            if bits & DRAW_ITEM_VISIBLE != 0 {
+                item.visible.set(reader.read::<u8>() != 0);
             }
             item.dirty.set(true);
             item.changed.note();

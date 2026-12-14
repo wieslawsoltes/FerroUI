@@ -363,7 +363,7 @@ fn splitters_preserve_defaults_and_do_not_claim_window_state() {
     let grid = GridDockSplitter::new();
     assert_eq!(grid.column(), 0);
     assert_eq!(grid.row(), 0);
-    assert_eq!(grid.resize_direction(), GridResizeDirection::Columns);
+    assert_eq!(grid.resize_direction(), DockGridResizeDirection::Columns);
     let factory = Rc::new(RecordingFactory::default());
     factory.supports_state_sync.set(true);
     for splitter in [proportional as Rc<dyn IDockable>, grid as Rc<dyn IDockable>] {
@@ -625,10 +625,10 @@ fn splitter_properties_mutate_through_their_original_interfaces_and_notify_once(
     for _ in 0..2 {
         proportional.set_can_resize(false);
         proportional.set_resize_preview(true);
-        grid.set_resize_direction(GridResizeDirection::Rows);
+        grid.set_resize_direction(DockGridResizeDirection::Rows);
     }
     assert!(!proportional.can_resize() && proportional.resize_preview());
-    assert_eq!(grid.resize_direction(), GridResizeDirection::Rows);
+    assert_eq!(grid.resize_direction(), DockGridResizeDirection::Rows);
     assert_eq!(
         *changes.borrow(),
         ["CanResize", "ResizePreview", "ResizeDirection"]

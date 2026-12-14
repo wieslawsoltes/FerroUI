@@ -58,7 +58,8 @@
 // `createRuntime` reject with an error that names the file and what failed; when the site kept the
 // plain `.wasm` (`--keep-raw-wasm`) that file is loaded instead, with a warning. A page that passes
 // its own `instantiateWasm` keeps it. What was done is in `globalThis.ferrouiModule.wasm`
-// (`encoding`, `decoder`, `source`). A host page that imports the script of its module itself, not
+// (`encoding`, `decoder`, `source`, `via`, and `kept` once the decoded module is in Cache Storage or
+// could not be written there). A host page that imports the script of its module itself, not
 // through `loadModule`, wraps the factory with `withSiteModule(createRuntime, script)`.
 
 // The service worker of the platform with the part that adds the headers of cross-origin
@@ -309,14 +310,33 @@ async function cachedModule(address, hash) {
 }
 
 // Keeps the decoded module of `stream` in Cache Storage while it is compiled; returns the stream to
-// compile. A cache that cannot be written (no Cache Storage, no room) changes nothing.
-function keep(address, hash, stream) {
-    if (typeof globalThis.caches !== "object" || globalThis.caches === null) { return stream; }
+// compile. A cache that cannot be written (no Cache Storage, no room) changes nothing. The write
+// ends after the compile, so `wasm.kept` says when it has: true once the module is in the cache,
+// false when it could not be written. A page closed before that keeps nothing.
+function keep(address, hash, stream, wasm) {
+    if (typeof globalThis.caches !== "object" || globalThis.caches === null) {
+        wasm.kept = false;
+        return stream;
+    }
     const [compiled, kept] = stream.tee();
     globalThis.caches.open(MODULE_CACHE)
         .then((cache) => cache.put(address, new Response(kept, { headers: { "content-type": "application/wasm", [MODULE_HASH]: hash } })))
-        .catch(() => { kept.cancel().catch(() => { }); });
+        .then(() => { wasm.kept = true; }, () => {
+            wasm.kept = false;
+            kept.cancel().catch(() => { });
+        });
     return compiled;
+}
+
+// The same for a module decoded as a whole buffer, where fetch has no streams.
+function keepBytes(address, hash, bytes, wasm) {
+    if (typeof globalThis.caches !== "object" || globalThis.caches === null) {
+        wasm.kept = false;
+        return;
+    }
+    globalThis.caches.open(MODULE_CACHE)
+        .then((cache) => cache.put(address, new Response(bytes, { headers: { "content-type": "application/wasm", [MODULE_HASH]: hash } })))
+        .then(() => { wasm.kept = true; }, () => { wasm.kept = false; });
 }
 
 // A stream that tells `onError` why it failed: a decode error reaches the compiler of the page as a
@@ -342,6 +362,16 @@ async function instantiateResponse(response, imports) {
     return WebAssembly.instantiate(await response.arrayBuffer(), imports);
 }
 
+function hasNativeBrotli() {
+    try {
+        // eslint-disable-next-line no-new
+        new DecompressionStream("brotli");
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 // Starts to load the module `name` of a site packaged with brotli: the download of its `.wasm.br`
 // file and the decoder, now. Resolves `instantiate(imports)` to `{ instance, module }`. `wasm` is
 // filled in with what was done.
@@ -354,10 +384,24 @@ function brotliModule(encoding, name, wasm) {
     // started is used and not repeated.
     const download = () => fetch(`${address}.br`, { credentials: "same-origin" })
         .catch((error) => { throw new Error(`${address}.br could not be downloaded (${error?.message ?? error})`); });
-    const loadDecoder = () => import(resolve("./ferroui-brotli.js")).then(async (brotli) => {
-        const native = brotli.hasNativeBrotli();
-        return { brotli, native, module: native ? null : await brotli.loadDecoder() };
-    }).catch((error) => { throw new Error(`the brotli decoder of the site could not be loaded (${error?.message ?? error})`); });
+    // On browsers with native `DecompressionStream("brotli")` (Chromium), avoid fetching
+    // `ferroui-brotli.js` completely on cold visits.
+    const loadDecoder = () => {
+        if (hasNativeBrotli()) {
+            return Promise.resolve({
+                brotli: {
+                    decodeStream: async (body) => body.pipeThrough(new DecompressionStream("brotli")),
+                    decompress: async (bytes) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("brotli"))).arrayBuffer())
+                },
+                native: true,
+                module: null
+            });
+        }
+        return import(resolve("./ferroui-brotli.js")).then(async (brotli) => {
+            const native = brotli.hasNativeBrotli();
+            return { brotli, native, module: native ? null : await brotli.loadDecoder() };
+        }).catch((error) => { throw new Error(`the brotli decoder of the site could not be loaded (${error?.message ?? error})`); });
+    };
     // Started as soon as the cache has no module, in parallel with the import of the script.
     const compressed = cached.then((hit) => (hit ? null : download()));
     compressed.catch(() => { });
@@ -393,7 +437,7 @@ function brotliModule(encoding, name, wasm) {
         if (response.body && typeof TransformStream === "function" && typeof ReadableStream === "function") {
             wasm.decoder = native ? "native" : "module";
             const stream = watched(await brotli.decodeStream(response.body, { native, module }), (error) => { decodeError = error; });
-            decoded = new Response(keep(address, entry.hash, stream), { headers });
+            decoded = new Response(keep(address, entry.hash, stream, wasm), { headers });
         } else {
             wasm.decoder = native ? "native, whole buffer" : "module, whole buffer";
             let bytes;
@@ -401,7 +445,7 @@ function brotliModule(encoding, name, wasm) {
                 bytes = await brotli.decompress(new Uint8Array(await response.arrayBuffer()), { native, module });
             } catch (error) { decodeError = error; throw new Error(`${address}.br could not be decoded: ${error?.message ?? error}`); }
             decoded = new Response(bytes, { headers });
-            globalThis.caches?.open(MODULE_CACHE).then((cache) => cache.put(address, new Response(bytes, { headers: { ...headers, [MODULE_HASH]: entry.hash } }))).catch(() => { });
+            keepBytes(address, entry.hash, bytes, wasm);
         }
         try {
             const result = await instantiateResponse(decoded, imports);
@@ -499,7 +543,64 @@ function withSiteAssets(createRuntime, assets) {
 // of resolving.
 //
 // `script` is the address of the script of the module without threads, relative to the page.
+// Starts WebGPU adapter + device acquisition as early as possible (in parallel with WASM download
+// and compilation) so `ProGpuWebGpuBridge.ensureInitialized()` finds the device ready immediately.
+// The promise resolves to `{ device, info, forcedFallback }`, or null: with the information of the
+// adapter and whether it was asked for with `forceFallbackAdapter`, the bridge tells a software
+// adapter from a GPU as it does for a device it asks for itself (progpuWebGpuBridge.ts).
+function shouldStartEarlyWebGpu() {
+    if (globalThis.__ferrouiEarlyWebGpuDevice || typeof globalThis.navigator?.gpu?.requestAdapter !== "function") {
+        return false;
+    }
+    const search = globalThis.location?.search ?? "";
+    if (search.length > 1) {
+        const params = new URLSearchParams(search);
+        const renderer = params.get("Renderer")?.toLowerCase();
+        if (renderer && renderer !== "progpu") {
+            return false;
+        }
+        const mode = params.get("RenderingMode")?.toLowerCase();
+        if (mode && !mode.split(";").some((entry) => entry.trim() === "webgpu")) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function startEarlyWebGpu() {
+    if (!shouldStartEarlyWebGpu()) {
+        return;
+    }
+    globalThis.__ferrouiEarlyWebGpuDevice = (async () => {
+        try {
+            let forcedFallback = false;
+            let adapter = await globalThis.navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+            if (!adapter) {
+                adapter = await globalThis.navigator.gpu.requestAdapter({ forceFallbackAdapter: true });
+                forcedFallback = Boolean(adapter);
+            }
+            if (!adapter) { return null; }
+            const maxDim = adapter.limits?.maxTextureDimension2D;
+            let device;
+            if (typeof maxDim === "number" && maxDim > 8192) {
+                try {
+                    device = await adapter.requestDevice({ requiredLimits: { maxTextureDimension2D: maxDim } });
+                } catch {
+                    device = await adapter.requestDevice();
+                }
+            } else {
+                device = await adapter.requestDevice();
+            }
+            return device ? { device, info: adapter.info, forcedFallback } : null;
+        } catch {
+            return null;
+        }
+    })();
+    globalThis.__ferrouiEarlyWebGpuDevice.catch(() => { });
+}
+
 export async function loadModule({ script, element } = {}) {
+    startEarlyWebGpu();
     const assets = fetchSiteAssets();
     // Not left unhandled while the module downloads: `createRuntime` rejects with the error.
     assets?.catch(() => { });

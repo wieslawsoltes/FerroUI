@@ -18,6 +18,8 @@ ferrodock-model.workspace = true
 ferrodock-model-reactiveui = { path = "../FerroDock.Model.ReactiveUI" }
 ferrodock-controls-recycling = { path = "../FerroDock.Controls.Recycling" }
 ferroui-base.workspace = true
+# The split view enumerations of the model are the framework's (decision 5).
+ferroui-controls.workspace = true
 ferroui-reactiveui.workspace = true
 ferroui-system.workspace = true
 
