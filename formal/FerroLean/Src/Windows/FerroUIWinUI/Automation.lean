@@ -2,7 +2,7 @@
   # FerroLean.Src.Windows.FerroUIWinUI.Automation
 -/
 
-namespace FerroLean.WinUI.Automation
+namespace FerroLean.Src.Windows.FerroUIWinUI.Automation
 
 inductive FerroLandmark | none | custom | form | main | navigation | search deriving DecidableEq
 
@@ -22,4 +22,4 @@ theorem winui_landmark_projection_range_and_custom_name_sound (l : FerroLandmark
     ((landmarkCustomName l).isSome = true ↔ landmarkToXaml l = 1) := by
   cases l <;> decide
 
-end FerroLean.WinUI.Automation
+end FerroLean.Src.Windows.FerroUIWinUI.Automation

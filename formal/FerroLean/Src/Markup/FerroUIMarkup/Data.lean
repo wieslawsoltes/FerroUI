@@ -2,7 +2,7 @@
   # FerroLean.Src.Markup.FerroUIMarkup.Data
 -/
 
-namespace FerroLean.Markup.Data
+namespace FerroLean.Src.Markup.FerroUIMarkup.Data
 
 structure BindingHandle where
   ptr : Nat
@@ -25,4 +25,4 @@ theorem binding_ptr_identity_equivalence_invariant (a b c : BindingHandle) (newM
       simp [h1, h2]
   · simp only [beq_iff_eq]; intro h1 h2; exact h1.trans h2
 
-end FerroLean.Markup.Data
+end FerroLean.Src.Markup.FerroUIMarkup.Data

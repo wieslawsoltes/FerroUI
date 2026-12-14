@@ -54,6 +54,14 @@ naga = { workspace = true, features = ["wgsl-in", "glsl-out"], optional = true }
 # crate under the names they had here.
 ferroui-build-scan = { workspace = true }
 
+# On Linux hosts, `ferroui-freedesktop` (`zbus_macros` / `zbus_utils`) enables `serde`
+# (`serde_core/result`) and `winnow` default features on host proc-macros. Aligning them here
+# prevents switching between app/headless targets and Linux desktop hosts from recompiling
+# `serde_json`, `toml`, and `ferroui-build`.
+[target.'cfg(target_os = "linux")'.dependencies]
+serde = { workspace = true }
+winnow = "1"
+
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]
 group = "markup"

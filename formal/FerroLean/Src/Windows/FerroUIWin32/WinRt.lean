@@ -2,7 +2,7 @@
   # FerroLean.Src.Windows.FerroUIWin32.WinRt
 -/
 
-namespace FerroLean.Win32.WinRt
+namespace FerroLean.Src.Windows.FerroUIWin32.WinRt
 
 structure WinRtColor where
   a : UInt8
@@ -20,4 +20,4 @@ theorem winrt_color_argb_channel_bijection_and_abi_size (c : WinRtColor)
   cases c
   exact ⟨rfl, rfl, rfl⟩
 
-end FerroLean.Win32.WinRt
+end FerroLean.Src.Windows.FerroUIWin32.WinRt
