@@ -21,6 +21,7 @@ import FerroLean.Src.FerroUIControlsInking
 import FerroLean.Src.FerroUIControlsItemsView
 import FerroLean.Src.FerroUIControlsKeyTips
 import FerroLean.Src.FerroUIControlsLiveCharts
+import FerroLean.Src.FerroUIControlsMap
 import FerroLean.Src.FerroUIControlsMarkdown
 import FerroLean.Src.FerroUIControlsMotion
 import FerroLean.Src.FerroUIControlsPasswordBox
