@@ -391,9 +391,9 @@ private def handleLine (line : String) : String :=
   | ["headless_render_number", frames] =>
     toString (FerroLean.Src.FerroUICApi.HeadlessBridge.renderResult
       (FerroLean.Src.FerroUICApi.HeadlessBridge.lastFrameAfter (frames.toNat?.getD 0)))
-  | ["uses_edit_context", avail, masked, textInput] =>
+  | ["uses_edit_context", avail, masked, textInput, accessible] =>
     if FerroLean.Interconnected.EditContextAndModalFocusBridge.usesEditContext
-      (avail == "1") (masked == "1") (textInput == "1") then "1" else "0"
+      (avail == "1") (masked == "1") (textInput == "1") (accessible == "1") then "1" else "0"
   | ["mipmap_total_pixels", base, levels] =>
     toString (FerroLean.Performance.SectionBytesAndMipmapBounds.mipPyramidPixels
       (base.toNat?.getD 0) (levels.toNat?.getD 0))

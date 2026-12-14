@@ -936,132 +936,6 @@
       "law": "FerroLean.Src.Behaviors.FerroUIXamlInteractivity.RootPart01.behaviors_interactivity_cmp_duality"
     },
     {
-      "id": "src.ferro_dock.dock_deferred_batch_size_bounded",
-      "file": "src/Dock/FerroDock/controls/deferred_content_control/timeline_queue.rs",
-      "pattern": "let batch_size = usize::try_from\\(timeline\\.max_presentations_per_pass\\(\\)\\.max\\(1\\)\\)",
-      "law": "FerroLean.Src.Dock.FerroDock.DeferredContentControl.dock_deferred_batch_size_bounded"
-    },
-    {
-      "id": "src.ferro_dock.dock_recycling_key_requires_non_whitespace_id",
-      "file": "src/Dock/FerroDock/controls/recycling/control_recycling.rs",
-      "pattern": "if !id\\.chars\\(\\)\\.all\\(char::is_whitespace\\) \\{",
-      "law": "FerroLean.Src.Dock.FerroDock.Recycling.dock_recycling_key_requires_non_whitespace_id"
-    },
-    {
-      "id": "src.ferro_dock_model.dock_recycling_model_addr_eq_equiv",
-      "file": "src/Dock/FerroDock.Model/recycling/i_control_recycling.rs",
-      "pattern": "std::ptr::addr_eq\\(self as \\*const Self, other as \\*const Self\\)",
-      "law": "FerroLean.Src.Dock.FerroDockModel.RecyclingModel.dock_recycling_model_addr_eq_equiv"
-    },
-    {
-      "id": "src.ferro_dock.dock_recycling_ferro_bridge_preserves_option",
-      "file": "src/Dock/FerroDock/model/recycling/contract_metadata.rs",
-      "pattern": "properties:\\[TryToUseIdAsKey:bool\\{get:\\|this:&Rc<dyn IControlRecycling>\\|this\\.try_to_use_id_as_key\\(\\),set:\\|this:&Rc<dyn IControlRecycling>,value\\|this\\.set_try_to_use_id_as_key\\(value\\)\\}\\],",
-      "law": "FerroLean.Src.Dock.FerroDock.RecyclingModel.dock_recycling_ferro_bridge_preserves_option"
-    },
-    {
-      "id": "src.ferro_dock.dock_ferro_mdi_clamp_contained",
-      "file": "src/Dock/FerroDock/mdi/classic_mdi_layout_manager.rs",
-      "pattern": "if x \\+ width > available\\.width \\{",
-      "law": "FerroLean.Src.Dock.FerroDock.Mdi.dock_ferro_mdi_clamp_contained"
-    },
-    {
-      "id": "src.ferro_dock.dock_diagnostics_overlay_no_duplicate_attach",
-      "file": "src/Dock/FerroDock/diagnostics/dock_debug_overlay_manager.rs",
-      "pattern": "if self\\.helpers\\.borrow\\(\\)\\.contains_key\\(&dock\\) \\{",
-      "law": "FerroLean.Src.Dock.FerroDock.DiagnosticsRoot.dock_diagnostics_overlay_no_duplicate_attach"
-    },
-    {
-      "id": "src.ferro_dock.dock_themes_browser_compact_precedence",
-      "file": "src/Dock/FerroDock/themes/browser/browser_tab_theme.rs",
-      "pattern": "if self\\.density_style\\.get\\(\\) == DockDensityStyle::Compact \\{",
-      "law": "FerroLean.Src.Dock.FerroDock.ThemesBrowser.dock_themes_browser_compact_precedence"
-    },
-    {
-      "id": "src.ferro_dock.dock_themes_fluent_presets_bijection",
-      "file": "src/Dock/FerroDock/themes/fluent/dock_fluent_theme_manager.rs",
-      "pattern": "pub\\ struct\\ DockFluentThemeManager",
-      "law": "FerroLean.Src.Dock.FerroDock.ThemesFluent.dock_themes_fluent_presets_bijection"
-    },
-    {
-      "id": "src.ferro_dock.dock_themes_simple_override_singleton_idempotent",
-      "file": "src/Dock/FerroDock/themes/simple/dock_simple_theme.rs",
-      "pattern": "if !self\\.cache_document_tab_content\\.get\\(\\) \\{",
-      "law": "FerroLean.Src.Dock.FerroDock.ThemesSimple.dock_themes_simple_override_singleton_idempotent"
-    },
-    {
-      "id": "src.ferro_dock_model.dock_markup_ext_fallback_preserves_hit",
-      "file": "src/Dock/FerroDock.Model/markup_extension/reference_extension.rs",
-      "pattern": "let value = scope\\.find_value\\(&name\\)\\?;",
-      "law": "FerroLean.Src.Dock.FerroDockModel.MarkupExtension.dock_markup_ext_fallback_preserves_hit"
-    },
-    {
-      "id": "src.ferro_dock.dock_model_ferro_enum_parse_arity_exact",
-      "file": "src/Dock/FerroDock/model/enum_text.rs",
-      "pattern": "let number = candidate\\.parse::<i32>\\(\\)\\.ok\\(\\)\\.map\\(i64::from\\)\\.or_else\\(\\|\\| \\{",
-      "law": "FerroLean.Src.Dock.FerroDock.ModelIntegration.dock_model_ferro_enum_parse_arity_exact"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.dock_model_rxui_nan_eq_reflexive",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/core/dock_window.rs",
-      "pattern": "if current == value \\|\\| \\(current\\.is_nan\\(\\) && value\\.is_nan\\(\\)\\) \\{",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.RootPart01.dock_model_rxui_nan_eq_reflexive"
-    },
-    {
-      "id": "src.ferro_dock.dock_model_rxui_ferro_blocks_self_cast_cycle",
-      "file": "src/Dock/FerroDock/reactiveui/reactive_metadata/model_probe.rs",
-      "pattern": "if original\\.as_ref\\(\\)\\.type_id\\(\\) == TypeId::of::<Rc<dyn IDockable>>\\(\\) \\{",
-      "law": "FerroLean.Src.Dock.FerroDock.ReactiveUIModelPart01.dock_model_rxui_ferro_blocks_self_cast_cycle"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.dock_busy_service_balanced_scope",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/services/dock_busy_service.rs",
-      "pattern": "if count <= 0 \\{",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ServicesRootPart01.dock_busy_service_balanced_scope"
-    },
-    {
-      "id": "src.ferro_dock.dock_services_ferro_serial_single_active",
-      "file": "src/Dock/FerroDock/reactiveui/services/controls/dock_reactive_user_control.rs",
-      "pattern": "handle\\.set_disposable\\(Some\\(next\\)\\);",
-      "law": "FerroLean.Src.Dock.FerroDock.ReactiveUIServicesPart01.dock_services_ferro_serial_single_active"
-    },
-    {
-      "id": "src.ferro_dock_model.dock_runtime_value_bridge_roundtrip",
-      "file": "src/Dock/FerroDock.Model/runtime/value_bridge.rs",
-      "pattern": "if let Some\\(value\\) = value\\.downcast_ref::<NativeValue>\\(\\) \\{",
-      "law": "FerroLean.Src.Dock.FerroDockModel.Runtime.dock_runtime_value_bridge_roundtrip"
-    },
-    {
-      "id": "src.ferro_dock_serializer_json.dock_serializer_polymorphic_rejects_ambiguous_or_cyclic",
-      "file": "src/Dock/FerroDock.Serializer.Json/polymorphic_metadata.rs",
-      "pattern": "if chosen\\.replace\\(position\\)\\.is_some\\(\\) \\{",
-      "law": "FerroLean.Src.Dock.FerroDockSerializerJson.Root.dock_serializer_polymorphic_rejects_ambiguous_or_cyclic"
-    },
-    {
-      "id": "src.ferro_dock_serializer_stj_gen.dock_serializer_gen_rejects_open_or_abstract",
-      "file": "src/Dock/FerroDock.Serializer.SystemTextJson.Generators/generation_model_builder.rs",
-      "pattern": "return Err\\(CompilationError\\(\"Cyclic base type\"\\.into\\(\\)\\)\\);",
-      "law": "FerroLean.Src.Dock.FerroDockSerializerSystemTextJsonGenerators.Root.dock_serializer_gen_rejects_open_or_abstract"
-    },
-    {
-      "id": "src.ferro_dock_serializer_stj_gen_rust.dock_serializer_gen_rust_only_last_segment",
-      "file": "src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust/generic_metadata.rs",
-      "pattern": "syn::PathArguments::AngleBracketed\\(a\\) if index == last => \\{",
-      "law": "FerroLean.Src.Dock.FerroDockSerializerSystemTextJsonGeneratorsRust.Root.dock_serializer_gen_rust_only_last_segment"
-    },
-    {
-      "id": "src.ferro_dock_serializer_json.dock_serializer_rxui_custom_model_preserves_nodup",
-      "file": "src/Dock/FerroDock.Serializer.Json/reactiveui/model_registration.rs",
-      "pattern": "if model\\.name\\.trim\\(\\)\\.is_empty\\(\\)",
-      "law": "FerroLean.Src.Dock.FerroDockSerializerJson.ReactiveUI.dock_serializer_rxui_custom_model_preserves_nodup"
-    },
-    {
-      "id": "src.ferro_dock.dock_settings_host_mode_never_default",
-      "file": "src/Dock/FerroDock/settings/dock_settings.rs",
-      "pattern": "if mode != DockFloatingWindowHostMode::Default \\{",
-      "law": "FerroLean.Src.Dock.FerroDock.Settings.dock_settings_host_mode_never_default"
-    },
-    {
       "id": "src.ferro_ui.ferroui_forbid_unsafe",
       "file": "src/FerroUI/lib.rs",
       "pattern": "#!\\[forbid\\(unsafe_code\\)\\]",
@@ -2972,114 +2846,6 @@
       "pattern": "State::Destroyed\\ =>\\ Stored::Refused,"
     },
     {
-      "id": "src.ferro_dock.dock_selector_overlay_visibility_hit_test_lockstep",
-      "file": "src/Dock/FerroDock/controls/dock_selector_overlay.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.Controls.dock_selector_overlay_visibility_hit_test_lockstep",
-      "pattern": "this\\.pseudo_classes\\(\\)\\.set\\(\":open\",\\ this\\.is_open\\(\\)\\);"
-    },
-    {
-      "id": "src.ferro_dock.dock_model_items_index_and_typed_notifying_gate",
-      "file": "src/Dock/FerroDock/model_items.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.Root.dock_model_items_index_and_typed_notifying_gate",
-      "pattern": "struct\\ ModelItems<T:\\ PropertyValue>\\(ListHandle<T>\\);"
-    },
-    {
-      "id": "src.ferro_dock.dock_automation_peer_four_tier_fallback_priority",
-      "file": "src/Dock/FerroDock/automation/peers/dock_automation_peer_helper.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.Automation.dock_automation_peer_four_tier_fallback_priority",
-      "pattern": "pub\\(crate\\)\\ struct\\ DockAutomationPeerHelper;"
-    },
-    {
-      "id": "src.ferro_dock.dock_window_state_bijection_and_mdi_retraction",
-      "file": "src/Dock/FerroDock/internal/dock_window_state_helper.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.Internal.dock_window_state_bijection_and_mdi_retraction",
-      "pattern": "WindowState::FullScreen\\ =>\\ DockWindowState::FullScreen,"
-    },
-    {
-      "id": "src.ferro_dock.int_less_than_converter_irreflexive_monotone_antitone",
-      "file": "src/Dock/FerroDock/converters/int_less_than_converter.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.Converters.int_less_than_converter_irreflexive_monotone_antitone",
-      "pattern": "true_if_less_than:\\ Cell::new\\(0\\),"
-    },
-    {
-      "id": "src.ferro_dock.dock_command_bar_build_filter_len_le",
-      "file": "src/Dock/FerroDock/command_bars/default_dock_command_bar_adapter.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.CommandBars.dock_command_bar_build_filter_len_le",
-      "pattern": "DockCommandBarKind::Menu\\ =>\\ Self::build_menu\\(\\&items\\),"
-    },
-    {
-      "id": "src.ferro_dock.dock_selector_item_title_fallback_preserves_flags",
-      "file": "src/Dock/FerroDock/selectors/dock_selector_item.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.Selectors.dock_selector_item_title_fallback_preserves_flags",
-      "pattern": "pub\\ struct\\ DockSelectorItem\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock.external_dock_surface_ptr_eq_equivalence_relation",
-      "file": "src/Dock/FerroDock/contract/i_external_dock_surface.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.Contract.external_dock_surface_ptr_eq_equivalence_relation",
-      "pattern": "\\(Some\\(left\\),\\ Some\\(right\\)\\)\\ =>\\ left\\.ptr_eq\\(\\&right\\),"
-    },
-    {
-      "id": "src.ferro_dock.dock_preset_theme_switch_variant_and_bounds_guard",
-      "file": "src/Dock/FerroDock/themes/dock_preset_theme_manager_base.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.Themes.dock_preset_theme_switch_variant_and_bounds_guard",
-      "pattern": "if\\ preset_names\\.count\\(\\)\\ !=\\ preset_uris\\.count\\(\\)\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock.dock_lifecycle_attach_detach_reverse_and_dedup",
-      "file": "src/Dock/FerroDock/behaviors/visual_tree_lifecycle_behavior.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.Behaviors.dock_lifecycle_attach_detach_reverse_and_dedup",
-      "pattern": "if\\ !same_element\\(element,\\ \\&context,\\ own\\.as_ref\\(\\),\\ \\&model\\)\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock.scroll_viewer_line_direction_unit_steps_orthogonal",
-      "file": "src/Dock/FerroDock/commands/scroll_viewer_line_command.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.Commands.scroll_viewer_line_direction_unit_steps_orthogonal",
-      "pattern": "pub\\ enum\\ ScrollViewerLineDirection\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock.dock_diagnostic_multicast_snapshot_count_invariant",
-      "file": "src/Dock/FerroDock/diagnostics/dock_diagnostic_events.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.Diagnostics.dock_diagnostic_multicast_snapshot_count_invariant",
-      "pattern": "Self::select_dockable_requested\\(\\)\\.raise\\(\\&dockable\\);"
-    },
-    {
-      "id": "src.ferro_dock.dock_factory_prune_removes_exact_intersection",
-      "file": "src/Dock/FerroDock/services/dock_control_factory_service.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.Services.dock_factory_prune_removes_exact_intersection",
-      "pattern": "if\\ !Self::has_other_dock_control_for_layout\\(\\&\\*factory,\\ \\&layout\\)\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock.debug_overlay_adorner_tag_index_and_idempotent_hover",
-      "file": "src/Dock/FerroDock/diagnostics/controls/debug_overlay_adorner.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.DiagnosticsControls.debug_overlay_adorner_tag_index_and_idempotent_hover",
-      "pattern": "if\\ \\*self\\.pointer_over\\.borrow\\(\\)\\ !=\\ control\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock.debug_overlay_helper_disjunction_and_idempotent_remove",
-      "file": "src/Dock/FerroDock/diagnostics/helpers/debug_overlay_helper.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.DiagnosticsHelpers.debug_overlay_helper_disjunction_and_idempotent_remove",
-      "pattern": "DockProperties::get_is_dock_target\\(control\\)"
-    },
-    {
-      "id": "src.ferro_dock.root_dock_debug_detach_clears_slots_and_filter_notifying",
-      "file": "src/Dock/FerroDock/diagnostics/behaviors/root_dock_debug_behavior.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.DiagnosticsBehaviors.root_dock_debug_detach_clears_slots_and_filter_notifying",
-      "pattern": "if\\ !self\\.0\\.is_unfiltered\\(\\)\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock.local_event_log_clock_timestamp_pattern_length_12",
-      "file": "src/Dock/FerroDock/diagnostics/infrastructure/root_dock_debug_composition.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.DiagnosticsInfrastructure.local_event_log_clock_timestamp_pattern_length_12",
-      "pattern": "DateTime::now\\(\\)\\.to_string_with\\(\"HH:mm:ss\\.fff\"\\)"
-    },
-    {
-      "id": "src.ferro_dock.root_dock_debug_vm_filter_count_bounds_and_unfiltered",
-      "file": "src/Dock/FerroDock/diagnostics/view_models/root_dock_debug_view_model.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.DiagnosticsViewModels.root_dock_debug_vm_filter_count_bounds_and_unfiltered",
-      "pattern": "if\\ self\\.filter\\.borrow\\(\\)\\.as_ref\\(\\)\\.is_none_or\\(String::is_empty\\)\\ \\{"
-    },
-    {
       "id": "src.ferro_dock_model.dock_operation_mask_six_bits_disjoint_union_63",
       "file": "src/Dock/FerroDock.Model/core/dock_operation_mask.rs",
       "law": "FerroLean.Src.Dock.FerroDockModel.Core.dock_operation_mask_six_bits_disjoint_union_63",
@@ -3138,42 +2904,6 @@
       "file": "src/Dock/FerroDock.Model.ReactiveUI/services/i_dock_dispatcher.rs",
       "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.Services.dock_dispatcher_shared_terminal_outcome_idempotent",
       "pattern": "pub\\ trait\\ IDockDispatcher\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock.reactive_dock_ferro_assembly_three_distinct_namespaces",
-      "file": "src/Dock/FerroDock/reactiveui/register_types.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.ReactiveUIModelPart02.reactive_dock_ferro_assembly_three_distinct_namespaces",
-      "pattern": "pub\\ fn\\ register_types\\(\\)"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.dock_try_navigate_back_preserves_nonempty_stack",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/services/navigation/services/dock_navigation_helpers.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ServicesNavigation.dock_try_navigate_back_preserves_nonempty_stack",
-      "pattern": "if\\ host\\.router\\(\\)\\.navigation_stack\\(\\)\\.count\\(\\)\\ <=\\ 1\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.dock_action_disposable_executes_at_most_once",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/services/threading/action_disposable.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ServicesThreading.dock_action_disposable_executes_at_most_once",
-      "pattern": "let\\ action\\ =\\ self\\.dispose\\.borrow_mut\\(\\)\\.take\\(\\);"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.dock_window_lifecycle_cleanup_at_most_once_per_key",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/services/lifecycle/dock_window_lifecycle_service.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ServicesLifecycle.dock_window_lifecycle_cleanup_at_most_once_per_key",
-      "pattern": "if\\ cleaned\\.contains_key\\(\\&key\\)\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.dock_services_root_exports_four_distinct_subsystems",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/services/mod.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ServicesRootPart02.dock_services_root_exports_four_distinct_subsystems",
-      "pattern": "pub\\ mod\\ navigation;"
-    },
-    {
-      "id": "src.ferro_dock.dock_services_ferro_assembly_namespace_mapping",
-      "file": "src/Dock/FerroDock/reactiveui/services/register_types.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.ReactiveUIServicesPart02.dock_services_ferro_assembly_namespace_mapping",
-      "pattern": "pub\\ fn\\ register_types\\(\\)"
     },
     {
       "id": "src.ferro_ui_controls_tree_data_grid.double_utils_are_close_symm_and_gt_disjoint",
@@ -38924,6 +38654,534 @@
       "pattern": "pub\\ struct\\ ParseError\\ \\{"
     },
     {
+      "id": "src.ferro_dock_model.dock_manager_dock_manager_type_contract",
+      "file": "src/Dock/FerroDock.Model/dock_manager.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.dock_manager_dock_manager_type_contract",
+      "pattern": "pub\\ struct\\ DockManager\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.dock_manager_docking_module_exports_contract",
+      "file": "src/Dock/FerroDock.Model/dock_manager_docking.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.dock_manager_docking_module_exports_contract",
+      "pattern": "pub\\(super\\)\\ fn\\ dock_into\\("
+    },
+    {
+      "id": "src.ferro_dock_model.dock_manager_pinned_stride_align_idempotent",
+      "file": "src/Dock/FerroDock.Model/dock_manager_pinned.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.dock_manager_pinned_stride_align_idempotent",
+      "pattern": "alignment:\\ Alignment,"
+    },
+    {
+      "id": "src.ferro_dock_model.dock_outer_split_module_exports_contract",
+      "file": "src/Dock/FerroDock.Model/dock_outer_split.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.dock_outer_split_module_exports_contract",
+      "pattern": "pub\\(crate\\)\\ fn\\ direction\\(operation:\\ DockOperation\\)\\ \\->\\ DockOperation\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.dock_service_dock_service_type_contract",
+      "file": "src/Dock/FerroDock.Model/dock_service.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.dock_service_dock_service_type_contract",
+      "pattern": "pub\\ struct\\ DockService;"
+    },
+    {
+      "id": "src.ferro_dock_model.dock_state_dock_state_type_contract",
+      "file": "src/Dock/FerroDock.Model/dock_state.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.dock_state_dock_state_type_contract",
+      "pattern": "pub\\ struct\\ DockState\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.dock_workspace_dock_workspace_type_contract",
+      "file": "src/Dock/FerroDock.Model/dock_workspace.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.dock_workspace_dock_workspace_type_contract",
+      "pattern": "pub\\ struct\\ DockWorkspace\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.dock_workspace_dirty_changed_event_args_type_contract",
+      "file": "src/Dock/FerroDock.Model/dock_workspace_dirty_changed_event_args.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.dock_workspace_dirty_changed_event_args_type_contract",
+      "pattern": "pub\\ struct\\ DockWorkspaceDirtyChangedEventArgs\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.dock_workspace_manager_lifecycle_close_fail_closed",
+      "file": "src/Dock/FerroDock.Model/dock_workspace_manager.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.dock_workspace_manager_lifecycle_close_fail_closed",
+      "pattern": "fn\\ key\\(id:\\ \\&str\\)\\ \\->\\ String\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.factory_base_factory_base_type_contract",
+      "file": "src/Dock/FerroDock.Model/factory_base.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.factory_base_factory_base_type_contract",
+      "pattern": "pub\\ struct\\ FactoryBase\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.factory_base_close_module_exports_contract",
+      "file": "src/Dock/FerroDock.Model/factory_base_close.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.factory_base_close_module_exports_contract",
+      "pattern": "pub\\ fn\\ close_dockable\\(\\&self,\\ dockable:\\ Option<Rc<dyn\\ IDockable>>\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.factory_base_close_range_module_exports_contract",
+      "file": "src/Dock/FerroDock.Model/factory_base_close_range.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.factory_base_close_range_module_exports_contract",
+      "pattern": "fn\\ close_dockables_range\\("
+    },
+    {
+      "id": "src.ferro_dock_model.factory_base_collapse_stride_align_idempotent",
+      "file": "src/Dock/FerroDock.Model/factory_base_collapse.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.factory_base_collapse_stride_align_idempotent",
+      "pattern": "let\\ pinned\\ =\\ match\\ tool\\.alignment\\(\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.factory_base_create_window_stride_align_idempotent",
+      "file": "src/Dock/FerroDock.Model/factory_base_create_window.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.factory_base_create_window_stride_align_idempotent",
+      "pattern": "target\\.set_alignment\\(source\\.alignment\\(\\)\\);"
+    },
+    {
+      "id": "src.ferro_dock_model.factory_base_ownership_module_exports_contract",
+      "file": "src/Dock/FerroDock.Model/factory_base_ownership.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart02.factory_base_ownership_module_exports_contract",
+      "pattern": "pub\\ fn\\ unpin_dockable\\(\\&self,\\ dockable:\\ Option<Rc<dyn\\ IDockable>>\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.factory_base_pin_stride_align_idempotent",
+      "file": "src/Dock/FerroDock.Model/factory_base_pin.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart02.factory_base_pin_stride_align_idempotent",
+      "pattern": "alignment:\\ Alignment,"
+    },
+    {
+      "id": "src.ferro_dock_model.factory_base_preview_stride_align_idempotent",
+      "file": "src/Dock/FerroDock.Model/factory_base_preview.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart02.factory_base_preview_stride_align_idempotent",
+      "pattern": "pub\\ fn\\ hide_previewing_dockables\\(\\&self,\\ root:\\ Option<Rc<dyn\\ IRootDock>>\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.factory_base_remove_module_exports_contract",
+      "file": "src/Dock/FerroDock.Model/factory_base_remove.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart02.factory_base_remove_module_exports_contract",
+      "pattern": "pub\\ fn\\ remove_dockable\\(\\&self,\\ dockable:\\ Option<Rc<dyn\\ IDockable>>,\\ collapse:\\ bool\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.factory_base_split_module_exports_contract",
+      "file": "src/Dock/FerroDock.Model/factory_base_split.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart02.factory_base_split_module_exports_contract",
+      "pattern": "fn\\ assigned\\(value:\\ f64\\)\\ \\->\\ bool\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.adapters_host_adapter_lifecycle_close_fail_closed",
+      "file": "src/Dock/FerroDock.Model/adapters/host_adapter.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.AdaptersFiles.adapters_host_adapter_lifecycle_close_fail_closed",
+      "pattern": "impl\\ Drop\\ for\\ ExitGuard<'_>\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.adapters_mod_adapter_owner_discriminants_valid",
+      "file": "src/Dock/FerroDock.Model/adapters/mod.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.AdaptersFiles.adapters_mod_adapter_owner_discriminants_valid",
+      "pattern": "enum\\ AdapterOwner<T:\\ \\?Sized>\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.adapters_navigate_adapter_lifecycle_close_fail_closed",
+      "file": "src/Dock/FerroDock.Model/adapters/navigate_adapter.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.AdaptersFiles.adapters_navigate_adapter_lifecycle_close_fail_closed",
+      "pattern": "pub\\ fn\\ close\\(\\&self\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.collections_i_enumerable_lifecycle_close_fail_closed",
+      "file": "src/Dock/FerroDock.Model/collections/i_enumerable.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CollectionsFiles.collections_i_enumerable_lifecycle_close_fail_closed",
+      "pattern": "pub\\ trait\\ IEnumerable\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.collections_list_handle_buffer_capacity_and_subslice_safe",
+      "file": "src/Dock/FerroDock.Model/collections/list_handle.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CollectionsFiles.collections_list_handle_buffer_capacity_and_subslice_safe",
+      "pattern": "for\\ offset\\ in\\ 0\\.\\.count\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.collections_mod_module_exports_contract",
+      "file": "src/Dock/FerroDock.Model/collections/mod.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CollectionsFiles.collections_mod_module_exports_contract",
+      "pattern": "mod\\ list_handle;"
+    },
+    {
+      "id": "src.ferro_dock_model.collections_read_only_observable_collection_lifecycle_close_fail_closed",
+      "file": "src/Dock/FerroDock.Model/collections/read_only_observable_collection.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CollectionsFiles.collections_read_only_observable_collection_lifecycle_close_fail_closed",
+      "pattern": "fn\\ drop\\(\\&mut\\ self\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.command_bars_dock_command_bar_definition_type_contract",
+      "file": "src/Dock/FerroDock.Model/command_bars/dock_command_bar_definition.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CommandBarsFiles.command_bars_dock_command_bar_definition_type_contract",
+      "pattern": "pub\\ struct\\ DockCommandBarDefinition\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.command_bars_dock_command_bar_item_dock_command_bar_item_type_contract",
+      "file": "src/Dock/FerroDock.Model/command_bars/dock_command_bar_item.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CommandBarsFiles.command_bars_dock_command_bar_item_dock_command_bar_item_type_contract",
+      "pattern": "pub\\ struct\\ DockCommandBarItem\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.command_bars_i_dock_command_bar_provider_type_contract",
+      "file": "src/Dock/FerroDock.Model/command_bars/i_dock_command_bar_provider.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CommandBarsFiles.command_bars_i_dock_command_bar_provider_type_contract",
+      "pattern": "pub\\ trait\\ IDockCommandBarProvider\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.command_bars_mod_module_exports_contract",
+      "file": "src/Dock/FerroDock.Model/command_bars/mod.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CommandBarsFiles.command_bars_mod_module_exports_contract",
+      "pattern": "mod\\ dock_command_bar_kind;"
+    },
+    {
+      "id": "src.ferro_dock_model.core_alignment_alignment_discriminants_valid",
+      "file": "src/Dock/FerroDock.Model/core/alignment.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_alignment_alignment_discriminants_valid",
+      "pattern": "pub\\ enum\\ Alignment\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.core_dock_capability_dock_capability_discriminants_valid",
+      "file": "src/Dock/FerroDock.Model/core/dock_capability.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_capability_dock_capability_discriminants_valid",
+      "pattern": "pub\\ enum\\ DockCapability\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.core_dock_capability_evaluation_dock_capability_evaluation_type_contract",
+      "file": "src/Dock/FerroDock.Model/core/dock_capability_evaluation.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_capability_evaluation_dock_capability_evaluation_type_contract",
+      "pattern": "pub\\ struct\\ DockCapabilityEvaluation\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.core_dock_capability_overrides_dock_capability_overrides_type_contract",
+      "file": "src/Dock/FerroDock.Model/core/dock_capability_overrides.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_capability_overrides_dock_capability_overrides_type_contract",
+      "pattern": "pub\\ struct\\ DockCapabilityOverrides\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.core_dock_capability_policy_dock_capability_policy_type_contract",
+      "file": "src/Dock/FerroDock.Model/core/dock_capability_policy.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_capability_policy_dock_capability_policy_type_contract",
+      "pattern": "pub\\ struct\\ DockCapabilityPolicy\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.core_dock_capability_value_source_type_contract",
+      "file": "src/Dock/FerroDock.Model/core/dock_capability_value_source.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_capability_value_source_type_contract",
+      "pattern": "pub\\ enum\\ DockCapabilityValueSource\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.core_dock_floating_window_host_mode_lifecycle_close_fail_closed",
+      "file": "src/Dock/FerroDock.Model/core/dock_floating_window_host_mode.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_floating_window_host_mode_lifecycle_close_fail_closed",
+      "pattern": "fn\\ try_from\\(value:\\ i32\\)\\ \\->\\ Result<Self,\\ Self::Error>\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.core_dock_group_validator_dock_group_validator_type_contract",
+      "file": "src/Dock/FerroDock.Model/core/dock_group_validator.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_group_validator_dock_group_validator_type_contract",
+      "pattern": "pub\\ struct\\ DockGroupValidator;"
+    },
+    {
+      "id": "src.ferro_dock_model.core_dock_inheritance_helper_dock_inheritance_helper_type_contract",
+      "file": "src/Dock/FerroDock.Model/core/dock_inheritance_helper.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_inheritance_helper_dock_inheritance_helper_type_contract",
+      "pattern": "pub\\ struct\\ DockInheritanceHelper;"
+    },
+    {
+      "id": "src.ferro_dock_model.core_dock_manager_options_dock_manager_options_type_contract",
+      "file": "src/Dock/FerroDock.Model/core/dock_manager_options.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_manager_options_dock_manager_options_type_contract",
+      "pattern": "pub\\ struct\\ DockManagerOptions\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.core_dock_mode_lifecycle_close_fail_closed",
+      "file": "src/Dock/FerroDock.Model/core/dock_mode.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_mode_lifecycle_close_fail_closed",
+      "pattern": "fn\\ try_from\\(value:\\ i32\\)\\ \\->\\ Result<Self,\\ Self::Error>\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.core_dock_operation_dock_operation_discriminants_valid",
+      "file": "src/Dock/FerroDock.Model/core/dock_operation.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_operation_dock_operation_discriminants_valid",
+      "pattern": "pub\\ enum\\ DockOperation\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.core_dock_operation_extensions_stride_align_idempotent",
+      "file": "src/Dock/FerroDock.Model/core/dock_operation_extensions.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_operation_extensions_stride_align_idempotent",
+      "pattern": "impl\\ DockOperation\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.core_dock_operation_mask_extensions_module_exports_contract",
+      "file": "src/Dock/FerroDock.Model/core/dock_operation_mask_extensions.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_operation_mask_extensions_module_exports_contract",
+      "pattern": "pub\\ fn\\ allows\\(self,\\ operation:\\ DockOperation\\)\\ \\->\\ bool\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.core_dock_point_buffer_capacity_and_subslice_safe",
+      "file": "src/Dock/FerroDock.Model/core/dock_point.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_point_buffer_capacity_and_subslice_safe",
+      "pattern": "let\\ mut\\ buffer\\ =\\ ryu::Buffer::new\\(\\);"
+    },
+    {
+      "id": "src.ferro_dock_model.core_dock_rect_rect_extents_nonneg",
+      "file": "src/Dock/FerroDock.Model/core/dock_rect.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_rect_rect_extents_nonneg",
+      "pattern": "fn\\ eq\\(\\&self,\\ other:\\ \\&Self\\)\\ \\->\\ bool\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.core_events_active_dockable_changed_event_args_type_contract",
+      "file": "src/Dock/FerroDock.Model/core/events/active_dockable_changed_event_args.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart02.core_events_active_dockable_changed_event_args_type_contract",
+      "pattern": "pub\\ struct\\ ActiveDockableChangedEventArgs\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.core_events_dock_window_closing_event_args_type_contract",
+      "file": "src/Dock/FerroDock.Model/core/events/dock_window_closing_event_args.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart02.core_events_dock_window_closing_event_args_type_contract",
+      "pattern": "pub\\ struct\\ DockWindowClosingEventArgs\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.core_events_dockable_activated_event_args_type_contract",
+      "file": "src/Dock/FerroDock.Model/core/events/dockable_activated_event_args.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart02.core_events_dockable_activated_event_args_type_contract",
+      "pattern": "pub\\ struct\\ DockableActivatedEventArgs\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.core_events_dockable_closing_event_args_type_contract",
+      "file": "src/Dock/FerroDock.Model/core/events/dockable_closing_event_args.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart02.core_events_dockable_closing_event_args_type_contract",
+      "pattern": "pub\\ struct\\ DockableClosingEventArgs\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.core_events_dockable_deactivated_event_args_type_contract",
+      "file": "src/Dock/FerroDock.Model/core/events/dockable_deactivated_event_args.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart02.core_events_dockable_deactivated_event_args_type_contract",
+      "pattern": "pub\\ struct\\ DockableDeactivatedEventArgs\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.io_mod_module_exports_contract",
+      "file": "src/Dock/FerroDock.Model/io/mod.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.IoFiles.io_mod_module_exports_contract",
+      "pattern": "mod\\ memory_stream;"
+    },
+    {
+      "id": "src.ferro_dock_model.io_stream_stream_error_discriminants_valid",
+      "file": "src/Dock/FerroDock.Model/io/stream.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.IoFiles.io_stream_stream_error_discriminants_valid",
+      "pattern": "pub\\ enum\\ StreamError\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.services_confirmation_request_lifecycle_close_fail_closed",
+      "file": "src/Dock/FerroDock.Model/services/confirmation_request.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_confirmation_request_lifecycle_close_fail_closed",
+      "pattern": "pub\\ type\\ ConfirmationCloseAction\\ =\\ Rc<dyn\\ Fn\\(Rc<ConfirmationRequest>,\\ bool\\)>;"
+    },
+    {
+      "id": "src.ferro_dock_model.services_delegate_command_lifecycle_close_fail_closed",
+      "file": "src/Dock/FerroDock.Model/services/delegate_command.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_delegate_command_lifecycle_close_fail_closed",
+      "pattern": "type\\ Execute\\ =\\ Rc<dyn\\ Fn\\(Option<\\&dyn\\ Any>\\)>;"
+    },
+    {
+      "id": "src.ferro_dock_model.services_dialog_content_dialog_content_type_contract",
+      "file": "src/Dock/FerroDock.Model/services/dialog_content.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_dialog_content_dialog_content_type_contract",
+      "pattern": "pub\\ struct\\ DialogContent\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.services_dialog_request_lifecycle_close_fail_closed",
+      "file": "src/Dock/FerroDock.Model/services/dialog_request.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_dialog_request_lifecycle_close_fail_closed",
+      "pattern": "pub\\ type\\ DialogCloseAction\\ =\\ Rc<dyn\\ Fn\\(Rc<DialogRequest>,\\ Option<BoxedValue>\\)>;"
+    },
+    {
+      "id": "src.ferro_dock_model.services_i_dock_busy_service_lifecycle_close_fail_closed",
+      "file": "src/Dock/FerroDock.Model/services/i_dock_busy_service.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_dock_busy_service_lifecycle_close_fail_closed",
+      "pattern": "pub\\ type\\ BusyAction\\ =\\ Rc<dyn\\ Fn\\(\\)\\ \\->\\ Shared<Result<\\(\\),\\ ObservableError>>>;"
+    },
+    {
+      "id": "src.ferro_dock_model.services_i_dock_confirmation_service_lifecycle_close_fail_closed",
+      "file": "src/Dock/FerroDock.Model/services/i_dock_confirmation_service.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_dock_confirmation_service_lifecycle_close_fail_closed",
+      "pattern": "fn\\ close\\(\\&self,\\ request:\\ Rc<ConfirmationRequest>,\\ result:\\ bool\\);"
+    },
+    {
+      "id": "src.ferro_dock_model.services_i_dock_dialog_content_idock_dialog_content_type_contract",
+      "file": "src/Dock/FerroDock.Model/services/i_dock_dialog_content.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_dock_dialog_content_idock_dialog_content_type_contract",
+      "pattern": "pub\\ trait\\ IDockDialogContent\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.services_i_dock_dialog_service_lifecycle_close_fail_closed",
+      "file": "src/Dock/FerroDock.Model/services/i_dock_dialog_service.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_dock_dialog_service_lifecycle_close_fail_closed",
+      "pattern": "fn\\ close\\(\\&self,\\ request:\\ Rc<DialogRequest>,\\ result:\\ Option<BoxedValue>\\);"
+    },
+    {
+      "id": "src.ferro_dock_model.services_i_dock_global_busy_service_lifecycle_close_fail_closed",
+      "file": "src/Dock/FerroDock.Model/services/i_dock_global_busy_service.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_dock_global_busy_service_lifecycle_close_fail_closed",
+      "pattern": "pub\\ trait\\ IDockGlobalBusyService:\\ INotifyPropertyChanged\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.services_i_dock_global_confirmation_service_lifecycle_close_fail_closed",
+      "file": "src/Dock/FerroDock.Model/services/i_dock_global_confirmation_service.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_dock_global_confirmation_service_lifecycle_close_fail_closed",
+      "pattern": "pub\\ trait\\ IDockGlobalConfirmationService:\\ INotifyPropertyChanged\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.services_i_dock_global_dialog_service_lifecycle_close_fail_closed",
+      "file": "src/Dock/FerroDock.Model/services/i_dock_global_dialog_service.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_dock_global_dialog_service_lifecycle_close_fail_closed",
+      "pattern": "pub\\ trait\\ IDockGlobalDialogService:\\ INotifyPropertyChanged\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.services_i_host_overlay_services_ihost_overlay_services_type_contract",
+      "file": "src/Dock/FerroDock.Model/services/i_host_overlay_services.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_host_overlay_services_ihost_overlay_services_type_contract",
+      "pattern": "pub\\ trait\\ IHostOverlayServices\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.services_i_reloadable_ireloadable_type_contract",
+      "file": "src/Dock/FerroDock.Model/services/i_reloadable.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_reloadable_ireloadable_type_contract",
+      "pattern": "pub\\ trait\\ IReloadable\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.services_i_visual_tree_lifecycle_ivisual_tree_lifecycle_type_contract",
+      "file": "src/Dock/FerroDock.Model/services/i_visual_tree_lifecycle.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_visual_tree_lifecycle_ivisual_tree_lifecycle_type_contract",
+      "pattern": "pub\\ trait\\ IVisualTreeLifecycle\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model.services_mod_module_exports_contract",
+      "file": "src/Dock/FerroDock.Model/services/mod.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_mod_module_exports_contract",
+      "pattern": "mod\\ i_dock_global_busy_service;"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.engine_test_support_lifecycle_close_fail_closed",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/engine_test_support.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.RootFiles.engine_test_support_lifecycle_close_fail_closed",
+      "pattern": "type\\ Callback\\ =\\ Rc<dyn\\ Fn\\(\\)>;"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.factory_impl_lifecycle_close_fail_closed",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/factory_impl.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.RootFiles.factory_impl_lifecycle_close_fail_closed",
+      "pattern": "fn\\ active_dockable_changed\\(\\&self,\\ handler:\\ \\$crate::__private::Rc<dyn\\ Fn\\(\\&\\$crate::__private::ActiveDockableChan"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.lib_lifecycle_close_fail_closed",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/lib.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.RootFiles.lib_lifecycle_close_fail_closed",
+      "pattern": "pub\\ use\\ ferroui_system::IDisposable;"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.controls_dock_dock_dock_dock_type_contract",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/dock_dock.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_dock_dock_dock_dock_type_contract",
+      "pattern": "pub\\ struct\\ DockDock\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.controls_document_document_type_contract",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/document.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_document_document_type_contract",
+      "pattern": "pub\\ struct\\ Document\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.controls_document_dock_document_dock_type_contract",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/document_dock.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_document_dock_document_dock_type_contract",
+      "pattern": "pub\\ struct\\ DocumentDock\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.controls_grid_dock_grid_dock_type_contract",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/grid_dock.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_grid_dock_grid_dock_type_contract",
+      "pattern": "pub\\ struct\\ GridDock\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.controls_grid_dock_splitter_grid_dock_splitter_type_contract",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/grid_dock_splitter.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_grid_dock_splitter_grid_dock_splitter_type_contract",
+      "pattern": "pub\\ struct\\ GridDockSplitter\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.controls_mod_module_exports_contract",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/mod.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_mod_module_exports_contract",
+      "pattern": "mod\\ document;"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.controls_proportional_dock_proportional_dock_type_contract",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/proportional_dock.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_proportional_dock_proportional_dock_type_contract",
+      "pattern": "pub\\ struct\\ ProportionalDock\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.controls_root_dock_root_dock_type_contract",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/root_dock.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_root_dock_root_dock_type_contract",
+      "pattern": "pub\\ struct\\ RootDock\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.controls_stack_dock_stack_dock_type_contract",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/stack_dock.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_stack_dock_stack_dock_type_contract",
+      "pattern": "pub\\ struct\\ StackDock\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.controls_tool_tool_type_contract",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/tool.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_tool_tool_type_contract",
+      "pattern": "pub\\ struct\\ Tool\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.controls_tool_dock_stride_align_idempotent",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/tool_dock.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_tool_dock_stride_align_idempotent",
+      "pattern": "alignment:\\ RefCell<Alignment>,"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.controls_uniform_grid_dock_uniform_grid_dock_type_contract",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/uniform_grid_dock.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_uniform_grid_dock_uniform_grid_dock_type_contract",
+      "pattern": "pub\\ struct\\ UniformGridDock\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.controls_wrap_dock_wrap_dock_type_contract",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/wrap_dock.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_wrap_dock_wrap_dock_type_contract",
+      "pattern": "pub\\ struct\\ WrapDock\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.core_dock_base_navigate_parameter_discriminants_valid",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/core/dock_base.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.CoreFiles.core_dock_base_navigate_parameter_discriminants_valid",
+      "pattern": "enum\\ NavigateParameter\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.core_dockable_base_dockable_base_callbacks_type_contract",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/core/dockable_base.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.CoreFiles.core_dockable_base_dockable_base_callbacks_type_contract",
+      "pattern": "pub\\ trait\\ DockableBaseCallbacks\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.core_mod_module_exports_contract",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/core/mod.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.CoreFiles.core_mod_module_exports_contract",
+      "pattern": "mod\\ dock_base;"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.core_reactive_base_reactive_base_type_contract",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/core/reactive_base.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.CoreFiles.core_reactive_base_reactive_base_type_contract",
+      "pattern": "pub\\ struct\\ ReactiveBase\\ \\{"
+    },
+    {
       "id": "src.ferro_ui_controls_tree_data_grid.assets_module_exports_contract",
       "file": "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/assets.rs",
       "law": "FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.RootFiles.assets_module_exports_contract",
@@ -51902,24 +52160,6 @@
       "pattern": "mod\\ ferro_shaped_text;"
     },
     {
-      "id": "src.ferro_dock.dock_single_pass_conserves_pixels",
-      "file": "src/Dock/FerroDock/controls/proportional_stack_panel/proportional_stack_panel.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.ProportionalStackPanel.dock_single_pass_conserves_pixels",
-      "pattern": "fn\\ on_assign_proportions\\(this,size:Size,splitter_thickness:f64\\);"
-    },
-    {
-      "id": "src.ferro_dock.dock_safe_clamp_never_inverts",
-      "file": "src/Dock/FerroDock/controls/proportional_stack_panel/internal/proportion_constraint_handler.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.ProportionalStackPanel.dock_safe_clamp_never_inverts",
-      "pattern": "pub\\(crate\\)\\ fn\\ new\\(orientation:\\ Orientation,\\ available_dimension:\\ f64\\)\\ \\->\\ Self\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock.dock_resizer_conserves_sum_and_bounds",
-      "file": "src/Dock/FerroDock/controls/proportional_stack_panel/internal/proportion_resizer.rs",
-      "law": "FerroLean.Src.Dock.FerroDock.ProportionalStackPanel.dock_resizer_conserves_sum_and_bounds",
-      "pattern": "pub\\(crate\\)\\ fn\\ new\\("
-    },
-    {
       "id": "src.ferro_dock_model.dock_capability_override_dominates",
       "file": "src/Dock/FerroDock.Model/dock_capability_resolver.rs",
       "law": "FerroLean.Src.Dock.FerroDockModel.Root.dock_capability_override_dominates",
@@ -52637,7 +52877,7 @@
     {
       "id": "src.ferro_ui_browser.browser_uses_edit_context_exact_partition",
       "file": "src/Browser/FerroUI.Browser/browser_text_input_method.rs",
-      "pattern": "fn\\s+uses_edit_context\\(available:\\s*bool,\\s*masked:\\s*bool,\\s*text_input_element:\\s*bool\\)",
+      "pattern": "fn\\s+uses_edit_context\\(available:\\s*bool,\\s*masked:\\s*bool,\\s*text_input_element:\\s*bool,\\s*accessible:\\s*bool\\)",
       "law": "FerroLean.Interconnected.EditContextAndModalFocusBridge.browser_uses_edit_context_exact_partition"
     },
     {
@@ -53521,6 +53761,306 @@
       "file": "src/Skia/FerroUI.Skia/Cargo.toml",
       "pattern": "default = \\[\"opengl\", \"metal\", \"vulkan-interop\"\\][\\s\\S]*?vulkan-interop = \\[\"dep:ferroui-vulkan\"\\]",
       "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.aat_morx_rtl_direction_and_bounds",
+      "file": "src/ProGPU/FerroUI.ProGPU/aat_morx.rs",
+      "pattern": "const MAX_COMPONENT_STACK: usize = 64;[\\s\\S]*?const MAX_ACTIONS_PER_TRANSITION: usize = 64;[\\s\\S]*?let reverse = if logical \\{ descending \\} else \\{ descending \\^ is_rtl \\};",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.aat_morx_rtl_direction_and_bounds"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.aat_morx_rtl_direction_and_bounds",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/aat_morx.rs",
+      "pattern": "const MAX_COMPONENT_STACK: usize = 64;[\\s\\S]*?const MAX_ACTIONS_PER_TRANSITION: usize = 64;[\\s\\S]*?let reverse = if logical \\{ descending \\} else \\{ descending \\^ is_rtl \\};",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.aat_morx_rtl_direction_and_bounds"
+    },
+    {
+      "id": "src.ferro_dock.dock_deferred_batch_size_bounded",
+      "file": "src/Dock/FerroDock/controls/deferred_content_control/timeline_queue.rs",
+      "pattern": "let batch_size = usize::try_from\\(timeline\\.max_presentations_per_pass\\(\\)\\.max\\(1\\)\\)",
+      "law": "FerroLean.Src.Dock.FerroDock.DeferredContentControl.dock_deferred_batch_size_bounded"
+    },
+    {
+      "id": "src.ferro_dock.dock_recycling_key_requires_non_whitespace_id",
+      "file": "src/Dock/FerroDock/controls/recycling/control_recycling.rs",
+      "pattern": "if !id\\.chars\\(\\)\\.all\\(char::is_whitespace\\) \\{",
+      "law": "FerroLean.Src.Dock.FerroDock.Recycling.dock_recycling_key_requires_non_whitespace_id"
+    },
+    {
+      "id": "src.ferro_dock_model.dock_recycling_model_addr_eq_equiv",
+      "file": "src/Dock/FerroDock.Model/recycling/i_control_recycling.rs",
+      "pattern": "std::ptr::addr_eq\\(self as \\*const Self, other as \\*const Self\\)",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RecyclingModel.dock_recycling_model_addr_eq_equiv"
+    },
+    {
+      "id": "src.ferro_dock.dock_recycling_ferro_bridge_preserves_option",
+      "file": "src/Dock/FerroDock/model/recycling/contract_metadata.rs",
+      "pattern": "properties:\\[TryToUseIdAsKey:bool\\{get:\\|this:&Rc<dyn IControlRecycling>\\|this\\.try_to_use_id_as_key\\(\\),set:\\|this:&Rc<dyn IControlRecycling>,value\\|this\\.set_try_to_use_id_as_key\\(value\\)\\}\\],",
+      "law": "FerroLean.Src.Dock.FerroDock.RecyclingModel.dock_recycling_ferro_bridge_preserves_option"
+    },
+    {
+      "id": "src.ferro_dock.dock_ferro_mdi_clamp_contained",
+      "file": "src/Dock/FerroDock/mdi/classic_mdi_layout_manager.rs",
+      "pattern": "if x \\+ width > available\\.width \\{",
+      "law": "FerroLean.Src.Dock.FerroDock.Mdi.dock_ferro_mdi_clamp_contained"
+    },
+    {
+      "id": "src.ferro_dock.dock_diagnostics_overlay_no_duplicate_attach",
+      "file": "src/Dock/FerroDock/diagnostics/dock_debug_overlay_manager.rs",
+      "pattern": "if self\\.helpers\\.borrow\\(\\)\\.contains_key\\(&dock\\) \\{",
+      "law": "FerroLean.Src.Dock.FerroDock.DiagnosticsRoot.dock_diagnostics_overlay_no_duplicate_attach"
+    },
+    {
+      "id": "src.ferro_dock.dock_themes_browser_compact_precedence",
+      "file": "src/Dock/FerroDock/themes/browser/browser_tab_theme.rs",
+      "pattern": "if self\\.density_style\\.get\\(\\) == DockDensityStyle::Compact \\{",
+      "law": "FerroLean.Src.Dock.FerroDock.ThemesBrowser.dock_themes_browser_compact_precedence"
+    },
+    {
+      "id": "src.ferro_dock.dock_themes_fluent_presets_bijection",
+      "file": "src/Dock/FerroDock/themes/fluent/dock_fluent_theme_manager.rs",
+      "pattern": "pub\\ struct\\ DockFluentThemeManager",
+      "law": "FerroLean.Src.Dock.FerroDock.ThemesFluent.dock_themes_fluent_presets_bijection"
+    },
+    {
+      "id": "src.ferro_dock.dock_themes_simple_override_singleton_idempotent",
+      "file": "src/Dock/FerroDock/themes/simple/dock_simple_theme.rs",
+      "pattern": "if !self\\.cache_document_tab_content\\.get\\(\\) \\{",
+      "law": "FerroLean.Src.Dock.FerroDock.ThemesSimple.dock_themes_simple_override_singleton_idempotent"
+    },
+    {
+      "id": "src.ferro_dock_model.dock_markup_ext_fallback_preserves_hit",
+      "file": "src/Dock/FerroDock.Model/markup_extension/reference_extension.rs",
+      "pattern": "let value = scope\\.find_value\\(&name\\)\\?;",
+      "law": "FerroLean.Src.Dock.FerroDockModel.MarkupExtension.dock_markup_ext_fallback_preserves_hit"
+    },
+    {
+      "id": "src.ferro_dock.dock_model_ferro_enum_parse_arity_exact",
+      "file": "src/Dock/FerroDock/model/enum_text.rs",
+      "pattern": "let number = candidate\\.parse::<i32>\\(\\)\\.ok\\(\\)\\.map\\(i64::from\\)\\.or_else\\(\\|\\| \\{",
+      "law": "FerroLean.Src.Dock.FerroDock.ModelIntegration.dock_model_ferro_enum_parse_arity_exact"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.dock_model_rxui_nan_eq_reflexive",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/core/dock_window.rs",
+      "pattern": "if current == value \\|\\| \\(current\\.is_nan\\(\\) && value\\.is_nan\\(\\)\\) \\{",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.RootPart01.dock_model_rxui_nan_eq_reflexive"
+    },
+    {
+      "id": "src.ferro_dock.dock_model_rxui_ferro_blocks_self_cast_cycle",
+      "file": "src/Dock/FerroDock/reactiveui/reactive_metadata/model_probe.rs",
+      "pattern": "if original\\.as_ref\\(\\)\\.type_id\\(\\) == TypeId::of::<Rc<dyn IDockable>>\\(\\) \\{",
+      "law": "FerroLean.Src.Dock.FerroDock.ReactiveUIModelPart01.dock_model_rxui_ferro_blocks_self_cast_cycle"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.dock_busy_service_balanced_scope",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/services/dock_busy_service.rs",
+      "pattern": "if count <= 0 \\{",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ServicesRootPart01.dock_busy_service_balanced_scope"
+    },
+    {
+      "id": "src.ferro_dock.dock_services_ferro_serial_single_active",
+      "file": "src/Dock/FerroDock/reactiveui/services/controls/dock_reactive_user_control.rs",
+      "pattern": "handle\\.set_disposable\\(Some\\(next\\)\\);",
+      "law": "FerroLean.Src.Dock.FerroDock.ReactiveUIServicesPart01.dock_services_ferro_serial_single_active"
+    },
+    {
+      "id": "src.ferro_dock_model.dock_runtime_value_bridge_roundtrip",
+      "file": "src/Dock/FerroDock.Model/runtime/value_bridge.rs",
+      "pattern": "if let Some\\(value\\) = value\\.downcast_ref::<NativeValue>\\(\\) \\{",
+      "law": "FerroLean.Src.Dock.FerroDockModel.Runtime.dock_runtime_value_bridge_roundtrip"
+    },
+    {
+      "id": "src.ferro_dock_serializer_json.dock_serializer_polymorphic_rejects_ambiguous_or_cyclic",
+      "file": "src/Dock/FerroDock.Serializer.Json/polymorphic_metadata.rs",
+      "pattern": "if chosen\\.replace\\(position\\)\\.is_some\\(\\) \\{",
+      "law": "FerroLean.Src.Dock.FerroDockSerializerJson.Root.dock_serializer_polymorphic_rejects_ambiguous_or_cyclic"
+    },
+    {
+      "id": "src.ferro_dock_serializer_stj_gen.dock_serializer_gen_rejects_open_or_abstract",
+      "file": "src/Dock/FerroDock.Serializer.SystemTextJson.Generators/generation_model_builder.rs",
+      "pattern": "return Err\\(CompilationError\\(\"Cyclic base type\"\\.into\\(\\)\\)\\);",
+      "law": "FerroLean.Src.Dock.FerroDockSerializerSystemTextJsonGenerators.Root.dock_serializer_gen_rejects_open_or_abstract"
+    },
+    {
+      "id": "src.ferro_dock_serializer_stj_gen_rust.dock_serializer_gen_rust_only_last_segment",
+      "file": "src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust/generic_metadata.rs",
+      "pattern": "syn::PathArguments::AngleBracketed\\(a\\) if index == last => \\{",
+      "law": "FerroLean.Src.Dock.FerroDockSerializerSystemTextJsonGeneratorsRust.Root.dock_serializer_gen_rust_only_last_segment"
+    },
+    {
+      "id": "src.ferro_dock_serializer_json.dock_serializer_rxui_custom_model_preserves_nodup",
+      "file": "src/Dock/FerroDock.Serializer.Json/reactiveui/model_registration.rs",
+      "pattern": "if model\\.name\\.trim\\(\\)\\.is_empty\\(\\)",
+      "law": "FerroLean.Src.Dock.FerroDockSerializerJson.ReactiveUI.dock_serializer_rxui_custom_model_preserves_nodup"
+    },
+    {
+      "id": "src.ferro_dock.dock_settings_host_mode_never_default",
+      "file": "src/Dock/FerroDock/settings/dock_settings.rs",
+      "pattern": "if mode != DockFloatingWindowHostMode::Default \\{",
+      "law": "FerroLean.Src.Dock.FerroDock.Settings.dock_settings_host_mode_never_default"
+    },
+    {
+      "id": "src.ferro_dock.dock_selector_overlay_visibility_hit_test_lockstep",
+      "file": "src/Dock/FerroDock/controls/dock_selector_overlay.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.Controls.dock_selector_overlay_visibility_hit_test_lockstep",
+      "pattern": "this\\.pseudo_classes\\(\\)\\.set\\(\":open\",\\ this\\.is_open\\(\\)\\);"
+    },
+    {
+      "id": "src.ferro_dock.dock_model_items_index_and_typed_notifying_gate",
+      "file": "src/Dock/FerroDock/model_items.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.Root.dock_model_items_index_and_typed_notifying_gate",
+      "pattern": "struct\\ ModelItems<T:\\ PropertyValue>\\(ListHandle<T>\\);"
+    },
+    {
+      "id": "src.ferro_dock.dock_automation_peer_four_tier_fallback_priority",
+      "file": "src/Dock/FerroDock/automation/peers/dock_automation_peer_helper.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.Automation.dock_automation_peer_four_tier_fallback_priority",
+      "pattern": "pub\\(crate\\)\\ struct\\ DockAutomationPeerHelper;"
+    },
+    {
+      "id": "src.ferro_dock.dock_window_state_bijection_and_mdi_retraction",
+      "file": "src/Dock/FerroDock/internal/dock_window_state_helper.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.Internal.dock_window_state_bijection_and_mdi_retraction",
+      "pattern": "WindowState::FullScreen\\ =>\\ DockWindowState::FullScreen,"
+    },
+    {
+      "id": "src.ferro_dock.int_less_than_converter_irreflexive_monotone_antitone",
+      "file": "src/Dock/FerroDock/converters/int_less_than_converter.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.Converters.int_less_than_converter_irreflexive_monotone_antitone",
+      "pattern": "true_if_less_than:\\ Cell::new\\(0\\),"
+    },
+    {
+      "id": "src.ferro_dock.dock_command_bar_build_filter_len_le",
+      "file": "src/Dock/FerroDock/command_bars/default_dock_command_bar_adapter.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.CommandBars.dock_command_bar_build_filter_len_le",
+      "pattern": "DockCommandBarKind::Menu\\ =>\\ Self::build_menu\\(\\&items\\),"
+    },
+    {
+      "id": "src.ferro_dock.dock_selector_item_title_fallback_preserves_flags",
+      "file": "src/Dock/FerroDock/selectors/dock_selector_item.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.Selectors.dock_selector_item_title_fallback_preserves_flags",
+      "pattern": "pub\\ struct\\ DockSelectorItem\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock.external_dock_surface_ptr_eq_equivalence_relation",
+      "file": "src/Dock/FerroDock/contract/i_external_dock_surface.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.Contract.external_dock_surface_ptr_eq_equivalence_relation",
+      "pattern": "\\(Some\\(left\\),\\ Some\\(right\\)\\)\\ =>\\ left\\.ptr_eq\\(\\&right\\),"
+    },
+    {
+      "id": "src.ferro_dock.dock_preset_theme_switch_variant_and_bounds_guard",
+      "file": "src/Dock/FerroDock/themes/dock_preset_theme_manager_base.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.Themes.dock_preset_theme_switch_variant_and_bounds_guard",
+      "pattern": "if\\ preset_names\\.count\\(\\)\\ !=\\ preset_uris\\.count\\(\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock.dock_lifecycle_attach_detach_reverse_and_dedup",
+      "file": "src/Dock/FerroDock/behaviors/visual_tree_lifecycle_behavior.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.Behaviors.dock_lifecycle_attach_detach_reverse_and_dedup",
+      "pattern": "if\\ !same_element\\(element,\\ \\&context,\\ own\\.as_ref\\(\\),\\ \\&model\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock.scroll_viewer_line_direction_unit_steps_orthogonal",
+      "file": "src/Dock/FerroDock/commands/scroll_viewer_line_command.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.Commands.scroll_viewer_line_direction_unit_steps_orthogonal",
+      "pattern": "pub\\ enum\\ ScrollViewerLineDirection\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock.dock_diagnostic_multicast_snapshot_count_invariant",
+      "file": "src/Dock/FerroDock/diagnostics/dock_diagnostic_events.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.Diagnostics.dock_diagnostic_multicast_snapshot_count_invariant",
+      "pattern": "Self::select_dockable_requested\\(\\)\\.raise\\(\\&dockable\\);"
+    },
+    {
+      "id": "src.ferro_dock.dock_factory_prune_removes_exact_intersection",
+      "file": "src/Dock/FerroDock/services/dock_control_factory_service.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.Services.dock_factory_prune_removes_exact_intersection",
+      "pattern": "if\\ !Self::has_other_dock_control_for_layout\\(\\&\\*factory,\\ \\&layout\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock.debug_overlay_adorner_tag_index_and_idempotent_hover",
+      "file": "src/Dock/FerroDock/diagnostics/controls/debug_overlay_adorner.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.DiagnosticsControls.debug_overlay_adorner_tag_index_and_idempotent_hover",
+      "pattern": "if\\ \\*self\\.pointer_over\\.borrow\\(\\)\\ !=\\ control\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock.debug_overlay_helper_disjunction_and_idempotent_remove",
+      "file": "src/Dock/FerroDock/diagnostics/helpers/debug_overlay_helper.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.DiagnosticsHelpers.debug_overlay_helper_disjunction_and_idempotent_remove",
+      "pattern": "DockProperties::get_is_dock_target\\(control\\)"
+    },
+    {
+      "id": "src.ferro_dock.root_dock_debug_detach_clears_slots_and_filter_notifying",
+      "file": "src/Dock/FerroDock/diagnostics/behaviors/root_dock_debug_behavior.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.DiagnosticsBehaviors.root_dock_debug_detach_clears_slots_and_filter_notifying",
+      "pattern": "if\\ !self\\.0\\.is_unfiltered\\(\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock.local_event_log_clock_timestamp_pattern_length_12",
+      "file": "src/Dock/FerroDock/diagnostics/infrastructure/root_dock_debug_composition.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.DiagnosticsInfrastructure.local_event_log_clock_timestamp_pattern_length_12",
+      "pattern": "DateTime::now\\(\\)\\.to_string_with\\(\"HH:mm:ss\\.fff\"\\)"
+    },
+    {
+      "id": "src.ferro_dock.root_dock_debug_vm_filter_count_bounds_and_unfiltered",
+      "file": "src/Dock/FerroDock/diagnostics/view_models/root_dock_debug_view_model.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.DiagnosticsViewModels.root_dock_debug_vm_filter_count_bounds_and_unfiltered",
+      "pattern": "if\\ self\\.filter\\.borrow\\(\\)\\.as_ref\\(\\)\\.is_none_or\\(String::is_empty\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock.reactive_dock_ferro_assembly_three_distinct_namespaces",
+      "file": "src/Dock/FerroDock/reactiveui/register_types.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.ReactiveUIModelPart02.reactive_dock_ferro_assembly_three_distinct_namespaces",
+      "pattern": "pub\\ fn\\ register_types\\(\\)"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.dock_try_navigate_back_preserves_nonempty_stack",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/services/navigation/services/dock_navigation_helpers.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ServicesNavigation.dock_try_navigate_back_preserves_nonempty_stack",
+      "pattern": "if\\ host\\.router\\(\\)\\.navigation_stack\\(\\)\\.count\\(\\)\\ <=\\ 1\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.dock_action_disposable_executes_at_most_once",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/services/threading/action_disposable.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ServicesThreading.dock_action_disposable_executes_at_most_once",
+      "pattern": "let\\ action\\ =\\ self\\.dispose\\.borrow_mut\\(\\)\\.take\\(\\);"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.dock_window_lifecycle_cleanup_at_most_once_per_key",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/services/lifecycle/dock_window_lifecycle_service.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ServicesLifecycle.dock_window_lifecycle_cleanup_at_most_once_per_key",
+      "pattern": "if\\ cleaned\\.contains_key\\(\\&key\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock_model_reactive_ui.dock_services_root_exports_four_distinct_subsystems",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/services/mod.rs",
+      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ServicesRootPart02.dock_services_root_exports_four_distinct_subsystems",
+      "pattern": "pub\\ mod\\ navigation;"
+    },
+    {
+      "id": "src.ferro_dock.dock_services_ferro_assembly_namespace_mapping",
+      "file": "src/Dock/FerroDock/reactiveui/services/register_types.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.ReactiveUIServicesPart02.dock_services_ferro_assembly_namespace_mapping",
+      "pattern": "pub\\ fn\\ register_types\\(\\)"
+    },
+    {
+      "id": "src.ferro_dock.dock_single_pass_conserves_pixels",
+      "file": "src/Dock/FerroDock/controls/proportional_stack_panel/proportional_stack_panel.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.ProportionalStackPanel.dock_single_pass_conserves_pixels",
+      "pattern": "fn\\ on_assign_proportions\\(this,size:Size,splitter_thickness:f64\\);"
+    },
+    {
+      "id": "src.ferro_dock.dock_safe_clamp_never_inverts",
+      "file": "src/Dock/FerroDock/controls/proportional_stack_panel/internal/proportion_constraint_handler.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.ProportionalStackPanel.dock_safe_clamp_never_inverts",
+      "pattern": "pub\\(crate\\)\\ fn\\ new\\(orientation:\\ Orientation,\\ available_dimension:\\ f64\\)\\ \\->\\ Self\\ \\{"
+    },
+    {
+      "id": "src.ferro_dock.dock_resizer_conserves_sum_and_bounds",
+      "file": "src/Dock/FerroDock/controls/proportional_stack_panel/internal/proportion_resizer.rs",
+      "law": "FerroLean.Src.Dock.FerroDock.ProportionalStackPanel.dock_resizer_conserves_sum_and_bounds",
+      "pattern": "pub\\(crate\\)\\ fn\\ new\\("
     },
     {
       "id": "src.ferro_dock.automation_mod_module_exports_contract",
@@ -55797,70 +56337,16 @@
       "pattern": "pub\\ fn\\ register_types\\(\\)\\ \\{"
     },
     {
-      "id": "src.ferro_dock_model.adapters_host_adapter_lifecycle_close_fail_closed",
-      "file": "src/Dock/FerroDock.Model/adapters/host_adapter.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.AdaptersFiles.adapters_host_adapter_lifecycle_close_fail_closed",
-      "pattern": "impl\\ Drop\\ for\\ ExitGuard<'_>\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.adapters_mod_adapter_owner_discriminants_valid",
-      "file": "src/Dock/FerroDock.Model/adapters/mod.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.AdaptersFiles.adapters_mod_adapter_owner_discriminants_valid",
-      "pattern": "enum\\ AdapterOwner<T:\\ \\?Sized>\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.adapters_navigate_adapter_lifecycle_close_fail_closed",
-      "file": "src/Dock/FerroDock.Model/adapters/navigate_adapter.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.AdaptersFiles.adapters_navigate_adapter_lifecycle_close_fail_closed",
-      "pattern": "pub\\ fn\\ close\\(\\&self\\)\\ \\{"
-    },
-    {
       "id": "src.ferro_dock_model.adapters_tracking_adapter_module_exports_contract",
       "file": "src/Dock/FerroDock.Model/adapters/tracking_adapter.rs",
       "law": "FerroLean.Src.Dock.FerroDockModel.AdaptersFiles.adapters_tracking_adapter_module_exports_contract",
       "pattern": "pub\\ struct\\ TrackingAdapter"
     },
     {
-      "id": "src.ferro_dock_model.collections_i_enumerable_lifecycle_close_fail_closed",
-      "file": "src/Dock/FerroDock.Model/collections/i_enumerable.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CollectionsFiles.collections_i_enumerable_lifecycle_close_fail_closed",
-      "pattern": "pub\\ trait\\ IEnumerable\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.collections_list_handle_buffer_capacity_and_subslice_safe",
-      "file": "src/Dock/FerroDock.Model/collections/list_handle.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CollectionsFiles.collections_list_handle_buffer_capacity_and_subslice_safe",
-      "pattern": "for\\ offset\\ in\\ 0\\.\\.count\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.collections_mod_module_exports_contract",
-      "file": "src/Dock/FerroDock.Model/collections/mod.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CollectionsFiles.collections_mod_module_exports_contract",
-      "pattern": "mod\\ list_handle;"
-    },
-    {
       "id": "src.ferro_dock_model.collections_read_only_list_handle_module_exports_contract",
       "file": "src/Dock/FerroDock.Model/collections/read_only_list_handle.rs",
       "law": "FerroLean.Src.Dock.FerroDockModel.CollectionsFiles.collections_read_only_list_handle_module_exports_contract",
       "pattern": "pub\\ type\\ ReadOnlyListChanged<T>\\ =\\ dyn\\ Fn\\(\\&NotifyCollectionChangedEventArgs<'_,\\ T>\\)"
-    },
-    {
-      "id": "src.ferro_dock_model.collections_read_only_observable_collection_lifecycle_close_fail_closed",
-      "file": "src/Dock/FerroDock.Model/collections/read_only_observable_collection.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CollectionsFiles.collections_read_only_observable_collection_lifecycle_close_fail_closed",
-      "pattern": "fn\\ drop\\(\\&mut\\ self\\)\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.command_bars_dock_command_bar_definition_type_contract",
-      "file": "src/Dock/FerroDock.Model/command_bars/dock_command_bar_definition.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CommandBarsFiles.command_bars_dock_command_bar_definition_type_contract",
-      "pattern": "pub\\ struct\\ DockCommandBarDefinition\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.command_bars_dock_command_bar_item_dock_command_bar_item_type_contract",
-      "file": "src/Dock/FerroDock.Model/command_bars/dock_command_bar_item.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CommandBarsFiles.command_bars_dock_command_bar_item_dock_command_bar_item_type_contract",
-      "pattern": "pub\\ struct\\ DockCommandBarItem\\ \\{"
     },
     {
       "id": "src.ferro_dock_model.command_bars_dock_command_bar_kind_dock_command_bar_kind_discriminants_valid",
@@ -55873,18 +56359,6 @@
       "file": "src/Dock/FerroDock.Model/command_bars/dock_command_bar_merge_mode.rs",
       "law": "FerroLean.Src.Dock.FerroDockModel.CommandBarsFiles.command_bars_dock_command_bar_merge_mode_module_exports_contract",
       "pattern": "pub\\ enum\\ DockCommandBarMergeMode"
-    },
-    {
-      "id": "src.ferro_dock_model.command_bars_i_dock_command_bar_provider_type_contract",
-      "file": "src/Dock/FerroDock.Model/command_bars/i_dock_command_bar_provider.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CommandBarsFiles.command_bars_i_dock_command_bar_provider_type_contract",
-      "pattern": "pub\\ trait\\ IDockCommandBarProvider\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.command_bars_mod_module_exports_contract",
-      "file": "src/Dock/FerroDock.Model/command_bars/mod.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CommandBarsFiles.command_bars_mod_module_exports_contract",
-      "pattern": "mod\\ dock_command_bar_kind;"
     },
     {
       "id": "src.ferro_dock_model.controls_i_dock_dock_idock_dock_type_contract",
@@ -56031,112 +56505,16 @@
       "pattern": "mod\\ i_dock_dock;"
     },
     {
-      "id": "src.ferro_dock_model.core_alignment_alignment_discriminants_valid",
-      "file": "src/Dock/FerroDock.Model/core/alignment.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_alignment_alignment_discriminants_valid",
-      "pattern": "pub\\ enum\\ Alignment\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.core_dock_capability_dock_capability_discriminants_valid",
-      "file": "src/Dock/FerroDock.Model/core/dock_capability.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_capability_dock_capability_discriminants_valid",
-      "pattern": "pub\\ enum\\ DockCapability\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.core_dock_capability_evaluation_dock_capability_evaluation_type_contract",
-      "file": "src/Dock/FerroDock.Model/core/dock_capability_evaluation.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_capability_evaluation_dock_capability_evaluation_type_contract",
-      "pattern": "pub\\ struct\\ DockCapabilityEvaluation\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.core_dock_capability_overrides_dock_capability_overrides_type_contract",
-      "file": "src/Dock/FerroDock.Model/core/dock_capability_overrides.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_capability_overrides_dock_capability_overrides_type_contract",
-      "pattern": "pub\\ struct\\ DockCapabilityOverrides\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.core_dock_capability_policy_dock_capability_policy_type_contract",
-      "file": "src/Dock/FerroDock.Model/core/dock_capability_policy.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_capability_policy_dock_capability_policy_type_contract",
-      "pattern": "pub\\ struct\\ DockCapabilityPolicy\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.core_dock_capability_value_source_type_contract",
-      "file": "src/Dock/FerroDock.Model/core/dock_capability_value_source.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_capability_value_source_type_contract",
-      "pattern": "pub\\ enum\\ DockCapabilityValueSource\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.core_dock_floating_window_host_mode_lifecycle_close_fail_closed",
-      "file": "src/Dock/FerroDock.Model/core/dock_floating_window_host_mode.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_floating_window_host_mode_lifecycle_close_fail_closed",
-      "pattern": "fn\\ try_from\\(value:\\ i32\\)\\ \\->\\ Result<Self,\\ Self::Error>\\ \\{"
-    },
-    {
       "id": "src.ferro_dock_model.core_dock_grid_resize_direction_dock_grid_resize_direction_discriminants_valid",
       "file": "src/Dock/FerroDock.Model/core/dock_grid_resize_direction.rs",
       "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_grid_resize_direction_dock_grid_resize_direction_discriminants_valid",
       "pattern": "pub\\ enum\\ DockGridResizeDirection\\ \\{"
     },
     {
-      "id": "src.ferro_dock_model.core_dock_group_validator_dock_group_validator_type_contract",
-      "file": "src/Dock/FerroDock.Model/core/dock_group_validator.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_group_validator_dock_group_validator_type_contract",
-      "pattern": "pub\\ struct\\ DockGroupValidator;"
-    },
-    {
-      "id": "src.ferro_dock_model.core_dock_inheritance_helper_dock_inheritance_helper_type_contract",
-      "file": "src/Dock/FerroDock.Model/core/dock_inheritance_helper.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_inheritance_helper_dock_inheritance_helper_type_contract",
-      "pattern": "pub\\ struct\\ DockInheritanceHelper;"
-    },
-    {
-      "id": "src.ferro_dock_model.core_dock_manager_options_dock_manager_options_type_contract",
-      "file": "src/Dock/FerroDock.Model/core/dock_manager_options.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_manager_options_dock_manager_options_type_contract",
-      "pattern": "pub\\ struct\\ DockManagerOptions\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.core_dock_mode_lifecycle_close_fail_closed",
-      "file": "src/Dock/FerroDock.Model/core/dock_mode.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_mode_lifecycle_close_fail_closed",
-      "pattern": "fn\\ try_from\\(value:\\ i32\\)\\ \\->\\ Result<Self,\\ Self::Error>\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.core_dock_operation_dock_operation_discriminants_valid",
-      "file": "src/Dock/FerroDock.Model/core/dock_operation.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_operation_dock_operation_discriminants_valid",
-      "pattern": "pub\\ enum\\ DockOperation\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.core_dock_operation_extensions_stride_align_idempotent",
-      "file": "src/Dock/FerroDock.Model/core/dock_operation_extensions.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_operation_extensions_stride_align_idempotent",
-      "pattern": "impl\\ DockOperation\\ \\{"
-    },
-    {
       "id": "src.ferro_dock_model.core_dock_operation_mask_module_exports_contract",
       "file": "src/Dock/FerroDock.Model/core/dock_operation_mask.rs",
       "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_operation_mask_module_exports_contract",
       "pattern": "pub\\ struct\\ DockOperationMask:\\ i32"
-    },
-    {
-      "id": "src.ferro_dock_model.core_dock_operation_mask_extensions_module_exports_contract",
-      "file": "src/Dock/FerroDock.Model/core/dock_operation_mask_extensions.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_operation_mask_extensions_module_exports_contract",
-      "pattern": "pub\\ fn\\ allows\\(self,\\ operation:\\ DockOperation\\)\\ \\->\\ bool\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.core_dock_point_buffer_capacity_and_subslice_safe",
-      "file": "src/Dock/FerroDock.Model/core/dock_point.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_point_buffer_capacity_and_subslice_safe",
-      "pattern": "let\\ mut\\ buffer\\ =\\ ryu::Buffer::new\\(\\);"
-    },
-    {
-      "id": "src.ferro_dock_model.core_dock_rect_rect_extents_nonneg",
-      "file": "src/Dock/FerroDock.Model/core/dock_rect.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01.core_dock_rect_rect_extents_nonneg",
-      "pattern": "fn\\ eq\\(\\&self,\\ other:\\ \\&Self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_dock_model.core_dock_serialization_error_dock_serialization_error_type_contract",
@@ -56205,24 +56583,6 @@
       "pattern": "const\\ NONE\\ =\\ 0;"
     },
     {
-      "id": "src.ferro_dock_model.core_events_active_dockable_changed_event_args_type_contract",
-      "file": "src/Dock/FerroDock.Model/core/events/active_dockable_changed_event_args.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart02.core_events_active_dockable_changed_event_args_type_contract",
-      "pattern": "pub\\ struct\\ ActiveDockableChangedEventArgs\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.core_events_dock_window_closing_event_args_type_contract",
-      "file": "src/Dock/FerroDock.Model/core/events/dock_window_closing_event_args.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart02.core_events_dock_window_closing_event_args_type_contract",
-      "pattern": "pub\\ struct\\ DockWindowClosingEventArgs\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.core_events_dockable_activated_event_args_type_contract",
-      "file": "src/Dock/FerroDock.Model/core/events/dockable_activated_event_args.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart02.core_events_dockable_activated_event_args_type_contract",
-      "pattern": "pub\\ struct\\ DockableActivatedEventArgs\\ \\{"
-    },
-    {
       "id": "src.ferro_dock_model.core_events_dockable_added_event_args_dockable_added_event_args_type_contract",
       "file": "src/Dock/FerroDock.Model/core/events/dockable_added_event_args.rs",
       "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart02.core_events_dockable_added_event_args_dockable_added_event_args_type_contract",
@@ -56233,18 +56593,6 @@
       "file": "src/Dock/FerroDock.Model/core/events/dockable_closed_event_args.rs",
       "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart02.core_events_dockable_closed_event_args_dockable_closed_event_args_type_contract",
       "pattern": "pub\\ struct\\ DockableClosedEventArgs\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.core_events_dockable_closing_event_args_type_contract",
-      "file": "src/Dock/FerroDock.Model/core/events/dockable_closing_event_args.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart02.core_events_dockable_closing_event_args_type_contract",
-      "pattern": "pub\\ struct\\ DockableClosingEventArgs\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.core_events_dockable_deactivated_event_args_type_contract",
-      "file": "src/Dock/FerroDock.Model/core/events/dockable_deactivated_event_args.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.CoreFilesPart02.core_events_dockable_deactivated_event_args_type_contract",
-      "pattern": "pub\\ struct\\ DockableDeactivatedEventArgs\\ \\{"
     },
     {
       "id": "src.ferro_dock_model.core_events_dockable_docked_event_args_dockable_docked_event_args_type_contract",
@@ -56673,18 +57021,6 @@
       "pattern": "pub\\ struct\\ MemoryStream"
     },
     {
-      "id": "src.ferro_dock_model.io_mod_module_exports_contract",
-      "file": "src/Dock/FerroDock.Model/io/mod.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.IoFiles.io_mod_module_exports_contract",
-      "pattern": "mod\\ memory_stream;"
-    },
-    {
-      "id": "src.ferro_dock_model.io_stream_stream_error_discriminants_valid",
-      "file": "src/Dock/FerroDock.Model/io/stream.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.IoFiles.io_stream_stream_error_discriminants_valid",
-      "pattern": "pub\\ enum\\ StreamError\\ \\{"
-    },
-    {
       "id": "src.ferro_dock_model.load_extension_load_extension_type_contract",
       "file": "src/Dock/FerroDock.Model/markup_extension/load_extension.rs",
       "law": "FerroLean.Src.Dock.FerroDockModel.MarkupExtensionFiles.load_extension_load_extension_type_contract",
@@ -56739,100 +57075,16 @@
       "pattern": "pub\\ struct\\ DockCapabilityResolver"
     },
     {
-      "id": "src.ferro_dock_model.dock_manager_dock_manager_type_contract",
-      "file": "src/Dock/FerroDock.Model/dock_manager.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.dock_manager_dock_manager_type_contract",
-      "pattern": "pub\\ struct\\ DockManager\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.dock_manager_docking_module_exports_contract",
-      "file": "src/Dock/FerroDock.Model/dock_manager_docking.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.dock_manager_docking_module_exports_contract",
-      "pattern": "pub\\(super\\)\\ fn\\ dock_into\\("
-    },
-    {
-      "id": "src.ferro_dock_model.dock_manager_pinned_stride_align_idempotent",
-      "file": "src/Dock/FerroDock.Model/dock_manager_pinned.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.dock_manager_pinned_stride_align_idempotent",
-      "pattern": "alignment:\\ Alignment,"
-    },
-    {
-      "id": "src.ferro_dock_model.dock_outer_split_module_exports_contract",
-      "file": "src/Dock/FerroDock.Model/dock_outer_split.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.dock_outer_split_module_exports_contract",
-      "pattern": "pub\\(crate\\)\\ fn\\ direction\\(operation:\\ DockOperation\\)\\ \\->\\ DockOperation\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.dock_service_dock_service_type_contract",
-      "file": "src/Dock/FerroDock.Model/dock_service.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.dock_service_dock_service_type_contract",
-      "pattern": "pub\\ struct\\ DockService;"
-    },
-    {
-      "id": "src.ferro_dock_model.dock_state_dock_state_type_contract",
-      "file": "src/Dock/FerroDock.Model/dock_state.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.dock_state_dock_state_type_contract",
-      "pattern": "pub\\ struct\\ DockState\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.dock_workspace_dock_workspace_type_contract",
-      "file": "src/Dock/FerroDock.Model/dock_workspace.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.dock_workspace_dock_workspace_type_contract",
-      "pattern": "pub\\ struct\\ DockWorkspace\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.dock_workspace_dirty_changed_event_args_type_contract",
-      "file": "src/Dock/FerroDock.Model/dock_workspace_dirty_changed_event_args.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.dock_workspace_dirty_changed_event_args_type_contract",
-      "pattern": "pub\\ struct\\ DockWorkspaceDirtyChangedEventArgs\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.dock_workspace_manager_lifecycle_close_fail_closed",
-      "file": "src/Dock/FerroDock.Model/dock_workspace_manager.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.dock_workspace_manager_lifecycle_close_fail_closed",
-      "pattern": "fn\\ key\\(id:\\ \\&str\\)\\ \\->\\ String\\ \\{"
-    },
-    {
       "id": "src.ferro_dock_model.dock_workspace_tracking_options_dock_workspace_tracking_options_type_contract",
       "file": "src/Dock/FerroDock.Model/dock_workspace_tracking_options.rs",
       "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.dock_workspace_tracking_options_dock_workspace_tracking_options_type_contract",
       "pattern": "pub\\ struct\\ DockWorkspaceTrackingOptions\\ \\{"
     },
     {
-      "id": "src.ferro_dock_model.factory_base_factory_base_type_contract",
-      "file": "src/Dock/FerroDock.Model/factory_base.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.factory_base_factory_base_type_contract",
-      "pattern": "pub\\ struct\\ FactoryBase\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.factory_base_close_module_exports_contract",
-      "file": "src/Dock/FerroDock.Model/factory_base_close.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.factory_base_close_module_exports_contract",
-      "pattern": "pub\\ fn\\ close_dockable\\(\\&self,\\ dockable:\\ Option<Rc<dyn\\ IDockable>>\\)\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.factory_base_close_range_module_exports_contract",
-      "file": "src/Dock/FerroDock.Model/factory_base_close_range.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.factory_base_close_range_module_exports_contract",
-      "pattern": "fn\\ close_dockables_range\\("
-    },
-    {
-      "id": "src.ferro_dock_model.factory_base_collapse_stride_align_idempotent",
-      "file": "src/Dock/FerroDock.Model/factory_base_collapse.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.factory_base_collapse_stride_align_idempotent",
-      "pattern": "let\\ pinned\\ =\\ match\\ tool\\.alignment\\(\\)\\ \\{"
-    },
-    {
       "id": "src.ferro_dock_model.factory_base_collection_module_exports_contract",
       "file": "src/Dock/FerroDock.Model/factory_base_collection.rs",
       "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.factory_base_collection_module_exports_contract",
       "pattern": "pub\\(super\\)\\ fn\\ list_index\\(index:\\ i32\\)\\ \\->\\ usize"
-    },
-    {
-      "id": "src.ferro_dock_model.factory_base_create_window_stride_align_idempotent",
-      "file": "src/Dock/FerroDock.Model/factory_base_create_window.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart01.factory_base_create_window_stride_align_idempotent",
-      "pattern": "target\\.set_alignment\\(source\\.alignment\\(\\)\\);"
     },
     {
       "id": "src.ferro_dock_model.factory_base_document_layout_module_exports_contract",
@@ -56911,36 +57163,6 @@
       "file": "src/Dock/FerroDock.Model/factory_base_move.rs",
       "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart02.factory_base_move_module_exports_contract",
       "pattern": "pub\\ fn\\ move_dockable\\("
-    },
-    {
-      "id": "src.ferro_dock_model.factory_base_ownership_module_exports_contract",
-      "file": "src/Dock/FerroDock.Model/factory_base_ownership.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart02.factory_base_ownership_module_exports_contract",
-      "pattern": "pub\\ fn\\ unpin_dockable\\(\\&self,\\ dockable:\\ Option<Rc<dyn\\ IDockable>>\\)\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.factory_base_pin_stride_align_idempotent",
-      "file": "src/Dock/FerroDock.Model/factory_base_pin.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart02.factory_base_pin_stride_align_idempotent",
-      "pattern": "alignment:\\ Alignment,"
-    },
-    {
-      "id": "src.ferro_dock_model.factory_base_preview_stride_align_idempotent",
-      "file": "src/Dock/FerroDock.Model/factory_base_preview.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart02.factory_base_preview_stride_align_idempotent",
-      "pattern": "pub\\ fn\\ hide_previewing_dockables\\(\\&self,\\ root:\\ Option<Rc<dyn\\ IRootDock>>\\)\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.factory_base_remove_module_exports_contract",
-      "file": "src/Dock/FerroDock.Model/factory_base_remove.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart02.factory_base_remove_module_exports_contract",
-      "pattern": "pub\\ fn\\ remove_dockable\\(\\&self,\\ dockable:\\ Option<Rc<dyn\\ IDockable>>,\\ collapse:\\ bool\\)\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.factory_base_split_module_exports_contract",
-      "file": "src/Dock/FerroDock.Model/factory_base_split.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart02.factory_base_split_module_exports_contract",
-      "pattern": "fn\\ assigned\\(value:\\ f64\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_dock_model.factory_base_state_module_exports_contract",
@@ -57033,94 +57255,10 @@
       "pattern": "pub\\ fn\\ to_source_value\\(value:\\ BoxedValue\\)\\ \\->\\ Rc<dyn\\ Any>"
     },
     {
-      "id": "src.ferro_dock_model.services_confirmation_request_lifecycle_close_fail_closed",
-      "file": "src/Dock/FerroDock.Model/services/confirmation_request.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_confirmation_request_lifecycle_close_fail_closed",
-      "pattern": "pub\\ type\\ ConfirmationCloseAction\\ =\\ Rc<dyn\\ Fn\\(Rc<ConfirmationRequest>,\\ bool\\)>;"
-    },
-    {
-      "id": "src.ferro_dock_model.services_delegate_command_lifecycle_close_fail_closed",
-      "file": "src/Dock/FerroDock.Model/services/delegate_command.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_delegate_command_lifecycle_close_fail_closed",
-      "pattern": "type\\ Execute\\ =\\ Rc<dyn\\ Fn\\(Option<\\&dyn\\ Any>\\)>;"
-    },
-    {
-      "id": "src.ferro_dock_model.services_dialog_content_dialog_content_type_contract",
-      "file": "src/Dock/FerroDock.Model/services/dialog_content.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_dialog_content_dialog_content_type_contract",
-      "pattern": "pub\\ struct\\ DialogContent\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.services_dialog_request_lifecycle_close_fail_closed",
-      "file": "src/Dock/FerroDock.Model/services/dialog_request.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_dialog_request_lifecycle_close_fail_closed",
-      "pattern": "pub\\ type\\ DialogCloseAction\\ =\\ Rc<dyn\\ Fn\\(Rc<DialogRequest>,\\ Option<BoxedValue>\\)>;"
-    },
-    {
       "id": "src.ferro_dock_model.services_dialog_result_module_exports_contract",
       "file": "src/Dock/FerroDock.Model/services/dialog_result.rs",
       "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_dialog_result_module_exports_contract",
       "pattern": "pub\\ trait\\ DialogResult:\\ Clone\\ \\+\\ 'static"
-    },
-    {
-      "id": "src.ferro_dock_model.services_i_dock_busy_service_lifecycle_close_fail_closed",
-      "file": "src/Dock/FerroDock.Model/services/i_dock_busy_service.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_dock_busy_service_lifecycle_close_fail_closed",
-      "pattern": "pub\\ type\\ BusyAction\\ =\\ Rc<dyn\\ Fn\\(\\)\\ \\->\\ Shared<Result<\\(\\),\\ ObservableError>>>;"
-    },
-    {
-      "id": "src.ferro_dock_model.services_i_dock_confirmation_service_lifecycle_close_fail_closed",
-      "file": "src/Dock/FerroDock.Model/services/i_dock_confirmation_service.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_dock_confirmation_service_lifecycle_close_fail_closed",
-      "pattern": "fn\\ close\\(\\&self,\\ request:\\ Rc<ConfirmationRequest>,\\ result:\\ bool\\);"
-    },
-    {
-      "id": "src.ferro_dock_model.services_i_dock_dialog_content_idock_dialog_content_type_contract",
-      "file": "src/Dock/FerroDock.Model/services/i_dock_dialog_content.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_dock_dialog_content_idock_dialog_content_type_contract",
-      "pattern": "pub\\ trait\\ IDockDialogContent\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.services_i_dock_dialog_service_lifecycle_close_fail_closed",
-      "file": "src/Dock/FerroDock.Model/services/i_dock_dialog_service.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_dock_dialog_service_lifecycle_close_fail_closed",
-      "pattern": "fn\\ close\\(\\&self,\\ request:\\ Rc<DialogRequest>,\\ result:\\ Option<BoxedValue>\\);"
-    },
-    {
-      "id": "src.ferro_dock_model.services_i_dock_global_busy_service_lifecycle_close_fail_closed",
-      "file": "src/Dock/FerroDock.Model/services/i_dock_global_busy_service.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_dock_global_busy_service_lifecycle_close_fail_closed",
-      "pattern": "pub\\ trait\\ IDockGlobalBusyService:\\ INotifyPropertyChanged\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.services_i_dock_global_confirmation_service_lifecycle_close_fail_closed",
-      "file": "src/Dock/FerroDock.Model/services/i_dock_global_confirmation_service.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_dock_global_confirmation_service_lifecycle_close_fail_closed",
-      "pattern": "pub\\ trait\\ IDockGlobalConfirmationService:\\ INotifyPropertyChanged\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.services_i_dock_global_dialog_service_lifecycle_close_fail_closed",
-      "file": "src/Dock/FerroDock.Model/services/i_dock_global_dialog_service.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_dock_global_dialog_service_lifecycle_close_fail_closed",
-      "pattern": "pub\\ trait\\ IDockGlobalDialogService:\\ INotifyPropertyChanged\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.services_i_host_overlay_services_ihost_overlay_services_type_contract",
-      "file": "src/Dock/FerroDock.Model/services/i_host_overlay_services.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_host_overlay_services_ihost_overlay_services_type_contract",
-      "pattern": "pub\\ trait\\ IHostOverlayServices\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.services_i_reloadable_ireloadable_type_contract",
-      "file": "src/Dock/FerroDock.Model/services/i_reloadable.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_reloadable_ireloadable_type_contract",
-      "pattern": "pub\\ trait\\ IReloadable\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model.services_i_visual_tree_lifecycle_ivisual_tree_lifecycle_type_contract",
-      "file": "src/Dock/FerroDock.Model/services/i_visual_tree_lifecycle.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_i_visual_tree_lifecycle_ivisual_tree_lifecycle_type_contract",
-      "pattern": "pub\\ trait\\ IVisualTreeLifecycle\\ \\{"
     },
     {
       "id": "src.ferro_dock_model.services_i_window_lifecycle_service_iwindow_lifecycle_service_type_contract",
@@ -57129,64 +57267,10 @@
       "pattern": "pub\\ trait\\ IWindowLifecycleService\\ \\{"
     },
     {
-      "id": "src.ferro_dock_model.services_mod_module_exports_contract",
-      "file": "src/Dock/FerroDock.Model/services/mod.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModel.ServicesFiles.services_mod_module_exports_contract",
-      "pattern": "mod\\ i_dock_global_busy_service;"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.controls_dock_dock_dock_dock_type_contract",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/dock_dock.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_dock_dock_dock_dock_type_contract",
-      "pattern": "pub\\ struct\\ DockDock\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.controls_document_document_type_contract",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/document.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_document_document_type_contract",
-      "pattern": "pub\\ struct\\ Document\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.controls_document_dock_document_dock_type_contract",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/document_dock.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_document_dock_document_dock_type_contract",
-      "pattern": "pub\\ struct\\ DocumentDock\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.controls_grid_dock_grid_dock_type_contract",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/grid_dock.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_grid_dock_grid_dock_type_contract",
-      "pattern": "pub\\ struct\\ GridDock\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.controls_grid_dock_splitter_grid_dock_splitter_type_contract",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/grid_dock_splitter.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_grid_dock_splitter_grid_dock_splitter_type_contract",
-      "pattern": "pub\\ struct\\ GridDockSplitter\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.controls_mod_module_exports_contract",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/mod.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_mod_module_exports_contract",
-      "pattern": "mod\\ document;"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.controls_proportional_dock_proportional_dock_type_contract",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/proportional_dock.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_proportional_dock_proportional_dock_type_contract",
-      "pattern": "pub\\ struct\\ ProportionalDock\\ \\{"
-    },
-    {
       "id": "src.ferro_dock_model_reactive_ui.controls_proportional_dock_splitter_proportional_dock_splitter_type_contract",
       "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/proportional_dock_splitter.rs",
       "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_proportional_dock_splitter_proportional_dock_splitter_type_contract",
       "pattern": "pub\\ struct\\ ProportionalDockSplitter\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.controls_root_dock_root_dock_type_contract",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/root_dock.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_root_dock_root_dock_type_contract",
-      "pattern": "pub\\ struct\\ RootDock\\ \\{"
     },
     {
       "id": "src.ferro_dock_model_reactive_ui.controls_split_view_dock_module_exports_contract",
@@ -57195,88 +57279,16 @@
       "pattern": "pub\\ struct\\ SplitViewDock"
     },
     {
-      "id": "src.ferro_dock_model_reactive_ui.controls_stack_dock_stack_dock_type_contract",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/stack_dock.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_stack_dock_stack_dock_type_contract",
-      "pattern": "pub\\ struct\\ StackDock\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.controls_tool_tool_type_contract",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/tool.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_tool_tool_type_contract",
-      "pattern": "pub\\ struct\\ Tool\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.controls_tool_dock_stride_align_idempotent",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/tool_dock.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_tool_dock_stride_align_idempotent",
-      "pattern": "alignment:\\ RefCell<Alignment>,"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.controls_uniform_grid_dock_uniform_grid_dock_type_contract",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/uniform_grid_dock.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_uniform_grid_dock_uniform_grid_dock_type_contract",
-      "pattern": "pub\\ struct\\ UniformGridDock\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.controls_wrap_dock_wrap_dock_type_contract",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/controls/wrap_dock.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles.controls_wrap_dock_wrap_dock_type_contract",
-      "pattern": "pub\\ struct\\ WrapDock\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.core_dock_base_navigate_parameter_discriminants_valid",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/core/dock_base.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.CoreFiles.core_dock_base_navigate_parameter_discriminants_valid",
-      "pattern": "enum\\ NavigateParameter\\ \\{"
-    },
-    {
       "id": "src.ferro_dock_model_reactive_ui.core_dock_window_module_exports_contract",
       "file": "src/Dock/FerroDock.Model.ReactiveUI/core/dock_window.rs",
       "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.CoreFiles.core_dock_window_module_exports_contract",
       "pattern": "pub\\ trait\\ DockWindowCallbacks"
     },
     {
-      "id": "src.ferro_dock_model_reactive_ui.core_dockable_base_dockable_base_callbacks_type_contract",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/core/dockable_base.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.CoreFiles.core_dockable_base_dockable_base_callbacks_type_contract",
-      "pattern": "pub\\ trait\\ DockableBaseCallbacks\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.core_mod_module_exports_contract",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/core/mod.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.CoreFiles.core_mod_module_exports_contract",
-      "pattern": "mod\\ dock_base;"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.core_reactive_base_reactive_base_type_contract",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/core/reactive_base.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.CoreFiles.core_reactive_base_reactive_base_type_contract",
-      "pattern": "pub\\ struct\\ ReactiveBase\\ \\{"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.engine_test_support_lifecycle_close_fail_closed",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/engine_test_support.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.RootFiles.engine_test_support_lifecycle_close_fail_closed",
-      "pattern": "type\\ Callback\\ =\\ Rc<dyn\\ Fn\\(\\)>;"
-    },
-    {
       "id": "src.ferro_dock_model_reactive_ui.factory_module_exports_contract",
       "file": "src/Dock/FerroDock.Model.ReactiveUI/factory.rs",
       "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.RootFiles.factory_module_exports_contract",
       "pattern": "pub\\ struct\\ Factory"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.factory_impl_lifecycle_close_fail_closed",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/factory_impl.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.RootFiles.factory_impl_lifecycle_close_fail_closed",
-      "pattern": "fn\\ active_dockable_changed\\(\\&self,\\ handler:\\ \\$crate::__private::Rc<dyn\\ Fn\\(\\&\\$crate::__private::ActiveDockableChan"
-    },
-    {
-      "id": "src.ferro_dock_model_reactive_ui.lib_lifecycle_close_fail_closed",
-      "file": "src/Dock/FerroDock.Model.ReactiveUI/lib.rs",
-      "law": "FerroLean.Src.Dock.FerroDockModelReactiveUI.RootFiles.lib_lifecycle_close_fail_closed",
-      "pattern": "pub\\ use\\ ferroui_system::IDisposable;"
     },
     {
       "id": "src.ferro_dock_model_reactive_ui.services_i_dock_dispatcher_module_exports_contract",

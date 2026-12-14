@@ -650,18 +650,21 @@ fn differential_complete_oracle_surface_against_lean_oracle() {
     queries.push("scratch_next_cap 8388608 10000000".to_string());
     expected.push(scratch_next.to_string());
 
-    // Exhaustive 8-case truth table for `BrowserTextInputMethod::uses_edit_context`.
+    // Exhaustive 16-case truth table for `BrowserTextInputMethod::uses_edit_context`.
     for avail in [false, true] {
         for masked in [false, true] {
             for text_input in [false, true] {
-                let uses = avail && !masked && !text_input;
-                queries.push(format!(
-                    "uses_edit_context {} {} {}",
-                    u8::from(avail),
-                    u8::from(masked),
-                    u8::from(text_input)
-                ));
-                expected.push(u8::from(uses).to_string());
+                for accessible in [false, true] {
+                    let uses = avail && !masked && !text_input && !accessible;
+                    queries.push(format!(
+                        "uses_edit_context {} {} {} {}",
+                        u8::from(avail),
+                        u8::from(masked),
+                        u8::from(text_input),
+                        u8::from(accessible)
+                    ));
+                    expected.push(u8::from(uses).to_string());
+                }
             }
         }
     }
