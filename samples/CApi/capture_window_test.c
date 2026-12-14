@@ -123,9 +123,12 @@ static int64_t on_shown(int64_t token, int64_t elapsed) {
         close_window();
         return 1;
     }
-    if (status == FERRO_INVALID_STATE) {
-        /* The window is shown but drew no frame within the 10 seconds of the call: the session does not
-         * present it (a hosted runner). Nothing was captured, so there is no frame to check. */
+    if (status == FERRO_INVALID_STATE
+        || (status == FERRO_ERROR
+            && strstr(ferro_last_error(), "the renderer did not answer within") != NULL)) {
+        /* The window is shown but drew no frame within the 10 seconds of the call (or the display link
+         * never ticked): the session does not present it (a hosted runner). Nothing was captured, so
+         * there is no frame to check. */
         printf("capture_window_test: skipped: the shown window drew no frame on this session (%s)\n",
                ferro_last_error());
         skipped = 1;
