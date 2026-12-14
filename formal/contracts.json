@@ -150,7 +150,7 @@
     {
       "id": "src.ferro_ui_view.patch_list_occurrence_paired_values",
       "file": "src/FerroUI.View/mount.rs",
-      "pattern": "let mut used_new: Vec<bool> = Vec::new\\(\\);.*\\*paired == new_idx",
+      "pattern": "let mut used_new: Vec<bool> = vec!\\[false; new\\.len\\(\\)\\];.*\\*paired == new_idx",
       "dotall": true,
       "law": "FerroLean.Src.FerroUIView.RootPart02.buggy_patch_list_fails_on_duplicate_shrink"
     },
@@ -57982,6 +57982,76 @@
       "file": "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/group_transformers/i_xaml_ast_group_transformer.rs",
       "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.CompilerExtensionsFilesPart01.compiler_extensions_group_transformers_i_xaml_ast_gr_type_contract",
       "pattern": "let parsed = current\\.xaml_document\\(\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.ltrb_rect_nan_aabb_and_outward_floor",
+      "file": "src/FerroUI.Base/platform/ltrb_rect.rs",
+      "law": "FerroLean.Src.FerroUIBase.CompositorDamageAndCulling.ieee754_nan_counterexample_and_aabb_fallback",
+      "pattern": "fn transform_to_aabb\\(&self, matrix: Matrix\\)[\\s\\S]*?!p\\.x\\.is_finite\\(\\) \\|\\| !p\\.y\\.is_finite\\(\\)[\\s\\S]*?fn from_rect_unscaled\\(rect: LtrbRect\\)[\\s\\S]*?rect\\.left\\.floor\\(\\) as i32",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.dirty_rect_tracker_outward_floor",
+      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/i_dirty_rect_tracker.rs",
+      "law": "FerroLean.Src.FerroUIBase.CompositorDamageAndCulling.outward_pixel_snap_encloses_all_intervals",
+      "pattern": "fn pixel_rect_from_rect_unscaled\\(rect: LtrbRect\\)[\\s\\S]*?rect\\.left\\.floor\\(\\) as i32",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.visual_update_nan_dirty_region_fallback",
+      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/update.rs",
+      "law": "FerroLean.Src.FerroUIBase.CompositorDamageAndCulling.ieee754_nan_counterexample_and_aabb_fallback",
+      "pattern": "!transformed_raw\\.is_well_ordered\\(\\)[\\s\\S]*?self\\.dirty_region\\.add_rect\\(transformed_raw\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.event_route_direct_and_reentrancy_isolation",
+      "file": "src/FerroUI.Base/interactivity/event_route.rs",
+      "law": "FerroLean.Src.FerroUIBase.RoutedEventReentrancy.direct_route_skips_second_target_class_handlers",
+      "pattern": "POOL\\.try_with[\\s\\S]*?RoutingStrategies::DIRECT[\\s\\S]*?last_target\\.is_some\\(\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.dispatcher_atomic_set_priority",
+      "file": "src/FerroUI.Base/threading/dispatcher_queue.rs",
+      "law": "FerroLean.Src.FerroUIBase.DispatcherPriorityAtomicity.atomic_set_priority_eliminates_starvation_race",
+      "pattern": "operation\\.store_priority\\(priority\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.resting_buffers_unwind_restore_guard",
+      "file": "src/FerroUI.Base/utilities/resting.rs",
+      "law": "FerroLean.Src.FerroUIBase.LayoutIdleRelease.resting_panic_guard_preserves_remaining_holders",
+      "pattern": "struct RestoreGuard[\\s\\S]*?impl Drop for RestoreGuard",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.layout_manager_reentrant_guard",
+      "file": "src/FerroUI.Base/layout/layout_manager.rs",
+      "law": "FerroLean.Src.FerroUIBase.LayoutIdleRelease.reentrant_layout_pass_preserves_queued_flag",
+      "pattern": "else if self\\.processing_bring_into_view_requests\\.get\\(\\) \\{[\\s\\S]*?\\} else \\{\\s*return;\\s*\\}",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_view.use_future_early_load_capture",
+      "file": "src/FerroUI.View/async_data.rs",
+      "law": "FerroLean.Src.FerroUIView.AsyncDataStaleImmunity.use_future_stale_completion_immune_and_empty_ready_distinct",
+      "pattern": "let \\(previous, latest, load\\)[\\s\\S]*?running\\.supersede\\(\\)[\\s\\S]*?latest\\.get\\(\\) == load && state\\.is_alive\\(\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_view.mount_patch_list_used_new_and_dup_key_dispose",
+      "file": "src/FerroUI.View/mount.rs",
+      "law": "FerroLean.Src.FerroUIView.KeyedReconcilerAndOwnerElision.for_reconcile_owner_conservation_and_dup_key_safe",
+      "pattern": "let mut used_new: Vec<bool> = vec!\\[false; new\\.len\\(\\)\\];[\\s\\S]*?if let Some\\(overwritten\\) = next_mounted\\.insert\\(key\\.clone\\(\\), item\\) \\{\\s*overwritten\\.owner\\.dispose\\(\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_edit_core.text_document_end_update_guard",
+      "file": "src/FerroUI.Edit.Core/document/text_document.rs",
+      "law": "FerroLean.Src.FerroUIEditCore.RopeCrlfAndArenaAnchors.document_reentrant_rejected_and_end_update_unwind_safe",
+      "pattern": "struct EndUpdateGuard<'a>[\\s\\S]*?impl Drop for EndUpdateGuard<'_>",
+      "dotall": true
     }
   ]
 }
