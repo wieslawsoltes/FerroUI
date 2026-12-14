@@ -2,7 +2,7 @@
   # FerroLean.Native.FerroUINative.Inc
 -/
 
-namespace FerroLean.Platform
+namespace FerroLean.Native.FerroUINative.Inc
 
 /-- Fixed atomic COM `WeakPtr::tryGet` CAS (fixes Bug #10 in `native/FerroUI.Native/inc/comimpl.h`!):
     acquiring a strong ref via CAS `refs -> refs + 1` ONLY when `refs > 0` makes resurrecting
@@ -18,4 +18,4 @@ theorem native_com_weak_never_resurrects_zero :
   unfold comWeakTryUpgrade
   rw [if_neg (by omega)]
 
-end FerroLean.Platform
+end FerroLean.Native.FerroUINative.Inc

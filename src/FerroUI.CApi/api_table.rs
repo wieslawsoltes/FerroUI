@@ -1464,7 +1464,7 @@ pub(crate) fn fill(table: &mut FerroApi) {
     entry!(table, composition_animate, ferro_composition_animate);
     #[cfg(feature = "composition-animations")]
     entry!(table, composition_stop, ferro_composition_stop);
-    #[cfg(feature = "headless")]
+    #[cfg(any(feature = "headless", feature = "capture"))]
     entry!(table, window_capture_png, ferro_window_capture_png);
     #[cfg(feature = "app-name")]
     entry!(table, app_set_name, ferro_app_set_name);
