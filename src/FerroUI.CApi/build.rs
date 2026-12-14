@@ -20,6 +20,7 @@ fn main() {
     println!("cargo::rerun-if-changed=build.rs");
     table_selection();
     event_selection();
+    cdylib_linker_strip();
 }
 
 /// Writes `api_event_selection.rs`: `SELECTED_EVENTS`, the `(ids, packed_names)` of the events a
@@ -58,6 +59,41 @@ fn event_selection() {
     }
     let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR"));
     std::fs::write(out.join("api_event_selection.rs"), code).expect("api_event_selection.rs is written");
+}
+
+/// Hands cdylib stripping to the linker instead of rustc's post-link `rust-objcopy` (#2258).
+///
+/// On Apple targets `rust-objcopy` drops the 8-byte alignment padding before the Mach-O
+/// `__LINKEDIT` string table when the indirect symbol count is odd, which macOS 27's `ld` and
+/// `dyld` refuse. Passing `-Wl,-x -Wl,-S` to the Apple linker keeps the stripped size with an
+/// aligned string table. On Linux ELF, pass `--strip-all` in `dist*` profiles and `--strip-debug`
+/// in `release*` profiles so the workspace `strip = "none"` override preserves Linux stripping.
+fn cdylib_linker_strip() {
+    if std::env::var("PROFILE").as_deref() != Ok("release") {
+        return;
+    }
+    let vendor = std::env::var("CARGO_CFG_TARGET_VENDOR").unwrap_or_default();
+    let os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    if vendor == "apple" {
+        println!("cargo::rustc-cdylib-link-arg=-Wl,-x");
+        println!("cargo::rustc-cdylib-link-arg=-Wl,-S");
+    } else if os == "linux" {
+        let is_dist = std::env::var_os("OUT_DIR")
+            .and_then(|out| {
+                std::path::Path::new(&out)
+                    .ancestors()
+                    .nth(3)
+                    .and_then(|p| p.file_name())
+                    .and_then(|n| n.to_str())
+                    .map(|name| name == "dist" || name.starts_with("dist-"))
+            })
+            .unwrap_or(false);
+        if is_dist {
+            println!("cargo::rustc-cdylib-link-arg=-Wl,--strip-all");
+        } else {
+            println!("cargo::rustc-cdylib-link-arg=-Wl,--strip-debug");
+        }
+    }
 }
 
 /// Writes `api_table_selection.rs`: `selected(name)`, whether a call is an entry of the function

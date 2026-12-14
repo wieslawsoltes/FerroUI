@@ -291,12 +291,16 @@ fn zero_of(ty: &CType) -> String {
     }
 }
 
-/// The value structs and unit enumerations the areas generate, by path.
+/// The value structs, unit enumerations, opaque handle types and interfaces the areas generate.
 struct Types {
     /// path -> (area, C name of the mirror)
     structs: BTreeMap<String, (String, String)>,
     /// path -> (area, snake name of the conversions, upper-case prefix of the constants)
     enums: BTreeMap<String, (String, String, String)>,
+    /// path -> (owner area or "system", derives Clone): opaque structs and data enumerations (#2099).
+    opaques: BTreeMap<String, (String, bool)>,
+    /// path -> owner area or "system": concrete object-safe public traits (#2099).
+    interfaces: BTreeMap<String, String>,
 }
 
 /// The generator of the areas.
@@ -312,13 +316,167 @@ struct Generator<'a> {
     /// The argument types of routed events, by path: their members become accessors of the event
     /// being handled.
     event_args: HashSet<String>,
+    /// Short snake-case names owned by a `DefKind::Class` in an area `(snake_name, area_name)`:
+    /// a non-class type in another area prefixes its functions with its area name so the class
+    /// keeps the unprefixed `ferro_<class>_<member>` ABI name.
+    class_short_names: HashSet<(String, &'static str)>,
 }
 
-/// One planned parameter: its C parameters, the statements before the call and the argument.
+/// One planned parameter: its C parameters, prelude statements, optional scope wrappers (for
+/// borrowed opaque handles), and the Rust argument expression.
 struct ParamPlan {
     params: Vec<CParam>,
     prelude: Vec<String>,
+    wrappers: Vec<(String, String)>,
     argument: String,
+    fails_on_zero: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SharedPtr {
+    Rc,
+    RefRc,
+    Arc,
+    RefArc,
+    Box,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DynPtr {
+    Rc,
+    RefRc,
+    Arc,
+    RefArc,
+    Box,
+    Ref,
+    RefMut,
+}
+
+fn parse_shared_ptr(ty: &str) -> Option<SharedPtr> {
+    let compact: String = ty.chars().filter(|ch| !ch.is_whitespace()).collect();
+    if compact.starts_with("&Rc<") || compact.starts_with("&std::rc::Rc<") {
+        Some(SharedPtr::RefRc)
+    } else if compact.starts_with("Rc<") || compact.starts_with("std::rc::Rc<") {
+        Some(SharedPtr::Rc)
+    } else if compact.starts_with("&Arc<") || compact.starts_with("&std::sync::Arc<") {
+        Some(SharedPtr::RefArc)
+    } else if compact.starts_with("Arc<") || compact.starts_with("std::sync::Arc<") {
+        Some(SharedPtr::Arc)
+    } else if compact.starts_with("Box<") {
+        Some(SharedPtr::Box)
+    } else {
+        None
+    }
+}
+
+fn parse_dyn_ptr(ty: &str) -> Option<(DynPtr, &'static str)> {
+    let compact: String = ty.chars().filter(|ch| !ch.is_whitespace()).collect();
+    if compact.contains('\'') || compact.contains('=') {
+        return None;
+    }
+    match compact.as_str() {
+        "BoxedValue" | "ferroui_base::BoxedValue" | "ResourceValue" | "ferroui_base::ResourceValue" => {
+            return Some((DynPtr::Rc, ""));
+        }
+        "&BoxedValue" | "&ferroui_base::BoxedValue" => {
+            return Some((DynPtr::RefRc, ""));
+        }
+        _ => {}
+    }
+    let (ptr, rest) = if let Some(rest) = compact
+        .strip_prefix("&Rc<dyn")
+        .or_else(|| compact.strip_prefix("&std::rc::Rc<dyn"))
+    {
+        (DynPtr::RefRc, rest.strip_suffix('>')?)
+    } else if let Some(rest) = compact
+        .strip_prefix("Rc<dyn")
+        .or_else(|| compact.strip_prefix("std::rc::Rc<dyn"))
+    {
+        (DynPtr::Rc, rest.strip_suffix('>')?)
+    } else if let Some(rest) = compact
+        .strip_prefix("&Arc<dyn")
+        .or_else(|| compact.strip_prefix("&std::sync::Arc<dyn"))
+    {
+        (DynPtr::RefArc, rest.strip_suffix('>')?)
+    } else if let Some(rest) = compact
+        .strip_prefix("Arc<dyn")
+        .or_else(|| compact.strip_prefix("std::sync::Arc<dyn"))
+    {
+        (DynPtr::Arc, rest.strip_suffix('>')?)
+    } else if let Some(rest) = compact.strip_prefix("Box<dyn") {
+        (DynPtr::Box, rest.strip_suffix('>')?)
+    } else if let Some(rest) = compact.strip_prefix("&mutdyn") {
+        (DynPtr::RefMut, rest)
+    } else if let Some(rest) = compact.strip_prefix("&dyn") {
+        (DynPtr::Ref, rest)
+    } else {
+        return None;
+    };
+    let rest = rest.trim_matches(|ch| ch == '(' || ch == ')');
+    let mut parts = rest.split('+');
+    let _trait_part = parts.next()?;
+    let mut send = false;
+    let mut sync = false;
+    for bound in parts {
+        match bound {
+            "Send" => send = true,
+            "Sync" => sync = true,
+            _ => return None,
+        }
+    }
+    let bounds = match (send, sync) {
+        (true, true) => " + Send + Sync",
+        (true, false) => " + Send",
+        (false, true) => " + Sync",
+        (false, false) => "",
+    };
+    Some((ptr, bounds))
+}
+
+fn split_top_level(text: &str) -> Vec<String> {
+    let mut parts = Vec::new();
+    let mut current = String::new();
+    let mut angle = 0usize;
+    let mut paren = 0usize;
+    let mut bracket = 0usize;
+    for ch in text.chars() {
+        match ch {
+            '<' => angle += 1,
+            '>' => angle = angle.saturating_sub(1),
+            '(' => paren += 1,
+            ')' => paren = paren.saturating_sub(1),
+            '[' => bracket += 1,
+            ']' => bracket = bracket.saturating_sub(1),
+            ',' if angle == 0 && paren == 0 && bracket == 0 => {
+                parts.push(current.trim().to_string());
+                current.clear();
+                continue;
+            }
+            _ => {}
+        }
+        current.push(ch);
+    }
+    if !current.trim().is_empty() {
+        parts.push(current.trim().to_string());
+    }
+    parts
+}
+
+fn tuple_inners(ty: &str) -> Option<Vec<String>> {
+    let trimmed = ty.trim();
+    let inner = trimmed.strip_prefix('(')?.strip_suffix(')')?;
+    let parts = split_top_level(inner);
+    (!parts.is_empty()).then_some(parts)
+}
+
+fn is_static_ref(ty: &str) -> bool {
+    let compact: String = ty.chars().filter(|ch| !ch.is_whitespace()).collect();
+    compact.starts_with("&'static") && !compact.starts_with("&'staticmut")
+}
+
+fn is_static_mut_ref(ty: &str) -> bool {
+    let compact: String = ty.chars().filter(|ch| !ch.is_whitespace()).collect();
+    compact.starts_with("&'staticmut")
 }
 
 /// The plan of the result: the out-parameters, their checks before the call and the writes.
@@ -338,6 +496,38 @@ impl<'a> Generator<'a> {
         } else {
             format!("::ferroui_capi_{area}")
         }
+    }
+
+    fn opaque_path(&self, from: &str) -> String {
+        format!("{}::opaque", self.area_path("base", from))
+    }
+
+    fn can_use(&self, owner: &str, from: &str) -> bool {
+        owner == from || owner == "system" || (from == "controls" && owner == "base")
+    }
+
+    fn opaque_clone(&self, path: &str, from: &str) -> Plan<bool> {
+        let (owner, is_clone) = self
+            .types
+            .opaques
+            .get(path)
+            .ok_or_else(|| format!("{path} has no C struct or opaque handle yet"))?;
+        if !self.can_use(owner, from) {
+            return Err(format!("{path} belongs to `{owner}`, not reachable from `{from}`"));
+        }
+        Ok(*is_clone)
+    }
+
+    fn interface_reachable(&self, path: &str, from: &str) -> Plan<()> {
+        let owner = self
+            .types
+            .interfaces
+            .get(path)
+            .ok_or_else(|| format!("interface {path} is not available for opaque handles"))?;
+        if !self.can_use(owner, from) {
+            return Err(format!("interface {path} belongs to `{owner}`, not reachable from `{from}`"));
+        }
+        Ok(())
     }
 
     fn enum_conversion(&self, path: &str, from: &str) -> Plan<(String, String)> {
@@ -369,7 +559,7 @@ impl<'a> Generator<'a> {
     fn text_argument(ty: &str, name: &str) -> Option<String> {
         let compact: String = ty.chars().filter(|ch| !ch.is_whitespace()).collect();
         Some(match compact.as_str() {
-            "&str" | "&'staticstr" | "implInto<String>" | "implAsRef<str>" => name.to_string(),
+            "&str" | "implInto<String>" | "implAsRef<str>" => name.to_string(),
             "String" => format!("{name}.to_owned()"),
             "&String" => format!("&{name}.to_owned()"),
             "Rc<str>" | "std::rc::Rc<str>" => format!("std::rc::Rc::<str>::from({name})"),
@@ -411,13 +601,17 @@ impl<'a> Generator<'a> {
                 Ok(ParamPlan {
                     params: vec![plain(ty)],
                     prelude: Vec::new(),
+                    wrappers: Vec::new(),
                     argument,
+                    fails_on_zero: false,
                 })
             }
             Shape::Duration => Ok(ParamPlan {
                 params: vec![plain(ctype("i64", "int64_t"))],
                 prelude: Vec::new(),
+                wrappers: Vec::new(),
                 argument: format!("shim::duration({c})?"),
+                fails_on_zero: false,
             }),
             Shape::Ref {
                 inner,
@@ -429,7 +623,9 @@ impl<'a> Generator<'a> {
                 Ok(ParamPlan {
                     params: vec![plain(ctype("i32", "int32_t"))],
                     prelude: Vec::new(),
+                    wrappers: Vec::new(),
                     argument: format!("{from}({c})?"),
+                    fails_on_zero: false,
                 })
             }
             Shape::Ref {
@@ -443,7 +639,9 @@ impl<'a> Generator<'a> {
                 Ok(ParamPlan {
                     params: vec![plain(ctype("i32", "int32_t"))],
                     prelude: vec![format!("let {c} = {from}({c})?;")],
+                    wrappers: Vec::new(),
                     argument: format!("&{c}"),
+                    fails_on_zero: false,
                 })
             }
             Shape::Class {
@@ -452,7 +650,9 @@ impl<'a> Generator<'a> {
             } => Ok(ParamPlan {
                 params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
                 prelude: vec![format!("let {c} = shim::object::<::{path}>({c})?;")],
+                wrappers: Vec::new(),
                 argument: c.clone(),
+                fails_on_zero: true,
             }),
             Shape::Ref {
                 inner,
@@ -467,38 +667,189 @@ impl<'a> Generator<'a> {
                 Ok(ParamPlan {
                     params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
                     prelude: vec![format!("let {c} = shim::object::<::{path}>({c})?;")],
+                    wrappers: Vec::new(),
                     argument: format!("&{c}"),
+                    fails_on_zero: true,
                 })
             }
             Shape::Struct(path) => {
-                let (mirror, c_name) = self.mirror(path, area)?;
+                if let Ok((mirror, c_name)) = self.mirror(path, area) {
+                    Ok(ParamPlan {
+                        params: vec![plain(CType {
+                            rust: mirror,
+                            c: c_name,
+                        })],
+                        prelude: Vec::new(),
+                        wrappers: Vec::new(),
+                        argument: format!("{c}.into_rust()?"),
+                        fails_on_zero: false,
+                    })
+                } else {
+                    let is_clone = self.opaque_clone(path, area)?;
+                    let opaque = self.opaque_path(area);
+                    let fetch = if is_clone { "clone_value" } else { "take" };
+                    Ok(ParamPlan {
+                        params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                        prelude: vec![format!("let {c} = {opaque}::{fetch}::<::{path}>({c})?;")],
+                        wrappers: Vec::new(),
+                        argument: c.clone(),
+                        fails_on_zero: true,
+                    })
+                }
+            }
+            Shape::DataEnum(path) => {
+                let is_clone = self.opaque_clone(path, area)?;
+                let opaque = self.opaque_path(area);
+                let fetch = if is_clone { "clone_value" } else { "take" };
                 Ok(ParamPlan {
-                    params: vec![plain(CType {
-                        rust: mirror,
-                        c: c_name,
-                    })],
-                    prelude: Vec::new(),
-                    argument: format!("{c}.into_rust()?"),
+                    params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                    prelude: vec![format!("let {c} = {opaque}::{fetch}::<::{path}>({c})?;")],
+                    wrappers: Vec::new(),
+                    argument: c.clone(),
+                    fails_on_zero: true,
                 })
+            }
+            Shape::Ref { inner, mutable }
+                if matches!(**inner, Shape::Struct(_) | Shape::DataEnum(_)) =>
+            {
+                let path = match &**inner {
+                    Shape::Struct(path) | Shape::DataEnum(path) => path,
+                    _ => unreachable!(),
+                };
+                if *mutable && is_static_mut_ref(ty) {
+                    return Err(format!("`&'static mut {path}` is not in this wave"));
+                }
+                if !*mutable && is_static_ref(ty) {
+                    let _ = self.opaque_clone(path, area)?;
+                    let opaque = self.opaque_path(area);
+                    return Ok(ParamPlan {
+                        params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                        prelude: vec![format!("let {c} = {opaque}::get_static::<::{path}>({c})?;")],
+                        wrappers: Vec::new(),
+                        argument: c.clone(),
+                        fails_on_zero: true,
+                    });
+                }
+                if !*mutable && matches!(**inner, Shape::Struct(_)) {
+                    if let Ok((mirror, c_name)) = self.mirror(path, area) {
+                        return Ok(ParamPlan {
+                            params: vec![plain(CType {
+                                rust: format!("*const {mirror}"),
+                                c: format!("const {c_name}*"),
+                            })],
+                            prelude: vec![format!(
+                                "let {c} = unsafe {{ shim::value({c}) }}?.into_rust()?;"
+                            )],
+                            wrappers: Vec::new(),
+                            argument: format!("&{c}"),
+                            fails_on_zero: true,
+                        });
+                    }
+                }
+                let _ = self.opaque_clone(path, area)?;
+                let opaque = self.opaque_path(area);
+                let with_fn = if *mutable { "with_mut" } else { "with" };
+                Ok(ParamPlan {
+                    params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                    prelude: Vec::new(),
+                    wrappers: vec![(
+                        format!("{opaque}::{with_fn}::<::{path}, _>({c}, |{c}| {{"),
+                        "})?;".to_string(),
+                    )],
+                    argument: c.clone(),
+                    fails_on_zero: true,
+                })
+            }
+            Shape::Shared(inner) => match &**inner {
+                Shape::Struct(path) | Shape::DataEnum(path) => {
+                    let _ = self.opaque_clone(path, area)?;
+                    let opaque = self.opaque_path(area);
+                    match parse_shared_ptr(ty) {
+                        Some(SharedPtr::Rc) => Ok(ParamPlan {
+                            params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                            prelude: vec![format!("let {c} = {opaque}::get_rc::<::{path}>({c})?;")],
+                            wrappers: Vec::new(),
+                            argument: c.clone(),
+                            fails_on_zero: true,
+                        }),
+                        Some(SharedPtr::RefRc) => Ok(ParamPlan {
+                            params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                            prelude: vec![format!("let {c} = {opaque}::get_rc::<::{path}>({c})?;")],
+                            wrappers: Vec::new(),
+                            argument: format!("&{c}"),
+                            fails_on_zero: true,
+                        }),
+                        Some(SharedPtr::Arc) => Ok(ParamPlan {
+                            params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                            prelude: vec![format!("let {c} = {opaque}::get_arc::<::{path}>({c})?;")],
+                            wrappers: Vec::new(),
+                            argument: c.clone(),
+                            fails_on_zero: true,
+                        }),
+                        Some(SharedPtr::RefArc) => Ok(ParamPlan {
+                            params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                            prelude: vec![format!("let {c} = {opaque}::get_arc::<::{path}>({c})?;")],
+                            wrappers: Vec::new(),
+                            argument: format!("&{c}"),
+                            fails_on_zero: true,
+                        }),
+                        _ => Err(format!("shared parameter `{ty}` is not in this wave")),
+                    }
+                }
+                _ => Err(format!("shared parameter `{ty}` is not in this wave")),
+            },
+            Shape::Ref {
+                inner,
+                mutable: false,
+            } if matches!(**inner, Shape::Shared(_)) => {
+                let Shape::Shared(target) = &**inner else {
+                    unreachable!()
+                };
+                match &**target {
+                    Shape::Struct(path) | Shape::DataEnum(path) => {
+                        let _ = self.opaque_clone(path, area)?;
+                        let opaque = self.opaque_path(area);
+                        match parse_shared_ptr(ty) {
+                            Some(SharedPtr::RefRc) => Ok(ParamPlan {
+                                params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                                prelude: vec![format!("let {c} = {opaque}::get_rc::<::{path}>({c})?;")],
+                                wrappers: Vec::new(),
+                                argument: format!("&{c}"),
+                                fails_on_zero: true,
+                            }),
+                            Some(SharedPtr::RefArc) => Ok(ParamPlan {
+                                params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                                prelude: vec![format!("let {c} = {opaque}::get_arc::<::{path}>({c})?;")],
+                                wrappers: Vec::new(),
+                                argument: format!("&{c}"),
+                                fails_on_zero: true,
+                            }),
+                            _ => Err(format!("borrowed shared parameter `{ty}` is not in this wave")),
+                        }
+                    }
+                    _ => Err(format!("borrowed shared parameter `{ty}` is not in this wave")),
+                }
+            }
+            Shape::Interface(path) => self.interface_param(&c, ty, path, area, false),
+            Shape::Ref {
+                inner,
+                mutable: _,
+            } if matches!(**inner, Shape::Interface(_)) => {
+                let Shape::Interface(path) = &**inner else {
+                    unreachable!()
+                };
+                self.interface_param(&c, ty, path, area, false)
             }
             Shape::Ref {
                 inner,
                 mutable: false,
-            } if matches!(**inner, Shape::Struct(_)) => {
-                let Shape::Struct(path) = &**inner else {
-                    unreachable!()
-                };
-                let (mirror, c_name) = self.mirror(path, area)?;
-                Ok(ParamPlan {
-                    params: vec![plain(CType {
-                        rust: format!("*const {mirror}"),
-                        c: format!("const {c_name}*"),
-                    })],
-                    prelude: vec![format!(
-                        "let {c} = unsafe {{ shim::value({c}) }}?.into_rust()?;"
-                    )],
-                    argument: format!("&{c}"),
-                })
+            } if matches!(**inner, Shape::Option(_)) => {
+                let inner_ty = ty.trim().strip_prefix('&').unwrap_or(ty).trim();
+                let mut plan = self.param(name, inner_ty, inner, area, used)?;
+                let arg = plan.argument;
+                plan.prelude.push(format!("let {c}_opt = {arg};"));
+                plan.argument = format!("&{c}_opt");
+                Ok(plan)
             }
             Shape::Option(inner) => {
                 let has = safe_name(&format!("has_{name}"), used);
@@ -507,15 +858,33 @@ impl<'a> Generator<'a> {
                     ty: ctype("bool", "bool"),
                     zero: "false".to_string(),
                 };
+                let inner_ty = option_inner(ty);
                 match &**inner {
-                    Shape::Prim(kind) if !matches!(*kind, "usize" | "isize" | "char") => {
+                    Shape::Prim(kind) => {
                         let ty = prim(kind).ok_or_else(|| format!("a {kind} has no C form"))?;
+                        let expr = match *kind {
+                            "usize" => format!("if {has} {{ Some(shim::index({c})?) }} else {{ None }}"),
+                            "isize" => format!("if {has} {{ Some(shim::signed_index({c})?) }} else {{ None }}"),
+                            "char" => format!("if {has} {{ Some(shim::character({c})?) }} else {{ None }}"),
+                            _ => format!("{has}.then_some({c})"),
+                        };
                         Ok(ParamPlan {
                             params: vec![has_param, plain(ty)],
                             prelude: Vec::new(),
-                            argument: format!("{has}.then_some({c})"),
+                            wrappers: Vec::new(),
+                            argument: expr,
+                            fails_on_zero: false,
                         })
                     }
+                    Shape::Duration => Ok(ParamPlan {
+                        params: vec![has_param, plain(ctype("i64", "int64_t"))],
+                        prelude: vec![format!(
+                            "let {c} = if {has} {{ Some(shim::duration({c})?) }} else {{ None }};"
+                        )],
+                        wrappers: Vec::new(),
+                        argument: c.clone(),
+                        fails_on_zero: false,
+                    }),
                     Shape::Enum(path) => {
                         let (from, _) = self.enum_conversion(path, area)?;
                         Ok(ParamPlan {
@@ -523,7 +892,9 @@ impl<'a> Generator<'a> {
                             prelude: vec![format!(
                                 "let {c} = if {has} {{ Some({from}({c})?) }} else {{ None }};"
                             )],
+                            wrappers: Vec::new(),
                             argument: c.clone(),
+                            fails_on_zero: false,
                         })
                     }
                     Shape::Class {
@@ -534,7 +905,9 @@ impl<'a> Generator<'a> {
                         prelude: vec![format!(
                             "let {c} = shim::optional_object::<::{path}>({c})?;"
                         )],
+                        wrappers: Vec::new(),
                         argument: c.clone(),
+                        fails_on_zero: false,
                     }),
                     Shape::Ref {
                         inner: class,
@@ -555,15 +928,171 @@ impl<'a> Generator<'a> {
                             prelude: vec![format!(
                                 "let {c} = shim::optional_object::<::{path}>({c})?;"
                             )],
+                            wrappers: Vec::new(),
                             argument: format!("{c}.as_deref()"),
+                            fails_on_zero: false,
                         })
                     }
+                    Shape::Struct(path) => {
+                        if let Ok((mirror, c_name)) = self.mirror(path, area) {
+                            Ok(ParamPlan {
+                                params: vec![
+                                    has_param,
+                                    plain(CType {
+                                        rust: mirror,
+                                        c: c_name,
+                                    }),
+                                ],
+                                prelude: vec![format!(
+                                    "let {c} = if {has} {{ Some({c}.into_rust()?) }} else {{ None }};"
+                                )],
+                                wrappers: Vec::new(),
+                                argument: c.clone(),
+                                fails_on_zero: false,
+                            })
+                        } else {
+                            let is_clone = self.opaque_clone(path, area)?;
+                            let opaque = self.opaque_path(area);
+                            let fetch = if is_clone {
+                                "optional_clone_value"
+                            } else {
+                                "optional_take"
+                            };
+                            Ok(ParamPlan {
+                                params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                                prelude: vec![format!(
+                                    "let {c} = {opaque}::{fetch}::<::{path}>({c})?;"
+                                )],
+                                wrappers: Vec::new(),
+                                argument: c.clone(),
+                                fails_on_zero: false,
+                            })
+                        }
+                    }
+                    Shape::DataEnum(path) => {
+                        let is_clone = self.opaque_clone(path, area)?;
+                        let opaque = self.opaque_path(area);
+                        let fetch = if is_clone {
+                            "optional_clone_value"
+                        } else {
+                            "optional_take"
+                        };
+                        Ok(ParamPlan {
+                            params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                            prelude: vec![format!(
+                                "let {c} = {opaque}::{fetch}::<::{path}>({c})?;"
+                            )],
+                            wrappers: Vec::new(),
+                            argument: c.clone(),
+                            fails_on_zero: false,
+                        })
+                    }
+                    Shape::Ref { inner: target, mutable }
+                        if matches!(**target, Shape::Struct(_) | Shape::DataEnum(_)) =>
+                    {
+                        let path = match &**target {
+                            Shape::Struct(path) | Shape::DataEnum(path) => path,
+                            _ => unreachable!(),
+                        };
+                        if *mutable && is_static_mut_ref(&inner_ty) {
+                            return Err(format!("`Option<&'static mut {path}>` is not in this wave"));
+                        }
+                        if !*mutable && is_static_ref(&inner_ty) {
+                            let _ = self.opaque_clone(path, area)?;
+                            let opaque = self.opaque_path(area);
+                            return Ok(ParamPlan {
+                                params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                                prelude: vec![format!(
+                                    "let {c} = {opaque}::optional_get_static::<::{path}>({c})?;"
+                                )],
+                                wrappers: Vec::new(),
+                                argument: c.clone(),
+                                fails_on_zero: false,
+                            });
+                        }
+                        if !*mutable && matches!(**target, Shape::Struct(_)) {
+                            if let Ok((mirror, c_name)) = self.mirror(path, area) {
+                                return Ok(ParamPlan {
+                                    params: vec![
+                                        has_param,
+                                        plain(CType {
+                                            rust: mirror,
+                                            c: c_name,
+                                        }),
+                                    ],
+                                    prelude: vec![format!(
+                                        "let {c} = if {has} {{ Some({c}.into_rust()?) }} else {{ None }};"
+                                    )],
+                                    wrappers: Vec::new(),
+                                    argument: format!("{c}.as_ref()"),
+                                    fails_on_zero: false,
+                                });
+                            }
+                        }
+                        let _ = self.opaque_clone(path, area)?;
+                        let opaque = self.opaque_path(area);
+                        let with_fn = if *mutable {
+                            "optional_with_mut"
+                        } else {
+                            "optional_with"
+                        };
+                        Ok(ParamPlan {
+                            params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                            prelude: Vec::new(),
+                            wrappers: vec![(
+                                format!("{opaque}::{with_fn}::<::{path}, _>({c}, |{c}| {{"),
+                                "})?;".to_string(),
+                            )],
+                            argument: c.clone(),
+                            fails_on_zero: false,
+                        })
+                    }
+                    Shape::Shared(target)
+                        if matches!(**target, Shape::Struct(_) | Shape::DataEnum(_)) =>
+                    {
+                        let path = match &**target {
+                            Shape::Struct(path) | Shape::DataEnum(path) => path,
+                            _ => unreachable!(),
+                        };
+                        let _ = self.opaque_clone(path, area)?;
+                        let opaque = self.opaque_path(area);
+                        match parse_shared_ptr(&inner_ty) {
+                            Some(SharedPtr::Rc) => Ok(ParamPlan {
+                                params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                                prelude: vec![format!(
+                                    "let {c} = {opaque}::optional_get_rc::<::{path}>({c})?;"
+                                )],
+                                wrappers: Vec::new(),
+                                argument: c.clone(),
+                                fails_on_zero: false,
+                            }),
+                            Some(SharedPtr::Arc) => Ok(ParamPlan {
+                                params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                                prelude: vec![format!(
+                                    "let {c} = {opaque}::optional_get_arc::<::{path}>({c})?;"
+                                )],
+                                wrappers: Vec::new(),
+                                argument: c.clone(),
+                                fails_on_zero: false,
+                            }),
+                            _ => Err(format!("an optional {inner_ty} is not in this wave")),
+                        }
+                    }
+                    Shape::Interface(path) => self.interface_param(&c, &inner_ty, path, area, true),
+                    Shape::Ref {
+                        inner: target,
+                        mutable: _,
+                    } if matches!(**target, Shape::Interface(_)) => {
+                        let Shape::Interface(path) = &**target else {
+                            unreachable!()
+                        };
+                        self.interface_param(&c, &inner_ty, path, area, true)
+                    }
                     text if is_text(text) => {
-                        let inner_ty = option_inner(ty);
                         let compact: String =
                             inner_ty.chars().filter(|ch| !ch.is_whitespace()).collect();
                         let convert = match compact.as_str() {
-                            "&str" | "&'staticstr" => "",
+                            "&str" => "",
                             "String" => ".map(str::to_owned)",
                             _ => return Err(format!("optional text written as `{ty}`")),
                         };
@@ -577,7 +1106,9 @@ impl<'a> Generator<'a> {
                             prelude: vec![format!(
                                 "let {c} = if {has} {{ Some(unsafe {{ shim::text({c}, {length}) }}?) }} else {{ None }};"
                             )],
+                            wrappers: Vec::new(),
                             argument: format!("{c}{convert}"),
+                            fails_on_zero: false,
                         })
                     }
                     other => Err(format!("an optional {} is not in this wave", other.text())),
@@ -614,6 +1145,108 @@ impl<'a> Generator<'a> {
         }
     }
 
+    fn interface_param(
+        &self,
+        c: &str,
+        ty: &str,
+        path: &str,
+        area: &str,
+        optional: bool,
+    ) -> Plan<ParamPlan> {
+        self.interface_reachable(path, area)?;
+        let (ptr, bounds) = parse_dyn_ptr(ty)
+            .ok_or_else(|| format!("interface parameter `{ty}` is not in this wave"))?;
+        let opaque = self.opaque_path(area);
+        let dyn_ty = format!("dyn ::{path}{bounds}");
+        let param = CParam {
+            name: c.to_string(),
+            ty: ctype("FerroHandle", "FerroHandle"),
+            zero: "0".to_string(),
+        };
+        let fails_on_zero = !optional;
+        match ptr {
+            DynPtr::Rc => {
+                let get = if optional { "optional_get_rc_dyn" } else { "get_rc_dyn" };
+                Ok(ParamPlan {
+                    params: vec![param],
+                    prelude: vec![format!("let {c} = {opaque}::{get}::<{dyn_ty}>({c})?;")],
+                    wrappers: Vec::new(),
+                    argument: c.to_string(),
+                    fails_on_zero,
+                })
+            }
+            DynPtr::RefRc => {
+                let get = if optional { "optional_get_rc_dyn" } else { "get_rc_dyn" };
+                Ok(ParamPlan {
+                    params: vec![param],
+                    prelude: vec![format!("let {c} = {opaque}::{get}::<{dyn_ty}>({c})?;")],
+                    wrappers: Vec::new(),
+                    argument: if optional {
+                        format!("{c}.as_ref()")
+                    } else {
+                        format!("&{c}")
+                    },
+                    fails_on_zero,
+                })
+            }
+            DynPtr::Arc => {
+                let get = if optional { "optional_get_arc_dyn" } else { "get_arc_dyn" };
+                Ok(ParamPlan {
+                    params: vec![param],
+                    prelude: vec![format!("let {c} = {opaque}::{get}::<{dyn_ty}>({c})?;")],
+                    wrappers: Vec::new(),
+                    argument: c.to_string(),
+                    fails_on_zero,
+                })
+            }
+            DynPtr::RefArc => {
+                let get = if optional { "optional_get_arc_dyn" } else { "get_arc_dyn" };
+                Ok(ParamPlan {
+                    params: vec![param],
+                    prelude: vec![format!("let {c} = {opaque}::{get}::<{dyn_ty}>({c})?;")],
+                    wrappers: Vec::new(),
+                    argument: if optional {
+                        format!("{c}.as_ref()")
+                    } else {
+                        format!("&{c}")
+                    },
+                    fails_on_zero,
+                })
+            }
+            DynPtr::Ref => {
+                let with_fn = if optional { "optional_with_dyn" } else { "with_dyn" };
+                Ok(ParamPlan {
+                    params: vec![param],
+                    prelude: Vec::new(),
+                    wrappers: vec![(
+                        format!("{opaque}::{with_fn}::<{dyn_ty}, _>({c}, |{c}| {{"),
+                        "})?;".to_string(),
+                    )],
+                    argument: c.to_string(),
+                    fails_on_zero,
+                })
+            }
+            DynPtr::RefMut => {
+                let with_fn = if optional {
+                    "optional_with_mut_dyn"
+                } else {
+                    "with_mut_dyn"
+                };
+                Ok(ParamPlan {
+                    params: vec![param],
+                    prelude: Vec::new(),
+                    wrappers: vec![(
+                        format!("{opaque}::{with_fn}::<{dyn_ty}, _>({c}, |{c}| {{"),
+                        "})?;".to_string(),
+                    )],
+                    argument: c.to_string(),
+                    fails_on_zero,
+                })
+            }
+            DynPtr::Box => Err(format!("owned Box<dyn {path}> parameter is not in this wave")),
+        }
+    }
+
     fn text_param(&self, c: &str, ty: &str, used: &mut HashSet<String>) -> Plan<ParamPlan> {
         let argument = Self::text_argument(ty, c)
             .ok_or_else(|| format!("text written as `{ty}` is not in this wave"))?;
@@ -634,7 +1267,9 @@ impl<'a> Generator<'a> {
             prelude: vec![format!(
                 "let {c} = unsafe {{ shim::text({c}, {length}) }}?;"
             )],
+            wrappers: Vec::new(),
             argument,
+            fails_on_zero: true,
         })
     }
 
@@ -768,6 +1403,7 @@ impl<'a> Generator<'a> {
                     call_args.join(", ")
                 ),
             ],
+            wrappers: Vec::new(),
             argument: if wrap.is_empty() {
                 c.to_string()
             } else if wrap == "&" {
@@ -775,6 +1411,7 @@ impl<'a> Generator<'a> {
             } else {
                 format!("{wrap}({c})")
             },
+            fails_on_zero: true,
         })
     }
 
@@ -826,30 +1463,93 @@ impl<'a> Generator<'a> {
                     prelude: vec![format!(
                         "let {c} = unsafe {{ shim::{call}({c}, {count}) }}?;"
                     )],
+                    wrappers: Vec::new(),
                     argument: if owned {
                         format!("{c}.to_vec()")
                     } else {
                         c.to_string()
                     },
+                    fails_on_zero: false,
                 })
             }
             Shape::Struct(path) if !mutable => {
-                let (mirror, c_name) = self.mirror(path, area)?;
+                if let Ok((mirror, c_name)) = self.mirror(path, area) {
+                    Ok(ParamPlan {
+                        params: vec![
+                            CParam {
+                                name: c.to_string(),
+                                ty: CType { rust: format!("*const {mirror}"), c: format!("const {c_name}*") },
+                                zero: "std::ptr::null()".to_string(),
+                            },
+                            count_param,
+                        ],
+                        prelude: vec![format!(
+                            "let {c} = unsafe {{ shim::slice({c}, {count}) }}?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;"
+                        )],
+                        wrappers: Vec::new(),
+                        argument: if owned { c.to_string() } else { format!("&{c}") },
+                        fails_on_zero: false,
+                    })
+                } else {
+                    let is_clone = self.opaque_clone(path, area)?;
+                    let opaque = self.opaque_path(area);
+                    let fetch = if is_clone { "clone_value" } else { "take" };
+                    Ok(ParamPlan {
+                        params: vec![
+                            CParam {
+                                name: c.to_string(),
+                                ty: ctype("*const FerroHandle", "const FerroHandle*"),
+                                zero: "std::ptr::null()".to_string(),
+                            },
+                            count_param,
+                        ],
+                        prelude: vec![format!(
+                            "let {c} = unsafe {{ shim::slice({c}, {count}) }}?.iter().map(|&h| {opaque}::{fetch}::<::{path}>(h)).collect::<shim::Outcome<Vec<_>>>()?;"
+                        )],
+                        wrappers: Vec::new(),
+                        argument: if owned { c.to_string() } else { format!("&{c}") },
+                        fails_on_zero: false,
+                    })
+                }
+            }
+            Shape::Enum(path) if !mutable => {
+                let (from, _) = self.enum_conversion(path, area)?;
                 Ok(ParamPlan {
                     params: vec![
                         CParam {
                             name: c.to_string(),
-                            ty: CType { rust: format!("*const {mirror}"), c: format!("const {c_name}*") },
+                            ty: ctype("*const i32", "const int32_t*"),
                             zero: "std::ptr::null()".to_string(),
                         },
                         count_param,
                     ],
                     prelude: vec![format!(
-                        "let {c} = unsafe {{ shim::slice({c}, {count}) }}?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;"
+                        "let {c} = unsafe {{ shim::slice({c}, {count}) }}?.iter().map(|&v| {from}(v)).collect::<shim::Outcome<Vec<_>>>()?;"
                     )],
+                    wrappers: Vec::new(),
                     argument: if owned { c.to_string() } else { format!("&{c}") },
+                    fails_on_zero: false,
                 })
             }
+            Shape::Class {
+                path,
+                by: ClassUse::Ref,
+            } if !mutable => Ok(ParamPlan {
+                params: vec![
+                    CParam {
+                        name: c.to_string(),
+                        ty: ctype("*const FerroHandle", "const FerroHandle*"),
+                        zero: "std::ptr::null()".to_string(),
+                    },
+                    count_param,
+                ],
+                prelude: vec![format!(
+                    "let {c} = unsafe {{ shim::slice({c}, {count}) }}?.iter().map(|&h| shim::object::<::{path}>(h)).collect::<shim::Outcome<Vec<_>>>()?;"
+                )],
+                wrappers: Vec::new(),
+                argument: if owned { c.to_string() } else { format!("&{c}") },
+                fails_on_zero: false,
+            }),
             other => Err(format!(
                 "a sequence of {} is not in this wave",
                 other.text()
@@ -883,11 +1583,13 @@ impl<'a> Generator<'a> {
                 zero: "std::ptr::null()".to_string(),
             }],
             prelude: vec![format!("let {c} = *unsafe {{ shim::value({c}) }}?;")],
+            wrappers: Vec::new(),
             argument: if by_reference {
                 format!("&{c}")
             } else {
                 c.to_string()
             },
+            fails_on_zero: true,
         })
     }
 
@@ -900,15 +1602,44 @@ impl<'a> Generator<'a> {
         area: &str,
         used: &mut HashSet<String>,
     ) -> Plan<OutPlan> {
-        let (item_rust, item_c, convert) = match item {
+        enum SeqItem {
+            Plain(String, String),
+            Mirror(String, String),
+            Enum(String),
+            Class,
+            Opaque { is_clone: bool },
+        }
+        let moved = ty.trim_start().starts_with("Vec<");
+        let kind = match item {
             Shape::Prim(kind) if plain_prim(kind) => {
                 let ty = prim(kind).ok_or("no C form")?;
-                (ty.rust, ty.c, None)
+                SeqItem::Plain(ty.rust, ty.c)
             }
             Shape::Struct(path) => {
-                let (mirror, c_name) = self.mirror(path, area)?;
-                (mirror.clone(), c_name, Some(mirror))
+                if let Ok((mirror, c_name)) = self.mirror(path, area) {
+                    SeqItem::Mirror(mirror, c_name)
+                } else {
+                    let is_clone = self.opaque_clone(path, area)?;
+                    if !moved && !is_clone {
+                        return Err(format!("borrowed sequence of non-Clone {path}"));
+                    }
+                    SeqItem::Opaque { is_clone }
+                }
             }
+            Shape::DataEnum(path) => {
+                let is_clone = self.opaque_clone(path, area)?;
+                if !moved && !is_clone {
+                    return Err(format!("borrowed sequence of non-Clone {path}"));
+                }
+                SeqItem::Opaque { is_clone }
+            }
+            Shape::Enum(path) => {
+                let (_, to) = self.enum_conversion(path, area)?;
+                SeqItem::Enum(to)
+            }
+            Shape::Class {
+                by: ClassUse::Ref, ..
+            } => SeqItem::Class,
             other => {
                 return Err(format!(
                     "a sequence of {} is not in this wave",
@@ -916,7 +1647,17 @@ impl<'a> Generator<'a> {
                 ))
             }
         };
+        let (item_rust, item_c) = match &kind {
+            SeqItem::Plain(r, c) | SeqItem::Mirror(r, c) => (r.clone(), c.clone()),
+            SeqItem::Enum(_) => ("i32".to_string(), "int32_t".to_string()),
+            SeqItem::Class | SeqItem::Opaque { .. } => {
+                ("FerroHandle".to_string(), "FerroHandle".to_string())
+            }
+        };
         if self.view_form.get() {
+            if !matches!(kind, SeqItem::Plain(..) | SeqItem::Mirror(..)) {
+                return Err("view form only for plain and C-struct sequences".to_string());
+            }
             let out = out_name("out", used);
             let memory = format!("{}::memory", self.area_path("base", area));
             let slice = if area == "base" {
@@ -924,13 +1665,13 @@ impl<'a> Generator<'a> {
             } else {
                 "::ferroui_capi_base::FerroSlice".to_string()
             };
-            let moved = ty.trim_start().starts_with("Vec<");
-            let items = match &convert {
-                Some(mirror) => {
+            let items = match &kind {
+                SeqItem::Mirror(mirror, _) => {
                     format!("result.iter().map({mirror}::from_rust).collect::<Vec<_>>()")
                 }
-                None if moved => "result".to_string(),
-                None => "result.to_vec()".to_string(),
+                SeqItem::Plain(..) if moved => "result".to_string(),
+                SeqItem::Plain(..) => "result.to_vec()".to_string(),
+                _ => unreachable!(),
             };
             return Ok(OutPlan {
                 params: vec![CParam {
@@ -948,9 +1689,32 @@ impl<'a> Generator<'a> {
         let buffer = out_name("buffer", used);
         let capacity = out_name("capacity", used);
         let count = out_name("count", used);
-        let write = match &convert {
-            Some(mirror) => format!("{buffer}.set(result.iter().map({mirror}::from_rust))?;"),
-            None => format!("{buffer}.copy(&result[..])?;"),
+        let opaque = self.opaque_path(area);
+        let write = match &kind {
+            SeqItem::Mirror(mirror, _) => {
+                format!("{buffer}.set(result.iter().map({mirror}::from_rust))?;")
+            }
+            SeqItem::Plain(..) => {
+                if ty.trim_start().starts_with('&') {
+                    format!("{buffer}.copy(result)?;")
+                } else {
+                    format!("{buffer}.copy(&result)?;")
+                }
+            }
+            SeqItem::Enum(to) => format!("{buffer}.set(result.iter().copied().map({to}))?;"),
+            SeqItem::Class => format!(
+                "let handles: Vec<FerroHandle> = result.iter().map(shim::handle).collect::<shim::Outcome<Vec<_>>>()?; {buffer}.copy(&handles)?;"
+            ),
+            SeqItem::Opaque { is_clone } => {
+                if moved {
+                    format!("{buffer}.set(result.into_iter().map({opaque}::insert))?;")
+                } else {
+                    debug_assert!(*is_clone);
+                    format!(
+                        "{buffer}.set(result.iter().cloned().map({opaque}::insert))?;"
+                    )
+                }
+            }
         };
         Ok(OutPlan {
             params: vec![
@@ -977,6 +1741,86 @@ impl<'a> Generator<'a> {
                 "let {buffer} = unsafe {{ shim::slice_out({buffer}, {capacity}, {count}) }}?;"
             )],
             writes: vec![write],
+        })
+    }
+
+    fn interface_output(
+        &self,
+        ty: &str,
+        path: &str,
+        area: &str,
+        optional: bool,
+        used: &mut HashSet<String>,
+    ) -> Plan<OutPlan> {
+        self.interface_reachable(path, area)?;
+        let (ptr, bounds) = parse_dyn_ptr(ty)
+            .ok_or_else(|| format!("interface result `{ty}` is not in this wave"))?;
+        let opaque = self.opaque_path(area);
+        let dyn_ty = format!("dyn ::{path}{bounds}");
+        let name = out_name("out", used);
+        let param = CParam {
+            name: name.clone(),
+            ty: ctype("*mut FerroHandle", "FerroHandle*"),
+            zero: "std::ptr::null_mut()".to_string(),
+        };
+        let base_dyn_ty = format!("dyn ::{path}");
+        let insert_expr = match (ptr, optional, !bounds.is_empty()) {
+            (DynPtr::Rc, false, false) => format!("{opaque}::insert_rc_dyn::<{dyn_ty}>(result)"),
+            (DynPtr::Rc, false, true) => {
+                format!("{opaque}::insert_rc_dyn_as::<{dyn_ty}, {base_dyn_ty}>(result, |v| v)")
+            }
+            (DynPtr::RefRc, false, false) => {
+                format!("{opaque}::insert_rc_dyn::<{dyn_ty}>(result.clone())")
+            }
+            (DynPtr::RefRc, false, true) => {
+                format!("{opaque}::insert_rc_dyn_as::<{dyn_ty}, {base_dyn_ty}>(result.clone(), |v| v)")
+            }
+            (DynPtr::Arc, false, false) => format!("{opaque}::insert_arc_dyn::<{dyn_ty}>(result)"),
+            (DynPtr::Arc, false, true) => {
+                format!("{opaque}::insert_arc_dyn_as::<{dyn_ty}, {base_dyn_ty}>(result, |v| v)")
+            }
+            (DynPtr::RefArc, false, false) => {
+                format!("{opaque}::insert_arc_dyn::<{dyn_ty}>(result.clone())")
+            }
+            (DynPtr::RefArc, false, true) => {
+                format!("{opaque}::insert_arc_dyn_as::<{dyn_ty}, {base_dyn_ty}>(result.clone(), |v| v)")
+            }
+            (DynPtr::Box, false, _) => format!("{opaque}::insert_box_dyn::<{dyn_ty}>(result)"),
+            (DynPtr::Rc, true, false) => {
+                format!("{opaque}::optional_insert_rc_dyn::<{dyn_ty}>(result)")
+            }
+            (DynPtr::Rc, true, true) => {
+                format!("{opaque}::optional_insert_rc_dyn_as::<{dyn_ty}, {base_dyn_ty}>(result, |v| v)")
+            }
+            (DynPtr::RefRc, true, false) => {
+                format!("{opaque}::optional_insert_rc_dyn::<{dyn_ty}>(result.cloned())")
+            }
+            (DynPtr::RefRc, true, true) => {
+                format!("{opaque}::optional_insert_rc_dyn_as::<{dyn_ty}, {base_dyn_ty}>(result.cloned(), |v| v)")
+            }
+            (DynPtr::Arc, true, false) => {
+                format!("{opaque}::optional_insert_arc_dyn::<{dyn_ty}>(result)")
+            }
+            (DynPtr::Arc, true, true) => {
+                format!("{opaque}::optional_insert_arc_dyn_as::<{dyn_ty}, {base_dyn_ty}>(result, |v| v)")
+            }
+            (DynPtr::RefArc, true, false) => {
+                format!("{opaque}::optional_insert_arc_dyn::<{dyn_ty}>(result.cloned())")
+            }
+            (DynPtr::RefArc, true, true) => {
+                format!("{opaque}::optional_insert_arc_dyn_as::<{dyn_ty}, {base_dyn_ty}>(result.cloned(), |v| v)")
+            }
+            (DynPtr::Box, true, _) => {
+                format!("{opaque}::optional_insert_box_dyn::<{dyn_ty}>(result)")
+            }
+            (DynPtr::Ref | DynPtr::RefMut, _, _) => {
+                return Err(format!("borrowed &dyn {path} result cannot escape its borrow"))
+            }
+        };
+        Ok(OutPlan {
+            params: vec![param],
+            checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+            writes: vec![format!("{name}.set({insert_expr});")],
         })
     }
 
@@ -1100,39 +1944,180 @@ impl<'a> Generator<'a> {
                 })
             }
             Shape::Struct(path) => {
-                let (mirror, c_name) = self.mirror(path, area)?;
-                let (name, param) = out_param(
-                    CType {
-                        rust: mirror.clone(),
-                        c: c_name,
-                    },
-                    used,
-                );
+                if let Ok((mirror, c_name)) = self.mirror(path, area) {
+                    let (name, param) = out_param(
+                        CType {
+                            rust: mirror.clone(),
+                            c: c_name,
+                        },
+                        used,
+                    );
+                    Ok(OutPlan {
+                        params: vec![param],
+                        checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                        writes: vec![format!("{name}.set({mirror}::from_rust(&result));")],
+                    })
+                } else {
+                    let _ = self.opaque_clone(path, area)?;
+                    let opaque = self.opaque_path(area);
+                    let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
+                    Ok(OutPlan {
+                        params: vec![param],
+                        checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                        writes: vec![format!("{name}.set({opaque}::insert::<::{path}>(result));")],
+                    })
+                }
+            }
+            Shape::DataEnum(path) => {
+                let _ = self.opaque_clone(path, area)?;
+                let opaque = self.opaque_path(area);
+                let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
                 Ok(OutPlan {
                     params: vec![param],
                     checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
-                    writes: vec![format!("{name}.set({mirror}::from_rust(&result));")],
+                    writes: vec![format!("{name}.set({opaque}::insert::<::{path}>(result));")],
                 })
             }
             Shape::Ref {
                 inner,
                 mutable: false,
-            } if matches!(**inner, Shape::Struct(_)) => {
-                let Shape::Struct(path) = &**inner else {
-                    unreachable!()
+            } if matches!(**inner, Shape::Struct(_) | Shape::DataEnum(_)) => {
+                let path = match &**inner {
+                    Shape::Struct(path) | Shape::DataEnum(path) => path,
+                    _ => unreachable!(),
                 };
-                let (mirror, c_name) = self.mirror(path, area)?;
-                let (name, param) = out_param(
-                    CType {
-                        rust: mirror.clone(),
-                        c: c_name,
-                    },
-                    used,
-                );
+                if matches!(**inner, Shape::Struct(_)) {
+                    if let Ok((mirror, c_name)) = self.mirror(path, area) {
+                        let (name, param) = out_param(
+                            CType {
+                                rust: mirror.clone(),
+                                c: c_name,
+                            },
+                            used,
+                        );
+                        return Ok(OutPlan {
+                            params: vec![param],
+                            checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                            writes: vec![format!("{name}.set({mirror}::from_rust(result));")],
+                        });
+                    }
+                }
+                let is_clone = self.opaque_clone(path, area)?;
+                let opaque = self.opaque_path(area);
+                let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
+                if is_static_ref(ty) {
+                    return Ok(OutPlan {
+                        params: vec![param],
+                        checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                        writes: vec![format!(
+                            "{name}.set({opaque}::insert_static::<::{path}>(result));"
+                        )],
+                    });
+                }
+                if !is_clone {
+                    return Err(format!("borrowed &{path} result is not Clone"));
+                }
                 Ok(OutPlan {
                     params: vec![param],
                     checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
-                    writes: vec![format!("{name}.set({mirror}::from_rust(result));")],
+                    writes: vec![format!(
+                        "{name}.set({opaque}::insert_cloned::<::{path}>(result));"
+                    )],
+                })
+            }
+            Shape::Shared(inner) => match &**inner {
+                Shape::Struct(path) | Shape::DataEnum(path) => {
+                    let _ = self.opaque_clone(path, area)?;
+                    let opaque = self.opaque_path(area);
+                    let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
+                    let write = match parse_shared_ptr(ty) {
+                        Some(SharedPtr::Rc) => {
+                            format!("{name}.set({opaque}::insert_rc::<::{path}>(result));")
+                        }
+                        Some(SharedPtr::RefRc) => {
+                            format!("{name}.set({opaque}::insert_rc::<::{path}>(result.clone()));")
+                        }
+                        Some(SharedPtr::Arc) => {
+                            format!("{name}.set({opaque}::insert_arc::<::{path}>(result));")
+                        }
+                        Some(SharedPtr::RefArc) => {
+                            format!("{name}.set({opaque}::insert_arc::<::{path}>(result.clone()));")
+                        }
+                        Some(SharedPtr::Box) => {
+                            format!("{name}.set({opaque}::insert::<::{path}>(*result));")
+                        }
+                        None => return Err(format!("shared result `{ty}` is not in this wave")),
+                    };
+                    Ok(OutPlan {
+                        params: vec![param],
+                        checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                        writes: vec![write],
+                    })
+                }
+                _ => Err(format!("shared result `{ty}` is not in this wave")),
+            },
+            Shape::Ref {
+                inner,
+                mutable: false,
+            } if matches!(**inner, Shape::Shared(_)) => {
+                let Shape::Shared(target) = &**inner else {
+                    unreachable!()
+                };
+                match &**target {
+                    Shape::Struct(path) | Shape::DataEnum(path) => {
+                        let _ = self.opaque_clone(path, area)?;
+                        let opaque = self.opaque_path(area);
+                        let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
+                        let write = match parse_shared_ptr(ty) {
+                            Some(SharedPtr::RefRc) => {
+                                format!("{name}.set({opaque}::insert_rc::<::{path}>(result.clone()));")
+                            }
+                            Some(SharedPtr::RefArc) => {
+                                format!("{name}.set({opaque}::insert_arc::<::{path}>(result.clone()));")
+                            }
+                            _ => return Err(format!("borrowed shared result `{ty}` is not in this wave")),
+                        };
+                        Ok(OutPlan {
+                            params: vec![param],
+                            checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                            writes: vec![write],
+                        })
+                    }
+                    _ => Err(format!("borrowed shared result `{ty}` is not in this wave")),
+                }
+            }
+            Shape::Interface(path) => self.interface_output(ty, path, area, false, used),
+            Shape::Ref {
+                inner,
+                mutable: false,
+            } if matches!(**inner, Shape::Interface(_)) => {
+                let Shape::Interface(path) = &**inner else {
+                    unreachable!()
+                };
+                self.interface_output(ty, path, area, false, used)
+            }
+            Shape::Tuple(items) if items.len() >= 2 && items.len() <= 4 => {
+                let inner_tys = tuple_inners(ty)
+                    .filter(|parts| parts.len() == items.len())
+                    .ok_or_else(|| format!("tuple result `{ty}` could not be split"))?;
+                let mut params = Vec::new();
+                let mut checks = Vec::new();
+                let mut writes = vec!["let tuple_result = result;".to_string()];
+                for (index, (item_ty, item_shape)) in
+                    inner_tys.iter().zip(items.iter()).enumerate()
+                {
+                    let sub = self.output(item_ty, item_shape, area, used)?;
+                    params.extend(sub.params);
+                    checks.extend(sub.checks);
+                    writes.push(format!(
+                        "{{ let result = tuple_result.{index}; {} }}",
+                        sub.writes.join(" ")
+                    ));
+                }
+                Ok(OutPlan {
+                    params,
+                    checks,
+                    writes,
                 })
             }
             Shape::Option(inner) => {
@@ -1149,6 +2134,141 @@ impl<'a> Generator<'a> {
                                 "{name}.set(shim::optional_handle(result.as_ref())?);"
                             )],
                         })
+                    }
+                    Shape::Ref {
+                        inner: class,
+                        mutable: false,
+                    } if matches!(
+                        **class,
+                        Shape::Class {
+                            by: ClassUse::Ref,
+                            ..
+                        }
+                    ) =>
+                    {
+                        let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
+                        Ok(OutPlan {
+                            params: vec![param],
+                            checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                            writes: vec![format!(
+                                "{name}.set(shim::optional_handle(result)?);"
+                            )],
+                        })
+                    }
+                    Shape::Struct(path) if self.mirror(path, area).is_err() => {
+                        let _ = self.opaque_clone(path, area)?;
+                        let opaque = self.opaque_path(area);
+                        let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
+                        Ok(OutPlan {
+                            params: vec![param],
+                            checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                            writes: vec![format!(
+                                "{name}.set({opaque}::optional_insert::<::{path}>(result));"
+                            )],
+                        })
+                    }
+                    Shape::DataEnum(path) => {
+                        let _ = self.opaque_clone(path, area)?;
+                        let opaque = self.opaque_path(area);
+                        let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
+                        Ok(OutPlan {
+                            params: vec![param],
+                            checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                            writes: vec![format!(
+                                "{name}.set({opaque}::optional_insert::<::{path}>(result));"
+                            )],
+                        })
+                    }
+                    Shape::Ref {
+                        inner: target,
+                        mutable: false,
+                    } if matches!(**target, Shape::Struct(_) | Shape::DataEnum(_)) => {
+                        let path = match &**target {
+                            Shape::Struct(path) | Shape::DataEnum(path) => path,
+                            _ => unreachable!(),
+                        };
+                        if matches!(**target, Shape::Struct(_)) && self.mirror(path, area).is_ok() {
+                            let plan = self.output(&inner_ty, target, area, used)?;
+                            let present = out_name("present", used);
+                            let mut params = plan.params;
+                            params.push(CParam {
+                                name: present.clone(),
+                                ty: ctype("*mut bool", "bool*"),
+                                zero: "std::ptr::null_mut()".to_string(),
+                            });
+                            let mut checks = plan.checks;
+                            checks.push(format!(
+                                "let {present} = unsafe {{ shim::out({present}) }}?;"
+                            ));
+                            let writes = vec![format!(
+                                "match result {{ Some(result) => {{ {present}.set(true); {} }} None => {present}.set(false), }}",
+                                plan.writes.join(" ")
+                            )];
+                            return Ok(OutPlan {
+                                params,
+                                checks,
+                                writes,
+                            });
+                        }
+                        let is_clone = self.opaque_clone(path, area)?;
+                        let opaque = self.opaque_path(area);
+                        let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
+                        if is_static_ref(&inner_ty) {
+                            return Ok(OutPlan {
+                                params: vec![param],
+                                checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                                writes: vec![format!(
+                                    "{name}.set({opaque}::optional_insert_static::<::{path}>(result));"
+                                )],
+                            });
+                        }
+                        if !is_clone {
+                            return Err(format!("optional borrowed &{path} is not Clone"));
+                        }
+                        Ok(OutPlan {
+                            params: vec![param],
+                            checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                            writes: vec![format!(
+                                "{name}.set({opaque}::optional_insert_cloned::<::{path}>(result));"
+                            )],
+                        })
+                    }
+                    Shape::Shared(target)
+                        if matches!(**target, Shape::Struct(_) | Shape::DataEnum(_)) =>
+                    {
+                        let path = match &**target {
+                            Shape::Struct(path) | Shape::DataEnum(path) => path,
+                            _ => unreachable!(),
+                        };
+                        let _ = self.opaque_clone(path, area)?;
+                        let opaque = self.opaque_path(area);
+                        let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
+                        let write = match parse_shared_ptr(&inner_ty) {
+                            Some(SharedPtr::Rc) => {
+                                format!("{name}.set({opaque}::optional_insert_rc::<::{path}>(result));")
+                            }
+                            Some(SharedPtr::Arc) => {
+                                format!("{name}.set({opaque}::optional_insert_arc::<::{path}>(result));")
+                            }
+                            _ => return Err(format!("an optional {inner_ty} is not in this wave")),
+                        };
+                        Ok(OutPlan {
+                            params: vec![param],
+                            checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                            writes: vec![write],
+                        })
+                    }
+                    Shape::Interface(path) => {
+                        self.interface_output(&inner_ty, path, area, true, used)
+                    }
+                    Shape::Ref {
+                        inner: target,
+                        mutable: false,
+                    } if matches!(**target, Shape::Interface(_)) => {
+                        let Shape::Interface(path) = &**target else {
+                            unreachable!()
+                        };
+                        self.interface_output(&inner_ty, path, area, true, used)
                     }
                     shape if is_text(shape) => {
                         let mut plan = self.output(&inner_ty, shape, area, used)?;
@@ -1364,6 +2484,17 @@ pub fn generate(
             event_args.insert((*path).clone());
         }
     }
+    let mut class_short_names: HashSet<(String, &'static str)> = HashSet::new();
+    for area in AREAS {
+        let Some(krate) = workspace.crate_index(area.krate) else {
+            continue;
+        };
+        for def in &workspace.crates[krate].defs {
+            if def.is_public() && def.kind == DefKind::Class {
+                class_short_names.insert((snake(&def.name), area.name));
+            }
+        }
+    }
     let generator = Generator {
         workspace,
         defs,
@@ -1371,6 +2502,7 @@ pub fn generate(
         hand_written,
         view_form: std::cell::Cell::new(false),
         event_args,
+        class_short_names,
     };
     let mut generated = Generated::default();
     let mut used_names: HashSet<String> = hand_written.clone();
@@ -1384,9 +2516,16 @@ pub fn generate(
             if item.status != Status::Exportable || item.deprecated || !item.cfg.is_empty() {
                 continue;
             }
+            if matches!(item.kind, "const" | "assoc_const") {
+                match generator.plan_const(item, position, area, &mut used_names) {
+                    Ok(shim) => shims.push(shim),
+                    Err(why) => not_generated.push((position, why)),
+                }
+                continue;
+            }
             if !matches!(
                 item.kind,
-                "method" | "constructor" | "static_method" | "function"
+                "method" | "constructor" | "static_method" | "function" | "trait_method"
             ) {
                 continue;
             }
@@ -1492,6 +2631,28 @@ pub fn generate(
                 item.status = Status::Generated;
                 item.reason = String::new();
                 item.detail.set("c_constants", format!("{prefix}_*"));
+                item.detail.set("area", area.name);
+            }
+            if generator
+                .types
+                .opaques
+                .get(&item.path)
+                .is_some_and(|(owner, _)| owner == area.name)
+            {
+                item.status = Status::Generated;
+                item.reason = String::new();
+                item.detail.set("c_handle", "opaque");
+                item.detail.set("area", area.name);
+            }
+            if generator
+                .types
+                .interfaces
+                .get(&item.path)
+                .is_some_and(|owner| owner == area.name)
+            {
+                item.status = Status::Generated;
+                item.reason = String::new();
+                item.detail.set("c_handle", "interface");
                 item.detail.set("area", area.name);
             }
         }
@@ -1647,7 +2808,168 @@ fn collect_types(
             break;
         }
     }
-    Types { structs, enums }
+    // Concrete non-generic opaque structs, data enums, and traits across the areas + ferroui_system (#2099).
+    let mut opaques = BTreeMap::new();
+    let mut interfaces = BTreeMap::new();
+    let mut trait_supers: HashMap<String, Vec<String>> = HashMap::new();
+    let type_sources: Vec<(&str, &str)> = AREAS
+        .iter()
+        .map(|area| (area.krate, area.name))
+        .chain(std::iter::once(("ferroui_system", "system")))
+        .collect();
+    for (krate_ident, owner) in type_sources {
+        let Some(krate) = workspace.crate_index(krate_ident) else {
+            continue;
+        };
+        let api = &workspace.crates[krate];
+        for (index, def) in api.defs.iter().enumerate() {
+            if !def.is_public()
+                || !api.code.modules[def.module].cfg.is_empty()
+                || !def.path_cfg.is_empty()
+                || workspace.has_any_generics(krate, index)
+            {
+                continue;
+            }
+            let item = api.code.modules[def.module].items.get(def.item);
+            match (def.kind, item) {
+                (DefKind::Struct, Some(Item::Struct(declared)))
+                    if !structs.contains_key(def.path())
+                        && !has_cfg(&declared.attrs)
+                        && !has_attribute(&declared.attrs, "deprecated") =>
+                {
+                    opaques.insert(
+                        def.path().to_string(),
+                        (owner.to_string(), derives(&declared.attrs, "Clone")),
+                    );
+                }
+                (DefKind::Enum, Some(Item::Enum(declared)))
+                    if !workspace.unit_only(krate, index)
+                        && !has_cfg(&declared.attrs)
+                        && !has_attribute(&declared.attrs, "deprecated") =>
+                {
+                    opaques.insert(
+                        def.path().to_string(),
+                        (owner.to_string(), derives(&declared.attrs, "Clone")),
+                    );
+                }
+                (DefKind::Trait, Some(Item::Trait(declared)))
+                    if !has_cfg(&declared.attrs)
+                        && !has_attribute(&declared.attrs, "deprecated")
+                        && is_dyn_compatible(declared) =>
+                {
+                    let mut supers = Vec::new();
+                    for bound in &declared.supertraits {
+                        if let syn::TypeParamBound::Trait(trait_bound) = bound {
+                            if let Some(crate::api::Target::Def(sk, sd)) =
+                                workspace.resolve_type_path(krate, def.module, &trait_bound.path)
+                            {
+                                if workspace.def(sk, sd).kind == DefKind::Trait {
+                                    supers.push(workspace.def(sk, sd).path().to_string());
+                                }
+                            }
+                        }
+                    }
+                    trait_supers.insert(def.path().to_string(), supers);
+                    interfaces.insert(def.path().to_string(), owner.to_string());
+                }
+                _ => {}
+            }
+        }
+    }
+    // Drop any trait that inherits from a non-dyn-compatible workspace trait (e.g. `ObjectType`).
+    loop {
+        let before = interfaces.len();
+        let known = interfaces.clone();
+        interfaces.retain(|path, _| {
+            trait_supers
+                .get(path)
+                .is_none_or(|supers| supers.iter().all(|s| known.contains_key(s)))
+        });
+        if interfaces.len() == before {
+            break;
+        }
+    }
+    Types {
+        structs,
+        enums,
+        opaques,
+        interfaces,
+    }
+}
+
+/// Whether `declared` is dyn-compatible (`dyn Trait` is valid in Rust).
+fn is_dyn_compatible(declared: &syn::ItemTrait) -> bool {
+    if !declared.generics.params.is_empty() {
+        return false;
+    }
+    for bound in &declared.supertraits {
+        if let syn::TypeParamBound::Trait(trait_bound) = bound {
+            if let Some(last) = trait_bound.path.segments.last() {
+                if matches!(
+                    last.ident.to_string().as_str(),
+                    "Sized"
+                        | "Clone"
+                        | "Copy"
+                        | "Default"
+                        | "PartialEq"
+                        | "Eq"
+                        | "PartialOrd"
+                        | "Ord"
+                        | "Hash"
+                ) {
+                    return false;
+                }
+            }
+        }
+    }
+    for item in &declared.items {
+        match item {
+            syn::TraitItem::Type(_) | syn::TraitItem::Const(_) => return false,
+            syn::TraitItem::Fn(function) => {
+                if crate::items::has_self_sized_bound(&function.sig.generics) {
+                    continue;
+                }
+                if function.sig.asyncness.is_some() {
+                    return false;
+                }
+                if function
+                    .sig
+                    .generics
+                    .params
+                    .iter()
+                    .any(|p| !matches!(p, syn::GenericParam::Lifetime(_)))
+                {
+                    return false;
+                }
+                let Some(receiver) = function.sig.receiver() else {
+                    return false;
+                };
+                if receiver.reference.is_none() && receiver.colon_token.is_none() {
+                    return false;
+                }
+                let mentions_self = |tokens: proc_macro2::TokenStream| {
+                    tokens
+                        .to_string()
+                        .split(|ch: char| !ch.is_alphanumeric() && ch != '_')
+                        .any(|w| w == "Self")
+                };
+                for input in &function.sig.inputs {
+                    if let syn::FnArg::Typed(typed) = input {
+                        if mentions_self(quote::ToTokens::to_token_stream(&typed.ty)) {
+                            return false;
+                        }
+                    }
+                }
+                if let syn::ReturnType::Type(_, ty) = &function.sig.output {
+                    if mentions_self(quote::ToTokens::to_token_stream(ty)) {
+                        return false;
+                    }
+                }
+            }
+            _ => return false,
+        }
+    }
+    true
 }
 
 fn field_supported(
@@ -1754,6 +3076,96 @@ fn enum_values(declared: &syn::ItemEnum) -> Option<Vec<(String, i64)>> {
 }
 
 impl Generator<'_> {
+    /// A 0-argument C getter for a public `const` or `assoc_const` (#2099).
+    fn plan_const(
+        &self,
+        item: &ApiItem,
+        position: usize,
+        area: &AreaSpec,
+        names: &mut HashSet<String>,
+    ) -> Plan<Shim> {
+        let Some((ty, shape)) = &item.const_type else {
+            return Err("constant has no resolved type".to_string());
+        };
+        if matches!(shape, Shape::Unit) {
+            return Err("unit constant".to_string());
+        }
+        let parent = item.parent.as_deref();
+        let parent_def = parent.and_then(|path| self.defs.get(path).copied());
+        let (parent_name, parent_kind) = if let Some((krate, def)) = parent_def {
+            let found = self.workspace.def(krate, def);
+            if found.kind == DefKind::Trait || self.workspace.has_any_generics(krate, def) {
+                return Err("constant on trait or generic type".to_string());
+            }
+            (Some(found.name.clone()), Some(found.kind))
+        } else if item.kind == "assoc_const" {
+            return Err("associated constant without parent definition".to_string());
+        } else {
+            (None, None)
+        };
+        let mut used = HashSet::new();
+        let out = self.output(ty, shape, area.name, &mut used)?;
+        if out.params.is_empty() {
+            return Err("constant produced no out-parameters".to_string());
+        }
+        let base_name = match (item.kind, &parent_name) {
+            ("const", _) => format!("ferro_{}_{}", area.name, snake(&item.name)),
+            (_, Some(name)) => format!("ferro_{}_{}", snake(name), snake(&item.name)),
+            _ => return Err("constant without a name".to_string()),
+        };
+        if self.hand_written.contains(&base_name) {
+            return Err(format!(
+                "the name {base_name} is a hand-written function of the core (bindings/model/hand-written.json)"
+            ));
+        }
+        let reserved_by_other_class = parent_kind != Some(DefKind::Class)
+            && parent_name.as_ref().is_some_and(|name| {
+                let short = snake(name);
+                self.class_short_names
+                    .iter()
+                    .any(|(class_short, class_area)| *class_short == short && *class_area != area.name)
+            });
+        let c_name = if reserved_by_other_class || names.contains(&base_name) {
+            let longer = format!(
+                "ferro_{}_{}",
+                area.name,
+                base_name.trim_start_matches("ferro_")
+            );
+            if names.contains(&longer) || self.hand_written.contains(&longer) {
+                return Err(format!("the name {base_name} is taken"));
+            }
+            longer
+        } else {
+            base_name
+        };
+        names.insert(c_name.clone());
+        let mut body = Vec::new();
+        body.extend(out.checks);
+        body.push(format!("let result = ::{};", item.path));
+        body.extend(out.writes);
+        let is_unsafe = out
+            .params
+            .iter()
+            .any(|p| p.ty.rust.starts_with("*const") || p.ty.rust.starts_with("*mut"));
+        let doc = if item.doc.is_empty() {
+            format!("Returns the constant `{}` (generated; see `include/ferroui_{}.h`). Any thread.", item.path, area.name)
+        } else {
+            format!("{} Any thread.", item.doc)
+        };
+        Ok(Shim {
+            item: position,
+            c_name,
+            params: out.params,
+            body,
+            doc,
+            rust_path: item.path.clone(),
+            is_unsafe,
+            fails_without_arguments: true,
+            view: false,
+            thread: "Any thread.",
+        })
+    }
+
     /// The generated function of an item, or why there is none.
     fn plan(
         &self,
@@ -1764,6 +3176,9 @@ impl Generator<'_> {
         view: bool,
     ) -> Plan<Shim> {
         self.view_form.set(view);
+        if item.self_sized {
+            return Err("trait method requires `where Self: Sized`".to_string());
+        }
         let signature = item.signature.as_ref().ok_or("no signature")?;
         if view && !returns_sequence(&signature.output.shape) {
             return Err("no sequence to view".to_string());
@@ -1783,6 +3198,7 @@ impl Generator<'_> {
         let mut used = HashSet::new();
         let mut params = Vec::new();
         let mut prelude = Vec::new();
+        let mut wrappers: Vec<(String, String)> = Vec::new();
         let mut arguments = Vec::new();
         let mut writes_back = Vec::new();
         let mut fails = item.thread == "ui";
@@ -1790,6 +3206,9 @@ impl Generator<'_> {
         let event_form = signature.receiver == Receiver::Shared
             && parent.is_some_and(|path| self.event_args.contains(path));
         match (&signature.receiver, parent_kind) {
+            (Receiver::None, Some(DefKind::Trait)) => {
+                return Err("static trait method without receiver cannot be dispatched on dyn Trait".to_string());
+            }
             (Receiver::None, _) => {}
             (Receiver::Shared, _) if event_form => {
                 arguments.push("receiver".to_string());
@@ -1809,39 +3228,121 @@ impl Generator<'_> {
                 arguments.push("&receiver".to_string());
                 fails = true;
             }
-            (Receiver::Shared | Receiver::Value | Receiver::Exclusive, Some(DefKind::Struct)) => {
-                let (mirror, c_name) = self.mirror(parent.unwrap_or_default(), area.name)?;
-                used.insert("this".to_string());
-                let mutable = signature.receiver == Receiver::Exclusive;
-                params.push(CParam {
-                    name: "this".to_string(),
-                    ty: if mutable {
-                        CType {
-                            rust: format!("*mut {mirror}"),
-                            c: format!("{c_name}*"),
-                        }
-                    } else {
-                        CType {
-                            rust: format!("*const {mirror}"),
-                            c: format!("const {c_name}*"),
-                        }
-                    },
-                    zero: if mutable {
-                        "std::ptr::null_mut()"
-                    } else {
-                        "std::ptr::null()"
+            (
+                Receiver::Shared | Receiver::SharedStatic | Receiver::Value | Receiver::Exclusive,
+                Some(DefKind::Struct),
+            ) => {
+                let parent_path = parent.unwrap_or_default();
+                if let Ok((mirror, c_name)) = self.mirror(parent_path, area.name) {
+                    if signature.receiver == Receiver::SharedStatic {
+                        return Err("`&'static self` on a value struct is not in this wave".to_string());
                     }
-                    .to_string(),
-                });
-                if mutable {
-                    prelude.push("let target = unsafe { shim::out(this) }?;".to_string());
-                    prelude.push("let mut receiver = unsafe { shim::value(this.cast_const()) }?.into_rust()?;".to_string());
-                    arguments.push("&mut receiver".to_string());
-                    writes_back.push(format!("target.set({mirror}::from_rust(&receiver));"));
+                    used.insert("this".to_string());
+                    let mutable = signature.receiver == Receiver::Exclusive;
+                    params.push(CParam {
+                        name: "this".to_string(),
+                        ty: if mutable {
+                            CType {
+                                rust: format!("*mut {mirror}"),
+                                c: format!("{c_name}*"),
+                            }
+                        } else {
+                            CType {
+                                rust: format!("*const {mirror}"),
+                                c: format!("const {c_name}*"),
+                            }
+                        },
+                        zero: if mutable {
+                            "std::ptr::null_mut()"
+                        } else {
+                            "std::ptr::null()"
+                        }
+                        .to_string(),
+                    });
+                    if mutable {
+                        prelude.push("let target = unsafe { shim::out(this) }?;".to_string());
+                        prelude.push("let mut receiver = unsafe { shim::value(this.cast_const()) }?.into_rust()?;".to_string());
+                        arguments.push("&mut receiver".to_string());
+                        writes_back.push(format!("target.set({mirror}::from_rust(&receiver));"));
+                    } else {
+                        prelude.push(
+                            "let receiver = unsafe { shim::value(this) }?.into_rust()?;".to_string(),
+                        );
+                        arguments.push(
+                            if signature.receiver == Receiver::Shared {
+                                "&receiver"
+                            } else {
+                                "receiver"
+                            }
+                            .to_string(),
+                        );
+                    }
+                    fails = true;
                 } else {
-                    prelude.push(
-                        "let receiver = unsafe { shim::value(this) }?.into_rust()?;".to_string(),
-                    );
+                    let is_clone = self.opaque_clone(parent_path, area.name)?;
+                    let opaque = self.opaque_path(area.name);
+                    used.insert("this".to_string());
+                    params.push(CParam {
+                        name: "this".to_string(),
+                        ty: ctype("FerroHandle", "FerroHandle"),
+                        zero: "0".to_string(),
+                    });
+                    match signature.receiver {
+                        Receiver::Shared => {
+                            wrappers.push((
+                                format!("{opaque}::with::<::{parent_path}, _>(this, |receiver| {{"),
+                                "})?;".to_string(),
+                            ));
+                            arguments.push("receiver".to_string());
+                        }
+                        Receiver::SharedStatic => {
+                            prelude.push(format!(
+                                "let receiver = {opaque}::get_static::<::{parent_path}>(this)?;"
+                            ));
+                            arguments.push("receiver".to_string());
+                        }
+                        Receiver::Exclusive => {
+                            wrappers.push((
+                                format!(
+                                    "{opaque}::with_mut::<::{parent_path}, _>(this, |receiver| {{"
+                                ),
+                                "})?;".to_string(),
+                            ));
+                            arguments.push("receiver".to_string());
+                        }
+                        Receiver::Value => {
+                            let fetch = if is_clone { "clone_value" } else { "take" };
+                            prelude.push(format!(
+                                "let receiver = {opaque}::{fetch}::<::{parent_path}>(this)?;"
+                            ));
+                            arguments.push("receiver".to_string());
+                        }
+                        _ => unreachable!(),
+                    }
+                    fails = true;
+                }
+            }
+            (
+                Receiver::Shared | Receiver::SharedStatic | Receiver::Value | Receiver::Exclusive,
+                Some(DefKind::Enum),
+            ) => {
+                let parent_path = parent.unwrap_or_default();
+                if let Ok((from, _)) = self.enum_conversion(parent_path, area.name) {
+                    if signature.receiver == Receiver::Exclusive
+                        || signature.receiver == Receiver::SharedStatic
+                    {
+                        return Err(format!(
+                            "`{}` on a unit enum is not in this wave",
+                            signature.receiver.name()
+                        ));
+                    }
+                    used.insert("this".to_string());
+                    params.push(CParam {
+                        name: "this".to_string(),
+                        ty: ctype("i32", "int32_t"),
+                        zero: "-1".to_string(),
+                    });
+                    prelude.push(format!("let receiver = {from}(this)?;"));
                     arguments.push(
                         if signature.receiver == Receiver::Shared {
                             "&receiver"
@@ -1850,26 +3351,93 @@ impl Generator<'_> {
                         }
                         .to_string(),
                     );
+                    fails = true;
+                } else {
+                    let is_clone = self.opaque_clone(parent_path, area.name)?;
+                    let opaque = self.opaque_path(area.name);
+                    used.insert("this".to_string());
+                    params.push(CParam {
+                        name: "this".to_string(),
+                        ty: ctype("FerroHandle", "FerroHandle"),
+                        zero: "0".to_string(),
+                    });
+                    match signature.receiver {
+                        Receiver::Shared => {
+                            wrappers.push((
+                                format!("{opaque}::with::<::{parent_path}, _>(this, |receiver| {{"),
+                                "})?;".to_string(),
+                            ));
+                            arguments.push("receiver".to_string());
+                        }
+                        Receiver::SharedStatic => {
+                            prelude.push(format!(
+                                "let receiver = {opaque}::get_static::<::{parent_path}>(this)?;"
+                            ));
+                            arguments.push("receiver".to_string());
+                        }
+                        Receiver::Exclusive => {
+                            wrappers.push((
+                                format!(
+                                    "{opaque}::with_mut::<::{parent_path}, _>(this, |receiver| {{"
+                                ),
+                                "})?;".to_string(),
+                            ));
+                            arguments.push("receiver".to_string());
+                        }
+                        Receiver::Value => {
+                            let fetch = if is_clone { "clone_value" } else { "take" };
+                            prelude.push(format!(
+                                "let receiver = {opaque}::{fetch}::<::{parent_path}>(this)?;"
+                            ));
+                            arguments.push("receiver".to_string());
+                        }
+                        _ => unreachable!(),
+                    }
+                    fails = true;
                 }
-                fails = true;
             }
-            (Receiver::Shared | Receiver::Value, Some(DefKind::Enum)) => {
-                let (from, _) = self.enum_conversion(parent.unwrap_or_default(), area.name)?;
+            (Receiver::Typed(text), Some(DefKind::Struct | DefKind::Enum)) => {
+                let parent_path = parent.unwrap_or_default();
+                let _ = self.opaque_clone(parent_path, area.name)?;
+                let opaque = self.opaque_path(area.name);
+                let compact: String = text.chars().filter(|ch| !ch.is_whitespace()).collect();
+                let get = match compact.as_str() {
+                    "Rc<Self>" | "std::rc::Rc<Self>" => "get_rc",
+                    "Arc<Self>" | "std::sync::Arc<Self>" => "get_arc",
+                    _ => return Err(format!("the receiver `self: {text}`")),
+                };
                 used.insert("this".to_string());
                 params.push(CParam {
                     name: "this".to_string(),
-                    ty: ctype("i32", "int32_t"),
-                    zero: "-1".to_string(),
+                    ty: ctype("FerroHandle", "FerroHandle"),
+                    zero: "0".to_string(),
                 });
-                prelude.push(format!("let receiver = {from}(this)?;"));
-                arguments.push(
-                    if signature.receiver == Receiver::Shared {
-                        "&receiver"
-                    } else {
-                        "receiver"
-                    }
-                    .to_string(),
-                );
+                prelude.push(format!(
+                    "let receiver = {opaque}::{get}::<::{parent_path}>(this)?;"
+                ));
+                arguments.push("receiver".to_string());
+                fails = true;
+            }
+            (Receiver::Shared | Receiver::Exclusive, Some(DefKind::Trait)) => {
+                let parent_path = parent.unwrap_or_default();
+                self.interface_reachable(parent_path, area.name)?;
+                let opaque = self.opaque_path(area.name);
+                let with_fn = if signature.receiver == Receiver::Exclusive {
+                    "with_mut_dyn"
+                } else {
+                    "with_dyn"
+                };
+                used.insert("this".to_string());
+                params.push(CParam {
+                    name: "this".to_string(),
+                    ty: ctype("FerroHandle", "FerroHandle"),
+                    zero: "0".to_string(),
+                });
+                wrappers.push((
+                    format!("{opaque}::{with_fn}::<dyn ::{parent_path}, _>(this, |receiver| {{"),
+                    "})?;".to_string(),
+                ));
+                arguments.push("receiver".to_string());
                 fails = true;
             }
             (receiver, kind) => {
@@ -1888,7 +3456,11 @@ impl Generator<'_> {
                 params.extend(plan.params);
             }
             prelude.extend(plan.prelude);
+            wrappers.extend(plan.wrappers);
             arguments.push(plan.argument);
+            if plan.fails_on_zero {
+                fails = true;
+            }
         }
         params.extend(in_place);
         // The result: unwrapped from a `Result`, then written to out-parameters.
@@ -1948,7 +3520,15 @@ impl Generator<'_> {
                 "the name {base_name} is a hand-written function of the core (bindings/model/hand-written.json)"
             ));
         }
-        let c_name = if names.contains(&base_name) {
+        let reserved_by_other_class = !event_form
+            && parent_kind != Some(DefKind::Class)
+            && parent_name.as_ref().is_some_and(|name| {
+                let short = snake(name);
+                self.class_short_names
+                    .iter()
+                    .any(|(class_short, class_area)| *class_short == short && *class_area != area.name)
+            });
+        let c_name = if reserved_by_other_class || names.contains(&base_name) {
             let longer = format!(
                 "ferro_{}_{}",
                 area.name,
@@ -1980,7 +3560,7 @@ impl Generator<'_> {
         body.extend(prelude);
         // The arguments of an accessor of the event being handled are worked out before the
         // closure that reads the event (a failure returns from the function, not the closure).
-        if event_form {
+        if event_form && wrappers.is_empty() {
             for (position, argument) in arguments.iter_mut().enumerate().skip(1) {
                 body.push(format!("let argument{position} = {argument};"));
                 *argument = format!("argument{position}");
@@ -2008,11 +3588,29 @@ impl Generator<'_> {
         tail.extend(out.writes);
         tail.extend(writes_back);
         if event_form {
+            let mut inner = tail;
+            for (open, close) in wrappers.into_iter().rev() {
+                let mut wrapped = vec![open];
+                wrapped.extend(inner.into_iter().map(|line| format!("    {line}")));
+                wrapped.push("    Ok(())".to_string());
+                wrapped.push(close);
+                inner = wrapped;
+            }
             body.push(format!(
                 "shim::event_args(|receiver: &::{}| -> shim::Outcome<()> {{\n            {}\n            Ok(())\n        }})??;",
                 parent.unwrap_or_default(),
-                tail.join("\n            ")
+                inner.join("\n            ")
             ));
+        } else if !wrappers.is_empty() {
+            let mut inner = tail;
+            for (open, close) in wrappers.into_iter().rev() {
+                let mut wrapped = vec![open];
+                wrapped.extend(inner.into_iter().map(|line| format!("    {line}")));
+                wrapped.push("    Ok(())".to_string());
+                wrapped.push(close);
+                inner = wrapped;
+            }
+            body.extend(inner);
         } else {
             body.extend(tail);
         }
@@ -2055,9 +3653,9 @@ impl Generator<'_> {
         }
         let _ = writeln!(header);
         if area.name == "base" {
-            // The views of sequences, shared by every area (memory.rs, #2097).
+            // The views of sequences (memory.rs, #2097) and opaque handles (opaque.rs, #2099), shared by every area.
             header.push_str(
-                "/* A sequence owned by the ABI until ferro_slice_release: the result of a `_view`\n * function, moved into the view with no copy (docs/c-abi-generator.md, section 8). */\ntypedef struct FerroSlice {\n    const void* data;\n    int64_t count;\n    int64_t item_size;\n    int64_t token;\n} FerroSlice;\n\n#ifdef __cplusplus\nextern \"C\" {\n#endif\n\n// Releases a view: its memory is freed and its token is no longer valid (FERRO_NOT_FOUND for a\n// token that was released or never issued). UI thread only.\nFerroStatus ferro_slice_release(int64_t token);\n\n#ifdef __cplusplus\n}\n#endif\n\n",
+                "/* A sequence owned by the ABI until ferro_slice_release: the result of a `_view`\n * function, moved into the view with no copy (docs/c-abi-generator.md, section 8). */\ntypedef struct FerroSlice {\n    const void* data;\n    int64_t count;\n    int64_t item_size;\n    int64_t token;\n} FerroSlice;\n\n#ifdef __cplusplus\nextern \"C\" {\n#endif\n\n// Releases a view: its memory is freed and its token is no longer valid (FERRO_NOT_FOUND for a\n// token that was released or never issued). UI thread only.\nFerroStatus ferro_slice_release(int64_t token);\n\n// Counts one more reference to an opaque handle issued by a generated area function (FERRO_OK, or\n// a negative status for a released or unknown handle). Any thread.\nFerroStatus ferro_opaque_retain(FerroHandle handle);\n\n// Releases one reference to an opaque handle; frees the underlying value and retires the handle\n// when the reference count reaches zero (FERRO_OK, or a negative status for a released or unknown\n// handle). Any thread.\nFerroStatus ferro_opaque_release(FerroHandle handle);\n\n#ifdef __cplusplus\n}\n#endif\n\n",
             );
         }
         let _ = writeln!(
