@@ -27,6 +27,9 @@ scene3d = ["dep:ferroui-render3d", "ferroui-render3d?/msl", "dep:objc2", "dep:ob
 ferroui-base.workspace = true
 ferroui-render3d = { workspace = true, optional = true }
 
+[build-dependencies]
+cc.workspace = true
+
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]
 group = "rendering"

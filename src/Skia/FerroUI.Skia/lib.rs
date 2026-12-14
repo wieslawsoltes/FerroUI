@@ -11,6 +11,7 @@
 
 pub mod gpu;
 pub mod helpers;
+#[cfg(feature = "metal")]
 pub mod metal;
 
 mod combined_geometry_impl;
@@ -67,6 +68,8 @@ pub use framebuffer_render_target::FramebufferRenderTarget;
 pub use geometry_group_impl::GeometryGroupImpl;
 pub use geometry_impl::{try_get_geometry_impl, GeometryImpl, GeometryImplBase};
 pub use glyph_run_impl::GlyphRunImpl;
+#[cfg(feature = "outline-text")]
+pub use glyph_run_impl::{set_text_as_outlines, text_as_outlines};
 pub use graphite_metal_ownership::graphite_metal_ownership_fixed;
 pub use i_drawable_bitmap_impl::{try_get_drawable_bitmap, IDrawableBitmapImpl};
 pub use i_skia_api_lease_feature::{ISkiaApiLease, ISkiaApiLeaseFeature, ISkiaPlatformGraphicsApiLease};
@@ -96,7 +99,7 @@ pub use text_rendering_override::{
 pub use text_rendering_settings::{TextRenderingSettings, TextRenderingSource, GREYSCALE_TEXT_SCALING};
 pub use skia_platform::SkiaPlatform;
 pub use skia_region_impl::SkiaRegionImpl;
-pub use skia_typeface::SkiaTypeface;
+pub use skia_typeface::{typeface_simulator_of, SkiaTypeface};
 #[cfg(feature = "media3d")]
 pub use scene3d::{scene3d_counters, SkiaScene3DCounters};
 pub use simple_geometry_impl::SimpleGeometryImpl;

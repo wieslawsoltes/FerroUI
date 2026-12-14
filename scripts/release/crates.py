@@ -35,6 +35,24 @@ README = os.path.join(ROOT, "README.md")
 LICENSE_FILE = "LICENSE"
 PROJECT_NOTICE_FILE = "NOTICE-PROJECT.md"
 
+# The `license` a published crate may state (docs/release.md, "Licence and notices"). MIT for every
+# crate. A crate that holds code, fonts or data under another licence states it with MIT, and a
+# component keeps the licence of the code it derives from (docs/release-components.md, section
+# 3.3). A key is the name of a crate, or a prefix of names when it ends in "-".
+LICENSES = {
+    "": {"MIT"},
+    # The Apache-2.0 Material Design sources and icons, and the OFL-1.1 Roboto fonts (its NOTICE.md).
+    "ferroui-themes-material": {"MIT AND Apache-2.0 AND OFL-1.1"},
+    # The Apache-2.0 portions named in its NOTICE.md (LICENSE-APACHE-2.0.md).
+    "ferroribbon": {"MIT AND Apache-2.0"},
+    # FerroBoard, Apache-2.0 as the keyboard it derives from.
+    "ferroboard-": {"Apache-2.0"},
+}
+
+# A crate under Apache-2.0 alone carries the NOTICE file of its project (section 4 (d) of the
+# licence), beside its LICENSE.
+APACHE_NOTICE_FILE = "NOTICE"
+
 # crates.io refuses a package above this size (compressed).
 SIZE_LIMIT = 10 * 1024 * 1024
 
@@ -134,6 +152,14 @@ def publish_order(packages):
     return [published[name] for name in order]
 
 
+def allowed_licenses(name):
+    allowed = set(LICENSES[""])
+    for key, licenses in LICENSES.items():
+        if key and (name == key or (key.endswith("-") and name.startswith(key))):
+            allowed |= licenses
+    return allowed
+
+
 def check(packages):
     problems = []
     names = {package["name"] for package in packages}
@@ -171,6 +197,17 @@ def check(packages):
             problems.append(
                 f"{name}: `[package.metadata.release] group` is {group!r}; one of "
                 f"{', '.join(key for key, _ in GROUPS)} is expected (the table of the README)"
+            )
+        license = package.get("license")
+        if license and license not in allowed_licenses(name):
+            problems.append(
+                f"{name}: the licence is {license!r}; {' or '.join(repr(l) for l in sorted(allowed_licenses(name)))} "
+                "is expected (`LICENSES` of scripts/release/crates.py; docs/release.md, \"Licence and notices\")"
+            )
+        if license == "Apache-2.0" and not os.path.isfile(os.path.join(directory, APACHE_NOTICE_FILE)):
+            problems.append(
+                f"{name}: no {APACHE_NOTICE_FILE} in {os.path.relpath(directory, ROOT)} (an Apache-2.0 crate "
+                "carries the NOTICE of its project, a symbolic link to it)"
             )
         for file in (LICENSE_FILE, PROJECT_NOTICE_FILE):
             if not os.path.isfile(os.path.join(directory, file)):

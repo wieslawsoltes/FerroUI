@@ -91,6 +91,7 @@
         <MergeResourceInclude Source="ferres://FerroUI.Themes.Material/Controls/Expander.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.Material/Controls/PipsPager.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.Material/Controls/RefreshContainer.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.Material/Controls/SemanticZoom.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.Material/Controls/RefreshVisualizer.xaml" />
         <!-- B3: flyouts, menus, lists and selection. -->
         <MergeResourceInclude Source="ferres://FerroUI.Themes.Material/Controls/FlyoutPresenter.xaml" />
@@ -135,7 +136,10 @@
         <MergeResourceInclude Source="ferres://FerroUI.Themes.Material/Controls/GridView.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.Material/Controls/Pivot.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.Material/Controls/SwipeControl.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.Material/Controls/ScrollView.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.Material/Controls/AnnotatedScrollBar.xaml" />
         <MergeResourceInclude Source="ferres://FerroUI.Themes.Material/Controls/TabView.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Themes.Material/Controls/BreadcrumbBar.xaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Styles.Resources>

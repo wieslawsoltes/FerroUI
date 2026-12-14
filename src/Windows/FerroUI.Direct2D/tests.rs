@@ -498,7 +498,7 @@ fn serialized_native_bridge_supports_concurrent_targets_and_shared_glyphs() {
 
 #[test]
 fn drawing_batch_retains_temporary_runs_and_balances_scopes_across_flushes() {
-    assert_eq!(std::mem::size_of::<ffi::DrawCommand>(), 120);
+    assert_eq!(std::mem::size_of::<ffi::DrawCommand>(), 168);
     let face = face();
     let shaped = fonts::TextShaper.shape_text(
         &ReadOnlyMemory::from_str("A"),

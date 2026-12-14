@@ -171,13 +171,12 @@ impl DxgiRenderTarget {
     fn begin_frame(
         &self,
         swap_chain: &ComPtr<IDXGISwapChain1>,
+        p_client_rect: RECT,
+        size: ferroui_base::PixelSize,
         on_finish: Rc<dyn Fn()>,
     ) -> Result<Rc<dyn IGlPlatformSurfaceRenderingSession>, String> {
-        let p_client_rect = get_client_rect(self.window.handle());
         if !Self::rects_equal(&p_client_rect, &self.client_rect.get()) {
             // we gotta resize
-            self.client_rect.set(p_client_rect);
-
             if self.render_texture.borrow().is_some() {
                 self.release_surface();
                 *self.render_texture.borrow_mut() = None;
@@ -186,15 +185,14 @@ impl DxgiRenderTarget {
             swap_chain
                 .resize_buffers(
                     2,
-                    u32::from((p_client_rect.right - p_client_rect.left) as u16),
-                    u32::from((p_client_rect.bottom - p_client_rect.top) as u16),
+                    size.width as u32,
+                    size.height as u32,
                     DXGI_FORMAT::DXGI_FORMAT_B8G8R8A8_UNORM,
-                    u32::from(self.flags_used as u16),
+                    self.flags_used,
                 )
                 .map_err(|error| format!("IDXGISwapChain::ResizeBuffers failed: {error}"))?;
+            self.client_rect.set(p_client_rect);
         }
-
-        let size = self.window.size();
 
         // Get swapchain texture here
         let existing = self.render_texture.borrow().clone();
@@ -231,7 +229,7 @@ impl DxgiRenderTarget {
         };
 
         self.base
-            .begin_draw(&surface, self.window.size(), self.window.scaling(), Some(on_finish), true, None, false)
+            .begin_draw(&surface, size, self.window.scaling(), Some(on_finish), true, None, false)
             .map_err(|error| error.to_string())
     }
 
@@ -248,11 +246,31 @@ impl EglPlatformSurfaceRenderTarget for DxgiRenderTarget {
     /// # Panics
     /// Panics when the target was disposed ("No chain to draw on") and
     /// when the frame cannot be begun (the exceptions of the reference).
-    fn begin_draw_core(&self, _scene_info: &RenderTargetSceneInfo) -> Rc<dyn IGlPlatformSurfaceRenderingSession> {
-        // TODO: use expectedPixelSize
+    fn begin_draw_core(&self, scene_info: &RenderTargetSceneInfo) -> Rc<dyn IGlPlatformSurfaceRenderingSession> {
+        self.try_begin_draw_core(scene_info).unwrap_or_else(|error| panic!("{error}"))
+    }
+
+    fn try_begin_draw_core(
+        &self,
+        scene_info: &RenderTargetSceneInfo,
+    ) -> Result<Rc<dyn IGlPlatformSurfaceRenderingSession>, RenderTargetError> {
         let Some(swap_chain) = self.chain.borrow().as_ref().map(|chain| chain.swap_chain.clone()) else {
-            panic!("No chain to draw on");
+            return Err(ferroui_base::RenderTargetCorruptedError::new_with_message("No chain to draw on").into());
         };
+        let p_client_rect = get_client_rect(self.window.handle());
+        let size = ferroui_base::PixelSize::new(
+            p_client_rect.right - p_client_rect.left,
+            p_client_rect.bottom - p_client_rect.top,
+        );
+        if size.width <= 0 || size.height <= 0 {
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+        }
+        if scene_info.size.width > 0
+            && scene_info.size.height > 0
+            && ((scene_info.size.width - size.width).abs() > 1 || (scene_info.size.height - size.height).abs() > 1)
+        {
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+        }
 
         let context_lock = self.base.context().ensure_current();
         let on_finish: Rc<dyn Fn()> = {
@@ -263,13 +281,13 @@ impl EglPlatformSurfaceRenderTarget for DxgiRenderTarget {
                 context_lock.dispose();
             })
         };
-        match self.begin_frame(&swap_chain, on_finish) {
-            Ok(session) => session,
+        match self.begin_frame(&swap_chain, p_client_rect, size, on_finish) {
+            Ok(session) => Ok(session),
             Err(error) => {
                 self.release_surface();
                 *self.render_texture.borrow_mut() = None;
                 context_lock.dispose();
-                panic!("{error}");
+                Err(ferroui_base::RenderTargetCorruptedError::new_with_message(error).into())
             }
         }
     }

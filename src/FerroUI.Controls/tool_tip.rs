@@ -59,6 +59,21 @@ impl ControlImpl for ToolTip {
 
 ferroui_base::ferro_impl_classes!(ToolTip: FerroObjectImpl);
 
+/// Whether the tooltip of an element shows its keyboard accelerator (WinUI's
+/// `KeyboardAcceleratorPlacementMode`); see [`ToolTip::keyboard_accelerator_placement_mode_property`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[repr(i32)]
+pub enum KeyboardAcceleratorPlacementMode {
+    /// The tooltip shows the key gesture of the element's `HotKey` when the element has no
+    /// tooltip of its own.
+    Auto = 0,
+    /// The tooltip does not show the keyboard accelerator. FerroUI's default (WinUI's is `Auto`).
+    #[default]
+    Hidden = 1,
+}
+
+ferroui_base::ferro_markup_enum!(KeyboardAcceleratorPlacementMode { Auto, Hidden }, { namespace: "FerroUI.Controls" });
+
 impl ToolTip {
     /// The pseudoclasses set by the class.
     pub const PSEUDO_CLASSES: PseudoClassesAttribute = PseudoClassesAttribute::new(&[PC_OPEN]);
@@ -151,6 +166,20 @@ ferroui_base::ferro_properties! { impl ToolTip {
     );
 
     ferro_property!(
+        /// Defines the `ToolTip.KeyboardAcceleratorPlacementMode` property: with `Auto`, a
+        /// control with a `HotKey` and no `ToolTip.Tip` shows its key gesture in its tooltip, as
+        /// WinUI shows the keyboard accelerator of an element (`UIElement.
+        /// KeyboardAcceleratorPlacementMode`). `Hidden` by default, so that tooltips do not change
+        /// unless an application asks for it (DEVIATIONS.md, ToolTip).
+        pub fn keyboard_accelerator_placement_mode_property() -> AttachedProperty<KeyboardAcceleratorPlacementMode> {
+            FerroProperty::register_attached::<ToolTip, Control, _>(
+                "KeyboardAcceleratorPlacementMode",
+                KeyboardAcceleratorPlacementMode::Hidden,
+            )
+        }
+    );
+
+    ferro_property!(
         /// Stores the current [`ToolTip`] instance in the control (internal
         /// upstream).
         pub fn tool_tip_property() -> AttachedProperty<Option<Ref<ToolTip>>> {
@@ -224,6 +253,33 @@ impl ToolTip {
     /// to be displayed in the tooltip of `element`.
     pub fn get_tip(element: &Control) -> Option<BoxedValue> {
         element.get_value(Self::tip_property())
+    }
+
+    /// Gets whether the tooltip of `element` shows its keyboard accelerator (WinUI's
+    /// `KeyboardAcceleratorPlacementMode`).
+    pub fn get_keyboard_accelerator_placement_mode(element: &Control) -> KeyboardAcceleratorPlacementMode {
+        element.get_value(Self::keyboard_accelerator_placement_mode_property())
+    }
+
+    /// Sets whether the tooltip of `element` shows its keyboard accelerator (WinUI's
+    /// `KeyboardAcceleratorPlacementMode`).
+    pub fn set_keyboard_accelerator_placement_mode(element: &Control, value: KeyboardAcceleratorPlacementMode) {
+        element.set_value(Self::keyboard_accelerator_placement_mode_property(), value)
+    }
+
+    /// The content the tooltip of `element` shows: its `ToolTip.Tip`, or else, with
+    /// `KeyboardAcceleratorPlacementMode` `Auto`, the key gesture of its `HotKey` (WinUI's
+    /// keyboard accelerator tooltip, which a tooltip of the element's own replaces).
+    pub fn get_effective_tip(element: &Control) -> Option<BoxedValue> {
+        Self::get_tip(element).or_else(|| Self::keyboard_accelerator_tip(element))
+    }
+
+    fn keyboard_accelerator_tip(element: &Control) -> Option<BoxedValue> {
+        if Self::get_keyboard_accelerator_placement_mode(element) != KeyboardAcceleratorPlacementMode::Auto {
+            return None;
+        }
+        let gesture = crate::HotKeyManager::get_hot_key(element)?;
+        Some(Rc::new(gesture.to_string()) as BoxedValue)
     }
 
     /// Sets the value of the `ToolTip.Tip` attached property: the content
@@ -395,7 +451,7 @@ impl ToolTip {
                 return;
             }
 
-            let Some(tip) = Self::get_tip(control) else {
+            let Some(tip) = Self::get_effective_tip(control) else {
                 control.set_current_value(Self::is_open_property(), false);
                 return;
             };

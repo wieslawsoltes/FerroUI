@@ -10,7 +10,7 @@
 
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::media::{IBrush, ITransform};
-use ferroui_base::{AnyValue, FerroObject, FerroProperty, FerroPropertyRegistry, Ref, TypeInfo};
+use ferroui_base::{AnyValue, FerroObject, FerroProperty, FerroPropertyRegistry, Ref, TypeInfo, TypeNotFound};
 use std::rc::Rc;
 
 /// The segments of a path: each is `(owner, name)`, `owner` empty for a plain name.
@@ -56,14 +56,7 @@ fn property_of(object: &FerroObject, owner: &str, name: &str) -> Option<&'static
     let registry = FerroPropertyRegistry::instance();
     // A property of the object (also when the owner is a base class of it: `(Visual.Opacity)`).
     let own = registry.find_registered_for(object, name);
-    let mut current = Some(object.get_type());
-    let owner_is_base = owner.is_empty()
-        || std::iter::from_fn(|| {
-            let type_ = current?;
-            current = type_.base_type();
-            Some(type_)
-        })
-        .any(|type_| type_.name() == owner);
+    let owner_is_base = owner.is_empty() || is_base_name(object, owner);
     if let (Some(property), true) = (own, owner_is_base) {
         return Some(property);
     }
@@ -81,6 +74,17 @@ fn property_of(object: &FerroObject, owner: &str, name: &str) -> Option<&'static
         .or(own)
 }
 
+/// Whether `name` is the name of the class of `object` or of one of its base classes.
+fn is_base_name(object: &FerroObject, name: &str) -> bool {
+    let mut current = Some(object.get_type());
+    std::iter::from_fn(|| {
+        let type_ = current?;
+        current = type_.base_type();
+        Some(type_)
+    })
+    .any(|type_| type_.name() == name)
+}
+
 /// Resolves `path` from `target`: the object whose property is animated, and the property.
 pub(crate) fn resolve(
     target: &Ref<FerroObject>,
@@ -91,6 +95,11 @@ pub(crate) fn resolve(
     let last = segments.len() - 1;
     for (index, (owner, name)) in segments.iter().enumerate() {
         let Some(property) = property_of(&object, owner, name) else {
+            // An owner no type answers to (with bounded reflection, a type the application has
+            // neither registered nor used, docs/binary-size.md, section 4.34) is reported as such.
+            if !owner.is_empty() && TypeInfo::find_by_name(owner).is_none() && !is_base_name(&object, owner) {
+                return Err(format!("{} (the property path '{path}')", TypeNotFound::new(owner.as_str())));
+            }
             return Err(format!(
                 "no property '{name}' on {} for the property path '{path}'",
                 object.get_type().name()

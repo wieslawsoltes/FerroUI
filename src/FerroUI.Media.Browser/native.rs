@@ -29,6 +29,8 @@ extern "C" {
         height: u32,
         analysis: bool,
     ) -> Result<TransferRequest, JsValue>;
+    #[wasm_bindgen(catch,js_namespace=SharedGlFrames,js_name=beginQuadrantsTransfer)]
+    fn transfer_quadrants_image(width: u32, height: u32) -> Result<TransferRequest, JsValue>;
     type TransferRequest;
     #[wasm_bindgen(method, getter)]
     fn id(this: &TransferRequest) -> u32;
@@ -79,7 +81,7 @@ impl Drop for TransferredFrame {
     }
 }
 /// Wraps the current image of the media element as a WebCodecs frame and transfers it to the
-/// render worker.
+/// render worker or ProGPU WebGPU bridge.
 pub fn transfer(
     source: &JsValue,
     width: u32,
@@ -88,6 +90,22 @@ pub fn transfer(
     retirement: FrameRetirement,
 ) -> Result<(TransferredFrame, JsValue), MediaError> {
     let request = transfer_image(source, width, height, analysis).map_err(error)?;
+    Ok((
+        TransferredFrame {
+            id: request.id(),
+            retirement: Some(retirement),
+            thread: thread::current().id(),
+        },
+        request.ready(),
+    ))
+}
+/// Generates a GPU-only four-quadrant test pattern as a transferred WebCodecs `VideoFrame`.
+pub fn transfer_quadrants(
+    width: u32,
+    height: u32,
+    retirement: FrameRetirement,
+) -> Result<(TransferredFrame, JsValue), MediaError> {
+    let request = transfer_quadrants_image(width, height).map_err(error)?;
     Ok((
         TransferredFrame {
             id: request.id(),

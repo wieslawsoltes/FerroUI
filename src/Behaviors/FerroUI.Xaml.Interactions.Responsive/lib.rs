@@ -27,5 +27,13 @@ pub use crate::aspect_ratio_behavior::{AspectRatioBehavior, AspectRatioClassSett
 pub use crate::aspect_ratio_class_setter::AspectRatioClassSetter;
 pub use crate::register_types::{register_types, ASSEMBLY};
 
+/// One native responsive class rule evaluated against its observed visual.
+pub struct ResponsiveClassEvaluation {
+    pub source: ferroui_base::Ref<ferroui_controls::Control>,
+    pub target: ferroui_base::Ref<ferroui_controls::Control>,
+    pub bounds: ferroui_base::Rect,
+    pub qualified: bool,
+}
+
 #[cfg(test)]
 mod tests;

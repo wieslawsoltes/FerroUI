@@ -64,6 +64,12 @@ pub trait IBrotliDecoder: Send {
 /// Makes a Brotli decoder for one stream.
 pub type BrotliDecoderFactory = fn() -> Box<dyn IBrotliDecoder>;
 
+/// Makes a Brotli decoder for one stream whose LZ77 dictionary is `dictionary`, placed before the
+/// output in the window of the stream: the raw dictionary of Shared Brotli for a stream whose
+/// dictionary and output together fit in its window (table-keyed patches of Incremental Font
+/// Transfer, `ift::stream_window_bits`).
+pub type BrotliDictionaryDecoderFactory = fn(dictionary: &[u8]) -> Box<dyn IBrotliDecoder>;
+
 /// A reader of the directory structures of WOFF2.
 pub(crate) struct Reader<'a> {
     data: &'a [u8],

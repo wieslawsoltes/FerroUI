@@ -38,9 +38,34 @@ fn flatten(path: &BezPath, transform: Affine) -> Option<BezPath> {
     }
 
     let _perf = crate::perf::scope(crate::perf::Phase::Flatten, path.elements().len() as u64);
-    let mut flattened = BezPath::new();
+    let mut flattened = BezPath::with_capacity(path.elements().len().saturating_mul(4));
     kurbo::flatten(path.iter().map(|element| transform * element), CURVE_TOLERANCE, |element| flattened.push(element));
     Some(flattened)
+}
+
+ferroui_base::ferro_thread_local! {
+    static SCRATCH_FLATTEN: RefCell<BezPath> = RefCell::new(BezPath::with_capacity(128));
+}
+
+/// Flattens `path` into a reusable thread-local scratch buffer when it contains curves, avoiding
+/// per-draw `BezPath` heap allocations across CPU, Hybrid, and GPU sinks.
+pub(super) fn with_prepared<R>(path: &BezPath, transform: Affine, f: impl FnOnce(&BezPath, Affine) -> R) -> R {
+    if !path.elements().iter().any(|element| matches!(element, PathEl::QuadTo(..) | PathEl::CurveTo(..))) {
+        return f(path, transform);
+    }
+
+    let _perf = crate::perf::scope(crate::perf::Phase::Flatten, path.elements().len() as u64);
+    SCRATCH_FLATTEN.with(|scratch| {
+        if let Ok(mut buf) = scratch.try_borrow_mut() {
+            buf.truncate(0);
+            kurbo::flatten(path.iter().map(|element| transform * element), CURVE_TOLERANCE, |element| buf.push(element));
+            f(&buf, Affine::IDENTITY)
+        } else {
+            let mut flattened = BezPath::with_capacity(path.elements().len().saturating_mul(4));
+            kurbo::flatten(path.iter().map(|element| transform * element), CURVE_TOLERANCE, |element| flattened.push(element));
+            f(&flattened, Affine::IDENTITY)
+        }
+    })
 }
 
 /// The outline of a stroke in the space of its path, to the tolerance of
@@ -556,15 +581,16 @@ impl IVelloSceneSink for VelloCpuSceneSink {
     ) {
         self.drawing();
         let transform = self.placed(transform);
-        let (path, path_transform) = prepare(path, transform);
 
         self.set_anti_alias(anti_alias);
-        self.set_paint(paint, transform, path_transform);
-        self.context.set_transform(path_transform);
         self.context.set_fill_rule(fill_rule);
-        self.context.set_blend_mode(blend_mode);
-        self.context.fill_path(&path);
-        self.context.set_blend_mode(BlendMode::default());
+        with_prepared(path, transform, |path, path_transform| {
+            self.set_paint(paint, transform, path_transform);
+            self.context.set_transform(path_transform);
+            self.context.set_blend_mode(blend_mode);
+            self.context.fill_path(path);
+            self.context.set_blend_mode(BlendMode::default());
+        });
     }
 
     fn fill_rect(

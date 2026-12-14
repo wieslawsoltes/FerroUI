@@ -214,7 +214,7 @@ fn new_layout_constructors_keep_the_original_defaults_and_inherited_commands() {
         GridDockSplitterReference::create()
             .model()
             .resize_direction(),
-        GridResizeDirection::Columns
+        DockGridResizeDirection::Columns
     );
     let reference = tools_reference;
     let getter = DockBaseReference::MARKUP

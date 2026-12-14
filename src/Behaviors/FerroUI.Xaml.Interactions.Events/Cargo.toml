@@ -33,7 +33,9 @@ ferroui-xaml-interactivity = { workspace = true }
 ferroui-build-scan = { workspace = true }
 
 [dev-dependencies]
-ferroui-base = { workspace = true, features = ["testing"] }
+# The tests find the types of the table of this crate by name, which needs full reflection
+# (`full-reflection`; bounded reflection, the default, registers no table of the framework).
+ferroui-base = { workspace = true, features = ["testing", "full-reflection"] }
 ferroui-controls = { workspace = true, features = ["testing"] }
 
 # The group of the crate in the table of the README (docs/release.md).

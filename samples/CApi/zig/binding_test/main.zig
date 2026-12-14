@@ -1,0 +1,197 @@
+//! The tests of the Zig bindings over the library (no window, no display):
+//!
+//!   make -C samples/CApi test-zig CARGO_FLAGS="--no-default-features --features type-tables"
+//!
+//! With a library built with the feature `markup` the markup test runs as well (FERROUI_MARKUP=1).
+
+const std = @import("std");
+const ui = @import("ferroui");
+const props = ui.props;
+
+comptime {
+    // Every declaration of the full bindings is analysed, not only what the tests call.
+    std.testing.refAllDecls(ui);
+    std.testing.refAllDecls(ui.props);
+    std.testing.refAllDecls(ui.events);
+}
+
+var checks: usize = 0;
+
+fn check(condition: bool, what: []const u8) void {
+    checks += 1;
+    if (!condition) {
+        std.debug.print("failed: {s}\n", .{what});
+        std.process.exit(1);
+    }
+}
+
+fn testValues() !void {
+    const text = try ui.TextBlock.create();
+    try text.set(props.text, "Hello");
+    try text.set(props.font_size, 20);
+    try text.set(props.opacity, 0.5);
+    try text.set(props.is_visible, false);
+    var buffer: [1024]u8 = undefined;
+    check(std.mem.eql(u8, try text.getText(props.text, &buffer), "Hello"), "text");
+    check(text.get(props.font_size) == 20, "font size");
+    check(text.get(props.opacity) == 0.5, "a property of a base");
+    check(!text.get(props.is_visible), "a boolean");
+    // An array of 500 bytes (`@splat`: the operator `**` is gone from Zig 0.17).
+    const longer_bytes: [500]u8 = @splat('x');
+    const longer: []const u8 = &longer_bytes;
+    try text.set(props.text, longer);
+    check(std.mem.eql(u8, try text.getText(props.text, &buffer), longer), "a long text");
+    try text.set(props.text, "Zażółć");
+    check(std.mem.eql(u8, try text.getText(props.text, &buffer), "Zażółć"), "UTF-8");
+    var small: [4]u8 = undefined;
+    check(if (text.getText(props.text, &small)) |_| false else |_| true, "a buffer too small is an error");
+    try text.release();
+
+    const button = try ui.Button.create();
+    try button.set(props.horizontal_alignment, .center);
+    check(button.get(props.horizontal_alignment) == .center, "an enumeration");
+    try button.release();
+}
+
+fn testChildrenAndAttached() !void {
+    const grid = try ui.Grid.create();
+    const child = try ui.Border.create();
+    try grid.addChild(child);
+    try child.set(props.grid_row, 2);
+    try child.set(props.grid_column, 1);
+    check(child.get(props.grid_row) == 2, "attached row");
+    check(child.get(props.grid_column) == 1, "attached column");
+    try grid.removeChild(child);
+    try child.release();
+    try grid.release();
+}
+
+fn testWrappers() !void {
+    const border = try ui.Border.create();
+    try border.set(props.width, 10);
+    const control = ui.Control.of(border);
+    check(control.handle == border.handle, "the same handle");
+    check(control.get(props.width) == 10, "through another wrapper");
+    try border.release();
+}
+
+var clicks: i64 = 0;
+
+fn clicked(_: ?*anyopaque, _: ui.Handle, _: i64) callconv(.c) i64 {
+    clicks += 1;
+    return 0;
+}
+
+fn testEvents() !void {
+    const button = try ui.Button.create();
+    const subscription = try button.on(ui.events.click, clicked, null);
+    try ui.raiseEvent(button, ui.events.click);
+    check(clicks == 1, "the handler ran");
+    try subscription.cancel();
+    try ui.raiseEvent(button, ui.events.click);
+    check(clicks == 1, "cancelled");
+    try button.release();
+}
+
+fn testErrors() !void {
+    const border = try ui.Border.create();
+    // `Text` is not a property of a border: a struct of another class is the way to try it.
+    check(if (ui.TextBlock.of(border).set(props.text, "no")) |_| false else |_| true, "a failed call");
+    check(std.mem.indexOf(u8, ui.lastError(), "Text") != null, "with the message of the library");
+    try border.release();
+}
+
+// Bitmaps belong to the renderer of an application: without one (these tests) they fail with their
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 32).
+fn testImages() !void {
+    const not_supported: i32 = -12;
+    if (ui.Bitmap.create(8, 8, ui.pixel_bgra8888, ui.alpha_premul)) |bitmap| {
+        var lock = try bitmap.lock(ui.buffer_write);
+        check(lock.buffer.width == 8 and lock.buffer.stride >= 32, "the memory of a lock");
+        lock.memory()[0] = 7;
+        try lock.release();
+        check(try bitmap.generation() == 2, "a release after a write raises the generation");
+        var pixel: [4]u8 = undefined;
+        try bitmap.readPixels(0, 0, 1, 1, &pixel, 4);
+        check(pixel[0] == 7, "read back");
+        try bitmap.release();
+    } else |_| {
+        check(ui.lastErrorCode() == not_supported, "a bitmap needs a renderer");
+    }
+    const button = try ui.Button.create();
+    check(if (ui.BufferLock.init(button, ui.buffer_read)) |_| false else |_| true, "a button has no memory to lock");
+    check(ui.lastErrorCode() == not_supported, "with its status");
+    try button.release();
+}
+
+var event_handled: f64 = -1;
+
+fn readsTheEvent(_: ?*anyopaque, sender: ui.Handle, _: i64) callconv(.c) i64 {
+    event_handled = ui.eventValue(ui.event_handled);
+    const source = ui.eventSource();
+    if (source.handle != sender) event_handled = -2;
+    source.release() catch {};
+    ui.eventSetHandled(true) catch {};
+    return 0;
+}
+
+// The data of the event being handled, from a handler (docs/c-abi.md, section 34).
+fn testEventData() !void {
+    const button = try ui.Button.create();
+    _ = try button.on(ui.events.click, readsTheEvent, null);
+    try ui.raiseEvent(button, ui.events.click);
+    check(event_handled == 0, "the data of the event from a handler");
+    check(std.math.isNan(ui.eventValue(ui.event_key)), "no event outside a handler");
+    try button.release();
+}
+
+// An animation on the manual clock (docs/c-abi.md, section 36).
+fn testAnimations() !void {
+    try ui.animationClockManual(true);
+    const text = try ui.TextBlock.create();
+    const opacity = ui.propertyId("Opacity");
+    const fade = try ui.KeyFrameAnimation.create(1);
+    try fade.keyFrame(0, opacity, 0);
+    try fade.keyFrame(1, opacity, 1);
+    try fade.easing("LinearEasing");
+    const run = try fade.start(text);
+    try ui.animationClockAdvance(0);
+    try ui.animationClockAdvance(0.5);
+    const midway = ui.c.ferro_get_f64_or(text.handle, opacity, -1);
+    check(@abs(midway - 0.5) < 1e-6, "an animation on the manual clock");
+    try run.stop();
+    check(ui.c.ferro_get_f64_or(text.handle, opacity, -1) == 1.0, "a stopped run gives the value back");
+    try ui.animationClockManual(false);
+    try fade.release();
+    try text.release();
+}
+
+fn testMarkup() !void {
+    const root = try ui.loadMarkup(
+        "<StackPanel xmlns=\"https://github.com/ferroui\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">" ++
+            "<TextBlock x:Name=\"Title\" Text=\"From markup\" /></StackPanel>",
+    );
+    const title = ui.TextBlock.of(try root.find("Title"));
+    var buffer: [64]u8 = undefined;
+    check(std.mem.eql(u8, try title.getText(props.text, &buffer), "From markup"), "a named element of markup");
+    check(if (root.find("Missing")) |_| false else |_| true, "a missing name is an error");
+    try title.release();
+    try root.release();
+}
+
+pub fn main() !void {
+    try ui.init();
+    try ui.checkLibrary();
+    try testValues();
+    try testChildrenAndAttached();
+    try testWrappers();
+    try testEvents();
+    try testErrors();
+    try testImages();
+    try testEventData();
+    try testAnimations();
+    if (std.c.getenv("FERROUI_MARKUP")) |markup| {
+        if (std.mem.eql(u8, std.mem.span(markup), "1")) try testMarkup();
+    }
+    std.debug.print("ok: {d} checks\n", .{checks});
+}

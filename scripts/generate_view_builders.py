@@ -15,7 +15,7 @@ script writes, into `src/FerroUI.View/generated/builders.rs`:
 
 The control crates beside those two get their builders in a file of their
 own, behind a feature of `ferroui-view` (`GROUPS` below): the TreeDataGrid,
-the colour picker, the dialogs and the ReactiveUI controls. Their classes
+the colour picker, the dialogs, the Markdown control and the ReactiveUI controls. Their classes
 derive from the classes of FerroUI.Controls, so their elements also have the
 setters of their bases.
 
@@ -91,6 +91,9 @@ GROUPS = [
     ], {}),
     ("inking", "inking.rs", [
         ("src/FerroUI.Controls.Inking", "ferroui_controls_inking"),
+    ], {}),
+    ("markdown", "markdown.rs", [
+        ("src/FerroUI.Controls.Markdown", "ferroui_controls_markdown"),
     ], {}),
     ("repeater", "repeater.rs", [
         ("src/FerroUI.Controls.Repeater", "ferroui_controls_repeater"),

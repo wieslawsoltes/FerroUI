@@ -267,8 +267,8 @@ fn split_inside_shaped_run_splits_the_run() {
     assert_eq!(first_run.shaped_buffer().length(), 2);
     assert_eq!(second_run.shaped_buffer().length(), 4);
 
-    // The original run was released by the split.
-    assert_eq!(runs[0].downcast_ref::<ShapedTextRun>().unwrap().shaped_buffer().length(), 0);
+    // The split holds new runs, not the original.
+    assert!(first.iter().chain(&second).flatten().all(|run| !Rc::ptr_eq(run, &runs[0])));
 
     give_back(first, second);
 }

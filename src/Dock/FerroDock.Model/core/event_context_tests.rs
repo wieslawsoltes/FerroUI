@@ -402,12 +402,12 @@ fn window_closed_event_args_shares_the_original_event_instance() {
 #[test]
 fn window_closing_event_args_shares_the_original_event_instance() {
     let value: Rc<dyn IDockWindow> = TestWindow::new();
-    let args = WindowClosingEventArgs::new(Some(value.clone()));
+    let args = DockWindowClosingEventArgs::new(Some(value.clone()));
     let alias = args.clone();
     assert!(args == alias);
-    assert!(args != WindowClosingEventArgs::new(Some(value.clone())));
+    assert!(args != DockWindowClosingEventArgs::new(Some(value.clone())));
     assert!(Rc::ptr_eq(&alias.window().unwrap(), &value));
-    assert!(WindowClosingEventArgs::new(None).window().is_none());
+    assert!(DockWindowClosingEventArgs::new(None).window().is_none());
     assert!(!args.cancel());
     alias.set_cancel(true);
     assert!(args.cancel());

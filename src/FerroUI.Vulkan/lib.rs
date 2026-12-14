@@ -44,6 +44,7 @@ mod vulkan_exception;
 mod vulkan_external_objects_feature;
 mod vulkan_image_info;
 mod vulkan_khr_surface_render_target;
+mod vulkan_offscreen_image;
 mod vulkan_options;
 mod vulkan_platform_graphics;
 
@@ -63,9 +64,8 @@ pub use i_vulkan_platform_surface::{
 pub use i_vulkan_render_target::{IVulkanRenderSession, IVulkanRenderTarget};
 pub use vulkan_bindings::VulkanHelpers;
 pub use vulkan_exception::{VulkanError, VulkanExceptionExtensions, VulkanResultExtensions};
-#[allow(deprecated)]
-pub use vulkan_exception::VulkanException;
 pub use vulkan_image_info::VulkanImageInfo;
+pub use vulkan_offscreen_image::VulkanOffscreenImage;
 pub use vulkan_options::{
     Version, VkGetInstanceProcAddressDelegate, VulkanDeviceCheckSurfaceFactory, VulkanDeviceCreationOptions,
     VulkanInstanceCreationOptions, VulkanOptions, VulkanPlatformSpecificOptions,

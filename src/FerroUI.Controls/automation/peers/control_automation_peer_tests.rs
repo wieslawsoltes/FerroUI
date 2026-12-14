@@ -263,6 +263,37 @@ mod text_notifications {
     }
 
     #[test]
+    fn full_description_and_a_named_custom_landmark_reach_an_existing_peer() {
+        use crate::automation::peers::AutomationLandmarkType;
+        let _scope = test_scope();
+        let button = Button::new();
+        let peer = create_peer(&button);
+        assert_eq!(None, peer.get_full_description());
+        assert_eq!(None, peer.get_localized_landmark_type());
+        let raised = record(&peer);
+
+        AutomationProperties::set_full_description(&button, Some("Removes the saved files"));
+        AutomationProperties::set_landmark_type(&button, Some(AutomationLandmarkType::Custom));
+        AutomationProperties::set_localized_landmark_type(&button, Some("Current viewers"));
+        // An empty value is no value.
+        AutomationProperties::set_full_description(&button, Some(""));
+
+        assert_eq!(None, peer.get_full_description());
+        assert_eq!(Some(AutomationLandmarkType::Custom), peer.get_landmark_type());
+        assert_eq!(Some("Current viewers".to_owned()), peer.get_localized_landmark_type());
+        let raised = raised.borrow();
+        let properties: Vec<_> = raised.iter().map(|change| change.property()).collect();
+        assert_eq!(4, properties.len());
+        assert!(properties[0] == AutomationElementIdentifiers::full_description_property());
+        assert_eq!(Some("Removes the saved files".to_owned()), string_value(&raised[0]));
+        assert!(properties[1] == AutomationElementIdentifiers::landmark_type_property());
+        assert!(properties[2] == AutomationElementIdentifiers::localized_landmark_type_property());
+        assert_eq!(Some("Current viewers".to_owned()), string_value(&raised[2]));
+        assert!(properties[3] == AutomationElementIdentifiers::full_description_property());
+        assert!(raised[3].new_value().is_none());
+    }
+
+    #[test]
     fn tooltip_changes_update_and_clear_help_text_without_recreating_the_peer() {
         let _scope = test_scope();
         let button = Button::new();
@@ -368,6 +399,72 @@ mod automation_id_notifications {
     }
 }
 
+mod enabled_notifications {
+    use super::*;
+
+    fn bool_value(value: Option<&BoxedValue>) -> Option<bool> {
+        let value: &dyn AnyValue = &**value?;
+        value.downcast_ref::<bool>().copied()
+    }
+
+    fn enabled_changes(raised: &[AutomationPropertyChangedEventArgs]) -> Vec<(Option<bool>, Option<bool>)> {
+        raised
+            .iter()
+            .filter(|e| std::ptr::eq(AutomationElementIdentifiers::is_enabled_property(), e.property()))
+            .map(|e| (bool_value(e.old_value()), bool_value(e.new_value())))
+            .collect()
+    }
+
+    #[test]
+    fn an_existing_peer_reports_its_control_being_disabled_and_enabled() {
+        let _scope = test_scope();
+        let button = Button::new();
+        let peer = create_peer(&button);
+        let raised = record(&peer);
+
+        button.set_is_enabled(false);
+        assert!(!peer.is_enabled());
+        button.set_is_enabled(true);
+        assert!(peer.is_enabled());
+
+        assert_eq!(vec![(None, Some(false)), (None, Some(true))], enabled_changes(&raised.borrow()));
+    }
+
+    #[test]
+    fn a_disabled_ancestor_is_reported_by_the_peers_below_it() {
+        let _scope = test_scope();
+        let decorator = Decorator::new();
+        let button = Button::new();
+        decorator.set_child(button.clone());
+        let peer = create_peer(&button);
+        let raised = record(&peer);
+
+        decorator.set_is_enabled(false);
+        assert!(!peer.is_enabled());
+        decorator.set_is_enabled(true);
+        assert!(peer.is_enabled());
+
+        assert_eq!(vec![(None, Some(false)), (None, Some(true))], enabled_changes(&raised.borrow()));
+    }
+
+    #[test]
+    fn an_unchanged_effective_state_raises_nothing() {
+        let _scope = test_scope();
+        let decorator = Decorator::new();
+        let button = Button::new();
+        decorator.set_child(button.clone());
+        button.set_is_enabled(false);
+        let peer = create_peer(&button);
+        let raised = record(&peer);
+
+        // The button stays disabled by its own IsEnabled.
+        decorator.set_is_enabled(false);
+        decorator.set_is_enabled(true);
+
+        assert!(enabled_changes(&raised.borrow()).is_empty());
+    }
+}
+
 mod to_screen {
     use super::*;
 
@@ -467,5 +564,85 @@ mod a_control_that_is_gone {
         assert!(target.get_provider::<dyn IInvokeProvider>().is_none());
         assert!(target.ensure_enabled().is_err());
         assert_eq!(target.get_name(), "");
+    }
+}
+
+/// The name of a control whose text content is shown through an `AccessText` has no access-key
+/// marker, as the text on screen has none (#1509); the access key itself still works.
+mod access_key_marker {
+    use super::*;
+    use crate::primitives::AccessText;
+
+    /// A button in a root whose template presents its content in a presenter that recognizes
+    /// access keys (or not), as the button templates of the themes do. The presenter makes its
+    /// child once it is in a logical tree.
+    fn button_with_content(content: &str, recognizes_access_key: bool) -> (Ref<TestRoot>, Ref<Button>) {
+        let button = Button::new();
+        button.set_template(Some(FuncControlTemplate::for_type::<Button>(move |_, scope| {
+            let presenter = ContentPresenter::new();
+            presenter.set_name(Some("PART_ContentPresenter".to_string()));
+            presenter.set_recognizes_access_key(recognizes_access_key);
+            let property = ContentControl::content_property().as_property();
+            presenter.bind_binding(property, &TemplateBinding::new(property));
+            presenter.register_in_name_scope(&**scope).upcast()
+        })));
+        button.set_content(Some(Rc::new(content.to_string()) as BoxedValue));
+        let root = TestRoot::with_child(button.clone());
+        button.measure(Size::INFINITY);
+        (root, button)
+    }
+
+    fn access_text_of(button: &Ref<Button>) -> Ref<AccessText> {
+        let child = button.presenter().and_then(|presenter| presenter.child());
+        child.and_then(|child| child.cast::<AccessText>()).expect("the content is shown through an access text")
+    }
+
+    #[test]
+    fn the_name_of_a_button_has_no_access_key_marker() {
+        let _scope = test_scope();
+        let (_root, button) = button_with_content("Standard _button", true);
+
+        assert_eq!("Standard button", create_peer(&button).get_name());
+        // The access key is still the character after the marker, and the text keeps the marker.
+        let access_text = access_text_of(&button);
+        assert_eq!(Some("b"), access_text.access_key().as_deref());
+        assert_eq!(Some("Standard _button"), access_text.text().as_deref());
+    }
+
+    #[test]
+    fn a_doubled_marker_is_named_as_the_one_underscore_it_shows() {
+        let _scope = test_scope();
+        let (_root, button) = button_with_content("Save__as", true);
+
+        assert_eq!("Save_as", create_peer(&button).get_name());
+    }
+
+    #[test]
+    fn the_name_of_a_button_that_does_not_recognize_access_keys_keeps_the_underscore() {
+        let _scope = test_scope();
+        let (_root, button) = button_with_content("snake_case", false);
+
+        assert_eq!("snake_case", create_peer(&button).get_name());
+    }
+
+    #[test]
+    fn an_explicit_name_is_kept_as_it_is() {
+        let _scope = test_scope();
+        let (_root, button) = button_with_content("Standard _button", true);
+        AutomationProperties::set_name(&button, Some("Main_action"));
+
+        assert_eq!("Main_action", create_peer(&button).get_name());
+    }
+
+    #[test]
+    fn automation_text_removes_the_marker_of_an_access_text_only() {
+        let _scope = test_scope();
+        let access_text = AccessText::new();
+        access_text.set_text(Some("_Open"));
+        let text_block = crate::TextBlock::new();
+        text_block.set_text(Some("_Open"));
+
+        assert_eq!(Some("Open"), AccessText::automation_text(&access_text).as_deref());
+        assert_eq!(Some("_Open"), AccessText::automation_text(&text_block).as_deref());
     }
 }

@@ -17,7 +17,6 @@ use ferroui_controls::platform::{INativePlatformHandleSurface, IPlatformHandle};
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicI32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 /// What the surface view publishes of itself to the thread that renders:
@@ -28,48 +27,64 @@ use std::sync::{Arc, Mutex, PoisonError};
 /// the window is counted: whoever uses it (the framebuffer of a frame, the
 /// window surface of EGL) holds a reference of its own while it does, so
 /// the UI thread can drop its reference while a frame is in flight.
+struct SurfaceState {
+    native_window: Option<NativeWindow>,
+    size: PixelSize,
+    scaling: f64,
+}
+
 pub(crate) struct SurfaceShared {
-    native_window: Mutex<Option<NativeWindow>>,
-    width: AtomicI32,
-    height: AtomicI32,
-    scaling: AtomicU64,
+    state: Mutex<SurfaceState>,
 }
 
 impl SurfaceShared {
     fn new() -> Self {
         Self {
-            native_window: Mutex::new(None),
-            width: AtomicI32::new(1),
-            height: AtomicI32::new(1),
-            scaling: AtomicU64::new(1.0f64.to_bits()),
+            state: Mutex::new(SurfaceState {
+                native_window: None,
+                size: PixelSize::new(1, 1),
+                scaling: 1.0,
+            }),
         }
     }
 
     /// A reference to the native window; `None` while there is no surface.
     pub fn native_window(&self) -> Option<NativeWindow> {
-        self.native_window.lock().unwrap_or_else(PoisonError::into_inner).clone()
+        self.state.lock().unwrap_or_else(PoisonError::into_inner).native_window.clone()
     }
 
     pub fn has_native_window(&self) -> bool {
-        self.native_window.lock().unwrap_or_else(PoisonError::into_inner).is_some()
+        self.state.lock().unwrap_or_else(PoisonError::into_inner).native_window.is_some()
     }
 
     pub fn size(&self) -> PixelSize {
-        PixelSize::new(self.width.load(Ordering::Relaxed), self.height.load(Ordering::Relaxed))
+        self.state.lock().unwrap_or_else(PoisonError::into_inner).size
     }
 
     pub fn scaling(&self) -> f64 {
-        f64::from_bits(self.scaling.load(Ordering::Relaxed))
+        self.state.lock().unwrap_or_else(PoisonError::into_inner).scaling
     }
 
     fn set_size(&self, size: PixelSize) {
-        self.width.store(size.width, Ordering::Relaxed);
-        self.height.store(size.height, Ordering::Relaxed);
+        self.state.lock().unwrap_or_else(PoisonError::into_inner).size = size;
+    }
+
+    fn update(&self, window: Option<NativeWindow>, size: PixelSize, scaling: f64) {
+        let old = {
+            let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+            state.size = size;
+            state.scaling = scaling;
+            std::mem::replace(&mut state.native_window, window)
+        };
+        drop(old);
     }
 
     /// Replaces the window; the reference the surface view held is released.
     fn exchange_native_window(&self, window: Option<NativeWindow>) {
-        let old = std::mem::replace(&mut *self.native_window.lock().unwrap_or_else(PoisonError::into_inner), window);
+        let old = std::mem::replace(
+            &mut self.state.lock().unwrap_or_else(PoisonError::into_inner).native_window,
+            window,
+        );
         drop(old);
     }
 }
@@ -156,14 +171,15 @@ impl InvalidationAwareSurfaceView {
         if let Some(logger) = Logger::try_get(LogEventLevel::Verbose, LogArea::ANDROID_PLATFORM) {
             logger.log(None, &format!("InvalidationAwareSurfaceView Changed. Format:{format} Size:{width} x {height}"));
         }
-        self.cache_surface_properties(properties);
+        let explicit_size = (width > 0 && height > 0).then_some(PixelSize::new(width, height));
+        self.cache_surface_properties(properties, explicit_size);
     }
 
     pub fn surface_created(&self, properties: &SurfaceProperties) {
         if let Some(logger) = Logger::try_get(LogEventLevel::Verbose, LogArea::ANDROID_PLATFORM) {
             logger.log(None, "InvalidationAwareSurfaceView Created");
         }
-        self.cache_surface_properties(properties);
+        self.cache_surface_properties(properties, None);
         Self::raise(&self.surface_window_created);
     }
 
@@ -188,12 +204,10 @@ impl InvalidationAwareSurfaceView {
         }
     }
 
-    fn cache_surface_properties(&self, properties: &SurfaceProperties) {
+    fn cache_surface_properties(&self, properties: &SurfaceProperties, explicit_size: Option<PixelSize>) {
         let new_handle = properties.surface.as_ref().and_then(NativeWindow::from_surface);
-        self.shared.exchange_native_window(new_handle);
-
-        self.shared.set_size(properties.frame.unwrap_or(PixelSize::new(1, 1)));
-        self.shared.scaling.store(f64::from(properties.density).to_bits(), Ordering::Relaxed);
+        let size = explicit_size.or(properties.frame).unwrap_or(PixelSize::new(1, 1));
+        self.shared.update(new_handle, size, f64::from(properties.density));
     }
 
     fn release_native_window_handle(&self) {
@@ -239,6 +253,15 @@ impl IPlatformHandle for SurfaceViewHandle {
 impl IPlatformRenderSurface for SurfaceViewHandle {
     fn is_ready(&self) -> bool {
         self.shared.has_native_window()
+    }
+
+    fn try_get_surface_kind(&self, kind: std::any::TypeId) -> Option<Rc<dyn Any>> {
+        if kind == std::any::TypeId::of::<dyn INativePlatformHandleSurface>() {
+            let handle: Rc<dyn INativePlatformHandleSurface> =
+                Rc::new(SurfaceViewHandle { shared: self.shared.clone() });
+            return Some(Rc::new(handle));
+        }
+        None
     }
 
     fn as_any(&self) -> &dyn Any {

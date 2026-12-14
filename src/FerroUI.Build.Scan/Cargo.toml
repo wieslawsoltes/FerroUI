@@ -17,6 +17,17 @@ autoexamples = false
 [lib]
 path = "lib.rs"
 
+# Removes the XML prefixes the default XML namespace makes redundant (#1282, #1283, #1284).
+[[example]]
+name = "xml_prefix_cleanup"
+path = "examples/xml_prefix_cleanup.rs"
+
+# The check of the default XML namespace (docs/porting/PORTING-GUIDE.md, ground rule 7).
+[[example]]
+name = "xml_namespaces"
+path = "examples/xml_namespaces.rs"
+test = true
+
 # The crate is a build dependency of the framework crates themselves (the base crate, the controls,
 # the XAML runtime library), so it depends on nothing of the framework: the standard library and the
 # three crates the scanner reads Rust source with (docs/porting/xaml.md, 9.5.13).
@@ -26,7 +37,11 @@ path = "lib.rs"
 # the lines the diagnostics of the scanner name; `quote` prints the types of function signatures.
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 quote = { version = "1", default-features = false }
-syn = { version = "2", default-features = false, features = ["full", "parsing", "printing", "visit"] }
+# Keep default features (`clone-impls`, `derive`, `parsing`, `printing`, `proc-macro`) plus
+# `extra-traits` and `visit-mut` aligned with desktop host build-dependencies (`bindgen` in
+# `skia-bindings`), so switching between app/headless tests and desktop hosts does not recompile
+# `ferroui-build-scan` and re-run `ferroui-base`'s build script.
+syn = { version = "2", features = ["extra-traits", "full", "visit", "visit-mut"] }
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]

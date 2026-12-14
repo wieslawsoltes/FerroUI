@@ -45,6 +45,9 @@ impl ITextInputPage for RecordingPage {
         self.0.legacy.borrow_mut().push(format!("text '{text}' {start} {end}"));
     }
     fn set_input_masked(&self, _masked: bool) {}
+    fn set_accessible(&self, _accessible: bool) -> bool {
+        false
+    }
     fn has_text_input_element(&self) -> bool {
         true
     }
@@ -72,6 +75,7 @@ impl ITextInputPage for RecordingPage {
     fn set_input_options(&self, options: &BrowserTextInputOptions) {
         self.0.options.borrow_mut().push(options.clone());
     }
+    fn set_input_element_options(&self, _options: &BrowserTextInputOptions) {}
     fn selection_start(&self) -> i32 {
         let selection = self.0.selection.get();
         selection.start.min(selection.end)

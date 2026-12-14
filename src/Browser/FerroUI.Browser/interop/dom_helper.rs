@@ -120,6 +120,14 @@ pub fn dark_mode_changed(is_dark_mode: bool, is_high_contrast: bool) {
     }
 }
 
+/// The `prefers-reduced-motion` media query of the page changed.
+#[wasm_bindgen(js_name = DomHelper_AnimationsEnabledChanged)]
+pub fn animations_enabled_changed(enabled: bool) {
+    if let Some(settings) = platform_settings() {
+        settings.on_animations_enabled_changed(enabled);
+    }
+}
+
 /// The page became visible or hidden.
 #[wasm_bindgen(js_name = DomHelper_DocumentVisibilityChanged)]
 pub fn document_visibility_changed(visibility_state: &str) {

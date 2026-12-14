@@ -647,6 +647,13 @@ impl ITextRangeProvider for RichTextAutomationRange {
         self
     }
 
+    /// The UTF-16 offsets of the range in the document, which the caret of the native
+    /// accessibility of macOS and Linux reads (#430).
+    fn text_offsets(&self) -> Result<Option<Range<usize>>, ProviderError> {
+        self.view()?;
+        Ok(Some(self.range.start_position()..self.range.end_position()))
+    }
+
     fn peer(&self) -> Result<Ref<AutomationPeer>, ProviderError> {
         self.view()?;
         self.context.peer()

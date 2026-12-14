@@ -71,7 +71,7 @@ fn every_original_layout_and_splitter_root_uses_the_actual_concrete_model_and_al
         assert!(splitter.resize_preview());
         assert_eq!(
             model!(GridDockSplitter, GridDockSplitterReference).resize_direction(),
-            GridResizeDirection::Rows
+            DockGridResizeDirection::Rows
         );
     });
 }
@@ -311,6 +311,26 @@ fn original_model_enum_assembly_resolves_typed_layout_values_through_compiled_ma
                 .unwrap()
                 .downcast_ref::<Orientation>(),
             Some(&Orientation::Vertical)
+        );
+        // The model's enumerations are the framework's types (decision 5): one type per name.
+        assert_eq!(
+            std::any::TypeId::of::<Orientation>(),
+            std::any::TypeId::of::<ferroui_base::layout::Orientation>()
+        );
+        assert_eq!(
+            std::any::TypeId::of::<SplitViewDisplayMode>(),
+            std::any::TypeId::of::<ferroui_controls::SplitViewDisplayMode>()
+        );
+        assert_eq!(
+            panel
+                .children()
+                .get(3)
+                .cast::<ContentControl>()
+                .unwrap()
+                .content()
+                .unwrap()
+                .downcast_ref::<DockGridResizeDirection>(),
+            Some(&DockGridResizeDirection::Rows)
         );
     });
 }

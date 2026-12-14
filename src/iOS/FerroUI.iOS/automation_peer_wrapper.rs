@@ -9,19 +9,27 @@
 //! `FerroAutomationPeerElement`, in the module `uikit`) answers every
 //! question of the accessibility protocol from its wrapper.
 
+#[cfg(any(target_os = "ios", test))]
 use ferroui_base::reactive::Subscription;
+#[cfg(any(target_os = "ios", test))]
 use ferroui_base::{PixelPoint, PixelRect, Point, Rect, Ref};
+#[cfg(any(target_os = "ios", test))]
 use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer};
+#[cfg(any(target_os = "ios", test))]
 use ferroui_controls::automation::provider::{
     IInvokeProvider, IRangeValueProvider, IScrollProvider, ISelectionItemProvider, IToggleProvider, IValueProvider,
     ScrollAmount,
 };
+#[cfg(any(target_os = "ios", test))]
 use ferroui_controls::automation::{
     AutomationElementIdentifiers, AutomationProperty, RangeValuePatternIdentifiers, SelectionItemPatternIdentifiers,
     ValuePatternIdentifiers,
 };
+#[cfg(any(target_os = "ios", test))]
 use std::cell::{Cell, RefCell};
+#[cfg(any(target_os = "ios", test))]
 use std::collections::{HashMap, HashSet};
+#[cfg(any(target_os = "ios", test))]
 use std::rc::{Rc, Weak};
 
 bitflags::bitflags! {
@@ -85,6 +93,7 @@ pub const NOT_FOUND: isize = isize::MAX;
 
 /// Whether a peer of the control type is a container of other elements
 /// and not an element of its own.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) fn is_container_type(control_type: AutomationControlType) -> bool {
     matches!(
         control_type,
@@ -116,6 +125,7 @@ pub(crate) fn is_container_type(control_type: AutomationControlType) -> bool {
 }
 
 /// The traits of a peer of the control type that is enabled or not.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) fn traits_of(control_type: AutomationControlType, is_enabled: bool) -> AccessibilityTraits {
     let mut traits = AccessibilityTraits::empty();
 
@@ -136,6 +146,7 @@ pub(crate) fn traits_of(control_type: AutomationControlType, is_enabled: bool) -
 
 /// The frame of an element: the rectangle between the two corners of its
 /// bounds on the screen.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) fn frame_of(top_left: PixelPoint, bottom_right: PixelPoint) -> Rect {
     let screen_rect = PixelRect::from_points(top_left, bottom_right);
     Rect::new(
@@ -148,6 +159,7 @@ pub(crate) fn frame_of(top_left: PixelPoint, bottom_right: PixelPoint) -> Rect {
 
 /// The value of a range as the element says it: at most two decimals,
 /// none that are zero (the format `0.##` of the reference).
+#[cfg(any(target_os = "ios", test))]
 pub(crate) fn format_range_value(value: f64) -> String {
     if !value.is_finite() {
         return value.to_string();
@@ -170,6 +182,7 @@ pub(crate) fn format_range_value(value: f64) -> String {
 
 /// The amounts (horizontal, vertical) of a scroll in a direction, and
 /// whether the direction is one the wrapper scrolls in.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) fn scroll_amounts(direction: Option<AccessibilityScrollDirection>) -> (ScrollAmount, ScrollAmount, bool) {
     match direction {
         Some(AccessibilityScrollDirection::Up) => (ScrollAmount::NoAmount, ScrollAmount::LargeIncrement, true),
@@ -181,6 +194,7 @@ pub(crate) fn scroll_amounts(direction: Option<AccessibilityScrollDirection>) ->
 }
 
 /// What a wrapper asks of the view it belongs to.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) trait IWrapperView {
     /// A point of the root element of the top-level of the view in the
     /// coordinates of the screen, or `None` while the top-level has no
@@ -188,6 +202,7 @@ pub(crate) trait IWrapperView {
     fn point_to_screen(&self, point: Point) -> Option<PixelPoint>;
 
     /// Tells assistive technology that a page was scrolled.
+    #[cfg(target_os = "ios")]
     fn post_page_scrolled(&self);
 
     /// The view, as the accessibility container of the root wrapper.
@@ -198,6 +213,7 @@ pub(crate) trait IWrapperView {
 /// The setters of the properties of an element, in the order the
 /// reference declares them for the automation properties.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg(any(target_os = "ios", test))]
 enum PropertySetter {
     AutomationId,
     Name,
@@ -209,11 +225,14 @@ enum PropertySetter {
 }
 
 /// The automation properties a wrapper follows, each with its setter.
-fn property_setters() -> [(&'static AutomationProperty, PropertySetter); 9] {
+#[cfg(any(target_os = "ios", test))]
+fn property_setters() -> [(&'static AutomationProperty, PropertySetter); 10] {
     [
         (AutomationElementIdentifiers::automation_id_property(), PropertySetter::AutomationId),
         (AutomationElementIdentifiers::name_property(), PropertySetter::Name),
         (AutomationElementIdentifiers::help_text_property(), PropertySetter::HelpText),
+        // The hint carries the full description after the help text.
+        (AutomationElementIdentifiers::full_description_property(), PropertySetter::HelpText),
         (AutomationElementIdentifiers::bounding_rectangle_property(), PropertySetter::BoundingRectangle),
         (RangeValuePatternIdentifiers::is_read_only_property(), PropertySetter::IsReadOnly),
         (RangeValuePatternIdentifiers::value_property(), PropertySetter::Value),
@@ -223,11 +242,13 @@ fn property_setters() -> [(&'static AutomationProperty, PropertySetter); 9] {
     ]
 }
 
+#[cfg(any(target_os = "ios", test))]
 fn peer_key(peer: &AutomationPeer) -> usize {
     peer as *const AutomationPeer as usize
 }
 
 /// Wraps an automation peer for the accessibility of UIKit.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) struct AutomationPeerWrapper {
     this: Weak<AutomationPeerWrapper>,
     view: Rc<dyn IWrapperView>,
@@ -257,6 +278,7 @@ pub(crate) struct AutomationPeerWrapper {
     element: std::cell::OnceCell<objc2::rc::Retained<uikit::AutomationPeerElement>>,
 }
 
+#[cfg(any(target_os = "ios", test))]
 impl AutomationPeerWrapper {
     /// The wrapper of a child of `parent`.
     fn new_child(
@@ -274,7 +296,10 @@ impl AutomationPeerWrapper {
 
     fn create(parent: Option<Weak<AutomationPeerWrapper>>, view: Rc<dyn IWrapperView>, peer: Ref<AutomationPeer>) -> Rc<Self> {
         let control_type = peer.get_automation_control_type();
-        let is_container = is_container_type(control_type);
+        // Deviation (DEVIATIONS.md, Automation peers): an element with a landmark type is a
+        // landmark container, which the reference does not have.
+        let is_landmark = peer.get_landmark_type().is_some();
+        let is_container = is_container_type(control_type) || is_landmark;
 
         let this = Rc::new_cyclic(|this: &Weak<Self>| Self {
             this: this.clone(),
@@ -295,7 +320,9 @@ impl AutomationPeerWrapper {
             // told otherwise.
             accessibility_responds_to_user_interaction: Cell::new(true),
             is_accessibility_element: Cell::new(!is_container),
-            accessibility_container_type: Cell::new(if is_container {
+            accessibility_container_type: Cell::new(if is_landmark {
+                AccessibilityContainerType::Landmark
+            } else if is_container {
                 AccessibilityContainerType::SemanticGroup
             } else {
                 AccessibilityContainerType::None
@@ -442,8 +469,16 @@ impl AutomationPeerWrapper {
         *self.accessibility_label.borrow_mut() = Some(self.peer.get_name());
     }
 
+    /// The help text, then the full description (AutomationProperties.FullDescription), each when
+    /// the element has it: UIKit has one hint.
     fn update_help_text(&self) {
-        *self.accessibility_hint.borrow_mut() = Some(self.peer.get_help_text());
+        let help = self.peer.get_help_text();
+        let hint = match self.peer.get_full_description() {
+            Some(description) if help.is_empty() => description,
+            Some(description) => format!("{help}\n{description}"),
+            None => help,
+        };
+        *self.accessibility_hint.borrow_mut() = Some(hint);
     }
 
     fn update_bounding_rectangle(&self) {
@@ -530,6 +565,8 @@ impl AutomationPeerWrapper {
                 && !self.peer.get_name().chars().all(char::is_whitespace);
             self.set_accessibility_container_type(if is_named_selection_item {
                 AccessibilityContainerType::None
+            } else if self.peer.get_landmark_type().is_some() {
+                AccessibilityContainerType::Landmark
             } else {
                 AccessibilityContainerType::SemanticGroup
             });
@@ -574,10 +611,12 @@ impl AutomationPeerWrapper {
         }
     }
 
+    #[cfg(target_os = "ios")]
     pub(crate) fn accessibility_element_is_focused(&self) -> bool {
         self.peer.has_keyboard_focus()
     }
 
+    #[cfg(target_os = "ios")]
     pub(crate) fn accessibility_element_did_become_focused(&self) {
         self.peer.bring_into_view();
     }
@@ -596,6 +635,7 @@ impl AutomationPeerWrapper {
         }
     }
 
+    #[cfg(target_os = "ios")]
     pub(crate) fn accessibility_scroll(&self, direction: Option<AccessibilityScrollDirection>) -> bool {
         if let Some(scroll_provider) = self.peer.get_provider::<dyn IScrollProvider>() {
             let (horizontal_amount, vertical_amount, did_scroll) = scroll_amounts(direction);
@@ -645,6 +685,7 @@ impl AutomationPeerWrapper {
 
 /// `implicit operator AutomationPeer(AutomationPeerWrapper instance)`: the
 /// peer of the wrapper.
+#[cfg(any(target_os = "ios", test))]
 impl From<&AutomationPeerWrapper> for Ref<AutomationPeer> {
     fn from(instance: &AutomationPeerWrapper) -> Self {
         instance.peer.clone()
@@ -917,6 +958,7 @@ mod tests {
             ))
         }
 
+        #[cfg(target_os = "ios")]
         fn post_page_scrolled(&self) {
             self.page_scrolled.set(self.page_scrolled.get() + 1);
         }
@@ -1083,6 +1125,25 @@ mod tests {
         // A child that is off the screen is passed over.
         AutomationProperties::set_is_offscreen_behavior(&check_box, IsOffscreenBehavior::Offscreen);
         assert_eq!(2, wrapper.accessibility_element_count());
+    }
+
+    #[test]
+    fn a_landmark_is_a_landmark_container_and_the_hint_has_the_full_description() {
+        use ferroui_controls::automation::peers::AutomationLandmarkType;
+        let _scope = Dispatcher::unit_test_scope();
+        let panel = onscreen!(StackPanel::new(), "Viewers");
+        AutomationProperties::set_landmark_type(&panel, Some(AutomationLandmarkType::Custom));
+        let button = onscreen!(Button::new(), "Clear");
+        AutomationProperties::set_help_text(&button, Some("Help"));
+        AutomationProperties::set_full_description(&button, Some("Removes the saved files"));
+        panel.children().add(button.clone());
+
+        let (wrapper, _view) = wrapper_of_control(&panel);
+        wrapper.update_all_properties();
+        assert_eq!(AccessibilityContainerType::Landmark, wrapper.accessibility_container_type());
+        let (button_wrapper, _view) = wrapper_of_control(&button);
+        button_wrapper.update_all_properties();
+        assert_eq!(Some("Help\nRemoves the saved files".to_owned()), button_wrapper.accessibility_hint());
     }
 
     #[test]

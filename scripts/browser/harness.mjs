@@ -9,12 +9,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { spawn } from "node:child_process";
 
-const TYPES = {
-    ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm",
-    ".css": "text/css", ".map": "application/json", ".json": "application/json", ".png": "image/png",
-    ".ico": "image/x-icon", ".svg": "image/svg+xml", ".br": "application/octet-stream", ".gz": "application/gzip",
-    ".mp4": "video/mp4"
-};
+import { serveSiteFile } from "./site-files.cjs";
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -42,12 +37,10 @@ function playwrightChromium() {
 }
 
 export function findChrome() {
-    const candidates = [
-        process.env.CHROME,
-        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-        "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium-browser", "/usr/bin/chromium",
-        ...playwrightChromium()
-    ].filter((candidate) => candidate && fs.existsSync(candidate));
+    const linuxBrowsers = process.platform === "linux"
+        ? [...playwrightChromium(), "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium-browser", "/usr/bin/chromium"]
+        : ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium-browser", "/usr/bin/chromium", ...playwrightChromium()];
+    const candidates = [process.env.CHROME, ...linuxBrowsers].filter((candidate) => candidate && fs.existsSync(candidate));
     if (candidates.length === 0) { throw new Error("no Chrome or Chromium found: set CHROME to the binary"); }
     return candidates[0];
 }
@@ -56,45 +49,15 @@ export function findChrome() {
 // carries the two headers that make a page cross-origin isolated, which a site built with threads
 // needs (docs/porting/browser-platform.md, "Threads (opt-in)").
 export function serve(siteDirectory, { isolated = false, port = 0 } = {}) {
-    const root = path.resolve(siteDirectory);
+    const root = fs.realpathSync(siteDirectory);
     const server = http.createServer((request, response) => {
         if (isolated) {
             response.setHeader("cross-origin-opener-policy", "same-origin");
             response.setHeader("cross-origin-embedder-policy", "require-corp");
         }
-        let relative = decodeURIComponent(request.url.split("?")[0]);
-        if (relative.endsWith("/")) { relative += "index.html"; }
-        // The browser asks for /favicon.ico on its own, at a moment of its choosing; a site
-        // without one answers "no content", so that the request is not a failed load in the log.
-        if (relative === "/favicon.ico" && !fs.existsSync(path.join(root, relative))) {
-            response.statusCode = 204; response.end(); return;
-        }
-        const file = path.join(root, relative);
-        if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
-            response.statusCode = 404; response.end(); return;
-        }
-        response.setHeader("content-type", TYPES[path.extname(file)] ?? "application/octet-stream");
-        // Native media seeking depends on byte-range support. Serve a bounded
-        // single range; an empty seekable interval is not seek capability.
-        const size=fs.statSync(file).size;
-        response.setHeader("accept-ranges","bytes");
-        if(request.headers.range){
-            const range=/^bytes=(\d*)-(\d*)$/.exec(request.headers.range);
-            let start=range?.[1]?Number(range[1]):0;
-            let end=range?.[2]?Number(range[2]):size-1;
-            if(range && !range[1] && range[2]){start=Math.max(0,size-end);end=size-1;}
-            end=Math.min(end,size-1);
-            if(!range||(!range[1]&&!range[2])||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||start>end||start>=size){
-                response.statusCode=416;response.setHeader("content-range",`bytes */${size}`);response.end();return;
-            }
-            response.statusCode=206;response.setHeader("content-range",`bytes ${start}-${end}/${size}`);
-            response.setHeader("content-length",end-start+1);
-            fs.createReadStream(file,{start,end}).pipe(response);return;
-        }
-        response.setHeader("content-length",size);
-        fs.createReadStream(file).pipe(response);
+        void serveSiteFile(root, request.url.split("?")[0], request, response).catch(error => response.destroy(error));
     });
-    return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve(server)));
+    return new Promise((resolve, reject) => server.once("error", reject).listen(port, "127.0.0.1", () => resolve(server)));
 }
 
 // Decodes an 8-bit grayscale, RGB or RGBA non-interlaced PNG (screenshots and fixtures).
@@ -157,7 +120,20 @@ const MODIFIERS = { alt: 1, ctrl: 2, meta: 4, shift: 8 };
 // its backend ("metal" on macOS, "d3d11", "vulkan", "gl"), which uses the GPU of the machine. The
 // environment variable FERROUI_BROWSER_ANGLE sets it for every script that does not name one.
 export function rasteriserArgs(angle = process.env.FERROUI_BROWSER_ANGLE || "swiftshader") {
-    return angle === "swiftshader" ? ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"] : [`--use-angle=${angle}`];
+    const linuxArgs = process.platform === "linux" ? ["--disable-dev-shm-usage"] : [];
+    const linuxSwiftShaderVulkanArgs = process.platform === "linux"
+        ? ["--enable-features=Vulkan", "--use-vulkan=swiftshader", "--use-webgpu-adapter=swiftshader"]
+        : [];
+    return angle === "swiftshader"
+        ? [
+            "--enable-unsafe-webgpu",
+            "--enable-unsafe-swiftshader",
+            "--use-angle=swiftshader",
+            "--ignore-gpu-blocklist",
+            ...linuxSwiftShaderVulkanArgs,
+            ...linuxArgs
+        ]
+        : ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", `--use-angle=${angle}`, ...linuxArgs];
 }
 
 // An init script (`open(.., { initScript: SPLASH_PROBE })`) that keeps, in `globalThis.__ferroSplash`, how
@@ -291,6 +267,7 @@ export async function open(siteDirectory, { query = "", width = 460, height = 52
         navigate: () => send("Page.navigate", { url }),
         log,
         errors,
+        chromeStderr: () => chromeErrors,
         navigations,
         requests,
         send,

@@ -94,7 +94,7 @@ core (phases B and C). Section 12 lists what is deliberately left out.
 | `font-language-override` | Applied as the culture of the run, from a table of registered tags (section 3.6); at risk in the standard | B |
 | `ascent-override`, `descent-override`, `line-gap-override` | Full | B |
 | `size-adjust` | Full | B |
-| Level 5 `font-size` range | Parsed and **not applied**: the lookup of the font manager has no size. A face limited to a size is used only when the family has no face for any size, and then the range nearest 16 px. Size-aware lookup is #1292 (0.7.0) | C |
+| Level 5 `font-size` range | Applied by the wrapper shaper, which shapes a run in the face for its size, with no change to `ferroui-base` (#1292). No face in range: the nearest range, as the standard leaves this open. Before a run has a size: `auto`, or the range nearest 16 px. The line metrics of a run stay those of the face the lookup found | C |
 | Level 5 superscript and subscript overrides | Parsed; used where synthesis exists | C |
 
 ### 3.2 `format()` and `tech()`
@@ -110,7 +110,7 @@ core (phases B and C). Section 12 lists what is deliberately left out.
 | `features-aat`, `features-graphite` | Reported only where the shaper build supports them |
 | `color-COLRv0`, `color-COLRv1`, `color-CBDT`, `color-sbix`, `color-SVG` | Per backend, section 5.3 |
 | `palettes` | Phase C |
-| `incremental` | Phase C, glyph-keyed patches only (section 9) |
+| `incremental` | Phase C, glyph-keyed and table-keyed patches (section 9) |
 
 A `tech()` the active backend cannot draw makes the entry unsupported, so the next `src` entry
 is used. That is what the standard intends, and it keeps a color font that cannot be drawn from
@@ -159,15 +159,12 @@ table of registered OpenType tags in `ferroui_fonts_web_core::language`.
 
 | Shaper | What it receives | Status |
 | --- | --- | --- |
-| HarfBuzz | Only the primary language subtag, through `hb_buffer_set_language`. The private-use `x-hbot` form cannot reach it on this path | Tested on a real font; every table entry is compared with the tags HarfBuzz derives |
+| HarfBuzz | The language, script, region and variants of the culture, resolved once per culture (#1299) | Tested on a real font; every table entry is compared with the tags HarfBuzz derives |
 | Core Text (Quartz) | The whole tag, as `kCTLanguageAttributeName` | Read from the code, not run |
 | DirectWrite (Direct2D) | The whole tag, as the locale of the analysis | Read from the code, not run |
 
 - A tag that is not in the table is ignored, is reported once per tag as a warning of the
   `Fonts` area, and leaves the culture of the text as it was.
-- `ZHT` and `ZHH` are not in the table. HarfBuzz is given `zh`, which selects `ZHS`, so mapping
-  them would set the text with the Simplified forms of a font. They are added with #1299 (0.7.0),
-  which gives HarfBuzz the whole language of the culture.
 - A language is not an exact stand-in for a tag: where a registered tag shares its language with
   another, the shaper picks the language system it derives from that language.
 
@@ -383,29 +380,106 @@ no origin, so the limits above and the HTTPS default are its protection.
 - Encoded bytes are dropped once the font is decoded, unless the budget policy keeps them to
   allow a cheap re-decode.
 - Tables are parsed lazily by the existing readers.
+- A synthetic bold or oblique face is a variant of the loaded platform typeface
+  (`IPlatformTypefaceSimulator`), which shares its font data: Skia, Vello, Quartz and Direct2D
+  make one without a copy of the font. Only a backend without a simulator makes the face from
+  a copy, through the stream of the typeface.
 - Over the budget, the least recently used faces with no live glyph typeface are evicted. Their
   status stays `loaded` to script, as the standard has no other state for them, and they are
   fetched or decoded again when next used.
 
 ## 9. Incremental Font Transfer
 
-IFT is implemented last, in milestone 0.7.0 (#1204). It does not block 0.6.0, by the owner's
-decision, for these reasons:
+IFT is in milestone 0.7.0 (#1204), behind the feature `incremental` of `ferroui-fonts-web`, which
+is off by default and needs `woff2`. It follows the Candidate Recommendation Draft of
+13 October 2026, whose test suite is still in development.
 
-- It is a Candidate Recommendation Draft whose test suite is still in development.
-- Table-keyed patches use the LZ77 dictionary of the Shared Brotli format (draft 15, section
-  3.2). The custom dictionary of `brotli-decompressor` 5.0.3 is a prefix of its ring buffer: the
-  addressing is the same only while the dictionary and the output fit in the window, so those
-  patches need a decoder with real Shared Brotli support. Glyph-keyed patches are plain RFC 7932.
-- `unicode-range` segments already give on-demand loading for most of the same cases.
+Scope of the client: **glyph-keyed and table-keyed patches**. Without the feature, an entry with
+`tech(incremental)` is skipped, as the standard requires of an unsupported technology.
 
-Scope of the client: **glyph-keyed patches only**. FerroUI does not write its own Shared Brotli
-addressing and does not take a second decoder for it. A font that needs a table-keyed patch is
-never decoded approximately: the face fails over to the next `src` entry, as for any font that
-cannot be used.
+**Table-keyed patches and the window.** A table-keyed patch (`iftk`) holds a Brotli stream for
+each table it names: `DROP_TABLE` removes the table, `REPLACE_TABLE` decodes the stream alone,
+and otherwise the stream is decoded with the table of the font as its dictionary, the raw LZ77
+dictionary of Shared Brotli (draft 15, section 3.2). `brotli-decompressor` 5.0.3, the approved
+decoder, takes a dictionary as the bytes before the output in its window
+(`BrotliState::new_with_custom_dictionary`). That addresses the same bytes as a raw dictionary,
+and the static dictionary at the same distances, as long as the dictionary and the whole output
+fit in the window the stream declares (`(1 << WBITS) - 16` bytes) and the stream is not of the
+large-window format. So a table patch is decoded only when the length of the table plus its
+`maxUncompressedLength` fits that window (`ift::stream_window`). A patch with a table beyond it is
+refused before anything is decoded: the extension ends and the face moves on to its next `src`
+entry, as for any failed patch. Nothing is decoded approximately. A stream decoded alone has no
+dictionary and no such limit.
 
-Until the client lands, an `src` entry with `tech(incremental)` is skipped, as the standard
-requires of an unsupported technology, so a page-style declaration with a WOFF2 fallback works.
+A table-keyed patch invalidates patch maps, so it is applied alone: an entry of full invalidation
+first, then one of partial invalidation, the first in the order of the maps, and only then the
+glyph-keyed patches together. The next turn of the extension reads the maps of the font the patch
+made. Patches apply to the font as it arrived (unpacked from WOFF2, not sanitized), which the
+face keeps and extends; what is shown is that font sanitized, with the metric overrides and the
+palette written in again.
+
+How it works:
+
+- The text is seen where it is shaped, by the wrapper shaper that already adds the features of a
+  face. It is installed only for a face that needs it.
+- The patches for what has been seen are fetched, at most eight at a time, and applied as one
+  batch: on a worker thread, or in slices of the UI thread in a browser build without threads.
+- The extended font goes through the sanitizer again and replaces the font in use. Only one copy
+  is kept between extensions; while a batch is applied there are two.
+
+Limits, each of them deliberate:
+
+- **A glyph whose patch has not arrived draws empty** until the swap, as text does in a block
+  period. It does not fall back to another font for that time.
+- **Any failed patch ends the extension** and the face moves to its next `src` entry. The standard
+  would allow continuing without that patch, and then falling back for what it held.
+- **Patch URLs must stay on the origin of the font**, and for a font on disk inside its folder.
+  The standard allows other origins with CORS, which a native client does not have.
+- **The design space of the target is the whole range of each axis**, so a variable font fetches
+  the variation data of a glyph for every instance.
+- After a failed extension with no further `src`, the status of the face stays `loaded`, since
+  the state machine of CSS has no way back from it. Its text falls back.
+
+### 9.1 Checked against the text of the standard
+
+The decoder was compared, field by field, with the normative text of the draft of
+13 October 2026. The examples of the standard for sparse bit sets, URL templates and entry
+intersection are tests.
+
+| Section | What was checked | Result |
+| --- | --- | --- |
+| 3.4 | Big-endian fields | Matches |
+| 4.2, Appendix A | The 65 default feature tags | Matches |
+| 4.3, steps 2 to 4 | No `IFT `: not incremental; equal compatibility ids are an error | Matches |
+| 4.3, step 5 | An entry with any URL already applied is removed | **Fixed:** only the URL itself was skipped |
+| 4.3, steps 8 to 10 | Order of the maps; the first URL is applied, the others are loaded ahead | **Fixed:** every URL was applied |
+| 4.3, step 9 | At most 2000 patches in one run | **Fixed:** it counted the life of the face |
+| 4.3, intersection | Empty sets, design space, child entries | Matches |
+| 4.3, Load patch file | Resolved against the URL of the initial font | Matches, and limited to its origin (below) |
+| 4.6 | A font renders a text when no entry is left for it | Matches for `check`; the `cmap` test is not used |
+| 5.2 | The CharStrings INDEX is last, and its offset is in `IFT ` | **Fixed:** neither was checked |
+| 5.3 | Header and Mapping Entry: fields, order, widths | Matches |
+| 5.3 | Reserved bit 7 of `formatFlags` | **Fixed:** it was refused, and is now not read |
+| 5.3.1 | Ids: deltas, string lengths, range, ignored entries | Matches |
+| 5.3.2 | Removing an entry by its first URL | Matches |
+| 5.3.3 | Sparse bit set | Matches. **Fixed:** reserved bit 7 of the header was refused |
+| 5.3.4 | Opcodes, id32, d1 to d4, id64 | Matches. **Fixed:** a bad template was an error even with no entry to expand |
+| 6.1 | Format numbers | Matches |
+| 4.3, step 8 | Invalidating entries first: full, then partial, one at a time; the maps read again after each | Matches; the first entry in the order of the maps is chosen |
+| 6.2 | `iftk` header, compatibility id against the listing map, `patchesCount + 1` offsets, `TablePatch` tag, flags and `maxUncompressedLength` | Written from the text of this draft; not yet checked against a file of a reference encoder |
+| 6.2.1 | `DROP_TABLE`, `REPLACE_TABLE`, the base table as dictionary, tables not named copied | As above. A table named twice is an error; a table beyond the window of its stream is refused (section 9) |
+| 6.3 | Patch header and `GlyphPatches` | Matches. **Fixed:** offsets had to start after the header, which the text does not require |
+| 6.3.1, step 2 | The id is compared with the table that listed the patch | **Fixed:** any table was accepted |
+| 6.3.1, step 4 | An id past the last glyph has no glyph to replace | **Fixed:** it was an error, and is now ignored |
+| 6.3.1, step 4 | Offset sizes, missing tables, other tables ignored | Matches |
+| 6.3.1, steps 5 to 7 | Entry removed, other tables copied, checksums | Matches; `head.checkSumAdjustment` is also written |
+
+Stricter than the text, on purpose: patch URLs stay on the origin of the font; a failed patch
+ends the extension; an offset past the end of a patch is an error; a patch of more than 65536
+glyphs is refused as a limit on work; and a table-keyed patch whose dictionary and output do not
+fit in the window of its stream is refused (above).
+
+No file from a real encoder has been loaded: that is still to be done (section 11).
 
 ## 10. Phases
 
@@ -436,7 +510,15 @@ Each step is one draft pull request, stacked on the one below.
 
 16. Color capability answers, `@font-palette-values` and `font-palette`.
 17. Level 5 descriptors and Local Font Access.
-18. Incremental Font Transfer, glyph-keyed patches only (milestone 0.7.0).
+18. `font-language-override`, through the culture of the run (section 3.6).
+
+**Phase D, milestone 0.7.0**
+
+19. Incremental Font Transfer, glyph-keyed and table-keyed patches (#1204).
+20. Size-aware font lookup for the `font-size` descriptor (#1292), measured against hello world,
+    start-up and layout.
+21. The whole language of a culture in the HarfBuzz path, cached per culture, then `ZHT` and `ZHH`
+    in the language table (#1299).
 
 ## 11. What must be measured
 
@@ -539,7 +621,5 @@ Local Skia builds are not made for this check.
   dropped or never shipped widely. They are skipped so that the next `src` entry is used.
 - **A CPU glyph path for any format.** A font that cannot be drawn on a backend's GPU path gets
   no new CPU path.
-- **Table-keyed IFT patches.** They need the Shared Brotli LZ77 dictionary, which the planned
-  decoder does not implement. Such a font falls through to the next `src` entry.
 - **Sharing fetched fonts between applications**, as Android's provider model does. It needs a
   trusted system service.

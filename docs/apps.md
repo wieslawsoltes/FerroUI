@@ -9,7 +9,7 @@ repository, so that a new application is cheap to set up and builds exactly as t
 |---|---|
 | The framework crates | path dependencies into the submodule (`FerroUI/src/...`) |
 | Workspace dependencies and their pinned versions | `[workspace.dependencies]` of FerroUI's `Cargo.toml`, copied by `scripts/apps/sync-workspace.py` |
-| Profiles (release and dist, which abort on panic, release-unwind and dist-unwind, fast-release, browser with its per-package levels) | the `[profile.*]` sections of FerroUI's `Cargo.toml`, copied by the same script |
+| Profiles (release, dist and dist-pgo, which abort on panic, release-unwind and dist-unwind, fast-release, browser with its per-package levels) | the `[profile.*]` sections of FerroUI's `Cargo.toml`, copied by the same script |
 | The cargo configuration of the browser target | FerroUI's `.cargo/config.toml`, included by the application's `.cargo/config.toml` |
 | Compiler cache and build-tool optimisation | FerroUI's opt-in `.cargo/compiler-cache.toml` and `.cargo/build-tools.toml` |
 | The browser site | `scripts/build-browser.sh` with `FERROUI_BROWSER_WORKSPACE` |
@@ -83,7 +83,9 @@ python3 FerroUI/scripts/apps/sync-workspace.py --check   # what CI runs
   of this repository (`FerroUI/samples/SampleSupport`, `SampleBuild`, `SampleTesting`) are path
   dependencies.
 - **Profiles.** `release` (thin LTO), `fast-release` (for running locally), `dist` (what is shipped
-  and measured, with the theme crates at `opt-level = "z"`; docs/binary-size.md, section 4.14) and
+  and measured, with the theme crates at `opt-level = "z"`; docs/binary-size.md, section 4.14),
+  `dist-pgo` (hybrid thin-LTO + LLVM IRPGO profile with cold theme/dialog crates at `opt-level = "z"`
+  and parallel codegen; docs/binary-size.md, section 4.37) and
   `browser` (size-optimised, with the per-package optimisation levels of the framework's hot
   crates; docs/porting/browser-platform.md, section 18), with `release-unwind`, `dist-unwind` and
   `browser-unwind` (for a browser module that links code which throws exceptions; the input
@@ -146,6 +148,10 @@ styles.add(ferroui_controls_color_picker::ColorPickerFluentTheme::new().as_style
 styles.add(ferroui_controls_treedatagrid::TreeDataGridFluentTheme::new().as_style());
 ```
 
+An application that loads its own markup with the run-time loader, and so needs the classes of the
+colour picker registered by name, registers them with `ferroui_controls_color_picker::register_classes()`
+instead of `register_types()` (the gallery's ColorPicker page, `samples/WinUIGallery`).
+
 ## 3. Cargo configuration
 
 `.cargo/config.toml` of the application includes FerroUI's (the link settings of the
@@ -166,6 +172,23 @@ The opt-in files of FerroUI work for the application as they do here
 ```
 cargo --config FerroUI/.cargo/compiler-cache.toml build --locked   # sccache as rustc wrapper
 cargo --config FerroUI/.cargo/build-tools.toml build --locked      # optimised source scanner
+```
+
+For day-to-day multi-worktree development, `cargo-ferro` (`FerroUI/src/tools/cargo-ferro`, zero
+external dependencies) configures worktree-safe `SCCACHE_BASEDIRS`, split incremental compilation
+(framework crates cached via `sccache`, app crates compiled incrementally), environment diagnostics
+(`cargo ferro doctor`), and multi-target feature-coherence checks (`cargo ferro coherence`).
+
+### Optional theme and Skia features
+
+When an application does not use built-in dialogs, video/camera media controls, or every GPU interop
+backend, it can disable default features on the theme and Skia crates to shrink both compile time
+and its dependency graph:
+
+```toml
+ferroui-themes-winui = { version = "...", default-features = false }                 # opt back into ["dialogs", "media-controls"] as needed
+ferroui-themes-fluent = { version = "...", default-features = false }                # opt back into ["dialogs"] as needed
+ferroui-skia = { version = "...", default-features = false, features = ["metal"] }     # choose from ["opengl", "metal", "vulkan-interop"]
 ```
 
 ### The export trie of an executable
@@ -192,6 +215,30 @@ package with `-Wl,-no_exported_symbols` (#1049). A `cdylib` or `staticlib` keeps
 
 Without the trie, `dladdr` finds no name in the executable, so a crash report of a `dist` build is
 symbolicated with its dSYM.
+
+### Compiler and LLVM size-trimming options for `dist`
+
+Applications that ship with `--profile dist` can combine three compiler/toolchain options documented
+in [docs/binary-size.md](binary-size.md#435-compiler-driven-oop-generics-and-roots-trimming):
+
+- **ARM64 LLVM Machine Outliner (pure stable Rust, full compatibility):**
+  `RUSTFLAGS="-C llvm-args=-enable-machine-outliner=always" cargo build --profile dist`
+  (about 19.5 % smaller stripped macOS ARM64 binaries, neutral startup, lower peak RSS).
+- **Compiled-only reflection stripping (pure stable Rust, no runtime string reflection):**
+  add `--cfg ferroui_no_reflection` in `RUSTFLAGS` (about 8.0 % smaller on its own, or 25.2 %
+  combined with the ARM64 Machine Outliner).
+- **LLVM New Pass Manager LTO plugin (`FerroUI/tools/ferroui-llvm-pass`):**
+  run `FerroUI/scripts/ferroui-llvm-trim.py` on stable Rust to perform whole-program
+  constant-parameterized generic merging (`ferroui-merge-similar`) and dead OOP root trimming
+  (`ferroui-oop-trim`), reaching up to 30.0 % smaller stripped binaries and 35.1 % smaller `__text`.
+  Pass `--pgo-profile <full.profdata>` to protect hot functions from merging, mark zero-count cold
+  local functions `minsize` + `cold`, and emit exact post-pass symbol order files.
+- **LLVM IRPGO + hybrid thin-LTO (`--profile dist-pgo`) and startup symbol ordering:**
+  run `FerroUI/scripts/perf/pgo_build.py --profile dist-pgo` for three-stage profile-guided
+  compilation (`-10.7 %` to `-13.4 %` `__text` at `3x–8x` faster build time than fat-LTO `dist`;
+  `--crate-census <full.profdata>` ranks cold crates for `opt-level = "z"`), and combine with
+  `FerroUI/scripts/perf/gen_order_file.py` to hash-map two-tier startup profiles into linker symbol
+  order files (`-Wl,-order_file`, `-Wl,--symbol-ordering-file`, or `/ORDER:@`).
 
 ### The Graphite Metal ownership fix
 
@@ -255,6 +302,8 @@ script of the submodule:
 source ~/browser-tools/env.sh     # the pinned toolchain (FerroUI/scripts/browser/setup.sh)
 FERROUI_BROWSER_WORKSPACE=$PWD FerroUI/scripts/build-browser.sh my-app-browser
 ```
+
+An external Cargo workspace can use the same binary name as a bundled FerroUI browser example. The build selects the binary from the external workspace.
 
 The site is written to `target/browser/my-app-browser`; serve that directory with any static web
 server. `node FerroUI/scripts/apps/smoke-site.mjs target/browser/my-app-browser` runs the smoke test of
@@ -353,8 +402,22 @@ Inputs: `test`, `check`, `apt-packages` (extra Ubuntu packages), `script`, `brow
 one per line, of smoke errors to leave out), `browser-tests`, `browser-tests-pull-request` (the
 lines for pull requests when they differ, for example fewer of the slow ones) and `browser-tests-setup`, `android` and
 `ios` (the arguments of the packaging scripts; empty: no package), `pages` (default `true`),
-`size-report` (default `false`: what the module of the site is made of, see below). The actions
-are pinned by commit, as in the workflows of this repository.
+`size-report` (default `false`: what the module of the site is made of, see below),
+`feature-coherence` (optional newline-separated `NAME=PKG[,PKG...]` groups verified in the
+conventions job by `FerroUI/scripts/ci/check_feature_coherence.py`), `sccache` (default `false`:
+use worktree-safe sccache in the test job), `min-free-gb` (default `0`: prune `CARGO_TARGET_DIR`
+once at job start when free disk space drops below this GiB threshold), `wasm-cache` (default
+`false`: cache the built browser site under a SHA-256 fingerprint of build inputs and FerroUI
+revision, verified against a per-file SHA-256 manifest before skipping `build-browser.sh`), and
+`wasm-cache-exclude` (extra newline-separated globs excluded from `wasm-cache` fingerprinting,
+such as `server/**` or `tests/**`). The actions are pinned by commit, as in the workflows of this
+repository.
+
+Custom workflows (for example self-hosted runner pipelines or multi-job desktop matrices) can also
+call the composite action `wieslawsoltes/FerroUI/.github/actions/setup-ferro@main` (or
+`./FerroUI/.github/actions/setup-ferro`) with `target: test | desktop | web`, optional
+`sccache: "true"`, `isolate-target-dir: "true"` (per-runner `CARGO_TARGET_DIR`), `min-free-gb`, and
+`install-cargo-ferro: "true"`.
 
 What the WebAssembly module is made of: with `size-report: true` the browser job links the
 browser package a second time with the names of its functions and a link map, and
