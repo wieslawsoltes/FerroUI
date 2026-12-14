@@ -57689,6 +57689,12 @@
       "law": "FerroLean.Src.FerroUICApi.MachoLinkeditAlignment.macho_unpadded_stroff_misaligns_odd_indirect",
       "pattern": "\\[profile\\.release\\.package\\.ferroui-capi\\]\\s*strip = \"none\"",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.scroll_inertia_zero_elapsed_frame_keeps_fling_alive",
+      "file": "src/FerroUI.Base/input/gesture_recognizers/scroll_gesture_recognizer.rs",
+      "law": "FerroLean.Src.FerroUIBase.Input.scroll_inertia_zero_elapsed_frame_keeps_fling_alive",
+      "pattern": "if frame\\.is_zero\\(\\)"
     }
   ]
 }
