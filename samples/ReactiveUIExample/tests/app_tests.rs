@@ -9,7 +9,7 @@ use super::support::{holds_object, start_application, TemporaryDirectory};
 use crate::services::{BrowserMachineMetricsService, LocalMachineMetricsService, ShowcaseSession};
 use crate::views::{MainView, MainWindow};
 use crate::App;
-use ferroui_base::reactive::Subscription;
+use ferroui_base::reactive::{IDisposable, Subscription};
 use ferroui_base::Ref;
 use ferroui_controls::application_lifetimes::{
     ControlledApplicationLifetimeExitEventArgs, ControlledApplicationLifetimeStartupEventArgs, IApplicationLifetime,

@@ -182,7 +182,8 @@ fn wire_variable_sized_wrap_grid(root: &Ref<Control>) {
             Some("Vertical") => panel.set_orientation(Orientation::Vertical),
             _ => {}
         }
-    });
+    })
+    .detach();
 }
 
 /// `Stretch_SelectionChanged` and `StretchDirection_SelectionChanged` of `ViewboxPage.xaml.cs`:
