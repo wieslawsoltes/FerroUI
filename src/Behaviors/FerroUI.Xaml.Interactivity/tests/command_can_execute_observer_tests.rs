@@ -6,7 +6,7 @@
 
 use crate::CommandCanExecuteObserver;
 use ferroui_base::input::ICommand;
-use ferroui_base::reactive::{Disposable, Subscription};
+use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::BoxedValue;
 use std::cell::{Cell, RefCell};
