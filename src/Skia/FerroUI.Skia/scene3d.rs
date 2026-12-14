@@ -139,6 +139,11 @@ pub fn scene3d_counters() -> SkiaScene3DCounters {
     counters
 }
 
+/// Clears cached CPU 3D scene output images on the current thread.
+pub(crate) fn clear_outputs() {
+    OUTPUTS.with(|outputs| outputs.borrow_mut().clear());
+}
+
 /// Releases what the 3D scenes of the Graphite context `context_id` hold (its outputs and its
 /// executor): called by the context before it goes.
 #[cfg_attr(not(all(target_vendor = "apple", not(ferro_skia_apple_ganesh), feature = "metal")), allow(dead_code))]
@@ -875,6 +880,19 @@ mod ganesh_vk {
         targets: &mut Vec<FrameTarget>,
         size: (u32, u32),
     ) -> Option<usize> {
+        // Prune dead frame targets of mismatched sizes so resizes do not accumulate stale Vulkan images.
+        let mut i = 0;
+        while i < targets.len() {
+            let stale = targets[i].bitmap.strong_count() == 0
+                && (targets[i].texture.width(), targets[i].texture.height()) != size;
+            if stale {
+                let removed = targets.swap_remove(i);
+                drop(removed.surface);
+                executor.delete_output_texture(removed.texture);
+            } else {
+                i += 1;
+            }
+        }
         let free = targets.iter().position(|target| {
             target.bitmap.strong_count() == 0 && (target.texture.width(), target.texture.height()) == size
         });

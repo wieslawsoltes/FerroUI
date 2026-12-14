@@ -2,7 +2,7 @@
  "format": 2,
  "generated_by": "scripts/generate_api_model.py",
  "abi_version": 1,
- "fingerprint": -289949477949417170,
+ "fingerprint": -899287299476857910,
  "naming": "Names are the names of the framework; `words` are their words in lower case, for each backend to apply the casing of its language.",
  "abi": {
   "functions": [
@@ -58871,6 +58871,32 @@
     "user_data",
     "frame_tag"
    ]
+  },
+  {
+   "id": 104,
+   "name": "TextInputMethodClientRequeryRequested",
+   "words": [
+    "text",
+    "input",
+    "method",
+    "client",
+    "requery",
+    "requested"
+   ],
+   "declarations": [
+    {
+     "owner": "InputMethod",
+     "args": "TextInputMethodClientRequeryRequestedEventArgs",
+     "raisable": false,
+     "doc": "Defines the `TextInputMethodClientRequeryRequested` event: raise it on an element to have the input system query the focused element for its text input method client again."
+    }
+   ],
+   "value_property": null,
+   "dispatch": [
+    "token",
+    "user_data",
+    "frame_tag"
+   ]
   }
  ],
  "enums": [
@@ -71261,6 +71287,7 @@
     "ferro_i_platform_render_interface_supports_regions",
     "ferro_i_platform_render_interface_create_region",
     "ferro_i_platform_render_interface_context_poll_pending_gpu_work",
+    "ferro_i_platform_render_interface_context_trim_memory",
     "ferro_i_platform_render_interface_context_create_offscreen_render_target",
     "ferro_i_platform_render_interface_context_is_lost",
     "ferro_i_platform_render_interface_context_max_offscreen_render_target_pixel_size",
@@ -72368,6 +72395,7 @@
     "ferro_i_server_visual_content_sub_tree_bounds_padding",
     "ferro_i_server_visual_content_has_update_pass_content_bounds",
     "ferro_i_server_visual_content_get_composition_property",
+    "ferro_i_server_visual_content_release_gpu_resources",
     "ferro_i_server_visual_content_dispose",
     "ferro_base_drop_shadow_effect",
     "ferro_base_drop_shadow_effect_in",
@@ -72381,6 +72409,7 @@
     "ferro_base_draw_backdrop",
     "ferro_i_server_object_values_invalidated",
     "ferro_i_server_object_dispose",
+    "ferro_i_server_object_release_gpu_resources",
     "ferro_i_animated_server_object_get_composition_property",
     "ferro_i_animated_server_object_read_property_variant",
     "ferro_i_animated_server_object_write_property_variant",
@@ -78305,6 +78334,7 @@
     "ferro_server_compositor_enqueue_adorner_update",
     "ferro_server_compositor_add_composition_target",
     "ferro_server_compositor_remove_composition_target",
+    "ferro_server_compositor_trim_memory",
     "ferro_server_compositor_reset_all_gpu_resources",
     "ferro_server_compositor_release_gpu_resources",
     "ferro_server_compositor_stop_rendering",
@@ -78839,6 +78869,9 @@
     "ferro_compositor_commit",
     "ferro_compositor_register_for_serialization",
     "ferro_compositor_dispose_on_next_batch",
+    "ferro_compositor_trim_memory",
+    "ferro_compositor_trim_all_on_current_thread",
+    "ferro_compositor_request_memory_trim",
     "ferro_compositor_request_composition_update",
     "ferro_compositor_render_context_changed",
     "ferro_compositor_unit_test_is_registered_for_serialization",
