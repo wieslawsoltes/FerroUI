@@ -7,16 +7,7 @@ on:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
-      - 'formal/**'
-      - 'src/**'
-      - 'components/**'
-      - 'external/XamlX/**'
-      - 'native/FerroUI.Native/**'
-      - 'bindings/**'
-      - 'tools/ferroui-llvm-pass/**'
-      - 'scripts/capi/**'
-      - 'Cargo.toml'
-      - '.github/workflows/lean-formal-verification.yml'
+      - '**'
   push:
     branches: [main]
     paths:
@@ -49,12 +40,27 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
+      run: ${{ github.event_name != 'pull_request' || (steps.gate.outputs.run == 'true' && steps.paths.outputs.run == 'true') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: github.event_name == 'pull_request'
         with:
           sparse-checkout: .github/actions
+      - id: paths
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename')"
+          count="$(printf '%s\n' "$files" | grep -c . || true)"
+          if [ "$count" -ge 3000 ] || printf '%s\n' "$files" | grep -Eq '^(formal/|src/|components/|external/XamlX/|native/FerroUI\.Native/|bindings/|tools/ferroui-llvm-pass/|scripts/capi/|Cargo\.toml$|\.github/workflows/lean-formal-verification\.yml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::lean-verify skipped: no Lean-monitored paths changed in PR #$PR_NUMBER"
+          fi
       - id: gate
         if: github.event_name == 'pull_request'
         uses: ./.github/actions/pr-gate
