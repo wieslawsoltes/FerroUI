@@ -57907,6 +57907,42 @@
       "law": "FerroLean.Src.FerroUIEditCore.RopeCrlfAndArenaAnchors.document_reentrant_rejected_and_end_update_unwind_safe",
       "pattern": "struct EndUpdateGuard<'a>[\\s\\S]*?impl Drop for EndUpdateGuard<'_>",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia.android_default_family_fallback_no_panic",
+      "file": "src/Skia/FerroUI.Skia/font_manager_impl.rs",
+      "pattern": "is_default\\.then\\(\\|\\|\\s*self\\.font_mgr\\(\\)\\.legacy_make_typeface\\(None,\\s*font_style\\)\\)\\.flatten\\(\\)",
+      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.font_manager_impl_buffer_capacity_and_subslice_safe"
+    },
+    {
+      "id": "src.ferro_ui_quartz.crlf_mapped_to_zero_advance_space_no_notdef",
+      "file": "src/Quartz/FerroUI.Quartz/fonts.rs",
+      "pattern": "Some\\(&10 \\| &13\\) => \\{",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.fonts_clamp_bounds_and_mono"
+    },
+    {
+      "id": "src.ferro_ui_vello.hybrid_extend_pad_edge_texel_padding",
+      "file": "src/Vello/FerroUI.Vello/gpu/mod.rs",
+      "pattern": "pub\\(crate\\) fn hybrid_pad_extent\\(",
+      "law": "FerroLean.Src.Vello.FerroUIVello.GpuFiles.gpu_mod_vello_texture_alpha_discriminants_valid"
+    },
+    {
+      "id": "src.ferro_ui_vello.hybrid_sink_uses_padded_edge_extent",
+      "file": "src/Vello/FerroUI.Vello/scene/vello_hybrid_scene_sink.rs",
+      "pattern": "crate::gpu::padded_premultiplied_rgba\\(image,\\s*max_dim\\)",
+      "law": "FerroLean.Src.Vello.FerroUIVello.SceneFiles.scene_vello_hybrid_scene_sink_color_premul8_bounds"
+    },
+    {
+      "id": "src.ferro_ui_vello.webgl_extend_pad_edge_texel_padding",
+      "file": "src/Vello/FerroUI.Vello/web_gl/mod.rs",
+      "pattern": "pub\\(crate\\) fn hybrid_pad_extent\\(",
+      "law": "FerroLean.Src.Vello.FerroUIVello.WebGlFiles.web_gl_mod_color_premul8_bounds"
+    },
+    {
+      "id": "src.ferro_ui_pdfium_sys.android_static_cxx_stdlib_rewrite",
+      "file": "src/FerroUI.Pdfium.Sys/build.rs",
+      "pattern": "fn android_uses_static_cxx_stdlib\\(target: &str\\) -> bool",
+      "law": "FerroLean.Src.FerroUIPdfiumSys.RootFiles.build_download_discriminants_valid"
     }
   ]
 }
