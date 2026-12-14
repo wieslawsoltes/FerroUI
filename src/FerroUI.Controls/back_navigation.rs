@@ -20,18 +20,19 @@
 //! alone, as before.
 
 use crate::{Control, TopLevel};
+use ferroui_base::data::core::ValueTypes;
+use ferroui_base::interactivity::{RoutedEvent, RoutedEventArgs};
+use ferroui_base::metadata::{MarkupType, MarkupTyped};
 use ferroui_base::platform::{BackGestureEventArgs, BackGestureTransition, ISystemNavigationManagerImpl};
-use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::reactive::Subscription;
-use ferroui_base::FerroPropertyChangedEventArgs;
-use std::sync::OnceLock;
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{
-    ferro_properties, ferro_property, ferro_static_type, AttachedProperty, FerroProperty, Ref, StyledPropertyOptions,
-    Visual, WeakRef,
+    ferro_markup_type, ferro_properties, ferro_property, ferro_static_type, AttachedProperty, FerroProperty, Ref,
+    StyledPropertyOptions, Visual, WeakRef,
 };
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::OnceLock;
 
 /// Holds `SystemNavigationManager.IsBackGestureEnabled`, the choice of following the back
 /// gesture of the platform (the system back of WinUI's `SystemNavigationManager`).
@@ -113,11 +114,32 @@ pub(crate) struct Stated {
     pub(crate) raise_system_back_requested: fn(&TopLevel, &RoutedEventArgs),
     /// Follows the back gesture of the platform ([`TopLevel::connect_back_gesture`]).
     pub(crate) connect: fn(&TopLevel, &Rc<dyn ISystemNavigationManagerImpl>),
-    /// A property of the top level changed; whether it was `IsBackGestureEnabled`.
-    pub(crate) property_changed: fn(&TopLevel, &FerroPropertyChangedEventArgs<'_>) -> bool,
 }
 
 static STATED: OnceLock<Stated> = OnceLock::new();
+
+thread_local! {
+    static PROPERTY_WATCHED: Cell<bool> = const { Cell::new(false) };
+    static BACK_NAVIGATIONS: RefCell<Vec<(WeakRef<TopLevel>, Rc<BackNavigation>)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Subscribes `SystemNavigationManager.IsBackGestureEnabled` changes on `TopLevel` once per thread
+/// so `TopLevel::on_property_changed` needs no hook when back navigation is unused.
+fn watch_property_on_current_thread() {
+    PROPERTY_WATCHED.with(|watched| {
+        if !watched.replace(true) {
+            SystemNavigationManager::is_back_gesture_enabled_property()
+                .changed()
+                .add_class_handler::<TopLevel>(|top_level, _| {
+                    let navigation = top_level.back_navigation();
+                    if navigation.tracks_platform() {
+                        navigation.enabled_changed(SystemNavigationManager::get_is_back_gesture_enabled(top_level));
+                    }
+                })
+                .detach();
+        }
+    });
+}
 
 /// What back navigation stated, once it is in use; `None` before.
 #[inline]
@@ -129,10 +151,10 @@ pub(crate) fn stated() -> Option<&'static Stated> {
 /// gesture of the platform, and an unhandled system back goes back in their navigation controls.
 /// Idempotent.
 pub(crate) fn enable() -> &'static Stated {
+    watch_property_on_current_thread();
     STATED.get_or_init(|| Stated {
         raise_system_back_requested: TopLevel::raise_system_back_requested,
         connect: TopLevel::connect_back_gesture,
-        property_changed,
     })
 }
 
@@ -146,19 +168,6 @@ pub(crate) fn follow(top_level: &TopLevel) {
     if let Some(manager) = top_level.optional_feature::<dyn ISystemNavigationManagerImpl>() {
         top_level.connect_back_gesture(&manager);
     }
-}
-
-/// `SystemNavigationManager.IsBackGestureEnabled` of a top level changed: the platform hears it
-/// while the top level follows its back.
-fn property_changed(top_level: &TopLevel, change: &FerroPropertyChangedEventArgs<'_>) -> bool {
-    if change.property() != SystemNavigationManager::is_back_gesture_enabled_property().as_property() {
-        return false;
-    }
-    let navigation = top_level.back_navigation();
-    if navigation.tracks_platform() {
-        navigation.enabled_changed(SystemNavigationManager::get_is_back_gesture_enabled(top_level));
-    }
-    true
 }
 
 #[derive(Clone)]
@@ -346,12 +355,28 @@ impl BackNavigation {
 }
 
 impl TopLevel {
-    /// The navigation controls of the top level and its running back gesture, made on first use.
-    pub(crate) fn back_navigation(&self) -> &BackNavigation {
-        self.back_navigation
-            .get_or_init(|| Rc::new(BackNavigation::default()) as Rc<dyn std::any::Any>)
-            .downcast_ref::<BackNavigation>()
-            .expect("the back navigation of a top level")
+    /// The navigation controls of the top level and its running back gesture, stored beside the
+    /// top level on first use so `TopLevel` carries no extra field or drop glue (#1824).
+    pub(crate) fn back_navigation(&self) -> Rc<BackNavigation> {
+        BACK_NAVIGATIONS.with(|entries| {
+            let mut entries = entries.borrow_mut();
+            let mut found = None;
+            entries.retain(|(weak, navigation)| match weak.upgrade() {
+                Some(other) => {
+                    if std::ptr::eq(&*other, self) {
+                        found = Some(navigation.clone());
+                    }
+                    true
+                }
+                None => false,
+            });
+            if let Some(navigation) = found {
+                return navigation;
+            }
+            let navigation = Rc::new(BackNavigation::default());
+            entries.push((self.to_ref().downgrade(), navigation.clone()));
+            navigation
+        })
     }
 
     /// Raises `BackRequested` with `e` for the system back of the platform and, when the
@@ -367,6 +392,7 @@ impl TopLevel {
     /// Follows the back gesture of the platform's system navigation (#1824). The handlers stay
     /// for the life of the platform implementation, as the one of `BackRequested`.
     pub(crate) fn connect_back_gesture(&self, manager: &Rc<dyn ISystemNavigationManagerImpl>) {
+        watch_property_on_current_thread();
         *self.back_navigation().manager.borrow_mut() = Some(manager.clone());
         manager.set_is_back_gesture_enabled(SystemNavigationManager::get_is_back_gesture_enabled(self));
         let weak = self.to_ref().downgrade();
@@ -459,4 +485,27 @@ fn depth(element: &Visual) -> usize {
         current = visual.visual_parent();
     }
     depth
+}
+
+/// Metadata carrier for `RoutedEvent<BackGestureEventArgs>`, registered only with the tables of
+/// types (`full-reflection`) so applications without back navigation link none of it.
+#[doc(hidden)]
+pub(crate) struct BackGestureRoutedEvent;
+
+ferro_markup_type!(class BackGestureRoutedEvent as "RoutedEvent`1" {
+    namespace: "FerroUI.Interactivity",
+    handles: [RoutedEvent<BackGestureEventArgs>, Option<RoutedEvent<BackGestureEventArgs>>],
+    base: RoutedEvent,
+    generic: "RoutedEvent`1" [BackGestureEventArgs],
+});
+
+/// The markup types of this module (registered by `markup_types::register`).
+pub(crate) const MARKUP_TYPES: &[&MarkupType] = &[
+    <BackGestureRoutedEvent as MarkupTyped>::MARKUP,
+];
+
+/// Registers the typed-to-untyped cast of `RoutedEvent<BackGestureEventArgs>` for `full-reflection`
+/// lookups; without `full-reflection`, each `TopLevel::back_gesture_*_event()` registers it on first use.
+pub(crate) fn register_value_type_table() {
+    ValueTypes::register_cast::<RoutedEvent<BackGestureEventArgs>, RoutedEvent>(|event| event.as_routed_event());
 }

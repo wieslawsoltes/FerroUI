@@ -72,10 +72,6 @@ pub struct TopLevel {
     /// variant follows the system colours.
     theme_settings_subscriptions: RefCell<Vec<Subscription>>,
     back_gesture_subscription: RefCell<Option<Subscription>>,
-    /// The navigation controls of the top level and the running back gesture (#1824), made when
-    /// back navigation is first used: type-erased, so that a top level of an application without
-    /// back navigation names none of its code (`back_navigation.rs`).
-    pub(crate) back_navigation: std::cell::OnceCell<Rc<dyn std::any::Any>>,
     resources_changed_subscription: RefCell<Option<Subscription>>,
     platform_impl_bindings: RefCell<PlatformImplBindings>,
     scaling: Cell<f64>,
@@ -138,9 +134,6 @@ impl FerroObjectImpl for TopLevel {
             this.invalidate_child_insets_padding();
         } else if change.property() == Self::system_backdrop_property().as_property() {
             this.connect_system_backdrop();
-        } else if crate::back_navigation::stated().is_some_and(|stated| (stated.property_changed)(this, change)) {
-            // `SystemNavigationManager.IsBackGestureEnabled` of the top level (#1824), once back
-            // navigation is in use.
         } else {
             let actions = this.platform_impl_bindings.borrow().get(&property_key(change.property())).cloned();
             if let Some(actions) = actions {
@@ -428,6 +421,9 @@ impl TopLevel {
     ferro_routed_event!(
         /// Defines the `BackGestureStarted` event: a back gesture of the platform starts.
         pub fn back_gesture_started_event() -> RoutedEvent<BackGestureEventArgs> {
+            ferroui_base::data::core::ValueTypes::register_cast::<RoutedEvent<BackGestureEventArgs>, RoutedEvent>(
+                |event| event.as_routed_event(),
+            );
             RoutedEvent::register::<TopLevel, _>("BackGestureStarted", RoutingStrategies::BUBBLE)
         }
     );
@@ -435,6 +431,9 @@ impl TopLevel {
     ferro_routed_event!(
         /// Defines the `BackGestureProgressed` event: a running back gesture moves.
         pub fn back_gesture_progressed_event() -> RoutedEvent<BackGestureEventArgs> {
+            ferroui_base::data::core::ValueTypes::register_cast::<RoutedEvent<BackGestureEventArgs>, RoutedEvent>(
+                |event| event.as_routed_event(),
+            );
             RoutedEvent::register::<TopLevel, _>("BackGestureProgressed", RoutingStrategies::BUBBLE)
         }
     );
@@ -442,6 +441,9 @@ impl TopLevel {
     ferro_routed_event!(
         /// Defines the `BackGestureCancelled` event: a running back gesture is cancelled.
         pub fn back_gesture_cancelled_event() -> RoutedEvent<BackGestureEventArgs> {
+            ferroui_base::data::core::ValueTypes::register_cast::<RoutedEvent<BackGestureEventArgs>, RoutedEvent>(
+                |event| event.as_routed_event(),
+            );
             RoutedEvent::register::<TopLevel, _>("BackGestureCancelled", RoutingStrategies::BUBBLE)
         }
     );
@@ -548,7 +550,6 @@ impl TopLevel {
             application_theme_subscription: RefCell::new(None),
             theme_settings_subscriptions: RefCell::new(Vec::new()),
             back_gesture_subscription: RefCell::new(None),
-            back_navigation: std::cell::OnceCell::new(),
             resources_changed_subscription: RefCell::new(None),
             platform_impl_bindings: RefCell::new(HashMap::new()),
             scaling: Cell::new(1.0),

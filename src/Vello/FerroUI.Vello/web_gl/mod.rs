@@ -44,7 +44,7 @@ use shader_programs::ShaderPrograms;
 
 use crate::drawing_context_impl::{CreateInfo, DrawingContextImpl, VelloBackdrop};
 use crate::helpers::pixel_format_helper::scene_size;
-use crate::scene::image_textures::{release_unused_textures, rgba_bytes};
+use crate::scene::image_textures::{release_retired_textures, release_unused_textures, rgba_bytes};
 use crate::scene::{VelloScenePixelRect, VelloWebGlSceneSink};
 use crate::vello_options::VelloRenderingMode;
 use crate::vello_platform::VelloPlatform;
@@ -52,8 +52,8 @@ use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_base::media::effects::ImmutableCustomEffect;
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
-    IDrawingContextImpl, IOptionalFeatureProvider, IPlatformGraphicsContext, IRenderTarget, PlatformRenderTargetState,
-    RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
+    IDrawingContextImpl, IOptionalFeatureProvider, IPlatformGraphicsContext, IRenderTarget, MemoryTrimLevel,
+    PlatformRenderTargetState, RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
 };
 use ferroui_opengl::gl_consts::{GL_COLOR_ATTACHMENT0, GL_READ_FRAMEBUFFER, GL_TEXTURE_2D};
 use ferroui_opengl::surfaces::{try_get_gl_surface, IGlPlatformSurfaceRenderTarget};
@@ -103,6 +103,7 @@ struct WebGlState {
     /// The textures of the images of the last frames, by the identity of
     /// their pixels.
     images: HashMap<u64, ImageTexture>,
+    retired_seen: u64,
     render_count: u64,
     /// The textures scenes paint with that were written on the context.
     textures: TexturePool,
@@ -185,6 +186,7 @@ impl VelloWebGlGpu {
                 resources,
                 bitmap_strikes: HashMap::new(),
                 images: HashMap::new(),
+                retired_seen: 0,
                 render_count: 0,
                 textures: TexturePool::default(),
                 recycled_effect_sinks: Vec::new(),
@@ -243,6 +245,41 @@ impl VelloWebGlGpu {
         }
 
         false
+    }
+
+    /// Trims WebGL2 image caches, layer texture pools, shadow caches, and dropped effect images.
+    pub fn trim_memory(&self, level: MemoryTrimLevel) {
+        if self.is_context_lost() {
+            return;
+        }
+        external_objects::release_retired();
+        let mut state = self.state.borrow_mut();
+        let Some(state) = state.as_mut() else {
+            return;
+        };
+        let gl = &self.gl;
+        release_retired_textures(&mut state.images, &mut state.retired_seen, |image| {
+            gl.delete_texture(Some(&image.texture));
+        });
+        state.shaders.release_dropped_images(gl);
+        match level {
+            MemoryTrimLevel::Idle => {
+                release_unused_textures(
+                    &mut state.images,
+                    state.render_count,
+                    |image| (image.last_used, image.bytes),
+                    |image| gl.delete_texture(Some(&image.texture)),
+                );
+                state.textures.trim(gl, 2);
+            }
+            MemoryTrimLevel::Background | MemoryTrimLevel::Critical => {
+                for (_, image) in state.images.drain() {
+                    gl.delete_texture(Some(&image.texture));
+                }
+                state.shadows.clear();
+                state.textures.trim_unheld(gl);
+            }
+        }
     }
 
     /// Releases what the renderer keeps on the context: its programs and
@@ -318,10 +355,16 @@ impl VelloWebGlGpu {
             return Err("the WebGL context of the canvas is lost".to_string());
         }
 
+        external_objects::release_retired();
         let mut state = self.state.borrow_mut();
         let Some(state) = state.as_mut() else {
             return Err("the renderer of the canvas has been released".to_string());
         };
+        let gl = &self.gl;
+        release_retired_textures(&mut state.images, &mut state.retired_seen, |image| {
+            gl.delete_texture(Some(&image.texture));
+        });
+        state.shaders.release_dropped_images(gl);
         state.render_count += 1;
         let render_count = state.render_count;
 

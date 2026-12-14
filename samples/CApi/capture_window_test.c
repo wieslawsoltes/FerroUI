@@ -110,10 +110,8 @@ static void close_window(void) {
     ferro_release(window);
 }
 
-/* Once the window is on the screen: the captures, then the window closes and ferro_app_run returns. */
-static int64_t on_shown(int64_t token, int64_t elapsed) {
-    (void)token;
-    (void)elapsed;
+/* Runs the capture and change checks once the window is shown. */
+static void run_capture_checks(void) {
     char first[1024], changed[1024];
     FerroStatus status = capture("first.png", first, sizeof first);
     if (status == FERRO_NOT_SUPPORTED) {
@@ -121,7 +119,7 @@ static int64_t on_shown(int64_t token, int64_t elapsed) {
                ferro_last_error());
         skipped = 1;
         close_window();
-        return 1;
+        return;
     }
     if (status == FERRO_INVALID_STATE) {
         /* The window is shown but drew no frame within the 10 seconds of the call: the session does not
@@ -130,7 +128,7 @@ static int64_t on_shown(int64_t token, int64_t elapsed) {
                ferro_last_error());
         skipped = 1;
         close_window();
-        return 1;
+        return;
     }
     expect(status == FERRO_OK, "the frame of the shown window is captured");
     double width = 0, height = 0, scaling = 0;
@@ -149,11 +147,17 @@ static int64_t on_shown(int64_t token, int64_t elapsed) {
            "the changed frame has the same size");
     expect(!same_bytes(first, changed), "the change made before the call is in the frame");
     close_window();
+}
+
+/* Once the window is on the screen: the captures, then the window closes and ferro_app_run returns. */
+static int64_t on_shown(int64_t token, int64_t elapsed) {
+    (void)token;
+    (void)elapsed;
+    run_capture_checks();
     return 1;
 }
 
-static int64_t on_start(int64_t token) {
-    (void)token;
+static void build_and_show_window(void) {
     char path[1024];
     window = create(window_type);
     expect(ferro_set_f64(window, ferro_property_id("Width", -1), 320) == FERRO_OK, "the window is 320 wide");
@@ -171,16 +175,26 @@ static int64_t on_start(int64_t token) {
     expect(ferro_window_capture_png(text, "text.png", -1) == FERRO_TYPE_MISMATCH, "a text block is not a window");
     expect(ferro_window_capture_png(0, "none.png", -1) == FERRO_BAD_HANDLE, "a bad handle is refused");
     expect(ferro_show(window) == FERRO_OK, "the window is shown");
+}
+
+static int64_t on_start(int64_t token) {
+    (void)token;
+    build_and_show_window();
     expect(ferro_timer_start(250, on_shown, 0) > 0, "the captures wait for the window on the screen");
     return 0;
 }
 
 int main(int argc, char **argv) {
-    if (argc != 2) {
-        fprintf(stderr, "capture_window_test <folder>\n");
+    int hosted = 0;
+    if (argc == 3 && strcmp(argv[1], "--hosted") == 0) {
+        hosted = 1;
+        folder = argv[2];
+    } else if (argc == 2) {
+        folder = argv[1];
+    } else {
+        fprintf(stderr, "capture_window_test [--hosted] <folder>\n");
         return 2;
     }
-    folder = argv[1];
     const char *headless = getenv("FERROUI_HEADLESS");
     if (headless != NULL && strcmp(headless, "1") == 0) {
         fprintf(stderr, "capture_window_test captures a window on the desktop: run it without FERROUI_HEADLESS=1\n");
@@ -195,11 +209,22 @@ int main(int argc, char **argv) {
     window_type = ferro_type_window();
     panel_type = ferro_type_stack_panel();
     text_type = ferro_type_text_block();
-    FerroStatus status = ferro_app_run(NULL, on_start, 0);
-    if (status != FERRO_OK) {
-        fprintf(stderr, "ferro_app_run failed (%d): %s\n", status, ferro_last_error());
-        return 1;
+    if (hosted) {
+        expect(ferro_app_init_hosted(0) == FERRO_OK, "the host-driven application starts");
+        build_and_show_window();
+        for (int step = 0; step < 5; step += 1) {
+            expect(ferro_app_pump(16) == FERRO_OK, "the host loop pumps");
+        }
+        run_capture_checks();
+        expect(ferro_app_pump(0) == FERRO_OK, "the host loop drains after closing the window");
+    } else {
+        FerroStatus status = ferro_app_run(NULL, on_start, 0);
+        if (status != FERRO_OK) {
+            fprintf(stderr, "ferro_app_run failed (%d): %s\n", status, ferro_last_error());
+            return 1;
+        }
     }
-    printf("capture_window_test: %d checks passed%s\n", checks, skipped ? " (the capture of the frame skipped)" : "");
+    printf("capture_window_test%s: %d checks passed%s\n", hosted ? " (hosted)" : "", checks,
+           skipped ? " (the capture of the frame skipped)" : "");
     return 0;
 }

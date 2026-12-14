@@ -285,12 +285,39 @@ impl FerroActivity {
 
     pub(crate) fn on_stop(&self) {
         raise(&self.on_deactivated, ActivatedEventArgs::new(ActivationKind::Background));
+        ferroui_base::rendering::composition::Compositor::request_memory_trim(
+            ferroui_base::platform::MemoryTrimLevel::Background,
+        );
 
         self.started.set(false);
         if sdk_int() >= 33 {
             self.current_back_pressed_callback.borrow_mut().take();
             self.update_back_callback();
         }
+    }
+
+    /// Handles Android `ComponentCallbacks2.onTrimMemory(int level)` callbacks.
+    pub fn on_trim_memory(&self, level: i32) {
+        // Android ComponentCallbacks2 constants:
+        // TRIM_MEMORY_UI_HIDDEN = 20, TRIM_MEMORY_BACKGROUND = 40,
+        // TRIM_MEMORY_MODERATE = 60, TRIM_MEMORY_COMPLETE = 80,
+        // TRIM_MEMORY_RUNNING_MODERATE = 5, TRIM_MEMORY_RUNNING_LOW = 10,
+        // TRIM_MEMORY_RUNNING_CRITICAL = 15.
+        let trim = if level >= 60 || level == 15 {
+            ferroui_base::platform::MemoryTrimLevel::Critical
+        } else if level >= 10 {
+            ferroui_base::platform::MemoryTrimLevel::Background
+        } else {
+            ferroui_base::platform::MemoryTrimLevel::Idle
+        };
+        ferroui_base::rendering::composition::Compositor::request_memory_trim(trim);
+    }
+
+    /// Handles Android `ComponentCallbacks.onLowMemory()` callbacks.
+    pub fn on_low_memory(&self) {
+        ferroui_base::rendering::composition::Compositor::request_memory_trim(
+            ferroui_base::platform::MemoryTrimLevel::Critical,
+        );
     }
 
     pub(crate) fn on_start(self: &Rc<Self>) {

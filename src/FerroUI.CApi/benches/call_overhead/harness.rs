@@ -44,8 +44,10 @@ pub enum Group {
     /// A generated function against the hand-written function of the same shape.
     Pairs,
     /// Asynchronous operations (section 21, the area `operations`).
+    #[cfg_attr(not(feature = "operations"), allow(dead_code))]
     Async,
     /// The lists of items controls (section 23, the area `collections`).
+    #[cfg_attr(not(feature = "collections"), allow(dead_code))]
     Collections,
     /// Shared buffers (section 32): a lock, a release and a copy of pixels.
     #[cfg(feature = "images")]
