@@ -80,4 +80,39 @@ theorem navigation_view_pane_shadow_and_title_bar_padding_postconditions
     cases fullScreen <;> cases atTop <;>
     simp [paneShadowSettle, titleBarTopPadding]
 
+/-- `NavigationView` gamepad shoulder navigation (`navigation_view_events.rs`, `navigation_view.rs`,
+    `key.rs`, `android_keyboard_device.rs`, #1394):
+    `NavigationViewShoulderNavigationEnabled` (`0 = WhenSelectionFollowsFocus`, `1 = Always`,
+    `2 = Never`) activates shoulder navigation iff `Always` or (`WhenSelectionFollowsFocus` and
+    `selectionFollowsFocus`); `GamepadLeftShoulder = 200000` and `GamepadRightShoulder = 200001`
+    are distinct, above the media key range (`100027`), and match Android `BUTTON_L1 = 102` /
+    `BUTTON_R1 = 103` with unit step offsets `-1` / `+1`. -/
+def shoulderNavActive (mode : Nat) (selectionFollowsFocus : Bool) : Bool :=
+  match mode with
+  | 0 => selectionFollowsFocus
+  | 1 => true
+  | _ => false
+
+def androidShoulderKeyCode (keycode : Nat) : Option Nat :=
+  if keycode == 102 then some 200000
+  else if keycode == 103 then some 200001
+  else none
+
+def shoulderKeyOffset (key : Nat) : Int :=
+  if key == 200000 then -1
+  else if key == 200001 then 1
+  else 0
+
+theorem navigation_view_shoulder_navigation_mode_and_gamepad_keys (selectionFollowsFocus : Bool) :
+    shoulderNavActive 0 selectionFollowsFocus = selectionFollowsFocus ∧
+    shoulderNavActive 1 selectionFollowsFocus = true ∧
+    shoulderNavActive 2 selectionFollowsFocus = false ∧
+    androidShoulderKeyCode 102 = some 200000 ∧
+    androidShoulderKeyCode 103 = some 200001 ∧
+    shoulderKeyOffset 200000 = -1 ∧
+    shoulderKeyOffset 200001 = 1 ∧
+    100027 < (200000 : Nat) ∧ (200000 : Nat) < 200001 := by
+  cases selectionFollowsFocus <;>
+    simp [shoulderNavActive, androidShoulderKeyCode, shoulderKeyOffset]
+
 end FerroLean.Src.FerroUIControls.RootPart03
