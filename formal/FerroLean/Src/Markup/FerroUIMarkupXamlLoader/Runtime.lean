@@ -2,7 +2,7 @@
   # FerroLean.Src.Markup.FerroUIMarkupXamlLoader.Runtime
 -/
 
-namespace FerroLean.MarkupXamlLoader.Runtime
+namespace FerroLean.Src.Markup.FerroUIMarkupXamlLoader.Runtime
 
 inductive GridUnit | auto | pixel | star deriving DecidableEq, Repr
 
@@ -19,4 +19,4 @@ theorem grid_length_unit_discriminant_bijection_0_to_2 (u : GridUnit) (v : Nat) 
     | 0 | 1 | 2 => omega
     | n + 3 => rfl
 
-end FerroLean.MarkupXamlLoader.Runtime
+end FerroLean.Src.Markup.FerroUIMarkupXamlLoader.Runtime

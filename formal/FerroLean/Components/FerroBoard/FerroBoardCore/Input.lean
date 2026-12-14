@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroBoard.FerroBoardCore.Input
 -/
 
-namespace FerroLean.FerroBoardCore.Input
+namespace FerroLean.Components.FerroBoard.FerroBoardCore.Input
 
 structure PtrSlots where
   active : Nat
@@ -27,4 +27,4 @@ theorem pointer_map_slot_freelist_conservation (s : PtrSlots) (h : s.active + s.
   · by_cases hf : 0 < s.free <;> simp [hf] <;> omega
   · by_cases ha : 0 < s.active <;> simp [ha] <;> omega
 
-end FerroLean.FerroBoardCore.Input
+end FerroLean.Components.FerroBoard.FerroBoardCore.Input

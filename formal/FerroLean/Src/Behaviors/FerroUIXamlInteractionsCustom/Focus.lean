@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Focus
 -/
 
-namespace FerroLean.InteractionsCustom.Focus
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Focus
 
 inductive NavMode | continue_ | cycle | contained | once deriving DecidableEq
 
@@ -19,4 +19,4 @@ theorem focus_navigation_contained_traps_and_cycle_wraps (adj bd : Option Nat) (
     scopeFind .cycle none (some cur) cur = some (some cur) := by
   simp [scopeFind, Option.orElse]
 
-end FerroLean.InteractionsCustom.Focus
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Focus

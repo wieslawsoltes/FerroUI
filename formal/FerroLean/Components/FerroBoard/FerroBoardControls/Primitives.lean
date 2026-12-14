@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroBoard.FerroBoardControls.Primitives
 -/
 
-namespace FerroLean.FerroBoardControls.Primitives
+namespace FerroLean.Components.FerroBoard.FerroBoardControls.Primitives
 
 def wrapCols (unbounded : Bool) (w itemW maxCols : Nat) : Nat :=
   let base := if unbounded ∨ itemW = 0 then 8 else max (w / itemW) 1
@@ -21,4 +21,4 @@ theorem uniform_wrap_panel_columns_pos_and_grid_divmod
   · have hdm := Nat.div_add_mod i (wrapCols unb w iw mc)
     rw [Nat.mul_comm]; exact hdm
 
-end FerroLean.FerroBoardControls.Primitives
+end FerroLean.Components.FerroBoard.FerroBoardControls.Primitives

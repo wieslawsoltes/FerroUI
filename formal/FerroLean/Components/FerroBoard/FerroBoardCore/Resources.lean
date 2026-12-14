@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroBoard.FerroBoardCore.Resources
 -/
 
-namespace FerroLean.FerroBoardCore.Resources
+namespace FerroLean.Components.FerroBoard.FerroBoardCore.Resources
 
 def classifyBom (bs : List Nat) : Nat × Bool × Nat :=
   match bs with
@@ -20,4 +20,4 @@ theorem embedded_resources_bom_skip_in_bounds_and_utf32_priority (bs : List Nat)
   unfold classifyBom
   split <;> simp
 
-end FerroLean.FerroBoardCore.Resources
+end FerroLean.Components.FerroBoard.FerroBoardCore.Resources

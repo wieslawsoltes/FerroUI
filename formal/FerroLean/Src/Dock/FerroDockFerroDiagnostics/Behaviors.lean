@@ -2,7 +2,7 @@
   # FerroLean.Src.Dock.FerroDockFerroDiagnostics.Behaviors
 -/
 
-namespace FerroLean.Dock.DiagBehaviors
+namespace FerroLean.Src.Dock.FerroDockFerroDiagnostics.Behaviors
 
 def addCollChanged (unfiltered : Bool) (h : Nat) : Option Nat :=
   if unfiltered then some h else none
@@ -11,4 +11,4 @@ theorem root_dock_debug_detach_clears_slots_and_filter_notifying (u : Bool) (h :
     (addCollChanged u h).isSome = u ∧ addCollChanged false h = none := by
   cases u <;> simp [addCollChanged]
 
-end FerroLean.Dock.DiagBehaviors
+end FerroLean.Src.Dock.FerroDockFerroDiagnostics.Behaviors

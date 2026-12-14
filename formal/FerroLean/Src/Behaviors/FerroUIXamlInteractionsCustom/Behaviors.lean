@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Behaviors
 -/
 
-namespace FerroLean.InteractionsCustom.Behaviors
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Behaviors
 
 def onScroll (extDelta : Int) (autoSc : Bool) (offY extH vpH : Int) : Bool × Bool :=
   if extDelta = 0 then (decide (offY ≥ extH - vpH - 1), false)
@@ -19,4 +19,4 @@ theorem auto_scroll_bottom_suppresses_when_scrolled_away (ed offY extH vpH : Int
   refine ⟨by simp, ?_, by cases isAdd <;> decide, by decide⟩
   split <;> rfl
 
-end FerroLean.InteractionsCustom.Behaviors
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Behaviors
