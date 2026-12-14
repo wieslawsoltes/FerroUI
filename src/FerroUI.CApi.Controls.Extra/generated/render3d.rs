@@ -1158,6 +1158,18 @@ pub unsafe extern "C" fn ferro_cpu_rasterizer_new(out: *mut FerroHandle) -> Ferr
     })
 }
 
+/// Calls `ferroui_render3d::CpuRasterizer::clear_caches` (generated; see `include/ferroui_render3d.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_cpu_rasterizer_clear_caches(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_render3d::CpuRasterizer, _>(this, |receiver| {
+            ::ferroui_render3d::CpuRasterizer::clear_caches(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_render3d::CpuRasterizer::render` (generated; see `include/ferroui_render3d.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_cpu_rasterizer_render(this: FerroHandle, scene: FerroHandle, size: ::ferroui_capi_base::FerroBasePixelSize, scale: f64, options: crate::render3d::FerroRender3dCpuRenderOptions, out: *mut FerroHandle) -> FerroStatus {

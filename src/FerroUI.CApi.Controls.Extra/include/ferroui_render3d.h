@@ -423,6 +423,10 @@ FerroStatus ferro_scene3_d_image_is_transparent(FerroHandle this, bool* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_cpu_rasterizer_new(FerroHandle* out);
 
+// Calls `ferroui_render3d::CpuRasterizer::clear_caches`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_cpu_rasterizer_clear_caches(FerroHandle this);
+
 // Calls `ferroui_render3d::CpuRasterizer::render`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_cpu_rasterizer_render(FerroHandle this, FerroHandle scene, FerroBasePixelSize size, double scale, FerroRender3dCpuRenderOptions options, FerroHandle* out);
