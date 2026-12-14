@@ -119,4 +119,15 @@ theorem writeable_bitmap_lifecycle_close_fail_closed (s : FerroLean.Core.Models.
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
+/-- `src/Windows/FerroUI.Direct2D/wic_decoder.rs` (L16-L60): `check_size` bounds each side within `[1, 16384]` so BGRA byte count is strictly positive and bounded, and WIC interpolation codes `[0, 1, 3, 4]` are pairwise distinct. -/
+theorem wic_decoder_size_limits_and_interpolation (w h : Nat) (hw1 : 1 ≤ w) (hw2 : w ≤ 16384) (hh1 : 1 ≤ h) (hh2 : h ≤ 16384) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 3, 4] = true ∧
+    0 < w * h * 4 ∧
+    w * h * 4 ≤ 16384 * 16384 * 4 := by
+  refine ⟨by decide, ?_, ?_⟩
+  · have hwh : 0 < w * h := Nat.mul_pos (by omega) (by omega)
+    omega
+  · have hwh : w * h ≤ 16384 * 16384 := Nat.mul_le_mul hw2 hh2
+    omega
+
 end FerroLean.Src.Windows.FerroUIDirect2D.RootFiles
