@@ -785,3 +785,94 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod lean_formal_tests {
+    use super::Utf16Rope;
+    use crate::document::{AnchorMovementType, OffsetChangeMapEntry, TextDocument};
+    use std::path::PathBuf;
+
+    fn formal_dir() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").join("formal")
+    }
+
+    /// Replays Lean-exported `formal/conformance_vectors.json` (`ropeCrlfAndArenaAnchors`)
+    /// directly against live `Utf16Rope`, `TextDocument` / `TextAnchorTree`, `OffsetChangeMapEntry`,
+    /// and verifies unwind-safe `end_update` guard (`EndUpdateGuard`).
+    #[test]
+    fn replay_lean_conformance_vectors_edit_core() {
+        let json = std::fs::read_to_string(formal_dir().join("conformance_vectors.json"))
+            .expect("formal/conformance_vectors.json must exist");
+        assert!(json.contains("\"suite\": \"FerroLean\""));
+
+        // 1. Replay every Lean CRLF boundary monoid vector across a live rope seam.
+        for &(left, right, exp_len, exp_breaks) in &[
+            (&[13u16][..], &[10u16][..], 2usize, 1usize),
+            (&[65, 13][..], &[10, 66][..], 4, 1),
+            (&[13, 13][..], &[10, 10][..], 4, 3),
+            (&[10][..], &[13][..], 2, 2),
+            (&[65, 66][..], &[67, 68][..], 4, 0),
+        ] {
+            let needle = format!(
+                "\"len\": {exp_len}, \"breaks\": {exp_breaks}, \"matchesFull\": true"
+            );
+            assert!(json.contains(&needle), "missing Lean CRLF conformance vector: {needle}");
+
+            let mut rope = Utf16Rope::from_utf16(left);
+            rope = rope
+                .replace(rope.len(), 0, &Utf16Rope::from_utf16(right))
+                .expect("concat across seam");
+            assert_eq!(rope.len(), exp_len);
+            assert_eq!(rope.line_count() - 1, exp_breaks);
+        }
+
+        // 2. Replay every Lean lazy-vs-eager anchor offset vector against live TextDocument + OffsetChangeMapEntry.
+        for &(start, rem, ins, after, off, exp_new) in &[
+            (5usize, 0usize, 3usize, false, 5usize, 5usize),
+            (5, 0, 3, true, 5, 8),
+            (5, 4, 2, false, 7, 5),
+            (5, 4, 2, true, 7, 7),
+            (5, 4, 2, false, 12, 10),
+            (5, 4, 2, false, 2, 2),
+        ] {
+            let needle = format!(
+                "\"start\": {start}, \"rem\": {rem}, \"ins\": {ins}, \"after\": {after}, \"offset\": {off}, \"newOffset\": {exp_new}, \"matchesEager\": true"
+            );
+            assert!(json.contains(&needle), "missing Lean anchor vector: {needle}");
+
+            let entry = OffsetChangeMapEntry::new(start, rem, ins);
+            let mv = if after {
+                AnchorMovementType::AfterInsertion
+            } else {
+                AnchorMovementType::BeforeInsertion
+            };
+            assert_eq!(entry.get_new_offset(off, mv), exp_new);
+
+            let doc = TextDocument::from_text("0123456789abcdef");
+            let anchor = doc.create_anchor(off).expect("create anchor");
+            anchor.set_movement_type(mv);
+            anchor.set_survive_deletion(true);
+            let repl = "X".repeat(ins);
+            doc.replace(start, rem, &repl).expect("replace");
+            assert_eq!(anchor.offset(), Ok(exp_new));
+        }
+
+        // 3. Regression for Bug 7.1 (`document_reentrant_rejected_and_end_update_unwind_safe`):
+        // subscriber panic during `end_update` must NOT wedge `update_depth` or `UndoHistory`.
+        let doc = TextDocument::from_text("hello");
+        let sub = doc.text_changed(|| panic!("boom in subscriber"));
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let guard = doc.begin_update().expect("begin_update");
+            doc.insert(5, "!").expect("insert");
+            drop(guard);
+        }));
+        assert!(res.is_err(), "subscriber panic expected");
+        drop(sub);
+        assert!(
+            !doc.is_in_update(),
+            "EndUpdateGuard must reset update_depth=0 on unwind"
+        );
+        doc.undo().expect("undo must succeed after caught end_update panic");
+        assert_eq!(doc.text(), "hello");
+    }
+}

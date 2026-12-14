@@ -39,7 +39,12 @@ theorem capi_headless_init_arguments_fail_closed (theme accent : Int) :
     · simp [ht]
     · by_cases ha : accent < 0 ∨ 0xFFFFFFFF < accent
       · simp [ht, ha]
-      · rw [if_neg ht, if_neg ha]
+      · have h1 : (if theme ≠ 0 ∧ theme ≠ 1 then none
+                   else if accent < 0 ∨ 4294967295 < accent then none
+                   else some (if accent = 0 then headlessAccent else accent)) =
+                   some (if accent = 0 then headlessAccent else accent) := by
+          simp only [ht, ha, ↓reduceIte]
+        rw [h1]
         constructor
         · intro h; cases h
         · intro h

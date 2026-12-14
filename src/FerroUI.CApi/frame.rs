@@ -730,7 +730,7 @@ impl ValueRef<'_> {
             ValueRef::Text(bytes) => std::str::from_utf8(bytes).ok().map(std::borrow::Cow::Borrowed),
             ValueRef::Text16(bytes) => {
                 let units: Vec<u16> =
-                    bytes.chunks_exact(2).map(|pair| u16::from_le_bytes([pair[0], pair[1]])).collect();
+                    bytes.as_chunks::<2>().0.iter().map(|&pair| u16::from_le_bytes(pair)).collect();
                 String::from_utf16(&units).ok().map(std::borrow::Cow::Owned)
             }
             _ => None,
