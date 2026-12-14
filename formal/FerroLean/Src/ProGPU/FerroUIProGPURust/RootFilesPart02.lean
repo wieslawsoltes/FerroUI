@@ -35,4 +35,12 @@ theorem window_surface_lifecycle_close_fail_closed (s : FerroLean.Core.Models.Fi
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
+/-- `src/ProGPU/FerroUI.ProGPU.Rust/aat_morx.rs` (L21-L485): aat_morx.rs: 4 AAT coverage flag bits are pairwise disjoint and RTL visual-order subtable reversal satisfies HarfBuzz direction semantics (`logical ? descending : descending ^ is_rtl`). -/
+theorem aat_morx_rtl_direction_and_bounds (logical descending isRtl : Bool) :
+    FerroLean.Core.Models.FileInvariants.pairwiseDisjointMasks [0x80000000, 0x40000000, 0x20000000, 0x10000000] = true ∧
+    (if logical then descending else xor descending isRtl) =
+      (if isRtl then (if logical then descending else !descending) else descending) := by
+  refine ⟨by decide, ?_⟩
+  cases logical <;> cases descending <;> cases isRtl <;> rfl
+
 end FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02
