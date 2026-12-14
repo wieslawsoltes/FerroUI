@@ -901,3 +901,110 @@ fn differential_ieee754_math_utilities_and_layout_rounding_against_lean_oracle()
         }
     }
 }
+
+/// Replays Lean-exported `formal/conformance_vectors.json` directly against live
+/// `ferroui-base` types (`LtrbRect`, `LtrbPixelRect`, `release_resting_buffers`)
+/// and verifies audit-discovered bug regressions.
+#[test]
+fn replay_lean_conformance_vectors_base() {
+    use crate::platform::{LtrbPixelRect, LtrbRect};
+    use crate::utilities::{register_resting_buffers, release_resting_buffers};
+    use crate::Matrix;
+    use std::cell::Cell;
+
+    let json = std::fs::read_to_string(formal_dir().join("conformance_vectors.json"))
+        .expect("formal/conformance_vectors.json must exist");
+    assert!(json.contains("\"suite\": \"FerroLean\""));
+
+    // 1. ValueStore coercion & inheritance conformance markers
+    for needle in [
+        "\"equalCoercedFirstNotifs\": 1",
+        "\"equalCoercedSecondNotifs\": 1",
+        "\"equalCoercedEffective\": 100",
+        "\"setCurrentOverridden\": true",
+        "\"higherFrameSupersedesOverridden\": false",
+        "\"inheritedDeepDescendantDelivered\": [3]",
+    ] {
+        assert!(json.contains(needle), "missing ValueStore vector: {needle}");
+    }
+
+    // 2. RoutedEvent reentrancy & pool cap conformance markers
+    for needle in [
+        "\"poolMaxSize\": 8",
+        "\"directEventCount\": 1",
+        "\"handledEventsTooFiredHandlers\": [10, 30]",
+        "\"restoredTunnelMatchesBubble\": false",
+    ] {
+        assert!(json.contains(needle), "missing RoutedEvent vector: {needle}");
+    }
+
+    // 3. Compositor NaN AABB propagation (`nanAabbWellOrdered: false`) + outward snap (`floor`/`ceil`)
+    assert!(json.contains("\"nanAabbWellOrdered\": false"));
+    let nan_rect = LtrbRect {
+        left: 0.0,
+        top: 0.0,
+        right: f64::NAN,
+        bottom: 10.0,
+    };
+    let transformed = nan_rect.transform_to_aabb(Matrix::new(1.0, 0.0, 0.0, 1.0, 0.0, 0.0));
+    assert!(
+        !transformed.is_well_ordered(),
+        "NaN corner in transform_to_aabb must yield !is_well_ordered() so CDirtyRegion2 falls back"
+    );
+
+    for &(lt, rt, fl, cr) in &[
+        (-8i32, -2i32, -1i32, 0i32),
+        (-15, 15, -2, 2),
+        (0, 10, 0, 1),
+        (12, 58, 1, 6),
+    ] {
+        let needle = format!(
+            "\"leftTenths\": {lt}, \"rightTenths\": {rt}, \"floorLeft\": {fl}, \"ceilRight\": {cr}"
+        );
+        assert!(json.contains(&needle), "missing outwardSnapCases vector: {needle}");
+        let px = LtrbPixelRect::from_rect_unscaled(LtrbRect {
+            left: f64::from(lt) / 10.0,
+            top: f64::from(lt) / 10.0,
+            right: f64::from(rt) / 10.0,
+            bottom: f64::from(rt) / 10.0,
+        });
+        assert_eq!(px.left, fl, "from_rect_unscaled left must floor outward for {lt}/10");
+        assert_eq!(px.top, fl, "from_rect_unscaled top must floor outward for {lt}/10");
+        assert_eq!(px.right, cr, "from_rect_unscaled right must ceil outward for {rt}/10");
+        assert_eq!(px.bottom, cr, "from_rect_unscaled bottom must ceil outward for {rt}/10");
+    }
+
+    // 4. Layout idle release conformance + RestoreGuard unwind-safety regression
+    assert!(json.contains("\"maxPasses\": 10"));
+    assert!(json.contains("\"preemptedDrainFinalBytes\": 65536"));
+    let survivor_calls = Rc::new(Cell::new(0usize));
+    let panic_once = Rc::new(Cell::new(true));
+    let p_flag = panic_once.clone();
+    register_resting_buffers(move || {
+        if p_flag.replace(false) {
+            panic!("simulated resting buffer panic");
+        }
+        true
+    });
+    let s_calls = survivor_calls.clone();
+    register_resting_buffers(move || {
+        s_calls.set(s_calls.get() + 1);
+        true
+    });
+    let unwind = std::panic::catch_unwind(std::panic::AssertUnwindSafe(release_resting_buffers));
+    assert!(unwind.is_err(), "panicking holder should unwind");
+    release_resting_buffers();
+    assert!(
+        survivor_calls.get() >= 1,
+        "RestoreGuard must preserve remaining resting buffer holders across panic unwind"
+    );
+
+    // 5. Dispatcher starvation & lost-wake markers
+    for needle in [
+        "\"reentrantPollScheduled\": true",
+        "\"atomicSetPriorityStarves\": false",
+        "\"unsyncedInactiveInSendStarves\": true",
+    ] {
+        assert!(json.contains(needle), "missing Dispatcher vector: {needle}");
+    }
+}

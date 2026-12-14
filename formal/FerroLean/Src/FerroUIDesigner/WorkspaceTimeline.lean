@@ -24,7 +24,7 @@ theorem timeline_viewport_positive_span_and_fallback (dur : Int) (st : Option (I
     | some p =>
       rcases p with ⟨ps, pe⟩
       by_cases hv : 0 ≤ ps ∧ ps < pe ∧ pe ≤ dur
-      · simp only [hv, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h
+      · simp only [hv] at h
         rcases h with ⟨rfl, rfl⟩; exact hv
       · simp only [hv, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h
         rcases h with ⟨rfl, rfl⟩; omega
