@@ -70479,7 +70479,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": -2871807569673212803,
+ "model_fingerprint": 7625974726567478663,
  "generated_areas": [
   {
    "name": "base",
@@ -86418,6 +86418,7 @@
     "ferro_tree_data_grid_columnar_presenter_base_calculate_size_u",
     "ferro_tree_data_grid_element_factory_new",
     "ferro_tree_data_grid_element_factory_recycle_element",
+    "ferro_tree_data_grid_element_factory_clear",
     "ferro_tree_data_grid_expander_cell_new",
     "ferro_tree_data_grid_expander_cell_indent",
     "ferro_tree_data_grid_expander_cell_is_expanded",
@@ -91058,6 +91059,7 @@
     "ferro_scene3_d_image_pixel_view",
     "ferro_scene3_d_image_is_transparent",
     "ferro_cpu_rasterizer_new",
+    "ferro_cpu_rasterizer_clear_caches",
     "ferro_cpu_rasterizer_render",
     "ferro_light_kind_uniform_value",
     "ferro_light_kind_from_uniform_value",
@@ -101040,6 +101042,7 @@
    "functions": [
     "ferro_i_skia_gpu_platform_graphics_context",
     "ferro_i_skia_gpu_try_get_gr_context",
+    "ferro_i_skia_gpu_trim_memory",
     "ferro_i_skia_surface_can_blit",
     "ferro_i_skia_surface_begin_recorded_frame",
     "ferro_i_skia_surface_end_drawn_frame",
@@ -101063,6 +101066,7 @@
     "ferro_i_skia_gr_context_note_direct_only_draw",
     "ferro_i_skia_gr_context_is_lost",
     "ferro_i_skia_gr_context_begin_prewarm",
+    "ferro_i_skia_gr_context_trim_memory",
     "ferro_skia_get_hash_code",
     "ferro_geometry_impl_is_fill_same_as_stroke",
     "ferro_skia_graphite_metal_ownership_fixed",
