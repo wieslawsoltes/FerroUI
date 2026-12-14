@@ -186,7 +186,7 @@ fn work_is_posted_to_the_ui_thread_from_any_thread() {
 
 #[test]
 fn the_application_takes_no_options_yet() {
-    let code = ui(|| ferro_app_run(1 as *const std::ffi::c_void, Some(start_never), 0));
+    let code = ui(|| ferro_app_run(std::ptr::dangling::<std::ffi::c_void>(), Some(start_never), 0));
     assert_eq!(code, FERRO_INVALID_ARGUMENT);
     let code = ui(|| ferro_app_run(std::ptr::null(), None, 0));
     assert_eq!(code, FERRO_NULL_POINTER);
