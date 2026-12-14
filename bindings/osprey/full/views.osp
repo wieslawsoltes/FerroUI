@@ -3796,6 +3796,9 @@ fn onVerticalSnapPointsChanged(message) = AttrOn { attrOnEvent: 101, attrOnMessa
 fn onWindowClosed(message) = AttrOn { attrOnEvent: 102, attrOnMessage: message }
 // onWindowOpened(message: M) -> Attr<M>: sends the message on every WindowOpened (Window).
 fn onWindowOpened(message) = AttrOn { attrOnEvent: 103, attrOnMessage: message }
+// onTextInputMethodClientRequeryRequested(message: M) -> Attr<M>: sends the message on every
+// TextInputMethodClientRequeryRequested (InputMethod).
+fn onTextInputMethodClientRequeryRequested(message) = AttrOn { attrOnEvent: 104, attrOnMessage: message }
 
 // ---- driving an interface from a script --------------------------------------------------
 

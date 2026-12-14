@@ -757,6 +757,12 @@ Design, state and compatibility:
 - [LiveCharts2 port](docs/porting/livecharts2.md): the landing plan, the accounting of every upstream source, API member and test, and the [compiled sample](samples/LiveChartsDemo/README.md).
 - [WinUI Charts port](docs/porting/winui-charts.md): the published-contract boundary, native implementation, complete source/test mapping, adaptations and [compiled sample](samples/ChartsDemo/README.md).
 
+## Formal verification (`formal/`)
+
+FerroUI ships a zero-dependency **Lean 4 (`v4.36.0`)** formal verification suite under [`formal/`](formal/README.md) (`FerroLean`) covering core runtime subsystems (property coercion & inheritance, keyed reconciler & static owner elision, routed-event re-entrancy, compositor damage/64-item chunking/NaN fallback, layout convergence & resting idle release, dispatcher priority & async interleavings, UTF-16 rope CRLF monoid & text anchors, XamlX compiler & runtime, shaders, C-ABI, and cross-language bindings).
+
+Proofs are compiled under strict options (`autoImplicit = false`, `warningAsError = true`, `warn.sorry = true`), audited across all declarations by `formal/Audit.lean`, replayed by independent kernel checkers (`leanchecker` and `axiom-audit`), anchored to Rust/WGSL/C-ABI/TypeScript source tokens in `formal/contracts.json`, exported to deterministic JSON fixtures (`formal/conformance_vectors.json`), and differential-tested against live Rust crates via `cargo test` in CI (`.github/workflows/lean-formal-verification.yml`). See [`formal/README.md`](formal/README.md) and [`formal/PROOF_GATE.md`](formal/PROOF_GATE.md) for the trust boundary, traceability matrix, and local verification playbook.
+
 ## Contributing
 
 Please open an issue to discuss a change before sending a pull request. Contributions follow the conventions of the code base (the class model, naming and mapping rules of the [guide](docs/porting/PORTING-GUIDE.md)), come with tests, record a change of behaviour that the framework shares with a reference implementation in [DEVIATIONS.md](docs/porting/DEVIATIONS.md), and keep `cargo test --workspace` green. A large change can be sent as a [stack of pull requests](docs/stacked-pull-requests.md).
