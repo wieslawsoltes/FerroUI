@@ -1,16 +1,28 @@
 use crate::browser_input_handler::BrowserInputHandler;
 use crate::browser_text_input_edit::edit_from_dom;
 use crate::browser_text_input_options::BrowserTextInputOptions;
-use crate::interop::{input_helper, JsObject};
+use crate::interop::{edit_context_helper, input_helper, JsObject};
 use ferroui_base::input::text_input::{
     masked_surrounding_text, ITextInputMethodImpl, TextInputContentType, TextInputMethodClient,
     TextInputMethodComposition, TextInputMethodConnection, TextInputMethodState,
     TextInputOptions, TextSelection,
 };
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::Rect;
-use std::cell::{Cell, RefCell};
+use ferroui_base::{LocatorExtensions, Rect};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::{Rc, Weak};
+
+/// Whether the text of a client goes through the `EditContext` of the view (#1871) instead of the
+/// hidden input element: where the browser has `EditContext` (Chromium) and the application did
+/// not turn it off, for a client that is neither masked (a password keeps its password input
+/// and its rules) nor a client of the exact-edit connection (which keeps its textarea and
+/// protocol), while the view does not mirror its automation tree for assistive technology
+/// (`accessible`). A screen reader reads and follows the caret of a focused text field, named
+/// after the text peer (`accessibility.ts`); an element with an `EditContext` holds no text of
+/// the page, so it would announce an unnamed, empty application.
+pub(crate) fn uses_edit_context(available: bool, masked: bool, text_input_element: bool, accessible: bool) -> bool {
+    available && !masked && !text_input_element && !accessible
+}
 
 /// The calls the text input method makes into the page: the hidden input
 /// element of the view and the element of the view itself. Replaced by a
@@ -33,6 +45,10 @@ pub(crate) trait ITextInputPage {
     fn set_selection(&self, start: i32, end: i32);
     /// Makes the hidden input element a password input, or a text input again.
     fn set_input_masked(&self, masked: bool);
+    /// Whether the view mirrors its automation tree for assistive technology: a client then goes
+    /// through the input element, not an `EditContext` (`uses_edit_context`). Returns whether
+    /// that changed what the client goes through. Not in the original.
+    fn set_accessible(&self, accessible: bool) -> bool;
     fn set_bounds(&self, x: i32, y: i32, width: i32, height: i32, caret: i32);
     fn selection_start(&self) -> i32;
     fn selection_end(&self) -> i32;
@@ -58,6 +74,17 @@ struct TextInputPage {
     /// The textarea of connection clients, `None` in a page whose script does not create one.
     text_input_element: Option<JsObject>,
     uses_text_input_element: Cell<bool>,
+    // Not in the original (#1871): the `EditContext` of the view (`editContext.ts`), made when a
+    // client first needs it, where the browser has one and the application did not turn it off
+    // (`BrowserPlatformOptions::use_edit_context`); `None` inside otherwise.
+    edit_context: OnceCell<Option<JsObject>>,
+    top_level_id: i32,
+    /// Whether the input element is a password input now.
+    masked: Cell<bool>,
+    /// Whether the view mirrors its automation tree (`set_accessible`).
+    accessible: Cell<bool>,
+    /// Whether the element of the client is shown (`show_input_element`).
+    shown: Cell<bool>,
 }
 
 impl TextInputPage {
@@ -68,19 +95,97 @@ impl TextInputPage {
             _ => &self.input_element,
         }
     }
+
+    /// The `EditContext` of the view, made on first use where it is available.
+    fn edit_context_state(&self) -> Option<&JsObject> {
+        self.edit_context
+            .get_or_init(|| {
+                let enabled = ferroui_base::FerroLocator::current()
+                    .get_service::<crate::BrowserPlatformOptions>()
+                    .is_none_or(|options| options.use_edit_context);
+                if !(enabled && edit_context_helper::is_supported()) {
+                    return None;
+                }
+                crate::interop::non_null(edit_context_helper::create(&self.container_element, self.top_level_id))
+            })
+            .as_ref()
+    }
+
+    /// Whether the current client would go through an `EditContext` where there is one.
+    fn routes_to_edit_context(&self) -> bool {
+        uses_edit_context(true, self.masked.get(), self.uses_text_input_element.get(), self.accessible.get())
+    }
+
+    /// The `EditContext` when the current client goes through it.
+    fn edit_context(&self) -> Option<&JsObject> {
+        if !self.routes_to_edit_context() {
+            return None;
+        }
+        self.edit_context_state()
+    }
+
+    /// The `EditContext` when the current client goes through it and it was made: what hides and
+    /// clears without making one (a view whose text boxes never took the text input has none).
+    fn created_edit_context(&self) -> Option<&JsObject> {
+        if !self.routes_to_edit_context() {
+            return None;
+        }
+        self.edit_context.get().and_then(Option::as_ref)
+    }
+
+    /// Moves what is shown and focused along with a change of the route of the client
+    /// (`change`): what the client went through is hidden, and what it goes through now is shown
+    /// and focused. Returns whether the client moved between the `EditContext` and an element.
+    /// Makes no context for a view whose client is not shown.
+    fn reroute(&self, change: impl FnOnce()) -> bool {
+        let before = self.created_edit_context().is_some();
+        let shown = self.shown.get();
+        if shown {
+            self.hide_current();
+        }
+        change();
+        if shown {
+            self.show_current();
+            self.focus_input_element();
+        }
+        before != self.created_edit_context().is_some()
+    }
+
+    /// Hides what the client goes through: the `EditContext` leaves the view element, or the
+    /// element is hidden.
+    fn hide_current(&self) {
+        match self.created_edit_context() {
+            Some(edit_context) => edit_context_helper::attach(edit_context, false),
+            None => input_helper::hide_element(self.element()),
+        }
+    }
+
+    /// Shows what the client goes through.
+    fn show_current(&self) {
+        match self.edit_context() {
+            Some(edit_context) => edit_context_helper::attach(edit_context, true),
+            None => input_helper::show_element(self.element()),
+        }
+    }
 }
 
 impl ITextInputPage for TextInputPage {
     fn hide_input_element(&self) {
-        input_helper::hide_element(self.element());
+        self.hide_current();
+        self.shown.set(false);
     }
 
     fn show_input_element(&self) {
-        input_helper::show_element(self.element());
+        self.show_current();
+        self.shown.set(true);
     }
 
     fn focus_input_element(&self) {
-        input_helper::focus_element(self.element());
+        // With an `EditContext` the view element itself is edited.
+        match self.edit_context() {
+            Some(_) => input_helper::focus_element(&self.container_element),
+            None => input_helper::focus_element(self.element()),
+        }
     }
 
     fn focus_container_element(&self) {
@@ -89,10 +194,16 @@ impl ITextInputPage for TextInputPage {
 
     fn clear_input_element(&self) {
         input_helper::clear_input_element(&self.input_element);
+        if let Some(edit_context) = self.created_edit_context() {
+            edit_context_helper::set_text(edit_context, "", 0, 0);
+        }
     }
 
     fn set_surrounding_text(&self, text: &str, start: i32, end: i32) {
-        input_helper::set_surrounding_text(&self.input_element, text, start, end);
+        match self.edit_context() {
+            Some(edit_context) => edit_context_helper::set_text(edit_context, text, start, end),
+            None => input_helper::set_surrounding_text(&self.input_element, text, start, end),
+        }
     }
 
     fn set_selection(&self, start: i32, end: i32) {
@@ -101,18 +212,40 @@ impl ITextInputPage for TextInputPage {
 
     fn set_input_masked(&self, masked: bool) {
         input_helper::set_input_masked(&self.input_element, masked);
+        if self.masked.get() == masked {
+            return;
+        }
+        // A password leaves the `EditContext` for the password input, and comes back to it when
+        // it is no longer masked: what is shown moves with it.
+        self.reroute(|| self.masked.set(masked));
+    }
+
+    fn set_accessible(&self, accessible: bool) -> bool {
+        if self.accessible.get() == accessible {
+            return false;
+        }
+        self.reroute(|| self.accessible.set(accessible))
     }
 
     fn set_bounds(&self, x: i32, y: i32, width: i32, height: i32, caret: i32) {
-        input_helper::set_bounds(self.element(), x, y, width, height, caret);
+        match self.edit_context() {
+            Some(edit_context) => edit_context_helper::set_bounds(edit_context, x, y, width, height),
+            None => input_helper::set_bounds(self.element(), x, y, width, height, caret),
+        }
     }
 
     fn selection_start(&self) -> i32 {
-        input_helper::get_selection_start(self.element())
+        match self.edit_context() {
+            Some(edit_context) => edit_context_helper::selection_start(edit_context),
+            None => input_helper::get_selection_start(self.element()),
+        }
     }
 
     fn selection_end(&self) -> i32 {
-        input_helper::get_selection_end(self.element())
+        match self.edit_context() {
+            Some(edit_context) => edit_context_helper::selection_end(edit_context),
+            None => input_helper::get_selection_end(self.element()),
+        }
     }
 
     fn has_text_input_element(&self) -> bool {
@@ -122,7 +255,8 @@ impl ITextInputPage for TextInputPage {
     fn use_text_input_element(&self, text_input: bool) {
         let text_input = text_input && self.text_input_element.is_some();
         if self.uses_text_input_element.get() != text_input {
-            input_helper::hide_element(self.element());
+            self.hide_current();
+            self.shown.set(false);
             self.uses_text_input_element.set(text_input);
         }
     }
@@ -147,6 +281,16 @@ impl ITextInputPage for TextInputPage {
             options.capitalization,
             &options.language,
         );
+        // The keyboard hints of an `EditContext` are attributes of the view element while it is
+        // attached (#1871).
+        if let Some(edit_context) = self.edit_context() {
+            edit_context_helper::set_options(
+                edit_context,
+                options.input_mode,
+                options.enter_key_hint,
+                options.capitalization,
+            );
+        }
     }
 
     fn set_input_options(&self, options: &BrowserTextInputOptions) {
@@ -206,7 +350,7 @@ pub struct BrowserTextInputMethod {
 
 impl BrowserTextInputMethod {
     /// Creates the text input method of the view in `container_element`,
-    /// whose hidden input element is `input_element`.
+    /// whose hidden input element is `input_element`, of top-level `top_level_id`.
     ///
     /// # Panics
     /// Panics when one of the elements is null or undefined.
@@ -214,6 +358,7 @@ impl BrowserTextInputMethod {
         input_handler: Weak<BrowserInputHandler>,
         container_element: JsObject,
         input_element: JsObject,
+        top_level_id: i32,
     ) -> Rc<Self> {
         if input_element.is_null() || input_element.is_undefined() {
             panic!("Value cannot be null. (Parameter 'inputElement')");
@@ -232,6 +377,11 @@ impl BrowserTextInputMethod {
                 container_element,
                 text_input_element,
                 uses_text_input_element: Cell::new(false),
+                edit_context: OnceCell::new(),
+                top_level_id,
+                masked: Cell::new(false),
+                accessible: Cell::new(false),
+                shown: Cell::new(false),
             }),
         )
     }
@@ -439,6 +589,22 @@ impl BrowserTextInputMethod {
         // selection (and any filtering performed by the native control).
         self.surrounding_text_changed();
         handled
+    }
+
+    /// The view started (`true`) or stopped mirroring its automation tree for assistive
+    /// technology: a client that is not masked and not a client of the exact-edit connection then
+    /// goes through the input element instead of the `EditContext` of the view, or back (#1871).
+    /// Not in the original.
+    pub(crate) fn set_accessible(&self, accessible: bool) {
+        if !self.page.set_accessible(accessible) || self.uses_connection() || self.client().is_none() {
+            return;
+        }
+        // The context or the element the client left ends a composition without telling: the
+        // preedit goes, and the element the client goes through now gets its hints and its text.
+        self.cancel_composition();
+        self.applied_input_element_options.replace(None);
+        self.apply_input_options();
+        self.surrounding_text_changed();
     }
 
     /// Runs the native deletion for a browser edit that has no usable key event.
@@ -850,6 +1016,8 @@ mod tests {
     struct RecordingPage {
         calls: Calls,
         selection: Rc<Cell<(i32, i32)>>,
+        /// What `set_accessible` answers: whether the route of the client changed.
+        routes: Rc<Cell<bool>>,
     }
 
     impl RecordingPage {
@@ -890,6 +1058,11 @@ mod tests {
 
         fn set_input_masked(&self, masked: bool) {
             self.log(format!("masked {masked}"));
+        }
+
+        fn set_accessible(&self, accessible: bool) -> bool {
+            self.log(format!("accessible {accessible}"));
+            self.routes.get()
         }
 
         fn set_bounds(&self, x: i32, y: i32, width: i32, height: i32, caret: i32) {
@@ -992,15 +1165,17 @@ mod tests {
         method: Rc<BrowserTextInputMethod>,
         calls: Calls,
         selection: Rc<Cell<(i32, i32)>>,
+        routes: Rc<Cell<bool>>,
     }
 
     impl Fixture {
         fn new() -> Self {
             let calls: Calls = Rc::new(RefCell::new(Vec::new()));
             let selection = Rc::new(Cell::new((0, 0)));
-            let page = RecordingPage { calls: calls.clone(), selection: selection.clone() };
+            let routes = Rc::new(Cell::new(false));
+            let page = RecordingPage { calls: calls.clone(), selection: selection.clone(), routes: routes.clone() };
             let method = BrowserTextInputMethod::with_page(Weak::new(), Box::new(page));
-            Self { method, calls, selection }
+            Self { method, calls, selection, routes }
         }
 
         fn take_calls(&self) -> Vec<String> {
@@ -1266,6 +1441,41 @@ mod tests {
         assert_eq!(vec!["focus input", "bounds 10 20 1 16 caret 3", "focus input"], fixture.take_calls());
     }
 
+    // Not in the original (#1871): while the view mirrors its automation tree a client goes
+    // through the named input element instead of the `EditContext`. When that moves a client
+    // with the focus, its composition ends and the element it goes through now gets its hints
+    // and its text; nothing happens when the route stays.
+    #[test]
+    fn a_change_of_route_for_assistive_technology_mirrors_the_client_again() {
+        use ferroui_base::input::text_input::TextInputContentType;
+        let fixture = Fixture::new();
+        let options = TextInputOptions { content_type: TextInputContentType::Digits, ..Default::default() };
+        fixture.method.set_options(&options);
+        let client = TestClient::new("abc", 1, 2);
+        fixture.set_client(&client);
+        fixture.method.on_composition_start();
+        fixture.take_calls();
+
+        fixture.method.set_accessible(true);
+        assert_eq!(vec!["accessible true"], fixture.take_calls());
+        assert!(fixture.method.is_composing(), "an unchanged route keeps the composition");
+
+        fixture.routes.set(true);
+        fixture.method.set_accessible(false);
+        assert!(!fixture.method.is_composing());
+        assert_eq!(Some(None), client.preedit.borrow().last().cloned());
+        let calls = fixture.take_calls();
+        assert_eq!("accessible false", calls[0]);
+        assert!(calls[1].starts_with("input options tel "), "{calls:?}");
+        assert_eq!("text 'abc' 1 2", calls[2]);
+        assert_eq!(3, calls.len(), "{calls:?}");
+
+        fixture.method.set_client(None);
+        fixture.take_calls();
+        fixture.method.set_accessible(true);
+        assert_eq!(vec!["accessible true"], fixture.take_calls(), "a view without a client only changes the route");
+    }
+
     #[test]
     fn reset_empties_the_input_element() {
         let fixture = Fixture::new();
@@ -1507,5 +1717,22 @@ mod tests {
         fixture.method.on_composition_end(Some("new"));
         assert!(!fixture.method.is_composing());
         assert_eq!(vec![None, Some("old".to_string()), None, None, None], *client.preedit.borrow());
+    }
+}
+
+#[cfg(test)]
+mod edit_context_tests {
+    use super::uses_edit_context;
+
+    #[test]
+    fn only_a_plain_client_goes_through_the_edit_context_where_there_is_one() {
+        assert!(uses_edit_context(true, false, false, false));
+        // A password keeps its password input, a connection client its textarea.
+        assert!(!uses_edit_context(true, true, false, false));
+        assert!(!uses_edit_context(true, false, true, false));
+        // Without `EditContext` (or with it turned off) the hidden input element stays.
+        assert!(!uses_edit_context(false, false, false, false));
+        // A screen reader reads the named input element, not the view element with a context.
+        assert!(!uses_edit_context(true, false, false, true));
     }
 }

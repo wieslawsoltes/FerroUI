@@ -174,16 +174,20 @@ against the full dynamic library: "mis-aligned LINKEDIT string pool".
 - **Where it came from.** The string table of a Mach-O file follows its indirect symbol table, whose entries are 4
   bytes. The full library has 1,089 of them (the library by use has 1,054).
   - The linker pads before the string table, so the library as linked is aligned.
-  - The misalignment is made after the link, by Apple's `strip`. `rustc` runs `strip` on a dynamic library when
-    the profile strips: `release` strips the debug information by default, and `dist` strips the symbols. `strip`
-    rewrites the link-edit data without the padding.
+  - The misalignment is made after the link, by `rustc`'s bundled `rust-objcopy` (LLVM objcopy). `rustc` runs it on
+    a dynamic library when the profile strips: `release` strips debug information by default, and `dist` strips the
+    symbols. `rust-objcopy` rewrites the link-edit data without the 8-byte padding before the string table (Apple's
+    own `strip -S` keeps the alignment of an aligned input).
   - With an even count there is nothing to pad. That is why the library by use, the library without a renderer and
     a small Rust `cdylib` were not affected, and why `strip -x` by hand and the classic linker showed the same thing.
   - The newest linker is the first to refuse such a file as an input; the `C ABI` workflow's macos-15 runner accepts
     it.
-- **The fix.** `capi_package.py` builds the dynamic library with the linker's own stripping:
-  - `-Wl,-x` (no local symbols) and `-Wl,-S` (no debug information);
-  - `-C strip=none`, so that `rustc` does not run `strip`.
+- **The fix.** Both source builds (`Cargo.toml` and `src/FerroUI.CApi/build.rs`, #2258) and `capi_package.py` hand
+  stripping of the dynamic library to the linker instead of `rust-objcopy`:
+  - `-Wl,-x` (no local symbols) and `-Wl,-S` (no debug information) via `cargo::rustc-cdylib-link-arg` on Apple
+    targets;
+  - `strip = "none"` for `ferroui-capi` in the stripping profiles (`release`, `dist`, `dist-pgo`), so `rustc` does
+    not rewrite the Mach-O file after linking.
 
   The library is the same size, 35.3 MB in `release`. Its string table is aligned. With the newest linker, programs
   link against it, and the C tests of the ABI and the hello world run against it.
@@ -236,7 +240,11 @@ line is `cargo rustc --print native-static-libs`, so it cannot drift from what t
 - **The version.** `FERRO_ABI_VERSION` in `ferroui.h` is 1, and `ferro_abi_version()` returns it. A binding checks it
   before its first call, as the generated ones do. The rules are the header's:
   - an addition (a function, a constant, an enumerator) keeps the version;
-  - a change or a removal raises it.
+  - a change or a removal raises it by one;
+  - `scripts/release/capi_abi_check.py` holds every pull request to them against main, for `ferroui.h` and the
+    headers of the generated areas alike, in the required job `C ABI
+    quality guard` of `capi.yml` (docs/c-abi.md, section 20): a version raised without a break fails as a break
+    without a raise does.
 - **The shared library's name carries the ABI version.** Then two ABIs can be installed side by side, and a program
   never loads a library with another ABI:
   - Linux SONAME `libferroui.so.1`, with `libferroui.so` linking to it;
@@ -370,8 +378,20 @@ What changes:
   `ferroribbon` could not be published at all. `ferroribbon-core` is published too, with a workspace dependency.
 
 The root's `exclude` drops `components/FerroBoard` and `components/FerroRibbon`, so `cargo` sees them. A full
-workspace build grows by them. Their default members stay the libraries, so the default build does not build their
-samples, as it does not now.
+workspace build grows by them. The root manifest has no `default-members` (a plain `cargo build` at the root builds
+every member), so the components' default members have no counterpart there. What they protected, runs that do not
+build the samples and their backends, is kept by naming the crates:
+
+- the workspace runs of the continuous integration and of the release leave the components out (`--exclude
+  'ferroboard*' --exclude 'ferroribbon*'`);
+- FerroBoard is tested by `components/FerroBoard/scripts/check_component.py`, which names its libraries, its sample
+  and its consumer;
+- Ribbon is tested by `ferroribbon.yml`, which names its libraries and consumers (its former default members), then
+  its sample and its native probe.
+
+The browser and native hosts of FerroBoard (`samples/FerroBoard.Browser`, `.iOS`, `.Android`,
+`tests/FerroBoard.Native.Android`) and its consumer (`tests/FerroBoard.Native.Consumer`) were workspaces of their own
+with their own lock files; they are members too, and their `--manifest-path` commands work unchanged.
 
 ### 3.2 The crates
 
@@ -394,7 +414,9 @@ FerroBoard is Apache-2.0, and that stays: it is the licence its code was contrib
 - Its crates state `license = "Apache-2.0"`, carry the Apache-2.0 text as their `LICENSE`, and keep `NOTICE.md` (the
   Apache NOTICE convention) and the project's `NOTICE-PROJECT.md`.
 - `crates.py check` takes `license` from a list of allowed values per crate: MIT for all, Apache-2.0 for the
-  `ferroboard-*` crates.
+  `ferroboard-*` crates. Two more crates state an expression with MIT, which the list names: `ferroribbon` (`MIT AND
+  Apache-2.0`, for the Apache-2.0 portions its notice names) and `ferroui-themes-material` (`MIT AND Apache-2.0 AND
+  OFL-1.1`, for the fonts and icons it embeds). An Apache-2.0 crate must carry `NOTICE`, a link to the component's.
 - The facade stays MIT. Its feature `board` depends on Apache-2.0 crates, which the README table and the
   documentation of the feature say.
 - A C ABI library never includes FerroBoard (section 1.6).
@@ -419,7 +441,12 @@ includes all of them before 0.7.0 (#1578, step 4).
 
 ## 5. Order of the work
 
-**State.** Step 2 is in a draft pull request stacked on this note. It covers:
+**State of step 4.** Ribbon and FerroBoard are members of the workspace, with the licence list of section 3.3 and the
+facade's features `ribbon` and `board` (modules `ribbon`, `ribbon_core`, `board`, `board_core`, `board_core_ferro`).
+The component lock files are gone; the root lock file takes their crates with `cargo update --offline -w` on a machine
+that has built them, so that nothing is downloaded.
+
+**State of step 2.** Step 2 is in a draft pull request stacked on this note. It covers:
 - the crates published;
 - `capi_package.py` and `capi_abi_check.py` with its tests;
 - the `capi-binaries`, `capi-test` and `capi-abi` jobs for the six desktop targets;

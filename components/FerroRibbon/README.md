@@ -5,9 +5,10 @@ A ribbon control library for FerroUI, ported from
 layout, command controls, linked Quick Access items, menus, backstage, search,
 customization and persistence, usable from Rust and from XAML.
 
-This folder is a Cargo workspace of its own, consumed from this repository by path.
-Nothing in the FerroUI workspace depends on it, so a FerroUI application links none of
-it unless it adds `ferroribbon` itself.
+Its crates are members of the FerroUI workspace and are released with the framework
+(docs/release-components.md, section 3). An application depends on `ferroribbon`, or on
+the facade crate `ferroui` with its feature `ribbon`; nothing else in the framework
+depends on it, so an application that names neither links none of it.
 
 | Path | Contents |
 | --- | --- |
@@ -38,10 +39,13 @@ it unless it adds `ferroribbon` itself.
 
 ## Build and test
 
-From this folder:
+From the repository (the crates are named: a plain `cargo test` would select the whole
+FerroUI workspace):
 
 ```sh
-cargo test                                   # the libraries and their consumers
+cargo test -p ferroribbon-core -p ferroribbon -p ferroribbon-platform \
+  -p ferroribbon-core-consumer -p ferroribbon-markup-consumer -p ferroribbon-search-consumer
+                                             # the libraries and their consumers
 cargo test -p ferroribbon-sample             # the gallery's tests (builds a rendering backend)
 cargo run -p ferroribbon-sample              # the gallery
 cargo run -p ferroribbon-sample -- --word    # one page: --excel, --powerpoint, --tools, --cad, --settings
@@ -56,5 +60,6 @@ The browser build is described in `samples/FerroRibbon.Browser/README.md`.
 
 ## License
 
-MIT, with Apache-2.0 portions in `ferroribbon`. See `LICENSE`, `NOTICE.md` and the
-notices next to the code they cover.
+MIT, with Apache-2.0 portions in `ferroribbon` (`license = "MIT AND Apache-2.0"`). See
+`LICENSE`, `NOTICE.md` and the notices next to the code they cover; each package carries
+`LICENSE` and this `NOTICE.md` (as `NOTICE-COMPONENT.md`).

@@ -2,7 +2,7 @@
 // Do not edit: regenerate it (see the header of the module that includes this file).
 // The document of `FerroUI.Markup.Xaml.UnitTests.XBindPage` and the 0 it calls, of a group of 1 documents.
 
-#![allow(dead_code, unused_imports)]
+#![allow(dead_code, unused_imports, clippy::approx_constant)]
 
 use ::ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
 
@@ -83,8 +83,8 @@ pub fn populate_x_bind_class_xaml(
     // x_bind_class.xaml(5,29) Text
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, rt::class_markup(<crate::support::x_bind::XBindPage as ::ferroui_base::StaticType>::TYPE), "Model", false, rt::markup_handle(<crate::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, false);
-        let builder = rt::path_property(&builder, <crate::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Name", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Model", ::core::option::Option::Some(rt::markup_handle(<crate::support::x_bind::XBindModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, crate::support::x_bind::XBindPage::__markup_get_Model, ::core::option::Option::None);
+        let builder = rt::typed_path_property(&builder, "Name", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, crate::support::x_bind::XBindModel::__markup_get_Name, ::core::option::Option::Some(crate::support::x_bind::XBindModel::__markup_set_Name));
         builder.build()
     };
     let x_bind_extension_1 = ::ferroui_markup_xaml::markup_extensions::XBindExtension::__markup_new_1(path_1.clone());

@@ -53,6 +53,9 @@ struct GpuRendererState {
     /// The texture the scene of a part of a kept target is rendered into,
     /// before it is copied into its place.
     region: Option<wgpu::Texture>,
+    /// Persistent full-target backdrop scratch texture reused across retained-target frames
+    /// instead of allocating a new `VelloDeviceTexture` and `ImagePlace` on every dirty box size.
+    backdrop: Option<Arc<crate::gpu::VelloDeviceTexture>>,
     /// The images that stand for what scenes paint with, by their size and
     /// alpha form: the n-th image or texture of a size in a scene is always
     /// the n-th of these (see [`ImagePlace`]).
@@ -61,6 +64,9 @@ struct GpuRendererState {
     /// their pixels, each with the render it was last drawn in.
     image_textures: HashMap<u64, (wgpu::Texture, u64)>,
     render_count: u64,
+    /// Persistent scratch texture reused across overflow-chunk flushes so heavy scenes never
+    /// allocate and destroy a full-target GPU texture on every frame.
+    overflow_scratch: Option<Arc<crate::gpu::VelloDeviceTexture>>,
 }
 
 /// The size and the alpha form of an image a scene paints with.
@@ -679,12 +685,21 @@ impl VelloGpuSceneSink {
 
         let mut chunks = std::mem::take(&mut self.overflow_chunks);
         chunks.push(std::mem::take(&mut self.scene));
-        let scratch = crate::gpu::VelloDeviceTexture::new(
-            &self.device,
-            width,
-            height,
-            crate::gpu::VelloTextureAlpha::Straight,
-        );
+        let dev_arc = self.device.clone();
+        let scratch = self.device.with_renderer_state(Self::new_state, |_device, state| {
+            let reuse = state.overflow_scratch.as_ref().is_some_and(|tex| {
+                tex.texture().width() == width && tex.texture().height() == height
+            });
+            if !reuse {
+                state.overflow_scratch = Some(crate::gpu::VelloDeviceTexture::new(
+                    &dev_arc,
+                    width,
+                    height,
+                    crate::gpu::VelloTextureAlpha::Straight,
+                ));
+            }
+            state.overflow_scratch.as_ref().unwrap().clone()
+        });
         let scratch_paint = VelloScenePaint {
             brush: VelloSceneBrush::Texture(VelloSceneTexture {
                 texture: scratch.clone(),
@@ -747,13 +762,31 @@ impl VelloGpuSceneSink {
             None
         } else {
             // What the target holds in the region, as the first paint of
-            // the scene, with the cleared rectangles taken out of it.
-            let backdrop = crate::gpu::VelloDeviceTexture::new(
-                &self.device,
-                width,
-                height,
-                crate::gpu::VelloTextureAlpha::Straight,
-            );
+            // the scene, with the cleared rectangles taken out of it. Reuse a
+            // persistent target-sized backdrop texture so `state.places` never
+            // grows per dirty-rect size and no per-frame GPU texture is allocated.
+            let (tw, th) = (target.width().max(width), target.height().max(height));
+            let dev_arc = self.device.clone();
+            let backdrop = self.device.with_renderer_state(Self::new_state, |_, state| {
+                let reuse = state
+                    .backdrop
+                    .as_ref()
+                    .filter(|t| t.texture().width() == tw && t.texture().height() == th)
+                    .cloned();
+                match reuse {
+                    Some(tex) => tex,
+                    None => {
+                        let tex = crate::gpu::VelloDeviceTexture::new(
+                            &dev_arc,
+                            tw,
+                            th,
+                            crate::gpu::VelloTextureAlpha::Straight,
+                        );
+                        state.backdrop = Some(tex.clone());
+                        tex
+                    }
+                }
+            });
             self.device.copy_texture_region(target, (x, y), backdrop.texture(), (0, 0), (width, height));
             let paint = VelloScenePaint {
                 brush: VelloSceneBrush::Texture(VelloSceneTexture {
@@ -798,8 +831,14 @@ impl VelloGpuSceneSink {
             state
                 .region
                 .take()
-                .filter(|texture| texture.width() == width && texture.height() == height)
-                .unwrap_or_else(|| device.create_rgba_texture(width, height, Self::TARGET_USAGE))
+                .filter(|texture| texture.width() >= width && texture.height() >= height)
+                .unwrap_or_else(|| {
+                    device.create_rgba_texture(
+                        target.width().max(width),
+                        target.height().max(height),
+                        Self::TARGET_USAGE,
+                    )
+                })
         });
         let rendered = self.render_chunks_to_writable_texture(prefix, &region_texture, width, height);
         if rendered.is_ok() {
@@ -814,9 +853,11 @@ impl VelloGpuSceneSink {
             renderers: HashMap::new(),
             intermediate: None,
             region: None,
+            backdrop: None,
             places: HashMap::new(),
             image_textures: HashMap::new(),
             render_count: 0,
+            overflow_scratch: None,
         }
     }
 
@@ -1026,6 +1067,7 @@ impl IVelloSceneSink for VelloGpuSceneSink {
     fn reset(&mut self) {
         self.fragment = None;
         self.scene.reset();
+        self.overflow_chunks.clear();
         self.open.clear();
         self.origin = (0, 0);
         (self.width, self.height) = self.target_size;

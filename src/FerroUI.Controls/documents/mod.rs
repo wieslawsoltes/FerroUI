@@ -137,49 +137,49 @@ impl ferroui_base::data::core::ValueTypeRegistration for RichTextDocument {
 impl ferroui_base::data::core::ValueTypeRegistration for LineStackingStrategy {
     fn register_value_conversions() {
         use ferroui_base::data::core::ValueTypes;
-        ValueTypes::register_nullable::<LineStackingStrategy>();
+        ValueTypes::register_nullable_enum::<LineStackingStrategy>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for LineSpacingRule {
     fn register_value_conversions() {
         use ferroui_base::data::core::ValueTypes;
-        ValueTypes::register_nullable::<LineSpacingRule>();
+        ValueTypes::register_nullable_enum::<LineSpacingRule>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for MarkerType {
     fn register_value_conversions() {
         use ferroui_base::data::core::ValueTypes;
-        ValueTypes::register_nullable::<MarkerType>();
+        ValueTypes::register_nullable_enum::<MarkerType>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for MarkerStyle {
     fn register_value_conversions() {
         use ferroui_base::data::core::ValueTypes;
-        ValueTypes::register_nullable::<MarkerStyle>();
+        ValueTypes::register_nullable_enum::<MarkerStyle>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for MarkerAlignment {
     fn register_value_conversions() {
         use ferroui_base::data::core::ValueTypes;
-        ValueTypes::register_nullable::<MarkerAlignment>();
+        ValueTypes::register_nullable_enum::<MarkerAlignment>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for TextGravity {
     fn register_value_conversions() {
         use ferroui_base::data::core::ValueTypes;
-        ValueTypes::register_nullable::<TextGravity>();
+        ValueTypes::register_nullable_enum::<TextGravity>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for UnderlineStyle {
     fn register_value_conversions() {
         use ferroui_base::data::core::ValueTypes;
-        ValueTypes::register_nullable::<UnderlineStyle>();
+        ValueTypes::register_nullable_enum::<UnderlineStyle>();
     }
 }
 

@@ -225,6 +225,7 @@ impl CalendarDayButton {
 
     /// The group label of the day: the abbreviated name of its month on the first day of a month
     /// while `Calendar::is_group_label_visible` is true, otherwise `None`.
+    #[cfg(test)]
     pub(crate) fn group_label(&self) -> Option<String> {
         self.group_label.borrow().clone()
     }
@@ -249,6 +250,7 @@ impl CalendarDayButton {
     }
 
     /// Sets a value indicating whether this is a blackout date.
+    #[cfg(test)]
     pub(crate) fn set_is_blackout(&self, value: bool) {
         if self.is_blackout.get() != value {
             self.is_blackout.set(value);
@@ -261,25 +263,9 @@ impl CalendarDayButton {
         self.is_today.get()
     }
 
-    /// Sets a value indicating whether this button represents today.
-    pub(crate) fn set_is_today(&self, value: bool) {
-        if self.is_today.get() != value {
-            self.is_today.set(value);
-            self.set_pseudo_classes();
-        }
-    }
-
     /// Gets a value indicating whether the button is inactive.
     pub(crate) fn is_inactive(&self) -> bool {
         self.is_inactive.get()
-    }
-
-    /// Sets a value indicating whether the button is inactive.
-    pub(crate) fn set_is_inactive(&self, value: bool) {
-        if self.is_inactive.get() != value {
-            self.is_inactive.set(value);
-            self.set_pseudo_classes();
-        }
     }
 
     /// Gets a value indicating whether the button is selected.
@@ -291,6 +277,44 @@ impl CalendarDayButton {
     pub(crate) fn set_is_selected(&self, value: bool) {
         if self.is_selected.get() != value {
             self.is_selected.set(value);
+            self.set_pseudo_classes();
+        }
+    }
+
+    /// Updates all day-state flags in one pass so pseudo-classes and style selectors are
+    /// re-evaluated at most once per cell when populating a month grid.
+    pub(crate) fn set_day_states(
+        &self,
+        is_blackout: bool,
+        is_inactive: bool,
+        is_today: bool,
+        is_selected: bool,
+        is_current: Option<bool>,
+    ) {
+        let mut changed = false;
+        if self.is_blackout.get() != is_blackout {
+            self.is_blackout.set(is_blackout);
+            changed = true;
+        }
+        if self.is_inactive.get() != is_inactive {
+            self.is_inactive.set(is_inactive);
+            changed = true;
+        }
+        if self.is_today.get() != is_today {
+            self.is_today.set(is_today);
+            changed = true;
+        }
+        if self.is_selected.get() != is_selected {
+            self.is_selected.set(is_selected);
+            changed = true;
+        }
+        if let Some(current) = is_current {
+            if self.is_current.get() != current {
+                self.is_current.set(current);
+                changed = true;
+            }
+        }
+        if changed {
             self.set_pseudo_classes();
         }
     }

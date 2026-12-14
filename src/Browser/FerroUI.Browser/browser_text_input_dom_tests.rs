@@ -48,6 +48,9 @@ impl ITextInputPage for RecordingPage {
         self.0.legacy.borrow_mut().push(format!("selection {start} {end}"));
     }
     fn set_input_masked(&self, _masked: bool) {}
+    fn set_accessible(&self, _accessible: bool) -> bool {
+        false
+    }
     fn has_text_input_element(&self) -> bool {
         true
     }

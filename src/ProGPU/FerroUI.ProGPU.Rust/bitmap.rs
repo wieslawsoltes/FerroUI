@@ -42,6 +42,7 @@ pub struct ProGpuBitmap {
     format: PixelFormat,
     alpha_format: AlphaFormat,
     row_bytes: usize,
+    mutable: bool,
     pixels: Arc<Pixels>,
 }
 
@@ -65,7 +66,7 @@ pub(crate) fn rgb565_to_rgba8888(
     for row in 0..height {
         let row_src = &src[row * row_bytes..row * row_bytes + width * 2];
         let row_dst = &mut out[row * width * 4..(row + 1) * width * 4];
-        for (px, dst) in row_src.chunks_exact(2).zip(row_dst.chunks_exact_mut(4)) {
+        for (px, dst) in row_src.as_chunks::<2>().0.iter().zip(row_dst.as_chunks_mut::<4>().0.iter_mut()) {
             let v = u16::from_le_bytes([px[0], px[1]]);
             let r5 = ((v >> 11) & 0x1F) as u8;
             let g6 = ((v >> 5) & 0x3F) as u8;
@@ -100,6 +101,7 @@ impl ProGpuBitmap {
             format,
             alpha_format,
             row_bytes,
+            mutable: true,
             pixels: Arc::new(Pixels {
                 data: Mutex::new(vec![0; row_bytes * height]),
                 version: AtomicI32::new(0),
@@ -118,7 +120,8 @@ impl ProGpuBitmap {
         if !is_supported(format) {
             return None;
         }
-        let bitmap = Self::new(size, dpi, format, alpha_format);
+        let mut bitmap = Self::new(size, dpi, format, alpha_format);
+        bitmap.mutable = false;
         let (height, row_bytes, stride) = (
             size.height.max(0) as usize,
             bitmap.row_bytes,
@@ -183,7 +186,7 @@ impl ProGpuBitmap {
                 entries.push((w.saturating_mul(h), bpp, size, w, h, data_off));
             }
         }
-        entries.sort_by(|a, b| (b.0, b.1, b.2).cmp(&(a.0, a.1, a.2)));
+        entries.sort_by_key(|entry| std::cmp::Reverse((entry.0, entry.1, entry.2)));
         let mut last_err = None;
         for &(_, _, size, w, h, data_off) in &entries {
             let slice = &file[data_off..data_off + size];
@@ -202,10 +205,13 @@ impl ProGpuBitmap {
 
     /// Decodes PNG, JPEG, GIF, BMP, or ICO containers using `progpu::image` (100% pure Rust).
     pub fn decode(file: &[u8]) -> io::Result<Self> {
-        if is_ico_or_cur(file) {
-            return Self::decode_ico(file);
-        }
-        Self::decode_raster(file)
+        let mut bitmap = if is_ico_or_cur(file) {
+            Self::decode_ico(file)?
+        } else {
+            Self::decode_raster(file)?
+        };
+        bitmap.mutable = false;
+        Ok(bitmap)
     }
 
     fn decode_raster(file: &[u8]) -> io::Result<Self> {
@@ -340,7 +346,7 @@ fn decode_ico_dib(dib: &[u8], entry_w: u32, entry_h: u32, decode_bmp: impl Fn(&[
         clr_used as usize
     };
     let palette_bytes = palette_entries.saturating_mul(4);
-    let xor_row_bytes = (((width as usize).saturating_mul(bpp as usize) + 31) / 32) * 4;
+    let xor_row_bytes = (width as usize).saturating_mul(bpp as usize).div_ceil(32) * 4;
     let xor_bytes = xor_row_bytes.saturating_mul(actual_h as usize);
     let pixel_offset = header_size.saturating_add(palette_bytes);
     let xor_end = pixel_offset.saturating_add(xor_bytes);
@@ -361,12 +367,12 @@ fn decode_ico_dib(dib: &[u8], entry_w: u32, entry_h: u32, decode_bmp: impl Fn(&[
 
     let bitmap = decode_bmp(&bmp)?;
 
-    let and_row_bytes = (((width as usize) + 31) / 32) * 4;
+    let and_row_bytes = (width as usize).div_ceil(32) * 4;
     let and_bytes = and_row_bytes.saturating_mul(actual_h as usize);
     if xor_end.saturating_add(and_bytes) <= dib.len() {
         let and_mask = &dib[xor_end..xor_end + and_bytes];
         let mut pixels = bitmap.pixels.data();
-        let has_alpha = bpp == 32 && pixels.chunks_exact(4).any(|px| px[3] != 0);
+        let has_alpha = bpp == 32 && pixels.as_chunks::<4>().0.iter().any(|px| px[3] != 0);
         if !has_alpha {
             let bottom_up = dib_h >= 0;
             let w = width as usize;
@@ -440,7 +446,7 @@ pub(crate) fn encode(
     } else {
         let mut rgba = Vec::with_capacity(width as usize * height as usize * 4);
         for row in 0..height as usize {
-            for pixel in pixels[row * row_bytes..row * row_bytes + width as usize * 4].chunks_exact(4)
+            for pixel in pixels[row * row_bytes..row * row_bytes + width as usize * 4].as_chunks::<4>().0
             {
                 let (r, g, b, a) = if format == PixelFormat::BGRA8888 {
                     (pixel[2], pixel[1], pixel[0], pixel[3])
@@ -530,6 +536,7 @@ struct BitmapLock {
     dpi: Vector,
     format: PixelFormat,
     alpha_format: AlphaFormat,
+    mutable: bool,
 }
 
 impl ILockedFramebuffer for BitmapLock {
@@ -555,7 +562,9 @@ impl ILockedFramebuffer for BitmapLock {
         self.alpha_format
     }
     fn dispose(&self) {
-        self.pixels.version.fetch_add(1, Ordering::Relaxed);
+        if self.mutable {
+            self.pixels.version.fetch_add(1, Ordering::Relaxed);
+        }
     }
 }
 
@@ -574,6 +583,7 @@ impl IReadableBitmapImpl for ProGpuBitmap {
             dpi: self.dpi,
             format: self.format,
             alpha_format: self.alpha_format,
+            mutable: self.mutable,
         })
     }
 }
@@ -600,7 +610,7 @@ pub(crate) fn write_frame(
         for row in 0..height {
             let source = &frame[row * width * 4..(row + 1) * width * 4];
             let destination = &mut target[row * row_bytes..row * row_bytes + width * 2];
-            for (pixel, out) in source.chunks_exact(4).zip(destination.chunks_exact_mut(2)) {
+            for (pixel, out) in source.as_chunks::<4>().0.iter().zip(destination.as_chunks_mut::<2>().0.iter_mut()) {
                 let v = ((u16::from(pixel[0]) >> 3) << 11)
                     | ((u16::from(pixel[1]) >> 2) << 5)
                     | (u16::from(pixel[2]) >> 3);
@@ -613,7 +623,7 @@ pub(crate) fn write_frame(
     for row in 0..height {
         let source = &frame[row * width * 4..(row + 1) * width * 4];
         let destination = &mut target[row * row_bytes..row * row_bytes + width * 4];
-        for (pixel, out) in source.chunks_exact(4).zip(destination.chunks_exact_mut(4)) {
+        for (pixel, out) in source.as_chunks::<4>().0.iter().zip(destination.as_chunks_mut::<4>().0.iter_mut()) {
             let (mut r, mut g, mut b, mut a) = (pixel[0], pixel[1], pixel[2], pixel[3]);
             match alpha_format {
                 AlphaFormat::Premul => {}

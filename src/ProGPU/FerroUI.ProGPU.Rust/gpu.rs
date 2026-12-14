@@ -3,6 +3,7 @@
 
 use crate::device::{ExternalImage, ProGpuDevice, ProGpuEngine, TargetFormat};
 use crate::effects::LayerEffects;
+#[cfg(any(target_os = "macos", target_os = "ios", test))]
 use crate::groups::{GroupFrame, GroupTree};
 use crate::native_abi::progpu::progpu_native_color;
 use crate::notes;
@@ -36,7 +37,7 @@ impl GpuTexture {
         })
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) fn new_with_format(
         device: &Rc<ProGpuDevice>,
         width: u32,
@@ -101,22 +102,15 @@ pub(crate) struct SampledTexture {
     pub(crate) generation: u64,
 }
 
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+pub(crate) type RenderAndCopyCallback =
+    Box<dyn FnOnce(wgpu::Texture, Option<wgpu::TextureView>, u32, u32) -> Box<dyn FnOnce()>>;
+
 /// Direct present strategy passed from `ProGpuPipelinedLayer::blit_replacing` into `MetalRenderTarget`.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 pub(crate) enum PresentBlit {
     Copy(Rc<GpuTexture>, Box<dyn FnOnce()>, Box<dyn FnOnce()>),
-    RenderAndCopy(
-        u32,
-        u32,
-        Box<
-            dyn FnOnce(
-                wgpu::Texture,
-                Option<wgpu::TextureView>,
-                u32,
-                u32,
-            ) -> Box<dyn FnOnce()>,
-        >,
-    ),
+    RenderAndCopy(u32, u32, RenderAndCopyCallback),
 }
 
 /// Recorded scene ready to execute on `ProGpuEngine`.
@@ -124,14 +118,17 @@ pub(crate) struct Recording {
     pub(crate) scene: SceneBuilder,
     pub(crate) error: Option<SceneBuildError>,
     pub(crate) images: Vec<SampledTexture>,
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) groups: Option<GroupFrame>,
     pub(crate) frame_clear: Option<progpu_native_color>,
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) has_effects: bool,
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) present_blit: Option<PresentBlit>,
 }
 
 impl Recording {
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) fn render_whole(
         &mut self,
         engine: &ProGpuEngine,
@@ -234,6 +231,7 @@ impl Recording {
 }
 
 const POOLED_TEXTURES: usize = 32;
+const POOLED_TEXTURE_MAX_BYTES: u64 = 48 * 1024 * 1024;
 const POOLED_SCENES: usize = 16;
 const CACHED_BITMAP_TEXTURES: usize = 128;
 
@@ -242,7 +240,7 @@ pub(crate) struct Gpu {
     device: Rc<ProGpuDevice>,
     effects: OnceCell<Option<Rc<LayerEffects>>>,
     offscreen: OnceCell<Option<Rc<ProGpuEngine>>>,
-    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows))]
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows, target_os = "android"))]
     bgra_layer: OnceCell<Option<Rc<ProGpuEngine>>>,
     textures: RefCell<Vec<Rc<GpuTexture>>>,
     bitmap_textures: RefCell<HashMap<u64, (i32, Rc<GpuTexture>)>>,
@@ -256,7 +254,7 @@ impl Gpu {
             device: Rc::new(device),
             effects: OnceCell::new(),
             offscreen: OnceCell::new(),
-            #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows))]
+            #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows, target_os = "android"))]
             bgra_layer: OnceCell::new(),
             textures: RefCell::new(Vec::new()),
             bitmap_textures: RefCell::new(HashMap::new()),
@@ -278,19 +276,25 @@ impl Gpu {
         bgra: bool,
         with_pixels: impl FnOnce(&mut dyn FnMut(&[u8])),
     ) -> Rc<GpuTexture> {
+        let mut reused: Option<Rc<GpuTexture>> = None;
         {
             let cache = self.bitmap_textures.borrow();
             if let Some((cached_ver, tex)) = cache.get(&bitmap_id) {
-                if *cached_ver == version && tex.width() == width && tex.height() == height {
-                    return tex.clone();
+                if tex.width() == width && tex.height() == height {
+                    if *cached_ver == version {
+                        return tex.clone();
+                    }
+                    if Rc::strong_count(tex) == 1 {
+                        reused = Some(tex.clone());
+                    }
                 }
             }
         }
-        let tex = GpuTexture::new(&self.device, width, height);
+        let tex = reused.unwrap_or_else(|| GpuTexture::new(&self.device, width, height));
         with_pixels(&mut |pixels| {
             if bgra {
                 let mut rgba = vec![0u8; pixels.len()];
-                for (dst, src) in rgba.chunks_exact_mut(4).zip(pixels.chunks_exact(4)) {
+                for (dst, src) in rgba.as_chunks_mut::<4>().0.iter_mut().zip(pixels.as_chunks::<4>().0.iter()) {
                     dst[0] = src[2];
                     dst[1] = src[1];
                     dst[2] = src[0];
@@ -335,10 +339,14 @@ impl Gpu {
         {
             return texture.clone();
         }
-        while textures.len() >= POOLED_TEXTURES {
+        let tex_bytes = |texture: &Rc<GpuTexture>| u64::from(texture.width()) * u64::from(texture.height()) * 4;
+        let new_bytes = u64::from(width.max(1)) * u64::from(height.max(1)) * 4;
+        let mut total_bytes: u64 = textures.iter().map(tex_bytes).sum();
+        while textures.len() >= POOLED_TEXTURES || total_bytes.saturating_add(new_bytes) > POOLED_TEXTURE_MAX_BYTES {
             match textures.iter().position(free) {
                 Some(index) => {
-                    textures.remove(index);
+                    let removed = textures.remove(index);
+                    total_bytes = total_bytes.saturating_sub(tex_bytes(&removed));
                 }
                 None => break,
             }
@@ -379,7 +387,7 @@ impl Gpu {
             .as_ref()
     }
 
-    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows))]
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows, target_os = "android"))]
     pub(crate) fn bgra_layer(&self) -> Option<&Rc<ProGpuEngine>> {
         self.bgra_layer
             .get_or_init(|| self.engine(TargetFormat::Bgra8))

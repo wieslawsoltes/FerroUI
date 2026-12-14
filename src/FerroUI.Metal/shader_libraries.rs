@@ -324,20 +324,28 @@ unsafe extern "C" {
 
 /// Installs the AOT Metal shader library interceptor on the concrete Objective-C class of
 /// `device` (a live `id<MTLDevice>`) when any table or recording folder is active.
+///
+/// # Safety
+///
+/// `device` must be null or a live `id<MTLDevice>`.
 #[cfg(target_vendor = "apple")]
-pub fn install_metal_libraries(device: *mut c_void) -> bool {
+pub unsafe fn install_metal_libraries(device: *mut c_void) -> bool {
     if device.is_null() || !wanted() {
         return false;
     }
     // Unpack any registered `.fmz` tables up front before parallel shader compilation begins.
     read_given();
-    // SAFETY: `device` is a live `id<MTLDevice>`; the interceptor fronts its class method once.
+    // SAFETY: the caller passes a live `id<MTLDevice>`; the interceptor fronts its class method once.
     unsafe { ferroui_metal_shader_libraries_install(device) }
 }
 
 /// No-op on non-Apple platforms.
+///
+/// # Safety
+///
+/// Nothing to uphold; `unsafe` for the same signature as on Apple platforms.
 #[cfg(not(target_vendor = "apple"))]
-pub fn install_metal_libraries(_device: *mut c_void) -> bool {
+pub unsafe fn install_metal_libraries(_device: *mut c_void) -> bool {
     false
 }
 

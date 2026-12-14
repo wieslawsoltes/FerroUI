@@ -129,7 +129,7 @@ pub(crate) fn band_count(height: i32, asked: usize) -> Option<usize> {
 const STREAM_GAP: Duration = Duration::from_millis(100);
 
 /// A frame that cost less than this is never late, whatever the period.
-const MIN_LATE_COST: Duration = Duration::from_millis(4);
+const MIN_LATE_COST: Duration = Duration::from_millis(8);
 
 /// How many late frames in a row make a layer pipeline its frames.
 const LATE_FRAMES: u32 = 4;
@@ -399,6 +399,7 @@ fn wrap_texture(
 /// The `bands` bands of a layer of the given size as equal strips, which is what a layer begins with
 /// ([`BandBalance`]): the index of each band and the rows it draws, from the top. The bands are disjoint and
 /// cover the layer.
+#[cfg(test)]
 pub(crate) fn band_clips(size: (i32, i32), bands: usize) -> Vec<(usize, IRect)> {
     let (width, height) = size;
     BandBalance::new(height, bands).clips(width)
@@ -409,7 +410,7 @@ pub(crate) fn band_clips(size: (i32, i32), bands: usize) -> Vec<(usize, IRect)> 
 const BALANCE_ROWS: i32 = 16;
 
 /// How many frames the time of the bands is averaged over before the bands are looked at.
-const BALANCE_FRAMES: u32 = 8;
+const BALANCE_FRAMES: u32 = 24;
 
 /// The frames after a move that are not counted: a band draws the glyphs that came into it for the first
 /// time, which its recorder rasterizes and uploads.
@@ -611,14 +612,15 @@ impl BandBalance {
     }
 
     /// The index of each band and the rows it draws in a layer `width` pixels wide, from the top.
+    #[cfg(test)]
     fn clips(&self, width: i32) -> Vec<(usize, IRect)> {
         let mut clips = Vec::with_capacity(self.bands());
         self.clips_into(width, &mut clips);
         clips
     }
 
-    /// [`clips`](Self::clips) into `clips`, which is emptied first: a frame reuses the vector of
-    /// the frame before.
+    /// The index of each band and the rows it draws in a layer `width` pixels wide, from the top,
+    /// into `clips`, which is emptied first: a frame reuses the vector of the frame before.
     fn clips_into(&self, width: i32, clips: &mut Vec<(usize, IRect)>) {
         clips.clear();
         let mut top = 0;
@@ -1042,6 +1044,10 @@ impl BandWorker {
     fn run(self) {
         let BandWorker { recorder, jobs, results, context, order, unsubmitted, insert_mode } = self;
         let mut recorder = recorder.0;
+        // Periodically purge aged scratch/atlas resources on each band worker so worker recorders
+        // never grow unboundedly over long runs, while keeping the default 256 MiB working budget
+        // so 4x MSAA 2560x1640 targets and atlases never thrash mid-frame.
+        let mut insert_count: u64 = 0;
         let mut held: Vec<Held> = Vec::new();
         // The surfaces that wrap the textures of the layers, by layer, with the textures (which go after
         // the surfaces that wrap them). They
@@ -1099,6 +1105,10 @@ impl BandWorker {
                         }
                         drop(turn);
                         gone |= results.send(BandOutput { layer, index, recorded, inserted, busy }).is_err();
+                    }
+                    insert_count += 1;
+                    if insert_count % super::graphite_gr_context::DEFERRED_CLEANUP_INTERVAL == 0 {
+                        super::graphite_gr_context::perform_recorder_cleanup(&mut recorder, 15_000);
                     }
                     if gone {
                         pool.dispose();
@@ -1780,11 +1790,13 @@ impl PipelinedLayer {
             // it made that the picture draws. It comes after the bands of
             // other layers that were told to insert (`wait_for_released`).
             pool.wait_for_released();
+            let _pool = AutoReleasePool::new();
             let Some(mut pending) = recorder.snap() else {
                 return Err(Fallback::MainRecording);
             };
             let inserted = insert(&mut context.lock(), &mut pending);
             drop(pending);
+            drop(_pool);
             if !inserted {
                 *recording_failed = true;
                 return Err(Fallback::MainRecording);
@@ -1950,8 +1962,8 @@ impl PipelinedLayerSurface {
 }
 
 impl PipelinedLayerSurface {
-    /// How many bands the layer was made to divide a pipelined frame into.
-    #[cfg(test)]
+    /// How many bands the layer was made to divide a pipelined frame into (the Metal tests).
+    #[cfg(all(test, target_os = "macos", not(ferro_skia_apple_ganesh)))]
     pub(crate) fn bands(&self) -> usize {
         self.0.bands
     }
@@ -2027,7 +2039,8 @@ impl ISkiaSurface for PipelinedLayerSurface {
 
         let (width, height) = layer.size;
         let bounds = Rect::new(0.0, 0.0, width as f32, height as f32);
-        // The recorder and the leases of an earlier frame, when they are free again.
+        // Disable Skia's R-tree BBH on the pipelined frame picture: building the R-tree on every
+        // animated frame costs more on the render thread than band clip rejection saves.
         let mut recorder = crate::drawing_context_impl::take_picture_recorder();
         recorder.begin_recording(bounds, false);
         let kept = layer.leases.borrow_mut().take().filter(|leases| Rc::strong_count(leases) == 1);

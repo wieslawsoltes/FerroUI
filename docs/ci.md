@@ -84,7 +84,7 @@ changes a script that the job runs itself:
 | `src/FerroUI.Designer*/**`, `src/Pretext/**`, `src/ProTranslate/**`, `src/Dock/**`, `src/FerroUI.Controls.Charts/**`, `src/FerroUI.Rendering3D/**` | API gate, Linux (plus their own workflows) |
 | `src/FerroUI.View/**` | API gate, Linux, Windows (the HelloWorld samples) |
 | `samples/WinUIGallery/**` | Linux (plus `winui-gallery.yml`) |
-| `components/**` | Linux (the FerroBoard component) |
+| `components/**` | Linux (the FerroBoard step); the crates of the components are packages of the workspace, so the jobs that build them or a package that depends on them (the catalog) run too. The workspace run of the Linux job leaves them out (`--exclude 'ferroboard*' --exclude 'ferroribbon*'`): FerroBoard has its own step, Ribbon `ferroribbon.yml` |
 | `scripts/x11/**` | X11 |
 | `scripts/browser/**`, `scripts/build-browser.sh` | browser (plus `browser.yml`) |
 | `scripts/windows/**`, `scripts/winui/**`, `scripts/winui-theme/**`, `scripts/text-quality.py` | Windows |
@@ -115,6 +115,9 @@ failed or was cancelled.
 The Windows job keeps a rule of its own inside it: its long steps that test Windows alone (the
 teardown loops, the HelloWorld samples, the IntegrationTestApp, GpuInterop, the WinUI theme
 gallery) run on a pull request only when the Windows sources change.
+
+The catalog screenshot step retries the Cargo build once if the prebuilt Skia download returns
+HTTP 618. The build remains required before the rendering and composition checks run.
 
 A pull request that changes the documentation alone (`docs/**`, Markdown) does not start the CI
 workflow, except for the data under `docs/` that tests read (`docs/porting/data/**`,
@@ -152,7 +155,7 @@ is where a change of the framework crates they are built on meets them:
 | `android.yml` | Linux | `src/Android`, `samples/*.Android`, `scripts/android` | nightly |
 | `wayland.yml` | Linux | `src/FerroUI.Wayland`, `scripts/wayland` | nightly |
 | `linuxfb.yml` | Linux | `src/Linux`, `src/FerroUI.Mcp`, `scripts/linuxfb`, `scripts/test-mcp.py` | nightly |
-| `editor.yml` | Linux, macOS, Windows | the editor crates (`src/FerroUI.Edit*`, `src/FerroUI.TextMate*`), `samples/EditorDemo*`, `scripts/edit-port`, its browser tests and data | nightly |
+| `editor.yml` | Linux, macOS, Windows | the editor crates (`src/FerroUI.Edit*`, `src/FerroUI.TextMate*`), `samples/EditorDemo*`, `scripts/edit-port`, its browser tests and data, and the text input, IME, EditContext, keyboard and accessibility paths of the browser platform (`src/Browser/FerroUI.Browser`, its `webapp/modules/ferroui`) | nightly |
 | `designer.yml` | Linux, macOS, Windows | the designer crates, `samples/DesignerStudio`, `docs/designer/samples` | nightly |
 | `pretext.yml` | Linux | `src/Pretext`, `scripts/pretext`, `docs/porting/pretext.md` | push to main (also for the text services of ferroui-base, the facade crate and the headless platform) |
 | `protranslate.yml` | Linux, macOS, Windows | `src/ProTranslate`, `samples/ProTranslateDemo` | push to main (also for the binding sources of ferroui-base it uses) |
@@ -174,7 +177,11 @@ is where a change of the framework crates they are built on meets them:
 
 `editor.yml` started on pull requests that changed ferroui-base, the browser, native macOS and
 Win32 platforms, Direct2D, the root manifest or the lock file until December 2026; those meet it in
-its nightly run now, as for the workflows below.
+its nightly run now, as for the workflows below. The browser paths whose only real-input test is
+the editor's browser conformance (text input, IME composition and EditContext, the keyboard, the
+accessibility mirror, and the script modules of the platform) start it on the pull request again:
+the move of text input to EditContext changed none of the editor's own paths, and only the nightly
+run showed that a screen reader had lost the named editing element.
 
 `designer.yml`, `pretext.yml`, `protranslate.yml` and `macos-theme.yml` started on pull
 requests that changed the framework crates under them until November 2026 (ferroui-base, the

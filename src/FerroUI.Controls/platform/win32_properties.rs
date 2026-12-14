@@ -45,7 +45,7 @@ type WndProcHook = dyn Fn(isize, u32, isize, isize, &mut bool) -> isize;
 
 /// The invocation lists of the combined callbacks that are in use: a combined callback (held
 /// weakly) and the callbacks it invokes, in order.
-type InvocationLists<F: ?Sized> = RefCell<Vec<(Weak<F>, Vec<Rc<F>>)>>;
+type InvocationLists<F> = RefCell<Vec<(Weak<F>, Vec<Rc<F>>)>>;
 
 ferroui_base::ferro_thread_local! {
     static WINDOW_STYLES_LISTS: InvocationLists<WindowStyles> = const { RefCell::new(Vec::new()) };

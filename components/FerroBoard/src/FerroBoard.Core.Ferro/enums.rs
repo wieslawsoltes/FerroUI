@@ -49,15 +49,17 @@ impl MarkupTyped for UtilityKeyActionMetadata {
                     rust_variant: Some("Hidden"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::settings::UtilityKeyAction(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::settings::UtilityKeyAction>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::settings::UtilityKeyAction(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::settings::UtilityKeyAction>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -102,15 +104,17 @@ impl MarkupTyped for SpaceBarModeMetadata {
                     rust_variant: Some("SpaceBarKey"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::settings::SpaceBarMode(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::settings::SpaceBarMode>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::settings::SpaceBarMode(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::settings::SpaceBarMode>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -155,15 +159,17 @@ impl MarkupTyped for KeyHintModeMetadata {
                     rust_variant: Some("HintPriority"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::settings::KeyHintMode(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::settings::KeyHintMode>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::settings::KeyHintMode(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::settings::KeyHintMode>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -208,15 +214,17 @@ impl MarkupTyped for OneHandedModeMetadata {
                     rust_variant: Some("Right"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::settings::OneHandedMode(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::settings::OneHandedMode>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::settings::OneHandedMode(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::settings::OneHandedMode>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -261,15 +269,17 @@ impl MarkupTyped for ThemeModeMetadata {
                     rust_variant: Some("Dark"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::settings::ThemeMode(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::settings::ThemeMode>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::settings::ThemeMode(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::settings::ThemeMode>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -530,15 +540,17 @@ impl MarkupTyped for SwipeActionMetadata {
                     rust_variant: Some("Undo"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::settings::SwipeAction(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::settings::SwipeAction>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::settings::SwipeAction(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::settings::SwipeAction>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -631,15 +643,17 @@ impl MarkupTyped for SwipeDirectionMetadata {
                     rust_variant: Some("DownRight"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::settings::SwipeDirection(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::settings::SwipeDirection>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::settings::SwipeDirection(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::settings::SwipeDirection>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -724,15 +738,17 @@ impl MarkupTyped for FeedbackKindMetadata {
                     rust_variant: Some("GestureStep"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::settings::FeedbackKind(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::settings::FeedbackKind>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::settings::FeedbackKind(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::settings::FeedbackKind>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -777,15 +793,17 @@ impl MarkupTyped for SmartbarLayoutMetadata {
                     rust_variant: Some("ActionsOnly"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::settings::SmartbarLayout(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::settings::SmartbarLayout>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::settings::SmartbarLayout(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::settings::SmartbarLayout>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -854,15 +872,17 @@ impl MarkupTyped for EmojiSkinToneMetadata {
                     rust_variant: Some("Dark"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::emoji::EmojiSkinTone(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::emoji::EmojiSkinTone>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::emoji::EmojiSkinTone(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::emoji::EmojiSkinTone>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -966,15 +986,17 @@ impl MarkupTyped for InputKindMetadata {
                     rust_variant: Some("Chat"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::editor::InputKind(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::editor::InputKind>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::editor::InputKind(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::editor::InputKind>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -1058,15 +1080,17 @@ impl MarkupTyped for EnterActionMetadata {
                     rust_variant: Some("Done"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::editor::EnterAction(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::editor::EnterAction>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::editor::EnterAction(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::editor::EnterAction>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -1119,15 +1143,17 @@ impl MarkupTyped for CapitalizationModeMetadata {
                     rust_variant: Some("Sentences"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::editor::CapitalizationMode(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::editor::CapitalizationMode>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::editor::CapitalizationMode(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::editor::CapitalizationMode>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -1222,14 +1248,17 @@ impl MarkupTyped for KeyTypeMetadata {
                     rust_variant: Some("Unspecified"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::keys::KeyType(v)) as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::keys::KeyType>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::keys::KeyType(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::keys::KeyType>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -1306,15 +1335,17 @@ impl MarkupTyped for KeyboardModeMetadata {
                     rust_variant: Some("Phone2"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::keys::KeyboardMode(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::keys::KeyboardMode>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::keys::KeyboardMode(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::keys::KeyboardMode>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -1373,15 +1404,17 @@ impl MarkupTyped for KeyVariationMetadata {
                     rust_variant: Some("Password"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::keys::KeyVariation(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::keys::KeyVariation>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::keys::KeyVariation(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::keys::KeyVariation>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -1434,15 +1467,17 @@ impl MarkupTyped for ShiftStateMetadata {
                     rust_variant: Some("CapsLock"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::keys::ShiftState(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::keys::ShiftState>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::keys::ShiftState(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::keys::ShiftState>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -1479,15 +1514,17 @@ impl MarkupTyped for LayoutDirectionMetadata {
                     rust_variant: Some("Rtl"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::keys::LayoutDirection(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::keys::LayoutDirection>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::keys::LayoutDirection(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::keys::LayoutDirection>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -1540,15 +1577,17 @@ impl MarkupTyped for KeyboardUiModeMetadata {
                     rust_variant: Some("Editing"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::keys::KeyboardUiMode(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::keys::KeyboardUiMode>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::keys::KeyboardUiMode(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::keys::KeyboardUiMode>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -2063,14 +2102,17 @@ impl MarkupTyped for KeyIconMetadata {
                     rust_variant: Some("DragHandle"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::keys::KeyIcon(v)) as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::keys::KeyIcon>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::keys::KeyIcon(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::keys::KeyIcon>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -2187,15 +2229,17 @@ impl MarkupTyped for LayoutTypeMetadata {
                     rust_variant: Some("Symbols2Mod"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::layouts::LayoutType(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::layouts::LayoutType>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::layouts::LayoutType(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::layouts::LayoutType>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };
@@ -2272,15 +2316,17 @@ impl MarkupTyped for SuggestionKindMetadata {
                     rust_variant: Some("Clipboard"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v).ok().map(|v| {
-                    std::rc::Rc::new(ferroboard_core::text::SuggestionKind(v))
-                        as ferroui_base::BoxedValue
-                })
-            });
-            m.enum_to_value = Some(|v| {
-                v.downcast_ref::<ferroboard_core::text::SuggestionKind>()
-                    .map(|v| i64::from(v.0))
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v).ok().map(|v| {
+                        std::rc::Rc::new(ferroboard_core::text::SuggestionKind(v))
+                            as ferroui_base::BoxedValue
+                    })
+                },
+                to_value: |v| {
+                    v.downcast_ref::<ferroboard_core::text::SuggestionKind>()
+                        .map(|v| i64::from(v.0))
+                },
             });
             m
         };

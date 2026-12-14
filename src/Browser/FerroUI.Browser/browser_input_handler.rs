@@ -72,10 +72,6 @@ const DOM_DELTA_LINE: i32 = 1;
 /// `deltaMode` of a wheel event: the deltas are pages.
 const DOM_DELTA_PAGE: i32 = 2;
 
-/// The oldest a pointer event of the page can be when it is handled; an
-/// older one has a time stamp of another origin.
-const MAX_EVENT_AGE_MILLISECONDS: f64 = 60_000.0;
-
 /// The pixels the wheel delta of the framework stands for: the scroll
 /// content presenter scrolls 50 units per delta of 1, and the reference
 /// implementation of this backend divides the pixel deltas by 50.
@@ -140,7 +136,7 @@ impl BrowserInputHandler {
         let capture = Rc::new(ContainerPointerCapture::new(container.clone()));
 
         Self::create(top_level_impl, Box::new(page), capture, top_level_id, move |this| {
-            BrowserTextInputMethod::new(this, container, input_element)
+            BrowserTextInputMethod::new(this, container, input_element, top_level_id)
         })
     }
 
@@ -214,15 +210,29 @@ impl BrowserInputHandler {
     /// tracker takes the pointer for stopped (a page that draws on its own
     /// thread, on a slow phone), a finger lifted while it moves was stamped
     /// as if it had rested before, and a flick did not scroll on. The time
-    /// the browser raised the event is when the finger was there. An age
-    /// that is negative, not a number or older than a few seconds (a browser
-    /// whose time stamps have another origin) stands for an event raised now.
+    /// the browser raised the event is when the finger was there.
     fn event_timestamp(&self, event_age: f64) -> u64 {
         let now = self.sw.elapsed().as_secs_f64() * 1000.0;
-        let age = if (0.0..=MAX_EVENT_AGE_MILLISECONDS).contains(&event_age) { event_age } else { 0.0 };
-        let timestamp = ((now - age).max(0.0) as u64).max(self.last_pointer_timestamp.get());
+        let timestamp = Self::pointer_timestamp(now, event_age, self.last_pointer_timestamp.get());
         self.last_pointer_timestamp.set(timestamp);
         timestamp
+    }
+
+    /// The time stamp, on the clock of the handler (`now` milliseconds since
+    /// it was created), of a pointer event raised `event_age` milliseconds
+    /// ago, and not before `last`, the time stamp of the pointer event before
+    /// it. An age is one of the clock of the page when the event was raised
+    /// while the handler existed: from 0 to `now`. Any other (negative, not a
+    /// number, or older than the handler: a browser whose time stamps have
+    /// another origin) stands for an event raised now. An age is not cut off
+    /// at a length of its own: the events of one gesture that the page handles
+    /// late would get time stamps of two clocks, the ones before the cut of
+    /// the time they were raised and the ones after of the time they were
+    /// handled, and a flick whose last events were handled more than that
+    /// late was taken for a finger that rested before it was lifted.
+    fn pointer_timestamp(now: f64, event_age: f64, last: u64) -> u64 {
+        let age = if (0.0..=now).contains(&event_age) { event_age } else { 0.0 };
+        ((now - age).max(0.0) as u64).max(last)
     }
 
     pub(crate) fn set_input_root(&self, input_root: Rc<dyn IInputRoot>) {
@@ -435,22 +445,34 @@ impl BrowserInputHandler {
 
         // The event of the page is shared with the lazily computed points, so that it can be
         // released after the event has been processed whether or not the points were asked for.
-        let args_obj = Rc::new(Cell::new(Some(args_obj)));
+        // Skip the 3 heap allocations (Rc<Cell>, Box<FnOnce>, Rc<LazyCell>) when JS passes null/undefined
+        // (e.g., plain mouse hover with no buttons down). On non-wasm host unit tests `JsValue::is_null`
+        // is unsupported, so preserve the lazy cell path for mocked page tests.
+        #[cfg(target_arch = "wasm32")]
+        let has_event_obj = !(args_obj.is_null() || args_obj.is_undefined());
+        #[cfg(not(target_arch = "wasm32"))]
+        let has_event_obj = true;
 
-        let coalesced_events: IntermediatePoints = {
-            let args_obj = args_obj.clone();
-            let this = self.weak_self.clone();
-            let get_points: Box<dyn FnOnce() -> Option<Vec<RawPointerPoint>>> = Box::new(move || {
-                let args_obj = args_obj.take();
-                let (Some(this), Some(args_obj)) = (this.upgrade(), args_obj) else {
-                    return Some(Vec::new());
-                };
+        let (args_cell, coalesced_events) = if !has_event_obj {
+            (None, None)
+        } else {
+            let args_cell = Rc::new(Cell::new(Some(args_obj)));
+            let coalesced_events: IntermediatePoints = {
+                let args_obj = args_cell.clone();
+                let this = self.weak_self.clone();
+                let get_points: Box<dyn FnOnce() -> Option<Vec<RawPointerPoint>>> = Box::new(move || {
+                    let args_obj = args_obj.take();
+                    let (Some(this), Some(args_obj)) = (this.upgrade(), args_obj) else {
+                        return Some(Vec::new());
+                    };
 
-                // To minimize interop usage, we resolve all points properties in a single call.
-                let points_props = this.page.get_coalesced_events(&args_obj);
-                Some(Self::decode_coalesced_events(&points_props))
-            });
-            Rc::new(LazyCell::new(get_points))
+                    // To minimize interop usage, we resolve all points properties in a single call.
+                    let points_props = this.page.get_coalesced_events(&args_obj);
+                    Some(Self::decode_coalesced_events(&points_props))
+                });
+                Rc::new(LazyCell::new(get_points))
+            };
+            (Some(args_cell), Some(coalesced_events))
         };
 
         let handled = self.raw_pointer_event(
@@ -459,14 +481,15 @@ impl BrowserInputHandler {
             point,
             Self::to_raw_input_modifiers(modifier),
             pointer_id,
-            Some(coalesced_events),
+            coalesced_events,
             event_age,
         );
 
         // Release the handle of the event after processing it.
         // The intermediate points are only expected to be accessed synchronously during event processing.
-        let args_obj = args_obj.take();
-        drop(args_obj);
+        if let Some(args_cell) = args_cell {
+            drop(args_cell.take());
+        }
 
         handled
     }
@@ -1216,6 +1239,9 @@ mod tests {
         fn set_surrounding_text(&self, _text: &str, _start: i32, _end: i32) {}
         fn set_selection(&self, _start: i32, _end: i32) {}
         fn set_input_masked(&self, _masked: bool) {}
+        fn set_accessible(&self, _accessible: bool) -> bool {
+            false
+        }
         fn has_text_input_element(&self) -> bool {
             false
         }
@@ -2052,6 +2078,24 @@ mod tests {
         assert!(fixture.event(1).timestamp() >= now);
         assert!(fixture.event(2).timestamp() >= fixture.event(1).timestamp());
         assert_eq!(fixture.event(2).timestamp(), fixture.event(3).timestamp());
+    }
+
+    #[test]
+    fn a_pointer_event_handled_long_after_it_was_raised_keeps_the_time_it_was_raised() {
+        // A gesture whose events are handled more than a minute late: each keeps its own time.
+        let now = 200_000.0;
+        let raised = [100_000u32, 100_016, 100_032, 100_048];
+        let mut last = 0;
+        for time in raised {
+            last = BrowserInputHandler::pointer_timestamp(now, now - f64::from(time), last);
+            assert_eq!(last, u64::from(time));
+        }
+        // An age of another origin (older than the handler, negative, not a number) is now, and the
+        // time stamps do not go back.
+        assert_eq!(BrowserInputHandler::pointer_timestamp(now, now + 1.0, 0), 200_000);
+        assert_eq!(BrowserInputHandler::pointer_timestamp(now, -5.0, 0), 200_000);
+        assert_eq!(BrowserInputHandler::pointer_timestamp(now, f64::NAN, 0), 200_000);
+        assert_eq!(BrowserInputHandler::pointer_timestamp(now, 150_000.0, 60_000), 60_000);
     }
 
     #[test]

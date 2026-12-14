@@ -14,7 +14,7 @@ fn source_current_culture_ignore_case_orders_accented_label_before_z() {
 }
 #[test]
 fn source_gallery_filter_canonical_equivalence_requires_culture_data() {
-    CultureInfo::set_current_culture(CultureInfo::get_culture_info("en-US"));
+    CultureInfo::set_current_formatting(CultureInfo::get_culture_info("en-US"));
     let data: serde_json::Value = serde_json::from_str(include_str!("../gallery.json")).unwrap();
     let case = data["corpus"]["filtering"]
         .as_array()

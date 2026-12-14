@@ -326,6 +326,17 @@ fn fast_bezpath_line_stroke_bounds(path: &BezPath, pen: &dyn IPen) -> Option<Rec
     }
 }
 
+#[cfg(feature = "metal")]
+#[derive(Clone, PartialEq, Eq)]
+struct StrokeCacheKey {
+    thickness: u64,
+    cap: i32,
+    join: i32,
+    miter_limit: u64,
+    offset: u64,
+    dashes: Vec<u64>,
+}
+
 #[derive(Clone)]
 pub struct Geometry {
     pub stroke: BezPath,
@@ -335,6 +346,10 @@ pub struct Geometry {
     transform: Matrix,
     #[cfg(feature = "metal")]
     native_fill: std::sync::OnceLock<Arc<ImmutableNativePath>>,
+    #[cfg(feature = "metal")]
+    native_stroke_source: std::sync::OnceLock<Arc<ImmutableNativePath>>,
+    #[cfg(feature = "metal")]
+    native_stroke: Arc<std::sync::Mutex<Option<(StrokeCacheKey, Arc<ImmutableNativePath>)>>>,
 }
 impl Geometry {
     #[cfg(feature = "metal")]
@@ -347,6 +362,64 @@ impl Geometry {
                  .0,
         )
     }
+    #[cfg(feature = "metal")]
+    pub fn native_stroke(&self, pen: &dyn IPen) -> Option<ffi::Ptr> {
+        if self.stroke.is_empty() || pen.thickness() <= 0.0 {
+            return None;
+        }
+        let cap = match pen.line_cap() {
+            PenLineCap::Flat => 0,
+            PenLineCap::Round => 1,
+            PenLineCap::Square => 2,
+        };
+        let join = match pen.line_join() {
+            PenLineJoin::Miter => 0,
+            PenLineJoin::Round => 1,
+            PenLineJoin::Bevel => 2,
+        };
+        let dash = pen.dash_style();
+        let values: Vec<f64> = dash
+            .as_ref()
+            .map(|d| d.dashes().unwrap_or_default().iter().map(|v| v * pen.thickness()).collect())
+            .unwrap_or_default();
+        let offset = dash.as_ref().map_or(0., |d| d.offset() * pen.thickness());
+        let key = StrokeCacheKey {
+            thickness: pen.thickness().to_bits(),
+            cap,
+            join,
+            miter_limit: pen.miter_limit().to_bits(),
+            offset: offset.to_bits(),
+            dashes: values.iter().map(|v| v.to_bits()).collect(),
+        };
+        let mut guard = self.native_stroke.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((cached_key, cached_path)) = guard.as_ref() {
+            if *cached_key == key {
+                return Some(cached_path.0 .0);
+            }
+        }
+        let src = self
+            .native_stroke_source
+            .get_or_init(|| Arc::new(ImmutableNativePath(native(&self.stroke))));
+        let stroked = unsafe {
+            let p = ffi::q_stroke(
+                src.0 .0,
+                pen.thickness(),
+                cap,
+                join,
+                pen.miter_limit(),
+                values.as_ptr(),
+                values.len(),
+                offset,
+            );
+            if p.is_null() {
+                return None;
+            }
+            Arc::new(ImmutableNativePath(Owned::new(p)))
+        };
+        let ptr = stroked.0 .0;
+        *guard = Some((key, stroked));
+        Some(ptr)
+    }
     pub fn new(path: BezPath, rule: FillRule) -> Arc<Self> {
         Arc::new(Self {
             fill: Some(path.clone()),
@@ -356,6 +429,10 @@ impl Geometry {
             transform: Matrix::IDENTITY,
             #[cfg(feature = "metal")]
             native_fill: Default::default(),
+            #[cfg(feature = "metal")]
+            native_stroke_source: Default::default(),
+            #[cfg(feature = "metal")]
+            native_stroke: Default::default(),
         })
     }
     pub fn paths(stroke: BezPath, fill: Option<BezPath>, rule: FillRule) -> Arc<Self> {
@@ -367,6 +444,10 @@ impl Geometry {
             transform: Matrix::IDENTITY,
             #[cfg(feature = "metal")]
             native_fill: Default::default(),
+            #[cfg(feature = "metal")]
+            native_stroke_source: Default::default(),
+            #[cfg(feature = "metal")]
+            native_stroke: Default::default(),
         })
     }
     pub fn rectangle(r: Rect) -> Arc<Self> {
@@ -537,6 +618,10 @@ impl IGeometryImpl for Geometry {
             transform: m,
             #[cfg(feature = "metal")]
             native_fill: Default::default(),
+            #[cfg(feature = "metal")]
+            native_stroke_source: Default::default(),
+            #[cfg(feature = "metal")]
+            native_stroke: Default::default(),
         })
     }
     fn try_get_point_at_distance(&self, d: f64) -> Option<Point> {

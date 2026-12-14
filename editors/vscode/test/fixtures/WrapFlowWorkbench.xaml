@@ -1,0 +1,6 @@
+<WrapPanel xmlns="https://github.com/ferroui" Name="Palette" Width="240" Height="120"
+           Orientation="Horizontal" ItemWidth="72" ItemSpacing="8" LineSpacing="6">
+    <Border Name="First" Width="60" Height="28" Background="#BCD6F8" />
+    <Border Name="Second" Width="64" Height="28" Background="#DBE8FB" />
+    <Border Name="Third" Width="58" Height="28" Background="#E5EDF9" />
+</WrapPanel>

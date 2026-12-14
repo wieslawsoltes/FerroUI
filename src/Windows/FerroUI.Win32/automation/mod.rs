@@ -27,7 +27,9 @@ mod interop_automation_node;
 mod root_automation_node;
 mod text_pattern_marshalling;
 mod text_range_node;
+mod trace;
 
+#[cfg(any(windows, test))]
 pub(crate) use automation_event_sink::Win32AutomationEventSink;
 #[allow(unused_imports)] // The window uses them on Windows.
 pub(crate) use automation_node::{AutomationNode, NodeKind};

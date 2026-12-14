@@ -8,6 +8,7 @@ import {
     restoreMaskedText
 } from "./inputOptions";
 import { ViewBox, viewBoxOf, viewPoint } from "./pointerPosition";
+import { isEditContextComposing, isEditContextTarget, isPasteOfKeyDown } from "./editContext";
 import { readTextSelection, setTextInputState as writeTextInputState, subscribeTextInput, TextInputElement, writeTextSelection } from "./textInput";
 
 enum RawInputModifiers {
@@ -106,7 +107,9 @@ export class InputHelper {
 
         globalThis.document.addEventListener("paste", args => {
             const paste = this.clipboardPaste;
-            if (!paste || args.target !== paste.keyDown.target) {
+            // Not in the original (#1871): the paste of a view element with an EditContext goes
+            // to the selection of the document, not to the element (isPasteOfKeyDown).
+            if (!paste || !isPasteOfKeyDown(args.target, paste.keyDown.target, globalThis.document.activeElement)) {
                 return;
             }
 
@@ -474,12 +477,16 @@ export class InputHelper {
     // One exception to 2: a key down whose handling started a read of the clipboard through the
     // paste event (browsers without the asynchronous Clipboard API) keeps its
     // default action, which is the paste.
+    private static isComposingKey(args: KeyboardEvent): boolean {
+        return args.isComposing || isEditContextComposing(args.target);
+    }
+
     private static shouldPreventDefault(args: KeyboardEvent, handled: boolean): boolean {
         if (this.clipboardPaste?.keyDown === args) {
             return false;
         }
 
-        if (args.isComposing || args.key === "Process" || args.key === "Dead" || args.keyCode === 229) {
+        if (this.isComposingKey(args) || args.key === "Process" || args.key === "Dead" || args.keyCode === 229) {
             return false;
         }
 
@@ -507,11 +514,12 @@ export class InputHelper {
     // Not in the original, which passes the key of the event as it is. A key pressed while the
     // input method composes belongs to the input method: the Enter or Space that picks a
     // candidate, the arrows that move through them. Chrome and Firefox report "Process" for it on
-    // some systems and the literal key on others (macOS), with `isComposing` set. The framework
-    // gets "Process" (`Key::ImeProcessed`, with the physical key in `code`) in both cases, so a
-    // shortcut of the application on Enter does not run while a candidate is picked.
+    // some systems and the literal key on others (macOS), with `isComposing` set (and in Chromium
+    // with EditContext, `isEditContextComposing(args.target)` while `args.isComposing` is false).
+    // The framework gets "Process" (`Key::ImeProcessed`, with the physical key in `code`) in both
+    // cases, so a shortcut of the application on Enter does not run while a candidate is picked.
     private static keyOf(args: KeyboardEvent): string {
-        return args.isComposing ? "Process" : args.key;
+        return this.isComposingKey(args) ? "Process" : args.key;
     }
 
     public static subscribeKeyEvents(element: HTMLInputElement, topLevelId: number) {
@@ -521,7 +529,8 @@ export class InputHelper {
         const keyDownHandler = (args: KeyboardEvent) => {
             const previous = this.pasteKeyDown;
             const command = args.ctrlKey || args.metaKey;
-            const pasteShortcut = !args.isComposing && !args.altKey &&
+            const composing = this.isComposingKey(args);
+            const pasteShortcut = !composing && !args.altKey &&
                 ((command && args.key.toLowerCase() === "v") || (!command && args.shiftKey && args.key === "Insert"));
             this.pasteKeyDown = pasteShortcut ? args : undefined;
             try {
@@ -530,7 +539,7 @@ export class InputHelper {
                 // A browser that reports a delete key with the input method code keeps its
                 // default action, which arrives as a delete input event after this key has
                 // already deleted.
-                if (handled && !args.isComposing && args.keyCode === 229 &&
+                if (handled && !composing && args.keyCode === 229 &&
                     (args.key === "Backspace" || args.key === "Delete")) {
                     this.handledDeleteKeys.add(element);
                 } else {
@@ -603,8 +612,10 @@ export class InputHelper {
 
         // Not in the original: the events of the textarea of a connection client bubble here too.
         // They belong to its own protocol (subscribeConnectionTextEvents), never to this path.
+        // Not in the original (#1871): the view element with an EditContext reports its text through
+        // the context (editContext.ts); its own input and composition events are not this path's.
         const compositionStartHandler = (args: CompositionEvent) => {
-            if (isTextInputElement(args.target)) return;
+            if (isTextInputElement(args.target) || isEditContextTarget(args.target)) return;
             clearCompositionCommit();
             invalidateReplacement();
             composing = true;
@@ -613,7 +624,7 @@ export class InputHelper {
         element.addEventListener("compositionstart", compositionStartHandler);
 
         const beforeInputHandler = (args: InputEvent) => {
-            if (isTextInputElement(args.target)) return;
+            if (isTextInputElement(args.target) || isEditContextTarget(args.target)) return;
             if (isUnforwardedMaskedInsertion(element.type, args.inputType)) {
                 args.preventDefault();
                 return;
@@ -696,7 +707,7 @@ export class InputHelper {
         };
         const inputHandler = (event: Event) => {
             const args = event as InputEvent;
-            if (isTextInputElement(args.target)) return;
+            if (isTextInputElement(args.target) || isEditContextTarget(args.target)) return;
             forwardInput(args);
             // Outside a composition a masked element holds only the mask the framework wrote.
             if (!composing && !args.isComposing) restoreMaskedText(element);
@@ -713,14 +724,14 @@ export class InputHelper {
         element.addEventListener("blur", clearCompositionCommit);
 
         const compositionUpdateHandler = (args: CompositionEvent) => {
-            if (composing && !isTextInputElement(args.target)) {
+            if (composing && !isTextInputElement(args.target) && !isEditContextTarget(args.target)) {
                 FerroExports.InputHelper?.OnCompositionUpdate(topLevelId, args.data);
             }
         };
         element.addEventListener("compositionupdate", compositionUpdateHandler);
 
         const compositionEndHandler = (args: CompositionEvent) => {
-            if (isTextInputElement(args.target)) return;
+            if (isTextInputElement(args.target) || isEditContextTarget(args.target)) return;
             const wasComposing = composing;
             composing = false;
             clearCompositionCommit();
@@ -796,13 +807,17 @@ export class InputHelper {
         // to the native control, and with the implicit capture of a press, which moves the release
         // to the element of the view so that the native control never gets its click. Events whose
         // target is inside a native control are left to it; while the view captures the pointer the
-        // target is the element of the view.
+        // target is the element of the view. The same holds for the elements of the element bridge
+        // (elementBridge.ts), which take pointer events only while a request is armed.
         const isForNativeControl = (args: Event) => {
             const target = args.target;
             if (!(target instanceof Element) || target === element) {
                 return false;
             }
-            const nativeHost = target.closest(".ferroui-native-host");
+            if (target.parentElement === element && target.tagName === "CANVAS") {
+                return false;
+            }
+            const nativeHost = target.closest(".ferroui-native-host, .ferroui-element-bridge");
             return nativeHost !== null && nativeHost !== target && element.contains(nativeHost);
         };
 
@@ -816,13 +831,16 @@ export class InputHelper {
                 return;
             }
             const box = viewBoxOf(element);
-            moveBoxes.set(args, box);
+            const hasCoalesced = args.buttons !== 0 || args.pointerType !== "mouse";
+            if (hasCoalesced) {
+                moveBoxes.set(args, box);
+            }
             const [x, y] = viewPoint(box, args.clientX, args.clientY);
             FerroExports.InputHelper?.OnPointerMove(
                 topLevelId, args.pointerType, args.pointerId, x, y,
                 args.pressure, args.tiltX, args.tiltY, args.twist ?? 0,
                 args.width ?? 0, args.height ?? 0,
-                this.getModifiers(args), eventAge(args), args);
+                this.getModifiers(args), eventAge(args), hasCoalesced ? args : null);
             args.preventDefault();
         };
 
@@ -1124,9 +1142,12 @@ export class InputHelper {
             return;
         }
 
+        const prevValue = input.value;
         writeTextInputState(input, text, anchor, active, revision);
-        input.style.width = "20px";
-        input.style.width = `${input.scrollWidth}px`;
+        if (input.value !== prevValue) {
+            input.style.width = "20px";
+            input.style.width = `${input.scrollWidth}px`;
+        }
     }
 
     public static setInputOptions(input: TextInputElement, inputMode: string, enterKeyHint: string,
@@ -1178,12 +1199,15 @@ export class InputHelper {
         // A single-line input strips line breaks from its value. Preserve
         // one proxy character for every UTF-16 unit in a line delimiter.
         const projected = text.replace(/[\r\n]/g, " ");
-        if (inputElement.value !== projected) inputElement.value = projected;
+        const valueChanged = inputElement.value !== projected;
+        if (valueChanged) inputElement.value = projected;
         writeTextSelection(inputElement, start, end);
         this.surroundingProjections.set(inputElement, { value: projected, selection: readTextSelection(inputElement) });
         rememberMaskedText(inputElement, projected, start, end);
-        inputElement.style.width = "20px";
-        inputElement.style.width = `${inputElement.scrollWidth}px`;
+        if (valueChanged) {
+            inputElement.style.width = "20px";
+            inputElement.style.width = `${inputElement.scrollWidth}px`;
+        }
     }
 
     // Not in the original: a change of the selection alone. The value is not written, the

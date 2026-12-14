@@ -47,9 +47,13 @@ pub fn register_types() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         ferroui_markup_xaml::register_types();
+        #[cfg(feature = "dialogs")]
         ferroui_dialogs::register_types();
-        ferroui_media_camera_controls::register_types();
-        ferroui_media_video_controls::register_types();
+        #[cfg(feature = "media-controls")]
+        {
+            ferroui_media_camera_controls::register_types();
+            ferroui_media_video_controls::register_types();
+        }
         TypeInfo::register_namespaces(NAMESPACES);
         TypeInfo::register_table(TYPES);
         crate::rust_paths::register_rust_paths();
@@ -64,8 +68,8 @@ pub fn register_types() {
 /// What the untyped value conversions must know about the types of this crate: the nullable
 /// forms of the enumerations and of the converter, and the converter as its contract.
 fn register_value_types() {
-    ValueTypes::register_nullable::<DensityStyle>();
-    ValueTypes::register_nullable::<CornerRadiusToThicknessConverterKind>();
+    ValueTypes::register_nullable_enum::<DensityStyle>();
+    ValueTypes::register_nullable_enum::<CornerRadiusToThicknessConverterKind>();
     ValueTypes::register_nullable::<Rc<CornerRadiusToThicknessConverter>>();
     ValueTypes::register_cast::<Rc<CornerRadiusToThicknessConverter>, Rc<dyn IValueConverter>>(|c| c.clone());
 }

@@ -151,8 +151,10 @@ pub(crate) struct FontFace {
     /// The outlines read so far, by variation instance.
     outlines: Mutex<OutlineCache>,
     /// Decoded `sbix`/`CBDT` color bitmap glyphs cached by `(strike_ppem, glyph_id)`.
-    bitmap_glyphs: Mutex<FastGlyphMap<(u16, u16), Option<Arc<crate::color_glyph::BitmapGlyph>>>>,
+    bitmap_glyphs: Mutex<BitmapGlyphCache>,
 }
+
+type BitmapGlyphCache = FastGlyphMap<(u16, u16), Option<Arc<crate::color_glyph::BitmapGlyph>>>;
 
 #[derive(Default)]
 struct OutlineCache {
@@ -546,9 +548,9 @@ impl FontFace {
 fn shear(outline: &mut GlyphOutline, skew: f32) {
     let mut bounds = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
     for segment in &mut outline.segments {
-        let used = if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_LINE as u32 {
+        let used = if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_LINE {
             2
-        } else if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC as u32 {
+        } else if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC {
             3
         } else {
             4
