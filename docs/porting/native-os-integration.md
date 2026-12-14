@@ -348,6 +348,14 @@ through a context attached to the view element instead of the hidden input eleme
   forth with its mask); `RichEditBox` keeps its textarea and its protocol. Other browsers, and an
   application that sets `BrowserPlatformOptions::use_edit_context` to `false`, keep the hidden
   input element.
+- **Assistive technology.** While the view mirrors its automation tree (the "Enable
+  accessibility" button, `BrowserPlatformOptions::accessibility`, or
+  `FerroView::set_accessibility_enabled`) every client goes through the hidden input element: a
+  screen reader reads and follows the caret of that focused text field, named after the text peer
+  and pointing at its multiline mirror (`accessibility.ts`). An element with a context holds no
+  text of the page, so it would be announced as an empty, unnamed application. Turning the mirror
+  on or off moves a focused client to the other route: its composition ends and the element it
+  goes through now gets its text and its keyboard hints.
 - **Mirror.** The text and the selection of the client are mirrored into the context as into the
   input element (line breaks as spaces, UTF-16 offsets); while a composition runs the context
   keeps its text and the latest mirror is applied when it ends. The keyboard hints

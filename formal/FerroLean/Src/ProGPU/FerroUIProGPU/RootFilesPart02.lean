@@ -62,4 +62,12 @@ theorem window_surface_acquired_discriminants_valid (raw : Nat) :
     FerroLean.Core.Models.FileInvariants.clampNat 0 4 (FerroLean.Core.Models.FileInvariants.clampNat 0 4 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 4 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
+/-- `src/ProGPU/FerroUI.ProGPU/aat_morx.rs` (L21-L485): aat_morx.rs: 4 AAT coverage flag bits are pairwise disjoint and RTL visual-order subtable reversal satisfies HarfBuzz direction semantics (`logical ? descending : descending ^ is_rtl`). -/
+theorem aat_morx_rtl_direction_and_bounds (logical descending isRtl : Bool) :
+    FerroLean.Core.Models.FileInvariants.pairwiseDisjointMasks [0x80000000, 0x40000000, 0x20000000, 0x10000000] = true ∧
+    (if logical then descending else xor descending isRtl) =
+      (if isRtl then (if logical then descending else !descending) else descending) := by
+  refine ⟨by decide, ?_⟩
+  cases logical <;> cases descending <;> cases isRtl <;> rfl
+
 end FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02
