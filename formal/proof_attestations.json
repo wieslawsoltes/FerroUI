@@ -1,5 +1,16 @@
 {
   "schemaVersion": 1,
   "description": "Audited refactor attestations for non-semantic changes to shipped FerroUI crates already covered by existing kernel-audited Lean 4 laws. Every entry is strictly verified by formal/tools/check_change_proof_gate.py.",
-  "attestations": []
+  "attestations": [
+    {
+      "unit": "src/ProTranslate/FerroUI.ProTranslate.Studio",
+      "files": [
+        "src/ProTranslate/FerroUI.ProTranslate.Studio/ai.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.ProTranslate.FerroUIProTranslateStudio.RootFiles.ai_ai_provider_discriminants_valid"
+      ],
+      "reason": "#1911: whitespace-only formatting cleanup (removed one stray blank line in ai.rs for cargo fmt --check); zero behavioral change."
+    }
+  ]
 }
