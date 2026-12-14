@@ -316,6 +316,10 @@ struct Generator<'a> {
     /// The argument types of routed events, by path: their members become accessors of the event
     /// being handled.
     event_args: HashSet<String>,
+    /// Short snake-case names owned by a `DefKind::Class` in an area `(snake_name, area_name)`:
+    /// a non-class type in another area prefixes its functions with its area name so the class
+    /// keeps the unprefixed `ferro_<class>_<member>` ABI name.
+    class_short_names: HashSet<(String, &'static str)>,
 }
 
 /// One planned parameter: its C parameters, prelude statements, optional scope wrappers (for
@@ -2480,6 +2484,17 @@ pub fn generate(
             event_args.insert((*path).clone());
         }
     }
+    let mut class_short_names: HashSet<(String, &'static str)> = HashSet::new();
+    for area in AREAS {
+        let Some(krate) = workspace.crate_index(area.krate) else {
+            continue;
+        };
+        for def in &workspace.crates[krate].defs {
+            if def.is_public() && def.kind == DefKind::Class {
+                class_short_names.insert((snake(&def.name), area.name));
+            }
+        }
+    }
     let generator = Generator {
         workspace,
         defs,
@@ -2487,6 +2502,7 @@ pub fn generate(
         hand_written,
         view_form: std::cell::Cell::new(false),
         event_args,
+        class_short_names,
     };
     let mut generated = Generated::default();
     let mut used_names: HashSet<String> = hand_written.clone();
@@ -3076,16 +3092,16 @@ impl Generator<'_> {
         }
         let parent = item.parent.as_deref();
         let parent_def = parent.and_then(|path| self.defs.get(path).copied());
-        let parent_name = if let Some((krate, def)) = parent_def {
+        let (parent_name, parent_kind) = if let Some((krate, def)) = parent_def {
             let found = self.workspace.def(krate, def);
             if found.kind == DefKind::Trait || self.workspace.has_any_generics(krate, def) {
                 return Err("constant on trait or generic type".to_string());
             }
-            Some(found.name.clone())
+            (Some(found.name.clone()), Some(found.kind))
         } else if item.kind == "assoc_const" {
             return Err("associated constant without parent definition".to_string());
         } else {
-            None
+            (None, None)
         };
         let mut used = HashSet::new();
         let out = self.output(ty, shape, area.name, &mut used)?;
@@ -3102,7 +3118,14 @@ impl Generator<'_> {
                 "the name {base_name} is a hand-written function of the core (bindings/model/hand-written.json)"
             ));
         }
-        let c_name = if names.contains(&base_name) {
+        let reserved_by_other_class = parent_kind != Some(DefKind::Class)
+            && parent_name.as_ref().is_some_and(|name| {
+                let short = snake(name);
+                self.class_short_names
+                    .iter()
+                    .any(|(class_short, class_area)| *class_short == short && *class_area != area.name)
+            });
+        let c_name = if reserved_by_other_class || names.contains(&base_name) {
             let longer = format!(
                 "ferro_{}_{}",
                 area.name,
@@ -3497,7 +3520,15 @@ impl Generator<'_> {
                 "the name {base_name} is a hand-written function of the core (bindings/model/hand-written.json)"
             ));
         }
-        let c_name = if names.contains(&base_name) {
+        let reserved_by_other_class = !event_form
+            && parent_kind != Some(DefKind::Class)
+            && parent_name.as_ref().is_some_and(|name| {
+                let short = snake(name);
+                self.class_short_names
+                    .iter()
+                    .any(|(class_short, class_area)| *class_short == short && *class_area != area.name)
+            });
+        let c_name = if reserved_by_other_class || names.contains(&base_name) {
             let longer = format!(
                 "ferro_{}_{}",
                 area.name,

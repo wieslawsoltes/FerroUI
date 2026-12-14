@@ -50427,7 +50427,7 @@ pub unsafe extern "C" fn ferro_italic_new(out: *mut FerroHandle) -> FerroStatus 
 
 /// Calls `ferroui_controls::documents::LineBreak::new` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_controls_line_break_new(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_line_break_new(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;

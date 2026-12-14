@@ -5117,10 +5117,10 @@ fn generated_functions_74() {
     assert!(unsafe { ferro_grapheme_length(0, std::ptr::null_mut()) } < 0, "ferro_grapheme_length");
     assert!(unsafe { ferro_grapheme_break_class_count(std::ptr::null_mut()) } < 0, "ferro_grapheme_break_class_count");
     assert!(unsafe { ferro_grapheme_break_class_from_u32(0, std::ptr::null_mut()) } < 0, "ferro_grapheme_break_class_from_u32");
-    assert!(unsafe { ferro_line_break_new(0, 0, false, std::ptr::null_mut()) } < 0, "ferro_line_break_new");
-    assert!(unsafe { ferro_line_break_position_measure(0, std::ptr::null_mut()) } < 0, "ferro_line_break_position_measure");
-    assert!(unsafe { ferro_line_break_position_wrap(0, std::ptr::null_mut()) } < 0, "ferro_line_break_position_wrap");
-    assert!(unsafe { ferro_line_break_required(0, std::ptr::null_mut()) } < 0, "ferro_line_break_required");
+    assert!(unsafe { ferro_base_line_break_new(0, 0, false, std::ptr::null_mut()) } < 0, "ferro_base_line_break_new");
+    assert!(unsafe { ferro_base_line_break_position_measure(0, std::ptr::null_mut()) } < 0, "ferro_base_line_break_position_measure");
+    assert!(unsafe { ferro_base_line_break_position_wrap(0, std::ptr::null_mut()) } < 0, "ferro_base_line_break_position_wrap");
+    assert!(unsafe { ferro_base_line_break_required(0, std::ptr::null_mut()) } < 0, "ferro_base_line_break_required");
 }
 
 #[test]

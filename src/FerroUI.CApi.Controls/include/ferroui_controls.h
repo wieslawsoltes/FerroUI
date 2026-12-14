@@ -16530,7 +16530,7 @@ FerroStatus ferro_italic_new(FerroHandle* out);
 
 // Calls `ferroui_controls::documents::LineBreak::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
-FerroStatus ferro_controls_line_break_new(FerroHandle* out);
+FerroStatus ferro_line_break_new(FerroHandle* out);
 
 // Calls `ferroui_controls::documents::MarkerType::is_numbered`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
