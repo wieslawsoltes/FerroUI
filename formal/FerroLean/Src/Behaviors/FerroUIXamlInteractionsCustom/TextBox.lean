@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.TextBox
 -/
 
-namespace FerroLean.InteractionsCustom.TextBox
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.TextBox
 
 structure HSlot where
   hasH : Bool
@@ -21,4 +21,4 @@ theorem textbox_select_all_single_handler_accounting_and_idempotent (s : HSlot) 
   rcases s with ⟨b, a, r⟩
   cases b <;> simp [HSlot.wf, HSlot.detach, HSlot.attach] at h ⊢ <;> omega
 
-end FerroLean.InteractionsCustom.TextBox
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.TextBox

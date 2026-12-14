@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroRibbon.FerroRibbonCore.Model
 -/
 
-namespace FerroLean.FerroRibbonCore.Model
+namespace FerroLean.Components.FerroRibbon.FerroRibbonCore.Model
 
 def insertOrd (x : Nat) : List Nat → List Nat
   | [] => [x]
@@ -18,4 +18,4 @@ theorem ribbon_model_merger_ordered_insert_preserves_sorted (x : Nat) (xs : List
     · simp [h]
     · simp [h, ih.1, ih.2]
 
-end FerroLean.FerroRibbonCore.Model
+end FerroLean.Components.FerroRibbon.FerroRibbonCore.Model

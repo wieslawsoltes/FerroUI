@@ -2,7 +2,7 @@
   # FerroLean.Core.Models.MarkupAndStyling
 -/
 
-namespace FerroLean.Xaml
+namespace FerroLean.Core.Models.MarkupAndStyling
 
 inductive SelectorMatchResult where
   | neverThisType      -- 0 (⊥)
@@ -12,9 +12,8 @@ inductive SelectorMatchResult where
   | alwaysThisType     -- 4 (⊤)
   deriving Repr, DecidableEq, Inhabited
 
-end FerroLean.Xaml
 
-namespace FerroLean.Xaml.SelectorMatchResult
+namespace SelectorMatchResult
 
 def rank : SelectorMatchResult → Nat
   | .neverThisType      => 0
@@ -23,4 +22,6 @@ def rank : SelectorMatchResult → Nat
   | .alwaysThisInstance => 3
   | .alwaysThisType     => 4
 
-end FerroLean.Xaml.SelectorMatchResult
+end SelectorMatchResult
+
+end FerroLean.Core.Models.MarkupAndStyling

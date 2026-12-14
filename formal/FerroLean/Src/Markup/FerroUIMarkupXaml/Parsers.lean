@@ -2,7 +2,7 @@
   # FerroLean.Src.Markup.FerroUIMarkupXaml.Parsers
 -/
 
-namespace FerroLean.MarkupXaml.Parsers
+namespace FerroLean.Src.Markup.FerroUIMarkupXaml.Parsers
 
 def parenPropValid (openP hasOwner closeP atEnd : Bool) : Bool :=
   if openP then hasOwner && closeP && atEnd else atEnd
@@ -13,4 +13,4 @@ theorem property_parser_parenthesized_requires_owner_and_close (hasOwner closeP 
     parenPropValid true true true true = true := by
   cases hasOwner <;> cases closeP <;> cases atEnd <;> decide
 
-end FerroLean.MarkupXaml.Parsers
+end FerroLean.Src.Markup.FerroUIMarkupXaml.Parsers

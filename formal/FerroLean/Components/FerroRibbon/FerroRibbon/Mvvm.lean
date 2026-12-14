@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroRibbon.FerroRibbon.Mvvm
 -/
 
-namespace FerroLean.FerroRibbon.Mvvm
+namespace FerroLean.Components.FerroRibbon.FerroRibbon.Mvvm
 
 def lookupRes (own dictFallback sys : Option (Option Nat)) : Option (Option Nat) :=
   match own with
@@ -18,4 +18,4 @@ theorem ribbon_template_resource_lookup_precedence_and_null_stop
     lookupRes none none sys = sys := by
   simp [lookupRes]
 
-end FerroLean.FerroRibbon.Mvvm
+end FerroLean.Components.FerroRibbon.FerroRibbon.Mvvm

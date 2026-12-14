@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Logic
 -/
 
-namespace FerroLean.InteractionsCustom.Logic
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Logic
 
 def switchDispatch (val : Nat) : List (Nat × Nat) → Option Nat
   | [] => none
@@ -25,4 +25,4 @@ theorem switch_case_first_match_wins_and_default_exclusive
     · simp only [h, ↓reduceIte] at hs ⊢; exact hs
     · simp only [h, ↓reduceIte] at hs ⊢; exact ih hs
 
-end FerroLean.InteractionsCustom.Logic
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Logic

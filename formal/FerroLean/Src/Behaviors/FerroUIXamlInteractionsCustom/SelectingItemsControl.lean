@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.SelectingItemsControl
 -/
 
-namespace FerroLean.InteractionsCustom.SelectingItemsControl
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.SelectingItemsControl
 
 def cmpOptAsc : Option Nat → Option Nat → Ordering
   | none, none => .eq
@@ -24,4 +24,4 @@ theorem search_header_comparator_order_and_direction_duality (x : Option Nat) (a
   | some n =>
     simp [cmpOpt, cmpOptAsc, swapOrd, compare, compareOfLessAndEq]
 
-end FerroLean.InteractionsCustom.SelectingItemsControl
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.SelectingItemsControl

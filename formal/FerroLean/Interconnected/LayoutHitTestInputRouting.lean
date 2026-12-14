@@ -8,6 +8,7 @@ import FerroLean.Core.Models.FileInvariants
 -/
 
 namespace FerroLean.Interconnected.LayoutHitTestInputRouting
+open FerroLean.Core.Models.FileInvariants
 
 /-- 2D Axis-Aligned Bounding Box (`CompositionHitTestAabbTree`). -/
 structure Aabb2D where
@@ -37,13 +38,13 @@ theorem hit_test_aabb_union_pruning_sound (a b : Aabb2D) (x y : Int) :
     `[minSz, maxSz]` and arranging inside `finalAvail >= minSz` guarantees non-negative
     arranged extent within `[minSz, maxSz]`. -/
 theorem layout_measure_to_arrange_bounds (minSz maxSz desired : Nat) (hle : minSz ≤ maxSz) :
-    let m := FerroLean.Core.FileInvariants.clampNat minSz maxSz desired
+    let m := FerroLean.Core.Models.FileInvariants.clampNat minSz maxSz desired
     minSz ≤ m ∧ m ≤ maxSz ∧
-    FerroLean.Core.FileInvariants.clampNat minSz maxSz m = m := by
+    FerroLean.Core.Models.FileInvariants.clampNat minSz maxSz m = m := by
   dsimp only
-  have hb := FerroLean.Core.FileInvariants.clampNat_bounds (x := desired) hle
+  have hb := FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (x := desired) hle
   refine ⟨hb.1, hb.2, ?_⟩
-  unfold FerroLean.Core.FileInvariants.clampNat
+  unfold FerroLean.Core.Models.FileInvariants.clampNat
   by_cases h1 : desired < minSz <;> by_cases h2 : maxSz < desired <;>
     simp [h1, h2] <;> by_cases h3 : maxSz < minSz <;> simp [h3] <;> omega
 
