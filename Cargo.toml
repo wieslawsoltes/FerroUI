@@ -122,6 +122,8 @@ members = [
     "src/FerroUI.View.Syntax",
     # The universal C ABI (#636, docs/c-abi.md).
     "src/FerroUI.CApi",
+    # Shared-memory C ABI runtime bridges for .NET 11 bindings.
+    "bindings/*/native",
     # An Osprey Native host on FerroUI (docs/osprey-native-host.md).
     "src/FerroUI.OspreyNative",
     "src/FerroUI.Controls.ColorPicker",
@@ -216,6 +218,8 @@ members = [
     "src/tools/RichTextOracle",
     # The generator of the C ABI: the API model format 2 and the typed functions (#2107).
     "src/tools/FerroUI.CApi.Generator",
+    # Thin transparent Cargo wrapper for worktree-safe sccache, split incremental, doctor/setup and coherence checks.
+    "src/tools/cargo-ferro",
     # The generated areas of the C ABI and the library of an application (#2096, #2118).
     "src/FerroUI.CApi.Base",
     "src/FerroUI.CApi.Controls",
@@ -860,6 +864,27 @@ opt-level = "s"
 
 [profile.browser.package.ferroui-controls]
 opt-level = "s"
+
+[profile.browser.package.ferroui-system]
+opt-level = "s"
+
+[profile.browser.package.ferroui-browser]
+opt-level = "s"
+
+[profile.browser.package.ferroui-treedatagrid-core]
+opt-level = "s"
+
+[profile.browser.package.ferroui-progpu]
+opt-level = 3
+
+[profile.browser.package.ferroui-skia]
+opt-level = "s"
+
+[profile.browser.package.ferroui-browser-brotli]
+opt-level = 3
+
+[profile.browser.package.brotli-decompressor]
+opt-level = 3
 
 [profile.browser.package.xamlx]
 opt-level = 3

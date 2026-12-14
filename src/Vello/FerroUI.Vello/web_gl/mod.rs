@@ -42,10 +42,10 @@ pub(crate) use layer_programs::{LayerProgram, PassInput};
 use layer_programs::LayerPrograms;
 use shader_programs::ShaderPrograms;
 
-use crate::drawing_context_impl::{CreateInfo, DrawingContextImpl};
+use crate::drawing_context_impl::{CreateInfo, DrawingContextImpl, VelloBackdrop};
 use crate::helpers::pixel_format_helper::scene_size;
 use crate::scene::image_textures::{release_unused_textures, rgba_bytes};
-use crate::scene::VelloWebGlSceneSink;
+use crate::scene::{VelloScenePixelRect, VelloWebGlSceneSink};
 use crate::vello_options::VelloRenderingMode;
 use crate::vello_platform::VelloPlatform;
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
@@ -97,12 +97,18 @@ struct WebGlState {
     renderer: WebGlRenderer,
     /// The caches of the renderer: the glyphs and the image atlas.
     resources: Resources,
+    /// Whether each `(font_id, font_index)` has bitmap strikes, cached so
+    /// `draw_glyph_run` does not re-parse the OpenType table per run.
+    bitmap_strikes: HashMap<(u64, u32), bool>,
     /// The textures of the images of the last frames, by the identity of
     /// their pixels.
     images: HashMap<u64, ImageTexture>,
     render_count: u64,
     /// The textures scenes paint with that were written on the context.
     textures: TexturePool,
+    /// Recycled offscreen layer/effect scenes so effect passes do not allocate
+    /// and drop a fresh `vello_gpu::Scene` on every frame.
+    recycled_effect_sinks: Vec<Box<dyn crate::scene::IVelloSceneSink>>,
     /// The programs of the layers with an effect, compiled when first needed.
     programs: LayerPrograms,
     /// The programs of the shader effects, compiled when first needed.
@@ -177,9 +183,11 @@ impl VelloWebGlGpu {
             state: RefCell::new(Some(WebGlState {
                 renderer,
                 resources,
+                bitmap_strikes: HashMap::new(),
                 images: HashMap::new(),
                 render_count: 0,
                 textures: TexturePool::default(),
+                recycled_effect_sinks: Vec::new(),
                 programs: LayerPrograms::default(),
                 shaders: ShaderPrograms::default(),
                 shadows: shadow_programs::ShadowCache::default(),
@@ -217,6 +225,8 @@ impl VelloWebGlGpu {
                     gpu: self.clone(),
                     target: RefCell::new(Some(target)),
                     rendering_modes: rendering_modes.to_vec(),
+                    recycled_sink: Rc::new(RefCell::new(None)),
+                    retained_frame: Rc::new(RefCell::new(None)),
                 }));
             }
         }
@@ -257,11 +267,41 @@ impl VelloWebGlGpu {
         }
     }
 
-    /// Runs `with` on the caches of the renderer, where the glyphs of a
-    /// scene are prepared. Does nothing once the GPU is disposed.
-    pub(crate) fn with_resources(&self, with: impl FnOnce(&mut Resources)) {
+    /// Runs `with` on the caches of the renderer and its bitmap-strike cache,
+    /// where the glyphs of a scene are prepared. Does nothing once the GPU is disposed.
+    pub(crate) fn with_glyph_resources(&self, with: impl FnOnce(&mut Resources, &mut HashMap<(u64, u32), bool>)) {
         if let Some(state) = self.state.borrow_mut().as_mut() {
-            with(&mut state.resources);
+            with(&mut state.resources, &mut state.bitmap_strikes);
+        }
+    }
+
+    /// Takes a recycled WebGL scene sink matching `(width, height)`, or creates a new one.
+    pub(crate) fn take_effect_sink(
+        self: &Rc<Self>,
+        width: u16,
+        height: u16,
+    ) -> Box<dyn crate::scene::IVelloSceneSink> {
+        if let Some(state) = self.state.borrow_mut().as_mut() {
+            if let Some(pos) = state
+                .recycled_effect_sinks
+                .iter()
+                .position(|sink| sink.width() == width && sink.height() == height)
+            {
+                let mut sink = state.recycled_effect_sinks.swap_remove(pos);
+                sink.reset();
+                return sink;
+            }
+        }
+        Box::new(VelloWebGlSceneSink::new(self.clone(), width, height))
+    }
+
+    /// Returns a WebGL scene sink to the per-context effect pool (up to 4 sinks).
+    pub(crate) fn return_effect_sink(&self, mut sink: Box<dyn crate::scene::IVelloSceneSink>) {
+        if let Some(state) = self.state.borrow_mut().as_mut() {
+            if state.recycled_effect_sinks.len() < 4 {
+                sink.reset();
+                state.recycled_effect_sinks.push(sink);
+            }
         }
     }
 
@@ -573,6 +613,157 @@ impl VelloWebGlGpu {
         Ok(drawn.then_some(target))
     }
 
+    /// Blits the default WebGL2 canvas drawing buffer (`(0, 0)..(width, height)`)
+    /// into `target.framebuffer` on the GPU without CPU readback.
+    pub(crate) fn blit_canvas_to_texture(&self, target: &VelloWebGlTexture, (width, height): (u16, u16)) {
+        let gl = &self.gl;
+        let scissor = gl.is_enabled(WebGl2RenderingContext::SCISSOR_TEST);
+        if scissor {
+            gl.disable(WebGl2RenderingContext::SCISSOR_TEST);
+        }
+        gl.bind_framebuffer(WebGl2RenderingContext::READ_FRAMEBUFFER, None);
+        gl.bind_framebuffer(WebGl2RenderingContext::DRAW_FRAMEBUFFER, Some(&target.framebuffer));
+        let (w, h) = (i32::from(width), i32::from(height));
+        gl.blit_framebuffer(
+            0,
+            0,
+            w,
+            h,
+            0,
+            0,
+            w,
+            h,
+            WebGl2RenderingContext::COLOR_BUFFER_BIT,
+            WebGl2RenderingContext::NEAREST,
+        );
+        gl.bind_framebuffer(WebGl2RenderingContext::DRAW_FRAMEBUFFER, None);
+        if scissor {
+            gl.enable(WebGl2RenderingContext::SCISSOR_TEST);
+        }
+    }
+
+    /// Blits `source.framebuffer` (`(0, 0)..(width, height)`) directly to the
+    /// default WebGL2 canvas drawing buffer.
+    pub(crate) fn blit_texture_to_canvas(&self, source: &VelloWebGlTexture, (width, height): (u16, u16)) {
+        let gl = &self.gl;
+        let scissor = gl.is_enabled(WebGl2RenderingContext::SCISSOR_TEST);
+        if scissor {
+            gl.disable(WebGl2RenderingContext::SCISSOR_TEST);
+        }
+        gl.bind_framebuffer(WebGl2RenderingContext::READ_FRAMEBUFFER, Some(&source.framebuffer));
+        gl.bind_framebuffer(WebGl2RenderingContext::DRAW_FRAMEBUFFER, None);
+        let (w, h) = (i32::from(width), i32::from(height));
+        gl.blit_framebuffer(
+            0,
+            0,
+            w,
+            h,
+            0,
+            0,
+            w,
+            h,
+            WebGl2RenderingContext::COLOR_BUFFER_BIT,
+            WebGl2RenderingContext::NEAREST,
+        );
+        gl.bind_framebuffer(WebGl2RenderingContext::READ_FRAMEBUFFER, None);
+        if scissor {
+            gl.enable(WebGl2RenderingContext::SCISSOR_TEST);
+        }
+    }
+
+    /// Blits each dirty pixel rectangle from the default WebGL2 canvas into
+    /// `retained.framebuffer`, then presents the complete `retained` texture
+    /// back to the canvas drawing buffer in a single GPU-to-GPU pass.
+    pub(crate) fn blit_dirty_rects_and_present(
+        &self,
+        retained: &VelloWebGlTexture,
+        (width, height): (u16, u16),
+        cleared: &[VelloScenePixelRect],
+    ) {
+        let gl = &self.gl;
+        let scissor = gl.is_enabled(WebGl2RenderingContext::SCISSOR_TEST);
+        if scissor {
+            gl.disable(WebGl2RenderingContext::SCISSOR_TEST);
+        }
+        let (w, h) = (i32::from(width), i32::from(height));
+        if !cleared.is_empty() {
+            gl.bind_framebuffer(WebGl2RenderingContext::READ_FRAMEBUFFER, None);
+            gl.bind_framebuffer(WebGl2RenderingContext::DRAW_FRAMEBUFFER, Some(&retained.framebuffer));
+            for rect in cleared {
+                let x0 = i32::from(rect.x0.min(width));
+                let x1 = i32::from(rect.x1.min(width));
+                let by0 = h - i32::from(rect.y1.min(height));
+                let by1 = h - i32::from(rect.y0.min(height));
+                if x1 > x0 && by1 > by0 {
+                    gl.blit_framebuffer(
+                        x0,
+                        by0,
+                        x1,
+                        by1,
+                        x0,
+                        by0,
+                        x1,
+                        by1,
+                        WebGl2RenderingContext::COLOR_BUFFER_BIT,
+                        WebGl2RenderingContext::NEAREST,
+                    );
+                }
+            }
+        }
+        gl.bind_framebuffer(WebGl2RenderingContext::READ_FRAMEBUFFER, Some(&retained.framebuffer));
+        gl.bind_framebuffer(WebGl2RenderingContext::DRAW_FRAMEBUFFER, None);
+        gl.blit_framebuffer(
+            0,
+            0,
+            w,
+            h,
+            0,
+            0,
+            w,
+            h,
+            WebGl2RenderingContext::COLOR_BUFFER_BIT,
+            WebGl2RenderingContext::NEAREST,
+        );
+        gl.bind_framebuffer(WebGl2RenderingContext::READ_FRAMEBUFFER, None);
+        gl.bind_framebuffer(WebGl2RenderingContext::DRAW_FRAMEBUFFER, None);
+        if scissor {
+            gl.enable(WebGl2RenderingContext::SCISSOR_TEST);
+        }
+    }
+
+    /// Clears `rects` (top-down canvas coordinates) to transparent inside
+    /// `target.framebuffer`.
+    pub(crate) fn clear_texture_rects(
+        &self,
+        target: &VelloWebGlTexture,
+        (width, height): (u16, u16),
+        rects: &[VelloScenePixelRect],
+    ) {
+        if rects.is_empty() {
+            return;
+        }
+        let gl = &self.gl;
+        let scissor = gl.is_enabled(WebGl2RenderingContext::SCISSOR_TEST);
+        gl.bind_framebuffer(WebGl2RenderingContext::DRAW_FRAMEBUFFER, Some(&target.framebuffer));
+        gl.enable(WebGl2RenderingContext::SCISSOR_TEST);
+        gl.clear_color(0.0, 0.0, 0.0, 0.0);
+        let h = i32::from(height);
+        for rect in rects {
+            let x0 = i32::from(rect.x0.min(width));
+            let x1 = i32::from(rect.x1.min(width));
+            let by0 = h - i32::from(rect.y1.min(height));
+            let by1 = h - i32::from(rect.y0.min(height));
+            if x1 > x0 && by1 > by0 {
+                gl.scissor(x0, by0, x1 - x0, by1 - by0);
+                gl.clear(WebGl2RenderingContext::COLOR_BUFFER_BIT);
+            }
+        }
+        gl.bind_framebuffer(WebGl2RenderingContext::DRAW_FRAMEBUFFER, None);
+        if !scissor {
+            gl.disable(WebGl2RenderingContext::SCISSOR_TEST);
+        }
+    }
+
     /// Lets go of the textures of the pool that the frames no longer use, beyond a few of each
     /// size.
     pub(crate) fn trim_textures(&self) {
@@ -707,6 +898,10 @@ pub struct VelloWebGlRenderTarget {
     gpu: Rc<VelloWebGlGpu>,
     target: RefCell<Option<Rc<dyn IGlPlatformSurfaceRenderTarget>>>,
     rendering_modes: Vec<VelloRenderingMode>,
+    recycled_sink: Rc<RefCell<Option<Box<dyn crate::scene::IVelloSceneSink>>>>,
+    /// Previous presented frame retained on the GPU so dirty-rect updates only
+    /// re-record and rasterize changed tiles instead of the entire scene.
+    retained_frame: Rc<RefCell<Option<(Rc<VelloWebGlTexture>, u16, u16)>>>,
 }
 
 impl IRenderTarget for VelloWebGlRenderTarget {
@@ -772,11 +967,35 @@ impl IRenderTarget for VelloWebGlRenderTarget {
         }
 
         let (width, height) = scene_size(session_size);
-        let sink = VelloWebGlSceneSink::new(self.gpu.clone(), width, height);
+        let has_retained = {
+            let mut slot = self.retained_frame.borrow_mut();
+            let matches = slot.as_ref().is_some_and(|(_, w, h)| *w == width && *h == height);
+            if !matches {
+                *slot = None;
+            }
+            matches
+        };
+        let sink: Box<dyn crate::scene::IVelloSceneSink> = match self.recycled_sink.borrow_mut().take() {
+            Some(mut cached) if cached.width() == width && cached.height() == height => {
+                cached.reset();
+                cached
+            }
+            _ => Box::new(VelloWebGlSceneSink::with_retained_frame(
+                self.gpu.clone(),
+                width,
+                height,
+                self.retained_frame.clone(),
+            )),
+        };
+
+        let backdrop = has_retained.then(|| VelloBackdrop {
+            composes_over_target: true,
+            brush: Box::new(|| None),
+        });
 
         let create_info = CreateInfo {
-            sink: Box::new(sink),
-            backdrop: None,
+            sink,
+            backdrop,
             on_finished: Box::new(|sink| {
                 // A scene that was not drawn leaves the canvas as it is
                 // (a lost context, an intermediate texture that could not
@@ -790,6 +1009,7 @@ impl IRenderTarget for VelloWebGlRenderTarget {
             rendering_modes: self.rendering_modes.clone(),
         };
 
+        let recycled_slot = self.recycled_sink.clone();
         // Disposing the session ends the frame: the browser presents the
         // drawing buffer when the thread returns to it.
         let context = DrawingContextImpl::new(
@@ -801,9 +1021,12 @@ impl IRenderTarget for VelloWebGlRenderTarget {
                 }
                 crate::perf::frame_end(frame_start, "canvas", u32::from(width), u32::from(height));
             })],
-        );
+        )
+        .with_sink_recycler(Box::new(move |sink| {
+            *recycled_slot.borrow_mut() = Some(sink);
+        }));
 
-        Ok((Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained: false }))
+        Ok((Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained: has_retained }))
     }
 
     fn platform_render_target_state(&self) -> PlatformRenderTargetState {
@@ -814,6 +1037,8 @@ impl IRenderTarget for VelloWebGlRenderTarget {
     }
 
     fn dispose(&self) {
+        self.recycled_sink.borrow_mut().take();
+        self.retained_frame.borrow_mut().take();
         if let Some(target) = self.target.borrow_mut().take() {
             target.dispose();
         }

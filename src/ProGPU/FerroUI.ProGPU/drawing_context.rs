@@ -3285,7 +3285,17 @@ impl ProGpuDrawingContext {
         let isolated = opacity < 1.0
             || blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER
             || (extra_flags & PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION) != 0;
-        if isolated && opacity > 0.0 && self.viewport != UNKNOWN_VIEWPORT {
+        // Top-level unmasked opacity/blend groups pack onto shared full-viewport group pages in
+        // ProGPU without reallocating per-layer textures; inflating their bounds to 64px buckets
+        // creates false overlaps between sibling tiles and splits them across extra group pages.
+        let uses_standalone_slot = !self.layers.is_empty()
+            || mask_resource_index != NO_INDEX
+            || (extra_flags
+                & (PROGPU_NATIVE_SCENE_LAYER_BACKDROP
+                    | PROGPU_NATIVE_SCENE_LAYER_INITIALIZE_FROM_BACKGROUND
+                    | PROGPU_NATIVE_SCENE_LAYER_CACHE_CONTENT))
+                != 0;
+        if isolated && uses_standalone_slot && opacity > 0.0 && self.viewport != UNKNOWN_VIEWPORT {
             if let Some(exact) = target {
                 if has_area(exact) {
                     const LAYER_ALLOC_BUCKET: f64 = 64.0;
