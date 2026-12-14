@@ -274,6 +274,21 @@
       "path": "ferroui_base::rendering::IRenderLoop::compositor_clock",
       "kind": "trait_method",
       "reason": "Returns an optional Rust Send + Sync clock closure (`Option<SharedCompositorClock>`) for internal host render-loop integration (#2260); C hosts configure clocks via `ferro_app_set_host_clock` in `ferroui.h`."
+    },
+    {
+      "path": "ferroui_android::FerroActivity::on_trim_memory",
+      "kind": "method",
+      "reason": "Android-only `#[cfg(target_os = \"android\")]` activity lifecycle callback wired from JNI (`ComponentCallbacks2.onTrimMemory`); not part of the cross-platform C header."
+    },
+    {
+      "path": "ferroui_android::FerroActivity::on_low_memory",
+      "kind": "method",
+      "reason": "Android-only `#[cfg(target_os = \"android\")]` activity lifecycle callback wired from JNI (`ComponentCallbacks.onLowMemory`); not part of the cross-platform C header."
+    },
+    {
+      "path": "ferroui_vello::web_gl::VelloWebGlGpu::trim_memory",
+      "kind": "method",
+      "reason": "WebGL-only `#[cfg(feature = \"hybrid-webgl\")]` memory-trim hook on the browser Vello WebGL backend; desktop C ABI callers trim GPU caches through `ferro_i_skia_gpu_trim_memory` and `ferro_i_skia_gr_context_trim_memory`."
     }
   ]
 }

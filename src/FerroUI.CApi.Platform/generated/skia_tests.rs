@@ -19,6 +19,7 @@ fn zeroed<T: Copy>() -> T {
 fn generated_functions_0() {
     assert!(unsafe { ferro_i_skia_gpu_platform_graphics_context(0, std::ptr::null_mut()) } < 0, "ferro_i_skia_gpu_platform_graphics_context");
     assert!(unsafe { ferro_i_skia_gpu_try_get_gr_context(0, std::ptr::null_mut()) } < 0, "ferro_i_skia_gpu_try_get_gr_context");
+    assert!(ferro_i_skia_gpu_trim_memory(0, 0) < 0, "ferro_i_skia_gpu_trim_memory");
     assert!(unsafe { ferro_i_skia_surface_can_blit(0, std::ptr::null_mut()) } < 0, "ferro_i_skia_surface_can_blit");
     assert!(unsafe { ferro_i_skia_surface_begin_recorded_frame(0, std::ptr::null_mut()) } < 0, "ferro_i_skia_surface_begin_recorded_frame");
     assert!(ferro_i_skia_surface_end_drawn_frame(0) < 0, "ferro_i_skia_surface_end_drawn_frame");
@@ -42,6 +43,7 @@ fn generated_functions_0() {
     assert!(ferro_i_skia_gr_context_note_direct_only_draw(0) < 0, "ferro_i_skia_gr_context_note_direct_only_draw");
     assert!(unsafe { ferro_i_skia_gr_context_is_lost(0, std::ptr::null_mut()) } < 0, "ferro_i_skia_gr_context_is_lost");
     assert!(unsafe { ferro_i_skia_gr_context_begin_prewarm(0, std::ptr::null_mut()) } < 0, "ferro_i_skia_gr_context_begin_prewarm");
+    assert!(ferro_i_skia_gr_context_trim_memory(0, 0) < 0, "ferro_i_skia_gr_context_trim_memory");
     assert!(unsafe { ferro_skia_get_hash_code(0, false, std::ptr::null_mut()) } < 0, "ferro_skia_get_hash_code");
     assert!(unsafe { ferro_geometry_impl_is_fill_same_as_stroke(0, std::ptr::null_mut()) } < 0, "ferro_geometry_impl_is_fill_same_as_stroke");
     assert!(unsafe { ferro_skia_graphite_metal_ownership_fixed(std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_skia_graphite_metal_ownership_fixed");
@@ -79,12 +81,12 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_framebuffer_render_target_with_text_rendering(0, 0, std::ptr::null_mut()) } < 0, "ferro_framebuffer_render_target_with_text_rendering");
     assert!(unsafe { ferro_geometry_impl_base_new(std::ptr::null_mut()) } < 0, "ferro_geometry_impl_base_new");
     assert!(ferro_geometry_impl_base_invalidate_caches(0) < 0, "ferro_geometry_impl_base_invalidate_caches");
-    assert!(unsafe { ferro_glyph_run_impl_new(0, 0.0, std::ptr::null(), 0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_glyph_run_impl_new");
-    assert!(unsafe { ferro_line_geometry_impl_new(zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_line_geometry_impl_new");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_glyph_run_impl_new(0, 0.0, std::ptr::null(), 0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_glyph_run_impl_new");
+    assert!(unsafe { ferro_line_geometry_impl_new(zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_line_geometry_impl_new");
     assert!(unsafe { ferro_picture_render_target_new(0, 0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_picture_render_target_new");
     assert!(unsafe { ferro_picture_render_target_create_drawing_context(0, zeroed(), false, std::ptr::null_mut()) } < 0, "ferro_picture_render_target_create_drawing_context");
     assert!(ferro_picture_render_target_dispose(0) < 0, "ferro_picture_render_target_dispose");

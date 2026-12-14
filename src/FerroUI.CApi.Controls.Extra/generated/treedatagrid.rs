@@ -4735,6 +4735,18 @@ pub extern "C" fn ferro_tree_data_grid_element_factory_recycle_element(this: Fer
     })
 }
 
+/// Calls `ferroui_controls_treedatagrid::primitives::TreeDataGridElementFactory::clear` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_tree_data_grid_element_factory_clear(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::primitives::TreeDataGridElementFactory, _>(this, |receiver| {
+            ::ferroui_controls_treedatagrid::primitives::TreeDataGridElementFactory::clear(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_treedatagrid::primitives::TreeDataGridExpanderCell::new` (generated; see `include/ferroui_treedatagrid.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_tree_data_grid_expander_cell_new(out: *mut FerroHandle) -> FerroStatus {

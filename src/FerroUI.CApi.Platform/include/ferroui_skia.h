@@ -41,6 +41,10 @@ FerroStatus ferro_i_skia_gpu_platform_graphics_context(FerroHandle this, FerroHa
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_skia_gpu_try_get_gr_context(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_skia::gpu::ISkiaGpu::trim_memory`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_skia_gpu_trim_memory(FerroHandle this, int32_t level);
+
 // Calls `ferroui_skia::gpu::ISkiaSurface::can_blit`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_skia_surface_can_blit(FerroHandle this, bool* out);
@@ -132,6 +136,10 @@ FerroStatus ferro_i_skia_gr_context_is_lost(FerroHandle this, bool* out);
 // Calls `ferroui_skia::gpu::ISkiaGrContext::begin_prewarm`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_skia_gr_context_begin_prewarm(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_skia::gpu::ISkiaGrContext::trim_memory`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_skia_gr_context_trim_memory(FerroHandle this, int32_t level);
 
 // Calls `ferroui_skia::helpers::pen_helper::get_hash_code`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
