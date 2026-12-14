@@ -674,7 +674,7 @@ pub(crate) fn apply_pending() {
 }
 
 /// Clears `changed` bits of the slot for a language that cannot write memory, and returns
-/// whether it was set. Any thread.
+/// whether it was set; `false` for a slot that is not in the table (recorded). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_signal_take_changed(slot: i64) -> bool {
     match slot_of(slot) {

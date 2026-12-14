@@ -40,3 +40,18 @@ fn compiled_native_accessor_keeps_source_weak_and_getter_errors_visible(){
     assert!(values.borrow().last().unwrap().as_ref().unwrap().downcast_ref::<BindingNotification>().is_some());
     drop(boxed);drop(source);assert!(weak.upgrade().is_none());assert!(accessor.value().is_none());accessor.unsubscribe();
 }
+#[test]
+fn indexer_accessor_move_notifies_all_intermediate_shifted_indices() {
+    let (_source, boxed) = source();
+    let acc_shifted = IndexerAccessor::new(WeakValue::new(&boxed), property(), 2);
+    let acc_outside = IndexerAccessor::new(WeakValue::new(&boxed), property(), 5);
+    let ev = CollectionChange {
+        action: NotifyCollectionChangedAction::Move,
+        old_starting_index: 0,
+        old_count: 1,
+        new_starting_index: 4,
+        new_count: 1,
+    };
+    assert!(acc_shifted.should_notify_listeners(&ev), "index 2 shifted during move 0..1 -> 4..5 must notify");
+    assert!(!acc_outside.should_notify_listeners(&ev), "index 5 outside [0, 5) need not notify");
+}

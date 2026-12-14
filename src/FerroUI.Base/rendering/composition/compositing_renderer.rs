@@ -796,8 +796,11 @@ impl CompositingRenderer {
                 return false;
             }
             if !visual.is_effectively_visible() {
-                visual.set_deferred_offscreen(false);
-                visual.mark_skipped_hidden_render();
+                let mut hidden = Vec::new();
+                visual.wake_deferred_subtree(&mut hidden);
+                for node in hidden {
+                    node.mark_skipped_hidden_render();
+                }
                 return false;
             }
             if visual.own_composition_visual().is_some()
@@ -809,12 +812,36 @@ impl CompositingRenderer {
             }
             true
         });
+        let target_cap = deferred.len().max(256);
+        if deferred.capacity() > deferred.len().saturating_mul(2).max(1024) {
+            deferred.shrink_to(target_cap);
+        }
         drop(placements);
         drop(deferred);
         if !woken.is_empty() {
             let mut sets = self.sets.borrow_mut();
             for visual in &woken {
                 sets.add_dirty(visual, false);
+            }
+        }
+    }
+
+    /// Releases stale `CompositionRenderData` on a hidden or offscreen-deferred dirty visual when
+    /// it retains bitmaps, brushes, effects, 3D scenes, or custom draw operations. Without this,
+    /// clearing `Image.Source` on a hidden or offscreen-recycled container (such as `ItemsRepeater`
+    /// elements parked at `(-10000, -10000)`) would pin `ServerCompositionRenderData` and its
+    /// `RefCounted<SharedBitmapImpl>` until the container returned to the viewport.
+    fn release_stale_retained_draw_data(&self, visual: &Visual) {
+        if let Some(comp) = visual.own_composition_visual() {
+            if comp.draw_list().is_some_and(|data| data.has_retained_resources()) {
+                comp.set_draw_list(None);
+            }
+        } else if let Some(item) = visual.composition_item() {
+            if item.data().is_some_and(|data| data.has_retained_resources()) {
+                visual.release_composition_item();
+                if let Some(holder) = visual.nearest_composition_ancestor() {
+                    self.sets.borrow_mut().add(VisualSet::ChildrenFirst, &holder);
+                }
             }
         }
     }
@@ -841,7 +868,16 @@ impl CompositingRenderer {
             }
             // Skip recording hidden visuals until they become effectively visible again.
             if !visual.is_effectively_visible() {
-                visual.mark_skipped_hidden_render();
+                if visual.is_deferred_offscreen() {
+                    let mut hidden = Vec::new();
+                    visual.wake_deferred_subtree(&mut hidden);
+                    for node in hidden {
+                        node.mark_skipped_hidden_render();
+                    }
+                } else {
+                    visual.mark_skipped_hidden_render();
+                }
+                self.release_stale_retained_draw_data(visual);
                 if visual.own_composition_visual().is_some() {
                     visual.synchronize_composition_properties();
                     visual.settle_composition_offsets();
@@ -857,6 +893,7 @@ impl CompositingRenderer {
             if comp.is_none() && !visual.needs_own_composition_visual() {
                 if visual.has_deferred_offscreen_parent() {
                     visual.set_deferred_offscreen(true);
+                    self.release_stale_retained_draw_data(visual);
                     continue;
                 }
                 if let Some(holder) =
@@ -865,13 +902,29 @@ impl CompositingRenderer {
                     if !visual.is_deferred_offscreen() {
                         visual.set_deferred_offscreen(true);
                         visual.mark_deferred_ancestors(&holder);
-                        self.deferred_offscreen.borrow_mut().push(visual.to_ref().downgrade());
-                        self.deferred_geometry_version.set(crate::visual::deferred_geometry_version());
+                        let mut deferred = self.deferred_offscreen.borrow_mut();
+                        let was_empty = deferred.is_empty();
+                        deferred.push(visual.to_ref().downgrade());
+                        if was_empty {
+                            self.deferred_geometry_version.set(crate::visual::deferred_geometry_version());
+                        }
                     }
+                    self.release_stale_retained_draw_data(visual);
                     continue;
                 }
             }
-            visual.set_deferred_offscreen(false);
+            if visual.is_deferred_offscreen() {
+                let mut subtree = Vec::new();
+                visual.wake_deferred_subtree(&mut subtree);
+                if subtree.len() > 1 {
+                    let mut sets = self.sets.borrow_mut();
+                    for descendant in &subtree[1..] {
+                        sets.add_dirty(descendant, false);
+                    }
+                    drop(sets);
+                    self.queue_update();
+                }
+            }
             // What it drew as an item of the composition visual above (section 9.42).
             let mut item = if comp.is_none() { visual.composition_item() } else { None };
             if let Some(held) = &item {

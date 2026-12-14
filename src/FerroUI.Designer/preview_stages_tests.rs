@@ -1,6 +1,7 @@
 use super::*;
-use crate::DesignerSession;
+use crate::{DesignerSession, PreviewTheme};
 use ferroui_base::layout::Orientation;
+use ferroui_base::styling::ThemeVariant;
 use ferroui_controls::testing::{TestServices, UnitTestApplication};
 use ferroui_controls::{Button, Grid, StackPanel, TextBlock, TextBox, Window};
 use ferroui_designer_core::Edit;
@@ -30,6 +31,115 @@ fn sync(board: &mut PreviewStageBoard, document: &Document, pending: bool) {
 
 fn config(name: &str) -> PreviewStageConfiguration {
     PreviewStageConfiguration::new(name, URI, PreviewEnvironment::default())
+}
+
+#[test]
+fn stage_layout_sample_requires_current_native_frame_and_reports_unclipped_boxes() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let document = Document::new(
+        r#"<Canvas xmlns="https://github.com/ferroui" ClipToBounds="True">
+            <Border Name="Target" Canvas.Left="130" Canvas.Top="20" Width="80" Height="60"/>
+        </Canvas>"#,
+    )
+    .unwrap();
+    let node = document
+        .ast()
+        .nodes_in_source_order()
+        .find(|node| node.name == "Border")
+        .unwrap()
+        .id;
+    let anchor = PreviewSourceAnchor::capture(&document, node).unwrap();
+    let mut board = PreviewStageBoard::new();
+    sync(&mut board, &document, false);
+    let mut settings = config("Layout comparison");
+    settings.environment.width = 150.0;
+    settings.environment.height = 100.0;
+    let id = board.add(settings).unwrap();
+    let window = attach(&board);
+    board.refresh_runtime_mapping(id).unwrap();
+    let epoch = board.stage(id).unwrap().epoch;
+    let (sample, revision) = board.layout_sample(id, epoch, &anchor).unwrap();
+    assert_eq!(revision, document.revision());
+    assert_eq!(
+        (sample.viewport.width, sample.viewport.height),
+        (150.0, 100.0)
+    );
+    assert_eq!((sample.border.x, sample.border.y), (130.0, 20.0));
+    assert_eq!((sample.border.width, sample.border.height), (80.0, 60.0));
+    assert_eq!(board.stage(id).unwrap().epoch, epoch);
+    assert!(board.layout_sample(id, epoch + 1, &anchor).is_err());
+    board.set_paused(id, true).unwrap();
+    let paused = board.stage(id).unwrap();
+    assert_eq!(paused.rendered_revision, Some(revision));
+    assert!(board.layout_sample(id, paused.epoch, &anchor).is_err());
+    window.close();
+}
+
+#[test]
+fn stage_text_environment_reflows_native_text_and_round_trips_with_no_source_change() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let source = r#"<TextBlock xmlns="https://github.com/ferroui" Name="Title" FontSize="18" Text="Preview account 日本語"/>"#;
+    let document = Document::new(source).unwrap();
+    let mut board = PreviewStageBoard::new();
+    sync(&mut board, &document, false);
+    let mut settings = config("Language and text");
+    settings.layout = PreviewStageLayout::SizeThatFits;
+    let normal = board.add(settings.clone()).unwrap();
+    settings.name = "Larger text".into();
+    settings.text = PreviewStageText { locale: Some("ja-JP".into()), scale_percent: 200 };
+    let comparison = board.add(settings.clone()).unwrap();
+    let window = attach(&board);
+    let normal_text = visual(&board, normal, document.ast().root()).cast::<TextBlock>().unwrap();
+    let large_text = visual(&board, comparison, document.ast().root()).cast::<TextBlock>().unwrap();
+    let language = DesignTextEnvironment::get(&large_text).unwrap();
+    assert_eq!(language.locale().unwrap().to_string(), "ja-JP");
+    assert!(DesignTextEnvironment::get(&normal_text).is_none());
+    assert_eq!(large_text.font_size(), 18.0);
+    assert!(large_text.text_layout().height() > normal_text.text_layout().height());
+    assert!(board.stage(comparison).unwrap().layout_size.height > board.stage(normal).unwrap().layout_size.height);
+
+    let manifest = board.stage_set().to_json().unwrap();
+    let restored = PreviewStageSet::from_json_with_fixtures(&manifest).unwrap();
+    assert_eq!(restored.stages[1].configuration.text, settings.text);
+    assert_eq!(restored.stages[0].configuration.text, PreviewStageText::default());
+    let previous = board.epoch();
+    settings.text.locale = Some("bad/locale".into());
+    assert!(board.update(comparison, settings).is_err());
+    assert_eq!(board.epoch(), previous);
+    assert_eq!(document.source(), source);
+    window.close();
+}
+
+#[test]
+fn stage_accessibility_reports_native_names_tab_order_and_clipped_text() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let source = r#"<StackPanel xmlns="https://github.com/ferroui">
+        <Button Content="Second" TabIndex="2"/>
+        <Button Content="First" TabIndex="1"/>
+        <Button Content="Unavailable" IsEnabled="False" TabIndex="0"/>
+        <TextBlock Name="Clipped" Width="28" ClipToBounds="True" Text="Truncated account name"/>
+        <TextBlock Name="Ellipsis" Width="28" TextTrimming="CharacterEllipsis" Text="Trimmed account name"/>
+    </StackPanel>"#;
+    let document = Document::new(source).unwrap();
+    let mut board = PreviewStageBoard::new();
+    sync(&mut board, &document, false);
+    let id = board.add(config("Accessibility comparison")).unwrap();
+    let window = attach(&board);
+    let focus_before = window.focus_manager().get_focused_element();
+    let report = board.preview_accessibility(id).unwrap();
+    let tab_names = report.tab_order.iter().map(|row| row.name.as_str()).collect::<Vec<_>>();
+    assert_eq!(tab_names, ["First", "Second"]);
+    let disabled = report.tree.iter().find(|row| row.name == "Unavailable").unwrap();
+    assert_eq!(disabled.role, "Button");
+    assert!(!disabled.enabled);
+    assert_eq!(&source[disabled.source.unwrap().range()], "Button");
+    assert_eq!(window.focus_manager().get_focused_element(), focus_before);
+    let findings = board.preview_checks(id).unwrap();
+    assert!(findings.iter().any(|issue| issue.name.as_deref() == Some("Clipped") && issue.code == "clippedText"));
+    assert!(!findings.iter().any(|issue| issue.name.as_deref() == Some("Ellipsis") && issue.code == "clippedText"));
+    board.set_paused(id, true).unwrap();
+    assert!(board.preview_accessibility(id).is_err());
+    window.close();
 }
 
 #[test]
@@ -440,6 +550,7 @@ fn paused_current_frames_can_be_observed_without_restoring_selection_or_input_au
     let current = board.stage(stage).unwrap();
     let mut invalid_target = current.configuration;
     invalid_target.target = PreviewStageTarget::Definition {
+        consumer: None,
         anchor: PreviewSourceAnchor::capture(&document, document.ast().root()).unwrap(),
         options: DefinitionPreviewOptions::default(),
     };
@@ -1445,6 +1556,7 @@ fn failed_configuration_preserves_accepted_scenario_values_and_freezes_accepted_
     assert_eq!(accepted_state.opacity(), 0.25);
     state_config.states.clear();
     state_config.target = PreviewStageTarget::Definition {
+        consumer: None,
         anchor: PreviewSourceAnchor::capture(&document, target).unwrap(),
         options: DefinitionPreviewOptions::default(),
     };
@@ -1542,6 +1654,7 @@ fn definition_stages_map_original_parts_and_keep_last_graph_when_the_target_is_r
     let part = document.ast().find_name("Part").unwrap();
     let mut configuration = config("Card definition");
     configuration.target = PreviewStageTarget::Definition {
+        consumer: None,
         anchor: PreviewSourceAnchor::capture(&document, definition).unwrap(),
         options: DefinitionPreviewOptions::default(),
     };
@@ -1587,6 +1700,7 @@ fn failed_target_configuration_cannot_become_ready_by_pausing_and_resuming() {
     let previous = visual(&board, stage, document.ast().root());
     let mut invalid_target = config("Invalid definition");
     invalid_target.target = PreviewStageTarget::Definition {
+        consumer: None,
         anchor: PreviewSourceAnchor::capture(&document, document.ast().root()).unwrap(),
         options: DefinitionPreviewOptions::default(),
     };
@@ -1761,6 +1875,7 @@ fn document_hit_testing_selects_template_owner_and_definition_stage_selects_the_
     let ordinary = board.add(config("Whole document")).unwrap();
     let mut definition_config = config("Definition");
     definition_config.target = PreviewStageTarget::Definition {
+        consumer: None,
         anchor: PreviewSourceAnchor::capture(&document, definition).unwrap(),
         options: DefinitionPreviewOptions::default(),
     };

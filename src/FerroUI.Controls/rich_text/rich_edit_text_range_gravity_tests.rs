@@ -178,11 +178,11 @@ fn rich_range_gravity_retains_native_enum_values_and_checked_conversion() {
         let boxed = member.get(metadata).unwrap();
         assert_eq!(*boxed.downcast_ref::<RangeGravity>().unwrap() as i32, value);
         assert_eq!(
-            (metadata.enum_to_value.unwrap())(boxed.as_ref()),
+            metadata.enum_to_value(boxed.as_ref()),
             Some(i64::from(value))
         );
     }
-    assert!((metadata.enum_from_value.unwrap())(5).is_none());
+    assert!(metadata.enum_from_value(5).is_none());
     assert_eq!(RangeGravity::default(), RangeGravity::UIBehavior);
     assert!(RangeGravity::try_from(i32::MIN).is_err());
     assert!(RangeGravity::try_from(i32::MAX).is_err());

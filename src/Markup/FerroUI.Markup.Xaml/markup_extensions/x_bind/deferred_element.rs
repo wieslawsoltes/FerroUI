@@ -9,7 +9,7 @@
 
 use crate::templates::TemplateContent;
 use crate::XamlLoadError;
-use ferroui_base::controls::{INameScope, NameScope};
+use ferroui_base::controls::NameScope;
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::FerroObjectImplExt;
 use ferroui_base::input::InputElementImpl;

@@ -56,8 +56,8 @@ pub(crate) const MARKUP_TYPES: &[&MarkupType] = &[
 pub(crate) fn register_value_types() {
     ValueTypes::register_reference::<SampleInfo>();
     ValueTypes::register_reference::<SampleInfoGroup>();
-    ValueTypes::register_nullable::<CodeLanguage>();
-    ValueTypes::register_nullable::<SampleStage>();
+    ValueTypes::register_nullable_enum::<CodeLanguage>();
+    ValueTypes::register_nullable_enum::<SampleStage>();
     // The lists of a gallery page are the items sources of the items controls of its theme.
     register_items_source::<Rc<SampleInfo>>();
     register_items_source::<Rc<SampleInfoGroup>>();

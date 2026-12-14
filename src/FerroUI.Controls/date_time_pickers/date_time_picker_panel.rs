@@ -1,7 +1,7 @@
 use crate::presenters::ScrollContentPresenter;
 use crate::primitives::{register_logical_scrollable, ILogicalScrollable};
 use crate::utils::TimeUtils;
-use crate::{Control, ControlImpl, Controls, ListBoxItem, Panel, PanelImpl};
+use crate::{Control, ControlImpl, Controls, HapticFeedback, HapticFeedbackType, ListBoxItem, Panel, PanelImpl};
 use ferroui_base::animation::SignedDuration;
 use ferroui_base::input::{
     IScrollable, InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, NavigationDirection, ScrollGestureEndedEventArgs,
@@ -633,9 +633,19 @@ impl DateTimePickerPanel {
 
         // Setting selection will handle all invalidation
         let new_sel = (self.offset.get().y / self.item_height()) % f64::from(self.total_items.get());
+        let previous = self.selected_value();
         self.suppress_update_offset.set(true);
         self.set_selected_value(new_sel as i32 * self.increment() + self.minimum_value());
         self.suppress_update_offset.set(false);
+        self.selection_moved(previous);
+    }
+
+    /// Not upstream (#1835): the haptic feedback of the wheel moving to another item, scrolled
+    /// or tapped.
+    fn selection_moved(&self, previous: i32) {
+        if self.selected_value() != previous {
+            HapticFeedback::perform(self, HapticFeedbackType::SelectionChanged);
+        }
     }
 
     /// Moves a range of the children. A move of no items, or to the index
@@ -898,7 +908,9 @@ impl DateTimePickerPanel {
         };
         let tag: &dyn AnyValue = &*tag;
         if let Some(tag) = tag.downcast_ref::<i32>() {
+            let previous = self.selected_value();
             self.set_selected_value(*tag);
+            self.selection_moved(previous);
             e.set_handled(true);
         }
     }

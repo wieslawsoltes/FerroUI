@@ -132,8 +132,81 @@ impl Bitmap {
     pub fn decode(stream: &mut dyn Read) -> io::Result<Self> {
         let mut bytes = Vec::new();
         stream.read_to_end(&mut bytes)?;
-        unsafe {
+        Self::decode_bytes(&bytes, None)
+    }
+    pub fn decode_to_size(
+        stream: &mut dyn Read,
+        dimension: i32,
+        is_width: bool,
+        mode: ferroui_base::media::imaging::BitmapInterpolationMode,
+    ) -> io::Result<Self> {
+        if dimension <= 0 {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Decode dimension must be positive",
+            ));
+        }
+        let mut bytes = Vec::new();
+        stream.read_to_end(&mut bytes)?;
+        // Probe natural dimensions without allocating a full-res GPU surface first.
+        let (natural_w, natural_h) = unsafe {
             let p = ffi::q_decode(bytes.as_ptr(), bytes.len());
+            if p.is_null() {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "ImageIO could not decode this image",
+                ));
+            }
+            let image = Owned::new(p);
+            (ffi::q_image_width(image.0) as i32, ffi::q_image_height(image.0) as i32)
+        };
+        if natural_w <= 0 || natural_h <= 0 {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "ImageIO returned empty image dimensions",
+            ));
+        }
+        let target_size = if is_width {
+            PixelSize::new(
+                dimension,
+                (natural_h as f64 * dimension as f64 / natural_w as f64)
+                    .floor()
+                    .max(1.) as i32,
+            )
+        } else {
+            PixelSize::new(
+                (natural_w as f64 * dimension as f64 / natural_h as f64)
+                    .floor()
+                    .max(1.) as i32,
+                dimension,
+            )
+        };
+        let max_side = target_size.width.max(target_size.height) as usize;
+        // When downscaling, ask ImageIO to decode directly to the target max dimension so we
+        // avoid allocating a full-resolution GPU texture first.
+        let use_thumb = target_size.width < natural_w && target_size.height < natural_h;
+        let decoded = Self::decode_bytes(&bytes, use_thumb.then_some(max_side))?;
+        if decoded.pixel_size() == target_size {
+            Ok(decoded)
+        } else {
+            let resized = Self::resized(&decoded, target_size, mode);
+            decoded.dispose();
+            Ok(resized)
+        }
+    }
+    fn decode_bytes(bytes: &[u8], max_pixel_size: Option<usize>) -> io::Result<Self> {
+        unsafe {
+            let p = match max_pixel_size {
+                Some(max_dim) => {
+                    let thumb = ffi::q_decode_thumbnail(bytes.as_ptr(), bytes.len(), max_dim);
+                    if thumb.is_null() {
+                        ffi::q_decode(bytes.as_ptr(), bytes.len())
+                    } else {
+                        thumb
+                    }
+                }
+                None => ffi::q_decode(bytes.as_ptr(), bytes.len()),
+            };
             if p.is_null() {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
@@ -144,19 +217,7 @@ impl Bitmap {
             let size = PixelSize::new(ffi::q_image_width(p) as i32, ffi::q_image_height(p) as i32);
             let bitmap = Self::try_new(size, Vector::new(96., 96.))?;
             bitmap.context(|c| {
-                ffi::q_draw_image(
-                    c,
-                    image.0,
-                    0.,
-                    0.,
-                    size.width as f64,
-                    size.height as f64,
-                    0.,
-                    0.,
-                    size.width as f64,
-                    size.height as f64,
-                    1.,
-                )
+                ffi::q_upload_image(c, image.0);
             });
             Ok(bitmap)
         }
@@ -339,7 +400,13 @@ impl IBitmapImpl for Bitmap {
             }
         }
     }
-    fn dispose(&self) {}
+    fn dispose(&self) {
+        let mut surface = self
+            .surface
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        surface.context = Owned::default();
+    }
     fn as_any(&self) -> &dyn Any {
         self
     }

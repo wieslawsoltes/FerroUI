@@ -12,7 +12,6 @@ use crate::scroll_view::{
     ScrollingZoomStartingEventArgs,
 };
 use crate::{Control, ControlImpl, ScrollViewer, TopLevel, ZoomMode};
-use ferroui_base::animation::easings::IEasing;
 use ferroui_base::input::{InputElement, InputElementImpl, KeyModifiers, PointerWheelEventArgs};
 use ferroui_base::interactivity::{InteractiveImpl, RoutingStrategies};
 use ferroui_base::layout::{LayoutHelper, Layoutable, LayoutableImpl};
@@ -20,14 +19,14 @@ use ferroui_base::media::IBrush;
 use ferroui_base::metadata::{into_markup_value, MarkupDelegate};
 use ferroui_base::numerics::{Vector2, Vector3};
 use ferroui_base::reactive::{Disposable, Subscription};
-use ferroui_base::rendering::composition::animations::{KeyFrame, Vector3KeyFrameAnimation};
+use ferroui_base::rendering::composition::animations::KeyFrame;
 use ferroui_base::rendering::composition::{Compositor, ElementComposition};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, BoxedValue, FerroObjectImpl,
     FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref, Size, StyledElementImpl,
-    StyledProperty, Thickness, Upcast, Vector, VisualImpl,
+    StyledProperty, Thickness, Vector, VisualImpl,
 };
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;

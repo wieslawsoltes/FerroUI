@@ -294,7 +294,7 @@ impl ShaderPrograms {
     }
 
     /// Lets go of the textures of images whose last handle was dropped.
-    fn release_dropped_images(&mut self, gl: &Gl) {
+    pub(super) fn release_dropped_images(&mut self, gl: &Gl) {
         let released = EffectImage::release_generation();
         if released == self.released {
             return;

@@ -41,7 +41,7 @@ pub(crate) fn parse(
         Some(number)
     });
     number
-        .and_then(|number| (metadata.enum_from_value?)(number))
+        .and_then(|number| metadata.enum_from_value(number))
         .map(Some)
         .ok_or_else(|| {
             MarkupInvokeError::Failed(format!("Invalid {} value '{text}'.", metadata.name))
@@ -81,7 +81,7 @@ mod tests {
                         .unwrap()
                         .unwrap();
                     assert_eq!(
-                        (metadata.enum_to_value.unwrap())(&*converted),
+                        metadata.enum_to_value(&*converted),
                         Some(member.value),
                         "{} {text}",
                         metadata.name
