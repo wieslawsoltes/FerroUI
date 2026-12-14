@@ -9021,8 +9021,8 @@
     "host-frames"
    ],
    "default": false,
-   "budget_bytes": 16384,
-   "budget_rule": "14,188 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB; about 1 kB is the code of the area, the rest the code generation of ferroui-base, which the feature host-frames compiles again (link maps of the core and host rows; #2260)"
+   "budget_bytes": 12288,
+   "budget_rule": "9,224 bytes of sections measured (2026-12-14, release, macOS arm64, vcheck --size, capi/2260-host-without-base-feature e61bc3b45 on main faed1889b) + 10 %, rounded up to 4 KiB; host integration lives in ferroui-capi via FerroLocator and IRenderLoop::compositor_clock without a ferroui-base feature (#2260)"
   },
   {
    "name": "compiled",

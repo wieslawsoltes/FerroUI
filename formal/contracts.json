@@ -50529,6 +50529,12 @@
       "pattern": "\\(Some\\(before\\),\\ Some\\(after\\)\\)\\ =>\\ Some\\(after\\.saturating_sub\\(before\\)\\),"
     },
     {
+      "id": "src.ferro_ui_browser.browser_shared_render_loop_locator_override",
+      "file": "src/Browser/FerroUI.Browser/rendering/browser_shared_render_loop.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.BrowserRenderResize.browser_shared_render_loop_locator_override",
+      "pattern": "FerroLocator::current\\(\\)\\.get_service::<Arc<dyn IRenderLoop>>\\(\\)"
+    },
+    {
       "id": "src.ferro_ui_browser.rendering_browser_shared_render_loop_browser_shared_render_loop_type_con",
       "file": "src/Browser/FerroUI.Browser/rendering/browser_shared_render_loop.rs",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.RenderingFiles.rendering_browser_shared_render_loop_browser_shared_render_loop_type_contract",
@@ -56923,12 +56929,18 @@
       "description": "BrowserAccessibility skips 0 on 32-bit next_id wraparound."
     },
     {
-      "id": "src.ferro_ui_base.host_render_timer_once_install_and_idle_frame_safety",
-      "file": "src/FerroUI.Base/rendering/host_frames.rs",
-      "pattern": "pub fn install\\(timer: Arc<HostRenderTimer>\\) -> bool \\{\\s*TIMER\\.set\\(timer\\)\\.is_ok\\(\\)\\s*\\}",
-      "dotall": true,
-      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.host_render_timer_once_install_and_idle_frame_safety",
-      "description": "HostRenderTimer OnceLock single-install contract."
+      "id": "src.ferro_ui_base.compositor_host_clock_locator_precedence",
+      "file": "src/FerroUI.Base/rendering/composition/compositor.rs",
+      "pattern": "render_loop\\.compositor_clock\\(\\)",
+      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.compositor_host_clock_locator_precedence",
+      "description": "Compositor reads optional host SharedCompositorClock via IRenderLoop::compositor_clock without a base feature flag."
+    },
+    {
+      "id": "src.ferro_ui_base.i_render_loop_compositor_clock_default",
+      "file": "src/FerroUI.Base/rendering/i_render_loop.rs",
+      "pattern": "fn compositor_clock\\(&self\\) -> Option<super::composition::SharedCompositorClock>",
+      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.compositor_host_clock_locator_precedence",
+      "description": "IRenderLoop supplies an optional default-None compositor_clock hook for host-driven clocks."
     },
     {
       "id": "src.ferro_ui_c_api.capi_feature_and_group_bitflags_disjoint",
@@ -56974,6 +56986,13 @@
       "pattern": "Duration::from_micros\\(u64::try_from\\(time_us\\)\\.unwrap_or\\(0\\)\\)",
       "law": "FerroLean.Src.FerroUICApi.CompiledHostLifetimes.capi_host_frames_clock_negative_micros_clamped",
       "description": "ferro_app_frame clamps negative microsecond timestamps safely to 0."
+    },
+    {
+      "id": "src.ferro_ui_c_api.capi_host_frames_once_install_and_locator_guard",
+      "file": "src/FerroUI.CApi/host_frames.rs",
+      "pattern": "struct HostLocatorResolver",
+      "law": "FerroLean.Src.FerroUICApi.CompiledHostLifetimes.capi_host_frames_once_install_and_locator_guard",
+      "description": "HostRenderTimer OnceLock single-install and scoped HostLocatorResolver override/restore."
     },
     {
       "id": "src.ferro_ui_c_api.capi_host_types_asset_pending_disjoint_from_ok_and_errors",
