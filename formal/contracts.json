@@ -57983,6 +57983,27 @@
       "file": "src/FerroUI.View/generated/builders.rs",
       "pattern": "fn text_element_is_text_scale_factor_enabled<M>\\(self, value: impl IntoProp<bool, M>\\) -> Self \\{",
       "law": "FerroLean.Src.FerroUIControls.TextScaling.apply_identity_cases"
+    },
+    {
+      "id": "os_settings.capi.api_ids_text_scale",
+      "file": "src/FerroUI.CApi/api_ids.rs",
+      "pattern": "\"IsTextScaleFactorEnabled\"",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.apply_identity_cases",
+      "description": "C ABI property ID table exports IsTextScaleFactorEnabled and TextElement.IsTextScaleFactorEnabled."
+    },
+    {
+      "id": "os_settings.capi.base_platform_contrast",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "pub fn platform_contrast_from\\(",
+      "law": "FerroLean.Src.FerroUIBase.PlatformAccessibility.accessibility_defaults",
+      "description": "Generated C ABI Base bindings convert PlatformContrast (0=Normal, 1=More, 2=ForcedColors) and PlatformAccessibilityValues."
+    },
+    {
+      "id": "os_settings.capi.controls_text_scale",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "pattern": "pub unsafe extern \"C\" fn ferro_content_presenter_is_text_scale_factor_enabled",
+      "law": "FerroLean.Src.FerroUIControls.TextScaling.apply_identity_cases",
+      "description": "Generated C ABI Controls bindings expose IsTextScaleFactorEnabled getters and setters."
     }
   ]
 }
