@@ -280,6 +280,15 @@ jobs:
             -o "$RUNNER_TEMP/csharp-aot"
           "$RUNNER_TEMP/csharp-aot/binding_test"
           rm -rf "$RUNNER_TEMP/csharp-aot"
+      # Trimmed-library tests (#2105): build the core-only library (no optional areas, no generated
+      # area crates) and verify C++, Python, Swift and C# load cleanly and report
+      # FERRO_NOT_SUPPORTED naming ferroui.json for absent symbols.
+      - name: Trimmed-library binding tests (C++, Python, Swift, C#)
+        run: |
+          make -C samples/CApi test-trimmed-cpp CARGO_FLAGS="--no-default-features --features type-tables"
+          make -C samples/CApi test-trimmed-python CARGO_FLAGS="--no-default-features --features type-tables"
+          make -C samples/CApi test-trimmed-swift CARGO_FLAGS="--no-default-features --features type-tables"
+          make -C samples/CApi test-trimmed-csharp CARGO_FLAGS="--no-default-features --features type-tables" DOTNET_FLAGS="-p:FerroTargetFramework=net10.0 -p:NuGetAudit=false"
       # The cost of a call through the ABI against Rust (docs/c-abi.md, section 8): informative,
       # a shared runner is not a quiet machine.
       - name: Call overhead (informative)

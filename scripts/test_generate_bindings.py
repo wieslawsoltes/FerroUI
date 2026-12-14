@@ -1043,6 +1043,103 @@ class SelectionTests(unittest.TestCase):
         self.assertIsNone(table.cfg_of("ferro_create"))
 
 
+class ModelV2BindingsTests(unittest.TestCase):
+    """Model format 2 codegen, lazy symbol resolution, and manifest function selection (#2105)."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(CPP.MODEL, encoding="utf-8") as file:
+            cls.model = json.load(file)
+
+    def test_all_eight_generators_emit_lazy_not_supported_message_naming_manifest(self):
+        python_text = PYTHON.generate(self.model)
+        self.assertIn("ferroui.json", python_text)
+        self.assertIn("class Operation", python_text)
+        self.assertIn("class SliceView", python_text)
+        self.assertIn("class OpaqueHandle", python_text)
+        self.assertIn("def has_symbol(", python_text)
+        self.assertIn("ferro_border_set_border_thickness", python_text)
+
+        swift_text = SWIFT.generate(self.model)
+        self.assertIn("ferroui.json", swift_text)
+        self.assertIn("public final class FerroOperation", swift_text)
+        self.assertIn("public final class SliceView<Element>", swift_text)
+        self.assertIn("public struct OpaqueHandle", swift_text)
+        self.assertIn("public func hasSymbol(", swift_text)
+        self.assertIn("ferro_sharpen_effect_kernel_view", swift_text)
+
+        dart_text = DART.generate(self.model)
+        self.assertIn("ferroui.json", dart_text)
+        self.assertIn("class FerroOperation", dart_text)
+        self.assertIn("class SliceView", dart_text)
+        self.assertIn("extension type OpaqueHandle", dart_text)
+        self.assertIn("bool hasSymbol(", dart_text)
+        self.assertIn("ferro_button_click_mode", dart_text)
+
+        csharp_text = CSHARP.generate(self.model)
+        self.assertIn("ferroui.json", csharp_text)
+        self.assertIn("public sealed unsafe class FerroOperation", csharp_text)
+        self.assertIn("public sealed unsafe class SliceView<T>", csharp_text)
+        self.assertIn("public unsafe readonly struct OpaqueHandle", csharp_text)
+        self.assertIn("public static unsafe class GeneratedApi", csharp_text)
+        self.assertIn("ferro_border_set_border_thickness", csharp_text)
+
+        cpp_text = CPP.generate(self.model)
+        self.assertIn("ferroui.json", cpp_text)
+        self.assertIn("class Operation", cpp_text)
+        self.assertIn("class SliceView", cpp_text)
+        self.assertIn("class OpaqueHandle", cpp_text)
+        self.assertIn("class MemorySpan", cpp_text)
+        self.assertIn("inline bool has_symbol(", cpp_text)
+        self.assertIn("ferro_border_set_border_thickness", cpp_text)
+
+        go_files = dict(GO.generate(self.model))
+        self.assertIn("model_v2.go", go_files)
+        go_v2 = go_files["model_v2.go"]
+        self.assertIn("ferroui.json", go_v2)
+        self.assertIn("type Operation struct", go_v2)
+        self.assertIn("type SliceView[T any] struct", go_v2)
+        self.assertIn("type OpaqueHandle uint64", go_v2)
+        self.assertIn("func HasSymbol(", go_v2)
+        self.assertIn("func RequireGeneratedSymbol(", go_v2)
+
+        zig_text = ZIG.generate(self.model)
+        self.assertIn("ferroui.json", zig_text)
+        self.assertIn("pub const Operation = struct", zig_text)
+        self.assertIn("pub fn SliceView(", zig_text)
+        self.assertIn("pub const OpaqueHandle = struct", zig_text)
+        self.assertIn("pub fn hasSymbol(", zig_text)
+        self.assertIn("ferro_border_set_border_thickness", zig_text)
+
+        osprey_core = MODEL.meta.read(os.path.join(MODEL.ROOT, "bindings", "osprey", "runtime", "core.osp"))
+        self.assertIn("ferroui.json", osprey_core)
+        self.assertIn("fn requireAvailable(", osprey_core)
+        osprey_model, osprey_names = OSPREY.load_model()
+        osprey_abi = dict(OSPREY.outputs(None, osprey_model, osprey_names)[0])["abi.osp"]
+        self.assertIn("fn hasSelectedSymbol(", osprey_abi)
+
+    def test_manifest_functions_and_generated_areas_filter_generated_surface(self):
+        manifest = {
+            "classes": ["Button", "Border"],
+            "functions": ["ferro_button_click_mode"],
+        }
+        python_sel = PYTHON.generate(self.model, manifest)
+        self.assertIn('ferro_button_click_mode = _fn("ferro_button_click_mode"', python_sel)
+        self.assertNotIn('ferro_sharpen_effect_kernel_view = _fn(', python_sel)
+
+        cpp_sel = CPP.generate(self.model, manifest)
+        self.assertIn("ferro_button_click_mode(", cpp_sel)
+        self.assertNotIn("ferro_sharpen_effect_kernel_view(", cpp_sel)
+
+        zig_sel = ZIG.generate(self.model, manifest)
+        self.assertIn("pub fn ferro_button_click_mode(", zig_sel)
+        self.assertNotIn("pub fn ferro_sharpen_effect_kernel_view(", zig_sel)
+
+        go_sel = dict(GO.generate(self.model, manifest))["model_v2.go"]
+        self.assertIn('"ferro_button_click_mode"', go_sel)
+        self.assertNotIn('"ferro_sharpen_effect_kernel_view"', go_sel)
+
+
 def OSPREY_MODEL():
     with open(OSPREY.MODEL, encoding="utf-8") as f:
         return json.load(f)
