@@ -12,10 +12,9 @@ theorem ordinal_ascii_fold_idempotent_and_hash_sound (c : Nat) (a b : List Nat) 
     (a.map foldAscii = b.map foldAscii → (a.length, a.map foldAscii) = (b.length, b.map foldAscii)) := by
   refine ⟨?_, ?_⟩
   · unfold foldAscii
-    by_cases h : 97 ≤ c ∧ c ≤ 122
-    · have h2 : ¬ (97 ≤ c - 32 ∧ c - 32 ≤ 122) := by omega
-      simp [h, h2]
-    · simp [h]
+    split
+    · split <;> omega
+    · rfl
   · intro h
     have hl : a.length = b.length := by
       have := congrArg List.length h
