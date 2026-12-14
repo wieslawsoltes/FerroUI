@@ -57482,6 +57482,20 @@
       "file": "src/Skia/FerroUI.Skia/Cargo.toml",
       "pattern": "default = \\[\"opengl\", \"metal\", \"vulkan-interop\"\\][\\s\\S]*?vulkan-interop = \\[\"dep:ferroui-vulkan\"\\]",
       "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"
+    },
+    {
+      "id": "src.ferro_ui_capi.cdylib_linker_strip_apple",
+      "file": "src/FerroUI.CApi/build.rs",
+      "law": "FerroLean.Src.FerroUICApi.MachoLinkeditAlignment.macho_linker_strip_preserves_alignment",
+      "pattern": "println!\\(\"cargo::rustc-cdylib-link-arg=-Wl,-x\"\\);\\s*println!\\(\"cargo::rustc-cdylib-link-arg=-Wl,-S\"\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_capi.cargo_profile_strip_none",
+      "file": "Cargo.toml",
+      "law": "FerroLean.Src.FerroUICApi.MachoLinkeditAlignment.macho_unpadded_stroff_misaligns_odd_indirect",
+      "pattern": "\\[profile\\.release\\.package\\.ferroui-capi\\]\\s*strip = \"none\"",
+      "dotall": true
     }
   ]
 }
