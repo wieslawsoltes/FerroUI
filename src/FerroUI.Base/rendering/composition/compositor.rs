@@ -146,6 +146,22 @@ impl IRenderLoopTask for ServerCompositorLoopTask {
 /// by both threads.
 pub type SharedCompositorClock = Arc<dyn Fn() -> Duration + Send + Sync>;
 
+#[inline(never)]
+fn resolve_options(options: Option<CompositionOptions>) -> CompositionOptions {
+    options
+        .or_else(|| FerroLocator::current().get_service::<CompositionOptions>().map(|o| *o))
+        .unwrap_or_default()
+}
+
+fn to_compositor_clock(clock: SharedCompositorClock) -> CompositorClock {
+    Rc::new(move || clock())
+}
+
+#[inline(never)]
+fn host_clock() -> Option<SharedCompositorClock> {
+    FerroLocator::current().get_service::<SharedCompositorClock>().map(|c| (*c).clone())
+}
+
 /// The render loop task of a compositor in the render-thread mode: the
 /// thread that ticks renders, under the compositor lock.
 struct RenderThreadLoopTask {
@@ -277,23 +293,15 @@ impl Compositor {
         options: Option<CompositionOptions>,
         clock: Option<SharedCompositorClock>,
     ) -> Rc<Compositor> {
-        let options = options
-            .or_else(|| FerroLocator::current().get_service::<CompositionOptions>().map(|o| *o))
-            .unwrap_or_default();
+        let options = resolve_options(options);
         // The clock is read by both threads. Each side has a handle of its
         // own to it: the server graph may be released by the render thread.
-        // The clock of a host that set one (#2113), else the time since the compositor was made.
-        #[cfg(feature = "host-frames")]
-        let clock = clock.or_else(crate::rendering::host_frames::clock);
-        let clock = clock.unwrap_or_else(|| {
+        let clock = clock.or_else(host_clock).unwrap_or_else(|| {
             let origin = std::time::Instant::now();
             Arc::new(move || origin.elapsed())
         });
-        let server_clock: CompositorClock = {
-            let clock = clock.clone();
-            Rc::new(move || clock())
-        };
-        let clock: CompositorClock = Rc::new(move || clock());
+        let server_clock = to_compositor_clock(clock.clone());
+        let clock = to_compositor_clock(clock);
         let batches = Arc::new(BatchQueue::default());
         let readback = Arc::new(super::server::ReadbackIndices::new());
         let server = Arc::new(super::server::LockedServerCompositor::new(ServerCompositor::new(
@@ -388,15 +396,8 @@ impl Compositor {
         options: Option<CompositionOptions>,
         clock: Option<CompositorClock>,
     ) -> Rc<Compositor> {
-        let options = options
-            .or_else(|| FerroLocator::current().get_service::<CompositionOptions>().map(|o| *o))
-            .unwrap_or_default();
-        #[cfg(feature = "host-frames")]
-        let clock: Option<CompositorClock> = clock.or_else(|| {
-            let host = crate::rendering::host_frames::clock()?;
-            Some(Rc::new(move || host()) as CompositorClock)
-        });
-        let clock = clock.unwrap_or_else(|| {
+        let options = resolve_options(options);
+        let clock = clock.or_else(|| host_clock().map(to_compositor_clock)).unwrap_or_else(|| {
             let platform_impl = dispatcher.platform_impl();
             let origin = platform_impl.now();
             Rc::new(move || Duration::from_millis((platform_impl.now() - origin).max(0) as u64))

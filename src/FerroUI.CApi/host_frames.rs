@@ -1,21 +1,153 @@
-//! Frames paced by the host and the clock of the host (#2113, docs/c-abi.md, section 30): a host
-//! that owns the vertical sync of its display (a game loop, an embedding that draws its own frames,
-//! the animation frames of a browser, a display link of its own) renders the framework at its
-//! frames, and gives it its time.
+//! Frames paced by the host and the clock of the host (#2113, #2260, docs/c-abi.md, section 30):
+//! a host that owns the vertical sync of its display (a game loop, an embedding that draws its own
+//! frames, the animation frames of a browser, a display link of its own) renders the framework at
+//! its frames, and gives it its time.
 //!
 //! [`ferro_app_frames_from_host`] and [`ferro_app_set_clock`] are called before the application is
 //! set up (`ferro_app_init_hosted`, `ferro_app_run`), because the platform makes its render loop and
-//! its compositor then. From that point every render loop asks the host for a frame with the
-//! request function when it has work, and renders when the host calls [`ferro_app_frame`]; the
-//! compositors read the host's clock. Behind the feature `host-frames` (`ferroui-base/host-frames`)
-//! and the optional group `host` of a manifest.
+//! its compositor then. During platform setup a scoped [`IFerroDependencyResolver`] supplies the
+//! host render loop and host clock to the compositor without recompiling `ferroui-base`, and then
+//! binds both in [`FerroLocator::current_mutable`] for later lookups. Behind the feature
+//! `host-frames` of `ferroui-capi` and the optional group `host` of a manifest.
 
 use crate::error::{status, status_or_value, Error};
 use crate::thread;
 use crate::{FerroClockFn, FerroStatus, FerroWakeFn, FERRO_INVALID_STATE, FERRO_NULL_POINTER};
-use ferroui_base::rendering::host_frames::{self, HostRenderTimer};
-use std::sync::Arc;
+use ferroui_base::rendering::composition::SharedCompositorClock;
+use ferroui_base::rendering::{DefaultRenderLoop, IRenderLoop, IRenderTimer, RenderTimerTick};
+use ferroui_base::{FerroLocator, IFerroDependencyResolver, ServiceHandle};
+use std::any::TypeId;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicPtr, Ordering};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
+
+/// What the host is asked for: a frame (it schedules [`HostRenderTimer::frame`] for its next
+/// vertical sync). Called on any thread; it only schedules.
+type FrameRequest = Arc<dyn Fn() + Send + Sync>;
+
+/// A render timer that ticks when the host calls [`ferro_app_frame`].
+struct HostRenderTimer {
+    tick: Mutex<Option<RenderTimerTick>>,
+    request: FrameRequest,
+}
+
+impl HostRenderTimer {
+    fn new(request: FrameRequest) -> Arc<HostRenderTimer> {
+        Arc::new(HostRenderTimer { tick: Mutex::new(None), request })
+    }
+
+    fn frame(&self, time: Duration) -> bool {
+        let tick = self.tick.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        let Some(tick) = tick else {
+            return false;
+        };
+        tick(time);
+        self.wants_frame()
+    }
+
+    fn wants_frame(&self) -> bool {
+        self.tick.lock().unwrap_or_else(PoisonError::into_inner).is_some()
+    }
+}
+
+impl IRenderTimer for HostRenderTimer {
+    fn tick(&self) -> Option<RenderTimerTick> {
+        self.tick.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+
+    fn set_tick(&self, value: Option<RenderTimerTick>) {
+        let starts = value.is_some();
+        *self.tick.lock().unwrap_or_else(PoisonError::into_inner) = value;
+        if starts {
+            // The host schedules a frame; the tick is never run from here.
+            (self.request)();
+        }
+    }
+
+    fn runs_in_background(&self) -> bool {
+        false
+    }
+
+    fn request_tick_out_of_turn(&self) {
+        (self.request)();
+    }
+}
+
+static TIMER: OnceLock<Arc<HostRenderTimer>> = OnceLock::new();
+static HOST_LOOP: OnceLock<Arc<dyn IRenderLoop>> = OnceLock::new();
+static CLOCK: OnceLock<SharedCompositorClock> = OnceLock::new();
+
+/// Hook installed by [`ferro_app_frames_from_host`] and [`ferro_app_set_clock`]: empty until one
+/// of them is called, so applications that do not link the host calls pay nothing for setup.
+static SETUP_HOOK: AtomicPtr<()> = AtomicPtr::new(std::ptr::null_mut());
+
+/// Scoped resolver active only while a platform initializes its services, ensuring every platform
+/// compositor picks up the host render loop and clock even if the platform binds its own render
+/// loop into [`FerroLocator::current_mutable`] before creating its compositor (#2260).
+struct HostLocatorResolver {
+    inner: Rc<dyn IFerroDependencyResolver>,
+}
+
+impl IFerroDependencyResolver for HostLocatorResolver {
+    fn get_service_untyped(&self, service_type: TypeId) -> Option<ServiceHandle> {
+        if service_type == TypeId::of::<Arc<dyn IRenderLoop>>() {
+            if let Some(host_loop) = HOST_LOOP.get() {
+                return Some(Rc::new(Rc::new(host_loop.clone())));
+            }
+        }
+        if service_type == TypeId::of::<SharedCompositorClock>() {
+            if let Some(host_clock) = CLOCK.get() {
+                return Some(Rc::new(Rc::new(host_clock.clone())));
+            }
+        }
+        self.inner.get_service_untyped(service_type)
+    }
+}
+
+/// Restores the locator after platform setup and binds the host render loop and clock permanently
+/// in [`FerroLocator::current_mutable`] for any lazily created compositor (such as in the browser).
+pub(crate) struct HostSetupGuard {
+    previous: Rc<dyn IFerroDependencyResolver>,
+}
+
+impl Drop for HostSetupGuard {
+    fn drop(&mut self) {
+        let locator = FerroLocator::current_mutable();
+        if let Some(host_loop) = HOST_LOOP.get() {
+            locator.bind::<Arc<dyn IRenderLoop>>().to_constant(Rc::new(host_loop.clone()));
+        }
+        if let Some(host_clock) = CLOCK.get() {
+            locator.bind::<SharedCompositorClock>().to_constant(Rc::new(host_clock.clone()));
+        }
+        FerroLocator::set_current(self.previous.clone());
+    }
+}
+
+fn enter_host_setup() -> Option<HostSetupGuard> {
+    if HOST_LOOP.get().is_none() && CLOCK.get().is_none() {
+        return None;
+    }
+    let previous = FerroLocator::current();
+    let resolver: Rc<dyn IFerroDependencyResolver> = Rc::new(HostLocatorResolver { inner: previous.clone() });
+    FerroLocator::set_current(resolver);
+    Some(HostSetupGuard { previous })
+}
+
+/// Wraps platform setup when the host has installed a render timer or clock.
+#[cfg_attr(not(any(feature = "desktop", feature = "android", feature = "ios", feature = "browser")), allow(dead_code))]
+#[inline]
+pub(crate) fn begin_platform_setup() -> Option<HostSetupGuard> {
+    // Through `black_box`: prevents devirtualising `enter_host_setup` into builds that never call
+    // `ferro_app_frames_from_host` or `ferro_app_set_clock`.
+    let hook = std::hint::black_box(&SETUP_HOOK).load(Ordering::Acquire);
+    if hook.is_null() {
+        return None;
+    }
+    // SAFETY: only `ferro_app_frames_from_host` and `ferro_app_set_clock` store `enter_host_setup`.
+    let hook = unsafe { std::mem::transmute::<*mut (), fn() -> Option<HostSetupGuard>>(hook) };
+    hook()
+}
 
 /// Makes the host pace the frames: every render loop the platform makes from now on renders when
 /// the host calls [`ferro_app_frame`], and calls `request(token)` (on any thread; it only
@@ -31,11 +163,14 @@ pub extern "C" fn ferro_app_frames_from_host(request: FerroWakeFn, token: i64) -
             // SAFETY: the host gave a function of the `FerroWakeFn` signature, callable on any thread.
             unsafe { request(token) }
         }));
-        if host_frames::install(timer) {
-            Ok(())
-        } else {
-            Err(Error::new(FERRO_INVALID_STATE, "the host paces the frames already"))
+        TIMER.set(timer.clone()).map_err(|_| Error::new(FERRO_INVALID_STATE, "the host paces the frames already"))?;
+        let host_loop: Arc<dyn IRenderLoop> = DefaultRenderLoop::new(timer);
+        let _ = HOST_LOOP.set(host_loop.clone());
+        SETUP_HOOK.store(enter_host_setup as fn() -> Option<HostSetupGuard> as *mut (), Ordering::Release);
+        if thread::check().is_ok() {
+            FerroLocator::current_mutable().bind::<Arc<dyn IRenderLoop>>().to_constant(Rc::new(host_loop));
         }
+        Ok(())
     })
 }
 
@@ -49,7 +184,7 @@ pub extern "C" fn ferro_app_frames_from_host(request: FerroWakeFn, token: i64) -
 pub extern "C" fn ferro_app_frame(time_us: i64) -> i64 {
     status_or_value(|| {
         thread::check()?;
-        let timer = host_frames::timer().ok_or_else(|| {
+        let timer = TIMER.get().ok_or_else(|| {
             Error::new(FERRO_INVALID_STATE, "the frames are not paced by the host: ferro_app_frames_from_host")
         })?;
         let time = Duration::from_micros(u64::try_from(time_us).unwrap_or(0));
@@ -61,7 +196,7 @@ pub extern "C" fn ferro_app_frame(time_us: i64) -> i64 {
 /// fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_app_wants_frame() -> bool {
-    host_frames::timer().is_some_and(|timer| timer.wants_frame())
+    TIMER.get().is_some_and(|timer| timer.wants_frame())
 }
 
 /// Makes `clock(token)` the time of the compositors the platform makes from now on (the time of
@@ -72,15 +207,18 @@ pub extern "C" fn ferro_app_wants_frame() -> bool {
 pub extern "C" fn ferro_app_set_clock(clock: FerroClockFn, token: i64) -> FerroStatus {
     status(|| {
         let clock = clock.ok_or_else(|| Error::new(FERRO_NULL_POINTER, "the clock is NULL"))?;
-        let set = host_frames::set_clock(Arc::new(move || {
+        let host_clock: SharedCompositorClock = Arc::new(move || {
             // SAFETY: the host gave a function of the `FerroClockFn` signature, callable on any thread.
             let micros = unsafe { clock(token) };
             Duration::from_micros(u64::try_from(micros).unwrap_or(0))
-        }));
-        if set {
-            Ok(())
-        } else {
-            Err(Error::new(FERRO_INVALID_STATE, "the host gives its clock already"))
+        });
+        CLOCK
+            .set(host_clock.clone())
+            .map_err(|_| Error::new(FERRO_INVALID_STATE, "the host gives its clock already"))?;
+        SETUP_HOOK.store(enter_host_setup as fn() -> Option<HostSetupGuard> as *mut (), Ordering::Release);
+        if thread::check().is_ok() {
+            FerroLocator::current_mutable().bind::<SharedCompositorClock>().to_constant(Rc::new(host_clock));
         }
+        Ok(())
     })
 }

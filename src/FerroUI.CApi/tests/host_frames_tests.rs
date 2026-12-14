@@ -1,9 +1,13 @@
-//! Frames paced by the host and its clock (#2113): a render loop made after
-//! `ferro_app_frames_from_host` asks the host for frames and renders in `ferro_app_frame`.
+//! Frames paced by the host and its clock (#2113, #2260): a compositor made after
+//! `ferro_app_frames_from_host` and `ferro_app_set_clock` receives the host render loop and host
+//! clock from the service locator and renders in `ferro_app_frame`.
 
 use super::support::*;
 use crate::*;
-use ferroui_base::rendering::{IRenderLoopTask, IRenderTimer, RenderLoop, RenderTimerTick};
+use ferroui_base::rendering::composition::{Compositor, SharedCompositorClock};
+use ferroui_base::rendering::{IRenderLoop, IRenderLoopTask, IRenderTimer, RenderLoop, RenderTimerTick};
+use ferroui_base::{FerroLocator, LocatorExtensions};
+use std::rc::Rc;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
@@ -18,7 +22,7 @@ unsafe extern "C" fn clock(token: i64) -> i64 {
     token * 1000
 }
 
-/// A timer of a platform that never ticks: the host's replaces it.
+/// A timer of a platform that never ticks: the host's replaces it during platform setup.
 struct PlatformTimer;
 
 impl IRenderTimer for PlatformTimer {
@@ -52,10 +56,23 @@ fn the_host_paces_the_frames_of_the_render_loops() {
         assert_eq!(ferro_app_frames_from_host(Some(request), 1), FERRO_INVALID_STATE, "once per process");
         assert_eq!(ferro_app_set_clock(Some(clock), 42), FERRO_OK);
         assert_eq!(ferro_app_set_clock(None, 0), FERRO_NULL_POINTER);
-        let host_clock = ferroui_base::rendering::host_frames::clock().expect("the clock of the host");
-        assert_eq!(host_clock(), Duration::from_millis(42));
 
-        let render_loop = RenderLoop::from_timer(Arc::new(PlatformTimer));
+        // Simulate a platform binding its own render loop during setup before creating its
+        // compositor: the scoped host resolver supplies the host loop and host clock instead.
+        let render_loop = {
+            let _guard = crate::host_frames::begin_platform_setup();
+            let platform_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(Arc::new(PlatformTimer));
+            FerroLocator::current_mutable().bind::<Arc<dyn IRenderLoop>>().to_constant(Rc::new(platform_loop));
+            let host_clock = FerroLocator::current().get_required_service::<SharedCompositorClock>();
+            assert_eq!(host_clock(), Duration::from_millis(42));
+            let compositor = Compositor::new(None, false);
+            assert_eq!(compositor.clock_elapsed(), Duration::from_millis(42));
+            (*FerroLocator::current().get_required_service::<Arc<dyn IRenderLoop>>()).clone()
+        };
+        // After setup drops the guard, the locator permanently serves the host loop and clock.
+        let bound_clock = FerroLocator::current().get_required_service::<SharedCompositorClock>();
+        assert_eq!(bound_clock(), Duration::from_millis(42));
+
         assert!(!render_loop.runs_in_background());
         assert!(!ferro_app_wants_frame());
         let task = Arc::new(CountedFrames(AtomicI64::new(2)));
