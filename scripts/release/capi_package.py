@@ -403,7 +403,8 @@ def third_party_text(crates):
         verb, texts = ("are", "Their licence texts follow.") if len(native) > 1 else ("is", "Its licence text follows.")
         lines += ["", "## Native libraries", "", f"{what} {verb} compiled into the library. {texts}", ""]
         for _, title, name, _ in native:
-            text = open(os.path.join(NOTICES, name), encoding="utf-8").read().rstrip()
+            with open(os.path.join(NOTICES, name), encoding="utf-8") as notice_file:
+                text = notice_file.read().rstrip()
             lines += [f"### {title}", "", "```text", text, "```", ""]
     return "\n".join(lines)
 
@@ -426,7 +427,8 @@ def write_archive(out, folder, name, system):
         archive = os.path.join(out, name + ".tar.gz")
         with tarfile.open(archive, "w:gz") as packed:
             packed.add(folder, arcname=name)
-    digest = hashlib.sha256(open(archive, "rb").read()).hexdigest()
+    with open(archive, "rb") as archive_file:
+        digest = hashlib.sha256(archive_file.read()).hexdigest()
     with open(archive + ".sha256", "w", encoding="utf-8") as file:
         file.write(f"{digest}  {os.path.basename(archive)}\n")
     return archive
