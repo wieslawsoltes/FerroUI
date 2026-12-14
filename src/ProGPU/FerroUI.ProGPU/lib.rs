@@ -1,6 +1,7 @@
 //! The ProGPU render backend (docs/porting/progpu-backend.md): the render contracts of the base
 //! library on the native engine of ProGPU, its WGSL shaders and its text stack, on a WebGPU device.
 
+mod aat_morx;
 mod app;
 mod bitmap;
 #[cfg(any(target_os = "emscripten", test))]
