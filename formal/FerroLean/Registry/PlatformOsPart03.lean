@@ -261,7 +261,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.RootFiles.stubs_cursor_factory_stub_type_contract" "platformOs" "src/iOS/FerroUI.iOS/stubs.rs" "L19-L44" "stubs.rs (`CursorFactoryStub` + 4 more): 5 distinct declared types satisfy PropSlot state-update & reset laws.",
   LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.RootFiles.text_input_responder_input_scope_content_type_discriminants_valid" "platformOs" "src/iOS/FerroUI.iOS/text_input_responder.rs" "L264-L274" "text_input_responder.rs (`InputScopeContentType`): 5 enum discriminants are pairwise distinct and clamping raw tags into [0, 4] is bounded & idempotent.",
   LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.RootFiles.ui_kit_input_pane_keyboard_easing_discriminants_valid" "platformOs" "src/iOS/FerroUI.iOS/ui_kit_input_pane.rs" "L22-L31" "ui_kit_input_pane.rs (`KeyboardEasing`): 4 enum discriminants are pairwise distinct and clamping raw tags into [0, 3] is bounded & idempotent.",
-  LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.RootFiles.view_controller_status_bar_style_discriminants_valid" "platformOs" "src/iOS/FerroUI.iOS/view_controller.rs" "L13-L21" "view_controller.rs (`StatusBarStyle`): 3 enum discriminants are pairwise distinct and clamping raw tags into [0, 3] is bounded & idempotent."
+  LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.RootFiles.view_controller_status_bar_style_discriminants_valid" "platformOs" "src/iOS/FerroUI.iOS/view_controller.rs" "L13-L21" "view_controller.rs (`StatusBarStyle`): 3 enum discriminants are pairwise distinct and clamping raw tags into [0, 3] is bounded & idempotent.",
+  LawEntry.mk "FerroLean.Src.Android.FerroUIAndroid.Share.android_share_send_multiple_iff_gt_one" "platformOs" "src/Android/FerroUI.Android/platform/android_share.rs" "L18-L35" "Android Sharesheet selects ACTION_SEND_MULTIPLE iff total bitmap + file attachments exceed one."
 ]
 
 end FerroLean.Registry.PlatformOsPart03
