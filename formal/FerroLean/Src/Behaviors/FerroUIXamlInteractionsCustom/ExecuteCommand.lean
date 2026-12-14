@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ExecuteCommand
 -/
 
-namespace FerroLean.InteractionsCustom.ExecuteCommand
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ExecuteCommand
 
 def canRunCmd (en obj vis objEn cmd canEx : Bool) : Bool :=
   en && obj && vis && objEn && cmd && canEx
@@ -14,4 +14,4 @@ theorem execute_command_six_conjunct_gate_sound (en obj vis objEn cmd canEx : Bo
     canRunCmd en obj vis false cmd canEx = false := by
   cases en <;> cases obj <;> cases vis <;> cases objEn <;> cases cmd <;> cases canEx <;> decide
 
-end FerroLean.InteractionsCustom.ExecuteCommand
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ExecuteCommand
