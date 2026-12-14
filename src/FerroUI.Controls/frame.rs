@@ -909,11 +909,13 @@ impl BackNavigationHandler for FrameBackNavigation {
 /// them with the facades' transitions.
 impl Frame {
     /// Whether a back gesture runs or animates (the tests read it).
+    #[cfg(test)]
     pub(crate) fn is_back_gesture_active(&self) -> bool {
         !matches!(*self.back_gesture.borrow(), BackGestureState::Idle)
     }
 
     /// Whether a back gesture runs and shows the way back.
+    #[cfg(test)]
     pub(crate) fn is_back_preview_active(&self) -> bool {
         matches!(*self.back_gesture.borrow(), BackGestureState::Preview(_))
     }
