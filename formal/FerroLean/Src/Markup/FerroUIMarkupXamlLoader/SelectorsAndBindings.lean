@@ -238,6 +238,6 @@ theorem xbind_twoway_requires_writable_or_bindback (pre : List XBindStep) :
     xbindTwoWayAllowed (pre ++ [.prop false]) false = false ∧
     xbindTwoWayAllowed (pre ++ [.funcCall]) false = false ∧
     xbindTwoWayAllowed (pre ++ [.funcCall]) true = true := by
-  simp [xbindTwoWayAllowed, get_last_opt_append_singleton]
+  simp [xbindTwoWayAllowed]
 
 end FerroLean.Src.Markup.FerroUIMarkupXamlLoader.SelectorsAndBindings
