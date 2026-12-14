@@ -405,6 +405,9 @@ impl FontFace {
             .bitmap_glyphs
             .lock()
             .unwrap_or_else(|p| p.into_inner());
+        if cache.len() >= 2048 {
+            cache.clear();
+        }
         cache
             .entry((strike_key, glyph))
             .or_insert_with(|| decoded.clone())

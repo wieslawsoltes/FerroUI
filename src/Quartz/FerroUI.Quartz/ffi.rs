@@ -126,6 +126,8 @@ extern "C" {
         a: f64,
     );
     pub fn q_decode(bytes: *const u8, n: usize) -> Ptr;
+    pub fn q_decode_thumbnail(bytes: *const u8, n: usize, max_pixel_size: usize) -> Ptr;
+    pub fn q_upload_image(ctx: Ptr, image: Ptr);
     pub fn q_image_width(image: Ptr) -> usize;
     pub fn q_image_height(image: Ptr) -> usize;
     pub fn q_encode(image: Ptr, jpeg: i32, quality: f64) -> Ptr;
@@ -321,6 +323,7 @@ extern "C" {
 
 #[cfg(feature = "metal")]
 extern "C" {
+    pub fn qm_trim_memory(generation: u64, level: i32);
     pub fn qm_acrylic(ctx: Ptr, colors: *const f64, noise: Ptr, replace: i32);
     pub fn qm_box_shadow(
         ctx: Ptr,

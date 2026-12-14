@@ -160,7 +160,7 @@ theorem two_way_cycle_terminates_at_fixed_point (s : TwoWayState) (v : Int)
   simp only [writeBackToSource, pushToTarget, hp, hw]
   by_cases h : (s.sourceVal == v) = true
   · have heq : s.sourceVal = v := by simpa using h
-    simp [h, heq]
+    simp [heq]
   · simp [h]
 
 def multiBindingEval (inputs : List (Option Int)) (combine : List Int → Int) : Option Int :=
