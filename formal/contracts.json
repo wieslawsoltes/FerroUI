@@ -57978,6 +57978,13 @@
       "pattern": "fn use_platform_app_notifications\\(&self\\) -> AppBuilder \\{\\s*self\\.after_platform_services_setup\\(\\|_\\| register_app_notifications\\(\\)\\)",
       "law": "FerroLean.Src.FerroUIBase.AppNotifications.default_service_fails_closed",
       "description": "Without the registration the manager is unsupported."
+    },
+    {
+      "id": "notifications.capi.base_button_style",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "pub fn app_notification_button_style_from\\(",
+      "law": "FerroLean.Src.FerroUIBase.AppNotifications.button_style_hint",
+      "description": "Generated C ABI Base bindings convert AppNotificationButtonStyle (0=Default, 1=Success, 2=Critical) and AppNotificationPriority."
     }
   ]
 }

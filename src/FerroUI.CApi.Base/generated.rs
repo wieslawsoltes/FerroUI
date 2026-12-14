@@ -4324,6 +4324,25 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::platform::notifications::AppNotificationButtonStyle` with the value `value`.
+    pub fn app_notification_button_style_from(value: i32) -> Outcome<::ferroui_base::platform::notifications::AppNotificationButtonStyle> {
+        match value {
+            0 => Ok(::ferroui_base::platform::notifications::AppNotificationButtonStyle::Default),
+            1 => Ok(::ferroui_base::platform::notifications::AppNotificationButtonStyle::Success),
+            2 => Ok(::ferroui_base::platform::notifications::AppNotificationButtonStyle::Critical),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::notifications::AppNotificationButtonStyle`.
+    pub fn app_notification_button_style_to(value: ::ferroui_base::platform::notifications::AppNotificationButtonStyle) -> i32 {
+        match value {
+            ::ferroui_base::platform::notifications::AppNotificationButtonStyle::Default => 0,
+            ::ferroui_base::platform::notifications::AppNotificationButtonStyle::Success => 1,
+            ::ferroui_base::platform::notifications::AppNotificationButtonStyle::Critical => 2,
+        }
+    }
+
     /// The member of `ferroui_base::platform::notifications::AppNotificationImageCrop` with the value `value`.
     pub fn app_notification_image_crop_from(value: i32) -> Outcome<::ferroui_base::platform::notifications::AppNotificationImageCrop> {
         match value {
@@ -4338,6 +4357,23 @@ pub mod enums {
         match value {
             ::ferroui_base::platform::notifications::AppNotificationImageCrop::Default => 0,
             ::ferroui_base::platform::notifications::AppNotificationImageCrop::Circle => 1,
+        }
+    }
+
+    /// The member of `ferroui_base::platform::notifications::AppNotificationPriority` with the value `value`.
+    pub fn app_notification_priority_from(value: i32) -> Outcome<::ferroui_base::platform::notifications::AppNotificationPriority> {
+        match value {
+            0 => Ok(::ferroui_base::platform::notifications::AppNotificationPriority::Default),
+            1 => Ok(::ferroui_base::platform::notifications::AppNotificationPriority::High),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::notifications::AppNotificationPriority`.
+    pub fn app_notification_priority_to(value: ::ferroui_base::platform::notifications::AppNotificationPriority) -> i32 {
+        match value {
+            ::ferroui_base::platform::notifications::AppNotificationPriority::Default => 0,
+            ::ferroui_base::platform::notifications::AppNotificationPriority::High => 1,
         }
     }
 
@@ -4361,6 +4397,33 @@ pub mod enums {
             ::ferroui_base::platform::notifications::AppNotificationScenario::Alarm => 2,
             ::ferroui_base::platform::notifications::AppNotificationScenario::IncomingCall => 3,
             ::ferroui_base::platform::notifications::AppNotificationScenario::Urgent => 4,
+        }
+    }
+
+    /// The member of `ferroui_base::platform::notifications::AppNotificationSetting` with the value `value`.
+    pub fn app_notification_setting_from(value: i32) -> Outcome<::ferroui_base::platform::notifications::AppNotificationSetting> {
+        match value {
+            0 => Ok(::ferroui_base::platform::notifications::AppNotificationSetting::Enabled),
+            1 => Ok(::ferroui_base::platform::notifications::AppNotificationSetting::DisabledForApplication),
+            2 => Ok(::ferroui_base::platform::notifications::AppNotificationSetting::DisabledForUser),
+            3 => Ok(::ferroui_base::platform::notifications::AppNotificationSetting::DisabledByGroupPolicy),
+            4 => Ok(::ferroui_base::platform::notifications::AppNotificationSetting::DisabledByManifest),
+            5 => Ok(::ferroui_base::platform::notifications::AppNotificationSetting::NotDetermined),
+            6 => Ok(::ferroui_base::platform::notifications::AppNotificationSetting::Unsupported),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::notifications::AppNotificationSetting`.
+    pub fn app_notification_setting_to(value: ::ferroui_base::platform::notifications::AppNotificationSetting) -> i32 {
+        match value {
+            ::ferroui_base::platform::notifications::AppNotificationSetting::Enabled => 0,
+            ::ferroui_base::platform::notifications::AppNotificationSetting::DisabledForApplication => 1,
+            ::ferroui_base::platform::notifications::AppNotificationSetting::DisabledForUser => 2,
+            ::ferroui_base::platform::notifications::AppNotificationSetting::DisabledByGroupPolicy => 3,
+            ::ferroui_base::platform::notifications::AppNotificationSetting::DisabledByManifest => 4,
+            ::ferroui_base::platform::notifications::AppNotificationSetting::NotDetermined => 5,
+            ::ferroui_base::platform::notifications::AppNotificationSetting::Unsupported => 6,
         }
     }
 
@@ -21122,6 +21185,19 @@ pub unsafe extern "C" fn ferro_app_notification_scenario_toast_scenario(this: i3
         let present = unsafe { shim::optional_out(present) };
         let receiver = crate::enums::app_notification_scenario_from(this)?;
         let result = ::ferroui_base::platform::notifications::AppNotificationScenario::toast_scenario(receiver);
+        buffer.set_optional(result, present)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationButtonStyle::toast_button_style` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_button_style_toast_button_style(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        let receiver = crate::enums::app_notification_button_style_from(this)?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationButtonStyle::toast_button_style(receiver);
         buffer.set_optional(result, present)?;
         Ok(())
     })

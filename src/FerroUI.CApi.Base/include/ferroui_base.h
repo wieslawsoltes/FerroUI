@@ -1602,9 +1602,18 @@ FerroStatus ferro_slice_release(int64_t token);
 #define FERRO_BASE_JUMP_LIST_SYSTEM_GROUP_KIND_FREQUENT 1
 #define FERRO_BASE_JUMP_LIST_SYSTEM_GROUP_KIND_RECENT 2
 
+/* The members of `ferroui_base::platform::notifications::AppNotificationButtonStyle`. */
+#define FERRO_BASE_APP_NOTIFICATION_BUTTON_STYLE_DEFAULT 0
+#define FERRO_BASE_APP_NOTIFICATION_BUTTON_STYLE_SUCCESS 1
+#define FERRO_BASE_APP_NOTIFICATION_BUTTON_STYLE_CRITICAL 2
+
 /* The members of `ferroui_base::platform::notifications::AppNotificationImageCrop`. */
 #define FERRO_BASE_APP_NOTIFICATION_IMAGE_CROP_DEFAULT 0
 #define FERRO_BASE_APP_NOTIFICATION_IMAGE_CROP_CIRCLE 1
+
+/* The members of `ferroui_base::platform::notifications::AppNotificationPriority`. */
+#define FERRO_BASE_APP_NOTIFICATION_PRIORITY_DEFAULT 0
+#define FERRO_BASE_APP_NOTIFICATION_PRIORITY_HIGH 1
 
 /* The members of `ferroui_base::platform::notifications::AppNotificationScenario`. */
 #define FERRO_BASE_APP_NOTIFICATION_SCENARIO_DEFAULT 0
@@ -1612,6 +1621,15 @@ FerroStatus ferro_slice_release(int64_t token);
 #define FERRO_BASE_APP_NOTIFICATION_SCENARIO_ALARM 2
 #define FERRO_BASE_APP_NOTIFICATION_SCENARIO_INCOMING_CALL 3
 #define FERRO_BASE_APP_NOTIFICATION_SCENARIO_URGENT 4
+
+/* The members of `ferroui_base::platform::notifications::AppNotificationSetting`. */
+#define FERRO_BASE_APP_NOTIFICATION_SETTING_ENABLED 0
+#define FERRO_BASE_APP_NOTIFICATION_SETTING_DISABLED_FOR_APPLICATION 1
+#define FERRO_BASE_APP_NOTIFICATION_SETTING_DISABLED_FOR_USER 2
+#define FERRO_BASE_APP_NOTIFICATION_SETTING_DISABLED_BY_GROUP_POLICY 3
+#define FERRO_BASE_APP_NOTIFICATION_SETTING_DISABLED_BY_MANIFEST 4
+#define FERRO_BASE_APP_NOTIFICATION_SETTING_NOT_DETERMINED 5
+#define FERRO_BASE_APP_NOTIFICATION_SETTING_UNSUPPORTED 6
 
 /* The members of `ferroui_base::platform::notifications::AppNotificationSoundEvent`. */
 #define FERRO_BASE_APP_NOTIFICATION_SOUND_EVENT_DEFAULT 0
@@ -7302,6 +7320,10 @@ FerroStatus ferro_app_notification_sound_event_uri(int32_t this, char* buffer, i
 // Calls `ferroui_base::platform::notifications::AppNotificationScenario::toast_scenario`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_scenario_toast_scenario(int32_t this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_base::platform::notifications::AppNotificationButtonStyle::toast_button_style`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_button_style_toast_button_style(int32_t this, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
 // Calls `ferroui_base::platform::notifications::AppNotificationManager::is_supported`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
