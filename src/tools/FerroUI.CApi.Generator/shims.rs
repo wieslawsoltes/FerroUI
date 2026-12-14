@@ -4142,7 +4142,15 @@ pub fn generate(
         let mut shims = Vec::new();
         let mut not_generated = Vec::new();
         for (position, (_, item)) in items[krate].iter().enumerate() {
-            if item.status != Status::Exportable || item.deprecated || !item.cfg.is_empty() {
+            if item.status != Status::Exportable {
+                continue;
+            }
+            if item.deprecated {
+                not_generated.push((position, "deprecated item".to_string()));
+                continue;
+            }
+            if !item.cfg.is_empty() {
+                not_generated.push((position, format!("behind #[cfg({})]", item.cfg.join(", "))));
                 continue;
             }
             if matches!(item.kind, "const" | "assoc_const") {

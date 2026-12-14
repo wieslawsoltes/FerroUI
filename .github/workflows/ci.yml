@@ -231,7 +231,7 @@ jobs:
         run: |
           python3 scripts/generate_api_model.py
           mkdir -p "$RUNNER_TEMP/generated-c-abi"
-          git status --porcelain --untracked-files=all -- bindings src/FerroUI.CApi.Base src/FerroUI.CApi.Controls src/FerroUI.CApi \
+          git status --porcelain --untracked-files=all -- bindings src/FerroUI.CApi src/FerroUI.CApi.Base src/FerroUI.CApi.Controls src/FerroUI.CApi.Controls.Extra src/FerroUI.CApi.Frameworks src/FerroUI.CApi.Platform \
             | cut -c4- | while read -r path; do
               [ -e "$path" ] && mkdir -p "$RUNNER_TEMP/generated-c-abi/$(dirname "$path")" && cp "$path" "$RUNNER_TEMP/generated-c-abi/$path"
             done

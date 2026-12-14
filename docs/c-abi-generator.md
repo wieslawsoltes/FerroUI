@@ -171,13 +171,19 @@ default build: nothing depends on it.
 
 ## 6. Coverage
 
-When the extractor landed (#2095), before any generated function:
+When the extractor landed (#2095), before any generated function, and after Waves 1 to 4 (#2099 to #2102):
 
 | | Items | Generated | Covered | Exportable | Pending | Excluded | Reached |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `ferroui_base` | 15,587 | 0 | 385 | 8,115 | 6,174 | 913 | 2.6 % |
-| `ferroui_controls` | 10,313 | 0 | 1,962 | 6,056 | 2,168 | 127 | 19.3 % |
-| All 151 public crates | 69,367 | 0 | 5,472 | 37,179 | 23,286 | 3,430 | 8.3 % |
+| `ferroui_base` (before Wave 1) | 15,587 | 0 | 385 | 8,115 | 6,174 | 913 | 2.6 % |
+| `ferroui_controls` (before Wave 1) | 10,313 | 0 | 1,962 | 6,056 | 2,168 | 127 | 19.3 % |
+| All 151 public crates (before Wave 1) | 69,367 | 0 | 5,472 | 37,179 | 23,286 | 3,430 | 8.3 % |
+| All 159 public crates (after Wave 4, #2102) | 72,628 | 42,434 | 5,769 | 11,151 | 7,913 | 5,361 | 71.7 % |
+
+The coverage gate (#2103, `scripts/capi/coverage_gate.py`, docs/c-abi.md, section 20.4) enforces
+100.0 % coverage of the unexcluded exportable surface against `bindings/model/exclusions.json`,
+verifies that generated headers, model and bindings are up to date, and publishes the per-crate
+report as the CI artifact `capi-coverage-report`.
 
 ## 7. The generated functions
 

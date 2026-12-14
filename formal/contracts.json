@@ -57091,6 +57091,24 @@
       "law": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_coverage_percent_bounded"
     },
     {
+      "id": "src.ferro_ui_c_api_generator.capi_gen_coverage_gate_partition",
+      "file": "src/tools/FerroUI.CApi.Generator/coverage.rs",
+      "pattern": "pub fn report_json\\(extraction: &Extraction, only_crate: Option<&str>\\) -> Json",
+      "law": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_coverage_gate_partition"
+    },
+    {
+      "id": "src.ferro_ui_c_api_generator.capi_gen_main_coverage_json_exit_code",
+      "file": "src/tools/FerroUI.CApi.Generator/main.rs",
+      "pattern": "coverage::report_json\\(&extraction, options\\.only_crate\\.as_deref\\(\\)\\)",
+      "law": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_main_coverage_json_exit_code"
+    },
+    {
+      "id": "src.ferro_ui_c_api_generator.capi_gen_shims_skip_reason_nonempty",
+      "file": "src/tools/FerroUI.CApi.Generator/shims.rs",
+      "pattern": "not_generated\\.push\\(\\(position, \"deprecated item\"\\.to_string\\(\\)\\)\\);",
+      "law": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_shims_skip_reason_nonempty"
+    },
+    {
       "id": "src.ferro_ui_browser.webgpu_bridge_queues_strictly_bounded_and_fail_closed_2",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/progpuWebGpuBridge.ts",
       "pattern": "if \\(this\\.pendingPackets\\.length >= 64\\) \\{.*?this\\.deviceLost = true;\\s*this\\.pendingPackets = \\[\\];\\s*return false;",
