@@ -312,6 +312,189 @@ def check_library():
         raise FerroError(-1, "the library was built for another selection")
 
 
+# ---- tagged values (docs/c-abi.md, section 27): many properties in one call ----------------------
+
+class _Text(_c.Structure):
+    _fields_ = [("data", _c.c_char_p), ("length", _I)]
+
+
+class _Data(_c.Union):
+    _fields_ = [("integer", _I), ("number", _c.c_double), ("handle", _H), ("text", _Text),
+                ("quad", _c.c_double * 4)]
+
+
+class _Value(_c.Structure):
+    _fields_ = [("kind", _S), ("reserved", _S), ("data", _Data)]
+
+
+class _Record(_c.Structure):
+    _fields_ = [("object", _H), ("property", _I), ("value", _Value), ("status", _S), ("reserved", _S)]
+
+
+_functions = {}
+
+
+def _optional(name, result, *arguments):
+    """A call of an optional group, resolved on its first use: a library for one application has it
+    only when its manifest names the group."""
+    function = _functions.get(name)
+    if function is None:
+        try:
+            function = _fn(name, result, *arguments)
+        except AttributeError:
+            raise FerroError(-12, f"the library has no {name}: its manifest does not name the group of the call") from None
+        _functions[name] = function
+    return function
+
+
+def _value_of(value, kept):
+    item = _Value()
+    if value is None:
+        item.kind = 0
+    elif isinstance(value, bool):
+        item.kind, item.data.integer = 1, int(value)
+    elif isinstance(value, _enum.Enum):
+        item.kind, item.data.integer = 11, int(value.value)
+    elif isinstance(value, int):
+        item.kind, item.data.integer = 2, value
+    elif isinstance(value, float):
+        item.kind, item.data.number = 3, value
+    elif isinstance(value, str):
+        data = value.encode("utf-8")
+        kept.append(data)
+        item.kind, item.data.text.data, item.data.text.length = 4, data, len(data)
+    elif isinstance(value, FerroObject):
+        item.kind, item.data.handle = 5, value.handle
+    elif isinstance(value, tuple) and len(value) == 4:
+        item.kind = 7
+        item.data.quad[:] = [float(part) for part in value]
+    else:
+        raise TypeError(f"no tagged value for {value!r}")
+    return item
+
+
+def _python_value(value):
+    kind = value.kind
+    if kind == 0:
+        return None
+    if kind == 1:
+        return bool(value.data.integer)
+    if kind in (2, 6, 11):
+        return value.data.integer
+    if kind == 3:
+        return value.data.number
+    if kind == 4:
+        return _c.string_at(value.data.text.data, value.data.text.length).decode("utf-8")
+    if kind == 5:
+        return FerroObject(value.data.handle) if value.data.handle else None
+    if kind in (8, 9):
+        return tuple(value.data.quad[:2])
+    if kind in (7, 10):
+        return tuple(value.data.quad[:])
+    return None
+
+
+def set_values(writes):
+    """Writes many properties of many objects in one call: `writes` is a list of (object, property
+    ID, value), a value being None, a bool, an int, an enumeration member, a float, a str, an object
+    or a tuple of four numbers (a thickness). One call through ctypes in place of one per value.
+    Raises FerroError with the status of the first record that failed; the others are written."""
+    kept = []
+    records = (_Record * len(writes))()
+    for record, (target, prop, value) in zip(records, writes):
+        record.object, record.property, record.value = target.handle, prop, _value_of(value, kept)
+    failed = _optional("ferro_set_values", _I, _c.POINTER(_Record), _I)(records, len(writes))
+    if failed < 0:
+        raise FerroError(failed, _error_text())
+    if failed:
+        first = next(record.status for record in records if record.status != _OK)
+        raise FerroError(first, _error_text())
+
+
+class ValueBatch:
+    """Writes of the same properties of the same objects again and again (a frame of a game, a
+    poll of a model): the records are made once, `set` changes a value in place and `apply` writes
+    them all in one call. Twice as fast per value as one call each through ctypes, where
+    `set_values` builds the records again every time."""
+
+    def __init__(self, targets):
+        self._records = (_Record * len(targets))()
+        self._kept = [None] * len(targets)
+        for record, (target, prop) in zip(self._records, targets):
+            record.object, record.property = target.handle, prop
+
+    def set(self, index, value):
+        kept = []
+        self._records[index].value = _value_of(value, kept)
+        self._kept[index] = kept
+
+    def set_number(self, index, value):
+        """`set` for a number, with no object made per call."""
+        record = self._records[index].value
+        record.kind, record.data.number = 3, value
+
+    def apply(self):
+        failed = _optional("ferro_set_values", _I, _c.POINTER(_Record), _I)(self._records, len(self._records))
+        if failed < 0:
+            raise FerroError(failed, _error_text())
+        if failed:
+            first = next(record.status for record in self._records if record.status != _OK)
+            raise FerroError(first, _error_text())
+
+
+def get_values(reads):
+    """Reads many properties of many objects in one call: `reads` is a list of (object, property
+    ID); returns their values in the kinds of the properties (None, bool, int, float, str, an
+    object with one reference, a tuple). Raises FerroError for the first record that failed."""
+    records = (_Record * len(reads))()
+    for record, (target, prop) in zip(records, reads):
+        record.object, record.property = target.handle, prop
+    failed = _optional("ferro_get_values", _I, _c.POINTER(_Record), _I)(records, len(reads))
+    if failed < 0:
+        raise FerroError(failed, _error_text())
+    if failed:
+        first = next(record.status for record in records if record.status != _OK)
+        raise FerroError(first, _error_text())
+    return [_python_value(record.value) for record in records]
+
+
+# ---- handle lifetimes (docs/c-abi.md, section 29) ------------------------------------------------
+
+def release_any(target):
+    """Gives a reference of `target` back from any thread (a finalizer, a thread of a pool): on the
+    UI thread at once, on another thread queued for the UI thread. For `__del__` of an object of the
+    program that owns one reference of its own (`retain` first)."""
+    _check(_optional("ferro_release_any", _S, _H)(target.handle))
+
+
+def release_drain():
+    """Gives back the releases other threads queued, now (the UI thread); their number."""
+    count = _optional("ferro_release_drain", _I)()
+    if count < 0:
+        raise FerroError(count, _error_text())
+    return count
+
+
+class WeakObject:
+    """A weak handle: it does not keep its object, and `get` gives a new reference while the object
+    lives (None once it is gone). `free` it, from any thread."""
+
+    __slots__ = ("weak",)
+
+    def __init__(self, target):
+        weak = _optional("ferro_weak_new", _I, _H)(target.handle)
+        if weak < 0:
+            raise FerroError(weak, _error_text())
+        self.weak = weak
+
+    def get(self):
+        handle = _optional("ferro_weak_get", _H, _I)(self.weak)
+        return FerroObject(handle) if handle else None
+
+    def free(self):
+        _check(_optional("ferro_weak_free", _S, _I)(self.weak))
+
+
 def run_app(start):
     """Runs the application: `start` is called on the UI thread once it is set up, then the main
     loop runs until the application ends."""
@@ -332,8 +515,8 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = -4253468484586033705
-_SELECTION_FINGERPRINT = -9108632126174046719
+_API_FINGERPRINT = -289949477949417170
+_SELECTION_FINGERPRINT = 3295420037624152715
 
 
 def _register_types():
@@ -476,11 +659,11 @@ class Animatable(FerroObject):
     @property
     def transitions(self) -> str:
         """Transitions. Defines the `Transitions` property."""
-        return _get_str(self.handle, 1042)
+        return _get_str(self.handle, 1038)
 
     @transitions.setter
     def transitions(self, value: str) -> None:
-        _set_str(self.handle, 1042, value)
+        _set_str(self.handle, 1038, value)
 
 
 class StyledElement(Animatable):
@@ -524,41 +707,41 @@ class StyledElement(Animatable):
     @property
     def name(self) -> str:
         """Name. Defines the `Name` property."""
-        return _get_str(self.handle, 632)
+        return _get_str(self.handle, 631)
 
     @name.setter
     def name(self, value: str) -> None:
-        _set_str(self.handle, 632, value)
+        _set_str(self.handle, 631, value)
 
     @property
     def parent(self) -> "FerroObject | None":
         """Parent. Defines the `Parent` property."""
-        return _get_object(self.handle, 700)
+        return _get_object(self.handle, 699)
 
     @property
     def requested_theme_variant(self) -> str:
         """RequestedThemeVariant. Defines the RequestedThemeVariant property: the theme variant
         requested for an element and its descendants.
         """
-        return _get_str(self.handle, 783)
+        return _get_str(self.handle, 782)
 
     @requested_theme_variant.setter
     def requested_theme_variant(self, value: str) -> None:
-        _set_str(self.handle, 783, value)
+        _set_str(self.handle, 782, value)
 
     @property
     def templated_parent(self) -> "FerroObject | None":
         """TemplatedParent. Defines the `TemplatedParent` property."""
-        return _get_object(self.handle, 947)
+        return _get_object(self.handle, 943)
 
     @property
     def theme(self) -> "FerroObject | None":
         """Theme. Defines the `Theme` property."""
-        return _get_object(self.handle, 998)
+        return _get_object(self.handle, 994)
 
     @theme.setter
     def theme(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 998, value)
+        _set_object(self.handle, 994, value)
 
 
 class Visual(StyledElement):
@@ -615,75 +798,75 @@ class Visual(StyledElement):
     @property
     def has_mirror_transform(self) -> bool:
         """HasMirrorTransform. Defines the `HasMirrorTransform` property."""
-        return _get_bool(self.handle, 362)
+        return _get_bool(self.handle, 361)
 
     @property
     def is_visible(self) -> bool:
         """IsVisible. Defines the `IsVisible` property."""
-        return _get_bool(self.handle, 511)
+        return _get_bool(self.handle, 510)
 
     @is_visible.setter
     def is_visible(self, value: bool) -> None:
-        _set_bool(self.handle, 511, value)
+        _set_bool(self.handle, 510, value)
 
     @property
     def opacity(self) -> float:
         """Opacity. Defines the `Opacity` property."""
-        return _get_f64(self.handle, 669)
+        return _get_f64(self.handle, 668)
 
     @opacity.setter
     def opacity(self, value: float) -> None:
-        _set_f64(self.handle, 669, value)
+        _set_f64(self.handle, 668, value)
 
     @property
     def opacity_mask(self) -> str:
         """OpacityMask. Defines the `OpacityMask` property."""
-        return _get_str(self.handle, 670)
+        return _get_str(self.handle, 669)
 
     @opacity_mask.setter
     def opacity_mask(self, value: str) -> None:
-        _set_str(self.handle, 670, value)
+        _set_str(self.handle, 669, value)
 
     @property
     def render_transform(self) -> str:
         """RenderTransform. Defines the `RenderTransform` property."""
-        return _get_str(self.handle, 779)
+        return _get_str(self.handle, 778)
 
     @render_transform.setter
     def render_transform(self, value: str) -> None:
-        _set_str(self.handle, 779, value)
+        _set_str(self.handle, 778, value)
 
     @property
     def render_transform_origin(self) -> str:
         """RenderTransformOrigin. Defines the `RenderTransformOrigin` property."""
-        return _get_str(self.handle, 780)
+        return _get_str(self.handle, 779)
 
     @render_transform_origin.setter
     def render_transform_origin(self, value: str) -> None:
-        _set_str(self.handle, 780, value)
+        _set_str(self.handle, 779, value)
 
     @staticmethod
     def get_flow_direction(target: "FerroObject") -> "FlowDirection":
         """Visual.FlowDirection (attached). Defines the `FlowDirection` attached property."""
-        return _enum_value(FlowDirection, _get_i64(target.handle, 1125))
+        return _enum_value(FlowDirection, _get_i64(target.handle, 1121))
 
     @staticmethod
     def set_flow_direction(target: "FerroObject", value: "FlowDirection") -> None:
-        _set_i64(target.handle, 1125, value)
+        _set_i64(target.handle, 1121, value)
 
     @property
     def visual_parent(self) -> "FerroObject | None":
         """VisualParent. Defines the `VisualParent` property."""
-        return _get_object(self.handle, 1126)
+        return _get_object(self.handle, 1122)
 
     @property
     def z_index(self) -> int:
         """ZIndex. Defines the `ZIndex` property."""
-        return _get_i64(self.handle, 1155)
+        return _get_i64(self.handle, 1151)
 
     @z_index.setter
     def z_index(self, value: int) -> None:
-        _set_i64(self.handle, 1155, value)
+        _set_i64(self.handle, 1151, value)
 
 
 class Layoutable(Visual):
@@ -700,74 +883,74 @@ class Layoutable(Visual):
     @property
     def height(self) -> float:
         """Height. Defines the `Height` property."""
-        return _get_f64(self.handle, 375)
+        return _get_f64(self.handle, 374)
 
     @height.setter
     def height(self, value: float) -> None:
-        _set_f64(self.handle, 375, value)
+        _set_f64(self.handle, 374, value)
 
     @property
     def horizontal_alignment(self) -> "HorizontalAlignment":
         """HorizontalAlignment. Defines the `HorizontalAlignment` property."""
-        return _enum_value(HorizontalAlignment, _get_i64(self.handle, 379))
+        return _enum_value(HorizontalAlignment, _get_i64(self.handle, 378))
 
     @horizontal_alignment.setter
     def horizontal_alignment(self, value: "HorizontalAlignment") -> None:
-        _set_i64(self.handle, 379, value)
+        _set_i64(self.handle, 378, value)
 
     @property
     def margin(self) -> str:
         """Margin. Defines the `Margin` property."""
-        return _get_str(self.handle, 585)
+        return _get_str(self.handle, 584)
 
     @margin.setter
     def margin(self, value: str) -> None:
-        _set_str(self.handle, 585, value)
+        _set_str(self.handle, 584, value)
 
     @property
     def max_height(self) -> float:
         """MaxHeight. Defines the `MaxHeight` property."""
-        return _get_f64(self.handle, 594)
+        return _get_f64(self.handle, 593)
 
     @max_height.setter
     def max_height(self, value: float) -> None:
-        _set_f64(self.handle, 594, value)
+        _set_f64(self.handle, 593, value)
 
     @property
     def max_width(self) -> float:
         """MaxWidth. Defines the `MaxWidth` property."""
-        return _get_f64(self.handle, 602)
+        return _get_f64(self.handle, 601)
 
     @max_width.setter
     def max_width(self, value: float) -> None:
-        _set_f64(self.handle, 602, value)
+        _set_f64(self.handle, 601, value)
 
     @property
     def min_height(self) -> float:
         """MinHeight. Defines the `MinHeight` property."""
-        return _get_f64(self.handle, 614)
+        return _get_f64(self.handle, 613)
 
     @min_height.setter
     def min_height(self, value: float) -> None:
-        _set_f64(self.handle, 614, value)
+        _set_f64(self.handle, 613, value)
 
     @property
     def min_width(self) -> float:
         """MinWidth. Defines the `MinWidth` property."""
-        return _get_f64(self.handle, 616)
+        return _get_f64(self.handle, 615)
 
     @min_width.setter
     def min_width(self, value: float) -> None:
-        _set_f64(self.handle, 616, value)
+        _set_f64(self.handle, 615, value)
 
     @property
     def use_layout_rounding(self) -> bool:
         """UseLayoutRounding. Defines the `UseLayoutRounding` property."""
-        return _get_bool(self.handle, 1097)
+        return _get_bool(self.handle, 1093)
 
     @use_layout_rounding.setter
     def use_layout_rounding(self, value: bool) -> None:
-        _set_bool(self.handle, 1097, value)
+        _set_bool(self.handle, 1093, value)
 
     @property
     def use_win_ui_measure_rounding(self) -> bool:
@@ -775,29 +958,29 @@ class Layoutable(Visual):
         layout rounding is enabled, this uses WinUI's physical-pixel rounding for layout sizes,
         offsets and border insets.
         """
-        return _get_bool(self.handle, 1101)
+        return _get_bool(self.handle, 1097)
 
     @use_win_ui_measure_rounding.setter
     def use_win_ui_measure_rounding(self, value: bool) -> None:
-        _set_bool(self.handle, 1101, value)
+        _set_bool(self.handle, 1097, value)
 
     @property
     def vertical_alignment(self) -> "VerticalAlignment":
         """VerticalAlignment. Defines the `VerticalAlignment` property."""
-        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1108))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1104))
 
     @vertical_alignment.setter
     def vertical_alignment(self, value: "VerticalAlignment") -> None:
-        _set_i64(self.handle, 1108, value)
+        _set_i64(self.handle, 1104, value)
 
     @property
     def width(self) -> float:
         """Width. Defines the `Width` property."""
-        return _get_f64(self.handle, 1132)
+        return _get_f64(self.handle, 1128)
 
     @width.setter
     def width(self, value: float) -> None:
-        _set_f64(self.handle, 1132, value)
+        _set_f64(self.handle, 1128, value)
 
 
 class Interactive(Layoutable):
@@ -840,252 +1023,252 @@ class InputElement(Interactive):
     @property
     def is_effectively_enabled(self) -> bool:
         """IsEffectivelyEnabled. Defines the `IsEffectivelyEnabled` property."""
-        return _get_bool(self.handle, 445)
+        return _get_bool(self.handle, 444)
 
     @property
     def is_enabled(self) -> bool:
         """IsEnabled. Defines the `IsEnabled` property."""
-        return _get_bool(self.handle, 446)
+        return _get_bool(self.handle, 445)
 
     @is_enabled.setter
     def is_enabled(self, value: bool) -> None:
-        _set_bool(self.handle, 446, value)
+        _set_bool(self.handle, 445, value)
 
     @property
     def is_focused(self) -> bool:
         """IsFocused. Defines the `IsFocused` property."""
-        return _get_bool(self.handle, 451)
+        return _get_bool(self.handle, 450)
 
     @property
     def is_hit_test_visible(self) -> bool:
         """IsHitTestVisible. Defines the `IsHitTestVisible` property."""
-        return _get_bool(self.handle, 456)
+        return _get_bool(self.handle, 455)
 
     @is_hit_test_visible.setter
     def is_hit_test_visible(self, value: bool) -> None:
-        _set_bool(self.handle, 456, value)
+        _set_bool(self.handle, 455, value)
 
     @property
     def is_keyboard_focus_within(self) -> bool:
         """IsKeyboardFocusWithin. Defines the `IsKeyboardFocusWithin` property."""
-        return _get_bool(self.handle, 465)
+        return _get_bool(self.handle, 464)
 
     @property
     def is_pointer_over(self) -> bool:
         """IsPointerOver. Defines the `IsPointerOver` property."""
-        return _get_bool(self.handle, 481)
+        return _get_bool(self.handle, 480)
 
     @property
     def is_tab_stop(self) -> bool:
         """IsTabStop. Defines the `IsTabStop` property."""
-        return _get_bool(self.handle, 499)
+        return _get_bool(self.handle, 498)
 
     @is_tab_stop.setter
     def is_tab_stop(self, value: bool) -> None:
-        _set_bool(self.handle, 499, value)
+        _set_bool(self.handle, 498, value)
 
     @property
     def tab_index(self) -> int:
         """TabIndex. Defines the `TabIndex` property."""
-        return _get_i64(self.handle, 925)
+        return _get_i64(self.handle, 921)
 
     @tab_index.setter
     def tab_index(self, value: int) -> None:
-        _set_i64(self.handle, 925, value)
+        _set_i64(self.handle, 921, value)
 
     def on_context_canceled(self, handler) -> Subscription:
         """ContextCanceled: `handler(sender)`, the sender valid for the call. Provides event data
         for the `ContextCanceled` event.
         """
-        return _subscribe(self.handle, 14, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 11, lambda sender: handler(InputElement(sender)))
 
     def on_context_requested(self, handler) -> Subscription:
         """ContextRequested: `handler(sender)`, the sender valid for the call. Provides event data
         for the `ContextRequested` event.
         """
-        return _subscribe(self.handle, 16, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 13, lambda sender: handler(InputElement(sender)))
 
     def on_double_tapped(self, handler) -> Subscription:
         """DoubleTapped: `handler(sender)`, the sender valid for the call. Defines the
         `DoubleTapped` event.
         """
-        return _subscribe(self.handle, 19, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 16, lambda sender: handler(InputElement(sender)))
 
     def on_getting_focus(self, handler) -> Subscription:
         """GettingFocus: `handler(sender)`, the sender valid for the call. Defines the
         `GettingFocus` event.
         """
-        return _subscribe(self.handle, 29, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 26, lambda sender: handler(InputElement(sender)))
 
     def on_got_focus(self, handler) -> Subscription:
         """GotFocus: `handler(sender)`, the sender valid for the call. Defines the `GotFocus`
         event.
         """
-        return _subscribe(self.handle, 30, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 27, lambda sender: handler(InputElement(sender)))
 
     def on_holding(self, handler) -> Subscription:
         """Holding: `handler(sender)`, the sender valid for the call. Defines the `Holding` event."""
-        return _subscribe(self.handle, 31, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 28, lambda sender: handler(InputElement(sender)))
 
     def on_key_down(self, handler) -> Subscription:
         """KeyDown: `handler(sender)`, the sender valid for the call. Defines the `KeyDown` event."""
-        return _subscribe(self.handle, 38, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 35, lambda sender: handler(InputElement(sender)))
 
     def on_key_up(self, handler) -> Subscription:
         """KeyUp: `handler(sender)`, the sender valid for the call. Defines the `KeyUp` event."""
-        return _subscribe(self.handle, 39, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 36, lambda sender: handler(InputElement(sender)))
 
     def on_losing_focus(self, handler) -> Subscription:
         """LosingFocus: `handler(sender)`, the sender valid for the call. Defines the `LosingFocus`
         event.
         """
-        return _subscribe(self.handle, 41, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 38, lambda sender: handler(InputElement(sender)))
 
     def on_lost_focus(self, handler) -> Subscription:
         """LostFocus: `handler(sender)`, the sender valid for the call. Defines the `LostFocus`
         event.
         """
-        return _subscribe(self.handle, 42, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 39, lambda sender: handler(InputElement(sender)))
 
     def on_pinch(self, handler) -> Subscription:
         """Pinch: `handler(sender)`, the sender valid for the call. Defines the `Pinch` event."""
-        return _subscribe(self.handle, 52, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 49, lambda sender: handler(InputElement(sender)))
 
     def on_pinch_ended(self, handler) -> Subscription:
         """PinchEnded: `handler(sender)`, the sender valid for the call. Defines the `PinchEnded`
         event.
         """
-        return _subscribe(self.handle, 53, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 50, lambda sender: handler(InputElement(sender)))
 
     def on_pointer_capture_changing(self, handler) -> Subscription:
         """PointerCaptureChanging: `handler(sender)`, the sender valid for the call. Defines the
         `PointerCaptureChanging` routed event.
         """
-        return _subscribe(self.handle, 54, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 51, lambda sender: handler(InputElement(sender)))
 
     def on_pointer_capture_lost(self, handler) -> Subscription:
         """PointerCaptureLost: `handler(sender)`, the sender valid for the call. Defines the
         `PointerCaptureLost` routed event.
         """
-        return _subscribe(self.handle, 55, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 52, lambda sender: handler(InputElement(sender)))
 
     def on_pointer_entered(self, handler) -> Subscription:
         """PointerEntered: `handler(sender)`, the sender valid for the call. Defines the
         `PointerEntered` event.
         """
-        return _subscribe(self.handle, 56, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 53, lambda sender: handler(InputElement(sender)))
 
     def on_pointer_exited(self, handler) -> Subscription:
         """PointerExited: `handler(sender)`, the sender valid for the call. Defines the
         `PointerExited` event.
         """
-        return _subscribe(self.handle, 58, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 55, lambda sender: handler(InputElement(sender)))
 
     def on_pointer_moved(self, handler) -> Subscription:
         """PointerMoved: `handler(sender)`, the sender valid for the call. Defines the
         `PointerMoved` event.
         """
-        return _subscribe(self.handle, 60, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 57, lambda sender: handler(InputElement(sender)))
 
     def on_pointer_pressed(self, handler) -> Subscription:
         """PointerPressed: `handler(sender)`, the sender valid for the call. Defines the
         `PointerPressed` event.
         """
-        return _subscribe(self.handle, 61, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 58, lambda sender: handler(InputElement(sender)))
 
     def on_pointer_released(self, handler) -> Subscription:
         """PointerReleased: `handler(sender)`, the sender valid for the call. Defines the
         `PointerReleased` event.
         """
-        return _subscribe(self.handle, 62, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 59, lambda sender: handler(InputElement(sender)))
 
     def on_pointer_touch_pad_gesture_magnify(self, handler) -> Subscription:
         """PointerTouchPadGestureMagnify: `handler(sender)`, the sender valid for the call. Defines
         the `PointerTouchPadGestureMagnify` event.
         """
-        return _subscribe(self.handle, 63, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 60, lambda sender: handler(InputElement(sender)))
 
     def on_pointer_touch_pad_gesture_rotate(self, handler) -> Subscription:
         """PointerTouchPadGestureRotate: `handler(sender)`, the sender valid for the call. Defines
         the `PointerTouchPadGestureRotate` event.
         """
-        return _subscribe(self.handle, 64, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 61, lambda sender: handler(InputElement(sender)))
 
     def on_pointer_touch_pad_gesture_swipe(self, handler) -> Subscription:
         """PointerTouchPadGestureSwipe: `handler(sender)`, the sender valid for the call. Defines
         the `PointerTouchPadGestureSwipe` event.
         """
-        return _subscribe(self.handle, 65, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 62, lambda sender: handler(InputElement(sender)))
 
     def on_pointer_wheel_changed(self, handler) -> Subscription:
         """PointerWheelChanged: `handler(sender)`, the sender valid for the call. Defines the
         `PointerWheelChanged` event.
         """
-        return _subscribe(self.handle, 66, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 63, lambda sender: handler(InputElement(sender)))
 
     def on_pull_gesture(self, handler) -> Subscription:
         """PullGesture: `handler(sender)`, the sender valid for the call. Defines the `PullGesture`
         event.
         """
-        return _subscribe(self.handle, 67, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 64, lambda sender: handler(InputElement(sender)))
 
     def on_pull_gesture_ended(self, handler) -> Subscription:
         """PullGestureEnded: `handler(sender)`, the sender valid for the call. Defines the
         `PullGestureEnded` event.
         """
-        return _subscribe(self.handle, 68, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 65, lambda sender: handler(InputElement(sender)))
 
     def on_right_tapped(self, handler) -> Subscription:
         """RightTapped: `handler(sender)`, the sender valid for the call. Defines the `RightTapped`
         event.
         """
-        return _subscribe(self.handle, 75, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 72, lambda sender: handler(InputElement(sender)))
 
     def on_scroll_gesture(self, handler) -> Subscription:
         """ScrollGesture: `handler(sender)`, the sender valid for the call. Defines the
         `ScrollGesture` event.
         """
-        return _subscribe(self.handle, 77, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 74, lambda sender: handler(InputElement(sender)))
 
     def on_scroll_gesture_ended(self, handler) -> Subscription:
         """ScrollGestureEnded: `handler(sender)`, the sender valid for the call. Defines the
         `ScrollGestureEnded` event.
         """
-        return _subscribe(self.handle, 78, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 75, lambda sender: handler(InputElement(sender)))
 
     def on_scroll_gesture_inertia_starting(self, handler) -> Subscription:
         """ScrollGestureInertiaStarting: `handler(sender)`, the sender valid for the call. Defines
         the `ScrollGestureInertiaStarting` event.
         """
-        return _subscribe(self.handle, 79, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 76, lambda sender: handler(InputElement(sender)))
 
     def on_swipe_gesture(self, handler) -> Subscription:
         """SwipeGesture: `handler(sender)`, the sender valid for the call. Defines the
         `SwipeGesture` event.
         """
-        return _subscribe(self.handle, 87, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 84, lambda sender: handler(InputElement(sender)))
 
     def on_swipe_gesture_ended(self, handler) -> Subscription:
         """SwipeGestureEnded: `handler(sender)`, the sender valid for the call. Defines the
         `SwipeGestureEnded` event.
         """
-        return _subscribe(self.handle, 88, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 85, lambda sender: handler(InputElement(sender)))
 
     def on_tapped(self, handler) -> Subscription:
         """Tapped: `handler(sender)`, the sender valid for the call. Defines the `Tapped` event."""
-        return _subscribe(self.handle, 89, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 86, lambda sender: handler(InputElement(sender)))
 
     def on_text_input(self, handler) -> Subscription:
         """TextInput: `handler(sender)`, the sender valid for the call. Defines the `TextInput`
         event.
         """
-        return _subscribe(self.handle, 96, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 93, lambda sender: handler(InputElement(sender)))
 
     def on_text_input_method_client_requested(self, handler) -> Subscription:
         """TextInputMethodClientRequested: `handler(sender)`, the sender valid for the call.
         Defines the `TextInputMethodClientRequested` event.
         """
-        return _subscribe(self.handle, 97, lambda sender: handler(InputElement(sender)))
+        return _subscribe(self.handle, 94, lambda sender: handler(InputElement(sender)))
 
 
 class Control(InputElement):
@@ -1117,41 +1300,41 @@ class Control(InputElement):
     @property
     def tag(self) -> str:
         """Tag. Defines the `Tag` property."""
-        return _get_str(self.handle, 940)
+        return _get_str(self.handle, 936)
 
     @tag.setter
     def tag(self, value: str) -> None:
-        _set_str(self.handle, 940, value)
+        _set_str(self.handle, 936, value)
 
     @property
     def tag_object(self) -> "FerroObject | None":
-        return _get_object(self.handle, 940)
+        return _get_object(self.handle, 936)
 
     @tag_object.setter
     def tag_object(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 940, value)
+        _set_object(self.handle, 936, value)
 
     def on_loaded(self, handler) -> Subscription:
         """Loaded: `handler(sender)`, the sender valid for the call. Defines the `Loaded` event."""
-        return _subscribe(self.handle, 40, lambda sender: handler(Control(sender)))
+        return _subscribe(self.handle, 37, lambda sender: handler(Control(sender)))
 
     def on_request_bring_into_view(self, handler) -> Subscription:
         """RequestBringIntoView: `handler(sender)`, the sender valid for the call. Event raised
         when an element wishes to be scrolled into view.
         """
-        return _subscribe(self.handle, 74, lambda sender: handler(Control(sender)))
+        return _subscribe(self.handle, 71, lambda sender: handler(Control(sender)))
 
     def on_size_changed(self, handler) -> Subscription:
         """SizeChanged: `handler(sender)`, the sender valid for the call. Defines the `SizeChanged`
         event.
         """
-        return _subscribe(self.handle, 83, lambda sender: handler(Control(sender)))
+        return _subscribe(self.handle, 80, lambda sender: handler(Control(sender)))
 
     def on_unloaded(self, handler) -> Subscription:
         """Unloaded: `handler(sender)`, the sender valid for the call. Defines the `Unloaded`
         event.
         """
-        return _subscribe(self.handle, 102, lambda sender: handler(Control(sender)))
+        return _subscribe(self.handle, 99, lambda sender: handler(Control(sender)))
 
 
 class TemplatedControl(Control):
@@ -1271,37 +1454,37 @@ class TemplatedControl(Control):
     @property
     def letter_spacing(self) -> float:
         """LetterSpacing. Defines the `LetterSpacing` property."""
-        return _get_f64(self.handle, 569)
+        return _get_f64(self.handle, 568)
 
     @letter_spacing.setter
     def letter_spacing(self, value: float) -> None:
-        _set_f64(self.handle, 569, value)
+        _set_f64(self.handle, 568, value)
 
     @property
     def padding(self) -> str:
         """Padding. Defines the `Padding` property."""
-        return _get_str(self.handle, 679)
+        return _get_str(self.handle, 678)
 
     @padding.setter
     def padding(self, value: str) -> None:
-        _set_str(self.handle, 679, value)
+        _set_str(self.handle, 678, value)
 
     @staticmethod
     def get_is_template_focus_target(target: "FerroObject") -> bool:
         """TemplatedControl.IsTemplateFocusTarget (attached). Defines the `IsTemplateFocusTarget`
         attached property.
         """
-        return _get_bool(target.handle, 946)
+        return _get_bool(target.handle, 942)
 
     @staticmethod
     def set_is_template_focus_target(target: "FerroObject", value: bool) -> None:
-        _set_bool(target.handle, 946, value)
+        _set_bool(target.handle, 942, value)
 
     def on_template_applied(self, handler) -> Subscription:
         """TemplateApplied: `handler(sender)`, the sender valid for the call. Defines the
         `TemplateApplied` routed event.
         """
-        return _subscribe(self.handle, 90, lambda sender: handler(TemplatedControl(sender)))
+        return _subscribe(self.handle, 87, lambda sender: handler(TemplatedControl(sender)))
 
 
 class ContentControl(TemplatedControl):
@@ -1330,20 +1513,20 @@ class ContentControl(TemplatedControl):
     @property
     def horizontal_content_alignment(self) -> "HorizontalAlignment":
         """HorizontalContentAlignment. Defines the `HorizontalContentAlignment` property."""
-        return _enum_value(HorizontalAlignment, _get_i64(self.handle, 382))
+        return _enum_value(HorizontalAlignment, _get_i64(self.handle, 381))
 
     @horizontal_content_alignment.setter
     def horizontal_content_alignment(self, value: "HorizontalAlignment") -> None:
-        _set_i64(self.handle, 382, value)
+        _set_i64(self.handle, 381, value)
 
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1111))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1107))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
-        _set_i64(self.handle, 1111, value)
+        _set_i64(self.handle, 1107, value)
 
 
 class Button(ContentControl):
@@ -1390,38 +1573,38 @@ class Button(ContentControl):
     @property
     def hot_key(self) -> str:
         """HotKey. Defines the `HotKey` property."""
-        return _get_str(self.handle, 390)
+        return _get_str(self.handle, 389)
 
     @hot_key.setter
     def hot_key(self, value: str) -> None:
-        _set_str(self.handle, 390, value)
+        _set_str(self.handle, 389, value)
 
     @property
     def is_cancel(self) -> bool:
         """IsCancel. Defines the `IsCancel` property."""
-        return _get_bool(self.handle, 431)
+        return _get_bool(self.handle, 430)
 
     @is_cancel.setter
     def is_cancel(self, value: bool) -> None:
-        _set_bool(self.handle, 431, value)
+        _set_bool(self.handle, 430, value)
 
     @property
     def is_default(self) -> bool:
         """IsDefault. Defines the `IsDefault` property."""
-        return _get_bool(self.handle, 439)
+        return _get_bool(self.handle, 438)
 
     @is_default.setter
     def is_default(self, value: bool) -> None:
-        _set_bool(self.handle, 439, value)
+        _set_bool(self.handle, 438, value)
 
     @property
     def is_pressed(self) -> bool:
         """IsPressed. Defines the `IsPressed` property."""
-        return _get_bool(self.handle, 482)
+        return _get_bool(self.handle, 481)
 
     def on_click(self, handler) -> Subscription:
         """Click: `handler(sender)`, the sender valid for the call. Defines the `Click` event."""
-        return _subscribe(self.handle, 9, lambda sender: handler(Button(sender)))
+        return _subscribe(self.handle, 6, lambda sender: handler(Button(sender)))
 
 
 class Panel(Control):
@@ -1469,32 +1652,32 @@ class StackPanel(Panel):
     @property
     def orientation(self) -> "Orientation":
         """Orientation. Defines the `Orientation` property."""
-        return _enum_value(Orientation, _get_i64(self.handle, 672))
+        return _enum_value(Orientation, _get_i64(self.handle, 671))
 
     @orientation.setter
     def orientation(self, value: "Orientation") -> None:
-        _set_i64(self.handle, 672, value)
+        _set_i64(self.handle, 671, value)
 
     @property
     def spacing(self) -> float:
         """Spacing. Defines the `Spacing` property."""
-        return _get_f64(self.handle, 893)
+        return _get_f64(self.handle, 890)
 
     @spacing.setter
     def spacing(self, value: float) -> None:
-        _set_f64(self.handle, 893, value)
+        _set_f64(self.handle, 890, value)
 
     def on_horizontal_snap_points_changed(self, handler) -> Subscription:
         """HorizontalSnapPointsChanged: `handler(sender)`, the sender valid for the call. Defines
         the `HorizontalSnapPointsChanged` event.
         """
-        return _subscribe(self.handle, 32, lambda sender: handler(StackPanel(sender)))
+        return _subscribe(self.handle, 29, lambda sender: handler(StackPanel(sender)))
 
     def on_vertical_snap_points_changed(self, handler) -> Subscription:
         """VerticalSnapPointsChanged: `handler(sender)`, the sender valid for the call. Defines the
         `VerticalSnapPointsChanged` event.
         """
-        return _subscribe(self.handle, 104, lambda sender: handler(StackPanel(sender)))
+        return _subscribe(self.handle, 101, lambda sender: handler(StackPanel(sender)))
 
 
 class TextBlock(Control):
@@ -1578,54 +1761,54 @@ class TextBlock(Control):
     @property
     def inlines(self) -> str:
         """Inlines. Defines the `Inlines` property."""
-        return _get_str(self.handle, 416)
+        return _get_str(self.handle, 415)
 
     @inlines.setter
     def inlines(self, value: str) -> None:
-        _set_str(self.handle, 416, value)
+        _set_str(self.handle, 415, value)
 
     @property
     def is_text_trimmed(self) -> bool:
         """IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the
         text, read only.
         """
-        return _get_bool(self.handle, 504)
+        return _get_bool(self.handle, 503)
 
     @property
     def letter_spacing(self) -> float:
         """LetterSpacing. Defines the `LetterSpacing` property."""
-        return _get_f64(self.handle, 569)
+        return _get_f64(self.handle, 568)
 
     @letter_spacing.setter
     def letter_spacing(self, value: float) -> None:
-        _set_f64(self.handle, 569, value)
+        _set_f64(self.handle, 568, value)
 
     @property
     def padding(self) -> str:
         """Padding. Defines the `Padding` property."""
-        return _get_str(self.handle, 679)
+        return _get_str(self.handle, 678)
 
     @padding.setter
     def padding(self, value: str) -> None:
-        _set_str(self.handle, 679, value)
+        _set_str(self.handle, 678, value)
 
     @property
     def text(self) -> str:
         """Text. Defines the `Text` property."""
-        return _get_str(self.handle, 948)
+        return _get_str(self.handle, 944)
 
     @text.setter
     def text(self, value: str) -> None:
-        _set_str(self.handle, 948, value)
+        _set_str(self.handle, 944, value)
 
     @staticmethod
     def get_baseline_offset(target: "FerroObject") -> float:
         """TextBlock.BaselineOffset (attached). Defines the `BaselineOffset` attached property."""
-        return _get_f64(target.handle, 950)
+        return _get_f64(target.handle, 946)
 
     @staticmethod
     def set_baseline_offset(target: "FerroObject", value: float) -> None:
-        _set_f64(target.handle, 950, value)
+        _set_f64(target.handle, 946, value)
 
     @staticmethod
     def get_layout_rounding_placement(target: "FerroObject") -> "TextLayoutRoundingPlacement":
@@ -1633,47 +1816,47 @@ class TextBlock(Control):
         attached property: where a text block puts the height layout rounding adds to it (a
         FerroUI addition). Inherited, so that a theme sets it once on the top-level.
         """
-        return _enum_value(TextLayoutRoundingPlacement, _get_i64(target.handle, 951))
+        return _enum_value(TextLayoutRoundingPlacement, _get_i64(target.handle, 947))
 
     @staticmethod
     def set_layout_rounding_placement(target: "FerroObject", value: "TextLayoutRoundingPlacement") -> None:
-        _set_i64(target.handle, 951, value)
+        _set_i64(target.handle, 947, value)
 
     @staticmethod
     def get_line_height(target: "FerroObject") -> float:
         """TextBlock.LineHeight (attached). Defines the `LineHeight` property."""
-        return _get_f64(target.handle, 952)
+        return _get_f64(target.handle, 948)
 
     @staticmethod
     def set_line_height(target: "FerroObject", value: float) -> None:
-        _set_f64(target.handle, 952, value)
+        _set_f64(target.handle, 948, value)
 
     @staticmethod
     def get_line_spacing(target: "FerroObject") -> float:
         """TextBlock.LineSpacing (attached). Defines the `LineSpacing` property."""
-        return _get_f64(target.handle, 953)
+        return _get_f64(target.handle, 949)
 
     @staticmethod
     def set_line_spacing(target: "FerroObject", value: float) -> None:
-        _set_f64(target.handle, 953, value)
+        _set_f64(target.handle, 949, value)
 
     @staticmethod
     def get_max_lines(target: "FerroObject") -> int:
         """TextBlock.MaxLines (attached). Defines the `MaxLines` property."""
-        return _get_i64(target.handle, 954)
+        return _get_i64(target.handle, 950)
 
     @staticmethod
     def set_max_lines(target: "FerroObject", value: int) -> None:
-        _set_i64(target.handle, 954, value)
+        _set_i64(target.handle, 950, value)
 
     @staticmethod
     def get_text_alignment(target: "FerroObject") -> "TextAlignment":
         """TextBlock.TextAlignment (attached). Defines the `TextAlignment` property."""
-        return _enum_value(TextAlignment, _get_i64(target.handle, 955))
+        return _enum_value(TextAlignment, _get_i64(target.handle, 951))
 
     @staticmethod
     def set_text_alignment(target: "FerroObject", value: "TextAlignment") -> None:
-        _set_i64(target.handle, 955, value)
+        _set_i64(target.handle, 951, value)
 
     @staticmethod
     def get_text_line_bounds(target: "FerroObject") -> "TextLineBounds":
@@ -1682,36 +1865,36 @@ class TextBlock(Control):
         `TextBlock.TextLineBounds`, DEVIATIONS.md, Text block). Inherited, as the other attached
         text properties, so that a content presenter sets it for the text of its content.
         """
-        return _enum_value(TextLineBounds, _get_i64(target.handle, 956))
+        return _enum_value(TextLineBounds, _get_i64(target.handle, 952))
 
     @staticmethod
     def set_text_line_bounds(target: "FerroObject", value: "TextLineBounds") -> None:
-        _set_i64(target.handle, 956, value)
+        _set_i64(target.handle, 952, value)
 
     @staticmethod
     def get_text_wrapping(target: "FerroObject") -> "TextWrapping":
         """TextBlock.TextWrapping (attached). Defines the `TextWrapping` property."""
-        return _enum_value(TextWrapping, _get_i64(target.handle, 958))
+        return _enum_value(TextWrapping, _get_i64(target.handle, 954))
 
     @staticmethod
     def set_text_wrapping(target: "FerroObject", value: "TextWrapping") -> None:
-        _set_i64(target.handle, 958, value)
+        _set_i64(target.handle, 954, value)
 
     @property
     def text_decorations(self) -> str:
         """TextDecorations. Defines the `TextDecorations` property."""
-        return _get_str(self.handle, 963)
+        return _get_str(self.handle, 959)
 
     @text_decorations.setter
     def text_decorations(self, value: str) -> None:
-        _set_str(self.handle, 963, value)
+        _set_str(self.handle, 959, value)
 
     def on_is_text_trimmed_changed(self, handler) -> Subscription:
         """IsTextTrimmedChanged: `handler(sender)`, the sender valid for the call. Defines the
         `IsTextTrimmedChanged` routed event, raised on the text block when
         [`is_text_trimmed`](Self::is_text_trimmed) changes.
         """
-        return _subscribe(self.handle, 37, lambda sender: handler(TextBlock(sender)))
+        return _subscribe(self.handle, 34, lambda sender: handler(TextBlock(sender)))
 
 
 class TopLevel(ContentControl):
@@ -1743,62 +1926,44 @@ class TopLevel(ContentControl):
         """TopLevel.AutoSafeAreaPadding (attached). Defines the AutoSafeAreaPadding attached
         property.
         """
-        return _get_bool(target.handle, 1035)
+        return _get_bool(target.handle, 1031)
 
     @staticmethod
     def set_auto_safe_area_padding(target: "FerroObject", value: bool) -> None:
-        _set_bool(target.handle, 1035, value)
+        _set_bool(target.handle, 1031, value)
 
     @staticmethod
     def get_system_bar_color(target: "FerroObject") -> "FerroObject | None":
         """TopLevel.SystemBarColor (attached). Defines the SystemBarColor attached property."""
-        return _get_object(target.handle, 1036)
+        return _get_object(target.handle, 1032)
 
     @staticmethod
     def set_system_bar_color(target: "FerroObject", value: "FerroObject | None") -> None:
-        _set_object(target.handle, 1036, value)
+        _set_object(target.handle, 1032, value)
 
     @property
     def transparency_background_fallback(self) -> str:
         """TransparencyBackgroundFallback. Defines the `TransparencyBackgroundFallback` property."""
-        return _get_str(self.handle, 1044)
+        return _get_str(self.handle, 1040)
 
     @transparency_background_fallback.setter
     def transparency_background_fallback(self, value: str) -> None:
-        _set_str(self.handle, 1044, value)
+        _set_str(self.handle, 1040, value)
 
     @property
     def transparency_level_hint(self) -> str:
         """TransparencyLevelHint. Defines the `TransparencyLevelHint` property."""
-        return _get_str(self.handle, 1045)
+        return _get_str(self.handle, 1041)
 
     @transparency_level_hint.setter
     def transparency_level_hint(self, value: str) -> None:
-        _set_str(self.handle, 1045, value)
-
-    def on_back_gesture_cancelled(self, handler) -> Subscription:
-        """BackGestureCancelled: `handler(sender)`, the sender valid for the call. Defines the
-        `BackGestureCancelled` event: a running back gesture is cancelled.
-        """
-        return _subscribe(self.handle, 3, lambda sender: handler(TopLevel(sender)))
-
-    def on_back_gesture_progressed(self, handler) -> Subscription:
-        """BackGestureProgressed: `handler(sender)`, the sender valid for the call. Defines the
-        `BackGestureProgressed` event: a running back gesture moves.
-        """
-        return _subscribe(self.handle, 4, lambda sender: handler(TopLevel(sender)))
-
-    def on_back_gesture_started(self, handler) -> Subscription:
-        """BackGestureStarted: `handler(sender)`, the sender valid for the call. Defines the
-        `BackGestureStarted` event: a back gesture of the platform starts.
-        """
-        return _subscribe(self.handle, 5, lambda sender: handler(TopLevel(sender)))
+        _set_str(self.handle, 1041, value)
 
     def on_back_requested(self, handler) -> Subscription:
         """BackRequested: `handler(sender)`, the sender valid for the call. Defines the
         `BackRequested` event.
         """
-        return _subscribe(self.handle, 6, lambda sender: handler(TopLevel(sender)))
+        return _subscribe(self.handle, 3, lambda sender: handler(TopLevel(sender)))
 
 
 class WindowBase(TopLevel):
@@ -1813,21 +1978,21 @@ class WindowBase(TopLevel):
     @property
     def is_active(self) -> bool:
         """IsActive. Defines the `IsActive` property."""
-        return _get_bool(self.handle, 424)
+        return _get_bool(self.handle, 423)
 
     @property
     def owner(self) -> "FerroObject | None":
         """Owner. Defines the `Owner` property."""
-        return _get_object(self.handle, 678)
+        return _get_object(self.handle, 677)
 
     @property
     def topmost(self) -> bool:
         """Topmost. Defines the `Topmost` property."""
-        return _get_bool(self.handle, 1039)
+        return _get_bool(self.handle, 1035)
 
     @topmost.setter
     def topmost(self, value: bool) -> None:
-        _set_bool(self.handle, 1039, value)
+        _set_bool(self.handle, 1035, value)
 
 
 class Window(WindowBase):
@@ -1897,100 +2062,100 @@ class Window(WindowBase):
     @property
     def is_extended_into_window_decorations(self) -> bool:
         """IsExtendedIntoWindowDecorations. Defines the `IsExtendedIntoWindowDecorations` property."""
-        return _get_bool(self.handle, 449)
+        return _get_bool(self.handle, 448)
 
     @property
     def off_screen_margin(self) -> str:
         """OffScreenMargin. Defines the `OffScreenMargin` property."""
-        return _get_str(self.handle, 663)
+        return _get_str(self.handle, 662)
 
     @property
     def show_activated(self) -> bool:
         """ShowActivated. Defines the `ShowActivated` property."""
-        return _get_bool(self.handle, 866)
+        return _get_bool(self.handle, 863)
 
     @show_activated.setter
     def show_activated(self, value: bool) -> None:
-        _set_bool(self.handle, 866, value)
+        _set_bool(self.handle, 863, value)
 
     @property
     def show_in_taskbar(self) -> bool:
         """ShowInTaskbar. Enables or disables the taskbar icon."""
-        return _get_bool(self.handle, 871)
+        return _get_bool(self.handle, 868)
 
     @show_in_taskbar.setter
     def show_in_taskbar(self, value: bool) -> None:
-        _set_bool(self.handle, 871, value)
+        _set_bool(self.handle, 868, value)
 
     @property
     def size_to_content(self) -> str:
         """SizeToContent. Defines the `SizeToContent` property."""
-        return _get_str(self.handle, 880)
+        return _get_str(self.handle, 877)
 
     @size_to_content.setter
     def size_to_content(self, value: str) -> None:
-        _set_str(self.handle, 880, value)
+        _set_str(self.handle, 877, value)
 
     @property
     def title(self) -> str:
         """Title. Defines the `Title` property."""
-        return _get_str(self.handle, 1012)
+        return _get_str(self.handle, 1008)
 
     @title.setter
     def title(self, value: str) -> None:
-        _set_str(self.handle, 1012, value)
+        _set_str(self.handle, 1008, value)
 
     @property
     def window_decoration_margin(self) -> str:
         """WindowDecorationMargin. Defines the `WindowDecorationMargin` property."""
-        return _get_str(self.handle, 1135)
+        return _get_str(self.handle, 1131)
 
     @property
     def window_decorations(self) -> "WindowDecorations":
         """WindowDecorations. Defines the `WindowDecorations` property."""
-        return _enum_value(WindowDecorations, _get_i64(self.handle, 1137))
+        return _enum_value(WindowDecorations, _get_i64(self.handle, 1133))
 
     @window_decorations.setter
     def window_decorations(self, value: "WindowDecorations") -> None:
-        _set_i64(self.handle, 1137, value)
+        _set_i64(self.handle, 1133, value)
 
     @property
     def window_decorations_theme(self) -> "FerroObject | None":
         """WindowDecorationsTheme. Defines the `WindowDecorationsTheme` property."""
-        return _get_object(self.handle, 1138)
+        return _get_object(self.handle, 1134)
 
     @window_decorations_theme.setter
     def window_decorations_theme(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 1138, value)
+        _set_object(self.handle, 1134, value)
 
     @property
     def window_startup_location(self) -> "WindowStartupLocation":
         """WindowStartupLocation. Defines the `WindowStartupLocation` property."""
-        return _enum_value(WindowStartupLocation, _get_i64(self.handle, 1141))
+        return _enum_value(WindowStartupLocation, _get_i64(self.handle, 1137))
 
     @window_startup_location.setter
     def window_startup_location(self, value: "WindowStartupLocation") -> None:
-        _set_i64(self.handle, 1141, value)
+        _set_i64(self.handle, 1137, value)
 
     @property
     def window_state(self) -> "WindowState":
         """WindowState. Represents the currently effective window state (normal, minimized,
         maximized).
         """
-        return _enum_value(WindowState, _get_i64(self.handle, 1142))
+        return _enum_value(WindowState, _get_i64(self.handle, 1138))
 
     @window_state.setter
     def window_state(self, value: "WindowState") -> None:
-        _set_i64(self.handle, 1142, value)
+        _set_i64(self.handle, 1138, value)
 
     def on_window_closed(self, handler) -> Subscription:
         """WindowClosed: `handler(sender)`, the sender valid for the call. Routed event that can be
         used for global tracking of window destruction.
         """
-        return _subscribe(self.handle, 105, lambda sender: handler(Window(sender)))
+        return _subscribe(self.handle, 102, lambda sender: handler(Window(sender)))
 
     def on_window_opened(self, handler) -> Subscription:
         """WindowOpened: `handler(sender)`, the sender valid for the call. Routed event that can be
         used for global tracking of opening windows.
         """
-        return _subscribe(self.handle, 106, lambda sender: handler(Window(sender)))
+        return _subscribe(self.handle, 103, lambda sender: handler(Window(sender)))
