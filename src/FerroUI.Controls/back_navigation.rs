@@ -20,15 +20,13 @@
 //! alone, as before.
 
 use crate::{Control, TopLevel};
-use ferroui_base::data::core::ValueTypes;
-use ferroui_base::interactivity::{RoutedEvent, RoutedEventArgs};
-use ferroui_base::metadata::{MarkupType, MarkupTyped};
+use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::platform::{BackGestureEventArgs, BackGestureTransition, ISystemNavigationManagerImpl};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{
-    ferro_markup_type, ferro_properties, ferro_property, ferro_static_type, AttachedProperty, FerroProperty, Ref,
-    StyledPropertyOptions, Visual, WeakRef,
+    ferro_properties, ferro_property, ferro_static_type, AttachedProperty, FerroProperty, Ref, StyledPropertyOptions,
+    Visual, WeakRef,
 };
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -485,27 +483,4 @@ fn depth(element: &Visual) -> usize {
         current = visual.visual_parent();
     }
     depth
-}
-
-/// Metadata carrier for `RoutedEvent<BackGestureEventArgs>`, registered only with the tables of
-/// types (`full-reflection`) so applications without back navigation link none of it.
-#[doc(hidden)]
-pub(crate) struct BackGestureRoutedEvent;
-
-ferro_markup_type!(class BackGestureRoutedEvent as "RoutedEvent`1" {
-    namespace: "FerroUI.Interactivity",
-    handles: [RoutedEvent<BackGestureEventArgs>, Option<RoutedEvent<BackGestureEventArgs>>],
-    base: RoutedEvent,
-    generic: "RoutedEvent`1" [BackGestureEventArgs],
-});
-
-/// The markup types of this module (registered by `markup_types::register`).
-pub(crate) const MARKUP_TYPES: &[&MarkupType] = &[
-    <BackGestureRoutedEvent as MarkupTyped>::MARKUP,
-];
-
-/// Registers the typed-to-untyped cast of `RoutedEvent<BackGestureEventArgs>` for `full-reflection`
-/// lookups; without `full-reflection`, each `TopLevel::back_gesture_*_event()` registers it on first use.
-pub(crate) fn register_value_type_table() {
-    ValueTypes::register_cast::<RoutedEvent<BackGestureEventArgs>, RoutedEvent>(|event| event.as_routed_event());
 }
