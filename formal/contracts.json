@@ -57689,6 +57689,18 @@
       "law": "FerroLean.Src.FerroUICApi.MachoLinkeditAlignment.macho_unpadded_stroff_misaligns_odd_indirect",
       "pattern": "\\[profile\\.release\\.package\\.ferroui-capi\\]\\s*strip = \"none\"",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_build_tasks.standalone_group_schedule_exported_isolation_and_order",
+      "file": "src/FerroUI.Build.Tasks/lib.rs",
+      "law": "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.standalone_group_schedule_exported_isolation_and_order",
+      "pattern": "fn group_compile_order"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml_loader.auxiliary_docs_transform_before_owned_and_emit_only_owned",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/compiled.rs",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.RustEmitter.auxiliary_docs_transform_before_owned_and_emit_only_owned",
+      "pattern": "pub fn compile_documents_with_auxiliary"
     }
   ]
 }

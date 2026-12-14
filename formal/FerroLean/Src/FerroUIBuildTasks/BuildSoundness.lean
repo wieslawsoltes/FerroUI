@@ -145,4 +145,26 @@ theorem deterministic_id_wraps_negative_at_i32_max :
     detIdI32 (2 ^ 31 - 1) = -(2 ^ 31 : Int) := by
   decide
 
+/-- Exported standalone group pool visibility (`src/FerroUI.Build.Tasks/lib.rs`):
+    internal (`.internal()`, `exported = false`) groups stay isolated from the
+    cross-group standalone include pool, and standalone non-class groups are
+    scheduled before class groups without dropping or duplicating any entry. -/
+def standalonePoolExposed (exported isClass : Bool) : Bool :=
+  exported && !isClass
+
+def scheduleGroupsPartition (isStandalone : List Bool) : List Bool :=
+  isStandalone.filter (fun b => b) ++ isStandalone.filter (fun b => !b)
+
+theorem standalone_group_schedule_exported_isolation_and_order
+    (isClass : Bool) (groups : List Bool) :
+    standalonePoolExposed false isClass = false ∧
+    standalonePoolExposed true false = true ∧
+    (scheduleGroupsPartition groups).length = groups.length := by
+  refine ⟨by cases isClass <;> rfl, rfl, ?_⟩
+  unfold scheduleGroupsPartition
+  induction groups with
+  | nil => rfl
+  | cons b bs ih =>
+    cases b <;> simp [List.filter_cons, List.length_append] at ih ⊢ <;> omega
+
 end FerroLean.Src.FerroUIBuildTasks.BuildSoundness

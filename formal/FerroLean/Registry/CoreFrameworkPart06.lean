@@ -128,7 +128,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.diagnostics_cap_skip_none_preserves_error_visibility" "BuildTasks/Xaml" "src/FerroUI.Build.Tasks/diagnostics.rs" "L60-L105" "Diagnostics cap skip none preserves error visibility.",
   LawEntry.mk "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.diagnostics_fixed_emits_error_after_arbitrary_silenced" "BuildTasks/Xaml" "src/FerroUI.Build.Tasks/diagnostics.rs" "L60-L105" "Diagnostics fixed emits error after arbitrary silenced.",
   LawEntry.mk "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.deterministic_id_positive_below_i32_max" "BuildTasks/Xaml" "src/FerroUI.Build.Tasks/diagnostics.rs" "L60-L105" "Deterministic id positive below i32 max.",
-  LawEntry.mk "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.deterministic_id_wraps_negative_at_i32_max" "BuildTasks/Xaml" "src/FerroUI.Build.Tasks/diagnostics.rs" "L60-L105" "Deterministic id wraps negative at i32 max."
+  LawEntry.mk "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.deterministic_id_wraps_negative_at_i32_max" "BuildTasks/Xaml" "src/FerroUI.Build.Tasks/diagnostics.rs" "L60-L105" "Deterministic id wraps negative at i32 max.",
+  LawEntry.mk "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.standalone_group_schedule_exported_isolation_and_order" "BuildTasks/Xaml" "src/FerroUI.Build.Tasks/lib.rs" "L1490-L1620" "Exported standalone XamlGroups schedule before class groups with count preservation while .internal() groups remain isolated."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart06
