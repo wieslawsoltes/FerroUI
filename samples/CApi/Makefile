@@ -70,6 +70,9 @@ all: $(OUT)/hello_world $(OUT)/gauge $(OUT)/pixels $(OUT)/knob $(OUT)/abi_test $
 
 library:
 	cd $(ROOT) && $(CARGO) build --locked -p ferroui-capi $(CARGO_FLAGS)
+	@if [ "$$(uname -s)" = Darwin ] && [ -f "$(LIBRARY_FILE)" ] && command -v otool >/dev/null 2>&1; then \
+		$(PYTHON) -c 'import re, subprocess, sys; out = subprocess.check_output(["otool", "-l", sys.argv[1]], text=True); bad = [int(v) for v in re.findall(r"^\s*stroff (\d+)$$", out, re.M) if int(v) % 8 != 0]; sys.exit(f"{sys.argv[1]}: misaligned LINKEDIT string table (stroff={bad})" if bad else 0)' "$(LIBRARY_FILE)"; \
+	fi
 
 $(OUT)/%: %.c gauge.h knob.h $(INCLUDE)/ferroui.h library
 	mkdir -p $(OUT)
