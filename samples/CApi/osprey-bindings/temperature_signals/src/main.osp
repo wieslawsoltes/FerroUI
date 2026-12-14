@@ -11,9 +11,9 @@
 import ferroui::*
 import ferroobjects::*
 
-fn celsiusTag() -> int = 1
+fn celsiusTag() = 1
 
-fn fahrenheitTag() -> int = 2
+fn fahrenheitTag() = 2
 
 type Ui = { celsiusBox: int, fahrenheitBox: int, celsius: int, fahrenheit: int, wroteCelsius: string, wroteFahrenheit: string }
 
@@ -21,29 +21,29 @@ effect State { ui: fn(Ui) -> Unit }
 
 mut ui = Ui { celsiusBox: 0, fahrenheitBox: 0, celsius: 0, fahrenheit: 0, wroteCelsius: "", wroteFahrenheit: "" }
 
-fn setUi(value: Ui) -> Unit = {
+fn setUi(value) = {
     handle State { ui v => { ui = v } }
     perform State.ui(value)
 }
 
 // A number as the boxes show it: rounded to a whole number, without a fraction.
-fn shown(value: float) -> string = {
+fn shown(value: float) = {
     let text = toString(round(value))
     match endsWith(text, ".0") {
         true => match substring(text, 0, length(text) - 2) {
             Success { value } => value
-            Error { message } => text
+            Error { message: _ } => text
         }
         false => text
     }
 }
 
 // A text box bound to `signal` and watched into it.
-fn signalBox(signal: int, tag: int) -> int =
+fn signalBox(signal, tag) =
     textBox() |> width(80.0) |> signalBind(textPropertyId(), signal) |> signalWatch(textPropertyId(), signal)
         |> onTextChanged(tag)
 
-fn build() -> int = {
+fn build() = {
     let _ = signalsInit(64)
     let celsius = signalText("")
     let fahrenheit = signalText("")
@@ -63,7 +63,7 @@ fn build() -> int = {
     0
 }
 
-fn celsiusChanged() -> int = {
+fn celsiusChanged() = {
     let typed = signalReadText(ui.celsius)
     match typed == ui.wroteCelsius {
         true => 0
@@ -75,12 +75,12 @@ fn celsiusChanged() -> int = {
                 signalSetText(ui.fahrenheit, converted)
                 0
             }
-            Error { message } => 0
+            Error { message: _ } => 0
         }
     }
 }
 
-fn fahrenheitChanged() -> int = {
+fn fahrenheitChanged() = {
     let typed = signalReadText(ui.fahrenheit)
     match typed == ui.wroteFahrenheit {
         true => 0
@@ -92,18 +92,18 @@ fn fahrenheitChanged() -> int = {
                 signalSetText(ui.celsius, converted)
                 0
             }
-            Error { message } => 0
+            Error { message: _ } => 0
         }
     }
 }
 
 // Types `text` into `box` as the user does: its TextChanged runs at once (`ferro_run_jobs`).
-fn typeInto(box: int, text: string) -> Unit = {
+fn typeInto(box, text) = {
     let _ = ferro_set_str(object: box, property: textPropertyId(), text: text, length: -1)
     let _ = ferro_run_jobs()
 }
 
-fn expect(what: string, box: int, signal: int, wanted: string) -> Unit = {
+fn expect(what: string, box, signal, wanted) = {
     let shownText = getText(box)
     let read = signalReadText(signal)
     let ok = shownText == wanted && read == wanted
@@ -111,7 +111,7 @@ fn expect(what: string, box: int, signal: int, wanted: string) -> Unit = {
 }
 
 // The scenario of the Rust tests (samples/SevenGuis/Model/scenarios.rs).
-fn script() -> Unit = {
+fn script() = {
     typeInto(ui.celsiusBox, "100")
     expect("Celsius 100 gives Fahrenheit", ui.fahrenheitBox, ui.fahrenheit, "212")
     typeInto(ui.fahrenheitBox, "5")
@@ -123,11 +123,11 @@ fn script() -> Unit = {
     expect("Celsius 1.5 gives Fahrenheit", ui.fahrenheitBox, ui.fahrenheit, "35")
 }
 
-fn dispatch(tag: int, sender: int, arg: int) -> int = {
+fn dispatch(tag, _sender: int, _arg: int) = {
     handle Arith {
-        overflow op lhs rhs wrapped => wrapped
-        divideByZero op lhs => 0.0
-        remainderByZero lhs => 0
+        overflow _op _lhs _rhs wrapped => wrapped
+        divideByZero _op _lhs => 0.0
+        remainderByZero _lhs => 0
     }
     match tag {
         0 => build()
