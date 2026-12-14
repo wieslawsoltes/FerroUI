@@ -57042,6 +57042,12 @@
       "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected"
     },
     {
+      "id": "src.ferro_ui_c_api_base.capi_base_opaque_handle_bijection_and_retain_release_safe",
+      "file": "src/FerroUI.CApi.Base/opaque.rs",
+      "pattern": "\\(u64::from\\(slot\\.generation\\) << 32\\) \\| \\(index as u64 \\+ 1\\)",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_opaque_handle_bijection_and_retain_release_safe"
+    },
+    {
       "id": "src.ferro_ui_c_api_base.capi_base_lib_reexport_and_header_parity",
       "file": "src/FerroUI.CApi.Base/lib.rs",
       "pattern": "pub mod memory;",
@@ -57070,6 +57076,12 @@
       "file": "src/FerroUI.CApi.Controls/generated.rs",
       "pattern": "pub mod enums \\{",
       "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"
+    },
+    {
+      "id": "src.ferro_ui_c_api_controls.capi_controls_opaque_and_interface_dispatch_fail_closed",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "pattern": "::ferroui_capi_base::opaque::",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_opaque_and_interface_dispatch_fail_closed"
     },
     {
       "id": "src.ferro_ui_c_api_controls.capi_controls_header_enum_discriminants_distinct",

@@ -2168,6 +2168,7 @@ version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-capi",
+ "ferroui-system",
 ]
 
 [[package]]
@@ -2178,6 +2179,7 @@ dependencies = [
  "ferroui-capi",
  "ferroui-capi-base",
  "ferroui-controls",
+ "ferroui-system",
 ]
 
 [[package]]
