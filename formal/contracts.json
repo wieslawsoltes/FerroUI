@@ -58049,6 +58049,13 @@
       "law": "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.wic_decoder_size_limits_and_interpolation",
       "pattern": "pub\\(crate\\) const MAX_SIDE: i32 = 16_384;[\\s\\S]*?size\\.width > MAX_SIDE \\|\\| size\\.height > MAX_SIDE",
       "dotall": true
+    },
+    {
+      "id": "src.quartz.ferro_ui_quartz.bitmap_decode_at_size_and_interpolation",
+      "file": "src/Quartz/FerroUI.Quartz/bitmap.rs",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.bitmap_decode_at_size_interpolation_quality",
+      "pattern": "pub fn decode_at_size\\([\\s\\S]*?width\\.max\\(0\\), height\\.max\\(0\\)[\\s\\S]*?pub fn interpolation_quality\\(",
+      "dotall": true
     }
   ]
 }
