@@ -155,6 +155,7 @@ pub struct FerroValue {
     pub data: FerroValueData,
 }
 
+#[cfg(feature = "values")]
 impl FerroValue {
     /// No value.
     pub(crate) const NULL: FerroValue =
