@@ -47,4 +47,26 @@ theorem browser_edit_context_classify_text_update_partition
     unfold classifyTextUpdate
     simp [heq]
 
+/-- Browser accessibility mirror stacking order and click deduplication (#2219):
+    `dom.ts` assigns strict z-order `ime(-1) < canvas(0) < a11yHost(1) < nativeHost(2)`,
+    and `accessibility.ts` dispatches `OnAction("click")` iff a click did not originate
+    from a pointer press (`!pointerDown && !hasPointerType && detail == 0`), preventing
+    double-activation of interactive hit-testable controls while preserving AT clicks. -/
+def mirrorClickDispatchesAction (pointerDown hasPointerType : Bool) (detail : Nat) : Bool :=
+  !(pointerDown || hasPointerType || detail > 0)
+
+theorem browser_a11y_mirror_stacking_and_click_dedup
+    (pointerDown hasPointerType : Bool) (detail : Nat) :
+    (-1 : Int) < 0 ∧ (0 : Int) < 1 ∧ (1 : Int) < 2 ∧
+    mirrorClickDispatchesAction false false 0 = true ∧
+    mirrorClickDispatchesAction true hasPointerType detail = false ∧
+    mirrorClickDispatchesAction pointerDown true detail = false ∧
+    (0 < detail → mirrorClickDispatchesAction pointerDown hasPointerType detail = false) := by
+  refine ⟨by omega, by omega, by omega, rfl, ?_, ?_, ?_⟩
+  · simp [mirrorClickDispatchesAction]
+  · simp [mirrorClickDispatchesAction]
+  · intro h
+    have hd : (detail > 0) = true := by simpa using h
+    simp [mirrorClickDispatchesAction, hd]
+
 end FerroLean.Src.Browser.FerroUIBrowser.Webapp

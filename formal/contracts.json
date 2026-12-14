@@ -57689,6 +57689,18 @@
       "law": "FerroLean.Src.FerroUICApi.MachoLinkeditAlignment.macho_unpadded_stroff_misaligns_odd_indirect",
       "pattern": "\\[profile\\.release\\.package\\.ferroui-capi\\]\\s*strip = \"none\"",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_browser.a11y_mirror_hit_testable_roles",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/accessibility.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Webapp.browser_a11y_mirror_stacking_and_click_dedup",
+      "pattern": "export function isHitTestableRole"
+    },
+    {
+      "id": "src.ferro_ui_browser.a11y_mirror_dom_stacking_order",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/dom.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Webapp.browser_a11y_mirror_stacking_and_click_dedup",
+      "pattern": "accessibilityHost\\.style\\.zIndex = \"1\""
     }
   ]
 }

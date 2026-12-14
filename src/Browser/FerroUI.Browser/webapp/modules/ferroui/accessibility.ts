@@ -66,6 +66,7 @@ class AccessibilityState {
     readonly inputProxies: readonly HTMLElement[];
     frame = 0;
     focused = 0;
+    pointerDownInMirror = false;
 
     constructor(
         readonly host: HTMLElement,
@@ -82,18 +83,62 @@ class AccessibilityState {
 const STATE = Symbol("ferroui-accessibility");
 type HostWithState = HTMLElement & { [STATE]?: AccessibilityState };
 
+// Roles that represent interactive or leaf controls hit-tested by `document.elementFromPoint` and
+// browser automation (#2219). Structural containers and unnamed text nodes keep
+// `pointer-events: none` so wrappers never occlude interactive controls or blank canvas, and so
+// inner text inside a button never steals hit-testing from the button itself.
+export const HIT_TESTABLE_ROLES: ReadonlySet<string> = new Set([
+    "button",
+    "checkbox",
+    "columnheader",
+    "combobox",
+    "img",
+    "link",
+    "menuitem",
+    "menuitemcheckbox",
+    "option",
+    "progressbar",
+    "radio",
+    "scrollbar",
+    "slider",
+    "spinbutton",
+    "switch",
+    "tab",
+    "textbox",
+    "treeitem"
+]);
+
+export function isHitTestableRole(role: string): boolean {
+    return HIT_TESTABLE_ROLES.has(role);
+}
+
 const ELEMENT_STYLE =
-    "position:absolute;box-sizing:border-box;margin:0;padding:0;border:0;overflow:hidden;" +
+    "position:absolute;box-sizing:border-box;margin:0;padding:0;border:0;overflow:visible;" +
     "color:transparent;background:transparent;pointer-events:none;white-space:pre;" +
-    "font-size:1px;line-height:1px;outline:none";
+    "font-size:1px;line-height:1px;outline:none;user-select:none;-webkit-user-select:none;" +
+    "cursor:inherit;touch-action:none";
 
 export class FerroAccessibility {
     // Makes `host` the accessibility host of the view in `container`, whose top-level is
-    // `topLevelId`: clicks on its elements go to the framework.
+    // `topLevelId`: assistive-technology activations go to the framework while real pointer events
+    // bubble to `container` (`input.ts`) without double-activating controls (#2219).
     public static attach(host: HTMLElement, container: HTMLElement, topLevelId: number): void {
         const prefix = `ferroui-a11y-${container.getAttribute("data-containerId") ?? topLevelId}-`;
         const state = new AccessibilityState(host, container, topLevelId, prefix);
         (host as HostWithState)[STATE] = state;
+        host.addEventListener("pointerdown", (event) => {
+            const target = event.target;
+            if (target instanceof HTMLElement && !target.classList.contains("ferroui-enable-accessibility")) {
+                state.pointerDownInMirror = true;
+            }
+        }, true);
+        const clearPointerDown = (): void => {
+            if (state.pointerDownInMirror) {
+                setTimeout(() => { state.pointerDownInMirror = false; }, 0);
+            }
+        };
+        container.addEventListener("pointerup", clearPointerDown, true);
+        container.addEventListener("pointercancel", clearPointerDown, true);
         host.addEventListener("click", (event) => {
             const target = event.target;
             if (!(target instanceof HTMLElement)) {
@@ -104,6 +149,19 @@ export class FerroAccessibility {
                 event.stopPropagation();
                 FerroExports.AccessibilityHelper?.OnAction(state.topLevelId, 0, "enable");
                 state.container.focus({ preventScroll: true });
+                return;
+            }
+            // Real mouse/touch/pen clicks over a hit-testable mirrored element already reached the
+            // framework via `container`'s pointer listeners (`input.ts`); ignore the trailing DOM
+            // `click` so the control is not invoked twice (#2219). Screen-reader activations and
+            // programmatic `element.click()` carry no pointer press (`pointerType === ""`,
+            // `detail === 0`) and dispatch `OnAction("click")`.
+            const pointerType = (event as Partial<PointerEvent>).pointerType;
+            const fromPointer = state.pointerDownInMirror ||
+                (typeof pointerType === "string" && pointerType.length > 0) ||
+                event.detail > 0;
+            state.pointerDownInMirror = false;
+            if (fromPointer) {
                 return;
             }
             const id = Number(target.dataset.ferrouiId);
@@ -275,6 +333,7 @@ export class FerroAccessibility {
 
         if (change.r !== undefined) {
             setAttr("role", change.r);
+            element.style.pointerEvents = isHitTestableRole(change.r) ? "auto" : "none";
         }
         if (change.n !== undefined) {
             setAttr("aria-label", change.n);
