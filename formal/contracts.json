@@ -50529,6 +50529,12 @@
       "pattern": "\\(Some\\(before\\),\\ Some\\(after\\)\\)\\ =>\\ Some\\(after\\.saturating_sub\\(before\\)\\),"
     },
     {
+      "id": "src.ferro_ui_browser.browser_shared_render_loop_locator_override",
+      "file": "src/Browser/FerroUI.Browser/rendering/browser_shared_render_loop.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.BrowserRenderResize.browser_shared_render_loop_locator_override",
+      "pattern": "FerroLocator::current\\(\\)\\.get_service::<Arc<dyn IRenderLoop>>\\(\\)"
+    },
+    {
       "id": "src.ferro_ui_browser.rendering_browser_shared_render_loop_browser_shared_render_loop_type_con",
       "file": "src/Browser/FerroUI.Browser/rendering/browser_shared_render_loop.rs",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.RenderingFiles.rendering_browser_shared_render_loop_browser_shared_render_loop_type_contract",
