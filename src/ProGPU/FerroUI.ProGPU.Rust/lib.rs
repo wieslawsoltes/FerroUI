@@ -7,6 +7,7 @@ extern crate wgpu31 as wgpu;
 pub use progpu;
 pub use progpu::ray_tracing;
 
+mod aat_morx;
 mod app;
 mod bitmap;
 mod color_glyph;
@@ -27,7 +28,7 @@ pub(crate) mod native_abi;
 mod notes;
 mod outline_log;
 mod perf;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 mod pipelined_layer;
 mod platform;
 mod region;
@@ -36,6 +37,8 @@ mod scene3d;
 mod targets;
 mod text_shaper;
 mod typeface;
+#[cfg(any(target_os = "linux", windows, target_os = "android"))]
+mod window_surface;
 
 pub use app::{
     initialize, initialize_direct_ot_text_shaping, initialize_text_shaping,
@@ -72,6 +75,17 @@ mod group_tests;
 mod platform_tests;
 #[cfg(test)]
 mod shaping_edit_tests;
+#[cfg(test)]
+pub(crate) fn skip_or_fail_gpu_test(reason: impl std::fmt::Display) {
+    if matches!(
+        std::env::var("FERROUI_PROGPU_TEST_REQUIRE").ok().as_deref(),
+        Some("1" | "true" | "TRUE" | "yes")
+    ) {
+        panic!("FERROUI_PROGPU_TEST_REQUIRE=1: required GPU test could not run: {reason}");
+    }
+    eprintln!("skipped: {reason}");
+}
+
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

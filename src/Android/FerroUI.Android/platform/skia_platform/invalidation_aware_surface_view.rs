@@ -255,6 +255,15 @@ impl IPlatformRenderSurface for SurfaceViewHandle {
         self.shared.has_native_window()
     }
 
+    fn try_get_surface_kind(&self, kind: std::any::TypeId) -> Option<Rc<dyn Any>> {
+        if kind == std::any::TypeId::of::<dyn INativePlatformHandleSurface>() {
+            let handle: Rc<dyn INativePlatformHandleSurface> =
+                Rc::new(SurfaceViewHandle { shared: self.shared.clone() });
+            return Some(Rc::new(handle));
+        }
+        None
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }

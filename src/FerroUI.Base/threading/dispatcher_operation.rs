@@ -179,8 +179,12 @@ impl OperationCore {
     }
 
     pub(crate) fn set_priority(self: &Arc<Self>, value: DispatcherPriority) {
-        self.priority.store(value.value(), Ordering::SeqCst);
         self.dispatcher.set_priority(self, value);
+    }
+
+    #[inline]
+    pub(crate) fn store_priority(&self, value: DispatcherPriority) {
+        self.priority.store(value.value(), Ordering::SeqCst);
     }
 
     #[inline]

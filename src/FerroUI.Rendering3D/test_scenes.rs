@@ -80,23 +80,6 @@ pub(crate) fn orthographic() -> Scene3DCamera {
     }
 }
 
-/// WPF's perspective camera at `position` looking at the origin, with the horizontal field of
-/// view `fov` in degrees and finite planes.
-pub(crate) fn perspective(position: Vector3, fov: f32, near: f32, far: f32) -> Scene3DCamera {
-    let view = Matrix4x4::create_look_at(position, Vector3::new(0.0, 0.0, 0.0), Vector3::new(0.0, 1.0, 0.0));
-    let m11 = 1.0 / (fov.to_radians() / 2.0).tan();
-    let m33 = far / (near - far);
-    let projection = Matrix4x4::new(m11, 0.0, 0.0, 0.0, 0.0, m11, 0.0, 0.0, 0.0, 0.0, m33, -1.0, 0.0, 0.0, near * m33, 0.0);
-    Scene3DCamera {
-        kind: Scene3DCameraKind::Perspective,
-        view,
-        projection,
-        position,
-        near_plane_distance: near,
-        far_plane_distance: far,
-    }
-}
-
 /// A snapshot of `models` lit by `lights` through `camera`.
 pub(crate) fn snapshot(camera: Scene3DCamera, models: Vec<Scene3DModel>, lights: Vec<Scene3DLight>) -> Arc<Scene3DSnapshot> {
     Arc::new(Scene3DSnapshot {

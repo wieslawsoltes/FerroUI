@@ -64,7 +64,7 @@ ferro_properties! {
         /// This property affects the default value for
         /// `AutomationPeer::get_automation_control_type`.
         pub fn control_type_override_property() -> AttachedProperty<Option<AutomationControlType>> {
-            ValueTypes::register_nullable::<AutomationControlType>();
+            ValueTypes::register_nullable_enum::<AutomationControlType>();
             FerroProperty::register_attached::<AutomationProperties, StyledElement, _>("ControlTypeOverride", None)
         }
 
@@ -94,7 +94,7 @@ ferro_properties! {
         ///
         /// This property affects the default value for `AutomationPeer::get_landmark_type`
         pub fn landmark_type_property() -> AttachedProperty<Option<AutomationLandmarkType>> {
-            ValueTypes::register_nullable::<AutomationLandmarkType>();
+            ValueTypes::register_nullable_enum::<AutomationLandmarkType>();
             FerroProperty::register_attached::<AutomationProperties, StyledElement, _>("LandmarkType", None)
         }
 

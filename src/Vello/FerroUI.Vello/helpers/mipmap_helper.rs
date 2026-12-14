@@ -26,6 +26,7 @@ struct Level {
 }
 
 /// An image to sample in place of another that is drawn reduced.
+#[derive(Clone)]
 pub struct Prefiltered {
     /// The image: premultiplied RGBA.
     pub image: ImageData,
@@ -195,8 +196,102 @@ fn to_prefiltered(level: Level, original: &ImageData) -> Prefiltered {
 ///
 /// The levels are made for the draw and dropped with it; keeping them with
 /// the bitmap is left open (design document).
+/// Bounded LRU cache of prefiltered mipmap levels keyed by `(source_blob_id, level_number)` so
+/// animated frames drawing scaled images reuse the exact same `Blob::id()` and never churn CPU
+/// downsampling or Vello GPU image textures across frames.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct MipCacheKey {
+    blob_id: u64,
+    width: u32,
+    height: u32,
+    level_number: usize,
+    has_lower: bool,
+}
+
+#[derive(Clone)]
+struct CachedMipEntry {
+    key: MipCacheKey,
+    /// `None` when the upper level is the caller's original image (`level_number == 0`), so the
+    /// cache never pins a strong `Blob` reference to the source bitmap's full-resolution pixels.
+    upper: Option<Prefiltered>,
+    lower: Option<Prefiltered>,
+    bytes: usize,
+}
+
+impl CachedMipEntry {
+    fn generated_blob_ids(&self, out: &mut Vec<u64>) {
+        if let Some(upper) = &self.upper {
+            out.push(upper.image.data.id());
+        }
+        if let Some(lower) = &self.lower {
+            out.push(lower.image.data.id());
+        }
+    }
+}
+
+struct MipCache {
+    entries: Vec<CachedMipEntry>,
+    total_bytes: usize,
+}
+
+const MIP_CACHE_CAPACITY: usize = 64;
+const MIP_CACHE_MAX_BYTES: usize = 32 * 1024 * 1024;
+
+fn mip_cache() -> &'static std::sync::Mutex<MipCache> {
+    static CACHE: std::sync::OnceLock<std::sync::Mutex<MipCache>> = std::sync::OnceLock::new();
+    CACHE.get_or_init(|| {
+        std::sync::Mutex::new(MipCache { entries: Vec::with_capacity(MIP_CACHE_CAPACITY), total_bytes: 0 })
+    })
+}
+
+fn prefiltered_bytes(level: &Prefiltered) -> usize {
+    (level.image.width as usize).saturating_mul(level.image.height as usize).saturating_mul(4)
+}
+
+/// Evicts all cached mipmap levels derived from `source_blob_id` and returns the generated mip
+/// `Blob::id()`s so GPU/CPU sinks can retire those textures as well.
+pub(crate) fn evict_source_blob(source_blob_id: u64) -> Vec<u64> {
+    let mut retired = Vec::new();
+    if let Ok(mut guard) = mip_cache().lock() {
+        let mut i = 0;
+        while i < guard.entries.len() {
+            if guard.entries[i].key.blob_id == source_blob_id {
+                let entry = guard.entries.remove(i);
+                guard.total_bytes = guard.total_bytes.saturating_sub(entry.bytes);
+                entry.generated_blob_ids(&mut retired);
+            } else {
+                i += 1;
+            }
+        }
+    }
+    retired
+}
+
+/// Clears all cached mipmap levels and retires their generated `Blob::id()`s.
+pub(crate) fn clear_cache() {
+    let mut retired = Vec::new();
+    if let Ok(mut guard) = mip_cache().lock() {
+        for entry in guard.entries.drain(..) {
+            entry.generated_blob_ids(&mut retired);
+        }
+        guard.total_bytes = 0;
+    }
+    crate::scene::image_textures::retire_blob_ids(&retired);
+}
+
 pub fn levels(image: &ImageData, transform: Affine) -> Option<MipLevels> {
-    let base = to_level(image)?;
+    if image.format != ImageFormat::Rgba8
+        || image.alpha_type != ImageAlphaType::AlphaPremultiplied
+        || image.width == 0
+        || image.height == 0
+    {
+        return None;
+    }
+    let (width, height) = (image.width as usize, image.height as usize);
+    let required = width.checked_mul(height)?.checked_mul(4)?;
+    if image.data.data().len() < required {
+        return None;
+    }
 
     let level = compute_level(transform)?;
     let level_number = level.floor() as usize;
@@ -204,12 +299,36 @@ pub fn levels(image: &ImageData, transform: Affine) -> Option<MipLevels> {
 
     // The levels below the image, down to the one the lower weight needs:
     // there are as many as it takes to bring the longer side to a pixel.
-    let level_count = (usize::BITS - base.width.max(base.height).leading_zeros()) as usize - 1;
+    let level_count = (usize::BITS - width.max(height).leading_zeros()) as usize - 1;
     let wanted = (level_number + usize::from(lower_weight > 0.0)).min(level_count);
     if wanted == 0 {
         return None;
     }
 
+    let key = MipCacheKey {
+        blob_id: image.data.id(),
+        width: image.width,
+        height: image.height,
+        level_number,
+        has_lower: lower_weight > 0.0,
+    };
+    if let Ok(mut guard) = mip_cache().lock() {
+        if let Some(pos) = guard.entries.iter().position(|e| e.key == key) {
+            let entry = guard.entries[pos].clone();
+            let last = guard.entries.len() - 1;
+            if pos != last {
+                let moved = guard.entries.remove(pos);
+                guard.entries.push(moved);
+            }
+            let upper = entry
+                .upper
+                .unwrap_or_else(|| Prefiltered { image: image.clone(), scale_x: 1.0, scale_y: 1.0 });
+            return Some(MipLevels { upper, lower: entry.lower, lower_weight });
+        }
+    }
+
+    // Only copy base pixels on cache miss.
+    let base = to_level(image)?;
     let mut smaller = Vec::with_capacity(wanted);
     let mut current = downsample(&base);
     for _ in 1..wanted {
@@ -223,13 +342,36 @@ pub fn levels(image: &ImageData, transform: Affine) -> Option<MipLevels> {
     // drawn smaller than its smallest level: that one is then the upper
     // level and has no lower one.
     let lower = if lower_weight > 0.0 && smaller.len() > level_number { smaller.pop() } else { None };
-    let upper = match smaller.pop() {
-        Some(upper) => to_prefiltered(upper, image),
-        // The image itself, with its own pixels: nothing is copied.
-        None => Prefiltered { image: image.clone(), scale_x: 1.0, scale_y: 1.0 },
-    };
+    let cached_upper = smaller.pop().map(|upper| to_prefiltered(upper, image));
+    let lower = lower.map(|lower| to_prefiltered(lower, image));
+    let entry_bytes = cached_upper.as_ref().map_or(0, prefiltered_bytes) + lower.as_ref().map_or(0, prefiltered_bytes);
 
-    Some(MipLevels { upper, lower: lower.map(|lower| to_prefiltered(lower, image)), lower_weight })
+    let mut evicted_ids = Vec::new();
+    if entry_bytes <= MIP_CACHE_MAX_BYTES {
+        if let Ok(mut guard) = mip_cache().lock() {
+            while !guard.entries.is_empty()
+                && (guard.entries.len() >= MIP_CACHE_CAPACITY
+                    || guard.total_bytes.saturating_add(entry_bytes) > MIP_CACHE_MAX_BYTES)
+            {
+                let evicted = guard.entries.remove(0);
+                guard.total_bytes = guard.total_bytes.saturating_sub(evicted.bytes);
+                evicted.generated_blob_ids(&mut evicted_ids);
+            }
+            guard.total_bytes = guard.total_bytes.saturating_add(entry_bytes);
+            guard.entries.push(CachedMipEntry {
+                key,
+                upper: cached_upper.clone(),
+                lower: lower.clone(),
+                bytes: entry_bytes,
+            });
+        }
+    }
+    if !evicted_ids.is_empty() {
+        crate::scene::image_textures::retire_blob_ids(&evicted_ids);
+    }
+
+    let upper = cached_upper.unwrap_or_else(|| Prefiltered { image: image.clone(), scale_x: 1.0, scale_y: 1.0 });
+    Some(MipLevels { upper, lower, lower_weight })
 }
 
 impl MipLevels {

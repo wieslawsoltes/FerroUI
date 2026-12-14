@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="ControlCatalog.Pages.InputsAndRangesPage">
+  <StackPanel Spacing="12" Margin="16">
+    <TextBlock Text="Text Inputs, Sliders &amp; Progress" FontSize="18" Foreground="#0F172A" />
+    <TextBox x:Name="LiveTextBox" Text="{Binding UserInput, Mode=TwoWay}" Watermark="Enter text..." Width="420" />
+    <TextBlock x:Name="LiveEchoText" Text="{Binding UserInput}" FontSize="14" Foreground="#1E40AF" />
+    <Slider x:Name="SharedSlider" Minimum="0" Maximum="100" Value="{Binding SliderValue, Mode=TwoWay}" Width="420" />
+    <ProgressBar x:Name="LiveProgress" Minimum="0" Maximum="100" Value="{Binding SliderValue}" Width="420" Height="14" />
+    <StackPanel Orientation="Horizontal" Spacing="12">
+      <NumericUpDown x:Name="NumericInput" Minimum="0" Maximum="1000" Value="42" Width="140" />
+      <AutoCompleteBox x:Name="AutoBox" Watermark="Search controls..." Width="220" />
+      <CalendarDatePicker Width="180" />
+      <TimePicker Width="160" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

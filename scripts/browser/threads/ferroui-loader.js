@@ -362,6 +362,16 @@ async function instantiateResponse(response, imports) {
     return WebAssembly.instantiate(await response.arrayBuffer(), imports);
 }
 
+function hasNativeBrotli() {
+    try {
+        // eslint-disable-next-line no-new
+        new DecompressionStream("brotli");
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 // Starts to load the module `name` of a site packaged with brotli: the download of its `.wasm.br`
 // file and the decoder, now. Resolves `instantiate(imports)` to `{ instance, module }`. `wasm` is
 // filled in with what was done.
@@ -374,10 +384,24 @@ function brotliModule(encoding, name, wasm) {
     // started is used and not repeated.
     const download = () => fetch(`${address}.br`, { credentials: "same-origin" })
         .catch((error) => { throw new Error(`${address}.br could not be downloaded (${error?.message ?? error})`); });
-    const loadDecoder = () => import(resolve("./ferroui-brotli.js")).then(async (brotli) => {
-        const native = brotli.hasNativeBrotli();
-        return { brotli, native, module: native ? null : await brotli.loadDecoder() };
-    }).catch((error) => { throw new Error(`the brotli decoder of the site could not be loaded (${error?.message ?? error})`); });
+    // On browsers with native `DecompressionStream("brotli")` (Chromium), avoid fetching
+    // `ferroui-brotli.js` completely on cold visits.
+    const loadDecoder = () => {
+        if (hasNativeBrotli()) {
+            return Promise.resolve({
+                brotli: {
+                    decodeStream: async (body) => body.pipeThrough(new DecompressionStream("brotli")),
+                    decompress: async (bytes) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("brotli"))).arrayBuffer())
+                },
+                native: true,
+                module: null
+            });
+        }
+        return import(resolve("./ferroui-brotli.js")).then(async (brotli) => {
+            const native = brotli.hasNativeBrotli();
+            return { brotli, native, module: native ? null : await brotli.loadDecoder() };
+        }).catch((error) => { throw new Error(`the brotli decoder of the site could not be loaded (${error?.message ?? error})`); });
+    };
     // Started as soon as the cache has no module, in parallel with the import of the script.
     const compressed = cached.then((hit) => (hit ? null : download()));
     compressed.catch(() => { });
@@ -521,26 +545,53 @@ function withSiteAssets(createRuntime, assets) {
 // `script` is the address of the script of the module without threads, relative to the page.
 // Starts WebGPU adapter + device acquisition as early as possible (in parallel with WASM download
 // and compilation) so `ProGpuWebGpuBridge.ensureInitialized()` finds the device ready immediately.
-function startEarlyWebGpu() {
+// The promise resolves to `{ device, info, forcedFallback }`, or null: with the information of the
+// adapter and whether it was asked for with `forceFallbackAdapter`, the bridge tells a software
+// adapter from a GPU as it does for a device it asks for itself (progpuWebGpuBridge.ts).
+function shouldStartEarlyWebGpu() {
     if (globalThis.__ferrouiEarlyWebGpuDevice || typeof globalThis.navigator?.gpu?.requestAdapter !== "function") {
+        return false;
+    }
+    const search = globalThis.location?.search ?? "";
+    if (search.length > 1) {
+        const params = new URLSearchParams(search);
+        const renderer = params.get("Renderer")?.toLowerCase();
+        if (renderer && renderer !== "progpu") {
+            return false;
+        }
+        const mode = params.get("RenderingMode")?.toLowerCase();
+        if (mode && !mode.split(";").some((entry) => entry.trim() === "webgpu")) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function startEarlyWebGpu() {
+    if (!shouldStartEarlyWebGpu()) {
         return;
     }
     globalThis.__ferrouiEarlyWebGpuDevice = (async () => {
         try {
+            let forcedFallback = false;
             let adapter = await globalThis.navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
             if (!adapter) {
                 adapter = await globalThis.navigator.gpu.requestAdapter({ forceFallbackAdapter: true });
+                forcedFallback = Boolean(adapter);
             }
             if (!adapter) { return null; }
             const maxDim = adapter.limits?.maxTextureDimension2D;
+            let device;
             if (typeof maxDim === "number" && maxDim > 8192) {
                 try {
-                    return await adapter.requestDevice({ requiredLimits: { maxTextureDimension2D: maxDim } });
+                    device = await adapter.requestDevice({ requiredLimits: { maxTextureDimension2D: maxDim } });
                 } catch {
-                    return await adapter.requestDevice();
+                    device = await adapter.requestDevice();
                 }
+            } else {
+                device = await adapter.requestDevice();
             }
-            return await adapter.requestDevice();
+            return device ? { device, info: adapter.info, forcedFallback } : null;
         } catch {
             return null;
         }

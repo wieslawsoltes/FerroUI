@@ -72,7 +72,8 @@ impl SkiaMetalGpu {
         super::shader_libraries::install(device.device());
         let backend_context = unsafe { BackendContext::new(device.device(), device.command_queue()) };
 
-        let context = context_factory::make_metal(&backend_context, &ordered_recordings_options())
+        let gpu_budget = crate::gpu::graphite::default_graphite_gpu_budget(max_resource_bytes);
+        let context = context_factory::make_metal(&backend_context, &ordered_recordings_options(gpu_budget))
             .map(|mut context| {
                 // The pipelines of the records are asked for now, on the pipeline pool, while the
                 // application goes on starting (`pipeline_record.rs`).
@@ -80,12 +81,9 @@ impl SkiaMetalGpu {
                 drop(crate::gpu::graphite::pipeline_record::precompile(&mut context, records));
                 context
             })
-            .and_then(GraphiteGrContext::new)
+            .and_then(|context| GraphiteGrContext::new_with_budget(context, gpu_budget))
             .unwrap_or_else(|| panic!("Unable to create a Skia GPU context from the Metal device."));
 
-        if let Some(max_resource_bytes) = max_resource_bytes {
-            context.set_resource_cache_limit(max_resource_bytes);
-        }
         let queue = device.command_queue() as usize;
         context.set_frame_completion_handler(Box::new(move |completion| {
             // SAFETY: the Metal GPU owns the device/queue through context
@@ -309,11 +307,13 @@ impl ISkiaGpuRenderTarget for SkiaMetalRenderTarget {
             return Err(ferroui_base::RenderTargetNotReadyError::new().into());
         }
 
+        let auto_release_pool = AutoReleasePool::new();
         let session = target.begin_rendering();
         let size = session.size();
         let raw_texture = session.texture();
         if raw_texture.is_null() || size.width <= 0 || size.height <= 0 {
             session.dispose();
+            auto_release_pool.dispose();
             return Err(ferroui_base::RenderTargetNotReadyError::new_with_message(
                 "The Metal surface has no drawable.",
             )
@@ -331,13 +331,14 @@ impl ISkiaGpuRenderTarget for SkiaMetalRenderTarget {
 
         let Some(surface) = surface else {
             session.dispose();
+            auto_release_pool.dispose();
             return Err(ferroui_base::RenderTargetCorruptedError::new_with_message(
                 "Unable to create a Skia surface for the Metal texture.",
             )
             .into());
         };
 
-        Ok(Rc::new(SkiaMetalRenderSession::new(context, surface, session)))
+        Ok(Rc::new(SkiaMetalRenderSession::new(context, surface, session, auto_release_pool)))
     }
 
     /// The texture of the session as a Ganesh render target with the origin
@@ -369,11 +370,13 @@ impl ISkiaGpuRenderTarget for SkiaMetalRenderTarget {
             return Err(ferroui_base::RenderTargetNotReadyError::new().into());
         }
 
+        let auto_release_pool = AutoReleasePool::new();
         let session = target.begin_rendering();
         let size = session.size();
         let raw_texture = session.texture();
         if raw_texture.is_null() || size.width <= 0 || size.height <= 0 {
             session.dispose();
+            auto_release_pool.dispose();
             return Err(ferroui_base::RenderTargetNotReadyError::new_with_message(
                 "The Metal surface has no drawable.",
             )
@@ -402,13 +405,20 @@ impl ISkiaGpuRenderTarget for SkiaMetalRenderTarget {
         let Some(surface) = surface else {
             drop(backend_target);
             session.dispose();
+            auto_release_pool.dispose();
             return Err(ferroui_base::RenderTargetCorruptedError::new_with_message(
                 "Unable to create a Skia surface for the Metal texture.",
             )
             .into());
         };
 
-        Ok(Rc::new(SkiaMetalRenderSession::new(context, surface, session, backend_target)))
+        Ok(Rc::new(SkiaMetalRenderSession::new(
+            context,
+            surface,
+            session,
+            backend_target,
+            auto_release_pool,
+        )))
     }
 
     fn state(&self) -> PlatformRenderTargetState {
@@ -445,9 +455,10 @@ impl SkiaMetalRenderSession {
         surface: Surface,
         session: Rc<dyn IMetalPlatformSurfaceRenderingSession>,
         #[cfg(ferro_skia_apple_ganesh)] backend_target: BackendRenderTarget,
+        auto_release_pool: AutoReleasePool,
     ) -> Self {
         Self {
-            auto_release_pool: AutoReleasePool::new(),
+            auto_release_pool,
             context,
             surface: RefCell::new(Some(surface)),
             scale_factor: session.scaling(),
@@ -505,7 +516,7 @@ impl ISkiaGpuRenderSession for SkiaMetalRenderSession {
 /// (`tools/window/GraphiteNativeMetalWindowContext.mm`). The window inserts its recordings in
 /// order already. skia-safe has no setter for the option.
 #[cfg(not(ferro_skia_apple_ganesh))]
-pub(super) fn ordered_recordings_options() -> skia_safe::gpu::graphite::ContextOptions {
+pub(super) fn ordered_recordings_options(gpu_budget_bytes: usize) -> skia_safe::gpu::graphite::ContextOptions {
     let mut options = skia_safe::gpu::graphite::ContextOptions::new();
     // SAFETY: `Handle<N>` is `repr(transparent)` over `UnsafeCell<N>`, itself transparent over the
     // native `skgpu::graphite::ContextOptions`, whose `fRequireOrderedRecordings` is a plain bool.
@@ -513,6 +524,7 @@ pub(super) fn ordered_recordings_options() -> skia_safe::gpu::graphite::ContextO
         let native = &mut *(&mut options as *mut skia_safe::gpu::graphite::ContextOptions)
             .cast::<skia_bindings::skgpu_graphite_ContextOptions>();
         native.fRequireOrderedRecordings = true;
+        native.fGpuBudgetInBytes = gpu_budget_bytes;
         native.fExecutor = pipeline_executor().cast();
         // The pipelines are reported while something records them (`pipeline_record.rs`).
         let callback = crate::gpu::graphite::pipeline_record::caching_callback();

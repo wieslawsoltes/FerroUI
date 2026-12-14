@@ -329,9 +329,16 @@ fn the_ids_of_the_model_are_the_ids_of_the_library() {
     for (index, name) in crate::api_ids::PROPERTY_NAMES.iter().enumerate().step_by(97) {
         assert_eq!(property_id(name), index as i64 + 1, "{name}");
     }
-    for (index, name) in crate::api_ids::EVENT_NAMES.iter().enumerate().step_by(13) {
+    let event_names: Vec<&str> = crate::api_ids::EVENT_NAMES_PACKED.split('\n').collect();
+    assert_eq!(event_names.len(), crate::api_ids::EVENT_COUNT);
+    for (index, name) in event_names.iter().enumerate().step_by(13) {
         assert_eq!(event_id(name), index as i64 + 1, "{name}");
     }
+    let requery = event_names
+        .iter()
+        .position(|name| *name == "TextInputMethodClientRequeryRequested")
+        .expect("TextInputMethodClientRequeryRequested is in the model");
+    assert_eq!(event_id("TextInputMethodClientRequeryRequested"), requery as i64 + 1);
     let button = crate::api_ids::TYPE_NAMES.iter().position(|name| *name == "Button").expect("Button is in the model");
     assert_eq!(type_id("Button"), button as i64 + 1);
     assert_eq!(ferro_api_fingerprint(), crate::api_ids::API_FINGERPRINT);
@@ -340,6 +347,15 @@ fn the_ids_of_the_model_are_the_ids_of_the_library() {
         let created = ferro_create(button as i64 + 1);
         assert_ne!(created, 0, "{}", last_error());
         assert_eq!(ferro_type_of(created), button as i64 + 1);
+        // A model event subscribed directly by its constant ID without calling ferro_event_id first (#2242).
+        let click_id =
+            event_names.iter().position(|name| *name == "Click").expect("Click is in the model") as i64 + 1;
+        unsafe extern "C" fn noop(_token: i64, _sender: FerroHandle, _arg: i64) -> i64 {
+            0
+        }
+        let sub = ferro_subscribe(created, click_id, Some(noop), 0);
+        assert!(sub > 0, "subscribe by constant Click ID ({click_id}) failed: {}", last_error());
+        assert_eq!(ferro_unsubscribe(sub), FERRO_OK);
         assert_eq!(ferro_release(created), FERRO_OK);
     });
 }
@@ -348,7 +364,7 @@ fn the_ids_of_the_model_are_the_ids_of_the_library() {
 fn getters_with_a_fallback_and_utf16_text() {
     ui(|| {
         let text_block = create("TextBlock");
-        assert_eq!(ferro_get_f64_or(text_block, property_id("FontSize"), -1.0) > 0.0, true);
+        assert!(ferro_get_f64_or(text_block, property_id("FontSize"), -1.0) > 0.0);
         assert_eq!(ferro_get_f64_or(text_block, property_id("NoSuchProperty"), -1.0), -1.0);
         assert_eq!(ferro_last_error_code(), FERRO_NOT_FOUND);
         ferro_clear_error();
@@ -486,13 +502,11 @@ fn a_reused_element_can_move_to_another_parent() {
             assert_eq!(ferro_frame_begin(), FERRO_OK);
             for key in [1, 2] {
                 assert_eq!(ferro_frame_open(type_id("StackPanel"), key), FERRO_OK);
-                if key == parent {
-                    if !reuse || ferro_frame_reuse(root, 5, 7, 0) < 0 {
-                        assert_eq!(ferro_frame_open(type_id("TextBlock"), 5), FERRO_OK);
-                        assert_eq!(ferro_frame_memo(7, 0), FERRO_OK);
-                        text("Text", "moving");
-                        assert_eq!(ferro_frame_close(), FERRO_OK);
-                    }
+                if key == parent && (!reuse || ferro_frame_reuse(root, 5, 7, 0) < 0) {
+                    assert_eq!(ferro_frame_open(type_id("TextBlock"), 5), FERRO_OK);
+                    assert_eq!(ferro_frame_memo(7, 0), FERRO_OK);
+                    text("Text", "moving");
+                    assert_eq!(ferro_frame_close(), FERRO_OK);
                 }
                 assert_eq!(ferro_frame_close(), FERRO_OK);
             }
