@@ -293,9 +293,15 @@ impl EglPlatformSurfaceRenderTarget for DxgiRenderTarget {
     }
 
     fn dispose(&self) {
-        *self.chain.borrow_mut() = None;
         self.release_surface();
         *self.render_texture.borrow_mut() = None;
+        *self.chain.borrow_mut() = None;
+    }
+}
+
+impl Drop for DxgiRenderTarget {
+    fn drop(&mut self) {
+        EglPlatformSurfaceRenderTarget::dispose(self);
     }
 }
 

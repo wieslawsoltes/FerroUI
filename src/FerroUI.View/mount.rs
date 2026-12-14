@@ -250,15 +250,27 @@ impl Host {
         // identical values can repeat (e.g. `["A", "A"]`); consuming each matched `new` slot once
         // in forward order prevents duplicate values from aliasing onto the first match
         // (verified by `FerroLean.Reactive.fixed_patchList_exact_for_all_lists`).
-        let mut used_new: Vec<bool> = Vec::new();
+        let mut used_new: Vec<bool> = vec![false; new.len()];
         let mut old_to_new: Vec<Option<usize>> = Vec::with_capacity(old.len());
         for item in old {
             let place = match identity(item) {
-                Some(id) => new_index.get(&id).copied(),
-                None => {
-                    if used_new.is_empty() {
-                        used_new.resize(new.len(), false);
+                Some(id) => match new_index.get(&id).copied() {
+                    Some(idx) if !used_new[idx] => {
+                        used_new[idx] = true;
+                        Some(idx)
                     }
+                    _ => {
+                        let found = new
+                            .iter()
+                            .enumerate()
+                            .position(|(idx, other)| !used_new[idx] && identity(other) == Some(id));
+                        if let Some(idx) = found {
+                            used_new[idx] = true;
+                        }
+                        found
+                    }
+                },
+                None => {
                     let found = new
                         .iter()
                         .enumerate()
@@ -1180,7 +1192,9 @@ fn update_dynamic(
                     None => make(render, value.clone()),
                 };
                 slots.push(item.slot.clone());
-                next_mounted.insert(key.clone(), item);
+                if let Some(overwritten) = next_mounted.insert(key.clone(), item) {
+                    overwritten.owner.dispose();
+                }
             }
             None => {
                 // An item without a key is compared with the one at its place
