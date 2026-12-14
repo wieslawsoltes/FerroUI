@@ -273,6 +273,10 @@ jobs:
         run: |
           python3 scripts/release/skia_bindings_archive.py --check
           python3 -m unittest discover -s scripts/release -p 'test_*.py'
+      - name: NuGet shim package metadata and README table are current
+        run: |
+          python3 scripts/release/nuget_packages.py check
+          scripts/release/readme-nuget-table.sh --check
       # FerroUI's patch of PDFium only adds read-only getters (#285, external/pdfium/README.md).
       - name: The PDFium patch is read-only
         run: |
@@ -286,6 +290,10 @@ jobs:
       # unless recorded (scripts/conventions/size-rules-allowlist.txt).
       - name: Binary size rules (embedded files, duplicate crate versions)
         run: python3 scripts/conventions/size-rules.py --check --duplicates
+      # Multi-target Cargo feature coherence across app, dock, headless and desktop graphs, plus
+      # WebAssembly neutrality (no native-only leaf feature leaks into wasm32-unknown-emscripten).
+      - name: Cargo feature coherence across multi-target graphs
+        run: python3 scripts/ci/check_feature_coherence.py --check-wasm
       # The types and mechanisms of the API become idiomatic Rust and std, under the .NET names of
       # the control API (docs/idiomatic-rust.md, #423): a new declaration of a .NET-shaped
       # infrastructure type (a `...Exception`, or a port of a `System.*` type such as `TimeSpan`,

@@ -96,7 +96,7 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("css_mirror_style 1 1", "1"),
     ("css_mirror_style 0 14", "-14"),
     ("sfnt_checksum 0", "2981146554"),
-    ("codebase_unit_count", "195"),
+    ("codebase_unit_count", "196"),
     ("dock_resize 5000 5000 4500 1000 9000 2000 9000", "8000 2000"),
     ("tdg_cell_end 3 -5 6", "0"),
     ("tdg_move_index 1 1 4 2", "4"),
@@ -215,6 +215,27 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("webgpu_pending_cap 0 64", "0 0"),
     ("webgpu_pending_cap 1 10", "0 0"),
     ("a11y_next_id 4294967295", "1"),
+    ("ieee_min64 0 9223372036854775808", "9223372036854775808"),
+    ("ieee_max64 0 9223372036854775808", "0"),
+    ("ieee_min64 9221120237041090560 4607182418800017408", "9221120237041090560"),
+    ("ieee_eq64 0 9223372036854775808", "1"),
+    ("ieee_eq64 9221120237041090560 9221120237041090561", "1"),
+    ("round_ties_even_half 1", "0"),
+    ("round_ties_even_half 3", "2"),
+    ("round_ties_even_half 5", "2"),
+    ("round_ties_even_half 7", "4"),
+    ("browser_unpremul 128 128", "255"),
+    ("browser_unpremul 64 128", "128"),
+    ("browser_unpremul 10 255", "10"),
+    ("browser_unpremul 10 0", "10"),
+    ("browser_resize_box 320000 844000 640000 1688000", "320 844"),
+    ("browser_resize_box 640000 1688000 320000 844000", "640 1688"),
+    ("browser_resize_box 400200 300200 401000 300000", "401 300"),
+    ("dispatcher_max_chain 0", "none"),
+    ("dispatcher_max_chain 36", "5"),
+    ("band_queue_send 0 1 1 1", "1 1 1"),
+    ("band_queue_send 0 1 0 0", "0 0 0"),
+    ("vulkan_next_slot 2 3", "0"),
 ]
 
 
@@ -267,13 +288,15 @@ def main() -> int:
     parser.add_argument("--base-ref", default=None, help="Git base ref for shipped-code change-proof diff gate")
     parser.add_argument("--head-ref", default="HEAD", help="Git head ref for shipped-code change-proof diff gate")
     parser.add_argument("--oracle-test", action="store_true", help="Run Lean oracle self-tests")
+    parser.add_argument("--ast-constants", action="store_true", help="Run AST/header/TS/Rust constant parity gate against Lean Oracle")
+    parser.add_argument("--cross-lang-oracle", action="store_true", help="Run live C/C++20 and Browser/TypeScript differential oracle tests")
     parser.add_argument("--clean", action="store_true", help="Remove formal/.lake and formal/build caches")
     parser.add_argument("--all", action="store_true", help="Run full verification pipeline")
     args = parser.parse_args()
 
     formal_dir = Path(__file__).resolve().parent.parent
 
-    if not any([args.build, args.audit, args.write_laws, args.contracts, args.shader_coverage, args.text_coverage, args.codebase_coverage, args.proof_coverage, args.api_coverage, args.change_gate, args.oracle_test, args.clean, args.all]):
+    if not any([args.build, args.audit, args.write_laws, args.contracts, args.shader_coverage, args.text_coverage, args.codebase_coverage, args.proof_coverage, args.api_coverage, args.change_gate, args.oracle_test, args.ast_constants, args.cross_lang_oracle, args.clean, args.all]):
         args.all = True
 
     timings: list[tuple[str, float]] = []
@@ -348,6 +371,16 @@ def main() -> int:
                 ))
         if args.all or args.oracle_test:
             timings.append(("oracle self-test", run_oracle_tests(formal_dir)))
+        if args.all or args.ast_constants:
+            timings.append((
+                "AST constant parity",
+                run_step("AST constant parity", [sys.executable, str(formal_dir / "tools" / "check_ast_constants.py")], formal_dir),
+            ))
+        if args.all or args.cross_lang_oracle:
+            timings.append((
+                "cross-lang live oracle",
+                run_step("cross-lang live oracle", [sys.executable, str(formal_dir / "tools" / "run_cross_lang_oracles.py")], formal_dir),
+            ))
         if args.clean:
             timings.append(("lake clean", run_step("lake clean", ["lake", "clean"], formal_dir)))
             build_dir = formal_dir / "build"
