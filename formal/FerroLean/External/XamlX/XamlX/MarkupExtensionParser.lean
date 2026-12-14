@@ -88,7 +88,7 @@ theorem literal_brace_prefix_preserves_backslashes (rest : List Char) :
     guaranteeing termination of recursive `parse_nested` calls. -/
 theorem quoted_me_strictly_shrinks (q : Char) (inner : List Char) :
     inner.length < (q :: inner ++ [q]).length := by
-  simp only [List.cons_append, List.length_cons, List.length_append, List.length_singleton]
+  simp only [List.cons_append, List.length_cons, List.length_append]
   omega
 
 /-- Abstract `MeScanner` cursor step (`me_scanner.rs:138-258`):

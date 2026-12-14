@@ -26,7 +26,7 @@ theorem callback_token_alloc_fresh_and_wf (r : TokenRegistry) (hwf : r.wellForme
     have hlt := hwf r.nextId hmem
     omega
   · intro t ht
-    simp only [allocCallbackToken, List.mem_cons] at ht
+    simp only [List.mem_cons] at ht
     dsimp only [allocCallbackToken]
     rcases ht with rfl | hmem
     · omega
