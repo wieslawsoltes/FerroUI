@@ -500,7 +500,7 @@
           "keys": [],
           "type_keys": ["CalendarDayButton"],
           "references": ["FontSizeSmall", "HighlightBrush", "ThemeAccentBrush2", "ThemeControlLowBrush", "ThemeForegroundBrush", "ThemeForegroundLowBrush"],
-          "types": ["CalendarDayButton", "ContentPresenter", "ControlTemplate", "ControlTheme", "Panel", "Path", "Rectangle", "ResourceDictionary", "Setter", "Style"]
+          "types": ["CalendarDayButton", "ContentPresenter", "ControlTemplate", "ControlTheme", "Panel", "Path", "Rectangle", "ResourceDictionary", "Setter", "StackPanel", "Style", "TextBlock"]
         },
         {
           "name": "Controls/CalendarItem.xaml",
@@ -642,9 +642,9 @@
           "index": 68,
           "documents": ["Controls/CommandBar.xaml"],
           "keys": [],
-          "type_keys": ["CommandBar", "CommandBarButton", "CommandBarSeparator", "CommandBarToggleButton"],
+          "type_keys": ["CommandBar", "CommandBarButton", "CommandBarFlyoutCommandBar", "CommandBarSeparator", "CommandBarToggleButton"],
           "references": ["ThemeBackgroundBrush", "ThemeBorderLowBrush", "ThemeBorderMidBrush", "ThemeBorderThickness", "ThemeControlHighBrush", "ThemeControlMidBrush", "ThemeControlMidHighBrush"],
-          "types": ["Border", "Button", "CommandBar", "CommandBarButton", "CommandBarSeparator", "CommandBarToggleButton", "ContentPresenter", "ControlTemplate", "ControlTheme", "DockPanel", "ItemsControl", "ItemsPanelTemplate", "Panel", "PathIcon", "Popup", "ResourceDictionary", "Setter", "StackPanel", "Style", "TextBlock"]
+          "types": ["Border", "Button", "CommandBar", "CommandBarButton", "CommandBarFlyoutCommandBar", "CommandBarSeparator", "CommandBarToggleButton", "ContentPresenter", "ControlTemplate", "ControlTheme", "DockPanel", "ItemsControl", "ItemsPanelTemplate", "Panel", "PathIcon", "Popup", "ResourceDictionary", "Setter", "StackPanel", "Style", "TextBlock"]
         },
         {
           "name": "Controls/ContentPage.xaml",
@@ -696,9 +696,9 @@
           "index": 74,
           "documents": ["Controls/TableView.xaml"],
           "keys": ["TableViewScrollViewerTheme"],
-          "type_keys": ["TableView"],
+          "type_keys": ["TableView", "TableViewGroupHeader"],
           "references": ["TableViewRowPadding", "TableViewScrollViewerTheme", "ThemeBackgroundBrush", "ThemeBorderMidBrush", "ThemeBorderThickness", "ThemeControlMidBrush", "ThemeForegroundBrush"],
-          "types": ["Border", "ControlTemplate", "ControlTheme", "DockPanel", "Grid", "ItemsPresenter", "Panel", "Rectangle", "ResourceDictionary", "ScrollBar", "ScrollContentPresenter", "ScrollGestureRecognizer", "ScrollViewer", "Setter", "TableView", "TableViewColumnHeadersPresenter"]
+          "types": ["Border", "ContentPresenter", "ControlTemplate", "ControlTheme", "DockPanel", "Grid", "ItemsPresenter", "Panel", "Path", "Rectangle", "ResourceDictionary", "ScrollBar", "ScrollContentPresenter", "ScrollGestureRecognizer", "ScrollViewer", "Setter", "Style", "TableView", "TableViewColumnHeadersPresenter", "TableViewGroupHeader"]
         },
         {
           "name": "Controls/TableViewCell.xaml",
@@ -716,7 +716,7 @@
           "keys": ["TableViewColumnHeaderResizerTemplate", "TableViewColumnResizerMargin", "TableViewColumnResizerWidth"],
           "type_keys": ["TableViewColumnHeader"],
           "references": ["TableViewCellPadding", "TableViewColumnHeaderResizerTemplate", "TableViewColumnResizerMargin", "TableViewColumnResizerWidth", "ThemeBorderMidBrush"],
-          "types": ["Border", "ContentPresenter", "ControlTemplate", "ControlTheme", "Panel", "Rectangle", "ResourceDictionary", "Setter", "TableViewColumnHeader", "Thickness", "Thumb"]
+          "types": ["Border", "ContentPresenter", "ControlTemplate", "ControlTheme", "Panel", "Path", "Rectangle", "ResourceDictionary", "Setter", "Style", "TableViewColumnHeader", "Thickness", "Thumb"]
         },
         {
           "name": "Controls/TableViewRow.xaml",

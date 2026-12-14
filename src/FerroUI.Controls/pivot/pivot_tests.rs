@@ -14,16 +14,58 @@ use ferroui_base::data::TemplateBinding;
 use ferroui_base::input::{InputElement, Key, KeyEventArgs, KeyModifiers};
 use ferroui_base::layout::Orientation;
 use ferroui_base::threading::Dispatcher;
-use ferroui_base::Ref;
+use ferroui_base::{FerroObjectExtensions, Ref};
 use std::cell::RefCell;
 use std::rc::Rc;
 
 const WIDTH: f64 = 400.0;
 
 fn scroll_viewer_template() -> Rc<dyn IControlTemplate> {
+    use ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer;
+
     FuncControlTemplate::for_type::<ScrollViewer>(|_, scope| {
         let presenter = ScrollContentPresenter::new();
         presenter.set_name(Some("PART_ContentPresenter".to_string()));
+        // Scroll gestures and snap/inertia bindings belong to the production
+        // ScrollViewer template, not to ScrollContentPresenter's constructor.
+        // Keep these native parts in this reduced template so pointer tests
+        // exercise the same held-pan, release and cancellation paths.
+        for property in [
+            ScrollContentPresenter::horizontal_snap_points_type_property().as_property(),
+            ScrollContentPresenter::vertical_snap_points_type_property().as_property(),
+            ScrollContentPresenter::horizontal_snap_points_alignment_property().as_property(),
+            ScrollContentPresenter::vertical_snap_points_alignment_property().as_property(),
+            ScrollViewer::is_scroll_inertia_enabled_property().as_property(),
+        ] {
+            presenter.bind_binding(property, &TemplateBinding::new(property));
+        }
+        let recognizer = ScrollGestureRecognizer::new();
+        let object: &ferroui_base::FerroObject = &presenter;
+        recognizer.bind_direct(
+            ScrollGestureRecognizer::can_horizontally_scroll_property(),
+            object.get_observable(ScrollContentPresenter::can_horizontally_scroll_property()),
+        );
+        recognizer.bind_direct(
+            ScrollGestureRecognizer::can_vertically_scroll_property(),
+            object.get_observable(ScrollContentPresenter::can_vertically_scroll_property()),
+        );
+        recognizer.bind_direct(
+            ScrollGestureRecognizer::is_scroll_inertia_enabled_property(),
+            object.get_observable(ScrollViewer::is_scroll_inertia_enabled_property()),
+        );
+        recognizer.bind_direct(
+            ScrollGestureRecognizer::offset_property(),
+            object.get_observable_with(ScrollContentPresenter::offset_property(), Some),
+        );
+        recognizer.bind_direct(
+            ScrollGestureRecognizer::viewport_property(),
+            object.get_observable_with(ScrollContentPresenter::viewport_property(), Some),
+        );
+        recognizer.bind_direct(
+            ScrollGestureRecognizer::extent_property(),
+            object.get_observable_with(ScrollContentPresenter::extent_property(), Some),
+        );
+        presenter.gesture_recognizers().add(&recognizer);
         let panel = Panel::new();
         panel.children().add(presenter.register_in_name_scope(&**scope));
         panel.upcast()
@@ -105,6 +147,140 @@ fn settle(root: &TestRoot) {
 }
 
 #[test]
+fn cancel_manipulation_retires_held_pan_and_released_inertia_without_changing_selection() {
+    use ferroui_base::Point;
+    use ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer;
+    use ferroui_base::input::{
+        IPointer, MouseButton, Pointer, PointerEventArgs, PointerPointProperties,
+        PointerPressedEventArgs, PointerReleasedEventArgs, PointerType,
+    };
+
+    for (released, borrowed, selected_index) in [
+        (false, false, 0),
+        (true, false, 0),
+        (false, true, 0),
+        (false, true, 1),
+    ] {
+        let _scope = test_scope();
+        let (pivot, root, _items) = pivot(3);
+        if selected_index != 0 {
+            pivot.set_selected_index(selected_index);
+            settle(&root);
+        }
+        assert_eq!(pivot.selected_index(), selected_index);
+        assert_eq!(pivot.machine_state(), PivotState::Idle);
+        let viewer = pivot
+            .get_template_descendants()
+            .into_iter()
+            .find(|part| part.has_name("ScrollViewer"))
+            .unwrap()
+            .cast::<ScrollViewer>()
+            .unwrap();
+        viewer.set_is_scroll_inertia_enabled(true);
+        settle(&root);
+        let presenter = viewer.scroll_content_presenter().unwrap();
+        let recognizer = presenter
+            .gesture_recognizers()
+            .to_vec()
+            .into_iter()
+            .find_map(|recognizer| recognizer.cast::<ScrollGestureRecognizer>())
+            .unwrap();
+        assert!(recognizer.can_horizontally_scroll());
+        assert!(recognizer.is_scroll_inertia_enabled());
+        assert_eq!(presenter.horizontal_snap_points_type(), viewer.horizontal_snap_points_type());
+        let initial = viewer.offset();
+        let pointer = Pointer::new(Pointer::get_next_free_id(), PointerType::Touch, true);
+        let input: Rc<dyn IPointer> = pointer.clone();
+        input.capture(Some(&presenter.clone().upcast::<InputElement>()));
+        presenter.raise_event(&PointerPressedEventArgs::new(
+            &presenter,
+            input.clone(),
+            &root,
+            Point::new(300.0, 150.0),
+            10,
+            PointerPointProperties {
+                is_left_button_pressed: true,
+                ..Default::default()
+            },
+            KeyModifiers::NONE,
+            1,
+        ));
+        for (index, x) in [240.0, 180.0, 120.0, 60.0].into_iter().enumerate() {
+            let args = PointerEventArgs::new(
+                Some(InputElement::pointer_moved_event()),
+                &presenter,
+                input.clone(),
+                Some(&root),
+                Point::new(x, 150.0),
+                20 + index as u64 * 10,
+                PointerPointProperties {
+                    is_left_button_pressed: true,
+                    ..Default::default()
+                },
+                KeyModifiers::NONE,
+            );
+            if let Some(captured) = pointer.captured_gesture_recognizer() {
+                captured.pointer_moved_for_testing(&args);
+            } else {
+                presenter.raise_event(&args);
+            }
+        }
+        assert!(recognizer.is_active());
+        assert!(
+            viewer.offset().x > initial.x + WIDTH / 2.0,
+            "the held native viewport crossed the page-commit threshold"
+        );
+        let release = PointerReleasedEventArgs::new(
+            &presenter,
+            input.clone(),
+            &root,
+            Point::new(60.0, 150.0),
+            60,
+            PointerPointProperties::default(),
+            KeyModifiers::NONE,
+            MouseButton::Left,
+        );
+        if released {
+            pointer
+                .captured_gesture_recognizer()
+                .unwrap()
+                .pointer_released_for_testing(&release);
+            input.capture(None);
+            assert!(
+                recognizer.is_active(),
+                "native inertia continues after pointer release"
+            );
+        }
+        if borrowed {
+            // The shell also cancels generic recognizers/capture during the
+            // application callback. Rollback must happen before that end can
+            // snap beyond half a page; there is no successor to hide a commit.
+            pivot.during_transition_for_tests(|| {
+                assert!(pivot.cancel_manipulation());
+                recognizer.cancel();
+            });
+        } else {
+            assert!(pivot.cancel_manipulation());
+        }
+        assert!(!recognizer.is_active());
+        if !released {
+            presenter.raise_event(&release);
+            input.capture(None);
+        }
+        settle(&root);
+        assert_eq!(pivot.selected_index(), selected_index, "cancellation retains the current legitimate selection");
+        assert!((viewer.offset().x - initial.x).abs() < 1e-8);
+        assert_eq!(pivot.machine_state(), PivotState::Idle);
+        assert!(!pivot.cancel_manipulation(), "cancellation is idempotent");
+        assert!(
+            viewer.is_scroll_inertia_enabled(),
+            "caller configuration survives cancellation"
+        );
+        assert!(recognizer.is_scroll_inertia_enabled());
+    }
+}
+
+#[test]
 fn the_defaults_are_winui_s() {
     let _scope = test_scope();
     let pivot = Pivot::new();
@@ -115,6 +291,78 @@ fn the_defaults_are_winui_s() {
     assert!(pivot.title().is_none() && pivot.left_header().is_none() && pivot.right_header().is_none());
     let item = PivotItem::new();
     assert_eq!(Pivot::get_slide_in_animation_group(&item), PivotSlideInAnimationGroup::Default);
+}
+
+#[test]
+fn deferred_cancellation_does_not_abort_a_new_native_contact() {
+    use ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer;
+    use ferroui_base::input::{
+        IPointer, Pointer, PointerEventArgs, PointerPointProperties, PointerPressedEventArgs, PointerType,
+    };
+    use ferroui_base::Point;
+
+    let _scope = test_scope();
+    let (pivot, root, _items) = pivot(3);
+    let viewer = pivot.get_template_descendants().into_iter()
+        .find(|part| part.has_name("ScrollViewer")).unwrap().cast::<ScrollViewer>().unwrap();
+    let presenter = viewer.scroll_content_presenter().unwrap();
+    let recognizer = presenter.gesture_recognizers().to_vec().into_iter()
+        .find_map(|recognizer| recognizer.cast::<ScrollGestureRecognizer>()).unwrap();
+    let press = |pointer: &Rc<Pointer>, timestamp: u64| {
+        let input: Rc<dyn IPointer> = pointer.clone();
+        input.capture(Some(&presenter.clone().upcast::<InputElement>()));
+        presenter.raise_event(&PointerPressedEventArgs::new(
+            &presenter, input, &root, Point::new(300.0, 150.0), timestamp,
+            PointerPointProperties { is_left_button_pressed: true, ..Default::default() },
+            KeyModifiers::NONE, 1,
+        ));
+    };
+    let move_to = |pointer: &Rc<Pointer>, x: f64, timestamp: u64| {
+        let input: Rc<dyn IPointer> = pointer.clone();
+        let args = PointerEventArgs::new(
+            Some(InputElement::pointer_moved_event()), &presenter, input, Some(&root),
+            Point::new(x, 150.0), timestamp,
+            PointerPointProperties { is_left_button_pressed: true, ..Default::default() },
+            KeyModifiers::NONE,
+        );
+        if let Some(captured) = pointer.captured_gesture_recognizer() {
+            captured.pointer_moved_for_testing(&args);
+        } else {
+            presenter.raise_event(&args);
+        }
+    };
+    let first = Pointer::new(Pointer::get_next_free_id(), PointerType::Touch, true);
+    press(&first, 10);
+    move_to(&first, 270.0, 20);
+    assert!(recognizer.is_active());
+    pivot.during_transition_for_tests(|| {
+        // Match a shell cancellation from a synchronous application callback:
+        // the old move and final-view work defer while native cancellation
+        // already restores and retires the recognizer synchronously.
+        move_to(&first, 250.0, 25);
+        assert!(pivot.cancel_manipulation());
+        assert!(!recognizer.cancel(), "the later generic scan is already harmless");
+    });
+    assert!(!recognizer.is_active());
+    // The first sequence ended before its queued view-changing/final-view
+    // work ran. A new native press must own that state from this point on.
+    let second = Pointer::new(Pointer::get_next_free_id(), PointerType::Touch, true);
+    press(&second, 30);
+    move_to(&second, 240.0, 40);
+    assert!(second.captured_gesture_recognizer().is_some());
+    let successor_offset = viewer.offset().x;
+    Dispatcher::ui_thread().run_jobs(None);
+    assert!(recognizer.is_active(), "an old deferred cancellation cannot consume a new gesture");
+    assert!(second.captured_gesture_recognizer().is_some());
+    assert!((viewer.offset().x - successor_offset).abs() < 1e-8, "queued old view updates cannot move the new viewport");
+    assert_eq!(pivot.selected_index(), 0);
+    let before = viewer.offset().x;
+    move_to(&second, 210.0, 50);
+    assert!(viewer.offset().x > before, "new native movement still reaches the viewport");
+    assert!(pivot.cancel_manipulation());
+    assert!(!recognizer.is_active());
+    assert!(second.captured_gesture_recognizer().is_none());
+    settle(&root);
 }
 
 #[test]

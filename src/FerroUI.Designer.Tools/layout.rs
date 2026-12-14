@@ -107,6 +107,32 @@ impl GridLines {
         }
         Ok(())
     }
+
+    /// Bounds of a range of cells in Grid-local units, including internal gutters.
+    pub fn range_bounds(
+        &self,
+        rows: std::ops::Range<usize>,
+        columns: std::ops::Range<usize>,
+        row_gap: f64,
+        column_gap: f64,
+    ) -> Result<Rect> {
+        let extent = |lines: &[f64], range: std::ops::Range<usize>, gap: f64| -> Result<(f64, f64)> {
+            require(
+                range.start < range.end && range.end < lines.len() && gap.is_finite(),
+                "Grid cell/span extends beyond its definitions",
+            )?;
+            let start = lines[range.start];
+            // Track starts include the previous gutter. The final boundary is
+            // already the content edge, so only nonfinal ranges lose a gutter.
+            let trailing_gap = if range.end + 1 < lines.len() { gap } else { 0.0 };
+            Ok((start, (lines[range.end] - start - trailing_gap).max(0.0)))
+        };
+        let (x, width) = extent(&self.columns, columns, column_gap)?;
+        let (y, height) = extent(&self.rows, rows, row_gap)?;
+        let bounds = Rect::new(x, y, width, height);
+        bounds.validate()?;
+        Ok(bounds)
+    }
 }
 /// Effective layout values supplied by the live host. A slot is the rectangle passed to the
 /// child's arrange method, before its margins, alignment and render transform are applied.
@@ -975,14 +1001,11 @@ impl LayoutAdapter for BuiltIn {
                             .is_some_and(|end| end <= columns),
                     "Grid cell/span extends beyond its definitions",
                 )?;
-                for property in ["Grid.Row", "Grid.Column", "Grid.RowSpan", "Grid.ColumnSpan"] {
-                    ensure_literal(context, *node, property)?;
-                }
-                Ok(vec![
-                    text_set(*node, "Grid.Row", row.to_string()),
-                    text_set(*node, "Grid.Column", column.to_string()),
-                    text_set(*node, "Grid.RowSpan", row_span.to_string()),
-                    text_set(*node, "Grid.ColumnSpan", column_span.to_string()),
+                crate::layout_attributes::plan_layout_attributes(context.document, *node, &[
+                    ("Grid.Row".into(), row.to_string()),
+                    ("Grid.Column".into(), column.to_string()),
+                    ("Grid.RowSpan".into(), row_span.to_string()),
+                    ("Grid.ColumnSpan".into(), column_span.to_string()),
                 ])
             }
             LayoutAction::GridTrack {
@@ -992,7 +1015,12 @@ impl LayoutAdapter for BuiltIn {
                 length,
             } => {
                 require(self.name == "Grid", "Grid track editing requires Grid")?;
-                grid_track_plan(context, *panel, *axis, *index, *length)
+                crate::plan_grid_track_change(
+                    context.document,
+                    *panel,
+                    *axis,
+                    crate::GridTrackChange::Set { index: *index, length: *length },
+                )
             }
             LayoutAction::Dock { node, side } => {
                 require(
@@ -1047,6 +1075,21 @@ fn margin_edit(node: NodeId, margin: [f64; 4]) -> Result<Edit> {
         format!("{},{},{},{}", margin[0], margin[1], margin[2], margin[3]),
     ))
 }
+/// Plan a measured Canvas translation on only the locally changed axes.
+pub fn plan_canvas_axis_translation(
+    context: &LayoutContext<'_>,
+    node: NodeId,
+    delta: Point,
+) -> Result<Vec<Edit>> {
+    let panel = context.element(context.parent(node)?)?;
+    require(
+        panel.local_name() == "Canvas"
+            && crate::layout_attributes::framework_namespace(panel.namespace_uri.as_deref()),
+        "Axis-specific translation requires a framework Canvas",
+    )?;
+    canvas_position_plan(context, node, delta, delta.x != 0.0, delta.y != 0.0)
+}
+
 fn canvas_position_plan(
     context: &LayoutContext<'_>,
     node: NodeId,
@@ -1289,27 +1332,12 @@ pub(crate) fn built_in_placement(
                 let column = cell_at(&lines.columns, local.x);
                 let row_gap = number(context.property(parent, "RowSpacing").unwrap_or("0"))?;
                 let column_gap = number(context.property(parent, "ColumnSpacing").unwrap_or("0"))?;
-                // Boundaries are track starts plus the final content edge. Nonfinal
-                // strides include one following gutter, which is outside the cell.
-                let width = lines.columns[column + 1]
-                    - lines.columns[column]
-                    - if column + 2 < lines.columns.len() {
-                        column_gap
-                    } else {
-                        0.0
-                    };
-                let height = lines.rows[row + 1]
-                    - lines.rows[row]
-                    - if row + 2 < lines.rows.len() {
-                        row_gap
-                    } else {
-                        0.0
-                    };
+                let cell = lines.range_bounds(row..row + 1, column..column + 1, row_gap, column_gap)?;
                 preview = Rect::new(
-                    bounds.x + lines.columns[column],
-                    bounds.y + lines.rows[row],
-                    width.max(0.0),
-                    height.max(0.0),
+                    bounds.x + cell.x,
+                    bounds.y + cell.y,
+                    cell.width,
+                    cell.height,
                 );
                 description = format!("Grid · row {}  column {}", row + 1, column + 1);
                 attrs.push(("Grid.Row", row.to_string()));
@@ -1579,53 +1607,6 @@ fn position_fragment(
         .start;
     Ok(fragment.source()[wrapper.opening_span.end..end].to_owned())
 }
-fn grid_track_plan(
-    context: &LayoutContext<'_>,
-    panel: NodeId,
-    axis: Axis,
-    index: usize,
-    length: GridLength,
-) -> Result<Vec<Edit>> {
-    length.validate()?;
-    let (property, item, value) = match axis {
-        Axis::Horizontal => ("ColumnDefinitions", "ColumnDefinition", "Width"),
-        Axis::Vertical => ("RowDefinitions", "RowDefinition", "Height"),
-    };
-    let element = context.element(panel)?;
-    ensure_literal_attribute(element, property)?;
-    if let Some(collection) = element
-        .children
-        .iter()
-        .filter_map(|id| context.document.ast().node(*id))
-        .find(|node| node.name.ends_with(&format!(".{property}")))
-    {
-        let definitions = collection
-            .children
-            .iter()
-            .filter_map(|id| context.document.ast().node(*id))
-            .filter(|n| local_name(&n.name) == item)
-            .collect::<Vec<_>>();
-        let target = definitions
-            .get(index)
-            .ok_or_else(|| ToolError("Grid track index out of range".into()))?;
-        ensure_literal(context, target.id, value)?;
-        return Ok(vec![text_set(target.id, value, length.to_xaml())]);
-    }
-    let mut definitions = grid_definitions(context, panel, axis)?;
-    let target = definitions
-        .get_mut(index)
-        .ok_or_else(|| ToolError("Grid track index out of range".into()))?;
-    *target = length;
-    Ok(vec![text_set(
-        panel,
-        property,
-        definitions
-            .iter()
-            .map(|v| v.to_xaml())
-            .collect::<Vec<_>>()
-            .join(","),
-    )])
-}
 pub(crate) fn grid_definitions(
     context: &LayoutContext<'_>,
     panel: NodeId,
@@ -1843,14 +1824,6 @@ pub(crate) fn authored_children(context: &LayoutContext<'_>, panel: NodeId) -> R
                 .is_some_and(|node| node.kind != NodeKind::PropertyElement)
         })
         .collect())
-}
-pub(crate) fn ensure_literal_attribute(node: &Node, property: &str) -> Result<()> {
-    require(
-        !node
-            .attribute(property)
-            .is_some_and(|v| v.trim_start().starts_with('{') && !v.trim_start().starts_with("{}")),
-        format!("{property} is an expression; edit it explicitly instead of overwriting it"),
-    )
 }
 pub(crate) fn ensure_literal(
     context: &LayoutContext<'_>,

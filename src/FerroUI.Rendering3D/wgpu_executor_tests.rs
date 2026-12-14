@@ -48,6 +48,14 @@ fn block_on<F: Future>(future: F) -> F::Output {
     panic!("a future of wgpu did not complete");
 }
 
+/// Serializes GPU tests within one process so software Vulkan drivers (Mesa lavapipe on Linux CI)
+/// do not concurrently create and tear down multiple Vulkan instances across test threads.
+static GPU_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn lock_gpu_test() -> std::sync::MutexGuard<'static, ()> {
+    GPU_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 /// A device of the default adapter without a surface, or `None` on a machine without one (the
 /// tests that need it then check nothing).
 fn device() -> Option<(wgpu::Device, wgpu::Queue)> {
@@ -92,6 +100,7 @@ fn scene(offset: f32) -> std::sync::Arc<Scene3DSnapshot> {
 
 #[test]
 fn pipelines_are_created_once_per_device() {
+    let _gpu = lock_gpu_test();
     let Some((first_device, first_queue)) = device() else { return };
     let view = output(&first_device);
     let target = Scene3DTarget { view: &view, texture_size: (128, 128), size: (100, 100), antialiased: true };
@@ -121,6 +130,7 @@ fn pipelines_are_created_once_per_device() {
 
 #[test]
 fn a_moving_camera_writes_only_the_frame_uniforms() {
+    let _gpu = lock_gpu_test();
     let Some((device, queue)) = device() else { return };
     let view = output(&device);
     let target = Scene3DTarget { view: &view, texture_size: (128, 128), size: (100, 100), antialiased: true };
@@ -192,6 +202,7 @@ fn brush_scene(
 
 #[test]
 fn a_brush_texture_is_uploaded_once_per_key_and_device() {
+    let _gpu = lock_gpu_test();
     let Some((device, queue)) = device() else { return };
     let view = output(&device);
     let target = Scene3DTarget { view: &view, texture_size: (128, 128), size: (100, 100), antialiased: true };
@@ -237,6 +248,7 @@ fn a_brush_texture_is_uploaded_once_per_key_and_device() {
 
 #[test]
 fn a_change_of_a_brush_writes_only_the_uniforms_of_its_draw() {
+    let _gpu = lock_gpu_test();
     let Some((device, queue)) = device() else { return };
     let view = output(&device);
     let target = Scene3DTarget { view: &view, texture_size: (128, 128), size: (100, 100), antialiased: true };
@@ -337,6 +349,7 @@ fn device_bitmap_scene(bitmap: &std::sync::Arc<SharedBitmapImpl>) -> std::sync::
 
 #[test]
 fn a_bitmap_on_the_device_is_sampled_without_an_upload() {
+    let _gpu = lock_gpu_test();
     let Some((device, queue)) = device() else { return };
     let view = output(&device);
     let target = Scene3DTarget { view: &view, texture_size: (128, 128), size: (100, 100), antialiased: false };
@@ -378,6 +391,7 @@ fn a_bitmap_on_the_device_is_sampled_without_an_upload() {
 
 #[test]
 fn a_device_texture_of_another_format_is_not_sampled() {
+    let _gpu = lock_gpu_test();
     let Some((device, queue)) = device() else { return };
     let view = output(&device);
     let target = Scene3DTarget { view: &view, texture_size: (128, 128), size: (100, 100), antialiased: false };

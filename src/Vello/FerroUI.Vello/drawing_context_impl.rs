@@ -197,16 +197,6 @@ struct ClipRecord {
     pushed: Option<(BezPath, Fill, Affine, bool)>,
 }
 
-/// The stage of the design document a feature that is not built belongs to.
-///
-/// # Panics
-/// Always: a member of the contract that is not built yet fails rather than
-/// draw something else or nothing.
-#[track_caller]
-pub(crate) fn not_built(feature: &str, stage: &str) -> ! {
-    panic!("The Vello backend does not draw {feature} yet: {stage} of docs/porting/vello-backend.md")
-}
-
 /// What a pushed state has to end in the scene when it is popped.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum SavedKind {
@@ -286,6 +276,12 @@ pub struct DrawingContextImpl {
     /// When the context was created, while the phases of a frame are timed
     /// ([`crate::perf`]).
     created: Option<std::time::Instant>,
+    /// Optional callback to recycle `sink` after `on_finished` completes so the
+    /// render target can reuse `Scene` / wide-tile buffers across frames.
+    sink_recycler: Option<Box<dyn FnOnce(Box<dyn IVelloSceneSink>)>>,
+    /// Scratch glyph buffer reused across `draw_glyph_run` calls to avoid
+    /// allocating a fresh `Vec<VelloSceneGlyph>` on every text run.
+    glyph_scratch: Vec<VelloSceneGlyph>,
 }
 
 impl DrawingContextImpl {
@@ -344,10 +340,22 @@ impl DrawingContextImpl {
             sink_origin: kurbo::Vec2::ZERO,
             fragment: None,
             created: crate::perf::frame_start(),
+            sink_recycler: None,
+            glyph_scratch: Vec::new(),
         };
         crate::perf::count(crate::perf::Phase::Context, 0);
 
         context
+    }
+
+    /// Registers a callback that receives the scene sink back after `on_finished` runs,
+    /// allowing the target to reset and reuse `Scene` / wide-tile buffers across frames.
+    pub(crate) fn with_sink_recycler(
+        mut self,
+        recycler: Box<dyn FnOnce(Box<dyn IVelloSceneSink>)>,
+    ) -> Self {
+        self.sink_recycler = Some(recycler);
+        self
     }
 
     /// The scene, to draw into: what the target held is under whatever is
@@ -388,19 +396,22 @@ impl DrawingContextImpl {
         let clips: Vec<(BezPath, Fill, Affine, bool)> =
             self.clip_records.iter_mut().filter_map(|record| record.as_mut()?.pushed.take()).collect();
 
-        let Some(brush) = (backdrop.brush)() else {
-            return;
-        };
-
-        let (width, height) = (self.scene().width() as f64, self.scene().height() as f64);
-        let path = rect_path(Rect::new(0.0, 0.0, width, height));
-        let paint = VelloScenePaint { brush, transform: Affine::IDENTITY };
-
         let scene = self.scene();
         if !clips.is_empty() {
             scene.reset();
         }
-        scene.fill(&path, Fill::NonZero, Affine::IDENTITY, &paint, BlendMode::default(), false);
+        if !scene.draw_retained_backdrop() {
+            let Some(brush) = (backdrop.brush)() else {
+                for (path, fill_rule, transform, anti_alias) in &clips {
+                    scene.push_clip(path, *fill_rule, *transform, *anti_alias);
+                }
+                return;
+            };
+            let (width, height) = (scene.width() as f64, scene.height() as f64);
+            let path = rect_path(Rect::new(0.0, 0.0, width, height));
+            let paint = VelloScenePaint { brush, transform: Affine::IDENTITY };
+            scene.fill(&path, Fill::NonZero, Affine::IDENTITY, &paint, BlendMode::default(), false);
+        }
         for (path, fill_rule, transform, anti_alias) in &clips {
             scene.push_clip(path, *fill_rule, *transform, *anti_alias);
         }
@@ -685,11 +696,12 @@ impl DrawingContextImpl {
         opacity: f32,
     ) {
         let extend = to_extend(gradient_brush.spread_method());
-        let gradient_stops = gradient_brush.gradient_stops();
-        let mut stop_colors: Vec<AlphaColor<Srgb>> = gradient_stops.iter().map(|s| to_color(s.color())).collect();
-        let mut stop_offsets: Vec<f32> = gradient_stops.iter().map(|s| s.offset() as f32).collect();
-
-        if stop_colors.is_empty() {
+        let mut stops: Vec<_> = gradient_brush
+            .gradient_stops()
+            .iter()
+            .map(|stop| (stop.offset(), to_color(stop.color())))
+            .collect();
+        if stops.is_empty() {
             // A gradient without stops: the Skia backend, which cannot
             // build one, draws with the paint as it is, white at the
             // opacity of the brush.
@@ -697,9 +709,9 @@ impl DrawingContextImpl {
             return;
         }
 
-        let stops = |colors: &[AlphaColor<Srgb>], offsets: &[f32]| -> Vec<(f32, AlphaColor<Srgb>)> {
-            offsets.iter().copied().zip(colors.iter().copied()).collect()
-        };
+        // Vello requires ascending offsets. Preserve the authored order of
+        // equal offsets, which determines the colors on either side of a hard stop.
+        stops.sort_by(|left, right| left.0.total_cmp(&right.0));
 
         // Skia interpolates the colors of the stops before it
         // premultiplies them.
@@ -711,7 +723,7 @@ impl DrawingContextImpl {
 
         let mut underlay = None;
 
-        let (gradient, transform) = if let Some(linear_gradient) = gradient_brush.as_linear_gradient_brush() {
+        let (mut gradient, transform) = if let Some(linear_gradient) = gradient_brush.as_linear_gradient_brush() {
             let start = to_kurbo_point(linear_gradient.start_point().to_pixels_rect(target_rect));
             let end = to_kurbo_point(linear_gradient.end_point().to_pixels_rect(target_rect));
 
@@ -720,8 +732,7 @@ impl DrawingContextImpl {
                 Self::get_absolute_transform(gradient_brush, target_rect),
             );
 
-            let gradient = Gradient::new_linear(start, end).with_stops(&stops(&stop_colors, &stop_offsets)[..]);
-            (finish(gradient, extend), transform)
+            (finish(Gradient::new_linear(start, end), extend), transform)
         } else if let Some(radial_gradient) = gradient_brush.as_radial_gradient_brush() {
             let center_point = radial_gradient.center().to_pixels_rect(target_rect);
             let center = to_kurbo_point(center_point);
@@ -747,9 +758,7 @@ impl DrawingContextImpl {
             if origin_point == center_point {
                 // When the origin is the same as the center the radial
                 // gradient acts the same as D2D.
-                let gradient =
-                    Gradient::new_radial(center, radius_x as f32).with_stops(&stops(&stop_colors, &stop_offsets)[..]);
-                (finish(gradient, extend), transform)
+                (finish(Gradient::new_radial(center, radius_x as f32), extend), transform)
             } else {
                 // When the origin is different to the center use a two point
                 // conical gradient to match the behaviour of D2D.
@@ -771,7 +780,7 @@ impl DrawingContextImpl {
                 let origin_is_outside =
                     origin_offset_x * origin_offset_x + origin_offset_y * origin_offset_y >= radius_x * radius_x;
 
-                let end_offset = stop_offsets[stop_offsets.len() - 1];
+                let end_offset = stops[stops.len() - 1].0 as f32;
 
                 let mut start = origin;
                 let mut radius_start = 0f32;
@@ -784,37 +793,22 @@ impl DrawingContextImpl {
                     // Reverse the order of the stops to match D2D.
                     (start, radius_start, end, radius_end) = (end, radius_end, start, radius_start);
 
-                    let count = stop_offsets.len();
-
-                    let mut reversed_colors = vec![AlphaColor::TRANSPARENT; count];
-                    // And then reverse the reference point of the stops.
-                    let mut reversed_stops = vec![0f32; count];
-
-                    for i in 0..count {
-                        let mut offset = 1.0 - gradient_stops[i].offset();
-
-                        if MathUtilities::is_zero(offset) {
-                            offset = 0.0;
+                    stops.reverse();
+                    for (offset, _) in &mut stops {
+                        *offset = 1.0 - *offset;
+                        if MathUtilities::is_zero(*offset) {
+                            *offset = 0.0;
                         }
-
-                        let reversed_index = count - 1 - i;
-
-                        reversed_stops[reversed_index] = offset as f32;
-                        reversed_colors[reversed_index] = stop_colors[i];
                     }
-
-                    stop_colors = reversed_colors;
-                    stop_offsets = reversed_stops;
                 }
 
                 // Fill that unpainted area with the colour the gradient clamps to, like D2D
                 // does: the gradient is drawn over that color.
                 if origin_is_outside {
-                    underlay = Some(stop_colors[0]);
+                    underlay = Some(stops[0].1);
                 }
 
-                let gradient = Gradient::new_two_point_radial(start, radius_start, end, radius_end)
-                    .with_stops(&stops(&stop_colors, &stop_offsets)[..]);
+                let gradient = Gradient::new_two_point_radial(start, radius_start, end, radius_end);
                 (finish(gradient, extend), transform)
             }
         } else if let Some(conic_gradient) = gradient_brush.as_conic_gradient_brush() {
@@ -834,14 +828,14 @@ impl DrawingContextImpl {
                 ),
             );
 
-            let gradient = Gradient::new_sweep(to_kurbo_point(center_point), 0.0, std::f32::consts::TAU)
-                .with_stops(&stops(&stop_colors, &stop_offsets)[..]);
+            let gradient = Gradient::new_sweep(to_kurbo_point(center_point), 0.0, std::f32::consts::TAU);
             (finish(gradient, Extend::Pad), transform)
         } else {
             // A gradient of a kind the contract does not have draws nothing.
             return;
         };
 
+        gradient.stops.extend(stops.into_iter().map(|(offset, color)| peniko::ColorStop::from((offset as f32, color))));
         let transform = transform.map(to_affine).unwrap_or(Affine::IDENTITY);
 
         match underlay {
@@ -881,36 +875,12 @@ impl DrawingContextImpl {
     ) {
         let dpi = self.intermediate_surface_dpi;
         let image_pixel_size = tile_brush_image.pixel_size();
+        let image_size = image_pixel_size.to_size_with_dpi_vector(dpi);
 
-        let calc =
-            TileBrushCalculator::from_brush(tile_brush, image_pixel_size.to_size_with_dpi_vector(dpi), target_box.size());
+        let calc = TileBrushCalculator::from_brush(tile_brush, image_size, target_box.size());
         let intermediate_size = PixelSize::from_size_with_dpi_vector(calc.intermediate_size(), dpi);
         if intermediate_size.width < 1 || intermediate_size.height < 1 {
             return;
-        }
-        crate::perf::count(
-            crate::perf::Phase::BrushSurface,
-            intermediate_size.width as u64 * intermediate_size.height as u64 * 4,
-        );
-        let intermediate = self.create_render_target(intermediate_size, true);
-
-        {
-            let mut context = intermediate.create_drawing_context();
-
-            let source_rect = Rect::from_size(image_pixel_size.to_size_with_dpi(96.0));
-            let target_rect = Rect::from_size(image_pixel_size.to_size_with_dpi_vector(dpi));
-
-            context.clear(Colors::TRANSPARENT);
-            context.push_clip(calc.intermediate_clip());
-            context.push_render_options(self.render_options);
-
-            context.set_transform(calc.intermediate_transform());
-
-            context.draw_bitmap(tile_brush_image, 1.0, source_rect, target_rect);
-
-            context.pop_render_options();
-            context.pop_clip();
-            context.dispose();
         }
 
         let tile_mode = tile_brush.tile_mode();
@@ -924,11 +894,6 @@ impl DrawingContextImpl {
         // The Skia backend samples the tile with its default sampling: the
         // nearest pixel.
         let (x_extend, y_extend) = Self::get_tile_modes(tile_mode);
-        let brush = intermediate.brush(self, (x_extend, y_extend), ImageQuality::Low, opacity);
-        intermediate.dispose();
-        let Some((brush, tile_size)) = brush else {
-            return;
-        };
 
         // From the pixels of the tile to the space of the shape: the
         // position of a relative destination, the pixels as logical units,
@@ -948,6 +913,113 @@ impl DrawingContextImpl {
         if let Some(transform) = Self::get_absolute_transform(tile_brush, target_box) {
             paint_transform = paint_transform * transform;
         }
+
+        // Direct ImageBrush fast path: when the source rect covers the whole image and no
+        // intermediate clipping or tile padding is required, sample the source bitmap directly
+        // without allocating and rasterizing a CPU/offscreen intermediate SurfaceRenderTarget.
+        if let Some(drawable) = try_get_drawable_bitmap(tile_brush_image) {
+            let src_rect = calc.source_rect();
+            let full_source = src_rect.x.abs() < 1e-4
+                && src_rect.y.abs() < 1e-4
+                && (src_rect.width - image_size.width).abs() < 1e-3
+                && (src_rect.height - image_size.height).abs() < 1e-3;
+            let inter_xform = calc.intermediate_transform();
+            let axis_aligned = inter_xform.m12.abs() < 1e-6 && inter_xform.m21.abs() < 1e-6;
+            if full_source && axis_aligned {
+                let mapped_x = inter_xform.m31;
+                let mapped_y = inter_xform.m32;
+                let mapped_w = image_size.width * inter_xform.m11;
+                let mapped_h = image_size.height * inter_xform.m22;
+                let clip = calc.intermediate_clip();
+                let fits_without_intermediate = if tile_mode == TileMode::None {
+                    mapped_w > 0.0
+                        && mapped_h > 0.0
+                        && mapped_x >= clip.x - 1e-3
+                        && mapped_y >= clip.y - 1e-3
+                        && mapped_x + mapped_w <= clip.right() + 1e-3
+                        && mapped_y + mapped_h <= clip.bottom() + 1e-3
+                } else {
+                    let inter_sz = calc.intermediate_size();
+                    mapped_x.abs() < 1e-3
+                        && mapped_y.abs() < 1e-3
+                        && (mapped_w - inter_sz.width).abs() < 1e-3
+                        && (mapped_h - inter_sz.height).abs() < 1e-3
+                        && clip.x <= 1e-3
+                        && clip.y <= 1e-3
+                        && clip.right() >= inter_sz.width - 1e-3
+                        && clip.bottom() >= inter_sz.height - 1e-3
+                };
+                let is_unit_inter_scale = (inter_xform.m11 - 1.0).abs() < 1e-4 && (inter_xform.m22 - 1.0).abs() < 1e-4;
+                let direct_paint_axis_aligned = paint_transform.m12.abs() < 1e-6 && paint_transform.m21.abs() < 1e-6;
+                let can_use_direct = fits_without_intermediate
+                    && (is_unit_inter_scale && (tile_mode != TileMode::None || direct_paint_axis_aligned)
+                        || (tile_mode == TileMode::None && direct_paint_axis_aligned));
+                if can_use_direct {
+                    if let Some(image) = drawable.image() {
+                        let direct_matrix = Matrix::create_scale(96.0 / dpi.x, 96.0 / dpi.y)
+                            * inter_xform
+                            * Matrix::create_scale(dpi.x / 96.0, dpi.y / 96.0)
+                            * paint_transform;
+                        let direct_affine = to_affine(direct_matrix);
+                        let (w, h) = (image.width as f64, image.height as f64);
+                        let quality = if is_unit_inter_scale {
+                            ImageQuality::Low
+                        } else {
+                            crate::vello_extensions::to_sampling(
+                                self.render_options.bitmap_interpolation_mode,
+                                false,
+                            )
+                            .0
+                        };
+                        let brush = VelloSceneBrush::Image(VelloSceneImage {
+                            image,
+                            x_extend,
+                            y_extend,
+                            quality,
+                            alpha: opacity,
+                        });
+                        if tile_mode == TileMode::None {
+                            let mut tile = rect_path(Rect::new(0.0, 0.0, w, h));
+                            tile.apply_affine(direct_affine);
+                            paint_wrapper.clip = Some(tile);
+                        }
+                        paint_wrapper.paint = Some(VelloScenePaint { brush, transform: direct_affine });
+                        return;
+                    }
+                }
+            }
+        }
+
+        crate::perf::count(
+            crate::perf::Phase::BrushSurface,
+            intermediate_size.width as u64 * intermediate_size.height as u64 * 4,
+        );
+        let intermediate = self.create_render_target(intermediate_size, true);
+
+        {
+            let mut context = intermediate.create_drawing_context();
+
+            let source_rect = Rect::from_size(image_pixel_size.to_size_with_dpi(96.0));
+            let target_rect = Rect::from_size(image_size);
+
+            context.clear(Colors::TRANSPARENT);
+            context.push_clip(calc.intermediate_clip());
+            context.push_render_options(self.render_options);
+
+            context.set_transform(calc.intermediate_transform());
+
+            context.draw_bitmap(tile_brush_image, 1.0, source_rect, target_rect);
+
+            context.pop_render_options();
+            context.pop_clip();
+            context.dispose();
+        }
+
+        let brush = intermediate.brush(self, (x_extend, y_extend), ImageQuality::Low, opacity);
+        intermediate.dispose();
+        let Some((brush, tile_size)) = brush else {
+            return;
+        };
 
         let paint_transform = to_affine(paint_transform);
 
@@ -1432,11 +1504,12 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         self.draw_box_shadows(&rect, box_shadows, false);
 
-        let path = rounded_rect_path(rect);
+        let needs_path = pen.is_some() || (brush.is_some() && rect.is_rounded());
+        let path = needs_path.then(|| rounded_rect_path(rect));
 
         if let Some(brush) = brush {
-            if rect.is_rounded() {
-                self.fill_path(brush, rect.rect, &path, Fill::NonZero);
+            if let Some(path) = path.as_ref().filter(|_| rect.is_rounded()) {
+                self.fill_path(brush, rect.rect, path, Fill::NonZero);
             } else {
                 let fill = self.create_paint(brush, rect.rect);
                 let kurbo_rect = to_kurbo_rect(rect.rect);
@@ -1449,7 +1522,9 @@ impl IDrawingContextImpl for DrawingContextImpl {
         self.draw_box_shadows(&rect, box_shadows, true);
 
         if let Some(pen) = pen {
-            self.stroke_path(pen, rect.rect.inflate(pen.thickness() / 2.0), &path);
+            if let Some(path) = path.as_ref() {
+                self.stroke_path(pen, rect.rect.inflate(pen.thickness() / 2.0), path);
+            }
         }
     }
 
@@ -1585,16 +1660,19 @@ impl IDrawingContextImpl for DrawingContextImpl {
             }
         }
 
-        let glyphs: Vec<VelloSceneGlyph> = glyph_run_impl
-            .glyph_indices()
-            .iter()
-            .zip(glyph_run_impl.glyph_positions())
-            .map(|(glyph_index, (x, y))| VelloSceneGlyph {
-                id: *glyph_index as u32,
-                x: snap_x(origin.x + *x as f64) as f32,
-                y: (snap_y(origin.y) + *y as f64) as f32,
-            })
-            .collect();
+        let mut glyphs = std::mem::take(&mut self.glyph_scratch);
+        glyphs.clear();
+        glyphs.extend(
+            glyph_run_impl
+                .glyph_indices()
+                .iter()
+                .zip(glyph_run_impl.glyph_positions())
+                .map(|(glyph_index, (x, y))| VelloSceneGlyph {
+                    id: *glyph_index as u32,
+                    x: snap_x(origin.x + *x as f64) as f32,
+                    y: (snap_y(origin.y) + *y as f64) as f32,
+                }),
+        );
 
         let face = glyph_run_impl.face();
         let em_size = glyph_run.font_rendering_em_size();
@@ -1618,6 +1696,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
         self.draw_with(paint_wrapper, &|sink, paint, transform, _| {
             sink.draw_glyph_run(&scene_glyph_run, transform, paint, anti_alias);
         });
+        self.glyph_scratch = glyphs;
     }
 
     fn create_layer(&mut self, size: PixelSize) -> Rc<dyn IDrawingContextLayerImpl> {
@@ -1906,6 +1985,10 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         if let (Some(mut sink), Some(on_finished)) = (self.sink.take(), self.on_finished.take()) {
             on_finished(&mut *sink);
+            if let Some(recycler) = self.sink_recycler.take() {
+                sink.reset();
+                recycler(sink);
+            }
         }
 
         for disposable in std::mem::take(&mut self.disposables) {

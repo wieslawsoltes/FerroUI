@@ -32,6 +32,40 @@ impl BidiReorderer {
         flow_direction: FlowDirection,
         first_text_source_index: i32,
     ) -> Rc<[IndexedTextRun]> {
+        if text_runs.is_empty() {
+            return Rc::from(Vec::new());
+        }
+
+        // Fast path for left-to-right lines whose runs are all at embedding level 0:
+        // visual order equals logical order, avoiding TLS swap and ArrayBuilder work.
+        if flow_direction == FlowDirection::LeftToRight {
+            let mut all_ltr_zero = true;
+            let mut previous_level: Option<i8> = None;
+            for run in text_runs.iter() {
+                let level = Self::get_run_bidi_level(&**run, flow_direction, previous_level);
+                if level != 0 {
+                    all_ltr_zero = false;
+                    break;
+                }
+                previous_level = Some(0);
+            }
+            if all_ltr_zero {
+                let len = text_runs.len();
+                let mut pos = first_text_source_index;
+                let mut indexed_text_runs = Vec::with_capacity(len);
+                for (i, run) in text_runs.iter().enumerate() {
+                    indexed_text_runs.push(IndexedTextRun {
+                        text_run: RefCell::new(Some(run.clone())),
+                        text_source_character_index: pos,
+                        run_index: Cell::new(i as i32),
+                        next_run_index: Cell::new(if i + 1 < len { i as i32 + 1 } else { -1 }),
+                    });
+                    pos += run.length();
+                }
+                return Rc::from(indexed_text_runs);
+            }
+        }
+
         // The instance is taken out of its slot while it is used, so no
         // borrow is held across the calls into the runs.
         let mut instance = INSTANCE.with(|instance| std::mem::replace(&mut *instance.borrow_mut(), Self::new()));

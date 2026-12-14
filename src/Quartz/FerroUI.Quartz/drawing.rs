@@ -839,24 +839,63 @@ impl IDrawingContextImpl for DrawingContext {
             .downcast_ref::<Geometry>()
             .expect("Quartz drawing requires Quartz geometry");
         #[cfg(feature = "metal")]
-        if pen.is_none() {
-            if let Some(solid) = brush.and_then(|b| b.as_solid_color_brush()) {
-                if let Some(path) = g.native_fill() {
-                    if self.prepare() {
-                        let [r, green, b, a] = color(solid.color(), brush.unwrap().opacity());
-                        self.bitmap.context(|c| unsafe {
-                            ffi::q_fill(
-                                c,
-                                path,
-                                i32::from(g.rule == FillRule::EvenOdd),
-                                r,
-                                green,
-                                b,
-                                a,
-                            )
-                        });
+        {
+            let fill_handled = match brush {
+                None => true,
+                Some(b) => {
+                    if let Some(solid) = b.as_solid_color_brush() {
+                        if let Some(path) = g.native_fill() {
+                            if self.prepare() {
+                                let [r, green, bl, a] = color(solid.color(), b.opacity());
+                                self.bitmap.context(|c| unsafe {
+                                    ffi::q_fill(
+                                        c,
+                                        path,
+                                        i32::from(g.rule == FillRule::EvenOdd),
+                                        r,
+                                        green,
+                                        bl,
+                                        a,
+                                    )
+                                });
+                            }
+                        }
+                        true
+                    } else {
+                        false
                     }
                 }
+            };
+            let stroke_handled = match pen {
+                None => true,
+                Some(p) => match p.brush() {
+                    None => true,
+                    Some(b) => {
+                        if let Some(solid) = b.as_solid_color_brush() {
+                            if let Some(path) = g.native_stroke(p) {
+                                if self.prepare() {
+                                    let [r, green, bl, a] = color(solid.color(), b.opacity());
+                                    self.bitmap.context(|c| unsafe {
+                                        ffi::q_fill(c, path, 0, r, green, bl, a)
+                                    });
+                                }
+                            }
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                },
+            };
+            if fill_handled && stroke_handled {
+                return;
+            }
+            if fill_handled && !stroke_handled {
+                self.shape(None, pen, &g.stroke, None, g.rule);
+                return;
+            }
+            if !fill_handled && stroke_handled {
+                self.shape(brush, None, &g.stroke, g.fill.as_ref(), g.rule);
                 return;
             }
         }

@@ -570,6 +570,8 @@ impl DrawingContext {
             return;
         }
         let size = PixelSize::new((right - x) as i32, (bottom - y) as i32);
+        // Key on local geometry + linear transform + subpixel translation relative to the
+        // rasterized origin `(x, y)` so scrolling by integer pixels hits the shadow cache.
         let mut key: Vec<u64> = [
             rect.rect.x,
             rect.rect.y,
@@ -587,14 +589,12 @@ impl DrawingContext {
             matrix.m12,
             matrix.m21,
             matrix.m22,
-            matrix.m31,
-            matrix.m32,
+            matrix.m31 - x,
+            matrix.m32 - y,
             shadow.offset_x,
             shadow.offset_y,
             shadow.blur,
             shadow.spread,
-            x,
-            y,
         ]
         .map(f64::to_bits)
         .to_vec();

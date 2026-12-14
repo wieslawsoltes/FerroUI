@@ -148,7 +148,7 @@ impl RuntimeTypeSystem {
             });
             self.assemblies.borrow_mut().push(assembly.clone());
             let xmlns_definition = self.attribute_type("XmlnsDefinition");
-            let attributes: Vec<Rc<dyn IXamlCustomAttribute>> = registered
+            let mut attributes: Vec<Rc<dyn IXamlCustomAttribute>> = registered
                 .xmlns_definitions
                 .iter()
                 .map(|definition| {
@@ -162,6 +162,14 @@ impl RuntimeTypeSystem {
                     )
                 })
                 .collect();
+            // The property aliases the crate declares, which the markup compiler reads.
+            for (key, value) in registered.metadata.iter().filter(|(key, _)| *key == MarkupAssembly::PROPERTY_ALIAS) {
+                attributes.push(RuntimeCustomAttribute::new(
+                    self.attribute_type("AssemblyMetadata"),
+                    vec![XamlValue::String((*key).to_string()), XamlValue::String((*value).to_string())],
+                    Vec::new(),
+                ));
+            }
             *assembly.attributes.borrow_mut() = attributes;
         }
     }
@@ -1635,19 +1643,6 @@ impl RuntimeTypeSystem {
     pub(crate) fn framework_assembly_for_types(&self) -> Rc<RuntimeAssembly> {
         self.framework_assembly()
     }
-}
-
-/// Whether a static value of metadata is the definition of a registered property or of a
-/// routed event (`WidthProperty`, `ClickEvent`): a static field of the managed original.
-/// Decided by the declared Rust type of the value.
-fn is_definition_field(type_: ValueType) -> bool {
-    let name = type_.name();
-    // The type without its path and type arguments (`RoutedEvent` of
-    // `ferroui_base::interactivity::RoutedEvent<RoutedEventArgs>`, `FerroProperty` of
-    // `&'static ferroui_base::FerroProperty`).
-    let name = name.split('<').next().unwrap_or(name);
-    let name = name.rsplit("::").next().unwrap_or(name);
-    matches!(name, "FerroProperty" | "StyledProperty" | "AttachedProperty" | "DirectProperty" | "RoutedEvent")
 }
 
 fn namespace_is(type_: &Rc<RuntimeType>, namespace: &str) -> bool {

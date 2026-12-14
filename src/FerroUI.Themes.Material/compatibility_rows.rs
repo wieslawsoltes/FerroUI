@@ -90,7 +90,6 @@ pub(crate) fn keys(rows: &CompatibilityRows) -> Vec<&'static str> {
 #[cfg(test)]
 pub(crate) fn describe(dictionary: &Ref<ResourceDictionary>, key: &str) -> String {
     use ferroui_base::controls::ResourceKey;
-    use ferroui_base::media::ISolidColorBrush;
     use ferroui_base::metadata::from_markup_value;
     let value = dictionary.try_get_value(&ResourceKey::from(key)).flatten();
     assert!(value.is_some(), "the resource {key}");

@@ -53,8 +53,6 @@ use uuid::Uuid;
 
 use crate::error::Error;
 use crate::guid::uuid_from_byte_array;
-#[allow(deprecated)]
-use crate::guid::Guid;
 
 use self::configuration::BsonConfiguration;
 
@@ -900,24 +898,6 @@ bson_simple_value!(DateTime, DateTime, "DateTime", |v| ValueRef::DateTime(*v), D
 bson_simple_value!(Vec<u8>, ByteArray, "Byte[]", |v| ValueRef::ByteArray(v), ByteArray);
 bson_simple_value!(ObjectId, ObjectId, "ObjectId", |v| ValueRef::ObjectId(v), ObjectId);
 
-/// A property of the deprecated port type `Guid`: the same element as a
-/// [`Uuid`], until the type is removed after 0.5.
-#[allow(deprecated)]
-impl BsonValue for Guid {
-    const TYPE: Type = Type::Guid;
-
-    fn as_value(&self) -> ValueRef<'_> {
-        ValueRef::Guid(Uuid::from(*self))
-    }
-
-    fn from_value(value: Value) -> Result<Self, Error> {
-        match value {
-            Value::Guid(value) => Ok(Guid::from(value)),
-            other => Err(invalid_cast(&other, "Guid")),
-        }
-    }
-}
-
 impl BsonValue for ScopedCode {
     const TYPE: Type = Type::ScopedCode;
 
@@ -1079,7 +1059,8 @@ impl Serializer {
     }
 
     fn written(&mut self, length: i32) {
-        self.current.as_mut().expect("written without a document").digested += length;
+        let doc = self.current.as_mut().expect("written without a document");
+        doc.digested = doc.digested.checked_add(length).expect("BSON document length overflow");
     }
 
     fn write_document(&mut self, document: &ValueRef<'_>) -> Result<(), Error> {
@@ -1948,7 +1929,19 @@ impl<'r, 'a> Deserializer<'r, 'a> {
 
     /// `Read(int read)`.
     fn read_count(&mut self, read: i32) -> Result<(), Error> {
-        self.current.as_mut().ok_or(Error::NullReference)?.digested += read;
+        let doc = self.current.as_mut().ok_or(Error::NullReference)?;
+        // FerroLean: remote_bson_checked_advance_safe
+        if read < 0 {
+            return Err(Error::Overflow(format!("Negative BSON read advance: {read}")));
+        }
+        let next = doc
+            .digested
+            .checked_add(read)
+            .ok_or_else(|| Error::Overflow("BSON document digested byte count overflowed i32".to_string()))?;
+        if doc.length <= 0 || next >= doc.length {
+            return Err(Error::EndOfStream);
+        }
+        doc.digested = next;
         Ok(())
     }
 
@@ -2200,8 +2193,14 @@ impl<'r, 'a> Deserializer<'r, 'a> {
 
     fn read_binary(&mut self) -> Result<Value, Error> {
         let length = self.reader.read_int32()?;
+        if length < 0 {
+            return Err(Error::Argument("Non-negative number required. (Parameter 'count')".to_string()));
+        }
         let sub_type = self.reader.read_byte()?;
-        self.read_count(5i32.wrapping_add(length))?;
+        let advance = 5i32
+            .checked_add(length)
+            .ok_or_else(|| Error::Overflow("BSON binary length overflowed i32".to_string()))?;
+        self.read_count(advance)?;
         if sub_type == 2 {
             let count = self.reader.read_int32()?;
             return Ok(Value::ByteArray(self.reader.read_bytes(count)?));
@@ -2227,9 +2226,15 @@ impl<'r, 'a> Deserializer<'r, 'a> {
 
     fn read_string(&mut self) -> Result<String, Error> {
         let length = self.reader.read_int32()?;
-        let buffer = self.reader.read_bytes(length.wrapping_sub(1))?; //todo: again, look at fragmentation prevention
+        if length <= 0 {
+            return Err(Error::Argument("Non-negative number required. (Parameter 'count')".to_string()));
+        }
+        let buffer = self.reader.read_bytes(length - 1)?; //todo: again, look at fragmentation prevention
         self.reader.read_byte()?; //null;
-        self.read_count(4i32.wrapping_add(length))?;
+        let advance = 4i32
+            .checked_add(length)
+            .ok_or_else(|| Error::Overflow("BSON string length overflowed i32".to_string()))?;
+        self.read_count(advance)?;
 
         Ok(String::from_utf8_lossy(&buffer).into_owned())
     }
@@ -2465,10 +2470,6 @@ pub struct BsonError {
     message: Option<String>,
     inner_exception: Option<Arc<dyn std::error::Error + Send + Sync>>,
 }
-
-/// The name of [`BsonError`] before 0.5.
-#[deprecated(since = "0.5.0", note = "use `BsonError`")]
-pub type BsonException = BsonError;
 
 impl BsonError {
     pub fn new() -> BsonError {

@@ -50,6 +50,9 @@ ferroui-build = { workspace = true }
 [dev-dependencies]
 ferroui-base = { workspace = true, features = ["testing"] }
 ferroui-controls = { workspace = true, features = ["testing"] }
+# The two loaders, for the test that the types resolve with no XML prefix. A path and no version:
+# a development dependency without a version is left out of the published package.
+ferroui-markup-xaml-loader = { path = "../Markup/FerroUI.Markup.Xaml.Loader", features = ["runtime", "testing", "emitter"] }
 # The URLs the launcher of the tests records (C5 of #423).
 url = { workspace = true }
 

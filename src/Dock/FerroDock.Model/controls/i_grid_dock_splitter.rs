@@ -7,9 +7,9 @@ use crate::core::*;
 /// The `IGridDockSplitter` docking contract.
 pub trait IGridDockSplitter: ISplitter {
     /// Gets or sets resize direction.
-    fn resize_direction(&self) -> GridResizeDirection;
+    fn resize_direction(&self) -> DockGridResizeDirection;
     /// Sets `ResizeDirection`.
-    fn set_resize_direction(&self, value: GridResizeDirection);
+    fn set_resize_direction(&self, value: DockGridResizeDirection);
 }
 
 impl PartialEq for dyn IGridDockSplitter {

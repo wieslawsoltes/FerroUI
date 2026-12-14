@@ -63,6 +63,15 @@ impl Win32GlManager {
     /// empty or none of its modes could be applied, and likewise for the
     /// composition modes once ANGLE is chosen.
     pub fn initialize(opts: &Win32PlatformOptions) -> Option<Arc<dyn IPlatformGraphics>> {
+        // Render backends that manage their own GPU device over the native HWND (such as ProGPU)
+        // do not use ANGLE/WGL OpenGL graphics; skipping ANGLE avoids attaching an unused
+        // WinUI/DirectComposition visual tree to the HWND.
+        if !ferroui_base::platform::render_interface_supports_open_gl()
+            && !opts.rendering_mode.contains(&Win32RenderingMode::Direct3D11)
+        {
+            KIND.with(|kind| kind.set(None));
+            return None;
+        }
         let locator = FerroLocator::current();
         let angle_options = locator.get_service::<AngleOptions>().map_or_else(AngleOptions::default, |options| (*options).clone());
         let selection_callback = opts.graphics_adapter_selection_callback.clone();

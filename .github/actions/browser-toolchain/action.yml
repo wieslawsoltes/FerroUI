@@ -56,6 +56,21 @@ runs:
           ~/.rustup/toolchains/${{ steps.pins.outputs.nightly }}-*
           ~/.rustup/update-hashes/${{ steps.pins.outputs.nightly }}-*
         key: rust-nightly-${{ runner.os }}-${{ runner.arch }}-${{ steps.pins.outputs.nightly }}-rust-src-wasm32-unknown-emscripten
+    - name: Ensure ProGPU submodule is initialized
+      shell: bash
+      working-directory: ${{ inputs.ferroui }}
+      run: |
+        if [ ! -f third_party/ProGPU/CMakeLists.txt ] && grep -q 'third_party/ProGPU' .gitmodules 2>/dev/null; then
+          git submodule update --init third_party/ProGPU
+        fi
+    - name: Ensure CMake, Ninja, and Vulkan drivers are installed for ProGPU browser builds
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        if ! command -v ninja >/dev/null 2>&1 || ! command -v cmake >/dev/null 2>&1 || ! dpkg -s mesa-vulkan-drivers >/dev/null 2>&1; then
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build libvulkan1 mesa-vulkan-drivers
+        fi
     - name: Install the toolchain (scripts/browser/setup.sh)
       shell: bash
       working-directory: ${{ inputs.ferroui }}

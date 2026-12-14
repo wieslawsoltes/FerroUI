@@ -1064,8 +1064,10 @@ mod imp {
             // sees the new constraints take effect. A commit without an
             // attach is well-defined: it promotes the double-buffered values
             // without redrawing.
-            if let Some(wl_surface) = self.shell.surface.wl_surface() {
-                wl_surface.commit();
+            if self.shell.can_commit_out_of_band() {
+                if let Some(wl_surface) = self.shell.surface.wl_surface() {
+                    wl_surface.commit();
+                }
             }
         }
 

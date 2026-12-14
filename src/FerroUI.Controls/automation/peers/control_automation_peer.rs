@@ -1,10 +1,12 @@
 use super::{AutomationControlType, AutomationLandmarkType, AutomationPeer, AutomationPeerImpl};
 use crate::automation::{
-    AccessibilityView, AutomationElementIdentifiers, AutomationLiveSetting, AutomationProperties, IsOffscreenBehavior,
+    AccessibilityView, AutomationElementIdentifiers, AutomationLiveSetting, AutomationProperties, AutomationProperty,
+    IsOffscreenBehavior,
 };
 use crate::{Control, DataValidationErrors};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::utilities::MathUtilities;
+use ferroui_base::input::InputElement;
 use ferroui_base::{
     ferro_class, instantiate, AnyValue, BoxedValue, FerroObjectImpl, FerroObjectImplExt,
     FerroPropertyChangedEventArgs, PixelRect, Rect, Ref, Visual, WeakRef,
@@ -165,6 +167,14 @@ impl AutomationPeerImpl for ControlAutomationPeer {
 
     fn get_landmark_type_core(this: &Self) -> Option<AutomationLandmarkType> {
         AutomationProperties::get_landmark_type(&this.owner())
+    }
+
+    fn get_localized_landmark_type_core(this: &Self) -> Option<String> {
+        AutomationProperties::get_localized_landmark_type(&this.owner())
+    }
+
+    fn get_full_description_core(this: &Self) -> Option<String> {
+        AutomationProperties::get_full_description(&this.owner())
     }
 
     fn get_heading_level_core(this: &Self) -> i32 {
@@ -462,57 +472,77 @@ impl ControlAutomationPeer {
     fn owner_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         let property = e.property();
 
-        if property == Visual::is_visible_property().as_property() {
-            let parent = self.get_visual_parent();
-            if let Some(c) = parent.and_then(|parent| parent.cast::<Control>()) {
-                if let Some(peer) = self.get_or_create(&c).cast::<ControlAutomationPeer>() {
-                    peer.invalidate_children();
+        // The branches that report a change share one raise call.
+        type Change = (&'static AutomationProperty, Option<BoxedValue>, Option<BoxedValue>);
+        let (identifier, old_value, new_value): Change =
+            if property == Visual::is_visible_property().as_property() {
+                let parent = self.get_visual_parent();
+                if let Some(c) = parent.and_then(|parent| parent.cast::<Control>()) {
+                    if let Some(peer) = self.get_or_create(&c).cast::<ControlAutomationPeer>() {
+                        peer.invalidate_children();
+                    }
                 }
-            }
-        } else if property == Visual::bounds_property().as_property()
-            || property == Visual::render_transform_property().as_property()
-            || property == Visual::render_transform_origin_property().as_property()
-        {
-            let Some(owner) = self.try_owner() else { return };
-            self.raise_property_changed_event(
-                AutomationElementIdentifiers::bounding_rectangle_property(),
-                None,
-                Some(Rc::new(Self::get_bounds(&owner)) as BoxedValue),
-            );
-        } else if property == Visual::visual_parent_property().as_property() {
-            self.invalidate_parent();
-        } else if property == AutomationProperties::name_property().as_property() {
-            // Platforms cache the peer's attributes. Report the effective virtual value so
-            // removing an explicit name also restores a derived peer's content fallback.
-            self.raise_property_changed_event(
-                AutomationElementIdentifiers::name_property(),
-                None,
-                Some(Rc::new(self.get_name()) as BoxedValue),
-            );
-        } else if property == AutomationProperties::help_text_property().as_property()
-            || crate::tool_tip::is_tip_property(property)
-        {
-            // HelpText can come from validation, a tooltip, or a placeholder. The old
-            // attached value is not necessarily the old effective help text.
-            self.raise_property_changed_event(
-                AutomationElementIdentifiers::help_text_property(),
-                None,
-                Some(Rc::new(self.get_help_text()) as BoxedValue),
-            );
-        } else if property == AutomationProperties::item_status_property().as_property() {
-            let (old_value, new_value) = e.get_old_and_new_value::<Option<String>>();
-            self.raise_property_changed_event(
-                AutomationElementIdentifiers::item_status_property(),
-                old_value.map(|v| Rc::new(v) as BoxedValue),
-                new_value.map(|v| Rc::new(v) as BoxedValue),
-            );
-        } else if property == AutomationProperties::automation_id_property().as_property() {
-            self.raise_property_changed_event(
-                AutomationElementIdentifiers::automation_id_property(),
-                None,
-                self.get_automation_id().map(|v| Rc::new(v) as BoxedValue),
-            );
-        }
+                return;
+            } else if property == Visual::bounds_property().as_property()
+                || property == Visual::render_transform_property().as_property()
+                || property == Visual::render_transform_origin_property().as_property()
+            {
+                let Some(owner) = self.try_owner() else { return };
+                (
+                    AutomationElementIdentifiers::bounding_rectangle_property(),
+                    None,
+                    Some(Rc::new(Self::get_bounds(&owner)) as BoxedValue),
+                )
+            } else if property == Visual::visual_parent_property().as_property() {
+                self.invalidate_parent();
+                return;
+            } else if property == AutomationProperties::name_property().as_property() {
+                // Platforms cache the peer's attributes. Report the effective virtual value so
+                // removing an explicit name also restores a derived peer's content fallback.
+                (AutomationElementIdentifiers::name_property(), None, Some(Rc::new(self.get_name()) as BoxedValue))
+            } else if property == AutomationProperties::help_text_property().as_property()
+                || crate::tool_tip::is_tip_property(property)
+            {
+                // HelpText can come from validation, a tooltip, or a placeholder. The old
+                // attached value is not necessarily the old effective help text.
+                let help_text = Some(Rc::new(self.get_help_text()) as BoxedValue);
+                (AutomationElementIdentifiers::help_text_property(), None, help_text)
+            } else if property == AutomationProperties::item_status_property().as_property() {
+                // Like the name: the effective value of the peer, which a derived peer can override.
+                let item_status = self.get_item_status().map(|v| Rc::new(v) as BoxedValue);
+                (AutomationElementIdentifiers::item_status_property(), None, item_status)
+            } else if property == InputElement::is_effectively_enabled_property().as_property() {
+                // Platforms cache the enabled state of a node (aria-disabled, UIA IsEnabled). The
+                // effective value changes with the control's own IsEnabled and with an ancestor's,
+                // so the direct property of the owner is followed rather than IsEnabled itself; the
+                // peer's own value is reported, as for the name.
+                let is_enabled = Some(Rc::new(self.is_enabled()) as BoxedValue);
+                (AutomationElementIdentifiers::is_enabled_property(), None, is_enabled)
+            } else if property == AutomationProperties::landmark_type_property().as_property() {
+                (
+                    AutomationElementIdentifiers::landmark_type_property(),
+                    None,
+                    self.get_landmark_type().map(|v| Rc::new(v) as BoxedValue),
+                )
+            } else {
+                // The texts of the peer: each names its identifier and how the peer reads it, and
+                // the raise reports the effective value.
+                let (identifier, read): (_, fn(&AutomationPeer) -> Option<String>) =
+                    if property == AutomationProperties::full_description_property().as_property() {
+                        (AutomationElementIdentifiers::full_description_property(), AutomationPeer::get_full_description)
+                    } else if property == AutomationProperties::localized_landmark_type_property().as_property() {
+                        (
+                            AutomationElementIdentifiers::localized_landmark_type_property(),
+                            AutomationPeer::get_localized_landmark_type,
+                        )
+                    } else if property == AutomationProperties::automation_id_property().as_property() {
+                        (AutomationElementIdentifiers::automation_id_property(), AutomationPeer::get_automation_id)
+                    } else {
+                        return;
+                    };
+                (identifier, None, read(self).map(|v| Rc::new(v) as BoxedValue))
+            };
+        self.raise_property_changed_event(identifier, old_value, new_value);
     }
 
     fn ensure_connected(&self) {

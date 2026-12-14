@@ -17,6 +17,16 @@ stack, on its top part:
 4. **Land the stack when the top is green** (`scripts/stack/stack.py land <top>`), which marks the
    parts below ready and merges them in one operation.
 
+**One line per area, never a tree.** A stack whose parts branch (two pull requests based on the
+same branch) has one top per branch, and each top runs the full checks and is validated on its
+own. Put the parts of one area in one line instead: the core first, then its platform parts one
+after the other (for example Android, iOS, macOS, Windows, Linux, the browser), then the catalog
+page or the validation part, each based on the part before it. The area then has one top, one CI
+run and one landing. Parts that touch different crates merge into one line with few conflicts;
+parts that must land on their own, or another area that builds on this one, start a line of their
+own on the part they need. To turn a tree into a line, merge the new base into each part in order
+(merge commits, no force push) and change its base with `gh pr edit <number> --base <branch below>`.
+
 Bring a stack up to date by merging `main` into the **bottom** part and then each part into the one
 above it. Never merge `main` into an upper part alone: its diff against the part below would then
 hold all of main's recent changes. The checks of a stack follow the diff of the head against its

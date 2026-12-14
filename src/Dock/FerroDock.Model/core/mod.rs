@@ -30,7 +30,7 @@ mod drag_action;
 /// Dock lifecycle and mutation event arguments.
 pub mod events;
 mod global_dock_tracking_state;
-mod grid_resize_direction;
+mod dock_grid_resize_direction;
 mod grip_mode;
 mod i_dock;
 mod i_dock_capability_policy;
@@ -65,10 +65,7 @@ mod i_local_target;
 mod i_navigate_adapter;
 mod mdi_layout_defaults;
 mod mdi_window_state;
-mod orientation;
 mod pinned_dock_display_mode;
-mod split_view_display_mode;
-mod split_view_pane_placement;
 mod tracking_mode;
 
 pub use alignment::*;
@@ -97,7 +94,7 @@ pub use document_layout_mode::*;
 pub use document_tab_layout::*;
 pub use drag_action::*;
 pub use global_dock_tracking_state::*;
-pub use grid_resize_direction::*;
+pub use dock_grid_resize_direction::*;
 pub use grip_mode::*;
 pub use i_dock::*;
 pub use i_dock_capability_policy::*;
@@ -132,11 +129,12 @@ pub use i_local_target::*;
 pub use i_navigate_adapter::*;
 pub use mdi_layout_defaults::*;
 pub use mdi_window_state::*;
-pub use orientation::*;
 pub use pinned_dock_display_mode::*;
-pub use split_view_display_mode::*;
-pub use split_view_pane_placement::*;
 pub use tracking_mode::*;
+// The framework's types, not copies: one type for each name in markup (decision 5 of
+// docs/porting/default-xml-namespace.md).
+pub use ferroui_base::layout::Orientation;
+pub use ferroui_controls::{SplitViewDisplayMode, SplitViewPanePlacement};
 
 #[cfg(test)]
 mod optional_contract_tests;

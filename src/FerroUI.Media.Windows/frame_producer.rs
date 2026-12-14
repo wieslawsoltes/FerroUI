@@ -13,7 +13,8 @@ pub enum WindowsFrameProducer {
         generation: u64,
     },
     /// A renderer on another API of the same adapter: a GPU copy shared by an NT handle (#575).
-    /// Tried only where the GL route is not there, and only with `FERROUI_MEDIA_NT_HANDLE=1`.
+    /// Tried only where the GL route is not there and the renderer advertises
+    /// `D3D11_TEXTURE_NT_HANDLE` (disableable with `FERROUI_MEDIA_NT_HANDLE=0`).
     SharedHandle {
         budget: FrameBudget,
         device: DeviceIdentity,
@@ -38,10 +39,10 @@ impl WindowsFrameProducer {
             Err(error) => {
                 use ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes as Handles;
                 let handle = Handles::D3D11_TEXTURE_NT_HANDLE;
-                let switched = std::env::var("FERROUI_MEDIA_NT_HANDLE").is_ok_and(|value| value == "1");
+                let enabled = std::env::var("FERROUI_MEDIA_NT_HANDLE").map(|value| value != "0").unwrap_or(true);
                 match interop.device_luid() {
                     Some(luid)
-                        if switched
+                        if enabled
                             && interop.shared_context_id().is_none()
                             && interop.supported_image_handle_types().iter().any(|v| v == handle) =>
                     {

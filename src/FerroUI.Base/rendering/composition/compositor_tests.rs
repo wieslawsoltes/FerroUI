@@ -3460,14 +3460,16 @@ fn a_visual_gets_its_composition_visual_when_it_sets_what_the_compositor_applies
     assert!(clipping.has_composition_visual());
     assert!(Rc::ptr_eq(&composition_parent(&inner), &own_visual(&clipping)));
 
-    // Hidden, it hides what is under it.
+    // Hidden, it hides what is under it. Its visibility is not something it needs a
+    // composition visual of its own for: what is under it follows its effective visibility.
     let (hidden, covered) = decorator_with_layer();
     hidden.set_bounds(Rect::new(200.0, 200.0, 40.0, 30.0));
     s.canvas.add(&hidden);
     s.assert_hit_test(215.0, 215.0, None, &[&covered]);
     hidden.set_is_visible(false);
     s.assert_hit_test(215.0, 215.0, None, &[]);
-    assert!(hidden.has_composition_visual());
+    assert!(!hidden.has_composition_visual());
+    assert!(!own_visual(&covered).visible());
 }
 
 #[test]
@@ -3571,11 +3573,13 @@ fn what_is_under_a_visual_without_a_composition_visual_follows_it() {
     assert_eq!(Vector3D::new(65.0, 60.0, 0.0), own_visual(&child).offset());
     s.assert_hit_test(70.0, 65.0, None, &[&child]);
 
-    // With many below it, it gets a composition visual, which is the one thing a move writes.
+    // With many below it, more than a move re-positions, it gets a composition visual, which
+    // is the one thing a move writes.
+    let count = crate::visual::ELIDED_MOVE_VISUALS as usize + 4;
     let many = TestBorder::new();
-    many.set_bounds(Rect::new(300.0, 300.0, 400.0, 20.0));
+    many.set_bounds(Rect::new(300.0, 300.0, count as f64 * 30.0, 20.0));
     let mut cells = Vec::new();
-    for i in 0..12 {
+    for i in 0..count {
         let cell = TestBorder::layer(i as f64 * 30.0, 0.0, 20.0, 20.0);
         many.add(&cell);
         cells.push(cell);
@@ -3585,7 +3589,7 @@ fn what_is_under_a_visual_without_a_composition_visual_follows_it() {
     assert!(!many.has_composition_visual());
     assert_eq!(Vector3D::new(330.0, 300.0, 0.0), own_visual(&cells[1]).offset());
 
-    many.set_bounds(Rect::new(300.0, 400.0, 400.0, 20.0));
+    many.set_bounds(Rect::new(300.0, 400.0, count as f64 * 30.0, 20.0));
     s.run_jobs();
     assert!(many.has_composition_visual());
     assert_eq!(Vector3D::new(300.0, 400.0, 0.0), own_visual(&many).offset());
@@ -4364,7 +4368,8 @@ fn a_visual_that_is_an_item_gets_a_composition_visual_with_its_drawing() {
     assert_eq!(0.5, own_visual(&other).opacity());
     s.assert_hit_test(205.0, 205.0, None, &[&other]);
 
-    // Hidden, it is neither shown nor hit.
+    // Hidden, it is neither shown nor hit. It stays an item, one that is hidden: its
+    // visibility is not something it needs a composition visual of its own for.
     let hidden = TestBorder::filled(300.0, 300.0, 20.0, 10.0);
     s.canvas.add(&hidden);
     s.assert_hit_test(305.0, 305.0, None, &[&hidden]);
@@ -4372,7 +4377,14 @@ fn a_visual_that_is_an_item_gets_a_composition_visual_with_its_drawing() {
     hidden.set_is_visible(false);
     s.assert_rects(&[Rect::new(300.0, 300.0, 20.0, 10.0)]);
     s.assert_hit_test(305.0, 305.0, None, &[]);
-    assert!(hidden.composition_item().is_none());
+    assert!(!hidden.has_composition_visual());
+    assert!(!item_of(&hidden).is_visible());
+
+    // Shown again, the item is shown and hit where it was.
+    hidden.set_is_visible(true);
+    s.assert_rects(&[Rect::new(300.0, 300.0, 20.0, 10.0)]);
+    s.assert_hit_test(305.0, 305.0, None, &[&hidden]);
+    assert!(item_of(&hidden).is_visible());
 }
 
 #[test]
@@ -5309,4 +5321,350 @@ fn stale_layer_after_draw_ahead_performs_full_redraw_into_replacement() {
     s.run_jobs();
     assert_eq!(created_layers.load(Ordering::Relaxed), 2, "corrupted draw-ahead layer must be replaced");
     assert_eq!(replacement_draws.load(Ordering::Relaxed), 1, "replacement layer must receive a full redraw on the same tick");
+}
+
+#[test]
+fn reentrant_hit_test_first_on_indexed_container_does_not_panic() {
+    /// A visual whose custom hit test runs a re-entrant `hit_test_first` from the
+    /// visual root (excluding itself), matching `LightDismissOverlayLayer::hit_test`.
+    #[repr(C)]
+    struct ReentrantOverlay {
+        base: Visual,
+        renderer: RefCell<Option<Rc<CompositingRenderer>>>,
+        root: RefCell<Option<WeakRef<Visual>>>,
+        pass_through: RefCell<Option<WeakRef<Visual>>>,
+    }
+
+    ferro_class!(ReentrantOverlay: Visual);
+    ferro_impl_classes!(ReentrantOverlay: FerroObjectImpl, StyledElementImpl);
+
+    impl VisualImpl for ReentrantOverlay {
+        fn custom_hit_test(this: &Self, point: Point) -> Option<bool> {
+            if let (Some(renderer), Some(root), Some(pass_through)) = (
+                this.renderer.borrow().clone(),
+                this.root.borrow().as_ref().and_then(WeakRef::upgrade),
+                this.pass_through.borrow().as_ref().and_then(WeakRef::upgrade),
+            ) {
+                let this_visual: Ref<Visual> = this.to_ref().upcast();
+                if let Some(hit) =
+                    renderer.hit_test_first(point, &root, Some(&|v: &Visual| !v.to_ref().ptr_eq(&this_visual)))
+                {
+                    return Some(!hit.ptr_eq(&pass_through));
+                }
+            }
+            Some(true)
+        }
+    }
+
+    let s = CompositorCanvas::new();
+    let mut borders = Vec::new();
+    for i in 0..40 {
+        let border = TestBorder::layer((i % 10) as f64 * 50.0, (i / 10) as f64 * 50.0, 40.0, 40.0);
+        s.canvas.add(&border);
+        borders.push(border);
+    }
+
+    let overlay: Ref<ReentrantOverlay> = instantiate(ReentrantOverlay {
+        base: Visual::construct(),
+        renderer: RefCell::new(Some(s.renderer.clone())),
+        root: RefCell::new(Some(s.root.to_ref().upcast::<Visual>().downgrade())),
+        pass_through: RefCell::new(Some(borders[0].to_ref().upcast::<Visual>().downgrade())),
+    });
+    overlay.set_bounds(Rect::new(0.0, 0.0, 1000.0, 1000.0));
+    s.canvas.add(&overlay);
+    s.run_jobs();
+
+    // Ensure the container exceeds `HIT_TEST_AABB_TREE_THRESHOLD` so the AABB tree is used.
+    let holder = own_visual(&borders[0]).parent().expect("the composition visual of the root");
+    assert!(holder.children().count() >= super::container_visual::HIT_TEST_AABB_TREE_THRESHOLD);
+
+    // Over the pass-through child: the overlay delegates to a re-entrant `hit_test_first`,
+    // declines the hit, and the outer `hit_test_first` resolves to `borders[0]`.
+    assert_eq!(
+        s.renderer.hit_test_first(Point::new(10.0, 10.0), &s.root, None),
+        Some(borders[0].to_ref().upcast::<Visual>())
+    );
+
+    // Over a non-pass-through child: the overlay intercepts the hit.
+    assert_eq!(
+        s.renderer.hit_test_first(Point::new(60.0, 10.0), &s.root, None),
+        Some(overlay.to_ref().upcast::<Visual>())
+    );
+
+    // A subsequent child-list synchronization (`children().clear()`) must also succeed.
+    s.canvas.remove(&overlay);
+    s.run_jobs();
+    assert_eq!(
+        s.renderer.hit_test_first(Point::new(60.0, 10.0), &s.root, None),
+        Some(borders[1].to_ref().upcast::<Visual>())
+    );
+}
+
+#[test]
+fn has_custom_hit_test_avoids_calling_custom_hit_test_during_render_pass() {
+    #[repr(C)]
+    struct CountingCustomHitTestVisual {
+        base: Visual,
+        calls: Cell<usize>,
+    }
+
+    ferro_class!(CountingCustomHitTestVisual: Visual);
+    ferro_impl_classes!(CountingCustomHitTestVisual: FerroObjectImpl, StyledElementImpl);
+
+    impl VisualImpl for CountingCustomHitTestVisual {
+        fn has_custom_hit_test(_this: &Self) -> bool {
+            true
+        }
+
+        fn custom_hit_test(this: &Self, _point: Point) -> Option<bool> {
+            this.calls.set(this.calls.get() + 1);
+            Some(true)
+        }
+    }
+
+    let s = CompositorCanvas::new();
+    let visual: Ref<CountingCustomHitTestVisual> =
+        instantiate(CountingCustomHitTestVisual { base: Visual::construct(), calls: Cell::new(0) });
+    visual.set_bounds(Rect::new(10.0, 10.0, 20.0, 20.0));
+    s.canvas.add(&visual);
+    s.run_jobs();
+
+    // Composition update must detect custom hit testing via `has_custom_hit_test()` without
+    // executing `custom_hit_test(Point::default())` during the render pass.
+    assert_eq!(visual.calls.get(), 0, "custom_hit_test must not run during the composition render pass");
+    assert!(visual.has_composition_visual());
+    let comp = own_visual(&visual);
+    assert!(comp.disable_sub_tree_bounds_hit_test_optimization());
+
+    // Actual hit testing still invokes `custom_hit_test`, including outside the visual's bounds.
+    assert_eq!(
+        s.renderer.hit_test_first(Point::new(500.0, 500.0), &s.root, None),
+        Some(visual.to_ref().upcast::<Visual>())
+    );
+    assert!(visual.calls.get() > 0);
+}
+
+#[test]
+fn own_composition_visual_reads_without_materializing_elided_parent() {
+    let s = CompositorCanvas::new();
+    let (control, child) = decorator_with_layer();
+    s.canvas.add(&control);
+    s.run_jobs();
+
+    assert!(!s.canvas.has_composition_visual());
+    assert!(!control.has_composition_visual());
+    assert!(child.has_composition_visual());
+    assert!(control.own_composition_visual().is_none());
+
+    // Read-only access via `own_composition_visual()` must return the child's visual without
+    // materializing its elided parent or invalidating readback on the next pass.
+    let child_cv = child.own_composition_visual().expect("child owns a composition visual");
+    assert!(!control.has_composition_visual(), "own_composition_visual must not materialize elided parent");
+    s.compositor.readback().next_read();
+    let rb = child_cv.try_get_valid_readback().expect("child readback remains valid");
+    assert_eq!(rb.matrix, Matrix::create_translation(40.0, 60.0));
+}
+
+// --- frame capture (#2257) ----------------------------------------------------------------
+
+/// A backend context whose render targets keep their frame and are drawn on directly (no layer),
+/// and whose offscreen targets are logged.
+struct DirectTargetsContext {
+    log: crate::rendering::testing::DrawingLog,
+}
+
+impl crate::platform::IOptionalFeatureProvider for DirectTargetsContext {
+    fn try_get_feature(&self, _feature_type: std::any::TypeId) -> Option<Rc<dyn std::any::Any>> {
+        None
+    }
+}
+
+impl crate::platform::IPlatformRenderInterfaceContext for DirectTargetsContext {
+    fn create_render_target(
+        &self,
+        _surfaces: &[Arc<dyn crate::platform::surfaces::IPlatformRenderSurface>],
+    ) -> Rc<dyn crate::platform::IRenderTarget> {
+        let target = crate::rendering::testing::MockRenderTarget::new(self.log.clone());
+        target.properties.set(crate::platform::RenderTargetProperties {
+            retains_previous_frame_contents: true,
+            is_suitable_for_direct_rendering: true,
+        });
+        target
+    }
+    fn create_offscreen_render_target(
+        &self,
+        pixel_size: PixelSize,
+        _scaling: Vector,
+        _enable_text_antialiasing: bool,
+    ) -> Rc<dyn crate::platform::IDrawingContextLayerImpl> {
+        self.log.push(format!("Offscreen {pixel_size}"));
+        Rc::new(crate::rendering::testing::MockDrawingContextLayerImpl::new(self.log.clone(), pixel_size))
+    }
+    fn is_lost(&self) -> bool {
+        false
+    }
+    fn max_offscreen_render_target_pixel_size(&self) -> Option<PixelSize> {
+        None
+    }
+    fn dispose(&self) {}
+}
+
+#[test]
+fn capture_frame_reads_back_the_layer_the_target_drew() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    s.canvas.add(&TestBorder::filled(30.0, 50.0, 20.0, 10.0));
+    s.run_jobs();
+    assert_eq!(1, log.count("CreateLayer"), "{:?}", log.entries());
+    log.clear();
+
+    let task = s.renderer.composition_target().capture_frame();
+
+    assert!(!task.is_completed(), "the capture waits for the next batch");
+    s.run_jobs();
+    let frame = task.take_result().expect("the capture ran").expect("the capture succeeded");
+    assert_eq!(PixelSize::new(1000, 1000), frame.pixel_size());
+    // The layer is read: nothing is drawn again, and no offscreen target is created.
+    assert_eq!(0, log.count("DrawRectangle"), "{:?}", log.entries());
+    assert_eq!(0, log.count("CreateLayer"), "{:?}", log.entries());
+}
+
+#[test]
+fn capture_frame_takes_the_changes_made_before_the_call() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    s.run_jobs();
+    log.clear();
+
+    s.canvas.add(&TestBorder::filled(30.0, 50.0, 20.0, 10.0));
+    let task = s.renderer.composition_target().capture_frame();
+    s.run_jobs();
+
+    assert!(task.is_completed_successfully());
+    // The batch of the capture drew the new control before the layer was read.
+    assert_eq!(1, log.count("DrawRectangle Red"), "{:?}", log.entries());
+}
+
+#[test]
+fn capture_frame_of_a_target_without_a_layer_draws_the_tree_offscreen_with_the_same_backend() {
+    let s = CompositorCanvas::with_size_and_setup(Size::new(200.0, 100.0), |render_interface| {
+        render_interface.set_backend_context_factory(|log, _| {
+            let context: Rc<dyn crate::platform::IPlatformRenderInterfaceContext> =
+                Rc::new(DirectTargetsContext { log: log.clone() });
+            context
+        });
+    });
+    let log = s.render_interface.log().clone();
+    s.canvas.add(&TestBorder::filled(30.0, 50.0, 20.0, 10.0));
+    s.run_jobs();
+    assert_eq!(0, log.count("CreateLayer"), "{:?}", log.entries());
+    log.clear();
+
+    let task = s.renderer.composition_target().capture_frame();
+    s.run_jobs();
+
+    let frame = task.take_result().expect("the capture ran").expect("the capture succeeded");
+    assert_eq!(PixelSize::new(200, 100), frame.pixel_size());
+    assert_eq!(1, log.count("Offscreen 200, 100"), "{:?}", log.entries());
+    assert_eq!(1, log.count("DrawRectangle Red"), "{:?}", log.entries());
+}
+
+#[test]
+fn capture_frame_is_not_ready_while_the_target_waits_for_its_surface() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    s.run_jobs();
+    log.leave_targets_not_ready(true);
+    s.canvas.add(&TestBorder::filled(30.0, 50.0, 20.0, 10.0));
+
+    let task = s.renderer.composition_target().capture_frame();
+    s.run_jobs();
+
+    let error = task.exception().expect("the capture failed");
+    let error = super::FrameCaptureError::of(&error).expect("a frame capture error");
+    assert_eq!(super::FrameCaptureErrorKind::NotReady, error.kind());
+}
+
+#[test]
+fn capture_frame_of_a_disposed_target_fails_at_once() {
+    let s = CompositorCanvas::new();
+    let target = bare_target(&s);
+    target.dispose();
+
+    let task = target.capture_frame();
+
+    assert!(task.is_faulted());
+    let error = task.exception().expect("the capture failed");
+    assert_eq!(
+        super::FrameCaptureErrorKind::NotReady,
+        super::FrameCaptureError::of(&error).expect("a frame capture error").kind()
+    );
+}
+
+#[test]
+fn a_backend_with_a_device_captures_offscreen_only_on_that_device() {
+    use crate::platform::{IDrawingContextLayerImpl, IDrawingContextLayerWithRenderContextAffinityImpl};
+    use crate::rendering::testing::{DrawingLog, MockDrawingContextLayerImpl};
+    use super::server::offscreen_capture_allowed;
+
+    struct OnDevice(MockDrawingContextLayerImpl);
+    impl crate::platform::IBitmapImpl for OnDevice {
+        fn dpi(&self) -> Vector {
+            self.0.dpi()
+        }
+        fn pixel_size(&self) -> PixelSize {
+            self.0.pixel_size()
+        }
+        fn version(&self) -> i32 {
+            0
+        }
+        fn save(
+            &self,
+            stream: &mut dyn std::io::Write,
+            options: &crate::media::imaging::BitmapEncoderOptions,
+        ) -> std::io::Result<()> {
+            self.0.save(stream, options)
+        }
+        fn dispose(&self) {}
+        fn as_any(&self) -> &dyn std::any::Any {
+            self
+        }
+    }
+    impl IDrawingContextLayerImpl for OnDevice {
+        fn blit(&self, context: &mut dyn crate::platform::IDrawingContextImpl) {
+            self.0.blit(context)
+        }
+        fn can_blit(&self) -> bool {
+            true
+        }
+        fn is_corrupted(&self) -> bool {
+            false
+        }
+        fn create_drawing_context(&self) -> Box<dyn crate::platform::IDrawingContextImpl> {
+            self.0.create_drawing_context()
+        }
+        fn create_shared_snapshot(&self) -> Arc<crate::platform::SharedBitmapImpl> {
+            self.0.create_shared_snapshot()
+        }
+        fn as_layer_with_render_context_affinity(&self) -> Option<&dyn IDrawingContextLayerWithRenderContextAffinityImpl> {
+            Some(self)
+        }
+    }
+    impl IDrawingContextLayerWithRenderContextAffinityImpl for OnDevice {
+        fn has_render_context_affinity(&self) -> bool {
+            true
+        }
+        fn create_non_affined_snapshot(&self) -> Arc<crate::platform::SharedBitmapImpl> {
+            self.0.create_shared_snapshot()
+        }
+    }
+
+    let size = PixelSize::new(4, 4);
+    let in_memory = MockDrawingContextLayerImpl::new(DrawingLog::new(), size);
+    let on_device = OnDevice(MockDrawingContextLayerImpl::new(DrawingLog::new(), size));
+    // Without a device the window is drawn in memory by the backend: its offscreen target is the same renderer.
+    assert!(offscreen_capture_allowed(false, &in_memory));
+    // With a device, only a target on that device: anything else would be another renderer.
+    assert!(!offscreen_capture_allowed(true, &in_memory));
+    assert!(offscreen_capture_allowed(true, &on_device));
 }

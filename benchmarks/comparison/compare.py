@@ -64,14 +64,30 @@ def need_upstream() -> None:
         )
 
 
-def build(sides: list[str], progpu: bool = False) -> None:
+def build(
+    sides: list[str],
+    progpu: bool = False,
+    progpu_rust: bool = False,
+    quartz_metal: bool = False,
+    vello_gpu: bool = False,
+) -> None:
     need_upstream()
     cargo = os.environ.get("FERROUI_CARGO", "cargo")
     for side in sides:
         manifest, _ = SIDES[side]
         command = [cargo, "build", "--release", "--manifest-path", str(manifest), "--target-dir", str(target_dir())]
-        if progpu and side == "local":
-            command.extend(["--features", "progpu"])
+        if side == "local":
+            features = []
+            if progpu:
+                features.append("progpu")
+            if progpu_rust:
+                features.append("progpu-rust")
+            if quartz_metal:
+                features.append("quartz-metal")
+            if vello_gpu:
+                features.append("vello-gpu")
+            if features:
+                command.extend(["--features", ",".join(features)])
         print(f"[{side}] {' '.join(command)}", flush=True)
         if subprocess.run(command).returncode != 0:
             sys.exit(f"[{side}] the build failed")
@@ -175,11 +191,15 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     build_parser = commands.add_parser("build", help="build a side, or both")
     build_parser.add_argument("side", nargs="?", default="both", choices=[*SIDES, "both"])
-    build_parser.add_argument("--progpu", action="store_true", help="enable the ProGPU backend feature on local")
+    build_parser.add_argument("--progpu", action="store_true", help="enable the ProGPU C++ backend feature on local")
+    build_parser.add_argument("--progpu-rust", action="store_true", help="enable the ProGPU.Rust pure-Rust backend feature on local")
+    build_parser.add_argument("--quartz-metal", action="store_true", help="enable the Quartz Metal backend feature on local")
+    build_parser.add_argument("--vello-gpu", action="store_true", help="enable the Vello GPU backend feature on local")
     run_parser = commands.add_parser("run", help="measure the sides with the comparison's harness")
     run_parser.add_argument("--sides", default="local,official", help="comma separated: local, official (default both)")
-    run_parser.add_argument("--backend", choices=["skia", "progpu"], help="single renderer backend via FERROUI_RENDERER")
-    run_parser.add_argument("--compare-backends", help="comma separated backends to compare (e.g. skia,progpu)")
+    valid_backends = ("skia", "progpu", "progpu-rust", "quartz", "quartz-metal", "vello", "vello-gpu")
+    run_parser.add_argument("--backend", choices=list(valid_backends), help="single renderer backend via FERROUI_RENDERER")
+    run_parser.add_argument("--compare-backends", help="comma separated backends to compare (e.g. skia,progpu,progpu-rust,quartz-metal,vello-gpu)")
     run_parser.add_argument("--diagnostic", action="store_true", help="measure although the display is busy")
     run_parser.add_argument(
         "--output",
@@ -191,7 +211,13 @@ def main() -> None:
     if options.command == "build":
         if rest:
             parser.error(f"unknown arguments: {' '.join(rest)}")
-        build(list(SIDES) if options.side == "both" else [options.side], progpu=options.progpu)
+        build(
+            list(SIDES) if options.side == "both" else [options.side],
+            progpu=options.progpu,
+            progpu_rust=options.progpu_rust,
+            quartz_metal=options.quartz_metal,
+            vello_gpu=options.vello_gpu,
+        )
     else:
         sides = [side.strip() for side in options.sides.split(",") if side.strip()]
         unknown = [side for side in sides if side not in SIDES]
@@ -200,9 +226,9 @@ def main() -> None:
         backends = None
         if options.compare_backends:
             backends = [b.strip() for b in options.compare_backends.split(",") if b.strip()]
-            bad = [b for b in backends if b not in ("skia", "progpu")]
+            bad = [b for b in backends if b not in valid_backends]
             if bad or not backends:
-                parser.error(f"--compare-backends takes skia and progpu, not {', '.join(bad) or 'nothing'}")
+                parser.error(f"--compare-backends takes {', '.join(valid_backends)}, not {', '.join(bad) or 'nothing'}")
         elif options.backend:
             backends = [options.backend]
         run(sides, options.diagnostic, options.output, rest, backends=backends)

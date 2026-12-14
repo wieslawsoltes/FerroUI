@@ -10,6 +10,9 @@
   <SimpleTheme x:Key="SimpleTheme" />
   <StyleInclude x:Key="ColorPickerSimple" Source="ferres://FerroUI.Controls.ColorPicker/Themes/Simple/Simple.xaml" />
   <StyleInclude x:Key="TreeDataGridGeneric" Source="ferres://FerroUI.Controls.TreeDataGrid/Themes/Generic.xaml" />
+  <!-- Not in the original: the Simple styles of the contextual help and wizard controls. -->
+  <StyleInclude x:Key="ContextHelpSimple" Source="ferres://FerroUI.Controls.ContextHelp/Themes/Simple/Simple.xaml" />
+  <StyleInclude x:Key="WizardSimple" Source="ferres://FerroUI.Controls.Wizard/Themes/Simple/Simple.xaml" />
   <!-- Not in the original: the control themes of the NavigationView shell of the catalog and of its
        Frame for the two themes, which have none (ClassicShell/Fluent.xaml, ClassicShell/Simple.xaml). -->
   <StyleInclude x:Key="ClassicShellFluent" Source="ferres://ControlCatalog/ClassicShell/Fluent.xaml" />

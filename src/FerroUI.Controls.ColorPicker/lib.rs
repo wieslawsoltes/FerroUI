@@ -67,7 +67,7 @@ pub use color_palettes::{
     FlatColor, FlatColorPalette, FlatHalfColorPalette, FluentColorPalette, IColorPalette, MaterialColor,
     MaterialColorPalette, MaterialHalfColorPalette, SixteenColorPalette,
 };
-pub use color_picker::ColorPicker;
+pub use color_picker::{ColorPicker, ColorPickerDisplayMode};
 pub use color_picker_fluent_theme::ColorPickerFluentTheme;
 pub use color_spectrum::{ColorSpectrumComponents, ColorSpectrumShape};
 pub use color_view::{ColorView, ColorViewImpl, ColorViewTab};
@@ -90,5 +90,7 @@ pub mod primitives {
     }
 }
 
+#[cfg(test)]
+mod default_xml_namespace_tests;
 #[cfg(test)]
 mod tests;

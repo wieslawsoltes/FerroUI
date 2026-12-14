@@ -1,0 +1,68 @@
+[package]
+name = "ferroui-gui-bench"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.89"
+description = "FerroUI implementation of the huacnlee/gui-bench suite across all rendering backends and platforms"
+license = "MIT"
+repository = "https://github.com/wieslawsoltes/FerroUI"
+publish = false
+
+[lib]
+name = "ferroui_gui_bench"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ferroui-gui-bench"
+path = "src/main.rs"
+
+[features]
+default = ["skia"]
+skia = ["ferroui-desktop/skia", "dep:ferroui-skia", "dep:ferroui-harfbuzz"]
+progpu = ["dep:ferroui-progpu"]
+progpu-rust = ["dep:ferroui-progpu-rust"]
+quartz = ["ferroui-desktop/quartz", "dep:ferroui-quartz"]
+quartz-metal = ["quartz", "ferroui-desktop/quartz-metal", "ferroui-quartz/metal"]
+vello = ["ferroui-desktop/vello", "dep:ferroui-vello", "dep:ferroui-harfbuzz"]
+vello-hybrid = ["vello", "ferroui-desktop/vello-hybrid", "ferroui-vello/hybrid"]
+vello-gpu = ["vello", "ferroui-desktop/vello-gpu", "ferroui-vello/gpu"]
+direct2d = ["ferroui-desktop/direct2d"]
+counters = ["ferroui-base/perf-counters"]
+all-macos = ["skia", "progpu", "progpu-rust", "quartz-metal", "vello-gpu"]
+all-linux = ["skia", "progpu", "progpu-rust", "vello-gpu"]
+all-windows = ["skia", "progpu", "progpu-rust", "vello-gpu"]
+
+[dependencies]
+ferroui-base = { path = "../../src/FerroUI.Base", features = ["testing"] }
+ferroui-controls = { path = "../../src/FerroUI.Controls", features = ["testing"] }
+ferroui-themes-simple = { path = "../../src/FerroUI.Themes.Simple" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios", target_os = "emscripten")))'.dependencies]
+ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false }
+ferroui-skia = { path = "../../src/Skia/FerroUI.Skia", optional = true }
+ferroui-harfbuzz = { path = "../../src/HarfBuzz/FerroUI.HarfBuzz", optional = true }
+ferroui-progpu = { path = "../../src/ProGPU/FerroUI.ProGPU", optional = true }
+ferroui-progpu-rust = { path = "../../src/ProGPU/FerroUI.ProGPU.Rust", optional = true }
+ferroui-vello = { path = "../../src/Vello/FerroUI.Vello", optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ferroui-quartz = { path = "../../src/Quartz/FerroUI.Quartz", optional = true }
+ferroui-metal = { path = "../../src/FerroUI.Metal", features = ["offscreen"] }
+ferroui-native = { path = "../../src/FerroUI.Native" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ferroui-x11 = { path = "../../src/FerroUI.X11" }
+
+[target.'cfg(windows)'.dependencies]
+ferroui-win32 = { path = "../../src/Windows/FerroUI.Win32" }
+
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 16
+panic = "abort"
+strip = true

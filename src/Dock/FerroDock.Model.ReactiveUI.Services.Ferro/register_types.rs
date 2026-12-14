@@ -1,6 +1,6 @@
 //! Native class and namespace discovery for derived markup views.
 use crate::controls::DockReactiveUserControlBase;
-use ferroui_base::metadata::MarkupAssembly;
+use ferroui_base::metadata::{MarkupAssembly, XmlnsDefinition, FERRO_XML_NAMESPACE};
 use ferroui_base::{StaticType, TypeInfo};
 const NAMESPACES: &[(&str, &str)] = &[(
     "ferrodock_model_reactiveui_services_ferro::controls",
@@ -10,7 +10,10 @@ const NAMESPACES: &[(&str, &str)] = &[(
 pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
     name: "FerroDock.Model.ReactiveUI.Services.Ferro",
     crate_name: "ferrodock_model_reactiveui_services_ferro",
-    xmlns_definitions: &[],
+    // In the default XML namespace (#1280).
+    xmlns_definitions: &[
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroDock.Model.ReactiveUI.Services.Ferro.Controls" },
+    ],
     xmlns_prefixes: &[],
     metadata: &[],
 };

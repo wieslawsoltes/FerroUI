@@ -151,10 +151,53 @@ pub(crate) struct FontFace {
     /// The outlines read so far, by variation instance.
     outlines: Mutex<OutlineCache>,
     /// Decoded `sbix`/`CBDT` color bitmap glyphs cached by `(strike_ppem, glyph_id)`.
-    bitmap_glyphs: Mutex<FastGlyphMap<(u16, u16), Option<Arc<crate::color_glyph::BitmapGlyph>>>>,
+    bitmap_glyphs: Mutex<BitmapGlyphCache>,
 }
 
-type OutlineCache = HashMap<Box<[i16]>, Instance>;
+type BitmapGlyphCache = FastGlyphMap<(u16, u16), Option<Arc<crate::color_glyph::BitmapGlyph>>>;
+
+#[derive(Default)]
+struct OutlineCache {
+    default: Option<Instance>,
+    varied: HashMap<Box<[i16]>, Instance>,
+}
+
+impl OutlineCache {
+    #[inline]
+    fn get(&self, coordinates: &[i16]) -> Option<&Instance> {
+        if coordinates.is_empty() {
+            self.default.as_ref()
+        } else {
+            self.varied.get(coordinates)
+        }
+    }
+
+    #[inline]
+    fn get_or_insert(&mut self, coordinates: &[i16]) -> &mut Instance {
+        if coordinates.is_empty() {
+            self.default.get_or_insert_with(|| Instance {
+                number: NEXT_INSTANCE.fetch_add(1, Ordering::Relaxed),
+                glyphs: FastGlyphMap::default(),
+            })
+        } else {
+            if !self.varied.contains_key(coordinates) {
+                self.varied.insert(
+                    coordinates.into(),
+                    Instance {
+                        number: NEXT_INSTANCE.fetch_add(1, Ordering::Relaxed),
+                        glyphs: FastGlyphMap::default(),
+                    },
+                );
+            }
+            self.varied.get_mut(coordinates).unwrap()
+        }
+    }
+
+    #[inline]
+    fn values(&self) -> impl Iterator<Item = &Instance> {
+        self.default.iter().chain(self.varied.values())
+    }
+}
 
 /// The steps of the weight of an outline: a weight is so many 4096ths of the em its edges move
 /// sideways by.
@@ -187,7 +230,7 @@ impl FontFace {
             has_sbix: false,
             has_cbdt: false,
             has_colr: false,
-            outlines: Mutex::new(HashMap::new()),
+            outlines: Mutex::new(OutlineCache::default()),
             bitmap_glyphs: Mutex::new(FastGlyphMap::default()),
         };
         face.design_box = face.read_design_box();
@@ -289,6 +332,14 @@ impl FontFace {
             return None;
         }
         crate::color_glyph::colr_v0_layers(self, glyph)
+    }
+
+    /// Returns flattened `COLR` v1 draw operations for `glyph`, if present.
+    pub(crate) fn colr_v1_draws(&self, glyph: u16) -> Option<Vec<crate::color_glyph::ColrV1Draw>> {
+        if !self.has_colr {
+            return None;
+        }
+        crate::color_glyph::colr_v1_draws(self, glyph)
     }
 
     /// The number of glyphs.
@@ -426,12 +477,7 @@ impl FontFace {
             }
             outline
         });
-        let instance = match outlines.get_mut(coordinates) {
-            Some(instance) => instance,
-            None => outlines
-                .entry(coordinates.into())
-                .or_insert_with(|| Instance { number: NEXT_INSTANCE.fetch_add(1, Ordering::Relaxed), glyphs: FastGlyphMap::default() }),
-        };
+        let instance = outlines.get_or_insert(coordinates);
         let key = progpu_native_glyph_outline_key { face: instance.number, glyph: u32::from(glyph), variant: u32::from(variant) };
         let outline = outline.map(|outline| Arc::new(KeptOutline { outline, key, logged: AtomicBool::new(false) }));
         instance.glyphs.insert((glyph, variant), outline.clone());
@@ -502,9 +548,9 @@ impl FontFace {
 fn shear(outline: &mut GlyphOutline, skew: f32) {
     let mut bounds = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
     for segment in &mut outline.segments {
-        let used = if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_LINE as u32 {
+        let used = if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_LINE {
             2
-        } else if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC as u32 {
+        } else if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC {
             3
         } else {
             4
@@ -536,6 +582,7 @@ impl Drop for FontFace {
 pub(crate) struct CatalogFace {
     pub index: u32,
     pub family: String,
+    #[allow(dead_code)]
     pub identity: u64,
     pub weight: u16,
     pub width: u8,
@@ -553,11 +600,17 @@ unsafe impl Send for FontCatalog {}
 // SAFETY: as above; the loaded faces are behind a lock.
 unsafe impl Sync for FontCatalog {}
 
+static SYSTEM_CATALOG: OnceLock<Option<FontCatalog>> = OnceLock::new();
+
 impl FontCatalog {
+    /// Returns the system font catalog immediately if discovery has already completed.
+    pub fn try_system_if_ready() -> Option<&'static FontCatalog> {
+        SYSTEM_CATALOG.get().and_then(Option::as_ref)
+    }
+
     /// The catalog of the system fonts of this process, discovered once.
     pub fn system() -> Option<&'static FontCatalog> {
-        static CATALOG: OnceLock<Option<FontCatalog>> = OnceLock::new();
-        CATALOG
+        SYSTEM_CATALOG
             .get_or_init(|| {
                 // SAFETY: a plain creation; the result is checked.
                 let raw = unsafe { progpu_native_font_catalog_create_system() };

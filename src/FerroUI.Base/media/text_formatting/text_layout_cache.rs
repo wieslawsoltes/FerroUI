@@ -40,11 +40,11 @@ pub(crate) const IDLE_CAPACITY: usize = 4096;
 
 /// The text (in UTF-8 bytes) of the layouts nothing holds that are kept: what a layout keeps
 /// grows with its text, so long texts are let go sooner than their number alone would.
-pub(crate) const IDLE_TEXT_CAPACITY: usize = 64 * 1024;
+pub(crate) const IDLE_TEXT_CAPACITY: usize = 256 * 1024;
 
 /// The longest text (in UTF-8 bytes) whose layout is shared: a longer one is a document, which
 /// is rarely shown twice and whose key would cost what it saves.
-pub(crate) const MAX_TEXT_LENGTH: usize = 256;
+pub(crate) const MAX_TEXT_LENGTH: usize = 1024;
 
 /// How many layouts are added between two looks for layouts to let go.
 const SWEEP_INTERVAL: usize = IDLE_CAPACITY / 4;
@@ -132,12 +132,18 @@ impl PlainTextLayoutRequest<'_> {
     }
 
     fn hash(&self) -> u64 {
-        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        let mut hasher = rustc_hash::FxHasher::default();
         self.text.hash(&mut hasher);
         let run_properties = self.paragraph_properties.default_text_run_properties();
         run_properties.font_rendering_em_size().to_bits().hash(&mut hasher);
         self.max_width.to_bits().hash(&mut hasher);
-        hasher.finish()
+        // SplitMix64 finalizer ensures high-bit entropy for `seen_before` (`hash >> 48`, `hash >> 32`).
+        let mut h = hasher.finish();
+        h ^= h >> 30;
+        h = h.wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        h ^= h >> 27;
+        h = h.wrapping_mul(0x94d0_49bb_1331_11eb);
+        h ^ (h >> 31)
     }
 }
 

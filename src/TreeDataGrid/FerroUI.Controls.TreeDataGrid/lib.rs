@@ -46,4 +46,6 @@ pub use tree_data_grid_fluent_theme::TreeDataGridFluentTheme;
 pub use ferroui_treedatagrid_core as core;
 
 #[cfg(test)]
+mod default_xml_namespace_tests;
+#[cfg(test)]
 mod tests;

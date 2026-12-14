@@ -16,10 +16,9 @@ Latest lookup migration: 53 tests pass. `PopupLookup.xaml` validates native `Pop
 
 # Independent native FerroBoard consumer
 
-This separate Cargo workspace depends on the public Core, metadata and controls
-crates. It imports no sample/private-test implementation or historical consumer.
-Its 123 locked packages retain the selected SDK and shared versions, checksums and
-licenses. The runtime XAML loader is enabled without its Rust emitter feature.
+This consumer depends on the public Core, metadata and controls crates alone
+(a member of the FerroUI workspace, resolved with its lock file). It imports no sample/private-test implementation or historical consumer.
+Its packages are locked by the root `Cargo.lock` of the repository. The runtime XAML loader is enabled without its Rust emitter feature.
 
 From the repository root:
 

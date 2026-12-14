@@ -134,6 +134,12 @@ impl LayoutableImpl for TableViewColumnHeadersPresenter {
             .scroll()
             .and_then(|scroll| scroll.as_scrollable().map(|scrollable| scrollable.offset().x))
             .unwrap_or(0.0);
+        // Frozen headers stay at the edges of the viewport, as the frozen cells do.
+        if TableViewLayoutHelper::has_frozen(&columns) {
+            if let Some((_, width)) = table_view.frozen_viewport() {
+                return TableViewLayoutHelper::arrange_row_frozen(&columns, &this.children(), final_size, -offset, (0.0, width));
+            }
+        }
         TableViewLayoutHelper::arrange_row(&columns, &this.children(), final_size, -offset)
     }
 }

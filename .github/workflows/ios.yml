@@ -14,7 +14,11 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'src/iOS/**'
+      - 'src/ProGPU/**'
+      - 'third_party/ProGPU/**'
       - 'samples/*.iOS/**'
+      - 'samples/GauntletBenchmark/**'
+      - 'tests/FerroUI.FrameBenchmarks.iOS/**'
       - 'scripts/ios/**'
       - '.github/workflows/ios.yml'
   schedule:
@@ -97,6 +101,21 @@ jobs:
         run: cargo check --locked -p ferroui-ios --features example --example ios_view --target aarch64-apple-ios
       - name: The catalog host (the native control demo calls UIKit directly)
         run: cargo check --locked -p control-catalog-ios --target aarch64-apple-ios-sim
+      - name: ProGPU and ProGPU.Rust hosts for iOS simulator and device (zero Skia)
+        run: |
+          for pkg in control-catalog-ios gauntlet-benchmark-ios ferroui-frame-benchmarks-ios; do
+            for feat in progpu progpu-rust; do
+              echo "::group::Check $pkg ($feat, iOS simulator)"
+              if cargo tree --locked -p "$pkg" --no-default-features --features "$feat" --target aarch64-apple-ios-sim -e normal -i ferroui-skia > /dev/null 2>&1; then
+                echo "::error::$pkg ($feat) links ferroui-skia"
+                exit 1
+              fi
+              cargo check --locked -p "$pkg" --no-default-features --features "$feat" --target aarch64-apple-ios-sim
+              echo "::endgroup::"
+            done
+          done
+          cargo check --locked -p gauntlet-benchmark-ios --target aarch64-apple-ios-sim
+          cargo check --locked -p gauntlet-benchmark-ios --no-default-features --features progpu-rust --target aarch64-apple-ios
       - name: The application bundle for the simulator
         run: |
           app="$(scripts/ios/bundle.sh --no-build | tail -n 1)"

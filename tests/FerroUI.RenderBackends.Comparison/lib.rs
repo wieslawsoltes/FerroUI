@@ -67,6 +67,18 @@ impl Backend {
             .filter(|mode| ferroui_vello::scene::try_create_scene_sink(*mode, 1, 1).is_ok())
             .collect()
     }
+
+    /// The ProGPU (C++ native engine) render backend.
+    #[cfg(feature = "progpu")]
+    pub fn progpu() -> Self {
+        Self { name: "ProGPU", interface: Rc::new(ferroui_progpu::ProGpuPlatformRenderInterface::new()) }
+    }
+
+    /// The ProGPU.Rust (pure-Rust wgpu 31) render backend.
+    #[cfg(feature = "progpu-rust")]
+    pub fn progpu_rust() -> Self {
+        Self { name: "ProGPU.Rust", interface: Rc::new(ferroui_progpu_rust::ProGpuPlatformRenderInterface::new()) }
+    }
 }
 
 /// The pixels of a rendered scene: premultiplied RGBA, four bytes a pixel,
@@ -215,6 +227,10 @@ mod codec_tests;
 mod custom_effect_tests;
 #[cfg(test)]
 mod effect_tests;
+#[cfg(all(test, any(feature = "progpu", feature = "progpu-rust")))]
+mod progpu_tests;
+#[cfg(test)]
+mod svg_tests;
 #[cfg(test)]
 mod scene3d_tests;
 #[cfg(test)]
