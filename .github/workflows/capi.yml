@@ -141,6 +141,8 @@ jobs:
         with:
           submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          components: clippy
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
           key: capi-abi
@@ -152,6 +154,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libfontconfig1-dev libfreetype6-dev pkg-config
+      - name: Clippy on ferroui-capi (areas, no desktop)
+        run: cargo clippy --locked -p ferroui-capi --no-default-features --features type-tables,areas --all-targets --no-deps -- -D warnings
       - name: Rust tests of the ABI and the header check
         run: cargo test --locked -p ferroui-capi --no-default-features --features areas --lib
       # The function table is the one of the header, its entries append-only (docs/c-abi.md, section 28).
@@ -252,11 +256,15 @@ jobs:
         with:
           submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          components: clippy
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
           key: capi-desktop
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
+      - name: Clippy on ferroui-capi (all targets)
+        run: cargo clippy --locked -p ferroui-capi --all-targets --no-deps -- -D warnings
       - name: Rust tests of the ABI with the desktop platform
         run: cargo test --locked -p ferroui-capi --lib
       - name: Build the hello world and the C tests
@@ -610,6 +618,19 @@ jobs:
         env:
           FERROUI_HEADLESS_OUT: ${{ runner.temp }}/headless-out
         run: cargo test --locked -p ferroui-capi --test headless
+      - name: C capture and headless tests on Windows (#2257)
+        run: |
+          cargo build --locked -p ferroui-capi
+          mkdir -p target/capi/headless target/capi/captures target/capi/window-captures target/capi/window-captures-hosted
+          for name in headless_test capture_test capture_window_test; do
+            clang -std=c11 -O1 -Wall -Wextra -Werror -D_CRT_SECURE_NO_WARNINGS \
+              -Isrc/FerroUI.CApi/include "samples/CApi/${name}.c" \
+              -o "target/capi/${name}.exe" target/debug/ferroui_capi.dll.lib
+          done
+          PATH="target/debug:$PATH" target/capi/headless_test.exe samples/CApi/goldens target/capi/headless
+          PATH="target/debug:$PATH" FERROUI_HEADLESS=1 target/capi/capture_test.exe target/capi/captures
+          PATH="target/debug:$PATH" env -u FERROUI_HEADLESS target/capi/capture_window_test.exe target/capi/window-captures
+          PATH="target/debug:$PATH" env -u FERROUI_HEADLESS target/capi/capture_window_test.exe --hosted target/capi/window-captures-hosted
       - name: What the headless scenes rendered
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
