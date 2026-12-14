@@ -92,6 +92,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_scene3_d_image_pixel_view(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_scene3_d_image_pixel_view");
     assert!(unsafe { ferro_scene3_d_image_is_transparent(0, std::ptr::null_mut()) } < 0, "ferro_scene3_d_image_is_transparent");
     assert!(unsafe { ferro_cpu_rasterizer_new(std::ptr::null_mut()) } < 0, "ferro_cpu_rasterizer_new");
+    assert!(ferro_cpu_rasterizer_clear_caches(0) < 0, "ferro_cpu_rasterizer_clear_caches");
     assert!(unsafe { ferro_cpu_rasterizer_render(0, 0, zeroed(), 0.0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_cpu_rasterizer_render");
     assert!(unsafe { ferro_light_kind_uniform_value(-1, std::ptr::null_mut()) } < 0, "ferro_light_kind_uniform_value");
     assert!(unsafe { ferro_light_kind_from_uniform_value(0.0, std::ptr::null_mut()) } < 0, "ferro_light_kind_from_uniform_value");
