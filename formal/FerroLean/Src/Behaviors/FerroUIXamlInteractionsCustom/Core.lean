@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Core
 -/
 
-namespace FerroLean.InteractionsCustom.Core
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Core
 
 inductive BranchExec | noop | ifBr | elseBr deriving DecidableEq
 
@@ -17,4 +17,4 @@ theorem if_else_trigger_branch_exclusivity_and_flip (h e c : Bool) :
     runIfElse true true c ≠ runIfElse true true (!c) := by
   cases h <;> cases e <;> cases c <;> decide
 
-end FerroLean.InteractionsCustom.Core
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Core

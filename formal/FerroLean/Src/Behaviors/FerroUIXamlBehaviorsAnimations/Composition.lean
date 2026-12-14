@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlBehaviorsAnimations.Composition
 -/
 
-namespace FerroLean.BehaviorsAnimations.Composition
+namespace FerroLean.Src.Behaviors.FerroUIXamlBehaviorsAnimations.Composition
 
 def shiftFrames (off : Int) (fs : List Int) : List Int := fs.map (fun v => off + v)
 
@@ -18,4 +18,4 @@ theorem start_offset_animation_matches_zero_duration_endpoint (off : Int) (fs : 
     | nil => rfl
     | cons y rest => simpa using ih
 
-end FerroLean.BehaviorsAnimations.Composition
+end FerroLean.Src.Behaviors.FerroUIXamlBehaviorsAnimations.Composition

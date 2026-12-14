@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Screen
 -/
 
-namespace FerroLean.InteractionsCustom.Screen
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Screen
 
 structure SubAcct where
   sub : Option Nat
@@ -29,4 +29,4 @@ theorem screens_changed_single_subscription_conservation (s : SubAcct) (t : Opti
     · simp only [heq, ↓reduceIte]; omega
   · by_cases heq : s.sub = t <;> simp [heq]
 
-end FerroLean.InteractionsCustom.Screen
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Screen

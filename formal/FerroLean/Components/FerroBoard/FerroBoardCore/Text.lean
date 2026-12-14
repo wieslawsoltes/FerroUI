@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroBoard.FerroBoardCore.Text
 -/
 
-namespace FerroLean.FerroBoardCore.Text
+namespace FerroLean.Components.FerroBoard.FerroBoardCore.Text
 
 def decodeSurr (hi lo : Nat) : Nat :=
   0x10000 + (hi - 0xD800) * 1024 + (lo - 0xDC00)
@@ -15,4 +15,4 @@ theorem utf16_surrogate_pair_decode_range_and_injective (h1 l1 h2 l2 : Nat)
   unfold decodeSurr
   omega
 
-end FerroLean.FerroBoardCore.Text
+end FerroLean.Components.FerroBoard.FerroBoardCore.Text
