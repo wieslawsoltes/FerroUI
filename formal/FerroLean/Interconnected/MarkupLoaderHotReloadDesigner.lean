@@ -8,6 +8,7 @@ import FerroLean.Core.Models.FileInvariants
 -/
 
 namespace FerroLean.Interconnected.MarkupLoaderHotReloadDesigner
+open FerroLean.Core.Models.FileInvariants
 
 /-- `ReloadProtocol` monotonic version token `(revision, seq)` preventing stale or
     out-of-order designer reload frames from clobbering newer state. -/

@@ -2,7 +2,7 @@
   # FerroLean.Src.Browser.FerroUIBrowser.Webapp
 -/
 
-namespace FerroLean.Browser.Webapp
+namespace FerroLean.Src.Browser.FerroUIBrowser.Webapp
 
 theorem browser_input_pane_occlusion_bottom_alignment (top bottom visBottom : Int)
     (_htb : top ≤ bottom) (hvb : top ≤ visBottom) (hvb2 : visBottom ≤ bottom) :
@@ -47,4 +47,4 @@ theorem browser_edit_context_classify_text_update_partition
     unfold classifyTextUpdate
     simp [heq]
 
-end FerroLean.Browser.Webapp
+end FerroLean.Src.Browser.FerroUIBrowser.Webapp

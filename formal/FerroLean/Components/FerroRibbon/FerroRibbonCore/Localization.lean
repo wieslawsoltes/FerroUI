@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroRibbon.FerroRibbonCore.Localization
 -/
 
-namespace FerroLean.FerroRibbonCore.Localization
+namespace FerroLean.Components.FerroRibbon.FerroRibbonCore.Localization
 
 structure Gate where
   owner : Option Nat
@@ -29,4 +29,4 @@ theorem ribbon_registry_gate_reentrant_depth_owner_invariant (g : Gate) (tid : N
       simp [hne, ho]
   · cases g with | mk o d => cases d <;> simp
 
-end FerroLean.FerroRibbonCore.Localization
+end FerroLean.Components.FerroRibbon.FerroRibbonCore.Localization

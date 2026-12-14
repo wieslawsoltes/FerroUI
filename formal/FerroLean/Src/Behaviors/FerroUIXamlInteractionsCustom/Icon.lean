@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Icon
 -/
 
-namespace FerroLean.InteractionsCustom.Icon
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Icon
 
 def attachIcon (initial cfg : Option Nat) : Option Nat × Option Nat :=
   (initial, cfg.orElse (fun _ => initial))
@@ -14,4 +14,4 @@ theorem path_icon_data_attach_detach_exact_roundtrip (init cfg : Option Nat) :
     (attachIcon init none).2 = init := by
   cases cfg <;> simp [attachIcon, detachIcon, Option.orElse]
 
-end FerroLean.InteractionsCustom.Icon
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Icon
