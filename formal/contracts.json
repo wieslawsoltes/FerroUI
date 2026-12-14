@@ -50529,6 +50529,12 @@
       "pattern": "\\(Some\\(before\\),\\ Some\\(after\\)\\)\\ =>\\ Some\\(after\\.saturating_sub\\(before\\)\\),"
     },
     {
+      "id": "src.ferro_ui_browser.browser_shared_render_loop_locator_override",
+      "file": "src/Browser/FerroUI.Browser/rendering/browser_shared_render_loop.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.BrowserRenderResize.browser_shared_render_loop_locator_override",
+      "pattern": "FerroLocator::current\\(\\)\\.get_service::<Arc<dyn IRenderLoop>>\\(\\)"
+    },
+    {
       "id": "src.ferro_ui_browser.rendering_browser_shared_render_loop_browser_shared_render_loop_type_con",
       "file": "src/Browser/FerroUI.Browser/rendering/browser_shared_render_loop.rs",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.RenderingFiles.rendering_browser_shared_render_loop_browser_shared_render_loop_type_contract",
@@ -56923,12 +56929,18 @@
       "description": "BrowserAccessibility skips 0 on 32-bit next_id wraparound."
     },
     {
-      "id": "src.ferro_ui_base.host_render_timer_once_install_and_idle_frame_safety",
-      "file": "src/FerroUI.Base/rendering/host_frames.rs",
-      "pattern": "pub fn install\\(timer: Arc<HostRenderTimer>\\) -> bool \\{\\s*TIMER\\.set\\(timer\\)\\.is_ok\\(\\)\\s*\\}",
-      "dotall": true,
-      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.host_render_timer_once_install_and_idle_frame_safety",
-      "description": "HostRenderTimer OnceLock single-install contract."
+      "id": "src.ferro_ui_base.compositor_host_clock_locator_precedence",
+      "file": "src/FerroUI.Base/rendering/composition/compositor.rs",
+      "pattern": "render_loop\\.compositor_clock\\(\\)",
+      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.compositor_host_clock_locator_precedence",
+      "description": "Compositor reads optional host SharedCompositorClock via IRenderLoop::compositor_clock without a base feature flag."
+    },
+    {
+      "id": "src.ferro_ui_base.i_render_loop_compositor_clock_default",
+      "file": "src/FerroUI.Base/rendering/i_render_loop.rs",
+      "pattern": "fn compositor_clock\\(&self\\) -> Option<super::composition::SharedCompositorClock>",
+      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.compositor_host_clock_locator_precedence",
+      "description": "IRenderLoop supplies an optional default-None compositor_clock hook for host-driven clocks."
     },
     {
       "id": "src.ferro_ui_c_api.capi_feature_and_group_bitflags_disjoint",
@@ -56974,6 +56986,13 @@
       "pattern": "Duration::from_micros\\(u64::try_from\\(time_us\\)\\.unwrap_or\\(0\\)\\)",
       "law": "FerroLean.Src.FerroUICApi.CompiledHostLifetimes.capi_host_frames_clock_negative_micros_clamped",
       "description": "ferro_app_frame clamps negative microsecond timestamps safely to 0."
+    },
+    {
+      "id": "src.ferro_ui_c_api.capi_host_frames_once_install_and_locator_guard",
+      "file": "src/FerroUI.CApi/host_frames.rs",
+      "pattern": "struct HostLocatorResolver",
+      "law": "FerroLean.Src.FerroUICApi.CompiledHostLifetimes.capi_host_frames_once_install_and_locator_guard",
+      "description": "HostRenderTimer OnceLock single-install and scoped HostLocatorResolver override/restore."
     },
     {
       "id": "src.ferro_ui_c_api.capi_host_types_asset_pending_disjoint_from_ok_and_errors",
@@ -57512,6 +57531,156 @@
       "file": "src/Skia/FerroUI.Skia/Cargo.toml",
       "pattern": "default = \\[\"opengl\", \"metal\", \"vulkan-interop\"\\][\\s\\S]*?vulkan-interop = \\[\"dep:ferroui-vulkan\"\\]",
       "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"
+    },
+    {
+      "id": "external.xaml_x_xaml_x.xml_type_ref_distinguishes_generic_args",
+      "file": "external/XamlX/src/XamlX/ast/xml.rs",
+      "pattern": "lhs_args\\.len\\(\\)\\s*==\\s*rhs_args\\.len\\(\\)\\s*&&\\s*lhs_args\\s*\\.iter\\(\\)\\s*\\.zip\\(rhs_args\\.iter\\(\\)\\)\\s*\\.all\\(\\|\\(l,\\s*r\\)\\|\\s*l\\.equals\\(&\\*\\*r\\)\\)",
+      "law": "FerroLean.External.XamlX.XamlX.Ast.xml_type_ref_distinguishes_generic_args"
+    },
+    {
+      "id": "external.xaml_x_xaml_x.wrapped_method_with_locals_emitted_iff_found",
+      "file": "external/XamlX/src/XamlX/emit/xaml_emit_context_with_locals.rs",
+      "pattern": "ewm\\.emit\\(context,\\s*code_gen,\\s*swallow_result\\)\\?;\\s*found_emitter\\s*=\\s*true;",
+      "law": "FerroLean.External.XamlX.XamlX.Emit.wrapped_method_with_locals_emitted_iff_found"
+    },
+    {
+      "id": "external.xaml_x_xaml_x.parse_method_rejects_instance_or_private",
+      "file": "external/XamlX/src/XamlX/transform/xaml_transform_helpers.rs",
+      "pattern": "m\\.is_static\\(\\)\\s*&&\\s*m\\.is_public\\(\\)\\s*&&\\s*m\\.name\\(\\)\\s*==\\s*\\\"Parse\\\"",
+      "law": "FerroLean.External.XamlX.XamlX.OverloadAndSetterResolution.parse_method_rejects_instance_or_private"
+    },
+    {
+      "id": "src.ferro_ui_build_tasks.diagnostics_cap_skip_none_preserves_error_visibility",
+      "file": "src/FerroUI.Build.Tasks/diagnostics.rs",
+      "pattern": "if\\s+diagnostic\\.severity\\s*==\\s*XamlDiagnosticSeverity::None\\s*\\{\\s*continue;\\s*\\}",
+      "law": "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.diagnostics_cap_skip_none_preserves_error_visibility"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml_loader.arity_filter_excludes_shorter_setters",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/back_end/assignment.rs",
+      "pattern": "for\\s+c\\s+in\\s+0\\.\\.values\\.len\\(\\)\\s*-\\s*1\\s*\\{\\s*let\\s+failed\\s*=\\s*setters\\s*\\.iter\\(\\)",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.BackEnd.arity_filter_excludes_shorter_setters"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml_loader.binding_source_exclusivity_iff_at_most_one",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/transformers/ferro_xaml_il_binding_path_parser.rs",
+      "pattern": "if\\s+converted_node\\.is_some\\(\\)\\s*\\|\\|\\s*source_property\\.is_some\\(\\)",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.SelectorsAndBindings.binding_source_exclusivity_iff_at_most_one"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml_loader.ancestor_level_one_based_to_zero_based",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/transformers/ferro_xaml_il_binding_path_parser.rs",
+      "pattern": "&relative_source_object,\\s*\\\"AncestorLevel\\\"",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.SelectorsAndBindings.ancestor_level_one_based_to_zero_based"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml_loader.control_template_priority_rejects_unary_priority_setter",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/transformers/ferro_xaml_il_control_template_priority_transformer.rs",
+      "pattern": "if\\s+parameters\\.len\\(\\)\\s*==\\s*2\\s*&&\\s*parameters\\[0\\]\\.equals\\(&\\*binding_priority_type\\)",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.SelectorsAndBindings.control_template_priority_rejects_unary_priority_setter"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml_loader.query_or_lca_interface_mismatch_absorbs_none",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/transformers/ferro_xaml_il_query_transformer.rs",
+      "pattern": "result\\.as_ref\\(\\)\\?;",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.SelectorsAndBindings.or_selector_lca_interface_mismatch_absorbs_none"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml_loader.or_selector_lca_interface_mismatch_absorbs_none",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/transformers/ferro_xaml_il_selector_transformer.rs",
+      "pattern": "result\\.as_ref\\(\\)\\?;",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.SelectorsAndBindings.or_selector_lca_interface_mismatch_absorbs_none"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml_loader.rust_char_literals_preserve_brace_balance",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/emitter.rs",
+      "pattern": "pub\\(super\\)\\s+fn\\s+rust_char_literal_len\\(chars:\\s*&\\[char\\],\\s*i:\\s*usize\\)\\s*->\\s*Option<usize>",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.RustEmitter.rust_char_literals_preserve_brace_balance"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml_loader.theme_styles_without_strings_skips_char_literals",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/theme_styles.rs",
+      "pattern": "super::rust_char_literal_len\\(&chars,\\s*i\\)",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.RustEmitter.rust_char_literals_preserve_brace_balance"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml_loader.theme_unit_graph_unmatched_close_bracket_stays_zero",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/theme_unit_graph.rs",
+      "pattern": "brackets\\s*=\\s*brackets\\.saturating_sub\\(1\\)",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.RustEmitter.theme_unit_graph_unmatched_close_bracket_stays_zero"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml_win_ui.winui_conditional_namespace_preserves_classification",
+      "file": "src/Markup/FerroUI.Markup.Xaml.WinUI/importer/migration.rs",
+      "pattern": "fn\\s+base_namespace\\(namespace:\\s*&str\\)\\s*->\\s*&str\\s*\\{\\s*namespace\\.split_once\\('\\?'\\)\\.map_or\\(namespace,\\s*\\|\\(base,\\s*_\\)\\|\\s*base\\)\\s*\\}",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.Migration.winui_conditional_namespace_preserves_classification"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml.indexer_move_notifies_all_shifted_indices",
+      "file": "src/Markup/FerroUI.Markup.Xaml/markup_extensions/compiled_bindings/property_info_accessor_factory.rs",
+      "pattern": "let\\s+lo\\s*=\\s*old_start\\.min\\(new_start\\);\\s*let\\s+hi\\s*=\\s*\\(old_start\\s*\\+\\s*old_count\\)\\.max\\(new_start\\s*\\+\\s*new_count\\);",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXaml.XBindAndReload.indexer_move_notifies_all_shifted_indices"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml.handler_change_drop_after_commit_restores_old_active",
+      "file": "src/Markup/FerroUI.Markup.Xaml/reload_events.rs",
+      "pattern": "if\\s*!self\\.accepted\\s*\\{\\s*self\\.rollback\\(\\);\\s*self\\.new\\.retire\\(\\);",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXaml.XBindAndReload.handler_change_drop_after_commit_restores_old_active"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml.packed_row_bounds_safe",
+      "file": "src/Markup/FerroUI.Markup.Xaml/xaml_il/runtime/packed_resource_rows.rs",
+      "pattern": "let\\s+end\\s*=\\s*start\\.checked_add\\(R::WIDTH\\)\\.ok_or_else",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXaml.PackedRowsAndVm.packed_row_bounds_safe"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml.style_program_parent_guard_leaves_zero_leaked_parents",
+      "file": "src/Markup/FerroUI.Markup.Xaml/xaml_il/runtime/theme_style_program.rs",
+      "pattern": "if\\s+parent\\s*\\{\\s*context\\.pop_parent\\(\\);\\s*\\}",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXaml.PackedRowsAndVm.style_program_parent_guard_leaves_zero_leaked_parents"
+    },
+    {
+      "id": "external.xaml_x_xaml_x.collapse_ws_idempotent",
+      "file": "external/XamlX/src/XamlX/transform/whitespace_normalization.rs",
+      "pattern": "pub\\s+fn\\s+normalize_whitespace\\(",
+      "law": "FerroLean.External.XamlX.XamlX.Transform.collapse_ws_idempotent"
+    },
+    {
+      "id": "external.xaml_x_xaml_x.mc_namespace_always_ignored",
+      "file": "external/XamlX/src/XamlX/parsers/compatible_xml_reader.rs",
+      "pattern": "http://schemas\\.openxmlformats\\.org/markup-compatibility/2006",
+      "law": "FerroLean.External.XamlX.XamlX.MarkupCompatibility.mc_namespace_always_ignored"
+    },
+    {
+      "id": "external.xaml_x_xaml_x.imperative_pipeline_valid_from_parsed",
+      "file": "external/XamlX/src/XamlX/compiler/xaml_compiler.rs",
+      "pattern": "pub\\s+fn\\s+new\\(",
+      "law": "FerroLean.External.XamlX.XamlX.Compiler.imperative_pipeline_valid_from_parsed"
+    },
+    {
+      "id": "external.xaml_x_xaml_x.xamlx_frontend_to_lowered_ast_end_to_end",
+      "file": "external/XamlX/src/XamlX/compiler/xaml_compiler.rs",
+      "pattern": "fill_with_defaults:\\s*bool",
+      "law": "FerroLean.Interconnected.XamlXEndToEndPipeline.xamlx_frontend_to_lowered_ast_end_to_end"
+    },
+    {
+      "id": "src.ferro_ui_markup.uleb128_prefix_roundtrip",
+      "file": "src/Markup/FerroUI.Markup/compiled_operands.rs",
+      "pattern": "pub\\s+fn\\s+unsigned\\(bytes:\\s*&mut\\s+Vec<u8>,\\s*mut\\s+value:\\s*u32\\)",
+      "law": "FerroLean.Src.Markup.FerroUIMarkup.WireCodecs.uleb128_prefix_roundtrip"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml.selector_validator_implies_exec_succeeds",
+      "file": "src/Markup/FerroUI.Markup.Xaml/xaml_il/runtime/selector_program.rs",
+      "pattern": "pub\\(super\\)\\s+fn\\s+validate\\(&mut\\s+self\\)\\s*->\\s*ReadResult<usize>",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXaml.PackedRowsAndVm.selector_validator_implies_exec_succeeds"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml.xbind_valid_implies_phase_bounds_and_trigger_rules",
+      "file": "src/Markup/FerroUI.Markup.Xaml/markup_extensions/x_bind/extension.rs",
+      "pattern": "pub\\s+fn\\s+validate\\(&self\\)\\s*->\\s*Result<\\(\\),\\s*XamlLoadError>",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXaml.XBindAndReload.xbind_valid_implies_phase_bounds_and_trigger_rules"
     },
     {
       "id": "src.ferro_ui_pro_gpu.aat_morx_rtl_direction_and_bounds",
