@@ -57549,6 +57549,24 @@
       "file": "src/FerroUI.CApi.App/lib.rs",
       "pattern": "pub use ferroui_capi_frameworks as frameworks;",
       "law": "FerroLean.Src.FerroUICApiApp.Root.capi_app_frameworks_areas_pay_for_use"
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.capi_platform_lib_pay_for_use_isolation",
+      "file": "src/FerroUI.CApi.Platform/lib.rs",
+      "pattern": "pub mod media;",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.capi_platform_target_gating_sound",
+      "file": "src/FerroUI.CApi.Platform/include/ferroui_native.h",
+      "pattern": "TARGET_OS_IPHONE",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_target_gating_sound"
+    },
+    {
+      "id": "src.ferro_ui_c_api_app.capi_app_platform_areas_pay_for_use",
+      "file": "src/FerroUI.CApi.App/lib.rs",
+      "pattern": "pub use ferroui_capi_platform as platform;",
+      "law": "FerroLean.Src.FerroUICApiApp.Root.capi_app_platform_areas_pay_for_use"
     }
   ]
 }

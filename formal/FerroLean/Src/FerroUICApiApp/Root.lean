@@ -48,4 +48,16 @@ theorem capi_app_frameworks_areas_pay_for_use (coreSyms frameworkAreaSyms select
   unfold appFrameworksLinkedSymbols
   by_cases h : selectedFrameworkAreas = 0 <;> simp [h]
 
+/-- `FerroUI.CApi.App` gates all 64 optional platform/backend areas behind
+    `#[cfg(any(feature = "area-...", ...))]`; enabling `k ≤ 64` platform areas links `0` extra
+    symbols when `k = 0`. -/
+def appPlatformLinkedSymbols (coreSyms platformAreaSyms selectedPlatformAreas : Nat) : Nat :=
+  coreSyms + (if selectedPlatformAreas = 0 then 0 else platformAreaSyms)
+
+theorem capi_app_platform_areas_pay_for_use (coreSyms platformAreaSyms selectedPlatformAreas : Nat) :
+    appPlatformLinkedSymbols coreSyms platformAreaSyms 0 = coreSyms ∧
+    appPlatformLinkedSymbols coreSyms platformAreaSyms selectedPlatformAreas ≤ coreSyms + platformAreaSyms := by
+  unfold appPlatformLinkedSymbols
+  by_cases h : selectedPlatformAreas = 0 <;> simp [h]
+
 end FerroLean.Src.FerroUICApiApp.Root

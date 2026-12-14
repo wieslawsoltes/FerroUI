@@ -158,6 +158,7 @@ jobs:
           cargo test --locked -p ferroui-capi-base -p ferroui-capi-controls
           cargo test --locked -p ferroui-capi-controls-extra --features all-controls-with-ribbon
           cargo test --locked -p ferroui-capi-frameworks --features all-frameworks
+          cargo test --locked -p ferroui-capi-platform --features all-platform
       - name: C tests of the ABI
         run: make -C samples/CApi test CARGO_FLAGS="--no-default-features --features type-tables,areas"
       - name: Tests of the C++ bindings

@@ -331,6 +331,12 @@
       "primaryLaw": "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation"
     },
     {
+      "path": "src/FerroUI.CApi.Platform",
+      "domain": "dataReactiveDi",
+      "fileCount": 194,
+      "primaryLaw": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
+    },
+    {
       "path": "src/FerroUI.Controls",
       "domain": "controlsAndThemes",
       "fileCount": 1224,
