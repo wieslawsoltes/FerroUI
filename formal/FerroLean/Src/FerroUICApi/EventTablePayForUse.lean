@@ -1,14 +1,13 @@
 /-!
   # src/FerroUI.CApi :: Pay-for-use event table (`ids.rs`, `build.rs`, `api_ids.rs`, #2242)
 
-  The event-name table of the C ABI is pay-for-use across the three build configurations:
-  1. Per-application libraries (`FERROUI_CAPI_EVENTS` set in `build.rs`): link only the
-     `(id, name)` pairs of the application's selection (`SELECTED_EVENTS`), referencing neither
-     `EVENT_NAMES` nor `EVENT_HASHES`.
-  2. Full libraries (`feature = "type-tables"`, no `FERROUI_CAPI_EVENTS`): link `EVENT_NAMES`.
-  3. Generic by-use libraries (`not(feature = "type-tables")`, no `FERROUI_CAPI_EVENTS`): link
-     only `EVENT_HASHES` (64-bit FNV-1a hashes, no event name strings) and resolve model IDs on
-     first use against the class hierarchy.
+  The event-name table of the C ABI is pay-for-use and reuses `Names` (`LazyLock<Mutex<Names>>`):
+  1. Per-application libraries (`FERROUI_CAPI_EVENTS` set in `build.rs`): link only the packed
+     selected `(ids, names)` (`SELECTED_EVENTS`), leaving `EVENT_NAMES_PACKED` unreferenced so
+     the linker dead-strips the full model table.
+  2. Generic libraries (no `FERROUI_CAPI_EVENTS`): link `EVENT_NAMES_PACKED`, a single
+     newline-separated string literal with no pointer array or relocations, which the linker
+     dead-strips completely when a static by-use program never reaches `EVENT_NAMES`.
 
   `TextInputMethodClientRequeryRequested` is appended at ID 104 of the append-only table
   `bindings/model/ids/events.txt`, preserving all 103 existing event IDs.
@@ -19,37 +18,28 @@ namespace FerroLean.Src.FerroUICApi.EventTablePayForUse
 /-- The compile-time storage mode selected for model event lookup in `src/FerroUI.CApi/ids.rs`. -/
 inductive EventStorageMode
   | selectedOnly
-  | fullNames
-  | byUseHashes
+  | packedModel
   deriving DecidableEq, Repr
 
-/-- Selects the event storage mode from whether `FERROUI_CAPI_EVENTS` is set and whether the
-    `type-tables` feature is enabled (`EventNames::new` in `src/FerroUI.CApi/ids.rs`). -/
-def selectStorageMode (hasSelectedEvents hasTypeTables : Bool) : EventStorageMode :=
-  if hasSelectedEvents then .selectedOnly
-  else if hasTypeTables then .fullNames
-  else .byUseHashes
+/-- Selects the event storage mode from whether `FERROUI_CAPI_EVENTS` is set
+    (`EVENT_NAMES` initializer in `src/FerroUI.CApi/ids.rs`). -/
+def selectStorageMode (hasSelectedEvents : Bool) : EventStorageMode :=
+  if hasSelectedEvents then .selectedOnly else .packedModel
 
-/-- Whether a storage mode links `api_ids::EVENT_NAMES`. -/
-def linksFullEventNames : EventStorageMode → Bool
-  | .fullNames => true
-  | .selectedOnly | .byUseHashes => false
+/-- Whether a storage mode links `api_ids::EVENT_NAMES_PACKED` when `EVENT_NAMES` is reached. -/
+def linksFullEventTable (eventApiUsed : Bool) : EventStorageMode → Bool
+  | .selectedOnly => false
+  | .packedModel => eventApiUsed
 
-/-- Whether a storage mode links `api_ids::EVENT_HASHES`. -/
-def linksEventHashes : EventStorageMode → Bool
-  | .byUseHashes => true
-  | .selectedOnly | .fullNames => false
-
-/-- `src/FerroUI.CApi/ids.rs` (`EventNames::new`): per-application selections link neither
-    `EVENT_NAMES` nor `EVENT_HASHES`, and any build without `type-tables` never links
-    `EVENT_NAMES`. -/
-theorem capi_event_storage_mode_pay_for_use (hasSelectedEvents hasTypeTables : Bool) :
-    linksFullEventNames (selectStorageMode true hasTypeTables) = false ∧
-    linksEventHashes (selectStorageMode true hasTypeTables) = false ∧
-    linksFullEventNames (selectStorageMode hasSelectedEvents false) = false ∧
-    selectStorageMode false false = .byUseHashes ∧
-    selectStorageMode false true = .fullNames := by
-  cases hasSelectedEvents <;> cases hasTypeTables <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+/-- `src/FerroUI.CApi/ids.rs` (`EVENT_NAMES`, `Names::of_selected`, `Names::of_packed`):
+    per-application selections never link `EVENT_NAMES_PACKED`, and static by-use programs that
+    do not reach the event API link nothing of it. -/
+theorem capi_event_storage_mode_pay_for_use (hasSelectedEvents eventApiUsed : Bool) :
+    linksFullEventTable eventApiUsed (selectStorageMode true) = false ∧
+    linksFullEventTable false (selectStorageMode hasSelectedEvents) = false ∧
+    selectStorageMode true = .selectedOnly ∧
+    selectStorageMode false = .packedModel := by
+  cases hasSelectedEvents <;> cases eventApiUsed <;> exact ⟨rfl, rfl, rfl, rfl⟩
 
 /-- Dynamic event ID assigned to the `extraIdx`-th non-model event (`modelCount + extraIdx + 1`). -/
 def dynamicEventId (modelCount extraIdx : Nat) : Nat :=

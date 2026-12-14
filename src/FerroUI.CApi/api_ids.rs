@@ -1720,221 +1720,113 @@ pub(crate) static PROPERTY_NAMES: [&str; 1159] = [
 /// The number of routed events in the API model.
 pub(crate) const EVENT_COUNT: usize = 104;
 
-/// The routed events, by event ID (linked in full mode).
+/// The routed events, by event ID, packed as newline-separated names (no pointer table or
+/// relocations; dead-stripped when `FERROUI_CAPI_EVENTS` selects a manifest subset or when
+/// no event lookup is linked, #2242).
 #[allow(dead_code)]
-pub(crate) static EVENT_NAMES: [&str; 104] = [
-    "AccessKey",
-    "AccessKeyPressed",
-    "BackRequested",
-    "BeginningEdit",
-    "CellEditEnding",
-    "Click",
-    "Closed",
-    "Closing",
-    "Collapsed",
-    "Collapsing",
-    "ContextCanceled",
-    "ContextMenuOpening",
-    "ContextRequested",
-    "CopyingToClipboard",
-    "CuttingToClipboard",
-    "DoubleTapped",
-    "DragCompleted",
-    "DragDelta",
-    "DragEnter",
-    "DragLeave",
-    "DragOver",
-    "DragStarted",
-    "Drop",
-    "Expanded",
-    "Expanding",
-    "GettingFocus",
-    "GotFocus",
-    "Holding",
-    "HorizontalSnapPointsChanged",
-    "ImageFailed",
-    "ImageOpened",
-    "IsCheckedChanged",
-    "IsSelectedChanged",
-    "IsTextTrimmedChanged",
-    "KeyDown",
-    "KeyUp",
-    "Loaded",
-    "LosingFocus",
-    "LostFocus",
-    "NotificationClosed",
-    "Opened",
-    "Opening",
-    "PageNavigationSystemBackButtonPressed",
-    "PaneClosed",
-    "PaneClosing",
-    "PaneOpened",
-    "PaneOpening",
-    "PastingFromClipboard",
-    "Pinch",
-    "PinchEnded",
-    "PointerCaptureChanging",
-    "PointerCaptureLost",
-    "PointerEntered",
-    "PointerEnteredItem",
-    "PointerExited",
-    "PointerExitedItem",
-    "PointerMoved",
-    "PointerPressed",
-    "PointerReleased",
-    "PointerTouchPadGestureMagnify",
-    "PointerTouchPadGestureRotate",
-    "PointerTouchPadGestureSwipe",
-    "PointerWheelChanged",
-    "PullGesture",
-    "PullGestureEnded",
-    "QuerySubmitted",
-    "RefreshCompleted",
-    "RefreshRequested",
-    "RefreshStarted",
-    "RefreshStateChanged",
-    "RequestBringIntoView",
-    "RightTapped",
-    "ScrollChanged",
-    "ScrollGesture",
-    "ScrollGestureEnded",
-    "ScrollGestureInertiaStarting",
-    "SelectedIndexChanged",
-    "SelectionChanged",
-    "SelectionChanging",
-    "SizeChanged",
-    "Sorted",
-    "Spin",
-    "SubmenuOpened",
-    "SwipeGesture",
-    "SwipeGestureEnded",
-    "Tapped",
-    "TemplateApplied",
-    "TextChanged",
-    "TextChanging",
-    "TextCompositionChanged",
-    "TextCompositionEnded",
-    "TextCompositionStarted",
-    "TextInput",
-    "TextInputMethodClientRequested",
-    "ToggleRequested",
-    "ToolTipClosing",
-    "ToolTipOpening",
-    "TransitionCompleted",
-    "Unloaded",
-    "ValueChanged",
-    "VerticalSnapPointsChanged",
-    "WindowClosed",
-    "WindowOpened",
+pub(crate) const EVENT_NAMES_PACKED: &str = concat!(
+    "AccessKey\n",
+    "AccessKeyPressed\n",
+    "BackRequested\n",
+    "BeginningEdit\n",
+    "CellEditEnding\n",
+    "Click\n",
+    "Closed\n",
+    "Closing\n",
+    "Collapsed\n",
+    "Collapsing\n",
+    "ContextCanceled\n",
+    "ContextMenuOpening\n",
+    "ContextRequested\n",
+    "CopyingToClipboard\n",
+    "CuttingToClipboard\n",
+    "DoubleTapped\n",
+    "DragCompleted\n",
+    "DragDelta\n",
+    "DragEnter\n",
+    "DragLeave\n",
+    "DragOver\n",
+    "DragStarted\n",
+    "Drop\n",
+    "Expanded\n",
+    "Expanding\n",
+    "GettingFocus\n",
+    "GotFocus\n",
+    "Holding\n",
+    "HorizontalSnapPointsChanged\n",
+    "ImageFailed\n",
+    "ImageOpened\n",
+    "IsCheckedChanged\n",
+    "IsSelectedChanged\n",
+    "IsTextTrimmedChanged\n",
+    "KeyDown\n",
+    "KeyUp\n",
+    "Loaded\n",
+    "LosingFocus\n",
+    "LostFocus\n",
+    "NotificationClosed\n",
+    "Opened\n",
+    "Opening\n",
+    "PageNavigationSystemBackButtonPressed\n",
+    "PaneClosed\n",
+    "PaneClosing\n",
+    "PaneOpened\n",
+    "PaneOpening\n",
+    "PastingFromClipboard\n",
+    "Pinch\n",
+    "PinchEnded\n",
+    "PointerCaptureChanging\n",
+    "PointerCaptureLost\n",
+    "PointerEntered\n",
+    "PointerEnteredItem\n",
+    "PointerExited\n",
+    "PointerExitedItem\n",
+    "PointerMoved\n",
+    "PointerPressed\n",
+    "PointerReleased\n",
+    "PointerTouchPadGestureMagnify\n",
+    "PointerTouchPadGestureRotate\n",
+    "PointerTouchPadGestureSwipe\n",
+    "PointerWheelChanged\n",
+    "PullGesture\n",
+    "PullGestureEnded\n",
+    "QuerySubmitted\n",
+    "RefreshCompleted\n",
+    "RefreshRequested\n",
+    "RefreshStarted\n",
+    "RefreshStateChanged\n",
+    "RequestBringIntoView\n",
+    "RightTapped\n",
+    "ScrollChanged\n",
+    "ScrollGesture\n",
+    "ScrollGestureEnded\n",
+    "ScrollGestureInertiaStarting\n",
+    "SelectedIndexChanged\n",
+    "SelectionChanged\n",
+    "SelectionChanging\n",
+    "SizeChanged\n",
+    "Sorted\n",
+    "Spin\n",
+    "SubmenuOpened\n",
+    "SwipeGesture\n",
+    "SwipeGestureEnded\n",
+    "Tapped\n",
+    "TemplateApplied\n",
+    "TextChanged\n",
+    "TextChanging\n",
+    "TextCompositionChanged\n",
+    "TextCompositionEnded\n",
+    "TextCompositionStarted\n",
+    "TextInput\n",
+    "TextInputMethodClientRequested\n",
+    "ToggleRequested\n",
+    "ToolTipClosing\n",
+    "ToolTipOpening\n",
+    "TransitionCompleted\n",
+    "Unloaded\n",
+    "ValueChanged\n",
+    "VerticalSnapPointsChanged\n",
+    "WindowClosed\n",
+    "WindowOpened\n",
     "TextInputMethodClientRequeryRequested",
-];
-
-/// FNV-1a 64-bit hashes of the routed event names, by event ID (used in generic by-use mode
-/// so the event name strings are not linked when no per-application event list is given, #2242).
-#[allow(dead_code)]
-pub(crate) static EVENT_HASHES: [u64; 104] = [
-    0xe0e7cb29d84ae192, // AccessKey
-    0x16f0a85662a834e8, // AccessKeyPressed
-    0x1042002dd8e0892e, // BackRequested
-    0x36c066f14f4a618c, // BeginningEdit
-    0xc1c7d1f0e89b40aa, // CellEditEnding
-    0x4c2d0cfb7b2ad46f, // Click
-    0x6dbbe2646b239ca5, // Closed
-    0x02a26ea249157ee4, // Closing
-    0x447b471f5276bc8e, // Collapsed
-    0xb3732f390dbca009, // Collapsing
-    0x0a3921dc1e1af35f, // ContextCanceled
-    0xde5001aebc036d79, // ContextMenuOpening
-    0x101baa0004ef808c, // ContextRequested
-    0xd6a185cb78714de9, // CopyingToClipboard
-    0xf15df5c1d433d970, // CuttingToClipboard
-    0x1242f6e2aa430ba6, // DoubleTapped
-    0xee1abb4f722a2bcc, // DragCompleted
-    0x9db3d95912d0fbe3, // DragDelta
-    0x8a34897d776fe4b7, // DragEnter
-    0x4e6087aa52ae6026, // DragLeave
-    0xeb648a10f23fe281, // DragOver
-    0x6f106cb47a7cee68, // DragStarted
-    0x1c30a872de45cf8c, // Drop
-    0xcc171fcfaff753d8, // Expanded
-    0xe39840e81377067f, // Expanding
-    0x37c90c609ce15a29, // GettingFocus
-    0xf11812641517e83b, // GotFocus
-    0x7b634b9177ab9b70, // Holding
-    0x1a73e8414452c726, // HorizontalSnapPointsChanged
-    0xa745a06dac83230b, // ImageFailed
-    0xe88d067004d4c4b3, // ImageOpened
-    0xf40db2f2937bfdf2, // IsCheckedChanged
-    0x12dfc1a659595b10, // IsSelectedChanged
-    0x9941d32eee5ec1d4, // IsTextTrimmedChanged
-    0x0c6c9a21286af9d8, // KeyDown
-    0x8bb70afde97bd9b1, // KeyUp
-    0x9388a164976d0160, // Loaded
-    0xe043faba1a34afb5, // LosingFocus
-    0xb48a100616d1b1bd, // LostFocus
-    0x89f9991365032972, // NotificationClosed
-    0xce6a3502c71baa60, // Opened
-    0x71943eb8189d8e77, // Opening
-    0xab2f8d1c6a514f20, // PageNavigationSystemBackButtonPressed
-    0x22f7a7a6fa66b20f, // PaneClosed
-    0xb097b4bb6a57c1c2, // PaneClosing
-    0x850f44b322b35a36, // PaneOpened
-    0x31aa09642f716fe1, // PaneOpening
-    0xb067dc19f94d9347, // PastingFromClipboard
-    0xd2e187cc87d64da7, // Pinch
-    0x030c09c657aa73c5, // PinchEnded
-    0x10316010f95c6f7b, // PointerCaptureChanging
-    0xe089879f1b21825e, // PointerCaptureLost
-    0x6c8f6ebe7d43f94d, // PointerEntered
-    0x50acdfbc627db98e, // PointerEnteredItem
-    0xd28934facbff6393, // PointerExited
-    0x43ceab1665514194, // PointerExitedItem
-    0x6b8772496dda5879, // PointerMoved
-    0x94bccc9856bb45f0, // PointerPressed
-    0xd751f955b30b2c1d, // PointerReleased
-    0xd8524f09a0d11230, // PointerTouchPadGestureMagnify
-    0x0d12290776a15f7a, // PointerTouchPadGestureRotate
-    0xfc6f64802a157069, // PointerTouchPadGestureSwipe
-    0x680b2d35621ae0ff, // PointerWheelChanged
-    0x9eec587508f4c4b1, // PullGesture
-    0x44710f813a899457, // PullGestureEnded
-    0x64e7674d66f08a8c, // QuerySubmitted
-    0xd5a0ff827b87cccd, // RefreshCompleted
-    0x3541d391f9b55334, // RefreshRequested
-    0x1c3624b0d280e8b9, // RefreshStarted
-    0xdfe0c8e151899317, // RefreshStateChanged
-    0x8cfec1a8104ed3ad, // RequestBringIntoView
-    0xd0661df5ce1cfcf7, // RightTapped
-    0xdef11dbd5172efe8, // ScrollChanged
-    0xb373960873c7ae67, // ScrollGesture
-    0xd5318c72ee31fc85, // ScrollGestureEnded
-    0x8d5c12ac4c2796d3, // ScrollGestureInertiaStarting
-    0x91e6016494baf744, // SelectedIndexChanged
-    0x4234a591a8f26aab, // SelectionChanged
-    0x091b2681d857a466, // SelectionChanging
-    0x99ffd87f98221af8, // SizeChanged
-    0x16fe5e4ec411b0c8, // Sorted
-    0xb626a1250ac3d619, // Spin
-    0x263c32492ca66743, // SubmenuOpened
-    0xf5377c79e88f6b58, // SwipeGesture
-    0xb435fbc81f65c484, // SwipeGestureEnded
-    0xd1a50e852b3314b7, // Tapped
-    0xe33825a26ef47484, // TemplateApplied
-    0xb6566b1f2d51604a, // TextChanged
-    0xc0cc66f9c88b886d, // TextChanging
-    0x6de767be95a82be8, // TextCompositionChanged
-    0x7ee95e90058396b8, // TextCompositionEnded
-    0xf9556b8ff51c0701, // TextCompositionStarted
-    0x062dcb181e148802, // TextInput
-    0x28bb492c022c02e8, // TextInputMethodClientRequested
-    0x8506e707b83a8d23, // ToggleRequested
-    0x93f1673ad4217ec7, // ToolTipClosing
-    0x7e172fd162903290, // ToolTipOpening
-    0x177229c17cd8c277, // TransitionCompleted
-    0x128f154e707b2343, // Unloaded
-    0x4401a58a23df990e, // ValueChanged
-    0x50c11e6bb33f7ab4, // VerticalSnapPointsChanged
-    0x6393658cca9c661d, // WindowClosed
-    0x8a665b71ac990db8, // WindowOpened
-    0x7917b34e96a95a31, // TextInputMethodClientRequeryRequested
-];
+);

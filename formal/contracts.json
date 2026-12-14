@@ -27144,13 +27144,13 @@
       "id": "src.ferro_ui_c_api.capi_event_ids_model_dynamic_disjoint",
       "file": "src/FerroUI.CApi/ids.rs",
       "law": "FerroLean.Src.FerroUICApi.EventTablePayForUse.capi_event_ids_model_dynamic_disjoint",
-      "pattern": "struct\\ EventNames\\ \\{"
+      "pattern": "fn\\ of_selected\\("
     },
     {
       "id": "src.ferro_ui_c_api.capi_event_storage_mode_pay_for_use",
       "file": "src/FerroUI.CApi/ids.rs",
       "law": "FerroLean.Src.FerroUICApi.EventTablePayForUse.capi_event_storage_mode_pay_for_use",
-      "pattern": "fn\\ find_model_event_by_id\\("
+      "pattern": "fn\\ of_packed\\("
     },
     {
       "id": "src.ferro_ui_c_api.ids_property_discriminants_valid",

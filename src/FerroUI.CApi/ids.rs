@@ -34,21 +34,6 @@ mod event_selection {
     include!(concat!(env!("OUT_DIR"), "/api_event_selection.rs"));
 }
 
-const FNV1A_OFFSET_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
-const FNV1A_PRIME: u64 = 0x0000_0100_0000_01b3;
-
-#[allow(dead_code)]
-pub(crate) const fn fnv1a_u64(bytes: &[u8]) -> u64 {
-    let mut value = FNV1A_OFFSET_BASIS;
-    let mut index = 0;
-    while index < bytes.len() {
-        value ^= bytes[index] as u64;
-        value = value.wrapping_mul(FNV1A_PRIME);
-        index += 1;
-    }
-    value
-}
-
 /// Interned names: an ID is the index of the name plus one.
 #[derive(Default)]
 struct Names {
@@ -67,6 +52,35 @@ impl Names {
         table
     }
 
+    /// The table with newline-separated packed model names (`api_ids::EVENT_NAMES_PACKED`, #2242).
+    #[allow(dead_code)]
+    fn of_packed(count: usize, packed: &'static str) -> Self {
+        let mut table = Names { list: Vec::with_capacity(count), map: HashMap::with_capacity(count) };
+        if !packed.is_empty() {
+            for name in packed.split('\n') {
+                table.list.push(name);
+                table.map.insert(name, table.list.len() as u32);
+            }
+        }
+        table
+    }
+
+    /// The table with only the selected `(id, name)` entries (`FERROUI_CAPI_EVENTS`, #2242),
+    /// reserving `1..=count` with empty placeholders so dynamic names never collide with model IDs.
+    #[allow(dead_code)]
+    fn of_selected(count: usize, ids: &[u16], packed: &'static str) -> Self {
+        let mut table = Names { list: vec![""; count], map: HashMap::with_capacity(ids.len()) };
+        if !ids.is_empty() {
+            for (&id, name) in ids.iter().zip(packed.split('\n')) {
+                if let Some(slot) = usize::from(id).checked_sub(1).and_then(|index| table.list.get_mut(index)) {
+                    *slot = name;
+                    table.map.insert(name, u32::from(id));
+                }
+            }
+        }
+        table
+    }
+
     fn intern(&mut self, name: &str) -> Result<i64> {
         if let Some(&id) = self.map.get(name) {
             return Ok(i64::from(id));
@@ -81,7 +95,7 @@ impl Names {
 
     fn name(&self, id: i64) -> Option<&'static str> {
         let index = usize::try_from(id).ok()?.checked_sub(1)?;
-        self.list.get(index).copied()
+        self.list.get(index).copied().filter(|name| !name.is_empty())
     }
 }
 
@@ -109,109 +123,13 @@ impl Types {
     }
 }
 
-/// Interned event names with pay-for-use model storage (#2242):
-/// - Per-application libraries built with `FERROUI_CAPI_EVENTS` link only the selected `(id, name)`
-///   pairs (`event_selection::SELECTED_EVENTS`), leaving out `EVENT_NAMES` and `EVENT_HASHES`.
-/// - Full libraries (`feature = "type-tables"`) link `api_ids::EVENT_NAMES`.
-/// - Generic by-use libraries (`not(feature = "type-tables")` without `FERROUI_CAPI_EVENTS`) link
-///   only `api_ids::EVENT_HASHES` (64-bit FNV-1a hashes, no name strings) and resolve a model ID
-///   against the class on first use.
-struct EventNames {
-    model: Vec<Option<&'static str>>,
-    extra: Vec<&'static str>,
-    map: HashMap<&'static str, u32>,
-}
-
-impl EventNames {
-    fn new() -> Self {
-        if let Some(selected) = event_selection::SELECTED_EVENTS {
-            let mut table = Self {
-                model: vec![None; api_ids::EVENT_COUNT],
-                extra: Vec::new(),
-                map: HashMap::with_capacity(selected.len()),
-            };
-            for &(id, name) in selected {
-                if let Some(index) = usize::try_from(id).ok().and_then(|v| v.checked_sub(1)) {
-                    if let Some(slot) = table.model.get_mut(index) {
-                        *slot = Some(name);
-                        table.map.insert(name, id);
-                    }
-                }
-            }
-            return table;
-        }
-        #[cfg(feature = "type-tables")]
-        {
-            let names = &api_ids::EVENT_NAMES;
-            let mut table = Self {
-                model: names.iter().copied().map(Some).collect(),
-                extra: Vec::new(),
-                map: HashMap::with_capacity(names.len()),
-            };
-            for (index, &name) in names.iter().enumerate() {
-                table.map.insert(name, index as u32 + 1);
-            }
-            table
-        }
-        #[cfg(not(feature = "type-tables"))]
-        {
-            Self { model: vec![None; api_ids::EVENT_COUNT], extra: Vec::new(), map: HashMap::new() }
-        }
-    }
-
-    fn intern(&mut self, name: &str) -> Result<i64> {
-        if let Some(&id) = self.map.get(name) {
-            return Ok(i64::from(id));
-        }
-        #[cfg(not(feature = "type-tables"))]
-        if event_selection::SELECTED_EVENTS.is_none() {
-            let hash = fnv1a_u64(name.as_bytes());
-            if let Some(index) = api_ids::EVENT_HASHES.iter().position(|&h| h == hash) {
-                if self.model[index].is_none() {
-                    let id = index as u32 + 1;
-                    let leaked: &'static str = Box::leak(name.to_owned().into_boxed_str());
-                    self.model[index] = Some(leaked);
-                    self.map.insert(leaked, id);
-                    return Ok(i64::from(id));
-                }
-            }
-        }
-        let id = u32::try_from(self.model.len() + self.extra.len() + 1)
-            .map_err(|_| Error::new(FERRO_INVALID_ARGUMENT, "too many names"))?;
-        let name: &'static str = Box::leak(name.to_owned().into_boxed_str());
-        self.extra.push(name);
-        self.map.insert(name, id);
-        Ok(i64::from(id))
-    }
-
-    fn name(&self, id: i64) -> Option<&'static str> {
-        let index = usize::try_from(id).ok()?.checked_sub(1)?;
-        if index < self.model.len() {
-            self.model[index]
-        } else {
-            self.extra.get(index - self.model.len()).copied()
-        }
-    }
-
-    fn is_valid_id(&self, id: i64) -> bool {
-        usize::try_from(id).ok().and_then(|v| v.checked_sub(1)).is_some_and(|index| index < self.model.len() + self.extra.len())
-    }
-
-    #[allow(dead_code)]
-    fn record_model_name(&mut self, id: i64, name: &'static str) {
-        if let Some(index) = usize::try_from(id).ok().and_then(|v| v.checked_sub(1)) {
-            if let Some(slot) = self.model.get_mut(index) {
-                if slot.is_none() {
-                    *slot = Some(name);
-                    self.map.entry(name).or_insert(index as u32 + 1);
-                }
-            }
-        }
-    }
-}
-
 static PROPERTY_NAMES: LazyLock<Mutex<Names>> = LazyLock::new(|| Mutex::new(Names::of_model(&api_ids::PROPERTY_NAMES)));
-static EVENT_NAMES: LazyLock<Mutex<EventNames>> = LazyLock::new(|| Mutex::new(EventNames::new()));
+static EVENT_NAMES: LazyLock<Mutex<Names>> = LazyLock::new(|| {
+    Mutex::new(match event_selection::SELECTED_EVENTS {
+        Some((ids, packed)) => Names::of_selected(api_ids::EVENT_COUNT, ids, packed),
+        None => Names::of_packed(api_ids::EVENT_COUNT, api_ids::EVENT_NAMES_PACKED),
+    })
+});
 static TYPES: LazyLock<Mutex<Types>> = LazyLock::new(|| Mutex::new(Types::of_model()));
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -490,100 +408,17 @@ pub(crate) fn event(type_: &'static TypeInfo, id: i64) -> Result<Event> {
     let found = match EVENTS.with(|cache| cached(cache, id, key))? {
         Some(found) => found,
         None => {
-            let resolved_name = {
-                let names = lock(&EVENT_NAMES);
-                if let Some(name) = names.name(id) {
-                    Some(name)
-                } else if !names.is_valid_id(id) {
-                    return Err(Error::new(FERRO_NOT_FOUND, format!("{id} is not an event ID")));
-                } else {
-                    None
-                }
-            };
-            let found = match resolved_name {
-                Some(name) => find_event(type_, name),
-                None => find_model_event_by_id(type_, id),
-            };
+            let name = event_name(id)?;
+            let found = find_event(type_, name);
             EVENTS.with(|cache| remember(cache, id, key, found))?;
             found
         }
     };
-    found.ok_or_else(|| match lock(&EVENT_NAMES).name(id) {
-        Some(name) => not_found_on("event", name, type_),
-        None => not_found_on("event", &format!("#{id}"), type_),
-    })
+    found.ok_or_else(|| not_found_on("event", event_name(id).unwrap_or("?"), type_))
 }
 
-#[cold]
-fn find_model_event_by_id(type_: &'static TypeInfo, id: i64) -> Option<Event> {
-    #[cfg(not(feature = "type-tables"))]
-    if event_selection::SELECTED_EVENTS.is_none() {
-        let index = usize::try_from(id).ok()?.checked_sub(1)?;
-        let target_hash = *api_ids::EVENT_HASHES.get(index)?;
-        let (name, event) = find_event_by_hash(type_, target_hash)?;
-        lock(&EVENT_NAMES).record_model_name(id, name);
-        return Some(event);
-    }
-    let _ = (type_, id);
-    None
-}
-
-#[cfg(not(feature = "type-tables"))]
-#[cold]
-fn find_event_by_hash(type_: &'static TypeInfo, target_hash: u64) -> Option<(&'static str, Event)> {
-    type_.ensure_class_init();
-    let registry = RoutedEventRegistry::instance();
-    let mut current = Some(type_);
-    while let Some(class) = current {
-        for event in registry.get_registered(class) {
-            if fnv1a_u64(event.name().as_bytes()) == target_hash {
-                return Some((event.name(), Event::Routed(event)));
-            }
-        }
-        current = class.base_type();
-    }
-    let mut current = Some(type_);
-    while let Some(class) = current {
-        if let Some(markup) = class.markup() {
-            for field in markup.fields {
-                let matched = field
-                    .name
-                    .strip_suffix("Event")
-                    .is_some_and(|stem| fnv1a_u64(stem.as_bytes()) == target_hash)
-                    || fnv1a_u64(field.name.as_bytes()) == target_hash;
-                if matched {
-                    let value = (field.get)();
-                    if let Some(event) = ferroui_base::metadata::from_markup_value::<RoutedEvent>(&value) {
-                        return Some((event.name(), Event::Routed(event)));
-                    }
-                    let mut scan = Some(type_);
-                    while let Some(owner) = scan {
-                        if let Some(found) = registry
-                            .get_registered(owner)
-                            .into_iter()
-                            .find(|event| fnv1a_u64(event.name().as_bytes()) == target_hash)
-                        {
-                            return Some((found.name(), Event::Routed(found)));
-                        }
-                        scan = owner.base_type();
-                    }
-                }
-            }
-        }
-        current = class.base_type();
-    }
-    let mut current = Some(type_);
-    while let Some(class) = current {
-        if let Some(markup) = class.markup() {
-            for event in markup.events {
-                if fnv1a_u64(event.name.as_bytes()) == target_hash {
-                    return Some((event.name, Event::Plain(event)));
-                }
-            }
-        }
-        current = class.base_type();
-    }
-    None
+fn event_name(id: i64) -> Result<&'static str> {
+    lock(&EVENT_NAMES).name(id).ok_or_else(|| Error::new(FERRO_NOT_FOUND, format!("{id} is not an event ID")))
 }
 
 #[cold]
