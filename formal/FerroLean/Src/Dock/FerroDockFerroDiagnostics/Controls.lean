@@ -2,7 +2,7 @@
   # FerroLean.Src.Dock.FerroDockFerroDiagnostics.Controls
 -/
 
-namespace FerroLean.Dock.DiagControls
+namespace FerroLean.Src.Dock.FerroDockFerroDiagnostics.Controls
 
 inductive DockTag | target | dragArea | dropArea deriving DecidableEq
 
@@ -14,4 +14,4 @@ theorem debug_overlay_adorner_tag_index_and_idempotent_hover (t : DockTag) (c : 
     tagStyleIdx t < 3 ∧ (setPointerOver c c).1 = false := by
   cases t <;> simp [tagStyleIdx, setPointerOver]
 
-end FerroLean.Dock.DiagControls
+end FerroLean.Src.Dock.FerroDockFerroDiagnostics.Controls

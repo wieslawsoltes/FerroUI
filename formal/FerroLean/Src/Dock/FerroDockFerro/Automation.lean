@@ -2,7 +2,7 @@
   # FerroLean.Src.Dock.FerroDockFerro.Automation
 -/
 
-namespace FerroLean.Dock.FerroAutomation
+namespace FerroLean.Src.Dock.FerroDockFerro.Automation
 
 def resolve4 (t1 t2 t3 : Option Nat) (fb : Nat) : Nat :=
   match t1 with
@@ -20,4 +20,4 @@ theorem dock_automation_peer_four_tier_fallback_priority (v t2 t3 fb : Nat) (o2 
     resolve4 none none none fb = fb := by
   simp [resolve4]
 
-end FerroLean.Dock.FerroAutomation
+end FerroLean.Src.Dock.FerroDockFerro.Automation

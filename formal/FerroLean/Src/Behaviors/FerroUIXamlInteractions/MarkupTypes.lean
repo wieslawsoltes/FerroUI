@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractions.MarkupTypes
 -/
 
-namespace FerroLean.Interactions.MarkupTypes
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractions.MarkupTypes
 
 def interactionHandles : List String :=
   ["ActionTask", "AsyncDataTransferRef", "ClipboardRef", "StorageFileRef",
@@ -16,4 +16,4 @@ theorem interactions_storage_provider_cast_coherence (p : Nat) :
     convOptProv p = some (some (wrapProv p)) := by
   exact ⟨by decide, by decide, rfl⟩
 
-end FerroLean.Interactions.MarkupTypes
+end FerroLean.Src.Behaviors.FerroUIXamlInteractions.MarkupTypes

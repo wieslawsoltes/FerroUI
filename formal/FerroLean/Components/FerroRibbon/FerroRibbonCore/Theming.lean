@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroRibbon.FerroRibbonCore.Theming
 -/
 
-namespace FerroLean.FerroRibbonCore.Theming
+namespace FerroLean.Components.FerroRibbon.FerroRibbonCore.Theming
 
 def packArgb (a r g b : Nat) : Nat := a * 16777216 + r * 65536 + g * 256 + b
 def unpackArgb (v : Nat) : Nat × Nat × Nat × Nat :=
@@ -15,4 +15,4 @@ theorem ribbon_color_argb_pack_unpack_exact_bijection (a r g b : Nat)
   simp only [Prod.mk.injEq]
   omega
 
-end FerroLean.FerroRibbonCore.Theming
+end FerroLean.Components.FerroRibbon.FerroRibbonCore.Theming

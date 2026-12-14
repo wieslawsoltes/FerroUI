@@ -2,7 +2,7 @@
   # FerroLean.Src.TreeDataGrid.FerroUITreeDataGridCore.Utils
 -/
 
-namespace FerroLean.TreeDataGrid.CoreUtils
+namespace FerroLean.Src.TreeDataGrid.FerroUITreeDataGridCore.Utils
 
 def midIdx (lo hi : Nat) : Nat := lo + (hi - lo) / 2
 def bitNotInt (x : Int) : Int := -(x + 1)
@@ -14,4 +14,4 @@ theorem sort_helper_midpoint_in_range_and_insertion_complement (lo hi : Nat) (h 
   unfold midIdx bitNotInt
   omega
 
-end FerroLean.TreeDataGrid.CoreUtils
+end FerroLean.Src.TreeDataGrid.FerroUITreeDataGridCore.Utils

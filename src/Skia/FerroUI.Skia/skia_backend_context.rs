@@ -9,6 +9,7 @@ use ferroui_base::platform::{
     IPlatformRenderInterfaceContext, IRenderTarget,
 };
 use ferroui_base::{PixelSize, Vector};
+#[cfg(feature = "opengl")]
 use ferroui_opengl::IOpenGlTextureSharingRenderInterfaceContextFeature;
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
@@ -37,6 +38,7 @@ impl SkiaContext {
                     public_features.insert(feature_type, feature);
                 }
             };
+            #[cfg(feature = "opengl")]
             try_feature(TypeId::of::<dyn IOpenGlTextureSharingRenderInterfaceContextFeature>());
             try_feature(TypeId::of::<dyn IExternalObjectsRenderInterfaceContextFeature>());
             if let Some(gr) = gpu.try_get_gr_context() {
