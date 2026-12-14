@@ -271,11 +271,13 @@ def features_of(selection):
 
 def environment(selection, out):
     """The variables of the build of the library of a selection: its fingerprint, the calls of its
-    function table (`table.txt`, docs/c-abi.md, section 28) and its groups of calls."""
+    function table (`table.txt`, docs/c-abi.md, section 28), its groups of calls and its selected
+    events (`events.txt`, #2242)."""
     return {
         "FERROUI_CAPI_SELECTION": str(selection.fingerprint),
         "FERROUI_CAPI_TABLE": os.path.join(out, "table.txt"),
         "FERROUI_CAPI_GROUPS": ",".join(selection.groups),
+        "FERROUI_CAPI_EVENTS": os.path.join(out, "events.txt"),
     }
 
 
@@ -375,7 +377,11 @@ def main():
     # The entries of the function table of the library: the calls of the selection; the others
     # are null, so the table keeps nothing else (`build.rs` of the crate).
     write(os.path.join(out, "table.txt"), "".join(f"{name}\n" for name in selection.functions))
+    # The events of the selection (its explicit `events` list or the events of its classes): the
+    # library links only those event names instead of the full table (`build.rs`, #2242).
+    write(os.path.join(out, "events.txt"), "".join(f"{eid} {name}\n" for eid, name in selection.event_entries))
     ambient, units = theme_units(selection.entries)
+    env_files = {"FERROUI_CAPI_TABLE": "table.txt", "FERROUI_CAPI_EVENTS": "events.txt"}
     summary = {
         "manifest": os.path.relpath(os.path.abspath(options.manifest), ROOT),
         "fingerprint": selection.fingerprint,
@@ -384,15 +390,14 @@ def main():
         "groups": selection.groups,
         "functions": selection.generated,
         "generated_areas": selection.generated_areas,
-        # What the manifest lists for its bindings; the library keeps the names of the model.
+        # What the manifest lists for its bindings; the library keeps only `events.txt` (#2242).
         "properties": None if selection.properties is None else sorted(selection.properties),
         "events": None if selection.events is None else sorted(selection.events),
         "theme_units": {"ambient": ambient, "selection": units},
         "exports": len(selection.exports),
         "package": package_of(selection)[0],
         "cargo_features": package_of(selection)[2],
-        "environment": {name: value if name != "FERROUI_CAPI_TABLE" else "table.txt"
-                        for name, value in environment(selection, out).items()},
+        "environment": {name: env_files.get(name, value) for name, value in environment(selection, out).items()},
         "commands": {
             "static library": " ".join(cargo_command(options.profile, options, selection)),
             "macOS": "cc -dynamiclib -install_name @rpath/libferroui_capi.dylib -Wl,-exported_symbols_list,exports.txt "
