@@ -246,6 +246,8 @@
     "ferro_notifications_supported",
     "ferro_object_data",
     "ferro_object_set_data",
+    "ferro_opaque_release",
+    "ferro_opaque_retain",
     "ferro_operation_add_bytes",
     "ferro_operation_add_str",
     "ferro_operation_bytes",
