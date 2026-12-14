@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.System
 -/
 
-namespace FerroLean.InteractionsCustom.System
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.System
 
 inductive NetSt | any | online | offline deriving DecidableEq
 
@@ -18,4 +18,4 @@ theorem network_status_trigger_online_offline_complement_and_gate (s : NetSt) (b
     fireNet false s b = false := by
   cases s <;> cases b <;> decide
 
-end FerroLean.InteractionsCustom.System
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.System

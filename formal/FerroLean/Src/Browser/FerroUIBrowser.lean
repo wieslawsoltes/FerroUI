@@ -1,13 +1,14 @@
-/-!
-  # FerroLean.Src.Browser.FerroUIBrowser
--/
-
-namespace FerroLean.Platform
-
-/-- `BrowserSurfaceShared` seqlock: writer increments version `2k → 2k+1 (odd, writing) → 2k+2 (even, committed)`.
-    Reader accepts snapshot ONLY when `v1 = v2` and `v1 % 2 = 0`. -/
-theorem browser_seqlock_write_is_odd_and_commit_is_even (k : Nat) :
-    (2 * k + 1) % 2 = 1 ∧ (2 * k + 2) % 2 = 0 := by
-  omega
-
-end FerroLean.Platform
+import FerroLean.Src.Browser.FerroUIBrowser.AppNotifications
+import FerroLean.Src.Browser.FerroUIBrowser.BrowserRenderResize
+import FerroLean.Src.Browser.FerroUIBrowser.Interop
+import FerroLean.Src.Browser.FerroUIBrowser.InteropFiles
+import FerroLean.Src.Browser.FerroUIBrowser.RenderingFiles
+import FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart01
+import FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02
+import FerroLean.Src.Browser.FerroUIBrowser.RootPart01
+import FerroLean.Src.Browser.FerroUIBrowser.RootPart02
+import FerroLean.Src.Browser.FerroUIBrowser.Storage
+import FerroLean.Src.Browser.FerroUIBrowser.StorageFiles
+import FerroLean.Src.Browser.FerroUIBrowser.Webapp
+import FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01
+import FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02

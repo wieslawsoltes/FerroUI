@@ -1,20 +1,12 @@
-/-!
-  # FerroLean.Src.IOS.FerroUIIOS
--/
-
-namespace FerroLean.Platform
-
-/-- `iOS` `screen_bounds` orientation swap is an exact involution preserving area `w * h`. -/
-def iosNormalizeBounds (scaledW scaledH nativeW nativeH : Nat) : Nat × Nat :=
-  if scaledW > scaledH ∧ nativeW < nativeH then (nativeH, nativeW) else (nativeW, nativeH)
-
-theorem ios_screen_bounds_preserves_area (sw sh nw nh : Nat) :
-    let (w', h') := iosNormalizeBounds sw sh nw nh
-    w' * h' = nw * nh := by
-  unfold iosNormalizeBounds
-  dsimp only
-  split
-  · exact Nat.mul_comm nh nw
-  · rfl
-
-end FerroLean.Platform
+import FerroLean.Src.IOS.FerroUIIOS.AppNotifications
+import FerroLean.Src.IOS.FerroUIIOS.Clipboard
+import FerroLean.Src.IOS.FerroUIIOS.ClipboardFiles
+import FerroLean.Src.IOS.FerroUIIOS.Eagl
+import FerroLean.Src.IOS.FerroUIIOS.EaglFiles
+import FerroLean.Src.IOS.FerroUIIOS.Metal
+import FerroLean.Src.IOS.FerroUIIOS.MetalFiles
+import FerroLean.Src.IOS.FerroUIIOS.PointerInteraction
+import FerroLean.Src.IOS.FerroUIIOS.Root
+import FerroLean.Src.IOS.FerroUIIOS.RootFiles
+import FerroLean.Src.IOS.FerroUIIOS.Storage
+import FerroLean.Src.IOS.FerroUIIOS.StorageFiles

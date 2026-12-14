@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Debugging
 -/
 
-namespace FerroLean.InteractionsCustom.Debugging
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Debugging
 
 def fmtLen (width : Int) (len : Nat) : Nat :=
   (width.natAbs - len) + len
@@ -15,4 +15,4 @@ theorem log_action_format_padding_exact_max_and_symm (w : Int) (len : Nat) :
   rw [habs]
   omega
 
-end FerroLean.InteractionsCustom.Debugging
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Debugging

@@ -1,14 +1,21 @@
-/-!
-  # FerroLean.Src.Windows.FerroUIWin32
--/
-
-namespace FerroLean.Platform
-
-def win32ClampFbDim (w h : Int) : Int × Int := (max 1 w, max 1 h)
-
-theorem win32_fb_dims_positive (w h : Int) :
-    let (cw, ch) := win32ClampFbDim w h
-    1 ≤ cw ∧ 1 ≤ ch := by
-  unfold win32ClampFbDim; omega
-
-end FerroLean.Platform
+import FerroLean.Src.Windows.FerroUIWin32.AppNotifications
+import FerroLean.Src.Windows.FerroUIWin32.Automation
+import FerroLean.Src.Windows.FerroUIWin32.AutomationFiles
+import FerroLean.Src.Windows.FerroUIWin32.Com
+import FerroLean.Src.Windows.FerroUIWin32.DComposition
+import FerroLean.Src.Windows.FerroUIWin32.DCompositionFiles
+import FerroLean.Src.Windows.FerroUIWin32.DirectX
+import FerroLean.Src.Windows.FerroUIWin32.DirectXFiles
+import FerroLean.Src.Windows.FerroUIWin32.Input
+import FerroLean.Src.Windows.FerroUIWin32.InputFiles
+import FerroLean.Src.Windows.FerroUIWin32.Interop
+import FerroLean.Src.Windows.FerroUIWin32.InteropFiles
+import FerroLean.Src.Windows.FerroUIWin32.OpenGl
+import FerroLean.Src.Windows.FerroUIWin32.OpenGlFiles
+import FerroLean.Src.Windows.FerroUIWin32.Root
+import FerroLean.Src.Windows.FerroUIWin32.RootFilesPart01
+import FerroLean.Src.Windows.FerroUIWin32.RootFilesPart02
+import FerroLean.Src.Windows.FerroUIWin32.Vulkan
+import FerroLean.Src.Windows.FerroUIWin32.VulkanFiles
+import FerroLean.Src.Windows.FerroUIWin32.WinRt
+import FerroLean.Src.Windows.FerroUIWin32.WinRtFiles
