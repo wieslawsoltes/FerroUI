@@ -21,6 +21,7 @@ on:
       - 'samples/CApi/**'
       - 'bindings/**'
       - 'docs/c-abi.md'
+      - 'docs/c-abi-*.md'
       - 'scripts/release/capi_*.py'
       - 'scripts/release/test_capi_*.py'
       - 'scripts/generate_api_model.py'
@@ -148,7 +149,8 @@ jobs:
       - name: Generated C ABI, model, function table and bindings are up to date
         run: |
           cargo run --locked --quiet --profile fast-release -p ferroui-capi-gen -- \
-            extract --check --summary "$RUNNER_TEMP/api-summary.json"
+            extract --check --summary "$RUNNER_TEMP/api-summary.json" \
+            --full-model "$RUNNER_TEMP/capi-full-model"
           python3 scripts/generate_api_model.py --check --summary "$RUNNER_TEMP/api-summary.json"
           python3 scripts/capi/generate_api_table.py --check
           python3 scripts/generate_osprey_bindings.py --check
@@ -159,6 +161,20 @@ jobs:
           python3 scripts/generate_python_bindings.py --check
           python3 scripts/generate_swift_bindings.py --check
           python3 scripts/generate_zig_bindings.py --check
+      - name: C ABI reference documentation check and site corpus (#2106)
+        run: |
+          mkdir -p "$RUNNER_TEMP/capi-reference-docs"
+          python3 scripts/capi/generate_reference_docs.py \
+            --full-model "$RUNNER_TEMP/capi-full-model" \
+            --out "$RUNNER_TEMP/capi-reference-docs" \
+            --check
+      - name: Upload C ABI reference documentation corpus
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: capi-reference-docs
+          path: ${{ runner.temp }}/capi-reference-docs
+          if-no-files-found: ignore
       - name: Per-crate coverage gate and report
         run: |
           mkdir -p "$RUNNER_TEMP/capi-coverage-report"

@@ -8,7 +8,9 @@ of #636, with the changes #950 proposed for languages that have neither pointers
 closures in their FFI (Osprey, WebAssembly hosts, Dart, Go, Python).
 
 For application and binding authors, docs/c-abi-languages.md is the guide: how to call the ABI
-from each language and which path is the fastest for each kind of work.
+from each language and which path is the fastest for each kind of work. For the generated per-area
+reference catalog covering every function, struct, enum, callback table, and constant from API
+model format 2, see docs/c-abi-reference.md.
 
 Phase 1 is the "full" build of #636: the tables of types are on, so any registered type,
 property and routed event can be found by name, and there is no markup. The by-use mode links

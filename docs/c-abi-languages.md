@@ -3,9 +3,10 @@
 FerroUI is a Rust framework with one C ABI (`ferroui-capi`, the header
 `src/FerroUI.CApi/include/ferroui.h`) that every language with a foreign function interface
 can call. This guide is for application and binding authors: how to call it correctly from
-your language, and how to take the fastest path for each kind of work. The reference of
-every function is docs/c-abi.md; the rules generated bindings follow are
-docs/bindings-design.md.
+your language, and how to take the fastest path for each kind of work. The core ABI specification
+is docs/c-abi.md; the generated per-area reference catalog (every function, struct, enum, callback
+table, constant, ownership/threading rule, memory-sharing shape, and 8-language example) is
+docs/c-abi-reference.md; the rules generated bindings follow are docs/bindings-design.md.
 
 ## 1. Start from a generated binding
 
