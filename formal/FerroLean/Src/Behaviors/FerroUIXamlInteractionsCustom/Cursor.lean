@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Cursor
 -/
 
-namespace FerroLean.InteractionsCustom.Cursor
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Cursor
 
 def onEnter (cur cfg : Option Nat) : Option Nat :=
   match cfg with | some c => some c | none => cur
@@ -15,4 +15,4 @@ theorem pointer_over_cursor_enter_exit_restores_none (cur cfg : Option Nat) :
     onEnter cur none = cur := by
   cases cfg <;> simp [onEnter, onExit]
 
-end FerroLean.InteractionsCustom.Cursor
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Cursor
