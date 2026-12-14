@@ -32,7 +32,7 @@
         "src/FerroUI.View/generated/builders.rs"
       ],
       "laws": [
-        "FerroLean.Src.FerroUIView.RootPart01.view_async_stale_generation_ignored"
+        "FerroLean.Src.FerroUIView.AsyncDataStaleImmunity.use_future_stale_completion_immune_and_empty_ready_distinct"
       ],
       "reason": "Generated declarative builder methods forwarding BackGesture events and attached properties; no custom logic."
     }
