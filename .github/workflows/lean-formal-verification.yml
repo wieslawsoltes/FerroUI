@@ -108,5 +108,7 @@ jobs:
         env:
           FERROUI_REQUIRE_LEAN_ORACLE: '1'
         run: |
+          cargo test --locked -p xamlx --lib lean_formal_tests -- --nocapture
+          cargo test --locked -p ferroui-markup-xaml-loader --lib lean_formal_tests -- --nocapture
           cargo test --locked -p ferroui-base --lib lean_formal_tests -- --nocapture
           cargo test --locked -p ferroui-view --lib lean_formal_tests -- --nocapture
