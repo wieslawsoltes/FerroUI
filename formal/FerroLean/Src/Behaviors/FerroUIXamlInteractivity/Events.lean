@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Events
 -/
 
-namespace FerroLean.Interactivity.Events
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Events
 
 def regHandler (hs : List Nat) (h : Nat) : List Nat :=
   if h ∈ hs then hs else hs ++ [h]
@@ -19,4 +19,4 @@ theorem event_handler_registry_register_unregister_idempotent (hs : List Nat) (h
   · by_cases hc : h ∈ hs <;> simp [hc]
   · by_cases hc : h ∈ hs <;> simp [hc]
 
-end FerroLean.Interactivity.Events
+end FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Events

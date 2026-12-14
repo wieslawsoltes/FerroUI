@@ -2,7 +2,7 @@
   # FerroLean.Src.Markup.FerroUIMarkupXaml.Diagnostics
 -/
 
-namespace FerroLean.MarkupXaml.Diagnostics
+namespace FerroLean.Src.Markup.FerroUIMarkupXaml.Diagnostics
 
 def escapeCharLen (c : Char) : Nat :=
   if c == ' ' || c == '%' || c == '#' || c == '?' then 3 else 1
@@ -14,4 +14,4 @@ theorem xaml_source_file_uri_prefix_and_escape_bound (c : Char) :
   unfold escapeCharLen
   split <;> omega
 
-end FerroLean.MarkupXaml.Diagnostics
+end FerroLean.Src.Markup.FerroUIMarkupXaml.Diagnostics

@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.AutoCompleteBox
 -/
 
-namespace FerroLean.InteractionsCustom.AutoCompleteBox
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.AutoCompleteBox
 
 def clearAcb (en hasTarget : Bool) (st : Option Nat × Option String) : Option Nat × Option String :=
   if en && hasTarget then (none, some "") else st
@@ -14,4 +14,4 @@ theorem clear_autocomplete_selection_idempotent_and_gated
     clearAcb en ht (clearAcb en ht st) = clearAcb en ht st := by
   cases en <;> cases ht <;> simp [clearAcb]
 
-end FerroLean.InteractionsCustom.AutoCompleteBox
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.AutoCompleteBox

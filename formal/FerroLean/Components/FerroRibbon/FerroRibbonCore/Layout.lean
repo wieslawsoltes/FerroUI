@@ -4,7 +4,8 @@ import FerroLean.Core.Models.Types
   # FerroLean.Components.FerroRibbon.FerroRibbonCore.Layout
 -/
 
-namespace FerroLean.Controls
+namespace FerroLean.Components.FerroRibbon.FerroRibbonCore.Layout
+open FerroLean.Core.Models.Types
 
 -- ============================================================================
 -- 4. `FerroRibbon.Core`: Adaptive Layout Monotone Width Reduction
@@ -43,4 +44,4 @@ theorem ribbon_reduction_respects_no_collapse (curState target : RibbonGroupStat
   cases target <;> simp [hcur]
   all_goals (split <;> simp [hcur])
 
-end FerroLean.Controls
+end FerroLean.Components.FerroRibbon.FerroRibbonCore.Layout

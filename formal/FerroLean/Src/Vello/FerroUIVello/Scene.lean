@@ -2,7 +2,7 @@
   # FerroLean.Src.Vello.FerroUIVello.Scene
 -/
 
-namespace FerroLean.Vello.Scene
+namespace FerroLean.Src.Vello.FerroUIVello.Scene
 
 def isEvictable (age : Nat) (overBudget : Bool) : Bool :=
   decide (age ≥ 3600) || (overBudget && decide (age ≥ 16))
@@ -19,4 +19,4 @@ theorem vello_image_texture_active_protection_and_idle_eviction (age w h : Nat) 
     simp [h1, h2]
   · intro h; simp [h]
 
-end FerroLean.Vello.Scene
+end FerroLean.Src.Vello.FerroUIVello.Scene

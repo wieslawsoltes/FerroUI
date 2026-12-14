@@ -20,27 +20,28 @@
 //! - `FERROUI_METAL_LIBRARIES=<file>` reads a table from a file when the first context is made;
 //!   `off` asks no table (to compare, to diagnose).
 
+#[cfg(feature = "metal")]
 use std::sync::Once;
 
-#[cfg(test)]
+#[cfg(all(test, feature = "metal"))]
 use std::sync::Mutex;
 
 /// The first bytes of a table.
-#[cfg(test)]
+#[cfg(all(test, feature = "metal"))]
 const MAGIC: &[u8; 4] = ferroui_metal::shader_libraries::MAGIC_V1;
 
 /// The first bytes of a packed table: then the length of the table (u32, little endian) and the
 /// table as an LZFSE stream, which the system unpacks (Apple platforms).
-#[cfg(all(test, target_vendor = "apple"))]
+#[cfg(all(test, target_vendor = "apple", feature = "metal"))]
 const PACKED: &[u8; 4] = ferroui_metal::shader_libraries::PACKED;
 
 /// `MTLLanguageVersion2_3`: what Skia asks for on every system this crate supports, and what
 /// the libraries of a table are made for.
-#[cfg(test)]
+#[cfg(all(test, feature = "metal"))]
 const LANGUAGE_VERSION: u64 = ferroui_metal::shader_libraries::LANGUAGE_VERSION_2_3 as u64;
 
 /// A library of a table: the length of the text it was made from, and the library.
-#[cfg(test)]
+#[cfg(all(test, feature = "metal"))]
 type Library = (u32, &'static [u8]);
 
 /// The libraries of ordinary drawing for the kind of device of the target
@@ -48,13 +49,14 @@ type Library = (u32, &'static [u8]);
 /// one): compiled for that platform from the texts Skia writes for the GPUs of the Apple family.
 /// Another kind of device writes other texts, finds none of these and compiles its own.
 /// `scripts/perf/metal-libraries.py` says how a table is made again.
-#[cfg(ferro_skia_ordinary_metal_libraries)]
+#[cfg(all(ferro_skia_ordinary_metal_libraries, feature = "metal"))]
 const ORDINARY: Option<&[u8]> = Some(include_bytes!(env!("FERROUI_SKIA_ORDINARY_METAL_LIBRARIES")));
-#[cfg(not(ferro_skia_ordinary_metal_libraries))]
+#[cfg(all(not(ferro_skia_ordinary_metal_libraries), feature = "metal"))]
 const ORDINARY: Option<&[u8]> = None;
 
 /// Registers the crate's bundled ordinary-drawing Metal library table into the shared
 /// `ferroui_metal::shader_libraries` registry once.
+#[cfg(feature = "metal")]
 pub(crate) fn ensure_ordinary_registered() {
     static REGISTERED: Once = Once::new();
     REGISTERED.call_once(|| {
@@ -65,13 +67,13 @@ pub(crate) fn ensure_ordinary_registered() {
 }
 
 /// The table this crate carries for this kind of device, unpacked, if it has one (tests).
-#[cfg(test)]
+#[cfg(all(test, feature = "metal"))]
 pub(crate) fn ordinary_table() -> Option<&'static [u8]> {
     ORDINARY.and_then(unpacked)
 }
 
 /// The key of a shader text: FNV-1a over its bytes, which the script computes the same way.
-#[cfg(test)]
+#[cfg(all(test, feature = "metal"))]
 pub(crate) fn key(text: &[u8]) -> u64 {
     ferroui_metal::shader_libraries::key(text)
 }
@@ -79,7 +81,7 @@ pub(crate) fn key(text: &[u8]) -> u64 {
 /// The libraries of a table: `FML1`, then for each library the key of its text (u64), the
 /// length of the text (u32), the length of the library (u32), little endian, and the library.
 /// A table that is cut short gives the libraries before the cut.
-#[cfg(test)]
+#[cfg(all(test, feature = "metal"))]
 pub(crate) fn parse(table: &'static [u8]) -> Vec<(u64, Library)> {
     ferroui_metal::shader_libraries::parse_entries(table)
         .into_iter()
@@ -90,13 +92,13 @@ pub(crate) fn parse(table: &'static [u8]) -> Vec<(u64, Library)> {
 /// A table as [`parse`] reads it: itself, or what a packed table unpacks to, which lives as
 /// long as the process as the libraries of a table do. None for anything else, and for a packed
 /// table where the system has nothing to unpack it with.
-#[cfg(test)]
+#[cfg(all(test, feature = "metal"))]
 pub(crate) fn unpacked(table: &'static [u8]) -> Option<&'static [u8]> {
     ferroui_metal::shader_libraries::unpacked(table)
 }
 
 /// The buffer functions of the system's `libcompression`.
-#[cfg(all(test, target_vendor = "apple"))]
+#[cfg(all(test, target_vendor = "apple", feature = "metal"))]
 mod compression {
     use std::ffi::c_void;
 
@@ -128,32 +130,37 @@ mod compression {
 /// written on; a text it does not have is compiled as before, and a platform that has no use
 /// for a table (any but Metal) keeps nothing of it.
 pub fn register_metal_libraries(table: &'static [u8]) {
-    ensure_ordinary_registered();
-    ferroui_metal::register_metal_libraries(table);
+    #[cfg(feature = "metal")]
+    {
+        ensure_ordinary_registered();
+        ferroui_metal::register_metal_libraries(table);
+    }
+    #[cfg(not(feature = "metal"))]
+    let _ = table;
 }
 
 /// The texts that were given a library of the table and the texts the device compiled.
-#[cfg(test)]
+#[cfg(all(test, feature = "metal"))]
 pub(crate) fn counts() -> (u64, u64) {
     ferroui_metal::metal_library_counts()
 }
 
 /// The keys of the texts that were given a library of the table (tests).
-#[cfg(test)]
+#[cfg(all(test, feature = "metal"))]
 pub(crate) fn found_keys() -> &'static Mutex<std::collections::HashSet<u64>> {
     ferroui_metal::shader_libraries::found_keys()
 }
 
 /// The library of a shader text that is to be compiled with `language_version` and, when
 /// `plain_options`, with nothing else asked of the compiler.
-#[cfg(test)]
+#[cfg(all(test, feature = "metal"))]
 pub(crate) fn library_for(text: &[u8], language_version: u64, plain_options: bool) -> Option<&'static [u8]> {
     ensure_ordinary_registered();
     let version = u32::try_from(language_version).ok()?;
     ferroui_metal::shader_libraries::library_for(text, version, plain_options, 0)
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "metal"))]
 mod tests {
     use super::*;
 

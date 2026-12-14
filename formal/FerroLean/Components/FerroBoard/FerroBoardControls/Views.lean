@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroBoard.FerroBoardControls.Views
 -/
 
-namespace FerroLean.FerroBoardControls.Views
+namespace FerroLean.Components.FerroBoard.FerroBoardControls.Views
 
 def alignField (w : Nat) (left : Bool) (txt : List Nat) : List Nat :=
   let pad := List.replicate (w - txt.length) 32
@@ -14,4 +14,4 @@ theorem view_helper_align_field_exact_max_length (w : Nat) (left : Bool) (txt : 
   unfold alignField
   cases left <;> simp <;> omega
 
-end FerroLean.FerroBoardControls.Views
+end FerroLean.Components.FerroBoard.FerroBoardControls.Views
