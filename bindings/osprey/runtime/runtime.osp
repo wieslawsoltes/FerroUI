@@ -15,7 +15,7 @@
 
 namespace ferroviews;
 
-import ferroui::*
+import ferroui::{failure, ferro_frame_begin, ferro_frame_bind, ferro_frame_bool, ferro_frame_close, ferro_frame_commit, ferro_frame_event_text, ferro_frame_f64, ferro_frame_find, ferro_frame_i64, ferro_frame_memo, ferro_frame_on, ferro_frame_open, ferro_frame_reuse, ferro_frame_str, ferro_get_cstr_or, ferro_release, ferro_run_jobs, ferro_set_str, textPropertyId}
 
 // An attribute of an element: a property value, a key, or an event and its message.
 type Attr<M> = AttrText { attrTextProperty: int, attrTextValue: string }
@@ -32,28 +32,32 @@ type Attr<M> = AttrText { attrTextProperty: int, attrTextValue: string }
 type Element<M> = { elementType: int, elementAttrs: List<Attr<M>>, elementChildren: List<Element<M>> }
 
 // The key of an element among its siblings: an element keeps its control while its key stays.
-fn key<M>(value: int) -> Attr<M> = AttrKey { attrKeyValue: value }
+// key(value: int) -> Attr<M>
+fn key(value) = AttrKey { attrKeyValue: value }
 
 // Makes an element with a key a memo element: `version` says what its subtree shows (a
 // revision of the data, a hash of it). While the key and the version stay, the frame writes
 // one reuse record in place of the subtree and the library does not look into it; a new
 // version writes it again. Give a new version whenever anything in the subtree changes.
-fn memo<M>(version: int) -> Attr<M> = AttrMemo { attrMemoVersion: version }
+// memo(version: int) -> Attr<M>
+fn memo(version) = AttrMemo { attrMemoVersion: version }
 
 // The property of a value attribute bound to a signal (`bound(text(""), celsius)`): the element
 // takes the value of the signal, and follows its writes with no new frame (core.osp, signals).
 // The value of the attribute itself is not written.
-fn bound<M>(attr: Attr<M>, signal: int) -> Attr<M> = match attr {
-    AttrText { attrTextProperty, attrTextValue } => AttrBind { attrBindProperty: attrTextProperty, attrBindSignal: signal }
-    AttrNumber { attrNumberProperty, attrNumberValue } => AttrBind { attrBindProperty: attrNumberProperty, attrBindSignal: signal }
-    AttrInteger { attrIntegerProperty, attrIntegerValue } => AttrBind { attrBindProperty: attrIntegerProperty, attrBindSignal: signal }
-    AttrBool { attrBoolProperty, attrBoolValue } => AttrBind { attrBindProperty: attrBoolProperty, attrBindSignal: signal }
+// bound(attr: Attr<M>, signal: int) -> Attr<M>
+fn bound(attr, signal) = match attr {
+    AttrText { attrTextProperty, attrTextValue: _ } => AttrBind { attrBindProperty: attrTextProperty, attrBindSignal: signal }
+    AttrNumber { attrNumberProperty, attrNumberValue: _ } => AttrBind { attrBindProperty: attrNumberProperty, attrBindSignal: signal }
+    AttrInteger { attrIntegerProperty, attrIntegerValue: _ } => AttrBind { attrBindProperty: attrIntegerProperty, attrBindSignal: signal }
+    AttrBool { attrBoolProperty, attrBoolValue: _ } => AttrBind { attrBindProperty: attrBoolProperty, attrBindSignal: signal }
     _ => attr
 }
 
 // ---- writing a frame ------------------------------------------------------------------------
 
-fn keyOf<M>(attrs: List<Attr<M>>) -> int = match attrs {
+// keyOf(attrs: List<Attr<M>>) -> int
+fn keyOf(attrs) = match attrs {
     [] => 0
     [first, ...rest] => match first {
         AttrKey { attrKeyValue } => attrKeyValue
@@ -64,7 +68,8 @@ fn keyOf<M>(attrs: List<Attr<M>>) -> int = match attrs {
 // The memo version of an element, if it has one.
 type MemoOf = NoMemo | MemoVersion { memoVersionValue: int }
 
-fn memoOf<M>(attrs: List<Attr<M>>) -> MemoOf = match attrs {
+// memoOf(attrs: List<Attr<M>>) -> MemoOf
+fn memoOf(attrs) = match attrs {
     [] => NoMemo
     [first, ...rest] => match first {
         AttrMemo { attrMemoVersion } => MemoVersion { memoVersionValue: attrMemoVersion }
@@ -73,7 +78,8 @@ fn memoOf<M>(attrs: List<Attr<M>>) -> MemoOf = match attrs {
 }
 
 // Writes an attribute; the tag of the next event attribute.
-fn writeAttr<M>(attr: Attr<M>, tag: int) -> int = match attr {
+// writeAttr(attr: Attr<M>, tag: int) -> int
+fn writeAttr(attr, tag) = match attr {
     AttrText { attrTextProperty, attrTextValue } => {
         let _ = ferro_frame_str(property: attrTextProperty, text: attrTextValue, length: -1)
         tag
@@ -87,32 +93,34 @@ fn writeAttr<M>(attr: Attr<M>, tag: int) -> int = match attr {
         tag
     }
     AttrBool { attrBoolProperty, attrBoolValue } => {
-        let _ = ferro_frame_bool(property: attrBoolProperty, value: attrBoolValue ? toInt8(1) : toInt8(0))
+        let _ = ferro_frame_bool(property: attrBoolProperty, value: attrBoolValue)
         tag
     }
-    AttrKey { attrKeyValue } => tag
-    AttrMemo { attrMemoVersion } => tag
+    AttrKey { attrKeyValue: _ } => tag
+    AttrMemo { attrMemoVersion: _ } => tag
     AttrBind { attrBindProperty, attrBindSignal } => {
         let _ = ferro_frame_bind(property: attrBindProperty, slot: attrBindSignal)
         tag
     }
-    AttrOn { attrOnEvent, attrOnMessage } => {
+    AttrOn { attrOnEvent, attrOnMessage: _ } => {
         let _ = ferro_frame_on(event: attrOnEvent, tag: tag, valueProperty: 0)
         tag + 1
     }
-    AttrOnValue { attrValueEvent, attrValueProperty, attrValueMessage } => {
+    AttrOnValue { attrValueEvent, attrValueProperty, attrValueMessage: _ } => {
         let _ = ferro_frame_on(event: attrValueEvent, tag: tag, valueProperty: attrValueProperty)
         tag + 1
     }
 }
 
-fn writeAttrs<M>(attrs: List<Attr<M>>, tag: int) -> int = match attrs {
+// writeAttrs(attrs: List<Attr<M>>, tag: int) -> int
+fn writeAttrs(attrs, tag) = match attrs {
     [] => tag
     [first, ...rest] => writeAttrs(attrs: rest, tag: writeAttr(attr: first, tag: tag))
 }
 
 // Writes an element in full; a memo element with its memo record (`version`, the tag base).
-fn writeFull<M>(root: int, element: Element<M>, key: int, memo: MemoOf, tag: int) -> int = {
+// writeFull(root: int, element: Element<M>, key: int, memo: MemoOf, tag: int) -> int
+fn writeFull<M>(root, element: Element<M>, key, memo, tag) = {
     let _ = ferro_frame_open(typeId: element.elementType, key: key)
     let _ = match memo {
         NoMemo => 0
@@ -127,7 +135,8 @@ fn writeFull<M>(root: int, element: Element<M>, key: int, memo: MemoOf, tag: int
 // Writes an element of the frame committed under `root`: a memo element that the last frame
 // under the root has with the same key and version as one reuse record (its subtree is not
 // written), anything else in full. The tag of the next event attribute.
-fn writeElement<M>(root: int, element: Element<M>, tag: int) -> int = {
+// writeElement(root: int, element: Element<M>, tag: int) -> int
+fn writeElement<M>(root, element: Element<M>, tag) = {
     let key = keyOf(attrs: element.elementAttrs)
     let memo = memoOf(attrs: element.elementAttrs)
     match memo {
@@ -139,18 +148,20 @@ fn writeElement<M>(root: int, element: Element<M>, tag: int) -> int = {
     }
 }
 
-fn writeChildren<M>(root: int, children: List<Element<M>>, tag: int) -> int = match children {
+// writeChildren(root: int, children: List<Element<M>>, tag: int) -> int
+fn writeChildren(root, children, tag) = match children {
     [] => tag
     [first, ...rest] => writeChildren(root: root, children: rest, tag: writeElement(root: root, element: first, tag: tag))
 }
 
 // Commits `window` (a window element) as the frame of the application: shown the first time,
 // patched afterwards. The failure of a write, if one failed.
-fn render<M>(window: Element<M>) -> Result<string, string> = {
+// render(window: Element<M>) -> Result<string, string>
+fn render(window) = {
     handle Arith {
-        overflow op lhs rhs wrapped => wrapped
-        divideByZero op lhs => 0.0
-        remainderByZero lhs => 0
+        overflow _op _lhs _rhs wrapped => wrapped
+        divideByZero _op _lhs => 0.0
+        remainderByZero _lhs => 0
     }
     let _ = ferro_frame_begin()
     let _ = writeElement(root: 0, element: window, tag: 1)
@@ -165,26 +176,30 @@ type Seek<M> = SeekNext { seekTag: int } | SeekFound { seekMessage: M }
 
 // The value of the event being dispatched as text (the text of a text box for TextChanged):
 // what `update` reads for a message of a value event (`onTextChanged(CelsiusChanged)`).
-fn eventText() -> string = "${ferro_frame_event_text()}"
+// eventText() -> string
+fn eventText() = "${ferro_frame_event_text()}"
 
-fn seekAttrs<M>(attrs: List<Attr<M>>, target: int, tag: int) -> Seek<M> = match attrs {
+// seekAttrs(attrs: List<Attr<M>>, target: int, tag: int) -> Seek<M>
+fn seekAttrs(attrs, target, tag) = match attrs {
     [] => SeekNext { seekTag: tag }
     [first, ...rest] => match first {
-        AttrOn { attrOnEvent, attrOnMessage } =>
+        AttrOn { attrOnEvent: _, attrOnMessage } =>
             if tag == target { SeekFound { seekMessage: attrOnMessage } } else { seekAttrs(attrs: rest, target: target, tag: tag + 1) }
-        AttrOnValue { attrValueEvent, attrValueProperty, attrValueMessage } =>
+        AttrOnValue { attrValueEvent: _, attrValueProperty: _, attrValueMessage } =>
             if tag == target { SeekFound { seekMessage: attrValueMessage } } else { seekAttrs(attrs: rest, target: target, tag: tag + 1) }
         _ => seekAttrs(attrs: rest, target: target, tag: tag)
     }
 }
 
-fn seekElement<M>(element: Element<M>, target: int, tag: int) -> Seek<M> =
+// seekElement(element: Element<M>, target: int, tag: int) -> Seek<M>
+fn seekElement<M>(element: Element<M>, target, tag) =
     match seekAttrs(attrs: element.elementAttrs, target: target, tag: tag) {
         SeekFound { seekMessage } => SeekFound { seekMessage: seekMessage }
         SeekNext { seekTag } => seekChildren(children: element.elementChildren, target: target, tag: seekTag)
     }
 
-fn seekChildren<M>(children: List<Element<M>>, target: int, tag: int) -> Seek<M> = match children {
+// seekChildren(children: List<Element<M>>, target: int, tag: int) -> Seek<M>
+fn seekChildren(children, target, tag) = match children {
     [] => SeekNext { seekTag: tag }
     [first, ...rest] => match seekElement(element: first, target: target, tag: tag) {
         SeekFound { seekMessage } => SeekFound { seekMessage: seekMessage }
@@ -193,15 +208,16 @@ fn seekChildren<M>(children: List<Element<M>>, target: int, tag: int) -> Seek<M>
 }
 
 // The message of the event attribute with the tag `tag` in `view`.
-fn messageAt<M>(view: Element<M>, tag: int) -> Result<M, string> = {
+// messageAt(view: Element<M>, tag: int) -> Result<M, string>
+fn messageAt(view, tag) = {
     handle Arith {
-        overflow op lhs rhs wrapped => wrapped
-        divideByZero op lhs => 0.0
-        remainderByZero lhs => 0
+        overflow _op _lhs _rhs wrapped => wrapped
+        divideByZero _op _lhs => 0.0
+        remainderByZero _lhs => 0
     }
     match seekElement(element: view, target: tag, tag: 1) {
         SeekFound { seekMessage } => Success { value: seekMessage }
-        SeekNext { seekTag } => Error { message: "no event attribute has the tag ${tag}" }
+        SeekNext { seekTag: _ } => Error { message: "no event attribute has the tag ${tag}" }
     }
 }
 
@@ -210,18 +226,21 @@ fn messageAt<M>(view: Element<M>, tag: int) -> Result<M, string> = {
 // ---- driving an interface from a script -----------------------------------------------------
 
 // The control of the element with the key `key` in the windows of the frames (0 when none).
-fn findKey(key: int) -> int = {
+// findKey(key: int) -> int
+fn findKey(key) = {
     let found = ferro_frame_find(root: 0, key: key)
     let _ = ferro_release(object: found)
     found
 }
 
 // The text of the control of the element with the key `key` (a text box, a text block).
-fn textAt(key: int) -> string = "${ferro_get_cstr_or(object: findKey(key: key), property: textPropertyId(), fallback: "")}"
+// textAt(key: int) -> string
+fn textAt(key) = "${ferro_get_cstr_or(object: findKey(key: key), property: textPropertyId(), fallback: "")}"
 
 // Writes `text` into the control of the element with the key `key`, as typing does: its events
 // go to the dispatcher (a text box posts TextChanged; `ferro_run_jobs` runs it at once).
-fn typeAt(key: int, text: string) -> Unit = {
+// typeAt(key: int, text: string) -> Unit
+fn typeAt(key, text) = {
     let _ = ferro_set_str(object: findKey(key: key), property: textPropertyId(), text: text, length: -1)
     let _ = ferro_run_jobs()
 }
