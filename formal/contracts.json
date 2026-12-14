@@ -27087,6 +27087,12 @@
       "pattern": "struct\\ AppState\\ \\{"
     },
     {
+      "id": "src.ferro_ui_c_api.capi_headless_env_enables_os_independent_text_outlines",
+      "file": "src/FerroUI.CApi/app.rs",
+      "law": "FerroLean.Src.FerroUICApi.FrameCapture.capi_headless_env_enables_os_independent_text_outlines",
+      "pattern": "ferroui_skia::set_text_as_outlines\\(true\\);"
+    },
+    {
       "id": "src.ferro_ui_c_api.build_module_exports_contract",
       "file": "src/FerroUI.CApi/build.rs",
       "law": "FerroLean.Src.FerroUICApi.RootFiles.build_module_exports_contract",

@@ -529,6 +529,19 @@ jobs:
         env:
           FERROUI_HEADLESS_OUT: ${{ runner.temp }}/headless-out
         run: cargo test --locked -p ferroui-capi --test headless
+      - name: C capture and headless tests on Windows (#2257)
+        run: |
+          cargo build --locked -p ferroui-capi
+          mkdir -p target/capi/headless target/capi/captures target/capi/window-captures target/capi/window-captures-hosted
+          for name in headless_test capture_test capture_window_test; do
+            clang -std=c11 -O1 -Wall -Wextra -Werror -D_CRT_SECURE_NO_WARNINGS \
+              -Isrc/FerroUI.CApi/include "samples/CApi/${name}.c" \
+              -o "target/capi/${name}.exe" target/debug/ferroui_capi.dll.lib
+          done
+          PATH="target/debug:$PATH" target/capi/headless_test.exe samples/CApi/goldens target/capi/headless
+          PATH="target/debug:$PATH" FERROUI_HEADLESS=1 target/capi/capture_test.exe target/capi/captures
+          PATH="target/debug:$PATH" env -u FERROUI_HEADLESS target/capi/capture_window_test.exe target/capi/window-captures
+          PATH="target/debug:$PATH" env -u FERROUI_HEADLESS target/capi/capture_window_test.exe --hosted target/capi/window-captures-hosted
       - name: What the headless scenes rendered
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
