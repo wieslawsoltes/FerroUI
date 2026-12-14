@@ -16,19 +16,26 @@ private theorem best_extending_inc (x : Nat) (seqs : List (List Nat))
   | nil => simp [bestExtending, StrictlyIncreasing]
   | cons s rest ih =>
     simp only [bestExtending]
-    have hs : StrictlyIncreasing s := hseqs s (List.mem_cons_self _ _)
+    have hs : StrictlyIncreasing s := hseqs s List.mem_cons_self
     have hrest : StrictlyIncreasing (bestExtending x rest) :=
       ih (fun t ht => hseqs t (List.mem_cons_of_mem _ ht))
-    split
-    · cases s with
-      | nil => simp [StrictlyIncreasing]
-      | cons h t =>
-        simp only []
+    cases s with
+    | nil =>
+      dsimp only
+      split
+      · simp [StrictlyIncreasing]
+      · exact hrest
+    | cons h t =>
+      dsimp only
+      by_cases hlt : x < h
+      · simp only [hlt, ↓reduceIte]
         split
-        · rename_i hlt
-          exact ⟨hlt, hs⟩
+        · exact ⟨hlt, hs⟩
+        · exact hrest
+      · simp only [hlt, ↓reduceIte]
+        split
         · simp [StrictlyIncreasing]
-    · exact hrest
+        · exact hrest
 
 private theorem lis_from_suffix_all_inc (xs : List Nat) :
     ∀ s ∈ lisFromSuffix xs, StrictlyIncreasing s := by
@@ -49,7 +56,7 @@ private theorem longest_by_len_inc (seqs : List (List Nat))
   | cons s rest ih =>
     simp only [longestByLen]
     split
-    · exact hseqs s (List.mem_cons_self _ _)
+    · exact hseqs s (List.mem_cons_self)
     · exact ih (fun t ht => hseqs t (List.mem_cons_of_mem _ ht))
 
 /-- **LIS Strict Monotonicity Theorem**: `lisValues xs` is ALWAYS strictly increasing! -/

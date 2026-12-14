@@ -412,8 +412,8 @@ pub struct ProGpuDrawingContext {
     gpu: Option<Rc<Gpu>>,
     /// The textures the scene samples, with their image resources.
     textures: Vec<(SampledTexture, SceneImage)>,
-    /// The image resources of the bitmaps of pixels the scene draws, by bitmap and version.
-    bitmaps: FastMap<(usize, i32), SceneImage>,
+    /// The image resources of the bitmaps of pixels the scene draws, by `(bitmap_id, version)`.
+    bitmaps: FastMap<(u64, i32), SceneImage>,
     current: Current,
     state: Option<u32>,
     /// The state of the current clips without the transform: what glyphs at whole device
@@ -667,7 +667,7 @@ struct OpenFragment {
     depth: usize,
     scene: SceneBuilder,
     textures: Vec<(SampledTexture, SceneImage)>,
-    bitmaps: FastMap<(usize, i32), SceneImage>,
+    bitmaps: FastMap<(u64, i32), SceneImage>,
     state: Option<u32>,
     glyph_state: Option<u32>,
     state_unmasked: Option<u32>,
@@ -700,6 +700,10 @@ impl ProGpuDrawingContext {
     /// A context recording the next generation of `scene` for a frame on the device of `gpu`;
     /// `complete` receives what was recorded at `dispose`.
     pub(crate) fn with_gpu(mut scene: SceneBuilder, gpu: Option<Rc<Gpu>>, complete: Option<Box<dyn FnOnce(Recording)>>) -> Self {
+        if let Some(gpu) = &gpu {
+            gpu.reclaim_retired_bitmaps();
+        }
+        crate::shared_frame::release_retired();
         let error = scene.begin_generation().err();
         ProGpuDrawingContext {
             scene: Some(scene),
@@ -2987,7 +2991,7 @@ impl ProGpuDrawingContext {
             return Some(image);
         }
         if let Some(bitmap) = any.downcast_ref::<ProGpuBitmap>() {
-            let key = (bitmap as *const ProGpuBitmap as usize, bitmap.version());
+            let key = (bitmap.id(), bitmap.version());
             if let Some(image) = self.bitmaps.get(&key) {
                 return Some(*image);
             }
@@ -3000,16 +3004,16 @@ impl ProGpuDrawingContext {
             let row_bytes = if is_rgb565 { width * 4 } else { bitmap.row_bytes() as u32 };
             let bgra = bitmap.pixel_format() == PixelFormat::BGRA8888;
             let alpha = bitmap.pixel_alpha_format();
-            let expanded = is_rgb565.then(|| {
-                bitmap.with_pixels(|pixels| crate::bitmap::rgb565_to_rgba8888(pixels, width as usize, height as usize, bitmap.row_bytes()))
-            });
             // When a GPU device is available and the bitmap is tightly packed, upload it once to a
             // cached external GPU texture so subsequent frames avoid copying pixels into the stream.
             if let Some(gpu) = self.gpu.clone() {
                 if row_bytes == width * 4 {
                     let texture = gpu.cached_bitmap_texture(bitmap.id(), bitmap.version(), width, height, bgra, |write| {
-                        if let Some(ref rgba) = expanded {
-                            write(rgba);
+                        if is_rgb565 {
+                            let rgba = bitmap.with_pixels(|pixels| {
+                                crate::bitmap::rgb565_to_rgba8888(pixels, width as usize, height as usize, bitmap.row_bytes())
+                            });
+                            write(&rgba);
                         } else {
                             bitmap.with_pixels(write);
                         }
@@ -3038,8 +3042,11 @@ impl ProGpuDrawingContext {
                     return Some(image);
                 }
             }
-            let result = if let Some(ref rgba) = expanded {
-                self.scene_raw().add_pixel_image(width, height, row_bytes, rgba, false)
+            let result = if is_rgb565 {
+                let rgba = bitmap.with_pixels(|pixels| {
+                    crate::bitmap::rgb565_to_rgba8888(pixels, width as usize, height as usize, bitmap.row_bytes())
+                });
+                self.scene_raw().add_pixel_image(width, height, row_bytes, &rgba, false)
             } else {
                 bitmap.with_pixels(|pixels| self.scene_raw().add_pixel_image(width, height, row_bytes, pixels, bgra))
             };
@@ -4571,7 +4578,7 @@ enum FramePass {
 struct SavedRecording {
     scene: Option<SceneBuilder>,
     textures: Vec<(SampledTexture, SceneImage)>,
-    bitmaps: FastMap<(usize, i32), SceneImage>,
+    bitmaps: FastMap<(u64, i32), SceneImage>,
     current: Current,
     state: Option<u32>,
     glyph_state: Option<u32>,

@@ -221,6 +221,7 @@ impl CompositionVisual {
     }
 
     pub fn dispose(&self) {
+        self.set_opacity_mask(None);
         self.object.dispose();
     }
 
