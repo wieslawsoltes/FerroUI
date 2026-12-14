@@ -26,7 +26,9 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge.skia_vello_downscale_mipmap_threshold" "Interconnected/SkiaVello" "src/ProGPU/FerroUI.ProGPU/drawing_context.rs" "L1-L80" "Skia/Vello default interpolation switches to mipmaps strictly below half device pixel size (2*dst < src).",
   LawEntry.mk "FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge.browser_deferred_present_copy_fuses_to_single_submit" "Interconnected/BrowserProGpu" "src/ProGPU/FerroUI.ProGPU/layer.rs" "L30-L80" "Deferred ProGpuLayer + set_present_copy fuses k+1 submits into 1 encoder/QueueSubmit/submitPacket.",
   LawEntry.mk "FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge.progpu_scene_builder_four_section_wire_layout" "Interconnected/FerroProGpu" "src/ProGPU/FerroUI.ProGPU/scene.rs" "L1485-L1505" "SceneBuilder 4-section 8-byte aligned scene packet matches progpu_native_scene_header with zero overlap.",
-  LawEntry.mk "FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge.webgpu_bridge_u32_fast_path_and_aba_pipeline_safety" "Interconnected/BrowserWebGpu" "src/ProGPU/FerroUI.ProGPU/targets.rs" "L1-L95" "progpuWebGpuBridge.ts 4-byte aligned Uint32Array fast-path & ABA-safe async pipeline generation tracking."
+  LawEntry.mk "FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge.webgpu_bridge_u32_fast_path_and_aba_pipeline_safety" "Interconnected/BrowserWebGpu" "src/ProGPU/FerroUI.ProGPU/targets.rs" "L1-L95" "progpuWebGpuBridge.ts 4-byte aligned Uint32Array fast-path & ABA-safe async pipeline generation tracking.",
+  LawEntry.mk "FerroLean.Interconnected.XamlXEndToEndPipeline.xamlx_frontend_to_lowered_ast_end_to_end" "Interconnected/XamlX" "external/XamlX/src/XamlX/compiler/xaml_compiler.rs" "L40-L95" "Xamlx frontend to lowered ast end to end.",
+  LawEntry.mk "FerroLean.Interconnected.XamlXEndToEndPipeline.xamlx_emitter_to_runtime_vm_end_to_end" "Interconnected/XamlX" "external/XamlX/src/XamlX/compiler/xaml_compiler.rs" "L40-L95" "Xamlx emitter to runtime vm end to end."
 ]
 
 end FerroLean.Registry.Interconnected
