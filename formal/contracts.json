@@ -57059,6 +57059,12 @@
       "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"
     },
     {
+      "id": "src.ferro_ui_c_api_controls.capi_controls_opaque_and_interface_dispatch_fail_closed",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "pattern": "::ferroui_capi_base::opaque::",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_opaque_and_interface_dispatch_fail_closed"
+    },
+    {
       "id": "src.ferro_ui_c_api_controls.capi_controls_header_enum_discriminants_distinct",
       "file": "src/FerroUI.CApi.Controls/include/ferroui_controls.h",
       "pattern": "#define FERROUI_CONTROLS_H",
