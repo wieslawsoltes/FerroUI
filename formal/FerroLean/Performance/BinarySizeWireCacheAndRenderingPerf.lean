@@ -56,7 +56,6 @@ theorem webgpu_bridge_upload_scratch_bounded_overalloc (cap length : Nat)
   unfold scratchNextCap scratchDoubleThreshold scratchLinearPad at *
   have hnot : ¬(cap < 8 * 1024 * 1024) := by omega
   simp [hnot]
-  omega
 
 /-- `ProGpuDrawingContext` (`PendingRRect4` `MAX_BATCH = 4096` + 32B `NativeUiBatch`, PR #2243):
     batching `n` primitives into chunks of `4096` emits `divCeil n 4096` draw calls
