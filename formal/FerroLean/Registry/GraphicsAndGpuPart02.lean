@@ -245,7 +245,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric" "Graphics/Direct2D" "src/Windows/FerroUI.Direct2D/presentation.rs" "L1-L60" "Direct2D 1-pixel cooperative resize tolerance scene_fits_window is symmetric.",
   LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.region_direct2_dregion_impl_type_contract" "graphicsAndGpu" "src/Windows/FerroUI.Direct2D/region.rs" "L11-L36" "region.rs (`Direct2DRegionImpl` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws.",
   LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.tiles_bounded_clamp_order_safe" "graphicsAndGpu" "src/Windows/FerroUI.Direct2D/tiles.rs" "L37-L52" "tiles.rs: bounded arithmetic / clamping preserves [lo, hi] containment, idempotence, and order monotonicity for all lo <= hi.",
-  LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.writeable_bitmap_lifecycle_close_fail_closed" "graphicsAndGpu" "src/Windows/FerroUI.Direct2D/writeable_bitmap.rs" "L158-L162" "writeable_bitmap.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed."
+  LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.writeable_bitmap_lifecycle_close_fail_closed" "graphicsAndGpu" "src/Windows/FerroUI.Direct2D/writeable_bitmap.rs" "L158-L162" "writeable_bitmap.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed.",
+  LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.wic_decoder_size_limits_and_interpolation" "graphicsAndGpu" "src/Windows/FerroUI.Direct2D/wic_decoder.rs" "L16-L60" "WIC decoder bounds decoded dimensions within [1, 16384] and maps interpolation modes to distinct WIC constants."
 ]
 
 end FerroLean.Registry.GraphicsAndGpuPart02

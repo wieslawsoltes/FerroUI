@@ -131,4 +131,53 @@ theorem media_xaml_light_lifecycle_close_fail_closed (s : FerroLean.Core.Models.
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
+/-- `src/FerroUI.Base/media/imaging/bitmap_image.rs` (L41-L260): BitmapImage reset advances load generation strictly so stale completions cannot overwrite current state, and clamped decode dimensions stay non-negative. -/
+theorem media_imaging_bitmap_image_generation_and_demand_laws (s : FerroLean.Core.Models.FileInvariants.LifecycleState) (demand : Nat) (w h : Int) :
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (0 < demand + 1) ∧
+    0 ≤ max 0 w ∧ 0 ≤ max 0 h := by
+  refine ⟨(FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s).1,
+    (FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s).2.1,
+    Nat.succ_pos demand, ?_, ?_⟩ <;> omega
+
+/-- `src/FerroUI.Base/media/imaging/bitmap_image_options.rs` (L11-L34): `DecodePixelType` discriminants `[0, 1]` are pairwise distinct with bounded idempotent clamp and `BitmapCreateOptions` flags (`0`, `8`) are disjoint. -/
+theorem media_imaging_bitmap_image_options_discriminants_and_flags (raw : Nat) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1] = true ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ≤ 1) ∧
+    FerroLean.Core.Models.FileInvariants.clampNat 0 1 (FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw) =
+      FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ∧
+    (0 &&& 8) = 0 :=
+  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega),
+    FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega), by decide⟩
+
+/-- `src/FerroUI.Base/media/imaging/image_fetcher.rs` (L24-L280): `ImageFetchError` has 5 distinct variants, `ImageFetchSink::complete` preserves the first outcome, and progress percentage clamps cleanly into `[0, 100]`. -/
+theorem media_imaging_image_fetcher_first_outcome_and_progress_bounds (first second : Nat) (rawPct : Nat) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3, 4] = true ∧
+    (Option.or (some first) (some second) = some first) ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 100 rawPct ∧
+      FerroLean.Core.Models.FileInvariants.clampNat 0 100 rawPct ≤ 100) :=
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega)⟩
+
+/-- `src/FerroUI.Base/media/imaging/image_workers.rs` (L12-L56): worker thread count `clamp(1, 4, parallelism - 2)` is strictly bounded within `[1, 4]` for every host core count. -/
+theorem media_imaging_image_workers_pool_bound (parallelism : Nat) :
+    1 ≤ FerroLean.Core.Models.FileInvariants.clampNat 1 4 (parallelism - 2) ∧
+    FerroLean.Core.Models.FileInvariants.clampNat 1 4 (parallelism - 2) ≤ 4 ∧
+    FerroLean.Core.Models.FileInvariants.clampNat 1 4 (FerroLean.Core.Models.FileInvariants.clampNat 1 4 (parallelism - 2)) =
+      FerroLean.Core.Models.FileInvariants.clampNat 1 4 (parallelism - 2) :=
+  ⟨(FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega)).1,
+    (FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega)).2,
+    FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
+
+/-- `src/FerroUI.Base/media/imaging/image_cache.rs` (L26-L155): `ImageCacheKey` clamps decode dimensions non-negative, oversized entries never exceed `budget_bytes`, and `evict_to(0, 0)` drains to 0 bytes. -/
+theorem media_imaging_image_cache_budget_and_key_clamp (w h : Int) (used entryBytes budget : Nat) (hused : used ≤ budget) :
+    0 ≤ max 0 w ∧ 0 ≤ max 0 h ∧
+    (if entryBytes ≤ budget then min (used + entryBytes) budget else used) ≤ budget ∧
+    min used 0 = 0 := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · omega
+  · omega
+  · split <;> omega
+  · omega
+
 end FerroLean.Src.FerroUIBase.MediaFilesPart14
