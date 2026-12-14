@@ -269,5 +269,11 @@
       "reason": "Signature uses an external-crate type (such as `url::Url`, `vk::Device`, `JsValue`, `std::io::Read`, `std::error::Error`) or a generic type alias (`Result<..>`, `LocalBoxFuture<..>`, `CompositionPropertyOf<..>`, `El<..>`, `Nullable<..>`) that `syn`-based extraction cannot expand to a concrete C shape."
     }
   ],
-  "items": []
+  "items": [
+    {
+      "path": "ferroui_base::rendering::IRenderLoop::compositor_clock",
+      "kind": "trait_method",
+      "reason": "Returns an optional Rust Send + Sync clock closure (`Option<SharedCompositorClock>`) for internal host render-loop integration (#2260); C hosts configure clocks via `ferro_app_set_host_clock` in `ferroui.h`."
+    }
+  ]
 }
