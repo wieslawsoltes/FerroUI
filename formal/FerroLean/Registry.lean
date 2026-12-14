@@ -75,6 +75,9 @@ import FerroLean.Registry.Phase13LayoutStyleRenderingMemory
 import FerroLean.Registry.Phase14DeepFixesAndHeavyRope
 import FerroLean.Registry.Phase16HeadlessStack
 import FerroLean.Registry.Phase17ShownCapture
+import FerroLean.Registry.Phase18Ieee754DeepBackends
+import FerroLean.Registry.Phase19MacosMetalLiveResize
+import FerroLean.Registry.Phase19CargoFerro
 import FerroLean.Registry.Phase17SubscriptionGuards
 
 namespace FerroLean.Registry
@@ -157,6 +160,9 @@ def allLaws : List LawEntry := List.flatten [
   lawsPhase14DeepFixesAndHeavyRope,
   lawsPhase16HeadlessStack,
   lawsPhase17ShownCapture,
+  lawsPhase18Ieee754DeepBackends,
+  lawsPhase19MacosMetalLiveResize,
+  lawsPhase19CargoFerro,
   lawsPhase17SubscriptionGuards
 ]
 
