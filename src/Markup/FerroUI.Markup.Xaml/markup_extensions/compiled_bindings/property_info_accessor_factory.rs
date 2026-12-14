@@ -220,16 +220,25 @@ impl IndexerAccessor {
     }
 
     fn should_notify_listeners(&self, e: &CollectionChange) -> bool {
-        let index = self.index;
+        let index = self.index as i64;
+        let old_start = e.old_starting_index as i64;
+        let new_start = e.new_starting_index as i64;
+        let old_count = e.old_count as i64;
+        let new_count = e.new_count as i64;
         match e.action {
-            NotifyCollectionChangedAction::Add => index >= e.new_starting_index,
-            NotifyCollectionChangedAction::Remove => index >= e.old_starting_index,
+            NotifyCollectionChangedAction::Add => new_start < 0 || index >= new_start,
+            NotifyCollectionChangedAction::Remove => old_start < 0 || index >= old_start,
             NotifyCollectionChangedAction::Replace => {
-                index >= e.new_starting_index && index < e.new_starting_index + e.new_count as i32
+                new_start < 0 || (index >= new_start && index < new_start + new_count)
             }
             NotifyCollectionChangedAction::Move => {
-                (index >= e.new_starting_index && index < e.new_starting_index + e.new_count as i32)
-                    || (index >= e.old_starting_index && index < e.old_starting_index + e.old_count as i32)
+                if old_start < 0 || new_start < 0 {
+                    true
+                } else {
+                    let lo = old_start.min(new_start);
+                    let hi = (old_start + old_count).max(new_start + new_count);
+                    index >= lo && index < hi
+                }
             }
             NotifyCollectionChangedAction::Reset => true,
         }

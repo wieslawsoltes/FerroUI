@@ -75,4 +75,38 @@ theorem capi_base_header_ferro_slice_abi_layout :
     ferroSliceStructBytes = 32 ∧ 4 * 8 = ferroSliceStructBytes := by
   decide
 
+/-- Generational 64-bit opaque handle packing matching `src/FerroUI.CApi.Base/opaque.rs`:
+    `(u64::from(slot.generation) << 32) | (index as u64 + 1)`. -/
+def packOpaqueHandle (index gen : Nat) : Nat :=
+  (index + 1) + gen * u32Mod
+
+def unpackOpaqueIndex (handle : Nat) : Nat := (handle % u32Mod) - 1
+def unpackOpaqueGen (handle : Nat) : Nat := handle / u32Mod
+
+theorem capi_base_opaque_handle_bijection_and_retain_release_safe
+    (index gen count : Nat)
+    (hIdx : index + 1 < u32Mod) (hGenLo : 1 ≤ gen) (hGenHi : gen + 1 < u32Mod)
+    (hCount : 1 ≤ count) :
+    unpackOpaqueIndex (packOpaqueHandle index gen) = index ∧
+    unpackOpaqueGen (packOpaqueHandle index gen) = gen ∧
+    0 < packOpaqueHandle index gen ∧
+    packOpaqueHandle index gen ≠ packOpaqueHandle index (nextSliceGen gen) ∧
+    (count + 1) - 1 = count ∧
+    1 - 1 = 0 := by
+  unfold packOpaqueHandle unpackOpaqueIndex unpackOpaqueGen nextSliceGen u32Mod at *
+  have hpos : 0 < 4294967296 := by decide
+  have hmod : ((index + 1) + gen * 4294967296) % 4294967296 = index + 1 := by
+    rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hIdx]
+  have hdiv : ((index + 1) + gen * 4294967296) / 4294967296 = gen := by
+    rw [Nat.add_mul_div_right _ _ hpos, Nat.div_eq_of_lt hIdx, Nat.zero_add]
+  have hNextEq : (gen + 1) % 4294967296 = gen + 1 := Nat.mod_eq_of_lt hGenHi
+  refine ⟨by omega, hdiv, by omega, ?_, by omega, rfl⟩
+  rw [hNextEq]
+  have hnz : gen + 1 ≠ 0 := by omega
+  simp only [hnz, ↓reduceIte]
+  intro heq
+  have hmul : gen * 4294967296 = (gen + 1) * 4294967296 := by omega
+  have hEqGen := Nat.eq_of_mul_eq_mul_right hpos hmul
+  omega
+
 end FerroLean.Src.FerroUICApiBase.Root

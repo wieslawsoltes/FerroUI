@@ -1,3 +1,4 @@
+import FerroLean.Src.FerroUIBuildTasks.BuildSoundness
 import FerroLean.Src.FerroUIBuildTasks.Root
 import FerroLean.Src.FerroUIBuildTasks.RootFiles
 import FerroLean.Src.FerroUIBuildTasks.TypeSystem

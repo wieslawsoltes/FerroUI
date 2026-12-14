@@ -305,8 +305,12 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
 
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut result = Ok(());
+    #[cfg(feature = "host-frames")]
+    let mut host_setup = crate::host_frames::begin_platform_setup();
     app_platform!(AppBuilder::configure::<Application>()).start(
         |app, _| {
+            #[cfg(feature = "host-frames")]
+            drop(host_setup.take());
             app.styles().add(theme().as_style());
             let stop = CancellationToken::new();
             APP.with(|state| *state.stop.borrow_mut() = Some(stop.clone()));
