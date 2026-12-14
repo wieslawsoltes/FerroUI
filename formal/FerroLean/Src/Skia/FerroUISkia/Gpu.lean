@@ -2,7 +2,7 @@
   # FerroLean.Src.Skia.FerroUISkia.Gpu
 -/
 
-namespace FerroLean.Skia.Gpu
+namespace FerroLean.Src.Skia.FerroUISkia.Gpu
 
 def shouldPrewarm (frame : Nat) : Bool := decide (frame = 1)
 
@@ -14,4 +14,4 @@ theorem skia_gpu_prewarm_fires_exactly_on_second_frame (n : Nat) :
   refine ⟨by decide, by decide, ?_⟩
   intro h; simp [Nat.ne_of_gt (Nat.lt_of_lt_of_le (by decide : 1 < 2) h)]
 
-end FerroLean.Skia.Gpu
+end FerroLean.Src.Skia.FerroUISkia.Gpu

@@ -12,6 +12,7 @@ import FerroLean.Core.Models.FileInvariants
 -/
 
 namespace FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge
+open FerroLean.Core.Models.FileInvariants
 
 /-- `ProGpuDrawingContext` (`drawing_context.rs`, PR #2243): `PendingRRect4` flushes when
     count reaches `MAX_BATCH = 4096`, guaranteeing every submitted batch is bounded in `[1, 4096]`. -/
@@ -31,9 +32,9 @@ theorem progpu_drawing_context_rrect4_batch_and_gradient_cache_bounds (cur hash 
     (`header -> commands -> resources -> arena`) matches `progpu_native_scene_header` verbatim
     with zero section overlap and exact 8-byte alignment for every section boundary. -/
 theorem progpu_scene_builder_four_section_wire_layout (hdrLen cmdBytes resBytes arenaBytes : Nat) :
-    let cmdOff := FerroLean.Core.FileInvariants.alignUp hdrLen 8
-    let resOff := FerroLean.Core.FileInvariants.alignUp (cmdOff + cmdBytes) 8
-    let arenaOff := FerroLean.Core.FileInvariants.alignUp (resOff + resBytes) 8
+    let cmdOff := FerroLean.Core.Models.FileInvariants.alignUp hdrLen 8
+    let resOff := FerroLean.Core.Models.FileInvariants.alignUp (cmdOff + cmdBytes) 8
+    let arenaOff := FerroLean.Core.Models.FileInvariants.alignUp (resOff + resBytes) 8
     hdrLen ≤ cmdOff ∧
     cmdOff + cmdBytes ≤ resOff ∧
     resOff + resBytes ≤ arenaOff ∧
@@ -41,12 +42,12 @@ theorem progpu_scene_builder_four_section_wire_layout (hdrLen cmdBytes resBytes 
     arenaOff ≤ arenaOff + arenaBytes := by
   dsimp only
   exact ⟨
-    FerroLean.Core.FileInvariants.alignUp_ge (by decide),
-    FerroLean.Core.FileInvariants.alignUp_ge (by decide),
-    FerroLean.Core.FileInvariants.alignUp_ge (by decide),
-    FerroLean.Core.FileInvariants.alignUp_dvd (by decide),
-    FerroLean.Core.FileInvariants.alignUp_dvd (by decide),
-    FerroLean.Core.FileInvariants.alignUp_dvd (by decide),
+    FerroLean.Core.Models.FileInvariants.align_up_ge (by decide),
+    FerroLean.Core.Models.FileInvariants.align_up_ge (by decide),
+    FerroLean.Core.Models.FileInvariants.align_up_ge (by decide),
+    FerroLean.Core.Models.FileInvariants.align_up_dvd (by decide),
+    FerroLean.Core.Models.FileInvariants.align_up_dvd (by decide),
+    FerroLean.Core.Models.FileInvariants.align_up_dvd (by decide),
     by omega
   ⟩
 

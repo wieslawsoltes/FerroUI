@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Input
 -/
 
-namespace FerroLean.InteractionsCustom.Input
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Input
 
 structure InactState where
   hasTimer : Bool
@@ -23,4 +23,4 @@ theorem inactivity_trigger_tick_stops_timer_oneshot (s : InactState) (t : Nat) :
     (resetTimer s t).fired = s.fired := by
   cases s with | mk h r i f => cases h <;> simp [resetTimer, timerTick]
 
-end FerroLean.InteractionsCustom.Input
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Input

@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroRibbon.FerroRibbon.Compat
 -/
 
-namespace FerroLean.FerroRibbon.Compat
+namespace FerroLean.Components.FerroRibbon.FerroRibbon.Compat
 
 def closestStep (prev next v : Int) : Int :=
   if next - v < v - prev then next else prev
@@ -14,4 +14,4 @@ theorem ribbon_slider_closest_step_bounds_and_tie_break (lo hi prev next v : Int
   unfold closestStep
   refine ⟨by split <;> omega, by split <;> omega, fun h => by split <;> omega⟩
 
-end FerroLean.FerroRibbon.Compat
+end FerroLean.Components.FerroRibbon.FerroRibbon.Compat

@@ -2,7 +2,7 @@
   # FerroLean.Src.Dock.FerroDockFerroDiagnostics.ViewModels
 -/
 
-namespace FerroLean.Dock.DiagViewModels
+namespace FerroLean.Src.Dock.FerroDockFerroDiagnostics.ViewModels
 
 def isUnfiltered (flt : Option String) : Bool :=
   match flt with | none => true | some s => s.isEmpty
@@ -24,4 +24,4 @@ theorem root_dock_debug_vm_filter_count_bounds_and_unfiltered
     have h : "".isEmpty = true := rfl
     simp [h]
 
-end FerroLean.Dock.DiagViewModels
+end FerroLean.Src.Dock.FerroDockFerroDiagnostics.ViewModels

@@ -2,7 +2,7 @@
   # FerroLean.Src.Dock.FerroDockFerro.Themes
 -/
 
-namespace FerroLean.Dock.FerroThemes
+namespace FerroLean.Src.Dock.FerroDockFerro.Themes
 
 inductive ThemeVar | light | dark deriving DecidableEq
 
@@ -27,4 +27,4 @@ theorem dock_preset_theme_switch_variant_and_bounds_guard (cur : ThemeVar) (curI
     have hlt : ¬ (idx < count) := by omega
     simp [hlt]
 
-end FerroLean.Dock.FerroThemes
+end FerroLean.Src.Dock.FerroDockFerro.Themes
