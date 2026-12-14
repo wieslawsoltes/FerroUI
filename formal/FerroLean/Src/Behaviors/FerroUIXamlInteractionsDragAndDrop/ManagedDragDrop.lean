@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsDragAndDrop.ManagedDragDrop
 -/
 
-namespace FerroLean.DragAndDrop.ManagedDragDrop
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsDragAndDrop.ManagedDragDrop
 
 structure DragSt where
   dragging : Bool
@@ -19,4 +19,4 @@ theorem managed_drag_drop_end_resets_to_idle_idempotently (p e : Nat) (s : DragS
     endDrag (endDrag s) = idleDrag := by
   simp [endDrag, beginDrag, idleDrag]
 
-end FerroLean.DragAndDrop.ManagedDragDrop
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsDragAndDrop.ManagedDragDrop

@@ -2,7 +2,7 @@
   # FerroLean.Core.Models.BoardAndRibbonComponents
 -/
 
-namespace FerroLean.Controls
+namespace FerroLean.Core.Models.BoardAndRibbonComponents
 
 /-- Association-list lookup (`HashMap::get` model with head-wins shadowing). -/
 def alistLookup (m : List (String × String)) (k : String) : Option String :=
@@ -24,4 +24,22 @@ def XamlNsScope.lookup : XamlNsScope → String → Option String
     | some v => some v
     | none => parent.lookup alias
 
-end FerroLean.Controls
+def XamlNsScope.extend (parent : Option XamlNsScope) (decls : List (String × String)) : XamlNsScope :=
+  match parent with
+  | some p => if decls.isEmpty then p else .child p decls none
+  | none => .root decls none
+
+def XamlNsScope.aliases : XamlNsScope → List (String × String)
+  | .root decls _ => decls
+  | .child parent decls _ => decls ++ parent.aliases
+
+def appendUnique (xs : List Nat) (c : Nat) : List Nat :=
+  if c ∈ xs then xs else xs ++ [c]
+
+def XamlNsScope.loadConditions : XamlNsScope → List Nat
+  | .root _ none => []
+  | .root _ (some c) => [c]
+  | .child parent _ none => parent.loadConditions
+  | .child parent _ (some c) => appendUnique parent.loadConditions c
+
+end FerroLean.Core.Models.BoardAndRibbonComponents

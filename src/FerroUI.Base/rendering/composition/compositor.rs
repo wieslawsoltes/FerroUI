@@ -1566,6 +1566,22 @@ impl<T: Send + 'static> ServerJobTask<T> {
         self.complete(ServerJobOutcome::Faulted(error))
     }
 
+    /// A task whose job has not run, completed with [`complete_for_tests`](Self::complete_for_tests):
+    /// for the tests of the layers above, which play the render thread (the feature `testing`).
+    #[cfg(feature = "testing")]
+    pub fn pending_for_tests() -> Self {
+        Self::new()
+    }
+
+    /// Completes a task of [`pending_for_tests`](Self::pending_for_tests) as its job would.
+    #[cfg(feature = "testing")]
+    pub fn complete_for_tests(&self, outcome: Result<T, ServerJobError>) {
+        match outcome {
+            Ok(result) => self.set_result(result),
+            Err(error) => self.set_exception(error),
+        }
+    }
+
     /// Whether the job has run.
     pub fn is_completed(&self) -> bool {
         !matches!(*self.shared.outcome.lock().unwrap(), ServerJobOutcome::Running)

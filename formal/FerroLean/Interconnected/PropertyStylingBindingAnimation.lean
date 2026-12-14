@@ -8,6 +8,7 @@ import FerroLean.Core.Models.FileInvariants
 -/
 
 namespace FerroLean.Interconnected.PropertyStylingBindingAnimation
+open FerroLean.Core.Models.FileInvariants
 
 /-- BindingPriority rank matching `src/FerroUI.Base/data/binding_priority.rs`:
     lower integer wins (`Animation = -1` beats `LocalValue = 0` beats `StyleTrigger = 1` ...). -/
@@ -62,10 +63,10 @@ theorem dynamic_data_to_selection_bounds_conservation
 
 /-- Style Trigger deactivation restores underlying Local/Style value without leaking state. -/
 theorem style_trigger_deactivate_restores_base (base trig : Int) :
-    let s : FerroLean.Core.FileInvariants.PropSlot Int := ⟨base, none⟩
+    let s : FerroLean.Core.Models.FileInvariants.PropSlot Int := ⟨base, none⟩
     (s.setLocal trig).effective = trig ∧
     (s.setLocal trig).clearLocal.effective = base :=
-  ⟨(FerroLean.Core.FileInvariants.propSlot_laws ⟨base, none⟩ trig).1,
-   (FerroLean.Core.FileInvariants.propSlot_laws ⟨base, none⟩ trig).2.1⟩
+  ⟨(FerroLean.Core.Models.FileInvariants.prop_slot_laws ⟨base, none⟩ trig).1,
+   (FerroLean.Core.Models.FileInvariants.prop_slot_laws ⟨base, none⟩ trig).2.1⟩
 
 end FerroLean.Interconnected.PropertyStylingBindingAnimation
