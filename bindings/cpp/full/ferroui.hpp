@@ -224,7 +224,7 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = -289949477949417170;
+inline constexpr std::int64_t api_fingerprint = -961623115018096359;
 inline constexpr std::int64_t selection_fingerprint = 0;
 
 /// The event being handled (docs/c-abi.md, section 34): call these from inside a handler. The
@@ -2550,6 +2550,13 @@ public:
     std::string inlines() const { return detail::get_string(this->handle(), 415); }
     Self& inlines(std::string_view value_) { detail::set_string(this->handle(), 415, value_); return this->self(); }
     Self& inlines(const char* value_) { return inlines(std::string_view(value_)); }
+    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
+    /// follows the text size and bold text settings of the system (WinUI's
+    /// `TextBlock.IsTextScaleFactorEnabled`,
+    /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+    /// with the class where the build looks properties up by name.
+    bool is_text_scale_factor_enabled() const { return detail::get_bool(this->handle(), 1160); }
+    Self& is_text_scale_factor_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 1160, value_)); return this->self(); }
     /// IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the text,
     /// read only.
     bool is_text_trimmed() const { return detail::get_bool(this->handle(), 503); }
@@ -2900,6 +2907,12 @@ public:
     std::string foreground() const { return detail::get_string(this->handle(), 333); }
     Self& foreground(std::string_view value_) { detail::set_string(this->handle(), 333, value_); return this->self(); }
     Self& foreground(const char* value_) { return foreground(std::string_view(value_)); }
+    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
+    /// follows the text size and bold text settings of the system (WinUI's
+    /// `Control.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]).
+    /// Registered on its first use, and with the class where the build looks properties up by name.
+    bool is_text_scale_factor_enabled() const { return detail::get_bool(this->handle(), 1160); }
+    Self& is_text_scale_factor_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 1160, value_)); return this->self(); }
     /// LetterSpacing. Defines the `LetterSpacing` property.
     double letter_spacing() const { return detail::get_f64(this->handle(), 568); }
     Self& letter_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 568, value_)); return this->self(); }
@@ -3672,6 +3685,21 @@ public:
     static std::string get_foreground(const Object& target) { return detail::get_string(target.handle(), 966); }
     static void set_foreground(const Object& target, std::string_view value_) { detail::set_string(target.handle(), 966, value_); }
     static void set_foreground(const Object& target, const char* value_) { set_foreground(target, std::string_view(value_)); }
+    /// TextElement.IsTextScaleFactorEnabled (attached). Defines the `IsTextScaleFactorEnabled`
+    /// property (WinUI's `TextElement.IsTextScaleFactorEnabled`,
+    /// `Control.IsTextScaleFactorEnabled`, ...): whether text follows the text size of the system
+    /// ([`IPlatformAccessibilitySettings::text_scale`]) and its bold text setting
+    /// ([`PlatformAccessibilityValues::bold_text_enabled`]). `true` by default and inherited, as
+    /// WinUI's (it inherits through `TextFormatting`), so `False` on a page or a control keeps the
+    /// text under it at the sizes and weights it sets (#1829). Registered on the first use of an
+    /// accessor of the property, and with the properties of the class where the build looks
+    /// properties up by name (`TypeInfo::LOOKUP_BY_NAME`), so that an application without text
+    /// scaling links none of it. [`IPlatformAccessibilitySettings::text_scale`]:
+    /// ferroui_base::platform::IPlatformAccessibilitySettings::text_scale
+    /// [`PlatformAccessibilityValues::bold_text_enabled`]:
+    /// ferroui_base::platform::PlatformAccessibilityValues::bold_text_enabled
+    static bool get_is_text_scale_factor_enabled(const Object& target) { return detail::get_bool(target.handle(), 1161); }
+    static void set_is_text_scale_factor_enabled(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 1161, value_)); }
     /// TextElement.Language (attached). The inherited text language, a locale. Markup accepts a
     /// BCP-47 language tag (an IETF tag, as for a culture), and an empty tag (the invariant
     /// culture, the unknown locale `und`) resolves to the preferred application language when text
@@ -5590,6 +5618,13 @@ public:
     /// HorizontalContentAlignment. Defines the `HorizontalContentAlignment` property.
     HorizontalAlignment horizontal_content_alignment() const { return static_cast<HorizontalAlignment>(detail::get_i64(this->handle(), 381)); }
     Self& horizontal_content_alignment(HorizontalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 381, static_cast<std::int64_t>(value_))); return this->self(); }
+    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
+    /// follows the text size and bold text settings of the system (WinUI's
+    /// `ContentPresenter.IsTextScaleFactorEnabled`,
+    /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+    /// with the class where the build looks properties up by name.
+    bool is_text_scale_factor_enabled() const { return detail::get_bool(this->handle(), 1160); }
+    Self& is_text_scale_factor_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 1160, value_)); return this->self(); }
     /// LetterSpacing. Defines the `LetterSpacing` property.
     double letter_spacing() const { return detail::get_f64(this->handle(), 568); }
     Self& letter_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 568, value_)); return this->self(); }
@@ -6982,8 +7017,10 @@ public:
 /// set by the theme, where WinUI takes it from the default font of a font icon. The font is not
 /// bundled: off Windows an application supplies a symbol font and sets `SymbolThemeFontFamily` or
 /// the icon's `FontFamily` (docs/porting/winui-controls.md, section 5.2). The WinUI theme has the
-/// template; the Fluent and Simple themes have none. Missing (docs/porting/winui-controls.md,
-/// FontIcon): `IsTextScaleFactorEnabled` (FerroUI has no text scale factor).
+/// template; the Fluent and Simple themes have none. `IsTextScaleFactorEnabled` is the property of
+/// the control ([`TemplatedControl::is_text_scale_factor_enabled_property`]); as in WinUI, the
+/// glyph keeps its size and weight with the text size and bold text settings of the system: the
+/// text part of the template has text scaling off (`CFontIcon::ApplyTemplate`, #1829).
 template <class Self>
 class FontIconApi : public IconElementApi<Self> {
 public:
@@ -7029,8 +7066,7 @@ public:
     static constexpr std::int64_t type_id = 162;
 };
 
-/// The description of a [`FontIcon`] (WinUI's `FontIconSource`). Missing
-/// (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled`.
+/// The description of a [`FontIcon`] (WinUI's `FontIconSource`).
 template <class Self>
 class FontIconSourceApi : public IconSourceApi<Self> {
 public:
@@ -7054,6 +7090,11 @@ public:
     std::string glyph() const { return detail::get_string(this->handle(), 346); }
     Self& glyph(std::string_view value_) { detail::set_string(this->handle(), 346, value_); return this->self(); }
     Self& glyph(const char* value_) { return glyph(std::string_view(value_)); }
+    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: the value of the
+    /// property of the icons the source makes (WinUI's `FontIconSource.IsTextScaleFactorEnabled`).
+    /// `true` by default.
+    bool is_text_scale_factor_enabled() const { return detail::get_bool(this->handle(), 1160); }
+    Self& is_text_scale_factor_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 1160, value_)); return this->self(); }
     /// MirroredWhenRightToLeft. Defines the `MirroredWhenRightToLeft` property.
     bool mirrored_when_right_to_left() const { return detail::get_bool(this->handle(), 624); }
     Self& mirrored_when_right_to_left(bool value_) { detail::check(ferro_set_bool(this->handle(), 624, value_)); return this->self(); }
@@ -12733,6 +12774,13 @@ public:
     Self& foreground(const char* value_) { return foreground(std::string_view(value_)); }
     /// HasOverflowContent.
     bool has_overflow_content() const { return detail::get_bool(this->handle(), 362); }
+    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
+    /// follows the text size and bold text settings of the system (WinUI's
+    /// `RichTextBlock.IsTextScaleFactorEnabled`,
+    /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+    /// with the class where the build looks properties up by name.
+    bool is_text_scale_factor_enabled() const { return detail::get_bool(this->handle(), 1160); }
+    Self& is_text_scale_factor_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 1160, value_)); return this->self(); }
     /// IsTextSelectionEnabled.
     bool is_text_selection_enabled() const { return detail::get_bool(this->handle(), 502); }
     Self& is_text_selection_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 502, value_)); return this->self(); }

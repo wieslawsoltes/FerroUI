@@ -1579,6 +1579,11 @@ FerroStatus ferro_slice_release(int64_t token);
 #define FERRO_BASE_FORM_FACTOR_TYPE_MOBILE 2
 #define FERRO_BASE_FORM_FACTOR_TYPE_TV 3
 
+/* The members of `ferroui_base::platform::PlatformContrast`. */
+#define FERRO_BASE_PLATFORM_CONTRAST_NORMAL 0
+#define FERRO_BASE_PLATFORM_CONTRAST_MORE 1
+#define FERRO_BASE_PLATFORM_CONTRAST_FORCED_COLORS 2
+
 /* The members of `ferroui_base::platform::PlatformGraphicsExternalImageFormat`. */
 #define FERRO_BASE_PLATFORM_GRAPHICS_EXTERNAL_IMAGE_FORMAT_R8_G8_B8_A8_U_NORM 0
 #define FERRO_BASE_PLATFORM_GRAPHICS_EXTERNAL_IMAGE_FORMAT_B8_G8_R8_A8_U_NORM 1
@@ -2967,6 +2972,14 @@ typedef struct FerroBaseLtrbRect {
     double bottom;
 } FerroBaseLtrbRect;
 
+/* `ferroui_base::platform::PlatformAccessibilityValues` as a C struct. */
+typedef struct FerroBasePlatformAccessibilityValues {
+    double text_scale_factor;
+    bool bold_text_enabled;
+    int32_t contrast;
+    bool auto_hide_scroll_bars;
+} FerroBasePlatformAccessibilityValues;
+
 /* `ferroui_base::platform::PlatformGraphicsDrmFormat` as a C struct. */
 typedef struct FerroBasePlatformGraphicsDrmFormat {
     uint32_t format;
@@ -3362,6 +3375,10 @@ FerroStatus ferro_base_utf8_index_to_utf16(const char* text, int64_t text_length
 // Calls `ferroui_base::platform::render_interface_supports_open_gl`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_render_interface_supports_open_gl(bool* out);
+
+// Calls `ferroui_base::platform::scaled_font_size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_scaled_font_size(double font_size, double text_scale_factor, double* out);
 
 // Calls `ferroui_base::platform::storage::file_io::path::is_directory_separator`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

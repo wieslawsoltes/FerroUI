@@ -289,8 +289,8 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = -289949477949417170
-let ferroSelectionFingerprintOfBindings: Int64 = 3295420037624152715
+let ferroApiFingerprintOfBindings: Int64 = -961623115018096359
+let ferroSelectionFingerprintOfBindings: Int64 = -8417074616787909191
 
 func ferroRegisterTypes() {
     _ = Library.function("ferro_type_button", (@convention(c) () -> Int64).self)()
@@ -1044,6 +1044,14 @@ extension TemplatedControlProtocol {
         get { ferroGetStringValue(handle, 333) }
         nonmutating set { ferroSetStringValue(handle, 333, newValue) }
     }
+    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
+    /// follows the text size and bold text settings of the system (WinUI's
+    /// `Control.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]).
+    /// Registered on its first use, and with the class where the build looks properties up by name.
+    public var isTextScaleFactorEnabled: Bool {
+        get { ferroGetBoolValue(handle, 1160) }
+        nonmutating set { ferroSetBoolValue(handle, 1160, newValue) }
+    }
     /// LetterSpacing. Defines the `LetterSpacing` property.
     public var letterSpacing: Double {
         get { ferroGetF64Value(handle, 568) }
@@ -1296,6 +1304,15 @@ extension TextBlockProtocol {
     public var inlines: String {
         get { ferroGetStringValue(handle, 415) }
         nonmutating set { ferroSetStringValue(handle, 415, newValue) }
+    }
+    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
+    /// follows the text size and bold text settings of the system (WinUI's
+    /// `TextBlock.IsTextScaleFactorEnabled`,
+    /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+    /// with the class where the build looks properties up by name.
+    public var isTextScaleFactorEnabled: Bool {
+        get { ferroGetBoolValue(handle, 1160) }
+        nonmutating set { ferroSetBoolValue(handle, 1160, newValue) }
     }
     /// IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the text,
     /// read only.

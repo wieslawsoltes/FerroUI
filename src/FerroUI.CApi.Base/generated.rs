@@ -4233,6 +4233,25 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::platform::PlatformContrast` with the value `value`.
+    pub fn platform_contrast_from(value: i32) -> Outcome<::ferroui_base::platform::PlatformContrast> {
+        match value {
+            0 => Ok(::ferroui_base::platform::PlatformContrast::Normal),
+            1 => Ok(::ferroui_base::platform::PlatformContrast::More),
+            2 => Ok(::ferroui_base::platform::PlatformContrast::ForcedColors),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::PlatformContrast`.
+    pub fn platform_contrast_to(value: ::ferroui_base::platform::PlatformContrast) -> i32 {
+        match value {
+            ::ferroui_base::platform::PlatformContrast::Normal => 0,
+            ::ferroui_base::platform::PlatformContrast::More => 1,
+            ::ferroui_base::platform::PlatformContrast::ForcedColors => 2,
+        }
+    }
+
     /// The member of `ferroui_base::platform::PlatformGraphicsExternalImageFormat` with the value `value`.
     pub fn platform_graphics_external_image_format_from(value: i32) -> Outcome<::ferroui_base::platform::PlatformGraphicsExternalImageFormat> {
         match value {
@@ -8440,6 +8459,28 @@ impl FerroBaseLtrbRect {
     }
 }
 
+/// `ferroui_base::platform::PlatformAccessibilityValues` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroBasePlatformAccessibilityValues {
+    pub text_scale_factor: f64,
+    pub bold_text_enabled: bool,
+    pub contrast: i32,
+    pub auto_hide_scroll_bars: bool,
+}
+
+impl FerroBasePlatformAccessibilityValues {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_base::platform::PlatformAccessibilityValues> {
+        Ok(::ferroui_base::platform::PlatformAccessibilityValues { text_scale_factor: self.text_scale_factor, bold_text_enabled: self.bold_text_enabled, contrast: crate::enums::platform_contrast_from(self.contrast)?, auto_hide_scroll_bars: self.auto_hide_scroll_bars })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_base::platform::PlatformAccessibilityValues) -> Self {
+        Self { text_scale_factor: value.text_scale_factor, bold_text_enabled: value.bold_text_enabled, contrast: crate::enums::platform_contrast_to(value.contrast), auto_hide_scroll_bars: value.auto_hide_scroll_bars }
+    }
+}
+
 /// `ferroui_base::platform::PlatformGraphicsDrmFormat` as a C struct.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -9656,6 +9697,18 @@ pub unsafe extern "C" fn ferro_base_render_interface_supports_open_gl(out: *mut 
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_base::platform::render_interface_supports_open_gl();
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::scaled_font_size` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_scaled_font_size(font_size: f64, text_scale_factor: f64, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_base::platform::scaled_font_size(font_size, text_scale_factor);
         out.set(result);
         Ok(())
     })

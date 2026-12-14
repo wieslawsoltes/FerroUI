@@ -515,8 +515,8 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = -289949477949417170
-_SELECTION_FINGERPRINT = 3295420037624152715
+_API_FINGERPRINT = -961623115018096359
+_SELECTION_FINGERPRINT = -8417074616787909191
 
 
 def _register_types():
@@ -1452,6 +1452,20 @@ class TemplatedControl(Control):
         _set_str(self.handle, 333, value)
 
     @property
+    def is_text_scale_factor_enabled(self) -> bool:
+        """IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the
+        text follows the text size and bold text settings of the system (WinUI's
+        `Control.IsTextScaleFactorEnabled`,
+        [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use,
+        and with the class where the build looks properties up by name.
+        """
+        return _get_bool(self.handle, 1160)
+
+    @is_text_scale_factor_enabled.setter
+    def is_text_scale_factor_enabled(self, value: bool) -> None:
+        _set_bool(self.handle, 1160, value)
+
+    @property
     def letter_spacing(self) -> float:
         """LetterSpacing. Defines the `LetterSpacing` property."""
         return _get_f64(self.handle, 568)
@@ -1766,6 +1780,20 @@ class TextBlock(Control):
     @inlines.setter
     def inlines(self, value: str) -> None:
         _set_str(self.handle, 415, value)
+
+    @property
+    def is_text_scale_factor_enabled(self) -> bool:
+        """IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the
+        text follows the text size and bold text settings of the system (WinUI's
+        `TextBlock.IsTextScaleFactorEnabled`,
+        [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use,
+        and with the class where the build looks properties up by name.
+        """
+        return _get_bool(self.handle, 1160)
+
+    @is_text_scale_factor_enabled.setter
+    def is_text_scale_factor_enabled(self, value: bool) -> None:
+        _set_bool(self.handle, 1160, value)
 
     @property
     def is_text_trimmed(self) -> bool:

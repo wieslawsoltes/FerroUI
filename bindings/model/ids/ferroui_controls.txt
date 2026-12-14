@@ -3503,3 +3503,15 @@
 3502	method ferroui_controls::VisualStateGroup::winning_trigger
 3503	method ferroui_controls::VisualStateGroup::pending_state
 3504	static_method ferroui_controls::VisualStateManager::set_preview_trigger_viewport
+3505	method ferroui_controls::presenters::ContentPresenter::is_text_scale_factor_enabled
+3506	method ferroui_controls::presenters::ContentPresenter::set_is_text_scale_factor_enabled
+3507	method ferroui_controls::primitives::TemplatedControl::is_text_scale_factor_enabled
+3508	method ferroui_controls::primitives::TemplatedControl::set_is_text_scale_factor_enabled
+3509	method ferroui_controls::FontIconSource::is_text_scale_factor_enabled
+3510	method ferroui_controls::FontIconSource::set_is_text_scale_factor_enabled
+3511	method ferroui_controls::documents::TextElement::is_text_scale_factor_enabled
+3512	method ferroui_controls::documents::TextElement::set_is_text_scale_factor_enabled
+3513	method ferroui_controls::TextBlock::is_text_scale_factor_enabled
+3514	method ferroui_controls::TextBlock::set_is_text_scale_factor_enabled
+3515	method ferroui_controls::RichTextBlock::is_text_scale_factor_enabled
+3516	method ferroui_controls::RichTextBlock::set_is_text_scale_factor_enabled

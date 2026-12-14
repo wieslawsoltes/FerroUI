@@ -1831,3 +1831,6 @@
 1830	static_method ferroui_base::layout::LayoutHelper::round_winui_size
 1831	static_method ferroui_base::layout::LayoutHelper::round_winui_point
 1832	static_method ferroui_base::media::CustomEffectRegistry::invocation_name
+1833	struct ferroui_base::platform::PlatformAccessibilityValues
+1834	function ferroui_base::platform::scaled_font_size
+1835	enum ferroui_base::platform::PlatformContrast
