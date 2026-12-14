@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroRibbon.FerroRibbonCore.Commands
 -/
 
-namespace FerroLean.FerroRibbonCore.Commands
+namespace FerroLean.Components.FerroRibbon.FerroRibbonCore.Commands
 
 structure ModMask where
   ctrl : Bool
@@ -20,4 +20,4 @@ theorem ribbon_modifier_meta_as_control_idempotent_and_preserves (t sm : Bool) (
   rcases m with ⟨c, s, a, me⟩
   cases t <;> cases sm <;> cases c <;> cases s <;> cases a <;> cases me <;> decide
 
-end FerroLean.FerroRibbonCore.Commands
+end FerroLean.Components.FerroRibbon.FerroRibbonCore.Commands

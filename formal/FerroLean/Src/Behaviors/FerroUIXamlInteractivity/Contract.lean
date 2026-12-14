@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Contract
 -/
 
-namespace FerroLean.Interactivity.Contract
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Contract
 
 def findChain (tbl : Nat → Option Nat) : List Nat → Option Nat
   | [] => none
@@ -17,4 +17,4 @@ theorem interface_table_latest_wins_and_subclass_shadows_base
   refine ⟨by simp [findChain, hs], ?_⟩
   by_cases h : base = sub <;> simp [findChain, h, hb]
 
-end FerroLean.Interactivity.Contract
+end FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Contract

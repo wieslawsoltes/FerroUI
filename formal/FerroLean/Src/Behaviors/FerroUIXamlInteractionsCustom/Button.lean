@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Button
 -/
 
-namespace FerroLean.InteractionsCustom.Button
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Button
 
 def clickFires (en att : Bool) (req saved : Nat) : Bool :=
   en && att && decide (req = saved)
@@ -13,4 +13,4 @@ theorem button_click_modifier_latch_and_gate (req m : Nat) :
     clickFires false true req m = false := by
   simp [clickFires]
 
-end FerroLean.InteractionsCustom.Button
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Button

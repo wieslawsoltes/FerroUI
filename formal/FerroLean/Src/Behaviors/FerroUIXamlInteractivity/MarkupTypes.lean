@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractivity.MarkupTypes
 -/
 
-namespace FerroLean.Interactivity.MarkupTypes
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractivity.MarkupTypes
 
 inductive BoxVal | rc (x : Nat) | opt (o : Option Nat) | bare (x : Nat) | other deriving DecidableEq
 
@@ -20,4 +20,4 @@ theorem interactivity_rc_of_uniform_three_box_unboxing (x : Nat) :
     rcOf .other = none := by
   simp [rcOf]
 
-end FerroLean.Interactivity.MarkupTypes
+end FerroLean.Src.Behaviors.FerroUIXamlInteractivity.MarkupTypes

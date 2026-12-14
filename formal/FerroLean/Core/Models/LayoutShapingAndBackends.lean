@@ -2,9 +2,9 @@
   # FerroLean.Core.Models.LayoutShapingAndBackends
 -/
 
-namespace FerroLean.Text
+namespace FerroLean.Core.Models.LayoutShapingAndBackends
 
-theorem getLast?_reverse_eq_head? {α : Type} (xs : List α) :
+theorem get_last_opt_reverse_eq_head_opt {α : Type} (xs : List α) :
     xs.reverse.getLast? = xs.head? := by
   induction xs with
   | nil => rfl
@@ -18,4 +18,4 @@ theorem getLast?_reverse_eq_head? {α : Type} (xs : List α) :
         simp only [List.cons_append, List.getLast?_cons, ihl]; rfl
     exact hlast rest.reverse x
 
-end FerroLean.Text
+end FerroLean.Core.Models.LayoutShapingAndBackends

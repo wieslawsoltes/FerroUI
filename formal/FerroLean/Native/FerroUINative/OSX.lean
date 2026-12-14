@@ -2,7 +2,7 @@
   # FerroLean.Native.FerroUINative.OSX
 -/
 
-namespace FerroLean.Native.OSX
+namespace FerroLean.Native.FerroUINative.OSX
 
 def underlineHeight (h : Int) : Int := if h < 1 then 0 else 1
 def buttonBarHeight (hint : Int) : Int := if 0 < hint then hint else 0
@@ -18,4 +18,4 @@ theorem macos_autofit_titlebar_geometry_and_underline (newH h hint : Int) :
     · exact Or.inr rfl
   · split <;> omega
 
-end FerroLean.Native.OSX
+end FerroLean.Native.FerroUINative.OSX

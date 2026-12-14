@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroBoard.FerroBoardControls.Input
 -/
 
-namespace FerroLean.FerroBoardControls.Input
+namespace FerroLean.Components.FerroBoard.FerroBoardControls.Input
 
 def clampRange (start len curLen : Nat) : Nat × Nat :=
   let s := min start curLen
@@ -18,4 +18,4 @@ theorem text_box_input_replace_clamp_and_max_length_bound
   dsimp only [clampRange]
   omega
 
-end FerroLean.FerroBoardControls.Input
+end FerroLean.Components.FerroBoard.FerroBoardControls.Input
