@@ -18,8 +18,8 @@ Example:
     --startup-cmd '{bin} --backend quartz --surface raster --only app:30' \\
     --train-cmd '{bin} --backend quartz --surface raster --only app:300' \\
     --hybrid-cold-crates ferroui-themes-winui,ferroui-controls \\
-    --cargo /Volumes/1TB-macOS/fcargo \\
-    --work-dir /Volumes/1TB-macOS/pgo-work
+    --cargo /Volumes/example/fcargo \\
+    --work-dir /Volumes/example/pgo-work
 """
 
 from __future__ import annotations

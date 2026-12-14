@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractions.Clipboard
 -/
 
-namespace FerroLean.Interactions.Clipboard
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractions.Clipboard
 
 def readClip (fmtNonEmpty validAppId : Bool) (appHit platHit : Option Nat) : Option Nat :=
   if !fmtNonEmpty then none
@@ -16,4 +16,4 @@ theorem clipboard_data_empty_format_rejected_and_app_shortcircuit
     readClip true false (some v) plat = plat := by
   cases validApp <;> simp [readClip, Option.orElse]
 
-end FerroLean.Interactions.Clipboard
+end FerroLean.Src.Behaviors.FerroUIXamlInteractions.Clipboard

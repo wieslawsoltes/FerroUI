@@ -2,7 +2,7 @@
   # FerroLean.Src.Dock.FerroDockFerro.Controls
 -/
 
-namespace FerroLean.Dock.FerroControls
+namespace FerroLean.Src.Dock.FerroDockFerro.Controls
 
 structure OverlayVis where
   pseudoOpen : Bool
@@ -18,4 +18,4 @@ theorem dock_selector_overlay_visibility_hit_test_lockstep (isOpen : Bool) :
     syncOverlay false = ⟨false, false, false⟩ := by
   cases isOpen <;> decide
 
-end FerroLean.Dock.FerroControls
+end FerroLean.Src.Dock.FerroDockFerro.Controls
