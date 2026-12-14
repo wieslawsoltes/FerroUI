@@ -58056,6 +58056,13 @@
       "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.bitmap_decode_at_size_interpolation_quality",
       "pattern": "pub fn decode_at_size\\([\\s\\S]*?width\\.max\\(0\\), height\\.max\\(0\\)[\\s\\S]*?pub fn interpolation_quality\\(",
       "dotall": true
+    },
+    {
+      "id": "src.android.ferro_ui_android.image_fetcher_size_cap_and_status",
+      "file": "src/Android/FerroUI.Android/platform/android_image_fetcher.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02.platform_android_image_fetcher_size_cap_and_codes",
+      "pattern": "pub\\(crate\\) const MAX_IMAGE_BYTES: u64 = 128 \\* 1024 \\* 1024;[\\s\\S]*?bytes\\.len\\(\\) as u64 \\+ chunk\\.len\\(\\) as u64 > MAX_IMAGE_BYTES",
+      "dotall": true
     }
   ]
 }
