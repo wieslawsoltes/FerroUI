@@ -57914,6 +57914,13 @@
       "dotall": true,
       "law": "FerroLean.Src.FerroUISystem.SubscriptionGuards.subscription_guards_account",
       "description": "src/FerroUI.System: detach wraps the guard in ManuallyDrop and takes the handle out, so a detached handle is owned by the caller and never disposed by the guard."
+    },
+    {
+      "id": "src.ferro_ui_capi_base.subscription_opaque_insert",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "crate::opaque::insert::<::ferroui_system::Subscription>\\(result\\)",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_opaque_handle_bijection_and_retain_release_safe",
+      "description": "src/FerroUI.CApi.Base: generated opaque handles store Subscription directly so dropping/releasing disposes the subscription guard once (#1911)."
     }
   ]
 }
