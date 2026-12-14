@@ -56598,7 +56598,7 @@
     {
       "id": "src.ferro_ui_browser.browser_uses_edit_context_exact_partition",
       "file": "src/Browser/FerroUI.Browser/browser_text_input_method.rs",
-      "pattern": "fn\\s+uses_edit_context\\(available:\\s*bool,\\s*masked:\\s*bool,\\s*text_input_element:\\s*bool\\)",
+      "pattern": "fn\\s+uses_edit_context\\(available:\\s*bool,\\s*masked:\\s*bool,\\s*text_input_element:\\s*bool,\\s*accessible:\\s*bool\\)",
       "law": "FerroLean.Interconnected.EditContextAndModalFocusBridge.browser_uses_edit_context_exact_partition"
     },
     {
