@@ -224,6 +224,7 @@ members = [
     "src/FerroUI.CApi.Base",
     "src/FerroUI.CApi.Controls",
     "src/FerroUI.CApi.Controls.Extra",
+    "src/FerroUI.CApi.Frameworks",
     "src/FerroUI.CApi.App",
     "external/XamlX/src/XamlX",
     "tests/FerroUI.Markup.Xaml.UnitTests",

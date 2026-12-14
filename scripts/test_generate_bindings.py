@@ -92,7 +92,8 @@ class ModelTests(unittest.TestCase):
         self.assertFalse(os.path.isdir(os.path.join(MODEL.ROOT, "bindings", "model", "crates")))
         tables = sorted(os.listdir(os.path.join(MODEL.ROOT, "bindings", "model", "ids")))
         self.assertIn("ferroui_controls.txt", tables)
-        self.assertNotIn("ferroui_view.txt", tables, "a crate with no generated item has no ID table")
+        self.assertIn("ferroui_view.txt", tables)
+        self.assertNotIn("ferroui_build.txt", tables, "a crate with no generated item has no ID table")
         header = MODEL.meta.read(os.path.join(MODEL.ROOT, "src", "FerroUI.CApi.Controls", "include", "ferroui_controls.h"))
         self.assertNotIn("Defines the `ClickMode` property", header, "doc comments of the framework stay out")
 

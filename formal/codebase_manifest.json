@@ -325,6 +325,12 @@
       "primaryLaw": "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_columnar_kind_discriminants_sound"
     },
     {
+      "path": "src/FerroUI.CApi.Frameworks",
+      "domain": "dataReactiveDi",
+      "fileCount": 149,
+      "primaryLaw": "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation"
+    },
+    {
       "path": "src/FerroUI.Controls",
       "domain": "controlsAndThemes",
       "fileCount": 1224,

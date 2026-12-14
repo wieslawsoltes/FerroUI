@@ -12,6 +12,7 @@ import FerroLean.Src.FerroUICApiApp
 import FerroLean.Src.FerroUICApiBase
 import FerroLean.Src.FerroUICApiControls
 import FerroLean.Src.FerroUICApiControlsExtra
+import FerroLean.Src.FerroUICApiFrameworks
 import FerroLean.Src.FerroUIControls
 import FerroLean.Src.FerroUIControlsCharts
 import FerroLean.Src.FerroUIControlsColorPicker

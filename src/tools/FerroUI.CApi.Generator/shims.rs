@@ -394,6 +394,496 @@ pub const AREAS: &[AreaSpec] = &[
         dir: "src/FerroUI.CApi.Controls.Extra",
         uses: &["base", "controls"],
     },
+    AreaSpec {
+        name: "system-core",
+        krate: "ferroui_system",
+        framework_package: "ferroui-system",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("system-core"),
+        module: Some("system_core"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "splat",
+        krate: "ferroui_splat",
+        framework_package: "ferroui-splat",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("splat"),
+        module: Some("splat"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "system-core"],
+    },
+    AreaSpec {
+        name: "dependency-injection",
+        krate: "ferroui_dependency_injection",
+        framework_package: "ferroui-dependency-injection",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("dependency-injection"),
+        module: Some("dependency_injection"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "system-core", "splat"],
+    },
+    AreaSpec {
+        name: "reactive",
+        krate: "ferroui_reactive",
+        framework_package: "ferroui-reactive",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("reactive"),
+        module: Some("reactive"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "system-core"],
+    },
+    AreaSpec {
+        name: "dynamic-data",
+        krate: "ferroui_dynamic_data",
+        framework_package: "ferroui-dynamic-data",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("dynamic-data"),
+        module: Some("dynamic_data"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "system-core", "reactive"],
+    },
+    AreaSpec {
+        name: "reactiveui",
+        krate: "ferroui_reactiveui",
+        framework_package: "ferroui-reactiveui",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("reactiveui"),
+        module: Some("reactiveui"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "system-core", "splat", "reactive"],
+    },
+    AreaSpec {
+        name: "static-view-locator",
+        krate: "ferroui_static_view_locator",
+        framework_package: "ferroui-static-view-locator",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("static-view-locator"),
+        module: Some("static_view_locator"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "splat", "reactiveui", "reactiveui-controls"],
+    },
+    AreaSpec {
+        name: "markup-syntax",
+        krate: "ferroui_markup_syntax",
+        framework_package: "ferroui-markup-syntax",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("markup-syntax"),
+        module: Some("markup_syntax"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "system-core"],
+    },
+    AreaSpec {
+        name: "markup",
+        krate: "ferroui_markup",
+        framework_package: "ferroui-markup",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("markup"),
+        module: Some("markup"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "markup-syntax"],
+    },
+    AreaSpec {
+        name: "markup-xaml",
+        krate: "ferroui_markup_xaml",
+        framework_package: "ferroui-markup-xaml",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("markup-xaml"),
+        module: Some("markup_xaml"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "markup"],
+    },
+    AreaSpec {
+        name: "reload-protocol",
+        krate: "ferroui_reload_protocol",
+        framework_package: "ferroui-reload-protocol",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("reload-protocol"),
+        module: Some("reload_protocol"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "markup-xaml-loader",
+        krate: "ferroui_markup_xaml_loader",
+        framework_package: "ferroui-markup-xaml-loader",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("markup-xaml-loader"),
+        module: Some("markup_xaml_loader"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "markup", "markup-xaml", "reload-protocol"],
+    },
+    AreaSpec {
+        name: "markup-xaml-winui",
+        krate: "ferroui_markup_xaml_winui",
+        framework_package: "ferroui-markup-xaml-winui",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("markup-xaml-winui"),
+        module: Some("markup_xaml_winui"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "markup-xaml", "markup-xaml-loader"],
+    },
+    AreaSpec {
+        name: "xaml-interactivity",
+        krate: "ferroui_xaml_interactivity",
+        framework_package: "ferroui-xaml-interactivity",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("xaml-interactivity"),
+        module: Some("xaml_interactivity"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "markup-xaml"],
+    },
+    AreaSpec {
+        name: "xaml-behaviors-animations",
+        krate: "ferroui_xaml_behaviors_animations",
+        framework_package: "ferroui-xaml-behaviors-animations",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("xaml-behaviors-animations"),
+        module: Some("xaml_behaviors_animations"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "xaml-interactions",
+        krate: "ferroui_xaml_interactions",
+        framework_package: "ferroui-xaml-interactions",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("xaml-interactions"),
+        module: Some("xaml_interactions"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "xaml-interactivity"],
+    },
+    AreaSpec {
+        name: "xaml-interactions-custom",
+        krate: "ferroui_xaml_interactions_custom",
+        framework_package: "ferroui-xaml-interactions-custom",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("xaml-interactions-custom"),
+        module: Some("xaml_interactions_custom"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "system-core", "xaml-behaviors-animations", "xaml-interactivity"],
+    },
+    AreaSpec {
+        name: "xaml-interactions-draganddrop",
+        krate: "ferroui_xaml_interactions_draganddrop",
+        framework_package: "ferroui-xaml-interactions-draganddrop",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("xaml-interactions-draganddrop"),
+        module: Some("xaml_interactions_draganddrop"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "markup-xaml", "system-core", "xaml-interactivity"],
+    },
+    AreaSpec {
+        name: "xaml-interactions-draggable",
+        krate: "ferroui_xaml_interactions_draggable",
+        framework_package: "ferroui-xaml-interactions-draggable",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("xaml-interactions-draggable"),
+        module: Some("xaml_interactions_draggable"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "markup-xaml", "system-core", "xaml-interactivity"],
+    },
+    AreaSpec {
+        name: "xaml-interactions-events",
+        krate: "ferroui_xaml_interactions_events",
+        framework_package: "ferroui-xaml-interactions-events",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("xaml-interactions-events"),
+        module: Some("xaml_interactions_events"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "xaml-interactivity"],
+    },
+    AreaSpec {
+        name: "xaml-interactions-reactiveui",
+        krate: "ferroui_xaml_interactions_reactiveui",
+        framework_package: "ferroui-xaml-interactions-reactiveui",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("xaml-interactions-reactiveui"),
+        module: Some("xaml_interactions_reactiveui"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "reactive", "reactiveui", "splat", "xaml-interactivity"],
+    },
+    AreaSpec {
+        name: "xaml-interactions-responsive",
+        krate: "ferroui_xaml_interactions_responsive",
+        framework_package: "ferroui-xaml-interactions-responsive",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("xaml-interactions-responsive"),
+        module: Some("xaml_interactions_responsive"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "xaml-interactivity"],
+    },
+    AreaSpec {
+        name: "xaml-behaviors",
+        krate: "ferroui_xaml_behaviors",
+        framework_package: "ferroui-xaml-behaviors",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("xaml-behaviors"),
+        module: Some("xaml_behaviors"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "xaml-interactivity", "xaml-behaviors-animations", "xaml-interactions", "xaml-interactions-custom", "xaml-interactions-draganddrop", "xaml-interactions-draggable", "xaml-interactions-events", "xaml-interactions-reactiveui", "xaml-interactions-responsive"],
+    },
+    AreaSpec {
+        name: "view-syntax",
+        krate: "ferroui_view_syntax",
+        framework_package: "ferroui-view-syntax",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("view-syntax"),
+        module: Some("view_syntax"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "view",
+        krate: "ferroui_view",
+        framework_package: "ferroui-view",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("view"),
+        module: Some("view"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "markup"],
+    },
+    AreaSpec {
+        name: "dialogs",
+        krate: "ferroui_dialogs",
+        framework_package: "ferroui-dialogs",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("dialogs"),
+        module: Some("dialogs"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "markup-xaml", "system-core"],
+    },
+    AreaSpec {
+        name: "themes-simple",
+        krate: "ferroui_themes_simple",
+        framework_package: "ferroui-themes-simple",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("themes-simple"),
+        module: Some("themes_simple"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "dialogs", "markup-xaml"],
+    },
+    AreaSpec {
+        name: "themes-fluent",
+        krate: "ferroui_themes_fluent",
+        framework_package: "ferroui-themes-fluent",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("themes-fluent"),
+        module: Some("themes_fluent"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "dialogs", "markup-xaml"],
+    },
+    AreaSpec {
+        name: "themes-winui",
+        krate: "ferroui_themes_winui",
+        framework_package: "ferroui-themes-winui",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("themes-winui"),
+        module: Some("themes_winui"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "dialogs", "markup-xaml", "media-camera-controls", "media-video-controls"],
+    },
+    AreaSpec {
+        name: "themes-material",
+        krate: "ferroui_themes_material",
+        framework_package: "ferroui-themes-material",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("themes-material"),
+        module: Some("themes_material"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "dialogs", "markup-xaml", "media-camera-controls", "media-video-controls"],
+    },
+    AreaSpec {
+        name: "themes-macos",
+        krate: "ferroui_themes_macos",
+        framework_package: "ferroui-themes-macos",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("themes-macos"),
+        module: Some("themes_macos"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "dialogs", "markup-xaml", "media-camera-controls", "media-video-controls"],
+    },
+    AreaSpec {
+        name: "motion",
+        krate: "ferroui_motion",
+        framework_package: "ferroui-motion",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("motion"),
+        module: Some("motion"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "inspect",
+        krate: "ferroui_inspect",
+        framework_package: "ferroui-inspect",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("inspect"),
+        module: Some("inspect"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "markup", "markup-xaml"],
+    },
+    AreaSpec {
+        name: "diagnostics",
+        krate: "ferroui_diagnostics",
+        framework_package: "ferroui-diagnostics",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("diagnostics"),
+        module: Some("diagnostics"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "markup", "markup-xaml", "themes-winui", "color-picker", "treedatagrid-core", "treedatagrid"],
+    },
+    AreaSpec {
+        name: "devtools",
+        krate: "ferroui_devtools",
+        framework_package: "ferroui-devtools",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("devtools"),
+        module: Some("devtools"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "inspect"],
+    },
+    AreaSpec {
+        name: "svg",
+        krate: "ferroui_svg",
+        framework_package: "ferroui-svg",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("svg"),
+        module: Some("svg"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "markup-xaml"],
+    },
+    AreaSpec {
+        name: "fonts-inter",
+        krate: "ferroui_fonts_inter",
+        framework_package: "ferroui-fonts-inter",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("fonts-inter"),
+        module: Some("fonts_inter"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "fonts-web-core",
+        krate: "ferroui_fonts_web_core",
+        framework_package: "ferroui-fonts-web-core",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("fonts-web-core"),
+        module: Some("fonts_web_core"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "fonts-web",
+        krate: "ferroui_fonts_web",
+        framework_package: "ferroui-fonts-web",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("fonts-web"),
+        module: Some("fonts_web"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "fonts-web-core"],
+    },
+    AreaSpec {
+        name: "hot-patch",
+        krate: "ferroui_hot_patch",
+        framework_package: "ferroui-hot-patch",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("hot-patch"),
+        module: Some("hot_patch"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "system-core"],
+    },
+    AreaSpec {
+        name: "hot-reload",
+        krate: "ferroui_hot_reload",
+        framework_package: "ferroui-hot-reload",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("hot-reload"),
+        module: Some("hot_reload"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "markup-xaml", "markup-xaml-loader", "reload-protocol"],
+    },
+    AreaSpec {
+        name: "textmate-grammars",
+        krate: "ferroui_textmate_grammars",
+        framework_package: "ferroui-textmate-grammars",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("textmate-grammars"),
+        module: Some("textmate_grammars"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "textmate",
+        krate: "ferroui_textmate",
+        framework_package: "ferroui-textmate",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("textmate"),
+        module: Some("textmate"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "system-core", "textmate-grammars"],
+    },
+    AreaSpec {
+        name: "pretext",
+        krate: "ferroui_pretext",
+        framework_package: "ferroui-pretext",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("pretext"),
+        module: Some("pretext"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "protranslate-core",
+        krate: "ferroui_protranslate_core",
+        framework_package: "ferroui-protranslate-core",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("protranslate-core"),
+        module: Some("protranslate_core"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "protranslate-formats",
+        krate: "ferroui_protranslate_formats",
+        framework_package: "ferroui-protranslate-formats",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("protranslate-formats"),
+        module: Some("protranslate_formats"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "protranslate",
+        krate: "ferroui_protranslate",
+        framework_package: "ferroui-protranslate",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("protranslate"),
+        module: Some("protranslate"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "dependency-injection", "markup-xaml", "protranslate-core"],
+    },
+    AreaSpec {
+        name: "protranslate-studio",
+        krate: "ferroui_protranslate_studio",
+        framework_package: "ferroui-protranslate-studio",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("protranslate-studio"),
+        module: Some("protranslate_studio"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "system-core", "protranslate-core", "protranslate-formats"],
+    },
+    AreaSpec {
+        name: "mcp",
+        krate: "ferroui_mcp",
+        framework_package: "ferroui-mcp",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("mcp"),
+        module: Some("mcp"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "inspect", "reload-protocol"],
+    },
 ];
 
 fn area_spec(name: &str) -> Option<&'static AreaSpec> {
@@ -1534,6 +2024,9 @@ impl<'a> Generator<'a> {
                 output,
             } => self.callback_param(&c, ty, kind, inputs, output, area, used),
             Shape::Ref { inner, mutable } if matches!(**inner, Shape::Slice(_)) => {
+                if is_static_ref(ty) || is_static_mut_ref(ty) {
+                    return Err(format!("`{ty}` is not in this wave"));
+                }
                 let Shape::Slice(item) = &**inner else {
                     unreachable!()
                 };
@@ -1547,6 +2040,9 @@ impl<'a> Generator<'a> {
                 inner,
                 mutable: false,
             } if matches!(**inner, Shape::Array(..)) => {
+                if is_static_ref(ty) {
+                    return Err(format!("`{ty}` is not in this wave"));
+                }
                 let Shape::Array(item, length) = &**inner else {
                     unreachable!()
                 };
@@ -1990,6 +2486,40 @@ impl<'a> Generator<'a> {
             .ok_or("an array of values that are not numbers")?;
         let length = crate::items::integer_of(length)
             .ok_or_else(|| format!("an array of {length} items"))?;
+        if matches!(*kind, "u8" | "u16") {
+            let count = format!("{c}_count");
+            return Ok(ParamPlan {
+                params: vec![
+                    CParam {
+                        name: c.to_string(),
+                        ty: CType {
+                            rust: format!("*const {}", ty.rust),
+                            c: format!("const {}*", ty.c),
+                        },
+                        zero: "std::ptr::null()".to_string(),
+                    },
+                    CParam {
+                        name: count.clone(),
+                        ty: CType {
+                            rust: "i64".to_string(),
+                            c: "int64_t".to_string(),
+                        },
+                        zero: "0".to_string(),
+                    },
+                ],
+                prelude: vec![format!(
+                    "let {c}: [{}; {length}] = unsafe {{ shim::slice({c}, {count}) }}?.try_into().map_err(|_| shim::fault(shim::FERRO_INVALID_ARGUMENT, \"the array length does not match\"))?;",
+                    ty.rust
+                )],
+                wrappers: Vec::new(),
+                argument: if by_reference {
+                    format!("&{c}")
+                } else {
+                    c.to_string()
+                },
+                fails_on_zero: length > 0,
+            });
+        }
         Ok(ParamPlan {
             params: vec![CParam {
                 name: c.to_string(),
@@ -3057,7 +3587,7 @@ pub fn generate(
                 .types
                 .opaques
                 .get(&item.path)
-                .is_some_and(|(owner, _)| owner == area.name)
+                .is_some_and(|(owner, _)| owner == area.name || (area.krate == "ferroui_system" && owner == "system"))
             {
                 item.status = Status::Generated;
                 item.reason = String::new();
@@ -3068,7 +3598,7 @@ pub fn generate(
                 .types
                 .interfaces
                 .get(&item.path)
-                .is_some_and(|owner| owner == area.name)
+                .is_some_and(|owner| owner == area.name || (area.krate == "ferroui_system" && owner == "system"))
             {
                 item.status = Status::Generated;
                 item.reason = String::new();
@@ -3373,21 +3903,21 @@ fn is_dyn_compatible(declared: &syn::ItemTrait) -> bool {
                 if receiver.reference.is_none() && receiver.colon_token.is_none() {
                     return false;
                 }
-                let mentions_self = |tokens: proc_macro2::TokenStream| {
+                let mentions_self_or_impl = |tokens: proc_macro2::TokenStream| {
                     tokens
                         .to_string()
                         .split(|ch: char| !ch.is_alphanumeric() && ch != '_')
-                        .any(|w| w == "Self")
+                        .any(|w| w == "Self" || w == "impl")
                 };
                 for input in &function.sig.inputs {
                     if let syn::FnArg::Typed(typed) = input {
-                        if mentions_self(quote::ToTokens::to_token_stream(&typed.ty)) {
+                        if mentions_self_or_impl(quote::ToTokens::to_token_stream(&typed.ty)) {
                             return false;
                         }
                     }
                 }
                 if let syn::ReturnType::Type(_, ty) = &function.sig.output {
-                    if mentions_self(quote::ToTokens::to_token_stream(ty)) {
+                    if mentions_self_or_impl(quote::ToTokens::to_token_stream(ty)) {
                         return false;
                     }
                 }

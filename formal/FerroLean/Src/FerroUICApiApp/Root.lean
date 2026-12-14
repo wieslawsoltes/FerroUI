@@ -36,4 +36,16 @@ theorem capi_app_controls_extra_areas_pay_for_use (coreSyms extraAreaSyms select
   unfold appControlsExtraLinkedSymbols
   by_cases h : selectedExtraAreas = 0 <;> simp [h]
 
+/-- `FerroUI.CApi.App` gates all 49 optional framework-crate areas behind
+    `#[cfg(any(feature = "area-...", ...))]`; enabling `k ≤ 49` framework areas links `0` extra
+    symbols when `k = 0`. -/
+def appFrameworksLinkedSymbols (coreSyms frameworkAreaSyms selectedFrameworkAreas : Nat) : Nat :=
+  coreSyms + (if selectedFrameworkAreas = 0 then 0 else frameworkAreaSyms)
+
+theorem capi_app_frameworks_areas_pay_for_use (coreSyms frameworkAreaSyms selectedFrameworkAreas : Nat) :
+    appFrameworksLinkedSymbols coreSyms frameworkAreaSyms 0 = coreSyms ∧
+    appFrameworksLinkedSymbols coreSyms frameworkAreaSyms selectedFrameworkAreas ≤ coreSyms + frameworkAreaSyms := by
+  unfold appFrameworksLinkedSymbols
+  by_cases h : selectedFrameworkAreas = 0 <;> simp [h]
+
 end FerroLean.Src.FerroUICApiApp.Root
