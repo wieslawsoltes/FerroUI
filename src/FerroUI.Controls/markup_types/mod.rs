@@ -46,6 +46,7 @@ pub(crate) fn register() {
     MarkupType::register_table(crate::navigation::MARKUP_TYPES);
     // The enumerations and the event arguments of WinUI's NavigationView, declared next to them.
     MarkupType::register_table(crate::navigation_view_events::MARKUP_TYPES);
+    MarkupType::register_table(crate::back_navigation::MARKUP_TYPES);
     MarkupType::register_table(crate::image::MARKUP_TYPES);
     // A binding a property holds as its value is a binding: the wrapper is one more handle of
     // the binding type, so that a property of that type is a property of binding type.
@@ -105,6 +106,7 @@ pub(crate) fn register_value_type_table() {
     converters::register_value_type_table();
     crate::navigation::register_value_type_table();
     crate::navigation_view_events::register_value_type_table();
+    crate::back_navigation::register_value_type_table();
     crate::documents::register_value_type_table();
     crate::rich_text::register_value_type_table();
     crate::rich_edit_box::register_value_type_table();

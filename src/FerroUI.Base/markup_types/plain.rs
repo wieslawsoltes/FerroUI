@@ -1185,7 +1185,6 @@ pub(super) const TYPES: &[&MarkupType] = &[
 /// first used ([`ValueTypeRegistration`](crate::data::core::ValueTypeRegistration)).
 pub(super) fn register_value_types() {
     ValueTypes::register_nullable::<&'static TypeInfo>();
-    ValueTypes::register_used::<BackGestureEdge>();
     ValueTypes::register_nullable::<&'static FerroProperty>();
     ValueTypes::register_nullable::<MediaCollection<f64>>();
     ValueTypes::register_nullable::<RoutedEvent>();
@@ -1212,6 +1211,7 @@ pub(super) fn register_value_types() {
 /// Registers every type of this file that registers when it is first used: what the
 /// tables of types (`full-reflection`) register at start-up.
 pub(super) fn register_value_type_table() {
+    ValueTypes::register_used::<BackGestureEdge>();
     ValueTypes::register_used::<Vec<bool>>();
     ValueTypes::register_used::<Vec<u8>>();
     ValueTypes::register_used::<Vec<i32>>();
@@ -1619,6 +1619,6 @@ impl crate::data::core::ValueTypeRegistration for StringFormatMultiValueConverte
 
 impl crate::data::core::ValueTypeRegistration for BackGestureEdge {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<BackGestureEdge>();
+        ValueTypes::register_nullable_enum::<BackGestureEdge>();
     }
 }

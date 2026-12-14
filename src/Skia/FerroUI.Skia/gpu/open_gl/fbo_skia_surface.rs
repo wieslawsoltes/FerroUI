@@ -208,3 +208,9 @@ impl ISkiaSurface for FboSkiaSurface {
         self.depth_stencil.set(0);
     }
 }
+
+impl Drop for FboSkiaSurface {
+    fn drop(&mut self) {
+        self.dispose();
+    }
+}

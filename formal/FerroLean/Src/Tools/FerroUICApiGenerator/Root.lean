@@ -45,7 +45,7 @@ theorem capi_gen_coverage_percent_bounded (reached total excluded : Nat) :
   refine ⟨?_, by simp⟩
   by_cases hz : total - excluded = 0
   · simp [hz]
-  · rw [if_neg hz]
+  · simp only [hz, ↓reduceIte]
     exact Nat.div_le_of_le_mul (Nat.mul_le_mul_right 100 (Nat.min_le_right reached (total - excluded)))
 
 theorem capi_gen_model_format_v2_monotone :

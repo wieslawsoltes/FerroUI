@@ -69,7 +69,7 @@ theorem uri_kind_rejects_empty_and_classifies_leading_slash (rest : List Char) (
     classifyUriKind (c :: rest) = some .relativeOrAbsolute := by
   refine ⟨rfl, rfl, ?_⟩
   cases h : c == '/'
-  · simp [classifyUriKind, hne]
+  · simp [classifyUriKind]
   · exfalso; exact hne (eq_of_beq h)
 
 /-- Conditional XAML built-in evaluation (`compiler_extensions/xaml_conditions.rs:50-81`). -/
