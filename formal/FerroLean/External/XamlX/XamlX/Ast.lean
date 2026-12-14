@@ -3,6 +3,12 @@ import FerroLean.Core.Models.HitTestAndPointer
 
 /-!
   # FerroLean.External.XamlX.XamlX.Ast
+
+  Formal verification of `external/XamlX/src/XamlX/ast/`:
+  - `XamlNamespaceScope` parent-chain lookup, flattening equivalence, `xmlns=""` undeclaration,
+    and deduplicated outermost-first load conditions
+  - `XamlAstXmlTypeReference` structural equality including `generic_arguments`
+  - AST visitor `visit_node` parent-stack restoration (on both `Ok` and `Err`) and skip short-circuit
 -/
 
 namespace FerroLean.External.XamlX.XamlX.Ast
@@ -31,6 +37,11 @@ theorem xaml_ns_lookup_local_shadows_parent (p : XamlNsScope)
     (hlocal : alistLookup decls alias = some uri) :
     (XamlNsScope.child p decls none).lookup alias = some uri := by
   simp [XamlNsScope.lookup, hlocal]
+
+/-- Default namespace undeclaration (`xmlns=""`) shadows any inherited default namespace. -/
+theorem xmlns_empty_undeclaration_shadows_parent (p : XamlNsScope) :
+    (XamlNsScope.child p [("", "")] none).lookup "" = some "" := by
+  simp [XamlNsScope.lookup, alistLookup]
 
 /-- **XamlX Flattening Equivalence**: `aliases()` agrees point-for-point with recursive `lookup`. -/
 theorem xaml_ns_aliases_eq_lookup (scope : XamlNsScope) (alias : String) :
@@ -74,8 +85,6 @@ theorem xaml_ns_load_conditions_nodup (scope : XamlNsScope) :
       · rename_i hnotmem
         exact pairwise_append_singleton _ c ih (fun y hy heq => hnotmem (heq ▸ hy))
 
-
-
 /-- XML Namespace scope stack (`XamlNamespaceScope`). -/
 abbrev NsScope := List (List (String × String))
 
@@ -101,5 +110,64 @@ theorem ns_pop_push (stack : NsScope) (frame : List (String × String)) :
 theorem ns_inner_shadows_outer (stack : NsScope) (k v : String) :
     nsLookup k (nsPush stack [(k, v)]) = some v := by
   simp [nsPush, nsLookup, List.find?]
+
+/-- Structural `XamlAstXmlTypeReference` including `generic_arguments` (`ast/xml.rs:73-93`). -/
+inductive XmlTypeRef where
+  | mk (ns : Option String) (name : String) (isMe : Bool) (genericArgs : List XmlTypeRef)
+  deriving Repr
+
+mutual
+  def xmlTypeRefEq : XmlTypeRef → XmlTypeRef → Bool
+    | .mk ns1 n1 me1 g1, .mk ns2 n2 me2 g2 =>
+      (ns1 == ns2) && (n1 == n2) && (me1 == me2) && xmlTypeRefListEq g1 g2
+
+  def xmlTypeRefListEq : List XmlTypeRef → List XmlTypeRef → Bool
+    | [], [] => true
+    | a :: as, b :: bs => xmlTypeRefEq a b && xmlTypeRefListEq as bs
+    | _, _ => false
+end
+
+theorem xml_type_ref_distinguishes_generic_args (ns : Option String) (name : String)
+    (arg1 arg2 : XmlTypeRef) (hne : xmlTypeRefEq arg1 arg2 = false) :
+    xmlTypeRefEq (.mk ns name false [arg1]) (.mk ns name false [arg2]) = false := by
+  simp [xmlTypeRefEq, xmlTypeRefListEq, hne]
+
+/-- Abstract AST visitor `visit_node` (`ast/common.rs:362-376`):
+    pushes node before visiting children and restores parent stack on both `Ok` and `Err`. -/
+structure VisitTrace where
+  parents : List Nat
+  visited : Nat
+  deriving Repr, DecidableEq
+
+def visitStep (st : VisitTrace) (nodeId : Nat) (skipped : Bool)
+    (visitChildren : List Nat → Except String (List Nat × Nat)) :
+    Except String VisitTrace × List Nat :=
+  if skipped then (.ok st, st.parents)
+  else
+    let pushed := nodeId :: st.parents
+    match visitChildren pushed with
+    | .ok (stkAfter, cnt) =>
+      let restored := stkAfter.tail
+      (.ok ⟨restored, st.visited + 1 + cnt⟩, restored)
+    | .error e =>
+      let restored := pushed.tail
+      (.error e, restored)
+
+theorem visit_node_skips_when_marked_skipped (st : VisitTrace) (nid : Nat)
+    (vc : List Nat → Except String (List Nat × Nat)) :
+    (visitStep st nid true vc).1 = .ok st ∧ (visitStep st nid true vc).2 = st.parents := by
+  simp [visitStep]
+
+theorem visit_node_restores_parent_stack_on_error (st : VisitTrace) (nid : Nat) (err : String)
+    (vc : List Nat → Except String (List Nat × Nat))
+    (herr : vc (nid :: st.parents) = .error err) :
+    (visitStep st nid false vc).2 = st.parents := by
+  simp [visitStep, herr]
+
+theorem visit_node_restores_parent_stack_on_ok (st : VisitTrace) (nid : Nat) (cnt : Nat)
+    (vc : List Nat → Except String (List Nat × Nat))
+    (hok : vc (nid :: st.parents) = .ok (nid :: st.parents, cnt)) :
+    (visitStep st nid false vc).2 = st.parents := by
+  simp [visitStep, hok]
 
 end FerroLean.External.XamlX.XamlX.Ast
