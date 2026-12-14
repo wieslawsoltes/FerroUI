@@ -13,6 +13,8 @@ pub struct ScrollGestureEventArgs {
     base: RoutedEventArgs,
     id: i32,
     delta: Vector,
+    /// The velocity of the inertia this event is a frame of (not upstream, #1840).
+    inertia_velocity: Option<Vector>,
     should_end_scroll_gesture: Rc<Cell<bool>>,
 }
 
@@ -25,8 +27,15 @@ impl ScrollGestureEventArgs {
             base: RoutedEventArgs::with_event(InputElement::scroll_gesture_event()),
             id,
             delta,
+            inertia_velocity: None,
             should_end_scroll_gesture: Rc::new(Cell::new(false)),
         }
+    }
+
+    /// Creates the event of a frame of the inertia of a scroll gesture: `delta` is the distance
+    /// of the frame, `velocity` the velocity of the inertia at its end, in pixels per second.
+    pub fn new_inertial(id: i32, delta: Vector, velocity: Vector) -> Self {
+        Self { inertia_velocity: Some(velocity), ..Self::new(id, delta) }
     }
 
     /// Returns a new gesture identifier.
@@ -44,6 +53,21 @@ impl ScrollGestureEventArgs {
     #[inline]
     pub fn delta(&self) -> Vector {
         self.delta
+    }
+
+    /// Whether the event is a frame of the inertia after the contact was released (WinUI's
+    /// `ManipulationDeltaRoutedEventArgs.IsInertial`; not upstream, #1840).
+    #[inline]
+    pub fn is_inertial(&self) -> bool {
+        self.inertia_velocity.is_some()
+    }
+
+    /// The velocity of the inertia at the end of this frame, in pixels per second; `None` for an
+    /// event of the contact (not upstream, #1840). A scroll viewer that reaches an edge with it
+    /// starts its overscroll at this velocity.
+    #[inline]
+    pub fn inertia_velocity(&self) -> Option<Vector> {
+        self.inertia_velocity
     }
 
     /// When set, the scroll gesture recognizer should stop its current

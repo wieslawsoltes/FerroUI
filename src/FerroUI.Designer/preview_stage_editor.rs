@@ -1,9 +1,9 @@
 //! A complete, staged editor for one native preview scenario. Controls edit only a
 //! detached configuration; the host validates the accepted board/source epoch on Apply.
 use crate::{
-    DefinitionPreviewOptions, PreviewEnvironment, PreviewFlowDirection, PreviewSourceAnchor,
-    PreviewStageConfiguration, PreviewStageLayout, PreviewStageMode, PreviewStageSource,
-    PreviewStageState, PreviewStageTarget, PreviewTheme, PREVIEW_SIZE_PRESETS,
+    DefinitionPreviewOptions, PREVIEW_SIZE_PRESETS, PreviewEnvironment, PreviewFlowDirection,
+    PreviewSourceAnchor, PreviewStageConfiguration, PreviewStageLayout, PreviewStageMode, PreviewStageSpec,
+    PreviewStagePointerProfile, PreviewStageSource, PreviewStageState, PreviewStageTarget, PreviewStageText, PreviewTheme,
 };
 use ferroui_base::input::{InputElement, Key};
 use ferroui_base::layout::{HorizontalAlignment, Orientation};
@@ -15,12 +15,11 @@ use ferroui_controls::{
     Button, CheckBox, ColumnDefinitions, ComboBox, Control, Grid, RowDefinitions, ScrollViewer,
     StackPanel, TextBlock, TextBox,
 };
-use ferroui_designer_animation::VisualStateGroup;
 use ferroui_designer_tools::ComponentCatalog;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-type Apply = Rc<dyn Fn(PreviewStageConfiguration) -> Result<(), String>>;
+type Apply = Rc<dyn Fn(PreviewStageSpec) -> Result<(), String>>;
 
 struct StateChoice {
     owner: PreviewSourceAnchor,
@@ -42,6 +41,7 @@ pub struct PreviewStageEditor {
     definition_fields: Ref<StackPanel>,
     target_type: Ref<TextBox>,
     sample_content: Ref<TextBox>,
+    sample_content_override: Ref<CheckBox>,
     sample_width: Ref<TextBox>,
     sample_height: Ref<TextBox>,
     layout: Ref<ComboBox>,
@@ -51,9 +51,15 @@ pub struct PreviewStageEditor {
     width: Ref<TextBox>,
     height: Ref<TextBox>,
     theme: Ref<ComboBox>,
+    themes: Vec<PreviewTheme>,
     flow: Ref<ComboBox>,
+    locale: Ref<TextBox>,
+    text_size: Ref<TextBox>,
     mode: Ref<ComboBox>,
+    pointer_input: Ref<ComboBox>,
     design_data: Ref<CheckBox>,
+    design_fixture: Ref<ComboBox>,
+    fixtures: RefCell<Vec<String>>,
     pinned: Ref<CheckBox>,
     auto_update: Ref<CheckBox>,
     state_host: Ref<StackPanel>,
@@ -69,6 +75,11 @@ pub struct PreviewStageEditor {
 
 impl PreviewStageEditor {
     pub fn new(initial: PreviewStageConfiguration, sources: Vec<PreviewStageSource>) -> Rc<Self> {
+        Self::with_spec(initial.into(), sources)
+    }
+
+    pub fn with_spec(initial: PreviewStageSpec, sources: Vec<PreviewStageSource>) -> Rc<Self> {
+        let PreviewStageSpec { configuration: initial, design_fixture: initial_fixture } = initial;
         let root = Grid::new();
         root.set_name(Some("PreviewStageEditor".into()));
         root.classes().add("designer-chrome");
@@ -138,6 +149,11 @@ impl PreviewStageEditor {
             "StageSampleContent",
             "Definition sample content",
         );
+        let sample_content_override = check(
+            "Use sample text instead of the fixture item",
+            "StageSampleContentOverride",
+            options.sample_content_override,
+        );
         let sample_width = field(
             &options.width.to_string(),
             "StageSampleWidth",
@@ -149,6 +165,7 @@ impl PreviewStageEditor {
             "Definition sample height",
         );
         row(&definition_fields, "Sample type", &target_type);
+        definition_fields.children().add(sample_content_override.clone().upcast::<Control>());
         row(&definition_fields, "Sample content", &sample_content);
         row(&definition_fields, "Sample width", &sample_width);
         row(&definition_fields, "Sample height", &sample_height);
@@ -199,14 +216,11 @@ impl PreviewStageEditor {
         let rotate = action("Swap width and height", "StageRotate");
         row(&body, "Orientation", &rotate);
         let theme = picker("StageTheme", "Stage theme");
-        for value in ["Light", "Dark", "Application theme"] {
-            item(&theme, value);
+        let themes = PreviewTheme::options(initial.environment.theme);
+        for value in &themes {
+            item(&theme, value.label());
         }
-        theme.set_selected_index(match initial.environment.theme {
-            PreviewTheme::Light => 0,
-            PreviewTheme::Dark => 1,
-            PreviewTheme::Inherit => 2,
-        });
+        theme.set_selected_index(themes.iter().position(|value| *value == initial.environment.theme).unwrap_or_default() as i32);
         row(&body, "Theme", &theme);
         let flow = picker("StageDirection", "Stage reading direction");
         for value in ["Inherited", "Left to right", "Right to left"] {
@@ -218,6 +232,12 @@ impl PreviewStageEditor {
             PreviewFlowDirection::RightToLeft => 2,
         });
         row(&body, "Direction", &flow);
+        let locale = field(initial.text.locale.as_deref().unwrap_or_default(),
+            "StageLocale", "Stage locale. Leave blank to use the application locale.");
+        row(&body, "Locale", &locale);
+        let text_size = field(&format!("{}%", initial.text.scale_percent),
+            "StageTextSize", "Stage text size in percent");
+        row(&body, "Text size", &text_size);
         let mode = picker("StageMode", "Stage interaction mode");
         item(&mode, "Select authored controls");
         item(&mode, "Live interaction");
@@ -227,6 +247,13 @@ impl PreviewStageEditor {
             0
         });
         row(&body, "Interaction", &mode);
+        let pointer_input = picker("StagePointerInput", "Pointer device in Live interaction");
+        for profile in PreviewStagePointerProfile::OPTIONS {
+            item(&pointer_input, profile.label());
+        }
+        pointer_input.set_selected_index(PreviewStagePointerProfile::OPTIONS.iter()
+            .position(|profile| *profile == initial.pointer_input).unwrap_or_default() as i32);
+        row(&body, "Pointer input", &pointer_input);
         let design_data = check(
             "Use design-time values and sample data",
             "StageDesignData",
@@ -245,6 +272,8 @@ impl PreviewStageEditor {
         for value in [&design_data, &pinned, &auto_update] {
             body.children().add(value.clone().upcast::<Control>());
         }
+        let design_fixture = picker("StageDesignFixture", "Design fixture");
+        row(&body, "Design fixture", &design_fixture);
         let state_title = label("Visual states");
         state_title.set_font_weight(FontWeight::SemiBold);
         state_title.set_margin(Thickness::new(0.0, 8.0, 0.0, 0.0));
@@ -296,6 +325,7 @@ impl PreviewStageEditor {
             definition_fields,
             target_type,
             sample_content,
+            sample_content_override,
             sample_width,
             sample_height,
             layout,
@@ -305,9 +335,15 @@ impl PreviewStageEditor {
             width,
             height,
             theme,
+            themes,
             flow,
+            locale,
+            text_size,
             mode,
+            pointer_input,
             design_data,
+            design_fixture,
+            fixtures: RefCell::new(Vec::new()),
             pinned,
             auto_update,
             state_host,
@@ -322,8 +358,15 @@ impl PreviewStageEditor {
         });
         editor.rebuild_targets(Some(&initial.target));
         editor.rebuild_states(&initial.states);
+        editor.rebuild_fixtures(initial_fixture.as_deref());
         editor.refresh_layout_captions();
         editor.guard.set(false);
+        let weak = Rc::downgrade(&editor);
+        editor.sample_content_override.is_checked_changed(move |_, _| {
+            if let Some(editor) = weak.upgrade() {
+                editor.refresh_definition_visibility();
+            }
+        });
         let weak = Rc::downgrade(&editor);
         editor.layout.selection_changed(move |_, _| {
             if let Some(editor) = weak.upgrade() {
@@ -336,8 +379,10 @@ impl PreviewStageEditor {
                 if !editor.guard.get() && !editor.retired.get() {
                     editor.guard.set(true);
                     editor.retained_states.borrow_mut().clear();
+                    editor.sample_content_override.set_is_checked(Some(false));
                     editor.rebuild_targets(None);
                     editor.rebuild_states(&[]);
+                    editor.rebuild_fixtures(None);
                     editor.guard.set(false);
                 }
             }
@@ -346,6 +391,17 @@ impl PreviewStageEditor {
         editor.target.selection_changed(move |_, _| {
             if let Some(editor) = weak.upgrade() {
                 if !editor.guard.get() && !editor.retired.get() {
+                    let mut dropped_consumer = false;
+                    for target in editor.targets.borrow_mut().iter_mut() {
+                        if let PreviewStageTarget::Definition { consumer, options, .. } = target {
+                            dropped_consumer |= consumer.take().is_some();
+                            options.sample_content_override = false;
+                        }
+                    }
+                    if dropped_consumer {
+                        editor.rebuild_fixtures(None);
+                    }
+                    editor.sample_content_override.set_is_checked(Some(false));
                     editor.retained_states.borrow_mut().clear();
                     editor.rebuild_states(&[]);
                     editor.refresh_definition_visibility();
@@ -460,6 +516,7 @@ impl PreviewStageEditor {
                         targets.push(PreviewStageTarget::Definition {
                             anchor,
                             options: DefinitionPreviewOptions::default(),
+                            consumer: None,
                         });
                     }
                 }
@@ -487,6 +544,9 @@ impl PreviewStageEditor {
                     0
                 }
             });
+        if let Some(initial) = initial {
+            targets[selected] = initial.clone();
+        }
         *self.targets.borrow_mut() = targets;
         self.target.set_selected_index(selected as i32);
         self.refresh_definition_visibility();
@@ -495,6 +555,50 @@ impl PreviewStageEditor {
     fn refresh_definition_visibility(&self) {
         self.definition_fields
             .set_is_visible(self.target.selected_index() > 0);
+        use crate::PreviewStageTemplateConsumer::{Assigned, Included};
+        let targets = self.targets.borrow();
+        let fixture_item = usize::try_from(self.target.selected_index()).ok()
+            .and_then(|index| targets.get(index)).is_some_and(|target| matches!(target,
+                PreviewStageTarget::Definition { consumer: Some(Assigned { property, .. } | Included { property, .. }), .. }
+                    if *property != ferroui_designer_tools::ItemTemplateMember::Template));
+        self.sample_content_override.set_is_visible(fixture_item);
+        self.sample_content.set_is_enabled(!fixture_item || self.sample_content_override.is_checked() == Some(true));
+    }
+
+    fn rebuild_fixtures(&self, selected: Option<&str>) {
+        let targets = self.targets.borrow();
+        let consumer = usize::try_from(self.target.selected_index()).ok()
+            .and_then(|index| targets.get(index))
+            .and_then(PreviewStageTarget::external_template_consumer_uri);
+        let source = if let Some(uri) = consumer {
+            self.sources.iter().find(|source| source.uri == uri)
+        } else {
+            self.selected_source()
+        };
+        let mut fixtures = source
+            .and_then(|source| source.fixture_options().ok())
+            .unwrap_or_default();
+        self.design_fixture.items().clear();
+        item(&self.design_fixture, "View default");
+        for name in &fixtures {
+            item(&self.design_fixture, name);
+        }
+        let index = selected.map_or(0, |name| {
+            fixtures
+                .iter()
+                .position(|candidate| candidate == name)
+                .map_or_else(
+                    || {
+                        item(&self.design_fixture, &format!("{name} (unavailable)"));
+                        fixtures.push(name.into());
+                        fixtures.len()
+                    },
+                    |index| index + 1,
+                )
+        });
+        self.design_fixture.set_selected_index(index as i32);
+        self.design_fixture.set_is_enabled(!fixtures.is_empty());
+        *self.fixtures.borrow_mut() = fixtures;
     }
 
     fn rebuild_states(&self, selected: &[PreviewStageState]) {
@@ -507,49 +611,28 @@ impl PreviewStageEditor {
             );
             return;
         };
-        let target_node = self
+        let target = self
             .targets
             .borrow()
             .get(self.target.selected_index().max(0) as usize)
-            .and_then(|target| match target {
-                PreviewStageTarget::Document => None,
-                PreviewStageTarget::Definition { anchor, .. } => {
-                    anchor.resolve(&source.document).ok()
-                }
-            });
+            .cloned()
+            .unwrap_or_default();
         let mut rows = Vec::new();
-        for group in VisualStateGroup::read(&source.document) {
-            if target_node.is_some_and(|target| {
-                !source
-                    .document
-                    .ast()
-                    .subtree(target)
-                    .any(|node| node.id == group.owner)
-            }) {
-                continue;
-            }
-            let Ok(owner) = PreviewSourceAnchor::capture(&source.document, group.owner) else {
-                continue;
-            };
-            let owner_name = source
-                .document
-                .ast()
-                .node(group.owner)
-                .map(|node| node.xaml_name().unwrap_or(node.local_name()))
-                .unwrap_or("Control");
-            let control = picker("", &format!("{owner_name} · {} visual state", group.name));
+        for options in crate::preview_stage_state_options::options(&source.document, &target) {
+            let crate::PreviewStageStateOptions {
+                owner,
+                owner_name,
+                group,
+                states: mut values,
+            } = options;
+            let control = picker("", &format!("{owner_name} · {group} visual state"));
             item(&control, "Authored appearance");
-            let mut values = group
-                .states
-                .iter()
-                .map(|state| state.name.clone())
-                .collect::<Vec<_>>();
             for value in &values {
                 item(&control, value);
             }
             let selection = selected
                 .iter()
-                .find(|state| state.owner == owner && state.group == group.name);
+                .find(|state| state.owner == owner && state.group == group);
             let index = if let Some(selected) = selection {
                 if let Some(index) = values.iter().position(|value| value == &selected.state) {
                     index + 1
@@ -564,12 +647,12 @@ impl PreviewStageEditor {
             control.set_selected_index(index as i32);
             row(
                 &self.state_host,
-                &format!("{owner_name}\n{}", group.name),
+                &format!("{owner_name}\n{group}"),
                 &control,
             );
             rows.push(StateChoice {
                 owner,
-                group: group.name,
+                group,
                 values,
                 picker: control,
             });
@@ -591,6 +674,10 @@ impl PreviewStageEditor {
     }
 
     pub fn value(&self) -> Result<PreviewStageConfiguration, String> {
+        Ok(self.spec()?.configuration)
+    }
+
+    pub fn spec(&self) -> Result<PreviewStageSpec, String> {
         let source_uri = self
             .source_uris
             .get(
@@ -615,9 +702,11 @@ impl PreviewStageEditor {
                 .unwrap_or_default()
                 .trim()
                 .to_owned();
+            let sample_content = self.sample_content.text().unwrap_or_default();
             *options = DefinitionPreviewOptions {
                 target_type: (!target_type.is_empty()).then_some(target_type),
-                sample_content: self.sample_content.text().unwrap_or_default(),
+                sample_content_override: self.sample_content_override.is_checked() == Some(true),
+                sample_content,
                 width: number(&self.sample_width, "sample width")?,
                 height: number(&self.sample_height, "sample height")?,
             };
@@ -649,7 +738,7 @@ impl PreviewStageEditor {
                 });
             }
         }
-        let value = PreviewStageConfiguration {
+        let configuration = PreviewStageConfiguration {
             name: self.name.text().unwrap_or_default().trim().to_owned(),
             source_uri,
             target,
@@ -663,17 +752,20 @@ impl PreviewStageEditor {
             environment: PreviewEnvironment {
                 width: number(&self.width, "width")?,
                 height: number(&self.height, "height")?,
-                theme: match self.theme.selected_index() {
-                    0 => PreviewTheme::Light,
-                    1 => PreviewTheme::Dark,
-                    _ => PreviewTheme::Inherit,
-                },
+                theme: self.themes.get(self.theme.selected_index() as usize).copied().unwrap_or(PreviewTheme::Inherit),
                 flow_direction: match self.flow.selected_index() {
                     1 => PreviewFlowDirection::LeftToRight,
                     2 => PreviewFlowDirection::RightToLeft,
                     _ => PreviewFlowDirection::Inherit,
                 },
             },
+            text: PreviewStageText {
+                locale: self.locale.text().map(|locale| locale.trim().to_owned()).filter(|locale| !locale.is_empty()),
+                scale_percent: self.text_size.text().unwrap_or_default().trim().trim_end_matches('%')
+                    .trim().parse().map_err(|_| "Enter a text size such as 150%")?,
+            },
+            pointer_input: PreviewStagePointerProfile::OPTIONS.get(self.pointer_input.selected_index() as usize)
+                .copied().unwrap_or_default(),
             design_time_data: self.design_data.is_checked() == Some(true),
             states,
             pinned: self.pinned.is_checked() == Some(true),
@@ -684,6 +776,13 @@ impl PreviewStageEditor {
                 PreviewStageMode::Select
             },
         };
+        let value = PreviewStageSpec {
+            configuration,
+            design_fixture: usize::try_from(self.design_fixture.selected_index())
+                .ok()
+                .and_then(|index| index.checked_sub(1))
+                .and_then(|index| self.fixtures.borrow().get(index).cloned()),
+        };
         value.validate()?;
         Ok(value)
     }
@@ -692,6 +791,10 @@ impl PreviewStageEditor {
         &self,
         callback: impl Fn(PreviewStageConfiguration) -> Result<(), String> + 'static,
     ) {
+        self.on_apply_spec(move |spec| callback(spec.configuration));
+    }
+
+    pub fn on_apply_spec(&self, callback: impl Fn(PreviewStageSpec) -> Result<(), String> + 'static) {
         *self.apply.borrow_mut() = Some(Rc::new(callback));
     }
     pub fn on_close(&self, callback: impl Fn() + 'static) {
@@ -701,7 +804,7 @@ impl PreviewStageEditor {
         if self.retired.get() {
             return Err("This stage editor is closed; reopen it to edit the stage".into());
         }
-        let result = self.value().and_then(|value| {
+        let result = self.spec().and_then(|value| {
             self.apply
                 .borrow()
                 .clone()

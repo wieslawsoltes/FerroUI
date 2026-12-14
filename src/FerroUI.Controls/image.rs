@@ -134,6 +134,7 @@ impl VisualImpl for Image {
     /// Renders the control.
     fn render(this: &Self, context: &mut DrawingContext) {
         let source = this.displayed_source();
+        let has_source = source.is_some();
         let bounds = this.bounds();
 
         if let Some(source) = source {
@@ -168,9 +169,14 @@ impl VisualImpl for Image {
         }
 
         // The mask follows what the image draws (WinUI's
-        // `CImage::NotifyRenderContent`).
+        // `CImage::NotifyRenderContent`). When no image source is set, hide
+        // the mask instead of rasterizing an empty RenderTargetBitmap.
         if let Some(mask) = this.alpha_mask.get() {
-            mask.update_if_available(this.upcast());
+            if has_source {
+                mask.update_if_available(this.upcast());
+            } else {
+                mask.hide();
+            }
         }
     }
 

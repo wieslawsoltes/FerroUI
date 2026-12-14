@@ -137,7 +137,10 @@ impl TableKeyedPatchJob {
         let mut total = 0usize;
         for pair in offsets.windows(2) {
             let (start, end) = (pair[0], pair[1]);
-            if start < offsets_end || end < start + TABLE_HEADER || end > encoded.len() {
+            if start < offsets_end
+                || start.checked_add(TABLE_HEADER).is_none_or(|min_end| end < min_end)
+                || end > encoded.len()
+            {
                 return Err(MALFORMED);
             }
             let tag: Tag = encoded[start..start + 4].try_into().map_err(|_| MALFORMED)?;

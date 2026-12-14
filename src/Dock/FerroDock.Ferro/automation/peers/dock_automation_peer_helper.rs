@@ -151,7 +151,6 @@ fn enum_name(value: &BoxedValue) -> Option<String> {
         return Some(member.name.to_owned());
     }
     metadata
-        .enum_to_value
-        .and_then(|convert| convert(&**value))
+        .enum_to_value(&**value)
         .map(|number| number.to_string())
 }

@@ -130,9 +130,15 @@ impl IBitmapImpl for WriteableBitmapImpl {
     }
 
     fn dispose(&self) {
-        let mut pixels = self.pixels.lock().unwrap();
-        pixels.image.take();
-        pixels.bitmap.take();
+        let retired_id = {
+            let mut pixels = self.pixels.lock().unwrap();
+            let retired = pixels.image.take().map(|image| image.unique_id());
+            pixels.bitmap.take();
+            retired
+        };
+        if let Some(id) = retired_id {
+            crate::gpu::retire_image_id(id);
+        }
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -141,6 +147,12 @@ impl IBitmapImpl for WriteableBitmapImpl {
 
     fn as_readable_bitmap(&self) -> Option<&dyn IReadableBitmapImpl> {
         Some(self)
+    }
+}
+
+impl Drop for WriteableBitmapImpl {
+    fn drop(&mut self) {
+        self.dispose();
     }
 }
 
@@ -244,13 +256,24 @@ impl ILockedFramebuffer for BitmapFramebuffer {
 
     fn dispose(&self) {
         if let Some(parent) = self.parent.borrow_mut().take() {
-            let mut pixels = parent.pixels.lock().unwrap();
-            if let Some(bitmap) = pixels.bitmap.as_ref() {
-                bitmap.notify_pixels_changed();
+            let retired_id = {
+                let mut pixels = parent.pixels.lock().unwrap();
+                if let Some(bitmap) = pixels.bitmap.as_ref() {
+                    bitmap.notify_pixels_changed();
+                }
+                parent.version.fetch_add(1, Ordering::SeqCst);
+                // The image is taken again from the new pixels when drawn.
+                pixels.image.take().map(|image| image.unique_id())
+            };
+            if let Some(id) = retired_id {
+                crate::gpu::retire_image_id(id);
             }
-            parent.version.fetch_add(1, Ordering::SeqCst);
-            // The image is taken again from the new pixels when drawn.
-            pixels.image = None;
         }
+    }
+}
+
+impl Drop for BitmapFramebuffer {
+    fn drop(&mut self) {
+        self.dispose();
     }
 }

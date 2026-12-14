@@ -56,6 +56,7 @@ Needs the GitHub CLI (`gh`), signed in with write access to the repository.
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import time
@@ -281,6 +282,15 @@ def command_merge(args):
     return 0
 
 
+def merged_parts_to_keep(output, numbers):
+    """The parts `gh stack link` would remove from an existing GitHub stack, bottom first, from its
+    message "this would remove #1702, #1703 from the stack": the merged parts below the chain."""
+    match = re.search(r"would remove ((?:#\d+(?:,\s*)?)+)", output)
+    if not match:
+        raise SystemExit(f"gh stack link {' '.join(numbers)}: {output.strip()}")
+    return [n for n in re.findall(r"#(\d+)", match.group(1)) if n not in numbers]
+
+
 # The merge states of a part below the top: its own checks may still run or have failed (UNSTABLE),
 # since the top's checks decide, but it cannot have a conflict.
 LOWER_PART_STATES = {"CLEAN", "UNSTABLE", "HAS_HOOKS"}
@@ -386,15 +396,18 @@ def command_land(args):
         return 0
     if len(chain) > 1:
         # A stack that already exists on GitHub keeps its merged parts, and `gh stack link` refuses a
-        # list without them ("this would remove #N"): the stack is then linked already, and merging
-        # through it is what is wanted.
+        # list without them ("this would remove #N, #M"). Link again with those parts first: parts
+        # added above the stack since it was linked join it, and `gh stack merge` of the top works.
         result = subprocess.run(["gh", "stack", "link", *numbers], capture_output=True, text=True)
+        output = result.stdout + result.stderr
+        if result.returncode != 0 and "would remove" in output:
+            kept = merged_parts_to_keep(output, numbers)
+            result = subprocess.run(["gh", "stack", "link", *kept, *numbers], capture_output=True, text=True)
+            output = result.stdout + result.stderr
         if result.returncode == 0:
             print(result.stdout.strip())
-        elif "would remove" in (result.stdout + result.stderr):
-            print("the stack is linked on GitHub already (with its merged parts)")
         else:
-            raise SystemExit(f"gh stack link {' '.join(numbers)}: {(result.stderr or result.stdout).strip()}")
+            raise SystemExit(f"gh stack link {' '.join(numbers)}: {output.strip()}")
     # GitHub merges no draft. The checks of a part marked ready now are reduced (a part is above
     # it), and the merge does not wait for them: the top part's checks decided.
     for pr in parts[:-1]:

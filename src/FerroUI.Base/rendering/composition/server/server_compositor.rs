@@ -3,7 +3,7 @@ use super::{
     ServerCompositionTarget, ServerCompositionVisual, ServerCompositorAnimations, ServerObjectId, VisualReadback,
 };
 use crate::platform::surfaces::IPlatformRenderSurface;
-use crate::platform::{IBitmapImpl, IPlatformGraphics, IRenderTarget, LtrbRect};
+use crate::platform::{IPlatformGraphics, IRenderTarget, LtrbRect};
 use crate::rendering::composition::transport::{
     BatchMarker, BatchObject, BatchStreamData, BatchStreamReader, CommittedBatch, CompositionBatch,
 };
@@ -182,6 +182,7 @@ pub(crate) const DRAW_AHEAD_TICKS: u32 = 120;
 /// bound to the server object it was sent for. It never leaves the render
 /// thread, unlike the [`ServerJob`] of a batch.
 type RenderThreadJob = Box<dyn FnOnce(&ServerCompositor)>;
+type SceneObserver = Box<dyn FnOnce(i64)>;
 
 /// What the readback pass writes for one visual.
 pub(crate) enum ReadbackQueueEntry {
@@ -205,6 +206,7 @@ pub struct ServerCompositor {
     disposed_in_batch: RefCell<Vec<ServerObjectId>>,
     received_post_target_job_queue: RefCell<VecDeque<RenderThreadJob>>,
     last_batch_id: Cell<i64>,
+    scene_observers: RefCell<Vec<SceneObserver>>,
     clock: CompositorClock,
     server_now: Cell<Duration>,
     ui_thread_is_inside_render: Cell<bool>,
@@ -296,6 +298,7 @@ impl ServerCompositor {
             disposed_in_batch: RefCell::new(Vec::new()),
             received_post_target_job_queue: RefCell::new(VecDeque::new()),
             last_batch_id: Cell::new(0),
+            scene_observers: RefCell::new(Vec::new()),
             clock,
             server_now: Cell::new(Duration::ZERO),
             ui_thread_is_inside_render: Cell::new(false),
@@ -653,6 +656,16 @@ impl ServerCompositor {
         targets.iter().any(|target| target.has_pending_frame())
     }
 
+    pub(crate) fn scene_was_drawn(&self) -> bool {
+        self.active_targets.borrow().iter().any(|target| {
+            target.drew_frame() && !target.only_presented_held_frame()
+        })
+    }
+
+    pub(crate) fn observe_scene(&self, callback: impl FnOnce(i64) + 'static) {
+        self.scene_observers.borrow_mut().push(Box::new(callback));
+    }
+
     // --- passes -------------------------------------------------------------
 
     fn apply_enqueued_render_resource_changes_pass(&self) {
@@ -917,11 +930,46 @@ impl ServerCompositor {
         result
     }
 
+    fn release_object_gpu_resources(&self, context_reset: bool) {
+        let objects: Vec<Rc<dyn IServerObject>> = self
+            .objects
+            .borrow()
+            .iter()
+            .filter_map(|slot| slot.clone())
+            .collect();
+        for object in objects {
+            object.release_gpu_resources(context_reset);
+        }
+    }
+
+    /// Trims GPU texture caches, scratch surfaces, and internal pools on the render thread.
+    pub fn trim_memory(&self, level: crate::platform::MemoryTrimLevel) {
+        let Some(backend) = self.render_interface.existing_backend_context() else {
+            return;
+        };
+        let gpu_context = self.render_interface.gpu_context();
+        if gpu_context.as_ref().is_some_and(|context| context.is_lost()) {
+            return;
+        }
+        let current = gpu_context.map(|context| context.ensure_current());
+        if matches!(level, crate::platform::MemoryTrimLevel::Background | crate::platform::MemoryTrimLevel::Critical) {
+            self.release_object_gpu_resources(false);
+        }
+        backend.trim_memory(level);
+        if let Some(current) = current {
+            current.dispose();
+        }
+        if matches!(level, crate::platform::MemoryTrimLevel::Background | crate::platform::MemoryTrimLevel::Critical) {
+            crate::utilities::release_free_pages();
+        }
+    }
+
     pub fn reset_all_gpu_resources(&self) {
         let targets = self.active_targets.borrow().clone();
         for target in targets {
             target.reset_render_target();
         }
+        self.release_object_gpu_resources(true);
         self.render_interface.reset();
     }
 
@@ -961,6 +1009,7 @@ impl ServerCompositor {
         for target in targets {
             target.release_render_target();
         }
+        self.release_object_gpu_resources(true);
         self.render_interface.reset();
         if let Some(current) = current {
             current.dispose();
@@ -1120,6 +1169,14 @@ impl ServerCompositor {
         self.visual_readback_update_pass();
 
         self.execute_server_jobs(&self.received_post_target_job_queue);
+
+        if drew_scene && !self.scene_observers.borrow().is_empty() {
+            let observers = std::mem::take(&mut *self.scene_observers.borrow_mut());
+            let batch = self.last_batch_id.get();
+            for observe in observers {
+                observe(batch);
+            }
+        }
 
         // Completion is independent of whether a visual still requests
         // presentation. Retire submitted reads even after the last view detaches.

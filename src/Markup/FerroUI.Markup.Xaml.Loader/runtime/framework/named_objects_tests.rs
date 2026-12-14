@@ -23,9 +23,6 @@ impl NativeNameScopeRoot {
     fn content(&self) -> Option<Ref<FerroObject>> {
         self.get_value(Self::content_property())
     }
-    fn set_content(&self, value: Option<Ref<FerroObject>>) {
-        self.set_value(Self::content_property(), value)
-    }
 }
 fn load(xml: &str) -> Result<Ref<NativeNameScopeRoot>, ferroui_markup_xaml::XamlLoadError> {
     ferroui_markup_xaml::register_types();

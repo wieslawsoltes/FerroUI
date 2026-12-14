@@ -120,6 +120,9 @@ class DecideTests(unittest.TestCase):
     def test_another_workflow_runs_nothing_here(self):
         self.assertEqual(self.decide(".github/workflows/vello.yml"), set())
 
+    def test_editor_extensions_run_nothing_here(self):
+        self.assertEqual(self.decide("editors/vscode/package.json", "editors/vscode/src/extension.ts"), set())
+
     def test_an_unknown_file_runs_everything(self):
         self.assertEqual(self.decide("src/Unknown/file.rs"), set(changed_areas.JOBS))
         self.assertEqual(self.decide("rustfmt.toml"), set(changed_areas.JOBS))

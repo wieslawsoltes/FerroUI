@@ -161,19 +161,19 @@ impl IPlatformRenderInterface for ProGpuPlatformRenderInterface {
     }
 
     fn load_writeable_bitmap_to_width(&self, stream: &mut dyn Read, width: i32, interpolation_mode: BitmapInterpolationMode) -> io::Result<Arc<dyn IWriteableBitmapImpl>> {
-        Ok(Arc::new(decode_to_size(stream, width, true, interpolation_mode)?))
+        Ok(Arc::new(decode_to_size(stream, width, true, interpolation_mode)?.into_mutable()))
     }
 
     fn load_writeable_bitmap_to_height(&self, stream: &mut dyn Read, height: i32, interpolation_mode: BitmapInterpolationMode) -> io::Result<Arc<dyn IWriteableBitmapImpl>> {
-        Ok(Arc::new(decode_to_size(stream, height, false, interpolation_mode)?))
+        Ok(Arc::new(decode_to_size(stream, height, false, interpolation_mode)?.into_mutable()))
     }
 
     fn load_writeable_bitmap_from_file(&self, file_name: &str) -> io::Result<Arc<dyn IWriteableBitmapImpl>> {
-        Ok(Arc::new(ProGpuBitmap::decode(&std::fs::read(file_name)?)?))
+        Ok(Arc::new(ProGpuBitmap::decode(&std::fs::read(file_name)?)?.into_mutable()))
     }
 
     fn load_writeable_bitmap(&self, stream: &mut dyn Read) -> io::Result<Arc<dyn IWriteableBitmapImpl>> {
-        Ok(Arc::new(decode_stream(stream)?))
+        Ok(Arc::new(decode_stream(stream)?.into_mutable()))
     }
 
     fn load_bitmap_to_width(&self, stream: &mut dyn Read, width: i32, interpolation_mode: BitmapInterpolationMode) -> io::Result<Arc<SharedBitmapImpl>> {

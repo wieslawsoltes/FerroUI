@@ -2,7 +2,7 @@ use crate::media::imaging::bitmap_memory::BitmapMemory;
 use crate::media::imaging::pixel_format_readers::PixelFormatReader;
 use crate::media::imaging::{Bitmap, BitmapEncoderOptions, BitmapInterpolationMode, IBitmap};
 use crate::media::{DrawingContext, IImage, IImageBrushSource};
-use crate::platform::{self, AlphaFormat, IBitmapImpl, ILockedFramebuffer, IWriteableBitmapImpl, PixelFormat};
+use crate::platform::{self, AlphaFormat, ILockedFramebuffer, IWriteableBitmapImpl, PixelFormat};
 use crate::utilities::RefCounted;
 use crate::{PixelRect, PixelSize, Rect, Size, Vector};
 use std::any::Any;
@@ -239,6 +239,14 @@ impl ILockedFramebuffer for MemoryLockedFramebuffer {
     }
 }
 
+impl Drop for MemoryLockedFramebuffer {
+    fn drop(&mut self) {
+        if !self.disposed.get() {
+            self.dispose();
+        }
+    }
+}
+
 impl IImage for WriteableBitmap {
     fn size(&self) -> Size {
         self.base.size()
@@ -275,6 +283,9 @@ impl IBitmap for WriteableBitmap {
     }
 
     fn dispose(&self) {
+        if let Some(memory) = &self.pixel_format_memory {
+            memory.borrow_mut().dispose();
+        }
         self.base.dispose()
     }
 }

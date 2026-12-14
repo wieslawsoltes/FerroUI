@@ -137,6 +137,11 @@ mod uikit {
         /// activations the activatable lifetime of the application reports.
         fn use_ios_with_delegate(&self, app_delegate: Rc<dyn IFerroAppDelegate>) -> AppBuilder;
 
+        /// Registers UIKit's `UITextChecker` as the spell checker of the application once the
+        /// platform services are set up, so that a `TextBox` with `IsSpellCheckEnabled`
+        /// underlines its misspelled words (#1261).
+        fn use_platform_spell_checker(&self) -> AppBuilder;
+
         /// Registers `UNUserNotificationCenter` as the notification service of the application
         /// once the platform services are set up, so that `AppNotificationManager` shows the
         /// notifications in the notification center (#1276). Without this call
@@ -167,8 +172,8 @@ mod uikit {
         };
         #[cfg(all(not(ferroui_docsrs), feature = "skia", not(feature = "quartz-metal")))]
         let builder = builder.use_harfbuzz().use_skia();
-        #[cfg(all(not(ferroui_docsrs), not(any(feature = "skia", feature = "quartz-metal"))))]
-        compile_error!("Select an iOS renderer: skia or quartz-metal");
+        // When built with `--no-default-features` (neither `skia` nor `quartz-metal`), the caller
+        // chains an external render backend such as `.use_progpu()` or `.use_progpu_rust()`.
         builder
     }
 
@@ -179,6 +184,12 @@ mod uikit {
 
         fn use_ios_with_delegate(&self, app_delegate: Rc<dyn IFerroAppDelegate>) -> AppBuilder {
             use_ios(self, Some(app_delegate))
+        }
+
+        fn use_platform_spell_checker(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| {
+                crate::IosSpellChecker::register();
+            })
         }
 
         fn use_platform_app_notifications(&self) -> AppBuilder {
