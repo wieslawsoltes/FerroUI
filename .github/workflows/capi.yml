@@ -218,6 +218,12 @@ jobs:
           key: capi-abi
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
+      - name: System packages
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libfontconfig1-dev libfreetype6-dev pkg-config
       - name: Rust tests of the ABI and the header check
         run: cargo test --locked -p ferroui-capi --no-default-features --features areas --lib
       # The function table is the one of the header, its entries append-only (docs/c-abi.md, section 28).
@@ -562,6 +568,9 @@ jobs:
       # and Fontconfig and needs a font for the default family.
       - name: System packages
         run: |
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             xvfb xauth x11-utils openbox dbus dbus-daemon \
