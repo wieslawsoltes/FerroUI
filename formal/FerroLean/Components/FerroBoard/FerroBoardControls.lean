@@ -1,36 +1,14 @@
-/-!
-  # FerroLean.Components.FerroBoard.FerroBoardControls
--/
-
-namespace FerroLean.Controls
-
--- ============================================================================
--- 2. `FerroBoard.Core.Ferro` & `FerroBoard.Controls`: Tokens & Candidate Index
--- ============================================================================
-structure TokenRegistry where
-  nextId : Nat
-  active : List Nat
-  deriving Repr, DecidableEq
-
-def TokenRegistry.wellFormed (r : TokenRegistry) : Prop :=
-  ∀ t ∈ r.active, t < r.nextId
-
-def allocCallbackToken (r : TokenRegistry) : Nat × TokenRegistry :=
-  (r.nextId, { nextId := r.nextId + 1, active := r.nextId :: r.active })
-
-theorem callback_token_alloc_fresh_and_wf (r : TokenRegistry) (hwf : r.wellFormed) :
-    let (tok, r') := allocCallbackToken r
-    tok ∉ r.active ∧ r'.wellFormed := by
-  refine ⟨?_, ?_⟩
-  · intro hmem
-    have hlt := hwf r.nextId hmem
-    omega
-  · intro t ht
-    simp only [allocCallbackToken, List.mem_cons] at ht
-    dsimp only [allocCallbackToken]
-    rcases ht with rfl | hmem
-    · omega
-    · have hlt := hwf t hmem
-      omega
-
-end FerroLean.Controls
+import FerroLean.Components.FerroBoard.FerroBoardControls.Icons
+import FerroLean.Components.FerroBoard.FerroBoardControls.IconsFiles
+import FerroLean.Components.FerroBoard.FerroBoardControls.Input
+import FerroLean.Components.FerroBoard.FerroBoardControls.InputFiles
+import FerroLean.Components.FerroBoard.FerroBoardControls.Primitives
+import FerroLean.Components.FerroBoard.FerroBoardControls.PrimitivesFiles
+import FerroLean.Components.FerroBoard.FerroBoardControls.Root
+import FerroLean.Components.FerroBoard.FerroBoardControls.RootFiles
+import FerroLean.Components.FerroBoard.FerroBoardControls.Services
+import FerroLean.Components.FerroBoard.FerroBoardControls.ServicesFiles
+import FerroLean.Components.FerroBoard.FerroBoardControls.Themes
+import FerroLean.Components.FerroBoard.FerroBoardControls.ThemesFiles
+import FerroLean.Components.FerroBoard.FerroBoardControls.Views
+import FerroLean.Components.FerroBoard.FerroBoardControls.ViewsFiles

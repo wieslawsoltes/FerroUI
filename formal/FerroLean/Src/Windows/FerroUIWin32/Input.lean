@@ -2,7 +2,7 @@
   # FerroLean.Src.Windows.FerroUIWin32.Input
 -/
 
-namespace FerroLean.Win32.Input
+namespace FerroLean.Src.Windows.FerroUIWin32.Input
 
 def nativeScopes (names : List Nat) (fallback : Nat) (isPriv : Bool) : List Nat :=
   let base := if names.isEmpty then [fallback] else names
@@ -15,4 +15,4 @@ theorem imm32_native_scopes_nonempty_and_private_flag_sound
   unfold nativeScopes
   cases names <;> cases isPriv <;> simp
 
-end FerroLean.Win32.Input
+end FerroLean.Src.Windows.FerroUIWin32.Input

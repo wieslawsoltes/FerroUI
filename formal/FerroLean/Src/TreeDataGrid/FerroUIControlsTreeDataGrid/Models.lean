@@ -2,7 +2,7 @@
   # FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Models
 -/
 
-namespace FerroLean.TreeDataGrid.Models
+namespace FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Models
 
 def areCloseInt (eps x y : Int) : Bool := decide ((x - y).natAbs ≤ eps.natAbs)
 def gtCloseInt (eps x y : Int) : Bool := decide (y < x) && !areCloseInt eps x y
@@ -23,4 +23,4 @@ theorem double_utils_are_close_symm_and_gt_disjoint (eps x y : Int) :
     have hnot : ¬ (x < y) := by omega
     simp [hnot]
 
-end FerroLean.TreeDataGrid.Models
+end FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Models

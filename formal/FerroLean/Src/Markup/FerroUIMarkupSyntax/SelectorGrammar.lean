@@ -2,7 +2,7 @@
   # FerroLean.Src.Markup.FerroUIMarkupSyntax.SelectorGrammar
 -/
 
-namespace FerroLean.MarkupSyntax.SelectorGrammar
+namespace FerroLean.Src.Markup.FerroUIMarkupSyntax.SelectorGrammar
 
 theorem selector_subslice_span_range_bounds (inPtr inLen txtPtr txtLen : Nat)
     (hlo : inPtr ≤ txtPtr) (hhi : txtPtr + txtLen ≤ inPtr + inLen) :
@@ -12,4 +12,4 @@ theorem selector_subslice_span_range_bounds (inPtr inLen txtPtr txtLen : Nat)
   dsimp
   omega
 
-end FerroLean.MarkupSyntax.SelectorGrammar
+end FerroLean.Src.Markup.FerroUIMarkupSyntax.SelectorGrammar

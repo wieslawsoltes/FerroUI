@@ -2,7 +2,7 @@
   # FerroLean.Src.Skia.FerroUISkia.Helpers
 -/
 
-namespace FerroLean.Skia.Helpers
+namespace FerroLean.Src.Skia.FerroUISkia.Helpers
 
 def dashLen (n : Nat) : Nat := if n % 2 = 0 then n else 2 * n
 
@@ -15,4 +15,4 @@ theorem skia_dash_interval_parity_doubling_even_and_idempotent (n : Nat) (hn : 0
   · have h2 : (2 * n) % 2 = 0 := by omega
     simp [dashLen, h, h2]; omega
 
-end FerroLean.Skia.Helpers
+end FerroLean.Src.Skia.FerroUISkia.Helpers
