@@ -1,0 +1,20 @@
+[package]
+name = "cargo-ferro"
+description = "Thin Cargo wrapper for FerroUI: doctor/setup, worktree-safe sccache with split incremental compilation, feature coherence checks, and unified desktop/web builds"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+# Install locally or run directly from a FerroUI checkout:
+#   cargo install --path src/tools/cargo-ferro
+#   cargo ferro doctor
+#   cargo ferro test --dry-run
+[[bin]]
+name = "cargo-ferro"
+path = "main.rs"
+
+[lib]
+path = "lib.rs"

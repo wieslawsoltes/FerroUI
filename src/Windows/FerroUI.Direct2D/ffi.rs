@@ -171,6 +171,7 @@ extern "C" {
     );
     pub fn d2_begin_layer(ctx: Ptr, opacity: f64, blend: i32);
     pub fn d2_end_layer(ctx: Ptr);
+    #[allow(dead_code)]
     pub fn d2_draw_image(
         ctx: Ptr,
         image: Ptr,
@@ -198,6 +199,14 @@ extern "C" {
         a: f64,
     );
     pub fn d2_decode(bytes: *const u8, n: usize) -> Ptr;
+    pub fn d2_decode_scaled(
+        bytes: *const u8,
+        n: usize,
+        dimension: i32,
+        is_width: i32,
+        mode: i32,
+    ) -> Ptr;
+    pub fn d2_trim_memory(level: i32);
     pub fn d2_image_width(image: Ptr) -> usize;
     pub fn d2_image_height(image: Ptr) -> usize;
     pub fn d2_encode(image: Ptr, jpeg: i32, quality: f64) -> Ptr;

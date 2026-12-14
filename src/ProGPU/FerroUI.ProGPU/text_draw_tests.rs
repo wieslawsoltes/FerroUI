@@ -6,7 +6,7 @@ use crate::outline_log;
 use crate::{ProGpuDevice, ProGpuDrawingContext, ProGpuEngine, ProGpuFontManager, ProGpuGlyphRun, ProGpuTextShaper, SceneBuilder, TargetFormat};
 use ferroui_base::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush, ImmutableSolidColorBrush};
 use ferroui_base::media::text_formatting::{GlyphInfo, TextShaperOptions};
-use ferroui_base::media::{Color, FontSimulations, GlyphTypeface, GradientSpreadMethod, RenderOptions, TextOptions, TextRenderingMode};
+use ferroui_base::media::{Color, FontSimulations, GlyphTypeface, GradientSpreadMethod, RenderOptions, TextHintingMode, TextOptions, TextRenderingMode};
 use ferroui_base::platform::{IDrawingContextImpl, IFontManagerImpl, ITextShaperImpl};
 use ferroui_base::utilities::ReadOnlyMemory;
 use ferroui_base::{FerroLocator, Matrix, Point, Rect, RelativePoint, RelativeUnit};
@@ -23,7 +23,7 @@ fn engine() -> Option<ProGpuEngine> {
     match ProGpuDevice::new().and_then(|device| ProGpuEngine::new(&Rc::new(device), TargetFormat::Rgba8)) {
         Ok(engine) => Some(engine),
         Err(error) => {
-            eprintln!("skipped: {error}");
+            crate::skip_or_fail_gpu_test(&error);
             None
         }
     }
@@ -84,7 +84,8 @@ fn present(engine: &ProGpuEngine, scene: &mut SceneBuilder) -> Frame {
     let (texture, view) = device.create_target(WIDTH, HEIGHT);
     let metrics = engine.render_scene(scene.scene_id(), scene.generation(), view, WIDTH, HEIGHT, false).expect("the frame");
     let pixels = device.read_rgba8(texture, WIDTH, HEIGHT);
-    device.release_texture(texture, view);
+    // SAFETY: the target made above on this device, not used after.
+    unsafe { device.release_texture(texture, view) };
     Frame { pixels, metrics }
 }
 
@@ -194,7 +195,7 @@ fn aliased_text_has_no_grey() {
     let Some(engine) = engine() else { return };
     let black = black();
     let text = run("Rag", 24.0, Point::new(8.3, 40.0));
-    let grey = |frame: &Frame| frame.pixels.chunks_exact(4).filter(|pixel| pixel[1] != 0 && pixel[1] != 255).count();
+    let grey = |frame: &Frame| frame.pixels.as_chunks::<4>().0.iter().filter(|pixel| pixel[1] != 0 && pixel[1] != 255).count();
     let smooth = render(&engine, |context| context.draw_glyph_run(Some(&black), &text));
     assert!(grey(&smooth) > 50, "antialiased text has grey edges");
 
@@ -222,6 +223,25 @@ fn aliased_text_has_no_grey() {
         context.pop_render_options();
     });
     assert_eq!(smooth.pixels, antialiased_again.pixels);
+}
+
+#[test]
+fn unhinted_text_keeps_antialiasing_without_platform_weight() {
+    let Some(engine) = engine() else { return };
+    let text = run("Rag", 24.0, Point::new(8.3, 40.0));
+    let ink = black();
+    let calibrated = render(&engine, |context| context.draw_glyph_run(Some(&ink), &text));
+    let unhinted = render(&engine, |context| {
+        context.push_text_options(TextOptions { text_hinting_mode: TextHintingMode::None, ..Default::default() });
+        context.push_text_options(TextOptions { text_rendering_mode: TextRenderingMode::Antialias, ..Default::default() });
+        context.draw_glyph_run(Some(&ink), &text);
+        context.pop_text_options();
+        context.pop_text_options();
+    });
+    assert_ne!(calibrated.pixels, unhinted.pixels);
+    assert!(unhinted.pixels.as_chunks::<4>().0.iter().any(|pixel| (1..255).contains(&pixel[1])));
+    let calibrated_again = render(&engine, |context| context.draw_glyph_run(Some(&ink), &text));
+    assert_eq!(calibrated.pixels, calibrated_again.pixels);
 }
 
 #[test]
@@ -325,7 +345,7 @@ fn text_follows_the_transform() {
     let ratio = doubled_ink as f64 / plain_ink as f64;
     assert!((3.8..4.2).contains(&ratio), "twice the size is four times the ink: {plain_ink} then {doubled_ink}");
     assert_eq!(0, doubled.ink_in(0..46, 0..HEIGHT), "the text is moved");
-    assert!(doubled.pixels.chunks_exact(4).any(|pixel| pixel == [0, 0, 0, 255]), "the stems of the scaled text are full ink");
+    assert!(doubled.pixels.as_chunks::<4>().0.contains(&[0, 0, 0, 255]), "the stems of the scaled text are full ink");
 
     // A quarter turn about the origin of the run: the same ink, lying on its side.
     let turned = render(&engine, |context| {

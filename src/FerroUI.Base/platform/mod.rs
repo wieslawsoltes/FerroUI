@@ -57,6 +57,7 @@ pub use i_platform_gpu::{
 };
 pub use i_platform_render_interface::{
     render_interface_supports_open_gl, IPlatformRenderInterface, IPlatformRenderInterfaceContext,
+    MemoryTrimLevel,
 };
 pub use i_platform_render_interface_region::IPlatformRenderInterfaceRegion;
 pub use i_platform_threading_interface::{IPlatformThreadingInterface, PlatformTimerHandle};
@@ -113,6 +114,7 @@ mod i_cursor_impl;
 mod i_mac_os_top_level_platform_handle;
 mod i_platform_handle;
 mod i_platform_settings;
+mod i_spell_checker;
 mod leased_platform_handle;
 mod platform_color_values;
 mod platform_handle;
@@ -123,6 +125,9 @@ pub use i_cursor_impl::ICursorImpl;
 pub use i_mac_os_top_level_platform_handle::IMacOSTopLevelPlatformHandle;
 pub use i_platform_handle::IPlatformHandle;
 pub use i_platform_settings::IPlatformSettings;
+pub use i_spell_checker::{
+    register_spell_checker, spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError,
+};
 pub use leased_platform_handle::LeasedPlatformHandle;
 pub use platform_color_values::{
     AccentColorShades, ColorContrastPreference, PlatformColorValues, PlatformThemeVariant, SystemColors,

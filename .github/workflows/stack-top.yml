@@ -102,6 +102,10 @@ jobs:
   designer:
     needs: plan
     if: contains(needs.plan.outputs.workflows, ' designer.yml ')
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
     uses: ./.github/workflows/designer.yml
 
   dock:
@@ -188,3 +192,8 @@ jobs:
     needs: plan
     if: contains(needs.plan.outputs.workflows, ' winui-gallery.yml ')
     uses: ./.github/workflows/winui-gallery.yml
+
+  lean-formal-verification:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' lean-formal-verification.yml ')
+    uses: ./.github/workflows/lean-formal-verification.yml

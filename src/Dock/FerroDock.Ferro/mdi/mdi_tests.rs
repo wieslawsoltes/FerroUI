@@ -779,15 +779,15 @@ fn native_resize_flags_metadata_preserves_declared_values_and_records_unknown_co
         ]
     );
     for bits in 0..16 {
-        let value = (descriptor.enum_from_value.unwrap())(bits).unwrap();
+        let value = descriptor.enum_from_value(bits).unwrap();
         assert_eq!(
             value.downcast_ref::<MdiResizeDirection>().unwrap().bits(),
             bits as i32
         );
-        assert_eq!((descriptor.enum_to_value.unwrap())(&*value), Some(bits));
+        assert_eq!(descriptor.enum_to_value(&*value), Some(bits));
     }
     // The Rust flag value keeps unknown bits, while the published shared metadata
     // rejects unnamed numeric bits. Track that source interop difference explicitly.
     assert_eq!(MdiResizeDirection::from_bits_retain(128).bits(), 128);
-    assert!((descriptor.enum_from_value.unwrap())(128).is_none());
+    assert!(descriptor.enum_from_value(128).is_none());
 }
