@@ -23,6 +23,12 @@ struct Surface {
 }
 enum Recovery {
     Encoded(Vec<u8>),
+    EncodedScaled {
+        bytes: Vec<u8>,
+        dimension: i32,
+        is_width: bool,
+        mode: i32,
+    },
     Pixels(Vec<u8>),
 }
 pub struct BitmapInner {
@@ -31,6 +37,7 @@ pub struct BitmapInner {
     dpi: Vector,
     version: AtomicI32,
     active: AtomicBool,
+    disposed: AtomicBool,
     /// The surface was replaced after a device loss and its pixels could not be restored, or it
     /// could not be created: what was drawn is gone, and the owner has to draw it again.
     content_lost: AtomicBool,
@@ -68,6 +75,7 @@ impl Bitmap {
             dpi,
             version: AtomicI32::new(0),
             active: AtomicBool::new(false),
+            disposed: AtomicBool::new(false),
             content_lost: AtomicBool::new(false),
             recovery: Mutex::new(None),
             pending: Mutex::new(DrawBatch::default()),
@@ -97,7 +105,11 @@ impl Bitmap {
     /// encoded image or the written pixels of the bitmap. Without a surface when the hardware
     /// device cannot be created again or the allocation fails.
     fn replacement(&self) -> Owned {
-        if self.size.width <= 0 || self.size.height <= 0 || crate::device_generation() == 0 {
+        if self.disposed.load(Ordering::Acquire)
+            || self.size.width <= 0
+            || self.size.height <= 0
+            || crate::device_generation() == 0
+        {
             return Owned::default();
         }
         let recovery = lock(&self.recovery);
@@ -106,6 +118,21 @@ impl Bitmap {
                 Some(Recovery::Encoded(bytes)) => {
                     count_thread_transfer(UPLOADS);
                     Owned::try_new(ffi::d2_decode(bytes.as_ptr(), bytes.len()))
+                }
+                Some(Recovery::EncodedScaled {
+                    bytes,
+                    dimension,
+                    is_width,
+                    mode,
+                }) => {
+                    count_thread_transfer(UPLOADS);
+                    Owned::try_new(ffi::d2_decode_scaled(
+                        bytes.as_ptr(),
+                        bytes.len(),
+                        *dimension,
+                        i32::from(*is_width),
+                        *mode,
+                    ))
                 }
                 pixels => {
                     let replacement = Owned::try_new(ffi::d2_surface(
@@ -130,6 +157,9 @@ impl Bitmap {
     /// Runs `f` with the native surface, after the commands queued for it. A bitmap without a
     /// surface drops the queued commands and answers with the default of `R`.
     pub fn context<R: Default>(&self, f: impl FnOnce(ffi::Ptr) -> R) -> R {
+        if self.disposed.load(Ordering::Acquire) {
+            return R::default();
+        }
         let mut surface = lock(&self.surface);
         // Check driver health at drawing-session boundaries. EndDraw records
         // mid-session failures; native draws still validate device generation.
@@ -267,23 +297,52 @@ impl Bitmap {
                 ffi::d2_image_width(p) as i32,
                 ffi::d2_image_height(p) as i32,
             );
-            let bitmap = Self::try_new(size, Vector::new(96., 96.))?;
-            bitmap.context(|c| {
-                ffi::d2_draw_image(
-                    c,
-                    image.0,
-                    0.,
-                    0.,
-                    size.width as f64,
-                    size.height as f64,
-                    0.,
-                    0.,
-                    size.width as f64,
-                    size.height as f64,
-                    1.,
-                )
-            });
+            let bitmap = Self::from_context(size, Vector::new(96., 96.), image);
             *lock(&bitmap.recovery) = Some(Recovery::Encoded(bytes));
+            Ok(bitmap)
+        }
+    }
+    pub fn decode_to_size(
+        stream: &mut dyn Read,
+        dimension: i32,
+        is_width: bool,
+        mode: ferroui_base::media::imaging::BitmapInterpolationMode,
+    ) -> io::Result<Self> {
+        if dimension <= 0 {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Decode dimension must be positive",
+            ));
+        }
+        let mut bytes = Vec::new();
+        stream.read_to_end(&mut bytes)?;
+        unsafe {
+            count_thread_transfer(UPLOADS);
+            let p = ffi::d2_decode_scaled(
+                bytes.as_ptr(),
+                bytes.len(),
+                dimension,
+                i32::from(is_width),
+                mode as i32,
+            );
+            if p.is_null() {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "WIC could not decode this image at the requested size",
+                ));
+            }
+            let image = Owned::new(p);
+            let size = PixelSize::new(
+                ffi::d2_image_width(p) as i32,
+                ffi::d2_image_height(p) as i32,
+            );
+            let bitmap = Self::from_context(size, Vector::new(96., 96.), image);
+            *lock(&bitmap.recovery) = Some(Recovery::EncodedScaled {
+                bytes,
+                dimension,
+                is_width,
+                mode: mode as i32,
+            });
             Ok(bitmap)
         }
     }
@@ -412,7 +471,17 @@ impl IBitmapImpl for Bitmap {
             .ok_or_else(|| io::Error::other("WIC encoder failed"))?;
         stream.write_all(&encoded.bytes())
     }
-    fn dispose(&self) {}
+    fn dispose(&self) {
+        self.disposed.store(true, Ordering::Release);
+        {
+            let mut batch = lock(&self.pending);
+            batch.commands.clear();
+            batch.glyphs.clear();
+            batch.paths.clear();
+        }
+        lock(&self.recovery).take();
+        lock(&self.surface).context = Owned::default();
+    }
     fn as_any(&self) -> &dyn Any {
         self
     }

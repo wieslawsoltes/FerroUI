@@ -156,7 +156,16 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
         self.gpu.is_some() && !self.disposed.get() && surfaces.iter().any(|surface| surface.is_ready())
     }
 
+    fn trim_memory(&self, level: ferroui_base::platform::MemoryTrimLevel) {
+        if let Some(gpu) = self.gpu.as_ref() {
+            gpu.trim_memory(level);
+        }
+    }
+
     fn dispose(&self) {
         self.disposed.set(true);
+        if let Some(gpu) = self.gpu.as_ref() {
+            gpu.trim_memory(ferroui_base::platform::MemoryTrimLevel::Critical);
+        }
     }
 }

@@ -83,8 +83,8 @@ theorem dominance_pruning_preserves_dispatch (sub : Nat → Nat → Bool)
   simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at hdom
   rcases hdom with ⟨hsub12, hnull12⟩
   by_cases hm1 : matchesRuntimeValue sub s1 valTy = true
-  · simp only [dispatchSetters, hm1, ↓reduceIte]
-  · simp only [dispatchSetters, hm1, ↓reduceIte]
+  · simp only [List.cons_append, dispatchSetters, hm1, ↓reduceIte]
+  · simp only [List.cons_append, dispatchSetters, hm1]
     have hm2 : matchesRuntimeValue sub s2 valTy = false := by
       cases valTy with
       | none =>
