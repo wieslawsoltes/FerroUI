@@ -38,7 +38,7 @@ private def fcbChunk0 : List CodebaseUnit := [
   ⟨"components/FerroRibbon/src/FerroRibbon.Core", .controlsAndThemes, 93, "FerroLean.Components.FerroRibbon.FerroRibbonCore.Keytips.keytip_add_preserves_prefix_free"⟩,
   ⟨"components/FerroRibbon/src/FerroRibbon.Platform", .platformOs, 11, "FerroLean.Components.FerroRibbon.FerroRibbonPlatform.Root.ribbon_collation_order_laws"⟩,
   ⟨"external/XamlX/src/XamlX", .markupAndReload, 85, "FerroLean.External.XamlX.XamlX.Ast.xaml_ns_aliases_eq_lookup"⟩,
-  ⟨"native/FerroUI.Native", .platformOs, 65, "FerroLean.Native.FerroUINative.Inc.native_com_weak_never_resurrects_zero"⟩,
+  ⟨"native/FerroUI.Native", .platformOs, 67, "FerroLean.Native.FerroUINative.Inc.native_com_weak_never_resurrects_zero"⟩,
   ⟨"src/Android/FerroUI.Android", .platformOs, 88, "FerroLean.Src.Android.FerroUIAndroid.RootPart01.android_buffer_stride_exact"⟩,
   ⟨"src/Behaviors/FerroUI.Xaml.Behaviors", .controlsAndThemes, 2, "FerroLean.Src.Behaviors.FerroUIXamlBehaviors.Root.behaviors_bundle_register_idempotent"⟩,
   ⟨"src/Behaviors/FerroUI.Xaml.Behaviors.Animations", .controlsAndThemes, 39, "FerroLean.Src.Behaviors.FerroUIXamlBehaviorsAnimations.RootPart01.behaviors_anim_explicit_precedes_builder"⟩,
@@ -187,7 +187,7 @@ private def fcbChunk8 : List CodebaseUnit := [
   ⟨"src/FerroUI.MicroCom", .dataReactiveDi, 6, "FerroLean.Src.FerroUIMicroCom.Root.microcom_addref_release_roundtrip"⟩,
   ⟨"src/FerroUI.Motion", .coreFramework, 20, "FerroLean.Src.FerroUIMotion.Root.motion_loop_total_iterations_pos_and_saturating"⟩,
   ⟨"src/FerroUI.Motion.Editor", .designerAndDevTools, 7, "FerroLean.Src.FerroUIMotionEditor.Root.motion_editor_timeline_rows_disjoint_and_inverse"⟩,
-  ⟨"src/FerroUI.Native", .platformOs, 66, "FerroLean.Src.FerroUINative.Root.native_deferred_framebuffer_bgra8_aligned4"⟩,
+  ⟨"src/FerroUI.Native", .platformOs, 67, "FerroLean.Src.FerroUINative.Root.native_deferred_framebuffer_bgra8_aligned4"⟩,
   ⟨"src/FerroUI.OpenGL", .graphicsAndGpu, 55, "FerroLean.Src.FerroUIOpenGL.RootPart01.opengl_swapchain_never_reuses_broken"⟩,
   ⟨"src/FerroUI.OspreyNative", .platformOs, 17, "FerroLean.Src.FerroUIOspreyNative.Root.osprey_placement_respects_zoom_cap"⟩
 ]

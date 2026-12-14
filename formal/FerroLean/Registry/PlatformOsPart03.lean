@@ -263,7 +263,10 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.RootFiles.ui_kit_input_pane_keyboard_easing_discriminants_valid" "platformOs" "src/iOS/FerroUI.iOS/ui_kit_input_pane.rs" "L22-L31" "ui_kit_input_pane.rs (`KeyboardEasing`): 4 enum discriminants are pairwise distinct and clamping raw tags into [0, 3] is bounded & idempotent.",
   LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.RootFiles.view_controller_status_bar_style_discriminants_valid" "platformOs" "src/iOS/FerroUI.iOS/view_controller.rs" "L13-L21" "view_controller.rs (`StatusBarStyle`): 3 enum discriminants are pairwise distinct and clamping raw tags into [0, 3] is bounded & idempotent.",
   LawEntry.mk "FerroLean.Src.Android.FerroUIAndroid.Share.android_share_send_multiple_iff_gt_one" "platformOs" "src/Android/FerroUI.Android/platform/android_share.rs" "L18-L35" "Android Sharesheet selects ACTION_SEND_MULTIPLE iff total bitmap + file attachments exceed one.",
-  LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.Share.ios_share_items_nonempty_iff_any_source" "platformOs" "src/iOS/FerroUI.iOS/ios_share.rs" "L18-L35" "iOS UIActivityViewController item list is non-empty iff at least one supported DataPackage item is present."
+  LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.Share.ios_share_items_nonempty_iff_any_source" "platformOs" "src/iOS/FerroUI.iOS/ios_share.rs" "L18-L35" "iOS UIActivityViewController item list is non-empty iff at least one supported DataPackage item is present.",
+  LawEntry.mk "FerroLean.Native.FerroUINative.SharePicker.frn_share_picker_fail_closed_empty_or_detached" "platformOs" "native/FerroUI.Native/src/OSX/FrnSharePicker.h" "L9-L15" "FrnSharePicker::showAt fails closed when the view has no window or no items were added.",
+  LawEntry.mk "FerroLean.Native.FerroUINative.SharePicker.frn_share_picker_reports_once" "platformOs" "native/FerroUI.Native/src/OSX/FrnSharePicker.mm" "L1-L30" "FrnSharePicker clears _events on first delivery so completion is reported at most once.",
+  LawEntry.mk "FerroLean.Src.FerroUINative.Share.macos_share_requires_feature_and_top_level" "platformOs" "src/FerroUI.Native/mac_os_share.rs" "L1-L30" "macOS NSSharingServicePicker is supported iff the share feature and native top level are present."
 ]
 
 end FerroLean.Registry.PlatformOsPart03
