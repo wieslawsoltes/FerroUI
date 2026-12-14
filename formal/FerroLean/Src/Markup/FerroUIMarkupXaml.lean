@@ -6,6 +6,7 @@ import FerroLean.Src.Markup.FerroUIMarkupXaml.Diagnostics
 import FerroLean.Src.Markup.FerroUIMarkupXaml.DiagnosticsFiles
 import FerroLean.Src.Markup.FerroUIMarkupXaml.MarkupExtensions
 import FerroLean.Src.Markup.FerroUIMarkupXaml.MarkupExtensionsFiles
+import FerroLean.Src.Markup.FerroUIMarkupXaml.PackedRowsAndVm
 import FerroLean.Src.Markup.FerroUIMarkupXaml.Parsers
 import FerroLean.Src.Markup.FerroUIMarkupXaml.Root
 import FerroLean.Src.Markup.FerroUIMarkupXaml.RootFiles
@@ -13,5 +14,6 @@ import FerroLean.Src.Markup.FerroUIMarkupXaml.Styling
 import FerroLean.Src.Markup.FerroUIMarkupXaml.StylingFiles
 import FerroLean.Src.Markup.FerroUIMarkupXaml.Templates
 import FerroLean.Src.Markup.FerroUIMarkupXaml.TemplatesFiles
+import FerroLean.Src.Markup.FerroUIMarkupXaml.XBindAndReload
 import FerroLean.Src.Markup.FerroUIMarkupXaml.XamlIl
 import FerroLean.Src.Markup.FerroUIMarkupXaml.XamlIlFiles
