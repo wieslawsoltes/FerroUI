@@ -225,6 +225,7 @@ struct Program {
 /// The texture of an image a shader effect samples: its pixels uploaded once per version.
 struct ImageTexture {
     image: u64,
+    handle: ferroui_base::media::effects::EffectImageWeak,
     version: i32,
     texture: Rc<GpuTexture>,
 }
@@ -701,11 +702,17 @@ impl LayerEffects {
             Some(texture) => {
                 let post_version = image.version();
                 let mut images = self.images.borrow_mut();
+                images.retain(|entry| entry.handle.is_alive());
                 // A few images per effect: keep the most recent ones.
                 if images.len() >= 64 {
                     images.remove(0);
                 }
-                images.push(ImageTexture { image: id, version: post_version, texture: texture.clone() });
+                images.push(ImageTexture {
+                    image: id,
+                    handle: image.downgrade(),
+                    version: post_version,
+                    texture: texture.clone(),
+                });
                 texture
             }
             None => self
@@ -789,6 +796,14 @@ impl LayerEffects {
             )
         };
         self.check("shader effect", status)
+    }
+    pub(crate) fn trim_images(&self, clear_all: bool) {
+        let mut images = self.images.borrow_mut();
+        if clear_all {
+            images.clear();
+        } else {
+            images.retain(|entry| entry.handle.is_alive());
+        }
     }
 }
 

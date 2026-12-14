@@ -348,7 +348,7 @@ fn the_ids_of_the_model_are_the_ids_of_the_library() {
 fn getters_with_a_fallback_and_utf16_text() {
     ui(|| {
         let text_block = create("TextBlock");
-        assert_eq!(ferro_get_f64_or(text_block, property_id("FontSize"), -1.0) > 0.0, true);
+        assert!(ferro_get_f64_or(text_block, property_id("FontSize"), -1.0) > 0.0);
         assert_eq!(ferro_get_f64_or(text_block, property_id("NoSuchProperty"), -1.0), -1.0);
         assert_eq!(ferro_last_error_code(), FERRO_NOT_FOUND);
         ferro_clear_error();
@@ -486,13 +486,11 @@ fn a_reused_element_can_move_to_another_parent() {
             assert_eq!(ferro_frame_begin(), FERRO_OK);
             for key in [1, 2] {
                 assert_eq!(ferro_frame_open(type_id("StackPanel"), key), FERRO_OK);
-                if key == parent {
-                    if !reuse || ferro_frame_reuse(root, 5, 7, 0) < 0 {
-                        assert_eq!(ferro_frame_open(type_id("TextBlock"), 5), FERRO_OK);
-                        assert_eq!(ferro_frame_memo(7, 0), FERRO_OK);
-                        text("Text", "moving");
-                        assert_eq!(ferro_frame_close(), FERRO_OK);
-                    }
+                if key == parent && (!reuse || ferro_frame_reuse(root, 5, 7, 0) < 0) {
+                    assert_eq!(ferro_frame_open(type_id("TextBlock"), 5), FERRO_OK);
+                    assert_eq!(ferro_frame_memo(7, 0), FERRO_OK);
+                    text("Text", "moving");
+                    assert_eq!(ferro_frame_close(), FERRO_OK);
                 }
                 assert_eq!(ferro_frame_close(), FERRO_OK);
             }

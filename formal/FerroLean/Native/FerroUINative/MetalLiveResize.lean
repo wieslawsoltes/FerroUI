@@ -94,7 +94,7 @@ theorem metal_zoom_restore_synchronous_paint_releases_presentation (s : MetalTar
     s4.pendingMainThreadTransaction = false ∧
     isReadyForBackground s4 = true := by
   have hne : (s.transactionGeneration + 1 + 1 + 1 == s.transactionGeneration + 1 + 1) = false := by
-    simp [Nat.ne_of_gt]
+    simp
   simp [setInLiveResizeTrue, setInLiveResizeFalse, beginMainThreadDrawing,
     endMainThreadTransactionGen, runMainQueueCompletion, isReadyForBackground, hne]
 

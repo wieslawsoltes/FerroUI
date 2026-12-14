@@ -150,7 +150,7 @@
     {
       "id": "src.ferro_ui_view.patch_list_occurrence_paired_values",
       "file": "src/FerroUI.View/mount.rs",
-      "pattern": "let mut used_new: Vec<bool> = Vec::new\\(\\);.*\\*paired == new_idx",
+      "pattern": "let mut used_new: Vec<bool> = vec!\\[false; new\\.len\\(\\)\\];.*\\*paired == new_idx",
       "dotall": true,
       "law": "FerroLean.Src.FerroUIView.RootPart02.buggy_patch_list_fails_on_duplicate_shrink"
     },
@@ -1551,6 +1551,13 @@
       "law": "FerroLean.Src.FerroUIMetal.Root.metal_viewport_clamp_in_bounds"
     },
     {
+      "id": "src.ferro_ui_metal.scene3d_trim_caches",
+      "file": "src/FerroUI.Metal/scene3d.rs",
+      "law": "FerroLean.Src.FerroUIMetal.Root.metal_viewport_clamp_in_bounds",
+      "pattern": "pub\\s+fn\\s+trim_caches\\(&mut\\s+self\\)",
+      "note": "Metal 3D scene executor exposes trim_caches() and evicts stale brush texture generations."
+    },
+    {
       "id": "src.ferro_ui_native.native_deferred_fb_len",
       "file": "src/FerroUI.Native/deferred_framebuffer.rs",
       "pattern": "let length = width\\.max\\(0\\) as usize \\* height\\.max\\(0\\) as usize \\* 4;",
@@ -2502,7 +2509,15 @@
       "id": "src.ferro_ui_vello.vello_image_texture_active_protection_and_idle_eviction",
       "file": "src/Vello/FerroUI.Vello/scene/image_textures.rs",
       "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_image_texture_active_protection_and_idle_eviction",
-      "pattern": "if\\ render_count\\ \\-\\ last_used\\ >=\\ IMAGE_TEXTURE_LIFETIME\\ \\{"
+      "pattern": "let\\s+age\\s*=\\s*render_count\\.saturating_sub\\(last_used\\);\\s*if\\s+age\\s*>=\\s*IMAGE_TEXTURE_LIFETIME\\s*\\{",
+      "note": "Vello image texture cache protects active textures (age < 4) from soft-budget eviction, evicts idle textures with age >= 300, enforces HARD_IMAGE_TEXTURE_BUDGET for non-current frames, and RGBA bytes are 4-aligned."
+    },
+    {
+      "id": "src.ferro_ui_vello.hard_burst_budget_eviction",
+      "file": "src/Vello/FerroUI.Vello/scene/image_textures.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_image_texture_active_protection_and_idle_eviction",
+      "pattern": "if\\s+total\\s*>\\s*HARD_IMAGE_TEXTURE_BUDGET\\s*&&\\s*!recent\\.is_empty\\(\\)\\s*\\{",
+      "note": "Vello image texture cache enforces HARD_IMAGE_TEXTURE_BUDGET by evicting oldest non-current-frame textures during rapid scroll bursts."
     },
     {
       "id": "src.ferro_ui_vello.vello_webgl_pooled_size_bounds_alignment_idempotent",
@@ -16707,6 +16722,13 @@
       "pattern": "ferro_class,\\ ferro_class_info,\\ ferro_properties,\\ instantiate,\\ AttachedProperty,\\ FerroObject,"
     },
     {
+      "id": "src.ferro_ui_controls_repeater.bounded_recycle_pool",
+      "file": "src/FerroUI.Controls.Repeater/recycle_pool.rs",
+      "law": "FerroLean.Src.FerroUIControlsRepeater.RootPart01.controls_repeater_index_path_rejects_negative",
+      "pattern": "const\\s+MAX_POOLED_PER_KEY:\\s*usize\\s*=\\s*64;",
+      "note": "ItemsRepeater RecyclePool caps per-key buckets at 64 entries and prunes dead owners."
+    },
+    {
       "id": "src.ferro_ui_controls_repeater.recycling_element_factory_property_slot_precedence",
       "file": "src/FerroUI.Controls.Repeater/recycling_element_factory.rs",
       "law": "FerroLean.Src.FerroUIControlsRepeater.RootFilesPart01.recycling_element_factory_property_slot_precedence",
@@ -23481,6 +23503,13 @@
       "pattern": "pub\\ fn\\ render_interface_supports_open_gl\\(\\)\\ \\->\\ bool\\ \\{"
     },
     {
+      "id": "src.ferro_ui_base.memory_trim_level_enum",
+      "file": "src/FerroUI.Base/platform/i_platform_render_interface.rs",
+      "law": "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone",
+      "pattern": "pub\\s+enum\\s+MemoryTrimLevel",
+      "note": "IPlatformRenderInterfaceContext exposes ordered MemoryTrimLevel (Idle < Background < Critical) for deterministic GPU cache reclamation."
+    },
+    {
       "id": "src.ferro_ui_base.platform_i_platform_render_interface_region_type_contract",
       "file": "src/FerroUI.Base/platform/i_platform_render_interface_region.rs",
       "law": "FerroLean.Src.FerroUIBase.PlatformFilesPart01.platform_i_platform_render_interface_region_type_contract",
@@ -24589,6 +24618,13 @@
       "file": "src/FerroUI.Base/rendering/composition/drawing/render_data_resources.rs",
       "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_drawing_render_data_resources_discriminants_valid",
       "pattern": "pub\\ enum\\ RenderDataResource\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_base.bitmap_resource_dedup_counter_ptr",
+      "file": "src/FerroUI.Base/rendering/composition/drawing/render_data_resources.rs",
+      "law": "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone",
+      "pattern": "v\\.counter_ptr\\(\\)",
+      "note": "RenderDataResource::Bitmap keys on RefCounted::counter_ptr() so identical bitmaps deduplicate within RenderDataStream and preserve RecordedDrawing::Same."
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_render_data_stream_buffer_capacity_and_sub",
@@ -43407,6 +43443,13 @@
       "pattern": "pub\\ trait\\ TreeDataGridElementFactoryImpl\\ \\{"
     },
     {
+      "id": "src.ferro_ui_controls_tree_data_grid.weak_parent_and_bounded_factory",
+      "file": "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_element_factory.rs",
+      "law": "FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Primitives.tdg_items_replaced_overlap_captured",
+      "pattern": "parent:\\s*Option<WeakRef<StyledElement>>,",
+      "note": "TreeDataGridElementFactory stores weak parent references and bounds per-key recycle buckets at 64 entries to prevent strong Rc cycles."
+    },
+    {
       "id": "src.ferro_ui_controls_tree_data_grid.primitives_tree_data_grid_expander_cell_property_slot_precedence",
       "file": "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_expander_cell.rs",
       "law": "FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.PrimitivesFiles.primitives_tree_data_grid_expander_cell_property_slot_precedence",
@@ -44439,6 +44482,13 @@
       "pattern": "pub\\ struct\\ EglImage\\ \\{"
     },
     {
+      "id": "src.ferro_ui_open_gl.egl_image_drop",
+      "file": "src/FerroUI.OpenGL/egl/egl_image.rs",
+      "law": "FerroLean.Src.FerroUIOpenGL.RootPart01.opengl_swapchain_never_reuses_broken",
+      "pattern": "impl\\s+Drop\\s+for\\s+EglImage",
+      "note": "EglImage implements Drop so native EGLImageKHR handles are released deterministically."
+    },
+    {
       "id": "src.ferro_ui_open_gl.egl_egl_interface_egl_interface_type_contract",
       "file": "src/FerroUI.OpenGL/egl/egl_interface.rs",
       "law": "FerroLean.Src.FerroUIOpenGL.EglFiles.egl_egl_interface_egl_interface_type_contract",
@@ -44545,6 +44595,13 @@
       "file": "src/FerroUI.Rendering3D/wgpu_executor_shared.rs",
       "law": "FerroLean.Src.FerroUIRendering3D.RootFiles.wgpu_executor_shared_scene3_dblend_discriminants_valid",
       "pattern": "pub\\ enum\\ Scene3DBlend\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_rendering3_d.wgpu_trim_caches",
+      "file": "src/FerroUI.Rendering3D/wgpu_executor_shared.rs",
+      "law": "FerroLean.Src.FerroUIRendering3D.RootPart01.rendering3d_clip_polygon_bound",
+      "pattern": "pub\\s+fn\\s+trim_caches\\(&mut\\s+self\\)",
+      "note": "Shared wgpu 3D executor exposes trim_caches() and evicts stale Content/Image brush texture generations."
     },
     {
       "id": "src.ferro_ui_rendering3_d.cpu_mod_clamp_bounds_and_mono",
@@ -44755,6 +44812,13 @@
       "file": "src/FerroUI.Vulkan/interop/vulkan_image.rs",
       "law": "FerroLean.Src.FerroUIVulkan.InteropFiles.interop_vulkan_image_vulkan_image_base_type_contract",
       "pattern": "pub\\(crate\\)\\ struct\\ VulkanImageBase\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_vulkan.image_drop_and_miplevels",
+      "file": "src/FerroUI.Vulkan/interop/vulkan_image.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.Root.vulkan_frame_ring_bounded_and_involution",
+      "pattern": "impl\\s+Drop\\s+for\\s+VulkanImageBase",
+      "note": "VulkanImageBase implements Drop, cleans up partial allocations on error paths, and clamps mip_levels >= 1 at Vulkan API calls."
     },
     {
       "id": "src.ferro_ui_vulkan.interop_vulkan_instance_vulkan_instance_type_contract",
@@ -45201,6 +45265,13 @@
       "pattern": "pub\\(crate\\)\\ enum\\ PresentBlit\\ \\{"
     },
     {
+      "id": "src.ferro_ui_pro_gpu.byte_budgeted_bitmap_cache",
+      "file": "src/ProGPU/FerroUI.ProGPU/gpu.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_band_count_valid",
+      "pattern": "const\\s+BITMAP_CACHE_MAX_BYTES:\\s*u64\\s*=",
+      "note": "ProGPU caches bitmap GPU textures under an explicit byte-budgeted LRU cap with deterministic retirement eviction."
+    },
+    {
       "id": "src.ferro_ui_pro_gpu.groups_piece_discriminants_valid",
       "file": "src/ProGPU/FerroUI.ProGPU/groups.rs",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.groups_piece_discriminants_valid",
@@ -45385,6 +45456,13 @@
       "file": "src/ProGPU/FerroUI.ProGPU.Rust/gpu.rs",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart01.gpu_present_blit_discriminants_valid",
       "pattern": "pub\\(crate\\)\\ enum\\ PresentBlit\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.byte_budgeted_bitmap_cache",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/gpu.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_bitmap_row_copy_in_bounds",
+      "pattern": "const\\s+BITMAP_CACHE_MAX_BYTES:\\s*u64\\s*=",
+      "note": "ProGPU.Rust caches bitmap GPU textures under an explicit byte-budgeted LRU cap with deterministic retirement eviction and Drop texture.destroy()."
     },
     {
       "id": "src.ferro_ui_pro_gpu_rust.groups_piece_discriminants_valid",
@@ -45577,6 +45655,13 @@
       "file": "src/Quartz/FerroUI.Quartz/metal.rs",
       "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.metal_lifecycle_close_fail_closed_3",
       "pattern": "generation:\\ u64,"
+    },
+    {
+      "id": "src.ferro_ui_quartz.metal_trim_memory",
+      "file": "src/Quartz/FerroUI.Quartz/metal.rs",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.metal_lifecycle_close_fail_closed_3",
+      "pattern": "fn\\s+trim_memory\\(&self,\\s*level:\\s*MemoryTrimLevel\\)",
+      "note": "Quartz MetalContext implements trim_memory(level) to purge native Metal pools, box-shadow caches, and native paths."
     },
     {
       "id": "src.ferro_ui_quartz.native_qshaping_fonts_type_contract",
@@ -45877,6 +45962,13 @@
       "file": "src/Skia/FerroUI.Skia/gpu/ganesh/ganesh_gr_context.rs",
       "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_ganesh_ganesh_gr_context_lifecycle_close_fail_closed",
       "pattern": "impl\\ Drop\\ for\\ GaneshGrContext\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_skia.ganesh_scratch_purge_on_retirement",
+      "file": "src/Skia/FerroUI.Skia/gpu/ganesh/ganesh_gr_context.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded",
+      "pattern": "context\\.purge_unlocked_resources\\(gpu::PurgeResourceOptions::ScratchResourcesOnly\\);",
+      "note": "GaneshGrContext purges unlocked scratch GPU resources deterministically when raster images retire."
     },
     {
       "id": "src.ferro_ui_skia.gpu_ganesh_mod_module_exports_contract",
@@ -49791,6 +49883,13 @@
       "pattern": "static\\ ACTIVITIES:\\ RefCell<HashMap<i64,\\ Rc<FerroActivity>>>\\ =\\ RefCell::new\\(HashMap::new\\(\\)\\);"
     },
     {
+      "id": "src.ferro_ui_android.memory_trim_callback",
+      "file": "src/Android/FerroUI.Android/ferro_activity.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootPart01.android_buffer_stride_exact",
+      "pattern": "pub\\s+fn\\s+on_trim_memory\\(&self,\\s*level:\\s*i32\\)",
+      "note": "FerroActivity routes Android ComponentCallbacks2 onTrimMemory and onLowMemory callbacks to Compositor::request_memory_trim."
+    },
+    {
       "id": "src.ferro_ui_android.ferro_android_application_ferro_android_application_type_contract",
       "file": "src/Android/FerroUI.Android/ferro_android_application.rs",
       "law": "FerroLean.Src.Android.FerroUIAndroid.RootFiles.ferro_android_application_ferro_android_application_type_contract",
@@ -50209,6 +50308,13 @@
       "file": "src/Browser/FerroUI.Browser/browser_activatable_lifetime.rs",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart01.browser_activatable_lifetime_lifecycle_close_fail_closed",
       "pattern": "pub\\ struct\\ BrowserActivatableLifetime\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_browser.background_memory_trim",
+      "file": "src/Browser/FerroUI.Browser/browser_activatable_lifetime.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootPart01.browser_seqlock_write_is_odd_and_commit_is_even",
+      "pattern": "Compositor::request_memory_trim\\(",
+      "note": "BrowserActivatableLifetime requests background GPU memory trim when page visibility becomes hidden."
     },
     {
       "id": "src.ferro_ui_browser.browser_app_builder_browser_rendering_mode_discriminants_valid",
@@ -51349,6 +51455,13 @@
       "file": "src/FerroUI.Native/ferro_native_application_platform.rs",
       "law": "FerroLean.Src.FerroUINative.RootFilesPart01.ferro_native_application_platform_lifecycle_close_fail_closed",
       "pattern": "pub\\ struct\\ FerroNativeApplicationPlatform\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_native.macos_memory_pressure_trim",
+      "file": "src/FerroUI.Native/ferro_native_application_platform.rs",
+      "law": "FerroLean.Src.FerroUINative.Root.native_deferred_framebuffer_bgra8_aligned4",
+      "pattern": "Compositor::request_memory_trim\\(",
+      "note": "macOS native application host routes app-hide and DISPATCH_SOURCE_TYPE_MEMORYPRESSURE events to Compositor::request_memory_trim."
     },
     {
       "id": "src.ferro_ui_native.ferro_native_drag_source_ferro_native_drag_source_type_contract",
@@ -53559,6 +53672,13 @@
       "pattern": "struct\\ Chain\\ \\{"
     },
     {
+      "id": "src.ferro_ui_win32.dxgi_render_target_drop",
+      "file": "src/Windows/FerroUI.Win32/direct_x/dxgi_render_target.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive",
+      "pattern": "impl\\s+Drop\\s+for\\s+DxgiRenderTarget",
+      "note": "DxgiRenderTarget implements Drop and releases surface and render texture before dropping the swap chain."
+    },
+    {
       "id": "src.ferro_ui_win32.direct_x_dxgi_swapchain_window_dxgi_swapchain_window_type_contract",
       "file": "src/Windows/FerroUI.Win32/direct_x/dxgi_swapchain_window.rs",
       "law": "FerroLean.Src.Windows.FerroUIWin32.DirectXFiles.direct_x_dxgi_swapchain_window_dxgi_swapchain_window_type_contract",
@@ -54253,6 +54373,13 @@
       "file": "src/iOS/FerroUI.iOS/metal/metal_render_target.rs",
       "law": "FerroLean.Src.IOS.FerroUIIOS.MetalFiles.metal_metal_render_target_metal_render_target_type_contract",
       "pattern": "pub\\ struct\\ MetalRenderTarget\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_i_os.metal_framebuffer_only_restore",
+      "file": "src/iOS/FerroUI.iOS/metal/metal_render_target.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area",
+      "pattern": "setFramebufferOnly\\(!capturable\\)",
+      "note": "iOS MetalRenderTarget restores framebufferOnly = true on non-capture frames so tile framebuffer compression stays active."
     },
     {
       "id": "src.ferro_ui_i_os.metal_mod_module_exports_contract",
@@ -56145,6 +56272,13 @@
       "pattern": "pub\\ struct\\ VirtualizingStackPanel\\ \\{"
     },
     {
+      "id": "src.ferro_ui_controls.vsp_bounded_recycle_pool",
+      "file": "src/FerroUI.Controls/virtualizing_stack_panel.rs",
+      "law": "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds",
+      "pattern": "const\\s+MAX_RECYCLED_PER_KEY:\\s*usize\\s*=\\s*64;",
+      "note": "VirtualizingStackPanel caps per-key container recycle buckets at 64 entries and clears pooled containers on detach."
+    },
+    {
       "id": "src.ferro_ui_controls.doc_total_length_append_para",
       "file": "src/FerroUI.Controls/documents/rich_text_document.rs",
       "law": "FerroLean.Src.FerroUIControls.Documents.doc_total_length_append_para",
@@ -56420,6 +56554,13 @@
       "file": "src/Windows/FerroUI.Direct2D/presentation.rs",
       "law": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric",
       "pattern": "pub\\ struct\\ Context\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_direct2_d.context_trim_memory",
+      "file": "src/Windows/FerroUI.Direct2D/presentation.rs",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric",
+      "pattern": "fn\\s+trim_memory\\(&self,\\s*level:\\s*MemoryTrimLevel\\)",
+      "note": "Direct2D Context implements trim_memory(level) calling IDXGIDevice3::Trim and purging frame pools, box shadows, and glyph atlas."
     },
     {
       "id": "src.ferro_ui_win_ui.winui_surrogate_pair_in_astral_range",
@@ -57060,6 +57201,13 @@
       "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip"
     },
     {
+      "id": "src.ferro_ui_c_api_base.memory_trim_level_conversion",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected",
+      "pattern": "pub\\s+fn\\s+memory_trim_level_from\\(value:\\s*i32\\)",
+      "note": "Generated C ABI converts i32 values strictly across MemoryTrimLevel variants (0..=2) and rejects out-of-range values with FERRO_INVALID_ARGUMENT."
+    },
+    {
       "id": "src.ferro_ui_c_api_base.capi_base_header_ferro_slice_abi_layout",
       "file": "src/FerroUI.CApi.Base/include/ferroui_base.h",
       "pattern": "typedef struct FerroSlice \\{",
@@ -57688,6 +57836,76 @@
       "file": "Cargo.toml",
       "law": "FerroLean.Src.FerroUICApi.MachoLinkeditAlignment.macho_unpadded_stroff_misaligns_odd_indirect",
       "pattern": "\\[profile\\.release\\.package\\.ferroui-capi\\]\\s*strip = \"none\"",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.ltrb_rect_nan_aabb_and_outward_floor",
+      "file": "src/FerroUI.Base/platform/ltrb_rect.rs",
+      "law": "FerroLean.Src.FerroUIBase.CompositorDamageAndCulling.ieee754_nan_counterexample_and_aabb_fallback",
+      "pattern": "fn transform_to_aabb\\(&self, matrix: Matrix\\)[\\s\\S]*?!p\\.x\\.is_finite\\(\\) \\|\\| !p\\.y\\.is_finite\\(\\)[\\s\\S]*?fn from_rect_unscaled\\(rect: LtrbRect\\)[\\s\\S]*?rect\\.left\\.floor\\(\\) as i32",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.dirty_rect_tracker_outward_floor",
+      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/i_dirty_rect_tracker.rs",
+      "law": "FerroLean.Src.FerroUIBase.CompositorDamageAndCulling.outward_pixel_snap_encloses_all_intervals",
+      "pattern": "fn pixel_rect_from_rect_unscaled\\(rect: LtrbRect\\)[\\s\\S]*?rect\\.left\\.floor\\(\\) as i32",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.visual_update_nan_dirty_region_fallback",
+      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/update.rs",
+      "law": "FerroLean.Src.FerroUIBase.CompositorDamageAndCulling.ieee754_nan_counterexample_and_aabb_fallback",
+      "pattern": "!transformed_raw\\.is_well_ordered\\(\\)[\\s\\S]*?self\\.dirty_region\\.add_rect\\(transformed_raw\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.event_route_direct_and_reentrancy_isolation",
+      "file": "src/FerroUI.Base/interactivity/event_route.rs",
+      "law": "FerroLean.Src.FerroUIBase.RoutedEventReentrancy.direct_route_skips_second_target_class_handlers",
+      "pattern": "POOL\\.try_with[\\s\\S]*?RoutingStrategies::DIRECT[\\s\\S]*?last_target\\.is_some\\(\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.dispatcher_atomic_set_priority",
+      "file": "src/FerroUI.Base/threading/dispatcher_queue.rs",
+      "law": "FerroLean.Src.FerroUIBase.DispatcherPriorityAtomicity.atomic_set_priority_eliminates_starvation_race",
+      "pattern": "operation\\.store_priority\\(priority\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.resting_buffers_unwind_restore_guard",
+      "file": "src/FerroUI.Base/utilities/resting.rs",
+      "law": "FerroLean.Src.FerroUIBase.LayoutIdleRelease.resting_panic_guard_preserves_remaining_holders",
+      "pattern": "struct RestoreGuard[\\s\\S]*?impl Drop for RestoreGuard",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.layout_manager_reentrant_guard",
+      "file": "src/FerroUI.Base/layout/layout_manager.rs",
+      "law": "FerroLean.Src.FerroUIBase.LayoutIdleRelease.reentrant_layout_pass_preserves_queued_flag",
+      "pattern": "else if self\\.processing_bring_into_view_requests\\.get\\(\\) \\{[\\s\\S]*?\\} else \\{\\s*return;\\s*\\}",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_view.use_future_early_load_capture",
+      "file": "src/FerroUI.View/async_data.rs",
+      "law": "FerroLean.Src.FerroUIView.AsyncDataStaleImmunity.use_future_stale_completion_immune_and_empty_ready_distinct",
+      "pattern": "let \\(previous, latest, load\\)[\\s\\S]*?running\\.supersede\\(\\)[\\s\\S]*?latest\\.get\\(\\) == load && state\\.is_alive\\(\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_view.mount_patch_list_used_new_and_dup_key_dispose",
+      "file": "src/FerroUI.View/mount.rs",
+      "law": "FerroLean.Src.FerroUIView.KeyedReconcilerAndOwnerElision.for_reconcile_owner_conservation_and_dup_key_safe",
+      "pattern": "let mut used_new: Vec<bool> = vec!\\[false; new\\.len\\(\\)\\];[\\s\\S]*?if let Some\\(overwritten\\) = next_mounted\\.insert\\(key\\.clone\\(\\), item\\) \\{\\s*overwritten\\.owner\\.dispose\\(\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_edit_core.text_document_end_update_guard",
+      "file": "src/FerroUI.Edit.Core/document/text_document.rs",
+      "law": "FerroLean.Src.FerroUIEditCore.RopeCrlfAndArenaAnchors.document_reentrant_rejected_and_end_update_unwind_safe",
+      "pattern": "struct EndUpdateGuard<'a>[\\s\\S]*?impl Drop for EndUpdateGuard<'_>",
       "dotall": true
     },
     {

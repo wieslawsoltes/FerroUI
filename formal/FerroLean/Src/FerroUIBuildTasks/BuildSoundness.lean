@@ -51,7 +51,7 @@ theorem theme_step_inflationary_and_keeps_ambient (edges : List (Nat × Nat)) (m
     (bitSet mask u = true → bitSet (themeStep edges mask) u = true) := by
   constructor
   · apply foldl_edges_preserves_bit
-    simp [bitSet, Nat.testBit_or]
+    simp [bitSet]
   · intro hu
     apply foldl_edges_preserves_bit
     exact bit_set_or_left mask 1 u hu
@@ -165,6 +165,6 @@ theorem standalone_group_schedule_exported_isolation_and_order
   induction groups with
   | nil => rfl
   | cons b bs ih =>
-    cases b <;> simp [List.filter_cons, List.length_append] at ih ⊢ <;> omega
+    cases b <;> simp [List.length_append] at ih ⊢ <;> omega
 
 end FerroLean.Src.FerroUIBuildTasks.BuildSoundness

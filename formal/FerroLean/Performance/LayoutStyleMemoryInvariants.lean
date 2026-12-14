@@ -75,7 +75,7 @@ private theorem filter_cons_lt (xs : List Nat) (visited : List Nat) (cur : Nat)
       simp only [List.filter]
       by_cases hEq : a = cur
       · subst hEq
-        have hIn : a ∈ a :: visited := List.mem_cons_self a visited
+        have hIn : a ∈ a :: visited := List.mem_cons_self
         have ht1 : decide (a ∉ visited) = true := decide_eq_true hNot
         have hf2 : decide (a ∉ a :: visited) = false := decide_eq_false (by intro h; exact h hIn)
         rw [ht1, hf2]; simp only [List.length_cons]
@@ -186,6 +186,6 @@ theorem value_store_reparent_clears_inherited_lookups (st : ValueStoreCache) (pr
     (reparentValueStore st).inheritedLookups.lookup propId = none ∧
     (reparentValueStore st).localEntries = st.localEntries := by
   cases st
-  simp [reparentValueStore, List.lookup]
+  simp [reparentValueStore]
 
 end FerroLean.Performance.LayoutStyleMemoryInvariants

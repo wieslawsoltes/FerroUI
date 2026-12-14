@@ -187,7 +187,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUISystem.ThreadingFiles.threading_mod_module_exports_contract" "dataReactiveDi" "src/FerroUI.System/threading/mod.rs" "L2-L6" "mod.rs: 3 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing.",
   LawEntry.mk "FerroLean.Src.FerroUISystem.ThreadingFiles.threading_tasks_local_executor_task_work_error_type_contract" "dataReactiveDi" "src/FerroUI.System/threading/tasks/local_executor.rs" "L20-L45" "local_executor.rs (`TaskWorkError` + 1 more): 2 distinct declared types satisfy PropSlot state-update & reset laws.",
   LawEntry.mk "FerroLean.Src.FerroUISystem.ThreadingFiles.threading_tasks_mod_module_exports_contract" "dataReactiveDi" "src/FerroUI.System/threading/tasks/mod.rs" "L11-L14" "mod.rs: 2 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing.",
-  LawEntry.mk "FerroLean.Src.FerroUISystem.RootPart02.xml_nesting_limit_monotonicity_and_saturating_close" "System XML Nesting" "src/FerroUI.System/xml_nesting.rs" "L9-L42" "xml_nesting_is_within tracks nesting depth with saturating close and is monotone in the nesting depth limit."
+  LawEntry.mk "FerroLean.Src.FerroUISystem.RootPart02.xml_nesting_limit_monotonicity_and_saturating_close" "System XML Nesting" "src/FerroUI.System/xml_nesting.rs" "L9-L42" "xml_nesting_is_within tracks nesting depth with saturating close and is monotone in the nesting depth limit.",
+  LawEntry.mk "FerroLean.Src.FerroUISystem.ExecutorRepollProtocol.executor_repoll_protocol_lost_wake_free" "Threading" "src/FerroUI.System/task/executor.rs" "L140-L311" "PR #503 polling/repoll/scheduled executor protocol guarantees lost-wake freedom across arbitrary interleavings."
 ]
 
 end FerroLean.Registry.DataReactiveDiPart04
