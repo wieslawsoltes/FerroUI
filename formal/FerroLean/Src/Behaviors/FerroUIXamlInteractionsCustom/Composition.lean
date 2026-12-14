@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Composition
 -/
 
-namespace FerroLean.InteractionsCustom.Composition
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Composition
 
 def stepOrbit (st : Int × Int) (p : Int) : Int × Int :=
   (st.1 + (p - st.2), p)
@@ -20,4 +20,4 @@ theorem orbit_effect_drag_delta_telescopes_and_release_freezes (p0 : Int) (ps : 
     have h := ih (acc + (p - last)) p
     omega
 
-end FerroLean.InteractionsCustom.Composition
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Composition
