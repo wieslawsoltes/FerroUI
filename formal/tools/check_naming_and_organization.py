@@ -312,6 +312,16 @@ def strip_lean_comments_and_strings(text: str) -> str:
             while i < n and text[i] != "\n":
                 out.append(" ")
                 i += 1
+        elif ch == "'" and not (i > 0 and (text[i - 1].isalnum() or text[i - 1] in "_'")):
+            if nxt == "\\" and i + 3 < n and text[i + 3] == "'":
+                out.append("    ")
+                i += 4
+            elif i + 2 < n and nxt not in ("'", "\n", "\r") and text[i + 2] == "'":
+                out.append("   ")
+                i += 3
+            else:
+                out.append(ch)
+                i += 1
         elif ch == '"':
             in_str = True
             out.append('"')
