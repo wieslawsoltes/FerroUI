@@ -57494,6 +57494,132 @@
       "file": "src/ProGPU/FerroUI.ProGPU.Rust/aat_morx.rs",
       "pattern": "const MAX_COMPONENT_STACK: usize = 64;[\\s\\S]*?const MAX_ACTIONS_PER_TRANSITION: usize = 64;[\\s\\S]*?let reverse = if logical \\{ descending \\} else \\{ descending \\^ is_rtl \\};",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.aat_morx_rtl_direction_and_bounds"
+    },
+    {
+      "id": "native.ferro_ui_native.frn_text_menu_header_contract",
+      "file": "native/FerroUI.Native/src/OSX/FrnTextMenu.h",
+      "pattern": "@interface FrnTextMenu : NSObject <NSServicesMenuRequestor>[\\s\\S]*?-\\(void\\) hide;",
+      "law": "FerroLean.Native.FerroUINative.OSXFilesPart03.src_osx_frn_text_menu_header_contract"
+    },
+    {
+      "id": "native.ferro_ui_native.frn_text_menu_lookup_title_bounded",
+      "file": "native/FerroUI.Native/src/OSX/FrnTextMenu.mm",
+      "pattern": "const NSUInteger maxLength = 20;",
+      "law": "FerroLean.Native.FerroUINative.OSXFilesPart03.src_osx_frn_text_menu_lookup_title_bounded"
+    },
+    {
+      "id": "src.android_ferro_ui_android.text_magnifier_sdk_gate",
+      "file": "src/Android/FerroUI.Android/platform/android_text_magnifier.rs",
+      "pattern": "pub\\(crate\\) const MAGNIFIER_SDK: i32 = 28;[\\s\\S]*?sdk >= MAGNIFIER_SDK",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02.platform_android_text_magnifier_sdk_gate_monotone"
+    },
+    {
+      "id": "src.android_ferro_ui_android.text_menu_item_bits_disjoint",
+      "file": "src/Android/FerroUI.Android/platform/android_text_menu.rs",
+      "pattern": "ITEM_CUT: i32 = 1;[\\s\\S]*?ITEM_COPY: i32 = 2;[\\s\\S]*?ITEM_PASTE: i32 = 3;[\\s\\S]*?ITEM_SELECT_ALL: i32 = 4;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02.platform_android_text_menu_item_bits_disjoint"
+    },
+    {
+      "id": "src.ferro_ui_base.i_text_menu_impl_commands_bitflags",
+      "file": "src/FerroUI.Base/platform/i_text_menu_impl.rs",
+      "pattern": "pub const CUT: Self = Self\\(1\\);[\\s\\S]*?pub const DELETE: Self = Self\\(1 << 6\\);",
+      "law": "FerroLean.Src.FerroUIBase.PlatformFilesPart04.platform_i_text_menu_impl_commands_bitflags_disjoint"
+    },
+    {
+      "id": "src.ferro_ui_controls.text_menu_use_system_menu_default_true",
+      "file": "src/FerroUI.Controls/text_menu.rs",
+      "pattern": "\"UseSystemMenu\",[\\s\\S]*?StyledPropertyOptions::new\\(true\\)\\.inherits\\(true\\)",
+      "law": "FerroLean.Src.FerroUIControls.RootFilesPart08.text_menu_use_system_menu_slot_and_owner_lifecycle"
+    },
+    {
+      "id": "src.ferro_ui_edit.text_menu_target_select_all_and_readonly_guard",
+      "file": "src/FerroUI.Edit/text_menu_target.rs",
+      "pattern": "TextMenuCommands::SELECT_ALL, length > 0 && !all_selected[\\s\\S]*?if !editor\\.text_menu_is_read_only\\(\\)",
+      "law": "FerroLean.Src.FerroUIEdit.RootFilesPart04.text_menu_target_select_all_and_readonly_replace_guard"
+    },
+    {
+      "id": "src.ferro_ui_native.mac_os_text_menu_commands_and_generation",
+      "file": "src/FerroUI.Native/mac_os_text_menu.rs",
+      "pattern": "const COMMANDS: \\[\\(TextMenuCommands, FrnTextMenuCommand\\); 7\\][\\s\\S]*?if generation != self\\.generation\\.get\\(\\)",
+      "law": "FerroLean.Src.FerroUINative.RootFilesPart02.mac_os_text_menu_commands_bijection_and_generation_guard"
+    },
+    {
+      "id": "src.windows_ferro_ui_win32.win32_text_menu_edit_items",
+      "file": "src/Windows/FerroUI.Win32/win32_text_menu.rs",
+      "pattern": "pub\\(crate\\) static EDIT_MENU_ITEMS: \\[EditMenuItem; 6\\][\\s\\S]*?vec!\\[item\\(0\\), MenuEntry::Separator, item\\(1\\), item\\(2\\), item\\(3\\), item\\(4\\), MenuEntry::Separator, item\\(5\\)\\]",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.RootFilesPart02.win32_text_menu_edit_items_distinct_and_layout_count"
+    },
+    {
+      "id": "src.ios_ferro_ui_ios.ios_text_menu_system_actions",
+      "file": "src/iOS/FerroUI.iOS/ios_text_menu.rs",
+      "pattern": "const ALL: \\[Self; 2\\] = \\[Self::LookUp, Self::Share\\];",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.RootFiles.ios_text_menu_system_action_discriminants_valid"
+    },
+    {
+      "id": "src.ferro_ui.facade_text_menu_feature_wiring",
+      "file": "src/FerroUI/Cargo.toml",
+      "pattern": "text-menu = \\[\"ferroui-desktop\\?/text-menu\"\\]",
+      "law": "FerroLean.Src.FerroUI.Facade.ferroui_facade_always_exports_core_triad"
+    },
+    {
+      "id": "src.ferro_ui_build_scan.declarations_on_first_use_clause",
+      "file": "src/FerroUI.Build.Scan/scanner/declarations.rs",
+      "pattern": "eat_ident\\(\"on_first_use\"\\)",
+      "law": "FerroLean.Src.FerroUIBuildScan.Root.build_scan_names_collide_refl_symm"
+    },
+    {
+      "id": "src.ferro_ui_capi.api_ids_text_menu_and_input_pane_properties",
+      "file": "src/FerroUI.CApi/api_ids.rs",
+      "pattern": "\"TextMenu\\.UseSystemMenu\",[\\s\\S]*?\"TopLevel\\.AutoInputPanePadding\"",
+      "law": "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection"
+    },
+    {
+      "id": "src.ferro_ui_capi_base.text_menu_kind_enum_roundtrip",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "pub fn text_menu_kind_from\\(value: i32\\)[\\s\\S]*?pub fn text_menu_kind_to\\(",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip"
+    },
+    {
+      "id": "src.ferro_ui_capi_controls.top_level_input_pane_padding_export",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "pattern": "pub extern \"C\" fn ferro_top_level_enable_input_pane_padding\\(\\)",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"
+    },
+    {
+      "id": "src.ferro_ui_desktop.text_menu_opt_in_feature",
+      "file": "src/FerroUI.Desktop/Cargo.toml",
+      "pattern": "text-menu = \\[\"ferroui-native/text-menu\", \"ferroui-win32/text-menu\"\\]",
+      "law": "FerroLean.Src.FerroUIDesktop.Root.desktop_macos_renderer_branches_mutually_exclusive"
+    },
+    {
+      "id": "src.ferro_ui_themes_macos.touch_text_menu_keys",
+      "file": "src/FerroUI.Themes.MacOS/keys.rs",
+      "pattern": "TouchPasswordBoxContextFlyout,[\\s\\S]*?TouchTextBoxContextFlyout",
+      "law": "FerroLean.Src.FerroUIThemesMacOS.RootPart01.themes_macos_tab_clamp_min_dominates_and_nonneg"
+    },
+    {
+      "id": "src.ferro_ui_themes_material.touch_text_menu_keys",
+      "file": "src/FerroUI.Themes.Material/keys.rs",
+      "pattern": "TouchPasswordBoxContextFlyout,[\\s\\S]*?TouchTextBoxContextFlyout",
+      "law": "FerroLean.Src.FerroUIThemesMaterial.Root.themes_material_sheet_anchors_ordered"
+    },
+    {
+      "id": "src.ferro_ui_themes_simple.touch_text_menu_keys",
+      "file": "src/FerroUI.Themes.Simple/keys.rs",
+      "pattern": "TouchMenuFlyoutPresenter,[\\s\\S]*?TouchMenuItem",
+      "law": "FerroLean.Src.FerroUIThemesSimple.Root.themes_simple_asset_partition_conserves_count"
+    },
+    {
+      "id": "src.ferro_ui_themes_winui.touch_text_menu_keys",
+      "file": "src/FerroUI.Themes.WinUI/keys.rs",
+      "pattern": "TouchPasswordBoxContextFlyout, TouchTextBoxContextFlyout",
+      "law": "FerroLean.Src.FerroUIThemesWinUI.RootPart01.themes_winui_tab_width_min_wins"
+    },
+    {
+      "id": "src.ferro_ui_view.text_menu_opt_in_feature",
+      "file": "src/FerroUI.View/Cargo.toml",
+      "pattern": "text-menu = \\[\"ferroui-desktop\\?/text-menu\"\\]",
+      "law": "FerroLean.Src.FerroUIView.RootPart01.view_async_stale_generation_ignored"
     }
   ]
 }

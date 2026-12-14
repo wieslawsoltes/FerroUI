@@ -122,7 +122,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIView.RootFilesPart02.visual_states_state_rule_kind_discriminants_valid" "coreFramework" "src/FerroUI.View/visual_states.rs" "L194-L201" "visual_states.rs (`StateRuleKind`): 2 enum discriminants are pairwise distinct and clamping raw tags into [0, 1] is bounded & idempotent.",
   LawEntry.mk "FerroLean.Src.FerroUIView.VisualStates.visual_states_native_tick_floor_100ns_and_rule_count" "View" "src/FerroUI.View/visual_states/styles.rs" "L11-L82" "Visual state animations floor duration at NATIVE_TICK = 100ns (> 0) and build_style emits states + routes rules.",
   LawEntry.mk "FerroLean.Src.FerroUIView.RootFilesPart02.xaml_module_exports_contract" "coreFramework" "src/FerroUI.View/xaml.rs" "L21-L41" "xaml.rs: 6 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing.",
-  LawEntry.mk "FerroLean.Src.FerroUI.Facade.ferroui_facade_always_exports_core_triad" "Core/Facade" "src/FerroUI/lib.rs" "L139-L143" "FerroUI forbid(unsafe_code) facade unconditionally exports base, controls, and markup."
+  LawEntry.mk "FerroLean.Src.FerroUI.Facade.ferroui_facade_always_exports_core_triad" "Core/Facade" "src/FerroUI/lib.rs" "L139-L143" "FerroUI forbid(unsafe_code) facade unconditionally exports base, controls, and markup.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformFilesPart04.platform_i_text_menu_impl_commands_bitflags_disjoint" "coreFramework" "src/FerroUI.Base/platform/i_text_menu_impl.rs" "L30-L71" "i_text_menu_impl.rs: TextMenuCommands 7 bitflags are pairwise disjoint and TextMenuKind discriminants [0, 1] are distinct."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart06
