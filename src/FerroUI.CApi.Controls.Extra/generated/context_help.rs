@@ -8,7 +8,6 @@ use std::ffi::c_char;
 
 /// The conversions of the enumerations of the area between their members and `int32_t`.
 pub mod enums {
-    #[allow(unused_imports)]
     use ferroui_capi::shim::{self, Outcome};
 
     /// The member of `ferroui_controls_context_help::HelpAnchorVisibility` with the value `value`.

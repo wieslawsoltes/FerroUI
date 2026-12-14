@@ -4096,7 +4096,17 @@ impl Generator<'_> {
             area.krate
         );
         // The enumerations: constants in the header, conversions in Rust.
-        let _ = writeln!(rust, "/// The conversions of the enumerations of the area between their members and `int32_t`.\npub mod enums {{\n    #[allow(unused_imports)]\n    use ferroui_capi::shim::{{self, Outcome}};\n");
+        let has_enums = self
+            .types
+            .enums
+            .values()
+            .any(|(owner, _, _)| owner == area.name);
+        let enum_allow = if has_enums {
+            ""
+        } else {
+            "    #[allow(unused_imports)]\n"
+        };
+        let _ = writeln!(rust, "/// The conversions of the enumerations of the area between their members and `int32_t`.\npub mod enums {{\n{enum_allow}    use ferroui_capi::shim::{{self, Outcome}};\n");
         for (path, (owner, name, prefix)) in &self.types.enums {
             if owner != area.name {
                 continue;
