@@ -9,7 +9,8 @@ Every change that **adds, modifies, or refactors shipped FerroUI code** (all pub
   - All library crates under `src/` (excluding `publish = false` internal tools under `src/tools/`).
   - The native platform host library under `native/FerroUI.Native/`.
 - **Excluded (Not Gated)**:
-  - Documentation (`docs/`, `*.md`), CI scripts (`scripts/`, `.github/`), samples (`samples/`, `components/*/samples/`), benchmarks (`benchmarks/`), and tests (`tests/`, `components/*/tests/`, `*_tests.rs`, `*_test.rs`, `lean_formal_tests.rs`).
+  - Documentation (`docs/`, `*.md`), CI scripts and composite actions (`scripts/`, `.github/`, including `scripts/ci/check_feature_coherence.py`, `scripts/ci/ferro_ci.py`, and `.github/actions/setup-ferro/`), samples (`samples/`, `components/*/samples/`), benchmarks (`benchmarks/`), and tests (`tests/`, `components/*/tests/`, `*_tests.rs`, `*_test.rs`, `lean_formal_tests.rs`).
+  - Note: `publish = false` internal tools under `src/tools/` (such as `src/tools/cargo-ferro`) are excluded from the shipped-crate diff gate above, while still covered by 100% direct codebase and public API proof coverage (`check_codebase_coverage.py` and `api_coverage.py`).
 
 ## Three Enforced Gates
 
