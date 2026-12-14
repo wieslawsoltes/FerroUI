@@ -199,12 +199,16 @@ impl StylePool {
 
 // --- the parts of a statement ------------------------------------------------------------
 
-/// `text` without its string literals (each replaced by `""`).
+/// `text` without its string literals (each replaced by `""`), preserving
+/// character literals verbatim without confusing `'"'` for a string opener.
 pub(super) fn without_strings(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
     let mut out = String::with_capacity(text.len());
     let mut in_string = false;
     let mut escaped = false;
-    for character in text.chars() {
+    let mut i = 0;
+    while i < chars.len() {
+        let character = chars[i];
         if in_string {
             match character {
                 _ if escaped => escaped = false,
@@ -215,12 +219,23 @@ pub(super) fn without_strings(text: &str) -> String {
                 }
                 _ => {}
             }
+            i += 1;
             continue;
+        }
+        if character == '\'' {
+            if let Some(len) = super::rust_char_literal_len(&chars, i) {
+                for &ch in &chars[i..i + len] {
+                    out.push(ch);
+                }
+                i += len;
+                continue;
+            }
         }
         if character == '"' {
             in_string = true;
         }
         out.push(character);
+        i += 1;
     }
     out
 }
