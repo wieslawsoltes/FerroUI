@@ -10,7 +10,7 @@
       "laws": [
         "FerroLean.Src.ProTranslate.FerroUIProTranslateStudio.RootFiles.ai_ai_provider_discriminants_valid"
       ],
-      "reason": "#1911: whitespace-only formatting cleanup (removed one stray blank line in ai.rs for cargo fmt --check); zero behavioral change."
+      "reason": "Whitespace-only rustfmt fix (remove duplicate blank line before AiModelListSource) required by protranslate.yml formatting check; zero semantic or behavioral change."
     }
   ]
 }
