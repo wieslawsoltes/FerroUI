@@ -2,7 +2,7 @@
   # FerroLean.Src.Dock.FerroDockFerro.Commands
 -/
 
-namespace FerroLean.Dock.FerroCommands
+namespace FerroLean.Src.Dock.FerroDockFerro.Commands
 
 inductive ScrollDir | left | right | up | down deriving DecidableEq
 
@@ -14,4 +14,4 @@ theorem scroll_viewer_line_direction_unit_steps_orthogonal (d : ScrollDir) :
     dx.natAbs + dy.natAbs = 1 ∧ (dx = 0 ∨ dy = 0) := by
   cases d <;> decide
 
-end FerroLean.Dock.FerroCommands
+end FerroLean.Src.Dock.FerroDockFerro.Commands

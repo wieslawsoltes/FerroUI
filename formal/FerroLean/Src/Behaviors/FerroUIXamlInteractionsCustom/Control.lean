@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Control
 -/
 
-namespace FerroLean.InteractionsCustom.Control
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Control
 
 def stepDrag (st : Int × Int) (pos : Int) : Int × Int :=
   (st.1 + pos - st.2, pos)
@@ -19,4 +19,4 @@ theorem drag_control_pointer_moves_telescope_path_independent
     have h := ih (tx0 + p - px0) p
     omega
 
-end FerroLean.InteractionsCustom.Control
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Control

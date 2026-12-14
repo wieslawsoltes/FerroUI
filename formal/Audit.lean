@@ -76,7 +76,7 @@ private def moduleOfDecl (env : Environment) (declName : Name) : String :=
 private def leanFileOfModule (modName : String) : String :=
   if modName.isEmpty then "" else "formal/" ++ modName.replace "." "/" ++ ".lean"
 
-private def formatManifestJson (rows : Array (FerroLean.LawEntry × String × List String)) (totalTheorems : Nat) : String := Id.run do
+private def formatManifestJson (rows : Array (FerroLean.Core.LawEntry.LawEntry × String × List String)) (totalTheorems : Nat) : String := Id.run do
   let mut out :=
     "{\n" ++
     "  \"suite\": \"FerroLean\",\n" ++
@@ -105,7 +105,7 @@ private def formatManifestJson (rows : Array (FerroLean.LawEntry × String × Li
   out := out ++ "\n  ]\n}\n"
   return out
 
-private def formatLawsMarkdown (rows : Array (FerroLean.LawEntry × String × List String)) : String := Id.run do
+private def formatLawsMarkdown (rows : Array (FerroLean.Core.LawEntry.LawEntry × String × List String)) : String := Id.run do
   let mut out :=
     "# FerroLean Verified Laws Catalog\n\n" ++
     s!"> Auto-generated and kernel-audited by `formal/Audit.lean` (`Lean 4.14.0`). Total registered laws: **{rows.size}** (0 `sorry`, 0 custom axioms).\n\n" ++
@@ -120,7 +120,7 @@ def main (args : List String) : IO UInt32 := do
   initSearchPath (← findSysroot)
   let env ← importModules #[{ module := `FerroLean }] {} 0
   let mut failures : Array String := #[]
-  let mut auditedRows : Array (FerroLean.LawEntry × String × List String) := #[]
+  let mut auditedRows : Array (FerroLean.Core.LawEntry.LawEntry × String × List String) := #[]
   let mut axCache : NameMap (Array Name) := {}
 
   -- 1. Audit every registered law (strictly require `.thmInfo` and reject duplicate registrations)

@@ -14,14 +14,17 @@ import re
 import subprocess
 import sys
 
-# Account names that are placeholders, not a real machine.
+# Account names and volume labels that are placeholders, not a real machine.
 GENERIC = {
     "user", "username", "u", "me", "you", "name", "path", "runner", "runneradmin", "example",
-    "someone", "foo", "bar", "test", "tester", "shared", "public", "default", "admin", "<user>", "<name>",
+    "someone", "foo", "bar", "test", "tester", "shared", "public", "default", "admin",
+    "volume", "disk", "drive", "<user>", "<name>", "<volume>",
 }
 
 # An account directory: the name followed by a separator (`/home/Projects.txt` is a file, not a home).
 HOME = re.compile(r"(?:/Users/|/home/|[A-Za-z]:\\{1,2}Users\\{1,2})([A-Za-z0-9_.<>-]+)(?=/|\\)")
+# A mounted macOS external volume path (`/Volumes/` alone is an OS root, not a private drive name).
+VOLUME = re.compile(r"/Volumes/([A-Za-z0-9_.<>-]+)(?=/|\\)")
 FORBIDDEN = [
     (re.compile(r"\.codex\b|\bcodex/", re.I), "a local tool's folder or branch name"),
     (re.compile(r"gitlab\.com|ferro-group", re.I), "another host of the repository"),
@@ -50,6 +53,9 @@ def check(path):
         for match in HOME.finditer(line):
             if match.group(1).lower() not in GENERIC:
                 problems.append((path, number, "the home directory of a machine", line.strip()))
+        for match in VOLUME.finditer(line):
+            if match.group(1).lower() not in GENERIC:
+                problems.append((path, number, "an external volume path of a machine", line.strip()))
         for pattern, what in FORBIDDEN:
             if pattern.search(line):
                 problems.append((path, number, what, line.strip()))

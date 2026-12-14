@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+artifacts/
+*.nupkg
+*.snupkg
+*.png
+*.user
+.vs/
