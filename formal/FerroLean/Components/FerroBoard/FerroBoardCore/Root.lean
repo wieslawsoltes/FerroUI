@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroBoard.FerroBoardCore.Root
 -/
 
-namespace FerroLean.FerroBoardCore.Root
+namespace FerroLean.Components.FerroBoard.FerroBoardCore.Root
 
 theorem shared_event_monotonic_token_fresh_and_wf
     (hs : List Nat) (nextId : Nat) (hpos : 1 ≤ nextId) (hwf : ∀ x ∈ hs, 1 ≤ x ∧ x < nextId) :
@@ -14,4 +14,4 @@ theorem shared_event_monotonic_token_fresh_and_wf
   | inl h => subst h; omega
   | inr h => have := hwf x h; omega
 
-end FerroLean.FerroBoardCore.Root
+end FerroLean.Components.FerroBoard.FerroBoardCore.Root

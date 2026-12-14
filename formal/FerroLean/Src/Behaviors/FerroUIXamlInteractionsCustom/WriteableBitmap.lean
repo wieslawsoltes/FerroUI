@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.WriteableBitmap
 -/
 
-namespace FerroLean.InteractionsCustom.WriteableBitmap
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.WriteableBitmap
 
 def startTimer (running : Bool) : Bool := if running then true else true
 def stopTimer (_running : Bool) : Bool := false
@@ -15,4 +15,4 @@ theorem writeable_bitmap_timer_nonneg_clamp_and_idempotent (r : Bool) (ms : Int)
   unfold startTimer stopTimer clampMs
   cases r <;> simp <;> omega
 
-end FerroLean.InteractionsCustom.WriteableBitmap
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.WriteableBitmap

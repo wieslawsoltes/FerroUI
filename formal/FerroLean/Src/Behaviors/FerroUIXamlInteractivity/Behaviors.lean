@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Behaviors
 -/
 
-namespace FerroLean.Interactivity.Behaviors
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Behaviors
 
 def resolveParam (cmdParam : Option Nat) (hasConv passEv : Bool) (ev : Nat) : Option Nat :=
   match cmdParam with
@@ -22,4 +22,4 @@ theorem invoke_command_known_parameter_independent_of_event
   | none =>
     cases hasConv <;> cases passEv <;> simp [paramKnown, resolveParam] at hk ⊢
 
-end FerroLean.Interactivity.Behaviors
+end FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Behaviors

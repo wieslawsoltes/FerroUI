@@ -11,6 +11,7 @@
 
 pub mod gpu;
 pub mod helpers;
+#[cfg(feature = "metal")]
 pub mod metal;
 
 mod combined_geometry_impl;

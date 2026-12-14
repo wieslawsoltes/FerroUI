@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Triggers
 -/
 
-namespace FerroLean.Interactivity.Triggers
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Triggers
 
 def setSource (old next : Option Nat) : Bool × Option Nat :=
   if old = next then (false, old) else (true, next)
@@ -15,4 +15,4 @@ theorem event_trigger_same_source_noop_and_loaded_idempotent (s : Option Nat) :
     (regLoaded (regLoaded false).2) = (false, true) := by
   simp [setSource, regLoaded]
 
-end FerroLean.Interactivity.Triggers
+end FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Triggers
