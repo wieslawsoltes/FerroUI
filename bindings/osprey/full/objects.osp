@@ -11177,13 +11177,13 @@ fn scrollViewerScrollPhysics(object, value) = {
 // PlatformPicker.UseSystemPicker (PlatformPicker). Defines the `UseSystemPicker` attached
 // property.
 fn platformPickerUseSystemPicker(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1160, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 1160, value: value)
     object
 }
 // getPlatformPickerUseSystemPicker(object: int) -> bool: reads PlatformPicker.UseSystemPicker
 // (PlatformPicker); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getPlatformPickerUseSystemPicker(object) = ferro_get_bool_or(object: object, property: 1160, fallback: toInt8(0)) != toInt8(0)
+fn getPlatformPickerUseSystemPicker(object) = ferro_get_bool_or(object: object, property: 1160, fallback: false)
 
 // ---- events --------------------------------------------------------------------------------
 
