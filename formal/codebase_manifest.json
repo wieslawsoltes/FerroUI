@@ -1131,7 +1131,7 @@
     {
       "path": "src/Windows/FerroUI.Direct2D",
       "domain": "graphicsAndGpu",
-      "fileCount": 20,
+      "fileCount": 21,
       "primaryLaw": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"
     },
     {
