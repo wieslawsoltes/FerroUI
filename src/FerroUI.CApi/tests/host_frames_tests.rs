@@ -4,7 +4,7 @@
 
 use super::support::*;
 use crate::*;
-use ferroui_base::rendering::composition::{Compositor, SharedCompositorClock};
+use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::rendering::{IRenderLoop, IRenderLoopTask, IRenderTimer, RenderLoop, RenderTimerTick};
 use ferroui_base::{FerroLocator, LocatorExtensions};
 use std::rc::Rc;
@@ -63,14 +63,16 @@ fn the_host_paces_the_frames_of_the_render_loops() {
             let _guard = crate::host_frames::begin_platform_setup();
             let platform_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(Arc::new(PlatformTimer));
             FerroLocator::current_mutable().bind::<Arc<dyn IRenderLoop>>().to_constant(Rc::new(platform_loop));
-            let host_clock = FerroLocator::current().get_required_service::<SharedCompositorClock>();
+            let active_loop = (*FerroLocator::current().get_required_service::<Arc<dyn IRenderLoop>>()).clone();
+            let host_clock = active_loop.compositor_clock().expect("host clock attached to render loop");
             assert_eq!(host_clock(), Duration::from_millis(42));
             let compositor = Compositor::new(None, false);
             assert_eq!(compositor.clock_elapsed(), Duration::from_millis(42));
-            (*FerroLocator::current().get_required_service::<Arc<dyn IRenderLoop>>()).clone()
+            active_loop
         };
         // After setup drops the guard, the locator permanently serves the host loop and clock.
-        let bound_clock = FerroLocator::current().get_required_service::<SharedCompositorClock>();
+        let bound_loop = (*FerroLocator::current().get_required_service::<Arc<dyn IRenderLoop>>()).clone();
+        let bound_clock = bound_loop.compositor_clock().expect("bound host loop keeps host clock");
         assert_eq!(bound_clock(), Duration::from_millis(42));
 
         assert!(!render_loop.runs_in_background());

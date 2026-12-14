@@ -56931,9 +56931,16 @@
     {
       "id": "src.ferro_ui_base.compositor_host_clock_locator_precedence",
       "file": "src/FerroUI.Base/rendering/composition/compositor.rs",
-      "pattern": "fn host_clock\\(\\) -> Option<SharedCompositorClock>",
+      "pattern": "render_loop\\.compositor_clock\\(\\)",
       "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.compositor_host_clock_locator_precedence",
-      "description": "Compositor reads host SharedCompositorClock from FerroLocator without a base feature flag."
+      "description": "Compositor reads optional host SharedCompositorClock via IRenderLoop::compositor_clock without a base feature flag."
+    },
+    {
+      "id": "src.ferro_ui_base.i_render_loop_compositor_clock_default",
+      "file": "src/FerroUI.Base/rendering/i_render_loop.rs",
+      "pattern": "fn compositor_clock\\(&self\\) -> Option<super::composition::SharedCompositorClock>",
+      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.compositor_host_clock_locator_precedence",
+      "description": "IRenderLoop supplies an optional default-None compositor_clock hook for host-driven clocks."
     },
     {
       "id": "src.ferro_ui_c_api.capi_feature_and_group_bitflags_disjoint",

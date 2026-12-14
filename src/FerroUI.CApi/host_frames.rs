@@ -14,8 +14,8 @@ use crate::error::{status, status_or_value, Error};
 use crate::thread;
 use crate::{FerroClockFn, FerroStatus, FerroWakeFn, FERRO_INVALID_STATE, FERRO_NULL_POINTER};
 use ferroui_base::rendering::composition::SharedCompositorClock;
-use ferroui_base::rendering::{DefaultRenderLoop, IRenderLoop, IRenderTimer, RenderTimerTick};
-use ferroui_base::{FerroLocator, IFerroDependencyResolver, ServiceHandle};
+use ferroui_base::rendering::{DefaultRenderLoop, IRenderLoop, IRenderLoopTask, IRenderTimer, RenderTimerTick};
+use ferroui_base::{FerroLocator, IFerroDependencyResolver, LocatorExtensions, ServiceHandle};
 use std::any::TypeId;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicPtr, Ordering};
@@ -82,9 +82,50 @@ static CLOCK: OnceLock<SharedCompositorClock> = OnceLock::new();
 /// of them is called, so applications that do not link the host calls pay nothing for setup.
 static SETUP_HOOK: AtomicPtr<()> = AtomicPtr::new(std::ptr::null_mut());
 
+/// Wraps any [`IRenderLoop`] to supply the host's [`SharedCompositorClock`] via
+/// [`IRenderLoop::compositor_clock`] without requiring an extra service-locator lookup in
+/// `Compositor` (#2260).
+struct ClockedRenderLoop {
+    inner: Arc<dyn IRenderLoop>,
+    clock: SharedCompositorClock,
+}
+
+impl IRenderLoop for ClockedRenderLoop {
+    fn add(&self, i: Arc<dyn IRenderLoopTask>) {
+        self.inner.add(i);
+    }
+
+    fn remove(&self, i: &Arc<dyn IRenderLoopTask>) {
+        self.inner.remove(i);
+    }
+
+    fn runs_in_background(&self) -> bool {
+        self.inner.runs_in_background()
+    }
+
+    fn wakeup(&self) {
+        self.inner.wakeup();
+    }
+
+    fn request_frame_out_of_turn(&self) {
+        self.inner.request_frame_out_of_turn();
+    }
+
+    fn compositor_clock(&self) -> Option<SharedCompositorClock> {
+        Some(self.clock.clone())
+    }
+}
+
+fn wrap_with_host_clock(render_loop: Arc<dyn IRenderLoop>) -> Arc<dyn IRenderLoop> {
+    match CLOCK.get() {
+        Some(clock) => Arc::new(ClockedRenderLoop { inner: render_loop, clock: clock.clone() }),
+        None => render_loop,
+    }
+}
+
 /// Scoped resolver active only while a platform initializes its services, ensuring every platform
-/// compositor picks up the host render loop and clock even if the platform binds its own render
-/// loop into [`FerroLocator::current_mutable`] before creating its compositor (#2260).
+/// compositor picks up the host render loop and host clock even if the platform binds its own
+/// render loop into [`FerroLocator::current_mutable`] before creating its compositor (#2260).
 struct HostLocatorResolver {
     inner: Rc<dyn IFerroDependencyResolver>,
 }
@@ -93,34 +134,40 @@ impl IFerroDependencyResolver for HostLocatorResolver {
     fn get_service_untyped(&self, service_type: TypeId) -> Option<ServiceHandle> {
         if service_type == TypeId::of::<Arc<dyn IRenderLoop>>() {
             if let Some(host_loop) = HOST_LOOP.get() {
-                return Some(Rc::new(Rc::new(host_loop.clone())));
+                return Some(Rc::new(Rc::new(wrap_with_host_clock(host_loop.clone()))));
             }
-        }
-        if service_type == TypeId::of::<SharedCompositorClock>() {
-            if let Some(host_clock) = CLOCK.get() {
-                return Some(Rc::new(Rc::new(host_clock.clone())));
+            if CLOCK.get().is_some() {
+                if let Some(handle) = self.inner.get_service_untyped(service_type) {
+                    if let Ok(existing) = Rc::downcast::<Rc<Arc<dyn IRenderLoop>>>(handle.clone()) {
+                        return Some(Rc::new(Rc::new(wrap_with_host_clock((**existing).clone()))));
+                    }
+                    return Some(handle);
+                }
             }
         }
         self.inner.get_service_untyped(service_type)
     }
 }
 
-/// Restores the locator after platform setup and binds the host render loop and clock permanently
-/// in [`FerroLocator::current_mutable`] for any lazily created compositor (such as in the browser).
+/// Restores the locator after platform setup and binds the host render loop (with host clock when
+/// set) permanently in [`FerroLocator::current_mutable`] for any lazily created compositor.
 pub(crate) struct HostSetupGuard {
     previous: Rc<dyn IFerroDependencyResolver>,
 }
 
 impl Drop for HostSetupGuard {
     fn drop(&mut self) {
-        let locator = FerroLocator::current_mutable();
-        if let Some(host_loop) = HOST_LOOP.get() {
-            locator.bind::<Arc<dyn IRenderLoop>>().to_constant(Rc::new(host_loop.clone()));
-        }
-        if let Some(host_clock) = CLOCK.get() {
-            locator.bind::<SharedCompositorClock>().to_constant(Rc::new(host_clock.clone()));
-        }
         FerroLocator::set_current(self.previous.clone());
+        let base_loop = HOST_LOOP
+            .get()
+            .cloned()
+            .or_else(|| FerroLocator::current().get_service::<Arc<dyn IRenderLoop>>().map(|l| (*l).clone()));
+        if let Some(base_loop) = base_loop {
+            if HOST_LOOP.get().is_some() || CLOCK.get().is_some() {
+                let bound = wrap_with_host_clock(base_loop);
+                FerroLocator::current_mutable().bind::<Arc<dyn IRenderLoop>>().to_constant(Rc::new(bound));
+            }
+        }
     }
 }
 
@@ -168,7 +215,8 @@ pub extern "C" fn ferro_app_frames_from_host(request: FerroWakeFn, token: i64) -
         let _ = HOST_LOOP.set(host_loop.clone());
         SETUP_HOOK.store(enter_host_setup as fn() -> Option<HostSetupGuard> as *mut (), Ordering::Release);
         if thread::check().is_ok() {
-            FerroLocator::current_mutable().bind::<Arc<dyn IRenderLoop>>().to_constant(Rc::new(host_loop));
+            let bound = wrap_with_host_clock(host_loop);
+            FerroLocator::current_mutable().bind::<Arc<dyn IRenderLoop>>().to_constant(Rc::new(bound));
         }
         Ok(())
     })
@@ -217,7 +265,14 @@ pub extern "C" fn ferro_app_set_clock(clock: FerroClockFn, token: i64) -> FerroS
             .map_err(|_| Error::new(FERRO_INVALID_STATE, "the host gives its clock already"))?;
         SETUP_HOOK.store(enter_host_setup as fn() -> Option<HostSetupGuard> as *mut (), Ordering::Release);
         if thread::check().is_ok() {
-            FerroLocator::current_mutable().bind::<SharedCompositorClock>().to_constant(Rc::new(host_clock));
+            let base_loop = HOST_LOOP
+                .get()
+                .cloned()
+                .or_else(|| FerroLocator::current().get_service::<Arc<dyn IRenderLoop>>().map(|l| (*l).clone()));
+            if let Some(base_loop) = base_loop {
+                let bound = wrap_with_host_clock(base_loop);
+                FerroLocator::current_mutable().bind::<Arc<dyn IRenderLoop>>().to_constant(Rc::new(bound));
+            }
         }
         Ok(())
     })

@@ -157,11 +157,6 @@ fn to_compositor_clock(clock: SharedCompositorClock) -> CompositorClock {
     Rc::new(move || clock())
 }
 
-#[inline(never)]
-fn host_clock() -> Option<SharedCompositorClock> {
-    FerroLocator::current().get_service::<SharedCompositorClock>().map(|c| (*c).clone())
-}
-
 /// The render loop task of a compositor in the render-thread mode: the
 /// thread that ticks renders, under the compositor lock.
 struct RenderThreadLoopTask {
@@ -296,7 +291,7 @@ impl Compositor {
         let options = resolve_options(options);
         // The clock is read by both threads. Each side has a handle of its
         // own to it: the server graph may be released by the render thread.
-        let clock = clock.or_else(host_clock).unwrap_or_else(|| {
+        let clock = clock.or_else(|| render_loop.compositor_clock()).unwrap_or_else(|| {
             let origin = std::time::Instant::now();
             Arc::new(move || origin.elapsed())
         });
@@ -397,7 +392,7 @@ impl Compositor {
         clock: Option<CompositorClock>,
     ) -> Rc<Compositor> {
         let options = resolve_options(options);
-        let clock = clock.or_else(|| host_clock().map(to_compositor_clock)).unwrap_or_else(|| {
+        let clock = clock.or_else(|| render_loop.compositor_clock().map(to_compositor_clock)).unwrap_or_else(|| {
             let platform_impl = dispatcher.platform_impl();
             let origin = platform_impl.now();
             Rc::new(move || Duration::from_millis((platform_impl.now() - origin).max(0) as u64))
