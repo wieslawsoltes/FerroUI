@@ -8865,8 +8865,8 @@
     "services"
    ],
    "default": false,
-   "budget_bytes": 176128,
-   "budget_rule": "158,851 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
+   "budget_bytes": 204800,
+   "budget_rule": "184,832 bytes of sections measured (2026-12-14, release, macOS arm64, vcheck --size, with MacOSAppNotificationManager) + 10 %, rounded up to 4 KiB"
   },
   {
    "name": "collections",
