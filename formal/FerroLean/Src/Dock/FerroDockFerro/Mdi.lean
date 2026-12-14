@@ -2,7 +2,7 @@
   # FerroLean.Src.Dock.FerroDockFerro.Mdi
 -/
 
-namespace FerroLean.DirectDockBehaviors
+namespace FerroLean.Src.Dock.FerroDockFerro.Mdi
 
 -- 12. src/Dock/FerroDock.Ferro (`classic_mdi_layout_manager.rs:L218-289`)
 def clampMdiAxis (pos size avail : Int) : Int × Int :=
@@ -18,4 +18,4 @@ theorem dock_ferro_mdi_clamp_contained (pos size avail : Int) (hav : 0 ≤ avail
   dsimp only
   split <;> omega
 
-end FerroLean.DirectDockBehaviors
+end FerroLean.Src.Dock.FerroDockFerro.Mdi

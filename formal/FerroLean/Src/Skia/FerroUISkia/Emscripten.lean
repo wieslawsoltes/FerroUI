@@ -2,7 +2,7 @@
   # FerroLean.Src.Skia.FerroUISkia.Emscripten
 -/
 
-namespace FerroLean.Skia.Emscripten
+namespace FerroLean.Src.Skia.FerroUISkia.Emscripten
 
 def normLongjmp (v : Int) : Int := if v = 0 then 1 else v
 
@@ -13,4 +13,4 @@ theorem emscripten_longjmp_value_nonzero_and_idempotent (v : Int) :
   unfold normLongjmp
   by_cases h : v = 0 <;> simp [h]
 
-end FerroLean.Skia.Emscripten
+end FerroLean.Src.Skia.FerroUISkia.Emscripten

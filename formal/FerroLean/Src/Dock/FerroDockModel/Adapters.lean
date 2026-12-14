@@ -2,7 +2,7 @@
   # FerroLean.Src.Dock.FerroDockModel.Adapters
 -/
 
-namespace FerroLean.Dock.ModelAdapters
+namespace FerroLean.Src.Dock.FerroDockModel.Adapters
 
 structure TrackState where
   vis : Nat
@@ -20,4 +20,4 @@ theorem tracking_adapter_five_coordinate_slots_noninterference (s : TrackState) 
     ({ s with vis := v }).scr = s.scr := by
   cases s; simp
 
-end FerroLean.Dock.ModelAdapters
+end FerroLean.Src.Dock.FerroDockModel.Adapters

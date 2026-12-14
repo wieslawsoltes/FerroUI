@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.TreeViewItem
 -/
 
-namespace FerroLean.InteractionsCustom.TreeViewItem
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.TreeViewItem
 
 def toggleExp (hasParent cur : Bool) : Bool := if hasParent then !cur else cur
 
@@ -25,4 +25,4 @@ theorem toggle_expanded_double_tap_involution_and_even_period (hp b : Bool) (k :
     rw [h2, iterToggle, iterToggle, toggle_inv]
     exact ih b
 
-end FerroLean.InteractionsCustom.TreeViewItem
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.TreeViewItem

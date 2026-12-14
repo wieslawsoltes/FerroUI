@@ -2,7 +2,7 @@
   # FerroLean.Src.Dock.FerroDockModel.Io
 -/
 
-namespace FerroLean.Dock.ModelIo
+namespace FerroLean.Src.Dock.FerroDockModel.Io
 
 def msRead (pos len n : Nat) : Nat × Nat :=
   let k := min n (len - pos)
@@ -17,4 +17,4 @@ theorem dock_memory_stream_read_clamp_and_set_len_bounds (pos len n newLen : Nat
   dsimp only [msRead, msSetLen]
   omega
 
-end FerroLean.Dock.ModelIo
+end FerroLean.Src.Dock.FerroDockModel.Io

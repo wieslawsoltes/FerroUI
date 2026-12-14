@@ -72,7 +72,7 @@ impl FrameCounters {
     };
 }
 
-#[cfg_attr(not(all(target_vendor = "apple", not(ferro_skia_apple_ganesh))), allow(dead_code))]
+#[cfg_attr(not(any(ferro_skia_ganesh_gl, ferro_skia_vulkan, all(target_vendor = "apple", not(ferro_skia_apple_ganesh), feature = "metal"))), allow(dead_code))]
 fn count(change: impl FnOnce(&mut FrameCounters)) {
     COUNTERS.with(|counters| {
         let mut value = counters.get();
@@ -123,7 +123,7 @@ pub fn scene3d_counters() -> SkiaScene3DCounters {
         scenes_drawn_on_gpu: frames.scenes_drawn_on_gpu,
         ..SkiaScene3DCounters::default()
     };
-    #[cfg(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)))]
+    #[cfg(all(target_vendor = "apple", not(ferro_skia_apple_ganesh), feature = "metal"))]
     {
         let executors = ferroui_metal::scene3d::counters();
         counters.pipelines_created = executors.pipelines_created;
@@ -141,11 +141,11 @@ pub fn scene3d_counters() -> SkiaScene3DCounters {
 
 /// Releases what the 3D scenes of the Graphite context `context_id` hold (its outputs and its
 /// executor): called by the context before it goes.
-#[cfg_attr(not(all(target_vendor = "apple", not(ferro_skia_apple_ganesh))), allow(dead_code))]
+#[cfg_attr(not(all(target_vendor = "apple", not(ferro_skia_apple_ganesh), feature = "metal")), allow(dead_code))]
 pub(crate) fn release_context(context_id: u64) {
-    #[cfg(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)))]
+    #[cfg(all(target_vendor = "apple", not(ferro_skia_apple_ganesh), feature = "metal"))]
     graphite::release(context_id);
-    #[cfg(not(all(target_vendor = "apple", not(ferro_skia_apple_ganesh))))]
+    #[cfg(not(all(target_vendor = "apple", not(ferro_skia_apple_ganesh), feature = "metal")))]
     let _ = context_id;
 }
 
@@ -191,7 +191,7 @@ pub(crate) fn draw_scene_3d(
     paint.set_anti_alias(antialiased);
     let sampling = sk::SamplingOptions::new(sk::FilterMode::Linear, sk::MipmapMode::None);
 
-    #[cfg(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)))]
+    #[cfg(all(target_vendor = "apple", not(ferro_skia_apple_ganesh), feature = "metal"))]
     if let (Some(gr_context), Some(gpu)) = (gr_context, gpu) {
         // The device pixel of the top left of the viewport: what names a viewport whose snapshot
         // changed.
@@ -265,7 +265,7 @@ pub(crate) fn draw_scene_3d(
     #[cfg(not(any(
         ferro_skia_ganesh_gl,
         ferro_skia_vulkan,
-        all(target_vendor = "apple", not(ferro_skia_apple_ganesh))
+        all(target_vendor = "apple", not(ferro_skia_apple_ganesh), feature = "metal")
     )))]
     let _ = gpu;
 
@@ -1219,7 +1219,7 @@ mod ganesh_vk {
 }
 
 /// The Graphite route (section 3.19 of the design).
-#[cfg(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)))]
+#[cfg(all(target_vendor = "apple", not(ferro_skia_apple_ganesh), feature = "metal"))]
 mod graphite {
     use super::count;
     use crate::gpu::graphite::{GraphiteGrContext, GraphitePrewarmContext};
