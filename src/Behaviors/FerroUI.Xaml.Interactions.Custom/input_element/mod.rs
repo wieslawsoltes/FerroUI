@@ -30,8 +30,8 @@ pub(super) const INPUT_ELEMENT_MARKUP_TYPES: &[&MarkupType] =
 /// What the untyped value conversions must know about the types of the folder: the nullable forms
 /// of its enumerations.
 pub(super) fn register_input_element_value_types() {
-    ValueTypes::register_nullable::<KeyGestureTriggerFiredOn>();
-    ValueTypes::register_nullable::<FiredOn>();
+    ValueTypes::register_nullable_enum::<KeyGestureTriggerFiredOn>();
+    ValueTypes::register_nullable_enum::<FiredOn>();
 }
 
 /// The pointer event args an untyped parameter holds (`parameter is PointerEventArgs e`): a shared

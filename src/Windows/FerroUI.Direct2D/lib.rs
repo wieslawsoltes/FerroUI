@@ -104,38 +104,7 @@ fn resized(
     width: bool,
     mode: BitmapInterpolationMode,
 ) -> io::Result<Bitmap> {
-    if dimension <= 0 {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "Decode dimension must be positive",
-        ));
-    }
-    let bitmap = Bitmap::decode(stream)?;
-    let s = bitmap.pixel_size();
-    let size = if width {
-        PixelSize::new(
-            dimension,
-            (s.height as f64 * dimension as f64 / s.width as f64)
-                .floor()
-                .max(1.) as i32,
-        )
-    } else {
-        PixelSize::new(
-            (s.width as f64 * dimension as f64 / s.height as f64)
-                .floor()
-                .max(1.) as i32,
-            dimension,
-        )
-    };
-    let resized = Bitmap::resized(&bitmap, size, mode);
-    // A size over the device limit, or a device that is gone, leaves the result without a
-    // surface. That is a failed load, not an image.
-    if resized.is_corrupted() {
-        return Err(io::Error::other(
-            "Direct2D could not create a surface for the resized image",
-        ));
-    }
-    Ok(resized)
+    Bitmap::decode_to_size(stream, dimension, width, mode)
 }
 impl IPlatformRenderInterface for Direct2DRenderInterface {
     fn create_ellipse_geometry(&self, r: Rect) -> Arc<dyn IGeometryImpl> {

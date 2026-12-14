@@ -444,7 +444,6 @@ pub(crate) mod tests {
             }
         };
     }
-    pub(crate) use mock_geometry_members;
 
     impl IGeometryImpl for MockGeometryImpl {
         mock_geometry_members!();

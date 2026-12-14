@@ -89,7 +89,17 @@ impl IPlatformRenderInterfaceContext for Context {
             s.is_ready() && handle(&**s).is_some_and(|s| s.size().width > 0 && s.size().height > 0)
         })
     }
-    fn dispose(&self) {}
+    fn trim_memory(&self, level: MemoryTrimLevel) {
+        let native_level = match level {
+            MemoryTrimLevel::Idle => 0,
+            MemoryTrimLevel::Background => 1,
+            MemoryTrimLevel::Critical => 2,
+        };
+        unsafe { ffi::d2_trim_memory(native_level) };
+    }
+    fn dispose(&self) {
+        self.trim_memory(MemoryTrimLevel::Critical);
+    }
 }
 /// Whether a scene of `scene` pixels matches a window of `window` pixels up to one pixel of
 /// logical-to-physical rounding.
