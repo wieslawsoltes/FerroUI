@@ -23,7 +23,7 @@ use syn::{Fields, Item};
 /// An area of the generated ABI: the crate of the framework it covers and the crate it is
 /// generated into.
 pub struct AreaSpec {
-    /// The name of the area (`controls`): the feature `area-<name>` of `ferroui-capi-app`.
+    /// The name of the area (`controls`, `treedatagrid`, ...): the feature `area-<name>` of `ferroui-capi-app`.
     pub name: &'static str,
     /// The crate of the framework (`ferroui_controls`).
     pub krate: &'static str,
@@ -31,19 +31,25 @@ pub struct AreaSpec {
     pub framework_package: &'static str,
     /// The package of the generated crate (`ferroui-capi-controls`).
     pub package: &'static str,
+    /// Optional Cargo feature within `package` that enables this area (for multi-area crates).
+    pub crate_feature: Option<&'static str>,
+    /// Optional Rust submodule within `package` (`generated/<mod>.rs`, `generated/<mod>_tests.rs`).
+    pub module: Option<&'static str>,
     /// Its directory.
     pub dir: &'static str,
-    /// The areas whose structs and enumerations its functions use.
+    /// The areas whose structs, enumerations, opaques, classes and interfaces its functions use.
     pub uses: &'static [&'static str],
 }
 
-/// The areas of the first wave (the vertical slice of #2096). The coverage waves add areas.
+/// The areas of the generated C ABI: Wave 1 (`base`, `controls`) and Wave 2 (`#2100`, control crates).
 pub const AREAS: &[AreaSpec] = &[
     AreaSpec {
         name: "base",
         krate: "ferroui_base",
         framework_package: "ferroui-base",
         package: "ferroui-capi-base",
+        crate_feature: None,
+        module: None,
         dir: "src/FerroUI.CApi.Base",
         uses: &[],
     },
@@ -52,10 +58,377 @@ pub const AREAS: &[AreaSpec] = &[
         krate: "ferroui_controls",
         framework_package: "ferroui-controls",
         package: "ferroui-capi-controls",
+        crate_feature: None,
+        module: None,
         dir: "src/FerroUI.CApi.Controls",
         uses: &["base"],
     },
+    // Wave 2 (#2100): control crates, each behind its own opt-in Cargo feature in `ferroui-capi-controls-extra`.
+    AreaSpec {
+        name: "treedatagrid-core",
+        krate: "ferroui_treedatagrid_core",
+        framework_package: "ferroui-treedatagrid-core",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("treedatagrid-core"),
+        module: Some("treedatagrid_core"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "treedatagrid",
+        krate: "ferroui_controls_treedatagrid",
+        framework_package: "ferroui-controls-treedatagrid",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("treedatagrid"),
+        module: Some("treedatagrid"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls", "treedatagrid-core"],
+    },
+    AreaSpec {
+        name: "repeater",
+        krate: "ferroui_controls_repeater",
+        framework_package: "ferroui-controls-repeater",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("repeater"),
+        module: Some("repeater"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "items-view",
+        krate: "ferroui_controls_items_view",
+        framework_package: "ferroui-controls-items-view",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("items-view"),
+        module: Some("items_view"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls", "repeater"],
+    },
+    AreaSpec {
+        name: "charts",
+        krate: "ferroui_controls_charts",
+        framework_package: "ferroui-controls-charts",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("charts"),
+        module: Some("charts"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "livecharts-core",
+        krate: "ferroui_livecharts",
+        framework_package: "ferroui-livecharts",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("livecharts-core"),
+        module: Some("livecharts_core"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "livecharts",
+        krate: "ferroui_controls_livecharts",
+        framework_package: "ferroui-controls-livecharts",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("livecharts"),
+        module: Some("livecharts"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls", "livecharts-core"],
+    },
+    AreaSpec {
+        name: "edit-core",
+        krate: "ferroui_edit_core",
+        framework_package: "ferroui-edit-core",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("edit-core"),
+        module: Some("edit_core"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "edit",
+        krate: "ferroui_edit",
+        framework_package: "ferroui-edit",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("edit"),
+        module: Some("edit"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls", "edit-core"],
+    },
+    AreaSpec {
+        name: "color-picker",
+        krate: "ferroui_controls_color_picker",
+        framework_package: "ferroui-controls-color-picker",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("color-picker"),
+        module: Some("color_picker"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "context-help",
+        krate: "ferroui_controls_context_help",
+        framework_package: "ferroui-controls-context-help",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("context-help"),
+        module: Some("context_help"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "flip-view",
+        krate: "ferroui_controls_flip_view",
+        framework_package: "ferroui-controls-flip-view",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("flip-view"),
+        module: Some("flip_view"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "icons",
+        krate: "ferroui_controls_icons",
+        framework_package: "ferroui-controls-icons",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("icons"),
+        module: Some("icons"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "inking",
+        krate: "ferroui_controls_inking",
+        framework_package: "ferroui-controls-inking",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("inking"),
+        module: Some("inking"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "keytips",
+        krate: "ferroui_controls_keytips",
+        framework_package: "ferroui-controls-keytips",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("keytips"),
+        module: Some("keytips"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "markdown",
+        krate: "ferroui_controls_markdown",
+        framework_package: "ferroui-controls-markdown",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("markdown"),
+        module: Some("markdown"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "motion-controls",
+        krate: "ferroui_controls_motion",
+        framework_package: "ferroui-controls-motion",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("motion-controls"),
+        module: Some("motion_controls"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "password-box",
+        krate: "ferroui_controls_password_box",
+        framework_package: "ferroui-controls-password-box",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("password-box"),
+        module: Some("password_box"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "pdf",
+        krate: "ferroui_controls_pdf",
+        framework_package: "ferroui-controls-pdf",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("pdf"),
+        module: Some("pdf"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "split-menu",
+        krate: "ferroui_controls_split_menu",
+        framework_package: "ferroui-controls-split-menu",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("split-menu"),
+        module: Some("split_menu"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "teaching-tip",
+        krate: "ferroui_controls_teaching_tip",
+        framework_package: "ferroui-controls-teaching-tip",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("teaching-tip"),
+        module: Some("teaching_tip"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "media-controls",
+        krate: "ferroui_media_controls",
+        framework_package: "ferroui-media-controls",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("media-controls"),
+        module: Some("media_controls"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "media-camera-controls",
+        krate: "ferroui_media_camera_controls",
+        framework_package: "ferroui-media-camera-controls",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("media-camera-controls"),
+        module: Some("media_camera_controls"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls", "media-controls"],
+    },
+    AreaSpec {
+        name: "media-video-controls",
+        krate: "ferroui_media_video_controls",
+        framework_package: "ferroui-media-video-controls",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("media-video-controls"),
+        module: Some("media_video_controls"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls", "media-controls"],
+    },
+    AreaSpec {
+        name: "webview",
+        krate: "ferroui_controls_webview",
+        framework_package: "ferroui-controls-webview",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("webview"),
+        module: Some("webview"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls", "media-controls"],
+    },
+    AreaSpec {
+        name: "wizard",
+        krate: "ferroui_controls_wizard",
+        framework_package: "ferroui-controls-wizard",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("wizard"),
+        module: Some("wizard"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "render3d",
+        krate: "ferroui_render3d",
+        framework_package: "ferroui-render3d",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("render3d"),
+        module: Some("render3d"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "media3d",
+        krate: "ferroui_media3d",
+        framework_package: "ferroui-media3d",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("media3d"),
+        module: Some("media3d"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls", "render3d"],
+    },
+    AreaSpec {
+        name: "ribbon-core",
+        krate: "ferroribbon_core",
+        framework_package: "ferroribbon-core",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("ribbon-core"),
+        module: Some("ribbon_core"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "ribbon-platform",
+        krate: "ferroribbon_platform",
+        framework_package: "ferroribbon-platform",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("ribbon-platform"),
+        module: Some("ribbon_platform"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "ribbon",
+        krate: "ferroribbon",
+        framework_package: "ferroribbon",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("ribbon"),
+        module: Some("ribbon"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls", "icons", "ribbon-core"],
+    },
+    AreaSpec {
+        name: "animated-visuals",
+        krate: "ferroui_animated_visuals",
+        framework_package: "ferroui-animated-visuals",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("animated-visuals"),
+        module: Some("animated_visuals"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "reactiveui-controls",
+        krate: "ferroui_reactiveui_controls",
+        framework_package: "ferroui-reactiveui-controls",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("reactiveui-controls"),
+        module: Some("reactiveui_controls"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
 ];
+
+fn area_spec(name: &str) -> Option<&'static AreaSpec> {
+    AREAS.iter().find(|area| area.name == name)
+}
+
+fn area_c_name(name: &str) -> String {
+    name.replace('-', "_")
+}
+
+fn area_of_crate(krate: &str) -> Option<&'static str> {
+    AREAS.iter().find(|area| area.krate == krate).map(|area| area.name)
+}
+
+fn area_uses_transitively(from: &str, target: &str) -> bool {
+    if from == target || target == "system" {
+        return true;
+    }
+    let mut stack = vec![from];
+    let mut visited = HashSet::new();
+    while let Some(current) = stack.pop() {
+        if !visited.insert(current) {
+            continue;
+        }
+        if let Some(spec) = area_spec(current) {
+            for &used in spec.uses {
+                if used == target {
+                    return true;
+                }
+                stack.push(used);
+            }
+        }
+    }
+    false
+}
 
 /// What the generator wrote: the files, and each generated function with its area.
 #[derive(Default)]
@@ -97,7 +470,7 @@ fn words(name: &str) -> Vec<String> {
     let mut current = String::new();
     let chars: Vec<char> = name.chars().collect();
     for (index, &ch) in chars.iter().enumerate() {
-        if ch == '_' || ch == '.' {
+        if ch == '_' || ch == '.' || ch == '-' {
             if !current.is_empty() {
                 out.push(std::mem::take(&mut current));
             }
@@ -316,6 +689,10 @@ struct Generator<'a> {
     /// The argument types of routed events, by path: their members become accessors of the event
     /// being handled.
     event_args: HashSet<String>,
+    /// Short snake-case names owned by a `DefKind::Class` in core ABI v1 areas (`base`, `controls`):
+    /// a non-class type in another area prefixes its functions with its area name so the class
+    /// keeps the unprefixed `ferro_<class>_<member>` ABI name.
+    class_short_names: HashSet<(String, &'static str)>,
 }
 
 /// One planned parameter: its C parameters, prelude statements, optional scope wrappers (for
@@ -485,12 +862,29 @@ struct OutPlan {
 type Plan<T> = Result<T, String>;
 
 impl<'a> Generator<'a> {
-    /// The path of the area crate of `area`, as generated code of `from` names it.
+    /// The path of the area module of `area`, as generated code of `from` names it.
     fn area_path(&self, area: &str, from: &str) -> String {
-        if area == from {
-            "crate".to_string()
-        } else {
-            format!("::ferroui_capi_{area}")
+        let target = area_spec(area);
+        let source = area_spec(from);
+        match (target, source) {
+            (Some(t), Some(s)) if t.package == s.package => match t.module {
+                Some(m) => format!("crate::{m}"),
+                None => "crate".to_string(),
+            },
+            (Some(t), _) => {
+                let pkg = t.package.replace('-', "_");
+                match t.module {
+                    Some(m) => format!("::{pkg}::{m}"),
+                    None => format!("::{pkg}"),
+                }
+            }
+            (None, _) => {
+                if area == from {
+                    "crate".to_string()
+                } else {
+                    format!("::ferroui_capi_{}", area_c_name(area))
+                }
+            }
         }
     }
 
@@ -499,7 +893,17 @@ impl<'a> Generator<'a> {
     }
 
     fn can_use(&self, owner: &str, from: &str) -> bool {
-        owner == from || owner == "system" || (from == "controls" && owner == "base")
+        area_uses_transitively(from, owner)
+    }
+
+    fn class_reachable(&self, path: &str, from: &str) -> Plan<()> {
+        let krate = path.split("::").next().unwrap_or_default();
+        let owner = area_of_crate(krate)
+            .ok_or_else(|| format!("class {path} belongs to crate `{krate}`, not in any generated area"))?;
+        if !self.can_use(owner, from) {
+            return Err(format!("class {path} belongs to `{owner}`, not reachable from `{from}`"));
+        }
+        Ok(())
     }
 
     fn opaque_clone(&self, path: &str, from: &str) -> Plan<bool> {
@@ -532,6 +936,9 @@ impl<'a> Generator<'a> {
             .enums
             .get(path)
             .ok_or_else(|| format!("the enumeration {path} has no conversion yet"))?;
+        if !self.can_use(area, from) {
+            return Err(format!("the enumeration {path} belongs to `{area}`, not reachable from `{from}`"));
+        }
         let module = self.area_path(area, from);
         Ok((
             format!("{module}::enums::{name}_from"),
@@ -545,6 +952,9 @@ impl<'a> Generator<'a> {
             .structs
             .get(path)
             .ok_or_else(|| format!("{path} has no C struct yet"))?;
+        if !self.can_use(area, from) {
+            return Err(format!("{path} belongs to `{area}`, not reachable from `{from}`"));
+        }
         Ok((
             format!("{}::{name}", self.area_path(area, from)),
             name.clone(),
@@ -643,13 +1053,16 @@ impl<'a> Generator<'a> {
             Shape::Class {
                 path,
                 by: ClassUse::Ref,
-            } => Ok(ParamPlan {
-                params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
-                prelude: vec![format!("let {c} = shim::object::<::{path}>({c})?;")],
-                wrappers: Vec::new(),
-                argument: c.clone(),
-                fails_on_zero: true,
-            }),
+            } => {
+                self.class_reachable(path, area)?;
+                Ok(ParamPlan {
+                    params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                    prelude: vec![format!("let {c} = shim::object::<::{path}>({c})?;")],
+                    wrappers: Vec::new(),
+                    argument: c.clone(),
+                    fails_on_zero: true,
+                })
+            }
             Shape::Ref {
                 inner,
                 mutable: false,
@@ -660,6 +1073,7 @@ impl<'a> Generator<'a> {
                 if *by == ClassUse::Weak {
                     return Err("a weak reference".to_string());
                 }
+                self.class_reachable(path, area)?;
                 Ok(ParamPlan {
                     params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
                     prelude: vec![format!("let {c} = shim::object::<::{path}>({c})?;")],
@@ -896,15 +1310,18 @@ impl<'a> Generator<'a> {
                     Shape::Class {
                         path,
                         by: ClassUse::Ref,
-                    } => Ok(ParamPlan {
-                        params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
-                        prelude: vec![format!(
-                            "let {c} = shim::optional_object::<::{path}>({c})?;"
-                        )],
-                        wrappers: Vec::new(),
-                        argument: c.clone(),
-                        fails_on_zero: false,
-                    }),
+                    } => {
+                        self.class_reachable(path, area)?;
+                        Ok(ParamPlan {
+                            params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                            prelude: vec![format!(
+                                "let {c} = shim::optional_object::<::{path}>({c})?;"
+                            )],
+                            wrappers: Vec::new(),
+                            argument: c.clone(),
+                            fails_on_zero: false,
+                        })
+                    }
                     Shape::Ref {
                         inner: class,
                         mutable: false,
@@ -919,6 +1336,7 @@ impl<'a> Generator<'a> {
                         let Shape::Class { path, .. } = &**class else {
                             unreachable!()
                         };
+                        self.class_reachable(path, area)?;
                         Ok(ParamPlan {
                             params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
                             prelude: vec![format!(
@@ -1530,22 +1948,25 @@ impl<'a> Generator<'a> {
             Shape::Class {
                 path,
                 by: ClassUse::Ref,
-            } if !mutable => Ok(ParamPlan {
-                params: vec![
-                    CParam {
-                        name: c.to_string(),
-                        ty: ctype("*const FerroHandle", "const FerroHandle*"),
-                        zero: "std::ptr::null()".to_string(),
-                    },
-                    count_param,
-                ],
-                prelude: vec![format!(
-                    "let {c} = unsafe {{ shim::slice({c}, {count}) }}?.iter().map(|&h| shim::object::<::{path}>(h)).collect::<shim::Outcome<Vec<_>>>()?;"
-                )],
-                wrappers: Vec::new(),
-                argument: if owned { c.to_string() } else { format!("&{c}") },
-                fails_on_zero: false,
-            }),
+            } if !mutable => {
+                self.class_reachable(path, area)?;
+                Ok(ParamPlan {
+                    params: vec![
+                        CParam {
+                            name: c.to_string(),
+                            ty: ctype("*const FerroHandle", "const FerroHandle*"),
+                            zero: "std::ptr::null()".to_string(),
+                        },
+                        count_param,
+                    ],
+                    prelude: vec![format!(
+                        "let {c} = unsafe {{ shim::slice({c}, {count}) }}?.iter().map(|&h| shim::object::<::{path}>(h)).collect::<shim::Outcome<Vec<_>>>()?;"
+                    )],
+                    wrappers: Vec::new(),
+                    argument: if owned { c.to_string() } else { format!("&{c}") },
+                    fails_on_zero: false,
+                })
+            }
             other => Err(format!(
                 "a sequence of {} is not in this wave",
                 other.text()
@@ -2480,6 +2901,20 @@ pub fn generate(
             event_args.insert((*path).clone());
         }
     }
+    let mut class_short_names: HashSet<(String, &'static str)> = HashSet::new();
+    for area in AREAS {
+        if !matches!(area.name, "base" | "controls") {
+            continue;
+        }
+        let Some(krate) = workspace.crate_index(area.krate) else {
+            continue;
+        };
+        for def in &workspace.crates[krate].defs {
+            if def.is_public() && def.kind == DefKind::Class {
+                class_short_names.insert((snake(&def.name), area.name));
+            }
+        }
+    }
     let generator = Generator {
         workspace,
         defs,
@@ -2487,6 +2922,7 @@ pub fn generate(
         hand_written,
         view_form: std::cell::Cell::new(false),
         event_args,
+        class_short_names,
     };
     let mut generated = Generated::default();
     let mut used_names: HashSet<String> = hand_written.clone();
@@ -2639,6 +3075,12 @@ pub fn generate(
                 item.detail.set("c_handle", "interface");
                 item.detail.set("area", area.name);
             }
+            if item.kind == "class" && item.status == Status::Exportable {
+                item.status = Status::Generated;
+                item.reason = String::new();
+                item.detail.set("c_handle", "object");
+                item.detail.set("area", area.name);
+            }
         }
         generated.files.extend(generator.area_files(area, &shims));
     }
@@ -2767,7 +3209,7 @@ fn collect_types(
             };
             let prefix = format!(
                 "FERRO_{}_{}",
-                area.name.to_uppercase(),
+                area_c_name(area.name).to_uppercase(),
                 snake(&base).to_uppercase()
             );
             enums.insert(
@@ -2777,15 +3219,15 @@ fn collect_types(
         }
     }
     // A struct whose fields have no C form yet (an enumeration without constants, a struct of
-    // another crate) is left out, and so are the structs that hold it.
+    // another crate not reachable by `uses`) is left out, and so are the structs that hold it.
     loop {
         let before = structs.len();
         let known = structs.clone();
-        structs.retain(|path, _| {
+        structs.retain(|path, (owner, _)| {
             struct_fields(workspace, path).is_some_and(|fields| {
                 fields
                     .iter()
-                    .all(|(_, shape)| field_supported(shape, &known, &enums))
+                    .all(|(_, shape)| field_supported(shape, owner, &known, &enums))
             })
         });
         if structs.len() == before {
@@ -2958,13 +3400,18 @@ fn is_dyn_compatible(declared: &syn::ItemTrait) -> bool {
 
 fn field_supported(
     shape: &Shape,
+    owner: &str,
     structs: &BTreeMap<String, (String, String)>,
     enums: &BTreeMap<String, (String, String, String)>,
 ) -> bool {
     match shape {
         Shape::Prim(kind) => prim(kind).is_some(),
-        Shape::Enum(path) => enums.contains_key(path),
-        Shape::Struct(path) => structs.contains_key(path),
+        Shape::Enum(path) => enums
+            .get(path)
+            .is_some_and(|(enum_owner, _, _)| area_uses_transitively(owner, enum_owner)),
+        Shape::Struct(path) => structs
+            .get(path)
+            .is_some_and(|(struct_owner, _)| area_uses_transitively(owner, struct_owner)),
         Shape::Array(..) => array_form(shape).is_some(),
         _ => false,
     }
@@ -3076,24 +3523,25 @@ impl Generator<'_> {
         }
         let parent = item.parent.as_deref();
         let parent_def = parent.and_then(|path| self.defs.get(path).copied());
-        let parent_name = if let Some((krate, def)) = parent_def {
+        let (parent_name, parent_kind) = if let Some((krate, def)) = parent_def {
             let found = self.workspace.def(krate, def);
             if found.kind == DefKind::Trait || self.workspace.has_any_generics(krate, def) {
                 return Err("constant on trait or generic type".to_string());
             }
-            Some(found.name.clone())
+            (Some(found.name.clone()), Some(found.kind))
         } else if item.kind == "assoc_const" {
             return Err("associated constant without parent definition".to_string());
         } else {
-            None
+            (None, None)
         };
         let mut used = HashSet::new();
         let out = self.output(ty, shape, area.name, &mut used)?;
         if out.params.is_empty() {
             return Err("constant produced no out-parameters".to_string());
         }
+        let area_c = area_c_name(area.name);
         let base_name = match (item.kind, &parent_name) {
-            ("const", _) => format!("ferro_{}_{}", area.name, snake(&item.name)),
+            ("const", _) => format!("ferro_{area_c}_{}", snake(&item.name)),
             (_, Some(name)) => format!("ferro_{}_{}", snake(name), snake(&item.name)),
             _ => return Err("constant without a name".to_string()),
         };
@@ -3102,10 +3550,16 @@ impl Generator<'_> {
                 "the name {base_name} is a hand-written function of the core (bindings/model/hand-written.json)"
             ));
         }
-        let c_name = if names.contains(&base_name) {
+        let reserved_by_other_class = parent_kind != Some(DefKind::Class)
+            && parent_name.as_ref().is_some_and(|name| {
+                let short = snake(name);
+                self.class_short_names
+                    .iter()
+                    .any(|(class_short, class_area)| *class_short == short && *class_area != area.name)
+            });
+        let c_name = if reserved_by_other_class || names.contains(&base_name) {
             let longer = format!(
-                "ferro_{}_{}",
-                area.name,
+                "ferro_{area_c}_{}",
                 base_name.trim_start_matches("ferro_")
             );
             if names.contains(&longer) || self.hand_written.contains(&longer) {
@@ -3125,7 +3579,7 @@ impl Generator<'_> {
             .iter()
             .any(|p| p.ty.rust.starts_with("*const") || p.ty.rust.starts_with("*mut"));
         let doc = if item.doc.is_empty() {
-            format!("Returns the constant `{}` (generated; see `include/ferroui_{}.h`). Any thread.", item.path, area.name)
+            format!("Returns the constant `{}` (generated; see `include/ferroui_{area_c}.h`). Any thread.", item.path)
         } else {
             format!("{} Any thread.", item.doc)
         };
@@ -3487,8 +3941,9 @@ impl Generator<'_> {
         } else {
             parent_name
         };
+        let area_c = area_c_name(area.name);
         let base_name = match (item.kind, &parent_name) {
-            ("function", _) => format!("ferro_{}_{}{suffix}", area.name, snake(&item.name)),
+            ("function", _) => format!("ferro_{area_c}_{}{suffix}", snake(&item.name)),
             (_, Some(name)) => format!("ferro_{}_{}{suffix}", snake(name), snake(&item.name)),
             _ => return Err("a member without its type".to_string()),
         };
@@ -3497,10 +3952,17 @@ impl Generator<'_> {
                 "the name {base_name} is a hand-written function of the core (bindings/model/hand-written.json)"
             ));
         }
-        let c_name = if names.contains(&base_name) {
+        let reserved_by_other_class = !event_form
+            && parent_kind != Some(DefKind::Class)
+            && parent_name.as_ref().is_some_and(|name| {
+                let short = snake(name);
+                self.class_short_names
+                    .iter()
+                    .any(|(class_short, class_area)| *class_short == short && *class_area != area.name)
+            });
+        let c_name = if reserved_by_other_class || names.contains(&base_name) {
             let longer = format!(
-                "ferro_{}_{}",
-                area.name,
+                "ferro_{area_c}_{}",
                 base_name.trim_start_matches("ferro_")
             );
             if names.contains(&longer) || self.hand_written.contains(&longer) {
@@ -3611,14 +4073,15 @@ impl Generator<'_> {
     fn area_files(&self, area: &AreaSpec, shims: &[Shim]) -> Vec<(String, String)> {
         let mut rust = String::new();
         let mut header = String::new();
-        let guard = format!("FERROUI_{}_H", area.name.to_uppercase());
+        let area_c = area_c_name(area.name);
+        let guard = format!("FERROUI_{}_H", area_c.to_uppercase());
         let _ = writeln!(
             header,
             "/* The generated C ABI of `{}` (docs/c-abi-generator.md, section 7).\n *\n * Generated by ferroui-capi-gen from the API model: do not edit. Write it again with\n * python3 scripts/generate_api_model.py\n */\n\n#ifndef {guard}\n#define {guard}\n\n#include <stdbool.h>\n#include <stdint.h>\n#include \"ferroui.h\"",
             area.krate
         );
         for used in area.uses {
-            let _ = writeln!(header, "#include \"ferroui_{used}.h\"");
+            let _ = writeln!(header, "#include \"ferroui_{}.h\"", area_c_name(used));
         }
         let _ = writeln!(header);
         if area.name == "base" {
@@ -3633,7 +4096,7 @@ impl Generator<'_> {
             area.krate
         );
         // The enumerations: constants in the header, conversions in Rust.
-        let _ = writeln!(rust, "/// The conversions of the enumerations of the area between their members and `int32_t`.\npub mod enums {{\n    use ferroui_capi::shim::{{self, Outcome}};\n");
+        let _ = writeln!(rust, "/// The conversions of the enumerations of the area between their members and `int32_t`.\npub mod enums {{\n    #[allow(unused_imports)]\n    use ferroui_capi::shim::{{self, Outcome}};\n");
         for (path, (owner, name, prefix)) in &self.types.enums {
             if owner != area.name {
                 continue;
@@ -3862,8 +4325,8 @@ impl Generator<'_> {
             );
             let _ = writeln!(
                 rust,
-                "/// Calls `{}` (generated; see `include/ferroui_{}.h`). {thread}",
-                shim.rust_path, area.name
+                "/// Calls `{}` (generated; see `include/ferroui_{area_c}.h`). {thread}",
+                shim.rust_path
             );
             let _ = writeln!(rust, "#[no_mangle]");
             let rust_params: Vec<String> = shim
@@ -3889,10 +4352,14 @@ impl Generator<'_> {
         );
         // The tests: every function, called without valid arguments, fails with a status and
         // never unwinds.
+        let test_use = match area.module {
+            Some(m) => format!("use crate::{m}::*;"),
+            None => "use crate::*;".to_string(),
+        };
         let mut tests = String::new();
         let _ = writeln!(
             tests,
-            "// @generated by ferroui-capi-gen from the API model: do not edit.\n//! Every generated function, called with zeros, NULL and the handle 0, returns a status and\n//! never unwinds: a function that needs a handle, the UI thread or an out-parameter fails.\n\n#[allow(unused_imports)]\nuse crate::*;\n#[allow(unused_imports)]\nuse ferroui_capi::shim::FerroStatus;\n\n/// A C struct with every field zero: a valid value of every C struct the area generates.\n#[allow(dead_code)]\nfn zeroed<T: Copy>() -> T {{\n    // SAFETY: the C structs of the area hold numbers, booleans and C structs of numbers, for\n    // which zero bytes are a value.\n    unsafe {{ std::mem::zeroed() }}\n}}\n"
+            "// @generated by ferroui-capi-gen from the API model: do not edit.\n//! Every generated function, called with zeros, NULL and the handle 0, returns a status and\n//! never unwinds: a function that needs a handle, the UI thread or an out-parameter fails.\n\n#[allow(unused_imports)]\n{test_use}\n#[allow(unused_imports)]\nuse ferroui_capi::shim::FerroStatus;\n\n/// A C struct with every field zero: a valid value of every C struct the area generates.\n#[allow(dead_code)]\nfn zeroed<T: Copy>() -> T {{\n    // SAFETY: the C structs of the area hold numbers, booleans and C structs of numbers, for\n    // which zero bytes are a value.\n    unsafe {{ std::mem::zeroed() }}\n}}\n"
         );
         for (chunk, group) in shims.chunks(64).enumerate() {
             let _ = writeln!(tests, "#[test]\nfn generated_functions_{chunk}() {{");
@@ -3917,11 +4384,21 @@ impl Generator<'_> {
             }
             let _ = writeln!(tests, "}}\n");
         }
+        let (rust_file, tests_file) = match area.module {
+            Some(m) => (
+                format!("{}/generated/{m}.rs", area.dir),
+                format!("{}/generated/{m}_tests.rs", area.dir),
+            ),
+            None => (
+                format!("{}/generated.rs", area.dir),
+                format!("{}/generated_tests.rs", area.dir),
+            ),
+        };
         vec![
-            (format!("{}/generated.rs", area.dir), rust),
-            (format!("{}/generated_tests.rs", area.dir), tests),
+            (rust_file, rust),
+            (tests_file, tests),
             (
-                format!("{}/include/ferroui_{}.h", area.dir, area.name),
+                format!("{}/include/ferroui_{area_c}.h", area.dir),
                 header,
             ),
         ]
@@ -4010,9 +4487,11 @@ pub fn areas_json(generated: &Generated) -> Json {
                 Json::object()
                     .with("name", area.name)
                     .with("crate", area.package)
+                    .with("dir", area.dir)
+                    .with_some("crate_feature", area.crate_feature.map(str::to_string))
                     .with("framework_crate", area.krate)
                     .with("feature", format!("area-{}", area.name))
-                    .with("header", format!("ferroui_{}.h", area.name))
+                    .with("header", format!("ferroui_{}.h", area_c_name(area.name)))
                     .with(
                         "uses",
                         area.uses

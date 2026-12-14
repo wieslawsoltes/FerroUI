@@ -2160,6 +2160,7 @@ dependencies = [
  "ferroui-capi",
  "ferroui-capi-base",
  "ferroui-capi-controls",
+ "ferroui-capi-controls-extra",
 ]
 
 [[package]]
@@ -2180,6 +2181,51 @@ dependencies = [
  "ferroui-capi-base",
  "ferroui-controls",
  "ferroui-system",
+]
+
+[[package]]
+name = "ferroui-capi-controls-extra"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroribbon",
+ "ferroribbon-core",
+ "ferroribbon-platform",
+ "ferroui-animated-visuals",
+ "ferroui-base",
+ "ferroui-capi",
+ "ferroui-capi-base",
+ "ferroui-capi-controls",
+ "ferroui-controls",
+ "ferroui-controls-charts",
+ "ferroui-controls-color-picker",
+ "ferroui-controls-context-help",
+ "ferroui-controls-flip-view",
+ "ferroui-controls-icons",
+ "ferroui-controls-inking",
+ "ferroui-controls-items-view",
+ "ferroui-controls-keytips",
+ "ferroui-controls-livecharts",
+ "ferroui-controls-markdown",
+ "ferroui-controls-motion",
+ "ferroui-controls-password-box",
+ "ferroui-controls-pdf",
+ "ferroui-controls-repeater",
+ "ferroui-controls-split-menu",
+ "ferroui-controls-teaching-tip",
+ "ferroui-controls-treedatagrid",
+ "ferroui-controls-webview",
+ "ferroui-controls-wizard",
+ "ferroui-edit",
+ "ferroui-edit-core",
+ "ferroui-livecharts",
+ "ferroui-media-camera-controls",
+ "ferroui-media-controls",
+ "ferroui-media-video-controls",
+ "ferroui-media3d",
+ "ferroui-reactiveui-controls",
+ "ferroui-render3d",
+ "ferroui-system",
+ "ferroui-treedatagrid-core",
 ]
 
 [[package]]

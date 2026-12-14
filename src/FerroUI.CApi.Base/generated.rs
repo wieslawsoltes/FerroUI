@@ -8,6 +8,7 @@ use std::ffi::c_char;
 
 /// The conversions of the enumerations of the area between their members and `int32_t`.
 pub mod enums {
+    #[allow(unused_imports)]
     use ferroui_capi::shim::{self, Outcome};
 
     /// The member of `ferroui_base::PropertyChangeHandler` with the value `value`.
@@ -71667,7 +71668,7 @@ pub unsafe extern "C" fn ferro_grapheme_break_class_from_u32(value: u32, out: *m
 
 /// Calls `ferroui_base::media::text_formatting::unicode::LineBreak::new` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_line_break_new(position_measure: i64, position_wrap: i64, required: bool, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_base_line_break_new(position_measure: i64, position_wrap: i64, required: bool, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::text_formatting::unicode::LineBreak::new(shim::index(position_measure)?, shim::index(position_wrap)?, required);
@@ -71678,7 +71679,7 @@ pub unsafe extern "C" fn ferro_line_break_new(position_measure: i64, position_wr
 
 /// Calls `ferroui_base::media::text_formatting::unicode::LineBreak::position_measure` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_line_break_position_measure(this: FerroHandle, out: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_base_line_break_position_measure(this: FerroHandle, out: *mut i64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::text_formatting::unicode::LineBreak, _>(this, |receiver| {
@@ -71692,7 +71693,7 @@ pub unsafe extern "C" fn ferro_line_break_position_measure(this: FerroHandle, ou
 
 /// Calls `ferroui_base::media::text_formatting::unicode::LineBreak::position_wrap` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_line_break_position_wrap(this: FerroHandle, out: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_base_line_break_position_wrap(this: FerroHandle, out: *mut i64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::text_formatting::unicode::LineBreak, _>(this, |receiver| {
@@ -71706,7 +71707,7 @@ pub unsafe extern "C" fn ferro_line_break_position_wrap(this: FerroHandle, out: 
 
 /// Calls `ferroui_base::media::text_formatting::unicode::LineBreak::required` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_line_break_required(this: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_base_line_break_required(this: FerroHandle, out: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         crate::opaque::with::<::ferroui_base::media::text_formatting::unicode::LineBreak, _>(this, |receiver| {

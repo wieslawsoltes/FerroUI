@@ -319,6 +319,12 @@
       "primaryLaw": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"
     },
     {
+      "path": "src/FerroUI.CApi.Controls.Extra",
+      "domain": "dataReactiveDi",
+      "fileCount": 103,
+      "primaryLaw": "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_columnar_kind_discriminants_sound"
+    },
+    {
       "path": "src/FerroUI.Controls",
       "domain": "controlsAndThemes",
       "fileCount": 1224,

@@ -23956,19 +23956,19 @@ FerroStatus ferro_grapheme_break_class_from_u32(uint32_t value, int32_t* out);
 
 // Calls `ferroui_base::media::text_formatting::unicode::LineBreak::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_line_break_new(int64_t position_measure, int64_t position_wrap, bool required, FerroHandle* out);
+FerroStatus ferro_base_line_break_new(int64_t position_measure, int64_t position_wrap, bool required, FerroHandle* out);
 
 // Calls `ferroui_base::media::text_formatting::unicode::LineBreak::position_measure`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_line_break_position_measure(FerroHandle this, int64_t* out);
+FerroStatus ferro_base_line_break_position_measure(FerroHandle this, int64_t* out);
 
 // Calls `ferroui_base::media::text_formatting::unicode::LineBreak::position_wrap`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_line_break_position_wrap(FerroHandle this, int64_t* out);
+FerroStatus ferro_base_line_break_position_wrap(FerroHandle this, int64_t* out);
 
 // Calls `ferroui_base::media::text_formatting::unicode::LineBreak::required`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_line_break_required(FerroHandle this, bool* out);
+FerroStatus ferro_base_line_break_required(FerroHandle this, bool* out);
 
 // The number of values. Any thread.
 //

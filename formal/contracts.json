@@ -57506,6 +57506,25 @@
       "file": "src/ProGPU/FerroUI.ProGPU.Rust/aat_morx.rs",
       "pattern": "const MAX_COMPONENT_STACK: usize = 64;[\\s\\S]*?const MAX_ACTIONS_PER_TRANSITION: usize = 64;[\\s\\S]*?let reverse = if logical \\{ descending \\} else \\{ descending \\^ is_rtl \\};",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.aat_morx_rtl_direction_and_bounds"
+    },
+    {
+      "id": "src.ferro_ui_c_api_controls_extra.capi_controls_extra_lib_pay_for_use_isolation",
+      "file": "src/FerroUI.CApi.Controls.Extra/lib.rs",
+      "pattern": "pub mod columnar;",
+      "law": "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_lib_pay_for_use_isolation"
+    },
+    {
+      "id": "src.ferro_ui_c_api_controls_extra.capi_controls_extra_columnar_kind_discriminants_sound",
+      "file": "src/FerroUI.CApi.Controls.Extra/columnar.rs",
+      "pattern": "pub const FERRO_COLUMNAR_KIND_UTF8: i32 = (\\d+);",
+      "expected": "4",
+      "law": "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_columnar_kind_discriminants_sound"
+    },
+    {
+      "id": "src.ferro_ui_c_api_controls_extra.capi_controls_extra_header_columnar_kinds_exact",
+      "file": "src/FerroUI.CApi.Controls.Extra/include/ferroui_columnar.h",
+      "pattern": "#define FERRO_COLUMNAR_KIND_UTF8 4",
+      "law": "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_columnar_kinds_exact"
     }
   ]
 }
