@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ListBoxItem
 -/
 
-namespace FerroLean.InteractionsCustom.ListBoxItem
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ListBoxItem
 
 def ptrMoved (hasParent curSel : Bool) : Bool :=
   if hasParent then true else curSel
@@ -13,4 +13,4 @@ theorem select_listbox_item_pointer_moved_monotone_idempotent (p s : Bool) :
     ptrMoved false s = s := by
   cases p <;> cases s <;> decide
 
-end FerroLean.InteractionsCustom.ListBoxItem
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ListBoxItem

@@ -7,6 +7,7 @@
 #   make -C samples/CApi test      # the C tests of the ABI (no window, no display)
 #   make -C samples/CApi run-compiled # compiled markup in the library of compiled.ferroui.json (macOS)
 #   make -C samples/CApi test-capture # PNG captures on the headless platform (FERROUI_HEADLESS=1, no display)
+#   make -C samples/CApi test-capture-window # the capture of a shown window from its GPU renderer (a display)
 #   make -C samples/CApi test-headless # the golden scene from C, C++ and Python (ferro_headless_init, no display)
 #   make -C samples/CApi run-cpp   # the hello world window in C++, over the generated bindings
 #   make -C samples/CApi test-cpp  # the tests of the C++ bindings (no window, no display)
@@ -63,9 +64,9 @@ WARNINGS := -Wall -Wextra -Werror
 LIBS := -L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread -lm
 
 
-.PHONY: all library test-capture test-headless test-headless-c test-headless-cpp test-headless-python run run-compiled run-gauge run-pixels run-knob run-cpp run-go run-dart run-csharp run-python run-swift run-zig test test-cpp test-go test-dart test-csharp test-csharp-hosted test-python test-swift test-zig bench bench-build bench-cpp bench-csharp bench-csharp-build clean
+.PHONY: all library test-capture test-capture-window test-headless test-headless-c test-headless-cpp test-headless-python run run-compiled run-gauge run-pixels run-knob run-cpp run-go run-dart run-csharp run-python run-swift run-zig test test-cpp test-go test-dart test-csharp test-csharp-hosted test-python test-swift test-zig bench bench-build bench-cpp bench-csharp bench-csharp-build clean
 
-all: $(OUT)/hello_world $(OUT)/gauge $(OUT)/pixels $(OUT)/knob $(OUT)/abi_test $(OUT)/capture_test $(OUT)/headless_test
+all: $(OUT)/hello_world $(OUT)/gauge $(OUT)/pixels $(OUT)/knob $(OUT)/abi_test $(OUT)/capture_test $(OUT)/capture_window_test $(OUT)/headless_test
 
 library:
 	cd $(ROOT) && $(CARGO) build --locked -p ferroui-capi $(CARGO_FLAGS)
@@ -89,6 +90,12 @@ $(OUT)/call_overhead_cpp: cpp/call_overhead/main.cpp $(ROOT)/bindings/cpp/full/f
 test-capture: $(OUT)/capture_test
 	rm -rf $(OUT)/captures && mkdir -p $(OUT)/captures
 	FERROUI_HEADLESS=1 $(OUT)/capture_test $(OUT)/captures
+
+# The capture of a shown window on the platform of the system (docs/c-abi.md, section 37.11): needs a display;
+# says it skipped where there is none or where the renderer cannot read its frame back.
+test-capture-window: $(OUT)/capture_window_test
+	rm -rf $(OUT)/window-captures && mkdir -p $(OUT)/window-captures
+	env -u FERROUI_HEADLESS $(OUT)/capture_window_test $(OUT)/window-captures
 
 # The golden scene `form` of samples/CApi/goldens from three languages (docs/c-abi.md, section 37.7); a
 # failed comparison writes the frame and the image of the differences to $(OUT)/headless.

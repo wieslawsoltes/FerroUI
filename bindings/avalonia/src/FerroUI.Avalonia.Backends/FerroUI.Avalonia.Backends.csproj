@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>FerroUI.Avalonia.Backends</AssemblyName>
+    <RootNamespace>FerroUI.Avalonia.Backends</RootNamespace>
+    <SignAssembly>true</SignAssembly>
+    <PublicSign>true</PublicSign>
+    <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)../../keys/AvaloniaPublicKey.snk</AssemblyOriginatorKeyFile>
+    <AssemblyVersion>$(AvaloniaShimVersion).0</AssemblyVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.Avalonia.Interop/FerroUI.Avalonia.Interop.csproj" />
+    <ProjectReference Include="../Avalonia.Base/Avalonia.Base.csproj" />
+    <ProjectReference Include="../Avalonia.Controls/Avalonia.Controls.csproj" />
+    <ProjectReference Include="../Avalonia.Skia/Avalonia.Skia.csproj" />
+    <ProjectReference Include="../Avalonia.Headless/Avalonia.Headless.csproj" />
+    <ProjectReference Include="../Avalonia.Desktop/Avalonia.Desktop.csproj" />
+    <ProjectReference Include="../Avalonia.LinuxFramebuffer/Avalonia.LinuxFramebuffer.csproj" />
+    <ProjectReference Include="../Avalonia.Browser/Avalonia.Browser.csproj" />
+  </ItemGroup>
+</Project>
