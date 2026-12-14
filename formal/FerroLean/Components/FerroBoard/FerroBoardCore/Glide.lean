@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroBoard.FerroBoardCore.Glide
 -/
 
-namespace FerroLean.FerroBoardCore.Glide
+namespace FerroLean.Components.FerroBoard.FerroBoardCore.Glide
 
 def addTrail (n : Nat) : Nat := if n < 500 then n + 1 else n
 
@@ -11,4 +11,4 @@ theorem glide_gesture_trail_cap_500_preserved (n : Nat) (h : n ≤ 500) :
   unfold addTrail
   split <;> omega
 
-end FerroLean.FerroBoardCore.Glide
+end FerroLean.Components.FerroBoard.FerroBoardCore.Glide

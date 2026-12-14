@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Converters
 -/
 
-namespace FerroLean.InteractionsCustom.Converters
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Converters
 
 inductive PtrEvt | delta | wheel | pressed | other deriving DecidableEq
 inductive ConvOut | pair | unset deriving DecidableEq
@@ -22,4 +22,4 @@ theorem pointer_args_converter_total_and_one_way_unset (hasVis : Bool) (x : Conv
     convBack x = .unset := by
   cases hasVis <;> cases x <;> decide
 
-end FerroLean.InteractionsCustom.Converters
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Converters
