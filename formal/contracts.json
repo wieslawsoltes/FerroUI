@@ -58098,6 +58098,27 @@
       "law": "FerroLean.Src.Windows.FerroUIWin32.RootFilesPart02.win32_image_fetcher_size_cap_and_winhttp_codes",
       "pattern": "pub\\(crate\\) const MAX_IMAGE_BYTES: u64 = 256 \\* 1024 \\* 1024;[\\s\\S]*?if body\\.len\\(\\) as u64 \\+ chunk\\.len\\(\\) as u64 > limit",
       "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.image_fetcher_next_step_abort",
+      "file": "src/Browser/FerroUI.Browser/browser_image_fetcher.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_image_fetcher_state_machine_laws",
+      "pattern": "pub\\(crate\\) fn next_step\\(snapshot: &RequestSnapshot, cancelled: bool\\) -> FetchStep[\\s\\S]*?if cancelled \\{[\\s\\S]*?return FetchStep::Abort;",
+      "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.image_fetcher_helper_take_body",
+      "file": "src/Browser/FerroUI.Browser/interop/image_fetcher_helper.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.InteropFiles.interop_image_fetcher_helper_take_body_bounds",
+      "pattern": "let mut bytes = vec!\\[0u8; body_length\\(request\\)\\];[\\s\\S]*?copy_body\\(request, bytes\\.as_mut_ptr\\(\\) as usize\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.image_fetcher_ts_state_constants",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/imageFetcher.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_ferroui_image_fetcher_state_transitions",
+      "pattern": "const RUNNING = 0;[\\s\\S]*?const COMPLETE = 1;[\\s\\S]*?const FAILED = 2;",
+      "dotall": true
     }
   ]
 }

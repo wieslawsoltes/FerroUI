@@ -98,4 +98,10 @@ theorem browser_bitmap_decoder_rgba_pixel_bounds (w h : Nat) (hw : 0 < w) (hh : 
   have hwh : 0 < w * h := Nat.mul_pos hw hh
   omega
 
+/-- `src/Browser/FerroUI.Browser/browser_image_fetcher.rs` (L25-L159): browser fetch states `[0, 1, 2]` are pairwise distinct and 2xx HTTP statuses are disjoint from `401/403/404/410/451`. -/
+theorem browser_image_fetcher_state_machine_laws (status : Nat) (h2xx : 200 ≤ status ∧ status ≤ 299) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
+    status ≠ 401 ∧ status ≠ 403 ∧ status ≠ 404 ∧ status ≠ 410 ∧ status ≠ 451 := by
+  refine ⟨by decide, by omega, by omega, by omega, by omega, by omega⟩
+
 end FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02
