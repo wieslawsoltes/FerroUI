@@ -111,10 +111,7 @@ impl ISkiaGpuRenderSession for GlGpuSession {
         let backend_render_target = self.backend_render_target.borrow_mut().take();
         if let Some(surface) = flushed_surface.as_mut() {
             if !self.gr_context.is_disposed() {
-                self.gr_context.with_context(|context| {
-                    context.flush_and_submit_surface(surface, None);
-                });
-                self.gr_context.note_surface_flush();
+                self.gr_context.flush_surface(surface);
             }
         } else {
             self.gr_context.flush();
