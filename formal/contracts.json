@@ -57023,6 +57023,12 @@
       "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected"
     },
     {
+      "id": "src.ferro_ui_c_api_base.capi_base_opaque_handle_bijection_and_retain_release_safe",
+      "file": "src/FerroUI.CApi.Base/opaque.rs",
+      "pattern": "\\(u64::from\\(slot\\.generation\\) << 32\\) \\| \\(index as u64 \\+ 1\\)",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_opaque_handle_bijection_and_retain_release_safe"
+    },
+    {
       "id": "src.ferro_ui_c_api_base.capi_base_lib_reexport_and_header_parity",
       "file": "src/FerroUI.CApi.Base/lib.rs",
       "pattern": "pub mod memory;",
