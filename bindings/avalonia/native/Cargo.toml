@@ -1,0 +1,129 @@
+[package]
+name = "ferroui-avalonia-native"
+description = "Shared-memory C ABI runtime bridge for FerroUI.Avalonia (.NET 11): command ring, versioned function-pointer table, multi-backend windowing/rendering router, zero-copy headless framebuffer, and full crate catalog bridge"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+publish = false
+
+[lib]
+name = "ferroui_avalonia"
+path = "src/lib.rs"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[features]
+default = ["headless", "desktop", "skia", "vello", "themes-fluent", "themes-simple", "fonts-inter", "color-picker", "png-capture"]
+headless = ["dep:ferroui-headless", "dep:ferroui-harfbuzz"]
+skia = ["dep:ferroui-skia", "dep:ferroui-skia-capi", "dep:skia-safe", "dep:ferroui-harfbuzz"]
+vello = ["dep:ferroui-vello", "dep:ferroui-harfbuzz"]
+vello-hybrid = ["vello", "ferroui-vello/hybrid"]
+vello-gpu = ["vello", "ferroui-vello/gpu"]
+progpu = ["dep:ferroui-progpu", "dep:ferroui-harfbuzz"]
+progpu-rust = ["dep:ferroui-progpu-rust", "dep:ferroui-harfbuzz"]
+desktop = ["x11"]
+x11 = ["dep:ferroui-x11"]
+wayland = ["dep:ferroui-wayland"]
+linuxfb = ["dep:ferroui-linuxframebuffer"]
+win32 = ["dep:ferroui-win32"]
+win32-angle = ["win32", "ferroui-win32/angle"]
+direct2d = ["win32", "dep:ferroui-direct2d", "ferroui-win32/native-d3d11"]
+macos-native = ["dep:ferroui-native"]
+quartz = ["dep:ferroui-quartz"]
+quartz-metal = ["quartz", "ferroui-quartz/metal"]
+android = ["dep:ferroui-android"]
+android-skia = ["android", "skia", "ferroui-android/skia"]
+ios = ["dep:ferroui-ios"]
+ios-skia = ["ios", "skia", "ferroui-ios/skia"]
+browser = ["dep:ferroui-browser"]
+browser-skia = ["browser", "skia", "ferroui-browser/skia"]
+browser-vello = ["browser", "vello", "ferroui-browser/vello"]
+themes-fluent = ["dep:ferroui-themes-fluent"]
+themes-simple = ["dep:ferroui-themes-simple"]
+themes-winui = ["dep:ferroui-themes-winui"]
+themes-material = ["dep:ferroui-themes-material"]
+themes-macos = ["dep:ferroui-themes-macos"]
+all-themes = ["themes-fluent", "themes-simple", "themes-winui", "themes-material", "themes-macos"]
+fonts-inter = ["dep:ferroui-fonts-inter"]
+color-picker = ["dep:ferroui-controls-color-picker"]
+png-capture = ["dep:png"]
+devtools = ["ferroui-capi/devtools"]
+
+# Full per-OS release profiles shipped in FerroUI.Avalonia.Native.<rid>
+all-linux = ["headless", "skia", "vello", "x11", "wayland", "linuxfb", "all-themes", "fonts-inter", "color-picker", "png-capture"]
+all-windows = ["headless", "skia", "vello", "win32-angle", "all-themes", "fonts-inter", "color-picker", "png-capture"]
+all-windows-direct2d = ["headless", "vello", "direct2d", "all-themes", "fonts-inter", "color-picker", "png-capture"]
+all-macos = ["headless", "skia", "vello", "macos-native", "quartz", "all-themes", "fonts-inter", "color-picker", "png-capture"]
+all-android = ["android-skia", "vello", "all-themes", "fonts-inter", "color-picker", "png-capture"]
+all-ios = ["ios-skia", "quartz", "vello", "all-themes", "fonts-inter", "color-picker", "png-capture"]
+all-browser = ["browser-skia", "browser-vello", "all-themes", "fonts-inter", "color-picker", "png-capture"]
+
+# Granular slim zero-Skia flavors shipped in FerroUI.Avalonia.Native.<Flavor>.<rid>
+slim-headless = ["headless", "vello", "themes-fluent", "themes-simple", "fonts-inter", "png-capture"]
+slim-vello-linux = ["headless", "vello", "x11", "wayland", "linuxfb", "themes-fluent", "themes-simple", "fonts-inter", "png-capture"]
+slim-vello-windows = ["headless", "vello", "win32", "themes-fluent", "themes-simple", "fonts-inter", "png-capture"]
+slim-vello-macos = ["headless", "vello", "macos-native", "themes-fluent", "themes-simple", "fonts-inter", "png-capture"]
+slim-vello-android = ["android", "vello", "themes-fluent", "themes-simple", "fonts-inter", "png-capture"]
+slim-vello-ios = ["ios", "vello", "themes-fluent", "themes-simple", "fonts-inter", "png-capture"]
+slim-vello-browser = ["browser-vello", "themes-fluent", "themes-simple", "fonts-inter", "png-capture"]
+slim-quartz-macos = ["headless", "macos-native", "quartz-metal", "themes-fluent", "themes-simple", "themes-macos", "fonts-inter", "png-capture"]
+slim-quartz-ios = ["ios", "quartz-metal", "themes-fluent", "themes-simple", "themes-macos", "fonts-inter", "png-capture"]
+slim-progpu-linux = ["headless", "progpu-rust", "x11", "wayland", "themes-fluent", "themes-simple", "fonts-inter", "png-capture"]
+slim-progpu-windows = ["headless", "progpu-rust", "win32", "themes-fluent", "themes-simple", "fonts-inter", "png-capture"]
+slim-progpu-macos = ["headless", "progpu-rust", "macos-native", "themes-fluent", "themes-simple", "fonts-inter", "png-capture"]
+slim-progpu-android = ["android", "progpu-rust", "themes-fluent", "themes-simple", "fonts-inter", "png-capture"]
+slim-progpu-ios = ["ios", "progpu-rust", "themes-fluent", "themes-simple", "fonts-inter", "png-capture"]
+
+[dependencies]
+ferroui-capi = { path = "../../../src/FerroUI.CApi", default-features = false, features = ["type-tables", "areas", "markup"] }
+ferroui-base = { workspace = true, features = ["full-reflection"] }
+ferroui-controls = { workspace = true }
+ferroui-markup-xaml = { workspace = true }
+ferroui-markup-xaml-loader = { workspace = true, features = ["runtime"] }
+url = { workspace = true }
+ferroui-headless = { workspace = true, optional = true }
+ferroui-harfbuzz = { workspace = true, optional = true }
+ferroui-skia = { workspace = true, optional = true }
+ferroui-skia-capi = { path = "../../skia/native", optional = true }
+skia-safe = { workspace = true, optional = true }
+ferroui-vello = { workspace = true, optional = true }
+ferroui-progpu = { workspace = true, optional = true }
+ferroui-progpu-rust = { workspace = true, optional = true }
+ferroui-themes-fluent = { workspace = true, optional = true }
+ferroui-themes-simple = { workspace = true, optional = true }
+ferroui-themes-winui = { workspace = true, optional = true }
+ferroui-themes-material = { workspace = true, optional = true }
+ferroui-themes-macos = { workspace = true, optional = true }
+ferroui-fonts-inter = { workspace = true, optional = true }
+ferroui-controls-color-picker = { workspace = true, optional = true }
+png = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ferroui-x11 = { workspace = true, optional = true }
+ferroui-wayland = { workspace = true, optional = true }
+ferroui-linuxframebuffer = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ferroui-native = { workspace = true, optional = true }
+
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+ferroui-quartz = { workspace = true, optional = true }
+
+[target.'cfg(windows)'.dependencies]
+ferroui-win32 = { workspace = true, optional = true }
+ferroui-direct2d = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+ferroui-android = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+ferroui-ios = { workspace = true, optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+ferroui-browser = { workspace = true, optional = true }
+
+[package.metadata.release]
+publish = false
