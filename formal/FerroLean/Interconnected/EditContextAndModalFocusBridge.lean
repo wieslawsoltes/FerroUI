@@ -11,6 +11,7 @@ import FerroLean.Core.Models.FileInvariants
 -/
 
 namespace FerroLean.Interconnected.EditContextAndModalFocusBridge
+open FerroLean.Core.Models.FileInvariants
 
 /-- Exact mirror of `src/Browser/FerroUI.Browser/browser_text_input_method.rs::uses_edit_context`. -/
 def usesEditContext (available masked textInputElement : Bool) : Bool :=

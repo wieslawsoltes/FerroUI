@@ -14,6 +14,7 @@ import FerroLean.Core.Models.FileInvariants
 -/
 
 namespace FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf
+open FerroLean.Core.Models.FileInvariants
 
 /-- `FerroUISizePass.cpp` additive IR size reduction across a list of disjoint merge groups,
     where each merged group saves `>= 1` instructions. -/

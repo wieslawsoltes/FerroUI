@@ -7,7 +7,7 @@ Verifies:
    `Markup`, `Pretext`, `ProGPU`, `ProTranslate`, `Quartz`, `Skia`,
    `StaticViewLocator`, `TreeDataGrid`, `Vello`, `Windows`, `iOS`, `tools`)
    PLUS `native/FerroUI.Native` are registered in `formal/codebase_manifest.json`
-   and `formal/FerroLean/CodebaseCatalog.lean`.
+   and `formal/FerroLean/Catalogs/CodebaseCatalog.lean`.
 2. Zero uncovered crates, zero stale/phantom entries, and exact live source-file
    count agreement (`fileCount`).
 3. Every cataloged unit's `primaryLaw` is a kernel-audited theorem in
@@ -118,7 +118,7 @@ def main() -> int:
         laws_path = formal_dir / "laws-manifest.json"
     laws_manifest = json.loads(laws_path.read_text(encoding="utf-8"))
     contracts_data = json.loads((formal_dir / "contracts.json").read_text(encoding="utf-8"))
-    catalog_text = (formal_dir / "FerroLean" / "CodebaseCatalog.lean").read_text(encoding="utf-8")
+    catalog_text = (formal_dir / "FerroLean" / "Catalogs" / "CodebaseCatalog.lean").read_text(encoding="utf-8")
 
     audited_laws = {entry["theorem"]: entry for entry in laws_manifest.get("laws", [])}
     entries = manifest["units"]
