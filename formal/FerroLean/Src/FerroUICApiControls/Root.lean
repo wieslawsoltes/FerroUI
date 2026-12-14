@@ -32,9 +32,9 @@ theorem capi_controls_generated_enum_conversion_sound (v : Int) (variantCount : 
   · intro n hsome
     by_cases h1 : 0 ≤ v
     · by_cases h2 : v < Int.ofNat variantCount
-      · simp [h1, h2] at hsome
+      · simp [h1] at hsome
         omega
-      · simp [h1, h2] at hsome
+      · simp [h1] at hsome
         exact absurd hsome.1 h2
     · simp [h1] at hsome
 

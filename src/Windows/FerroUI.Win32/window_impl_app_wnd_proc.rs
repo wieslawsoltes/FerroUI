@@ -1144,6 +1144,12 @@ mod imp {
                     let state_changed = window_state != self.last_window_state();
                     self.set_last_window_state(window_state);
 
+                    if state_changed && window_state == WindowState::Minimized {
+                        ferroui_base::rendering::composition::Compositor::request_memory_trim(
+                            ferroui_base::platform::MemoryTrimLevel::Background,
+                        );
+                    }
+
                     if size == SizeCommand::RESTORED || size == SizeCommand::MAXIMIZED {
                         let client_size = client_size_from_l_param(l_param);
                         self.invoke_resized(client_size / self.scaling(), self.resize_reason());
