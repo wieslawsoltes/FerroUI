@@ -186,8 +186,9 @@ impl ImmutableBitmap {
     pub fn from_stream(stream: &mut dyn Read) -> io::Result<Self> {
         // The decoders have no API for DPI.
         let (image, opaque) = decode_bitmap(stream)?;
-
-        Ok(Self { opaque, ..Self::from_image(image) })
+        let mut bitmap = Self::from_image(image);
+        bitmap.opaque = opaque;
+        Ok(bitmap)
     }
 
     /// Creates an immutable bitmap from a stream, decoded so that its width
@@ -290,8 +291,10 @@ impl IBitmapImpl for ImmutableBitmap {
     }
 
     fn dispose(&self) {
-        self.image.lock().unwrap().take();
-        self.source.lock().unwrap().take();
+        if let Some(image) = self.image.lock().unwrap_or_else(|e| e.into_inner()).take() {
+            crate::scene::image_textures::retire_bitmap_blob_id(image.data.id());
+        }
+        self.source.lock().unwrap_or_else(|e| e.into_inner()).take();
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -342,6 +345,12 @@ impl IReadableBitmapImpl for ImmutableBitmap {
             format: PixelFormat::RGBA8888,
             alpha_format: self.decoded_alpha_format(),
         })
+    }
+}
+
+impl Drop for ImmutableBitmap {
+    fn drop(&mut self) {
+        self.dispose();
     }
 }
 

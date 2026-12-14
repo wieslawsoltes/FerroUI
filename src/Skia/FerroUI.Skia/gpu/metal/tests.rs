@@ -2441,7 +2441,7 @@ fn the_libraries_of_ordinary_drawing_are_found_by_the_pipelines_of_the_record() 
     // SAFETY: the device and the queue are valid for the life of `device`, which outlives the
     // context.
     let backend_context = unsafe { BackendContext::new(device.device as _, device.queue as _) };
-    let options = super::skia_metal_gpu::ordered_recordings_options();
+    let options = super::skia_metal_gpu::ordered_recordings_options(crate::gpu::graphite::default_graphite_gpu_budget(None));
     let mut context = context_factory::make_metal(&backend_context, &options).expect("a context");
     let thread = precompile(&mut context, vec![std::borrow::Cow::Borrowed(record)]).expect("a thread");
     assert!(thread.join().expect("the thread ends") > 0);
@@ -2490,7 +2490,7 @@ fn the_record_of_ordinary_drawing_is_taken_whole_where_it_is_used() {
     // context.
     let backend_context = unsafe { BackendContext::new(device.device as _, device.queue as _) };
     // The options of the contexts of the windows.
-    let options = super::skia_metal_gpu::ordered_recordings_options();
+    let options = super::skia_metal_gpu::ordered_recordings_options(crate::gpu::graphite::default_graphite_gpu_budget(None));
     let mut context = context_factory::make_metal(&backend_context, &options).expect("a context");
     let refused: Vec<usize> = keys(record)
         .expect("a record")
@@ -2507,6 +2507,39 @@ fn the_record_of_ordinary_drawing_is_taken_whole_where_it_is_used() {
         .collect();
     assert_eq!(refused, Vec::<usize>::new(), "keys of the record of {count} the device refused");
     drop(context);
+}
+
+#[test]
+fn graphite_evicts_disposed_image_on_next_flush_and_trim_memory() {
+    use ferroui_base::platform::MemoryTrimLevel;
+
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let target = GraphiteTarget::new(&device);
+    let immutable = two_tone_bitmap();
+    let source = Rect::new(0.0, 0.0, 4.0, 4.0);
+    target.draw(|context| context.draw_bitmap(&*immutable, 1.0, source, Rect::new(0.0, 0.0, 2.0, 2.0)));
+    assert_eq!(1, target.gr_context.uploaded_image_count());
+
+    // Even well after the periodic sweep interval without uploads, disposing the bitmap must
+    // evict its Graphite upload on the very first flush via the deterministic retirement log.
+    for _ in 0..=crate::gpu::graphite::UPLOADED_IMAGE_SWEEP_INTERVAL + 2 {
+        target.gr_context.flush();
+    }
+    immutable.dispose();
+    target.gr_context.flush();
+    assert_eq!(0, target.gr_context.uploaded_image_count(), "disposed bitmap must be evicted on the very next flush");
+
+    // Trim memory at Background must drop retained uploads immediately.
+    let bmp2 = two_tone_bitmap();
+    target.draw(|context| context.draw_bitmap(&*bmp2, 1.0, source, Rect::new(0.0, 0.0, 4.0, 4.0)));
+    assert_eq!(1, target.gr_context.uploaded_image_count());
+    target.gr_context.trim_memory(MemoryTrimLevel::Background);
+    assert_eq!(0, target.gr_context.uploaded_image_count());
+    bmp2.dispose();
+    target.dispose();
 }
 
 // 3D scenes on Graphite (#608, step D5)

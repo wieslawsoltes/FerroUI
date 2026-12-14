@@ -73,9 +73,19 @@ impl IXamlAstTypeReference for XamlAstXmlTypeReference {
     fn equals(&self, other: &dyn IXamlAstTypeReference) -> bool {
         match other.as_any().downcast_ref::<XamlAstXmlTypeReference>() {
             Some(xml) => {
-                *xml.name.borrow() == *self.name.borrow()
-                    && *xml.xml_namespace.borrow() == *self.xml_namespace.borrow()
-                    && xml.is_markup_extension.get() == self.is_markup_extension.get()
+                if *xml.name.borrow() != *self.name.borrow()
+                    || *xml.xml_namespace.borrow() != *self.xml_namespace.borrow()
+                    || xml.is_markup_extension.get() != self.is_markup_extension.get()
+                {
+                    return false;
+                }
+                let lhs_args = self.generic_arguments.borrow();
+                let rhs_args = xml.generic_arguments.borrow();
+                lhs_args.len() == rhs_args.len()
+                    && lhs_args
+                        .iter()
+                        .zip(rhs_args.iter())
+                        .all(|(l, r)| l.equals(&**r))
             }
             None => false,
         }

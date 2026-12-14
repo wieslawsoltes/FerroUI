@@ -44,9 +44,29 @@ interface GpuDeviceLike {
     createRenderBundleEncoder: (desc: any) => any;
 }
 
+interface GpuAdapterInfoLike {
+    vendor?: string;
+    architecture?: string;
+    device?: string;
+    description?: string;
+    isFallbackAdapter?: boolean;
+}
+
 interface GpuAdapterLike {
     limits?: GpuLimitsLike;
+    info?: GpuAdapterInfoLike;
     requestDevice: (desc?: any) => Promise<GpuDeviceLike | null>;
+}
+
+/**
+ * What the loader of the page (scripts/browser/threads/ferroui-loader.js, `startEarlyWebGpu`) leaves
+ * in `__ferrouiEarlyWebGpuDevice`: a device it asked for while the module was downloading, with the
+ * information of its adapter and whether that adapter was asked for with `forceFallbackAdapter`.
+ */
+interface EarlyWebGpuDevice {
+    device: GpuDeviceLike;
+    info?: GpuAdapterInfoLike;
+    forcedFallback?: boolean;
 }
 
 interface NavigatorGpuLike {
@@ -345,17 +365,22 @@ function readStringPadded4(view: DataView, heapU8: Uint8Array, offset: number, d
     return { text, nextOffset: start + align4(len) };
 }
 
-function getNavigatorGpu(): NavigatorGpuLike | undefined {
-    return (globalThis.navigator as (Navigator & { gpu?: NavigatorGpuLike }) | undefined)?.gpu;
+/**
+ * Whether a device runs on a software adapter (SwiftShader, llvmpipe, WARP and the like): the adapter
+ * says so, or it was the one `forceFallbackAdapter` gave. The same test for a device the bridge asks
+ * for and for one the loader asked for early.
+ */
+function isSoftwareAdapter(info: GpuAdapterInfoLike | undefined, forcedFallback: boolean): boolean {
+    const description = [info?.vendor, info?.architecture, info?.device, info?.description]
+        .filter((part): part is string => typeof part === "string" && part.length > 0)
+        .join(" ");
+    return forcedFallback ||
+        Boolean(info?.isFallbackAdapter) ||
+        /swiftshader|llvmpipe|lavapipe|software|microsoft basic render|warp/i.test(description);
 }
 
-function makeUploadView(heapU8: Uint8Array, offset: number, length: number): Uint8Array {
-    // SharedArrayBuffer cannot be passed directly to writeBuffer/writeTexture in some browsers;
-    // for ordinary ArrayBuffer memory, use a zero-copy subarray.
-    if (typeof SharedArrayBuffer !== "undefined" && heapU8.buffer instanceof SharedArrayBuffer) {
-        return heapU8.slice(offset, offset + length);
-    }
-    return heapU8.subarray(offset, offset + length);
+function getNavigatorGpu(): NavigatorGpuLike | undefined {
+    return (globalThis.navigator as (Navigator & { gpu?: NavigatorGpuLike }) | undefined)?.gpu;
 }
 
 export class ProGpuWebGpuBridge {
@@ -366,7 +391,7 @@ export class ProGpuWebGpuBridge {
     private deviceLost = false;
     private fallbackAdapter = false;
     private preferredCanvasFormat = "bgra8unorm";
-    private readonly resources = new Map<number, any>();
+    private readonly resourceList: any[] = [];
     private readonly pendingAsyncPipelines = new Map<number, { kind: "render" | "compute"; desc: any }>();
     private asyncPipelineMode = false;
     private pendingPackets: Array<{ targetId: number; bytes: Uint8Array }> = [];
@@ -382,9 +407,31 @@ export class ProGpuWebGpuBridge {
     private resizeSnapInFlight = false;
     private readonly canvases = new Map<number, CanvasEntry>();
     private readonly textDecoder = new TextDecoder("utf-8");
+    private cachedDataView: DataView | undefined;
+    private cachedU32: Uint32Array | undefined;
+    private cachedViewBuffer: ArrayBufferLike | undefined;
+    private cachedViewOffset = -1;
+    private cachedViewLength = -1;
+    private uploadScratch: Uint8Array = new Uint8Array(0);
+    private uploadScratchIdleFrames = 0;
+    private directSabUpload = false;
+    private readonly submitScratch: any[] = [];
+    private readonly dynOffsetsScratch: number[] = [];
 
     public packetsSubmitted = 0;
     public commandsExecuted = 0;
+    public pipelinesCreated = 0;
+    /**
+     * The render pipelines of `pipelinesCreated` that were made by packets of the idle prewarm (the
+     * packets with `PGPU_FLAG_ASYNC_PIPELINES`), not for a frame.
+     */
+    public pipelinesPrewarmed = 0;
+    public shadersCreated = 0;
+    public texturesCreated = 0;
+    public texturePixelsUploaded = 0;
+    public renderPasses = 0;
+    public clears = 0;
+    public bytesUploaded = 0;
     public validationErrors: string[] = [];
 
     public static get(): ProGpuWebGpuBridge {
@@ -408,6 +455,8 @@ export class ProGpuWebGpuBridge {
         }
         const gpu = getNavigatorGpu();
         if (gpu == null) {
+            this.deviceLost = true;
+            this.pendingPackets = [];
             return await Promise.resolve(false);
         }
         this.preferredCanvasFormat = gpu.getPreferredCanvasFormat() === "rgba8unorm" ? "rgba8unorm" : "bgra8unorm";
@@ -415,14 +464,22 @@ export class ProGpuWebGpuBridge {
             try {
                 let device: GpuDeviceLike | null = null;
                 const earlyPromise = (globalThis as Record<string, unknown>).__ferrouiEarlyWebGpuDevice as
-                    | Promise<GpuDeviceLike | null>
+                    | Promise<EarlyWebGpuDevice | null>
                     | undefined;
                 if (earlyPromise != null) {
                     delete (globalThis as Record<string, unknown>).__ferrouiEarlyWebGpuDevice;
+                    let early: EarlyWebGpuDevice | null = null;
                     try {
-                        device = await earlyPromise;
+                        early = await earlyPromise;
                     } catch {
-                        device = null;
+                        early = null;
+                    }
+                    if (early?.device != null) {
+                        device = early.device;
+                        // The adapter of a device the loader asked for is classified as that of one
+                        // asked for here: on a software adapter the idle prewarm of pipelines stays
+                        // off (targets.rs, `schedule_idle_prewarm`).
+                        this.fallbackAdapter = isSoftwareAdapter(early.info, early.forcedFallback === true);
                     }
                 }
                 if (device == null) {
@@ -434,17 +491,11 @@ export class ProGpuWebGpuBridge {
                     }
                     if (adapter == null) {
                         console.error("[ProGPU.WebGPU] navigator.gpu.requestAdapter returned null");
+                        this.deviceLost = true;
+                        this.pendingPackets = [];
                         return false;
                     }
-                    const info = (adapter as any).info as
-                        | { vendor?: string; architecture?: string; device?: string; description?: string; isFallbackAdapter?: boolean }
-                        | undefined;
-                    const adapterDesc = [info?.vendor, info?.architecture, info?.device, info?.description]
-                        .filter((part): part is string => typeof part === "string" && part.length > 0)
-                        .join(" ");
-                    this.fallbackAdapter = usedFallback ||
-                        Boolean(info?.isFallbackAdapter) ||
-                        /swiftshader|llvmpipe|lavapipe|software|microsoft basic render|warp/i.test(adapterDesc);
+                    this.fallbackAdapter = isSoftwareAdapter(adapter.info, usedFallback);
                     const adapterMaxDim = adapter.limits?.maxTextureDimension2D;
                     if (typeof adapterMaxDim === "number" && adapterMaxDim > 8192) {
                         try {
@@ -460,14 +511,19 @@ export class ProGpuWebGpuBridge {
                 }
                 if (device == null) {
                     console.error("[ProGPU.WebGPU] adapter.requestDevice returned null");
+                    this.deviceLost = true;
+                    this.pendingPackets = [];
                     return false;
                 }
                 this.device = device;
                 this.deviceLost = false;
+                this.directSabUpload = this.probeDirectSabUpload(device);
                 if (typeof device.addEventListener === "function") {
                     device.addEventListener("uncapturederror", (ev: any) => {
                         const msg = String(ev?.error?.message ?? ev?.message ?? "unknown WebGPU error");
-                        this.validationErrors.push(msg);
+                        if (this.validationErrors.length < 256) {
+                            this.validationErrors.push(msg);
+                        }
                         console.error(`[ProGPU.WebGPU] uncapturederror: ${msg}`);
                     });
                 }
@@ -477,12 +533,14 @@ export class ProGpuWebGpuBridge {
                         this.deviceLost = true;
                         this.device = undefined;
                         this.initPromise = undefined;
-                        this.resources.clear();
+                        this.resourceList.length = 0;
                         this.pendingAsyncPipelines.clear();
                         this.pendingPackets = [];
                         this.readbackPipeline = undefined;
                         this.readbackGpuCanvas = undefined;
                         this.readbackGpuContext = undefined;
+                        this.readback2dCanvas = undefined;
+                        this.readback2dContext = undefined;
                         this.releaseResizeSnapshot();
                         for (const entry of this.canvases.values()) {
                             entry.configuredDevice = undefined;
@@ -499,6 +557,8 @@ export class ProGpuWebGpuBridge {
                 return true;
             } catch (err) {
                 console.error("[ProGPU.WebGPU] initialization failed:", err);
+                this.deviceLost = true;
+                this.pendingPackets = [];
                 this.initPromise = undefined;
                 return false;
             }
@@ -741,6 +801,12 @@ export class ProGpuWebGpuBridge {
                 console.error(`[ProGPU.WebGPU] invalid PGPU packet header magic=0x${magic.toString(16)} ver=${version} len=${totalLen}/${length}`);
                 return false;
             }
+            if (this.pendingPackets.length >= 64) {
+                console.error("[ProGPU.WebGPU] pending packet queue overflow (>= 64) before device init; failing closed");
+                this.deviceLost = true;
+                this.pendingPackets = [];
+                return false;
+            }
             this.pendingPackets.push({ targetId, bytes: heap.slice(ptr, ptr + totalLen) });
             void this.ensureInitialized();
             return true;
@@ -749,8 +815,111 @@ export class ProGpuWebGpuBridge {
         return this.executePacket(device, targetId, ptr, length, heap);
     }
 
-    private executePacket(device: GpuDeviceLike, targetId: number, ptr: number, length: number, heap: Uint8Array): boolean {
+    private probeDirectSabUpload(device: GpuDeviceLike): boolean {
+        if (typeof SharedArrayBuffer === "undefined") {
+            return false;
+        }
+        try {
+            const sab = new SharedArrayBuffer(4);
+            const view = new Uint8Array(sab);
+            const probeBuf = device.createBuffer({
+                size: 4,
+                usage: 0x0008 /* COPY_DST */
+            });
+            try {
+                device.queue.writeBuffer(probeBuf, 0, view, 0, 4);
+                return true;
+            } finally {
+                probeBuf.destroy();
+            }
+        } catch {
+            return false;
+        }
+    }
+
+    private ensureUploadScratch(length: number): Uint8Array {
+        if (this.uploadScratch.byteLength < length) {
+            let cap = Math.max(4096, this.uploadScratch.byteLength);
+            while (cap < length) {
+                cap = cap < (8 * 1024 * 1024) ? (cap * 2) : (length + 1048576);
+            }
+            this.uploadScratch = new Uint8Array(cap);
+            this.uploadScratchIdleFrames = 0;
+        } else if (length > 262144) {
+            this.uploadScratchIdleFrames = 0;
+        }
+        return this.uploadScratch;
+    }
+
+    private getUploadView(heapU8: Uint8Array, offset: number, length: number): Uint8Array {
+        // SharedArrayBuffer cannot be passed directly to writeBuffer/writeTexture in older browsers;
+        // reuse one scratch buffer when direct SAB upload is not supported.
+        if (
+            !this.directSabUpload &&
+            typeof SharedArrayBuffer !== "undefined" &&
+            heapU8.buffer instanceof SharedArrayBuffer
+        ) {
+            const scratch = this.ensureUploadScratch(length);
+            scratch.set(heapU8.subarray(offset, offset + length), 0);
+            return scratch.subarray(0, length);
+        }
+        return heapU8.subarray(offset, offset + length);
+    }
+
+    public writeBuffer(
+        handle: number,
+        bufferOffset: number,
+        ptr: number,
+        size: number,
+        heapU8?: Uint8Array
+    ): boolean {
+        const device = this.device;
+        if (device == null || this.deviceLost || this.pendingPackets.length > 0 || size === 0) {
+            return false;
+        }
+        const buf = this.resourceList[handle];
+        if (buf == null) {
+            return false;
+        }
+        const heap = heapU8 ?? FerroExports.heapU8();
+        this.bytesUploaded += size;
+        if (
+            !this.directSabUpload &&
+            typeof SharedArrayBuffer !== "undefined" &&
+            heap.buffer instanceof SharedArrayBuffer
+        ) {
+            const scratch = this.ensureUploadScratch(size);
+            scratch.set(heap.subarray(ptr, ptr + size), 0);
+            device.queue.writeBuffer(buf, bufferOffset, scratch, 0, size);
+        } else {
+            device.queue.writeBuffer(buf, bufferOffset, heap, ptr, size);
+        }
+        return true;
+    }
+
+    private getHeapViews(heap: Uint8Array): { view: DataView; u32: Uint32Array | undefined } {
+        if (
+            this.cachedDataView != null &&
+            this.cachedViewBuffer === heap.buffer &&
+            this.cachedViewOffset === heap.byteOffset &&
+            this.cachedViewLength === heap.byteLength
+        ) {
+            return { view: this.cachedDataView, u32: this.cachedU32 };
+        }
         const view = new DataView(heap.buffer, heap.byteOffset, heap.byteLength);
+        const u32 = (heap.byteOffset & 3) === 0
+            ? new Uint32Array(heap.buffer, heap.byteOffset, heap.byteLength >>> 2)
+            : undefined;
+        this.cachedDataView = view;
+        this.cachedU32 = u32;
+        this.cachedViewBuffer = heap.buffer;
+        this.cachedViewOffset = heap.byteOffset;
+        this.cachedViewLength = heap.byteLength;
+        return { view, u32 };
+    }
+
+    private executePacket(device: GpuDeviceLike, targetId: number, ptr: number, length: number, heap: Uint8Array): boolean {
+        const { view, u32 } = this.getHeapViews(heap);
         const magic = view.getUint32(ptr, true);
         const version = view.getUint16(ptr + 4, true);
         const flags = view.getUint16(ptr + 6, true);
@@ -765,14 +934,27 @@ export class ProGpuWebGpuBridge {
         this.asyncPipelineMode = (flags & PGPU_FLAG_ASYNC_PIPELINES) !== 0;
         let offset = ptr + 16;
         const end = ptr + totalLen;
+        const useU32 = u32 != null && (ptr & 3) === 0;
         try {
-            for (let i = 0; i < commandCount && offset + 8 <= end; i++) {
-                const opcode = view.getUint16(offset, true);
-                const cmdLen = view.getUint32(offset + 4, true);
-                const payload = offset + 8;
-                this.executeCommand(device, targetId, opcode, payload, view, heap);
-                offset = align8(offset + cmdLen);
-                this.commandsExecuted++;
+            if (useU32) {
+                for (let i = 0; i < commandCount && offset + 8 <= end; i++) {
+                    const idx = offset >>> 2;
+                    const opcode = u32[idx] & 0xFFFF;
+                    const cmdLen = u32[idx + 1];
+                    const payload = offset + 8;
+                    this.executeCommand(device, targetId, opcode, payload, view, heap, u32);
+                    offset = align8(offset + cmdLen);
+                    this.commandsExecuted++;
+                }
+            } else {
+                for (let i = 0; i < commandCount && offset + 8 <= end; i++) {
+                    const opcode = view.getUint16(offset, true);
+                    const cmdLen = view.getUint32(offset + 4, true);
+                    const payload = offset + 8;
+                    this.executeCommand(device, targetId, opcode, payload, view, heap, undefined);
+                    offset = align8(offset + cmdLen);
+                    this.commandsExecuted++;
+                }
             }
         } catch (error) {
             console.error("[ProGPU.WebGPU] command packet execution failed", error);
@@ -781,6 +963,12 @@ export class ProGpuWebGpuBridge {
             this.asyncPipelineMode = prevAsyncMode;
         }
         this.packetsSubmitted++;
+        if (this.uploadScratch.byteLength > 1048576) {
+            if (++this.uploadScratchIdleFrames >= 60) {
+                this.uploadScratch = new Uint8Array(0);
+                this.uploadScratchIdleFrames = 0;
+            }
+        }
         return true;
     }
 
@@ -798,7 +986,7 @@ export class ProGpuWebGpuBridge {
     ): boolean {
         const device = this.device;
         this.flushPendingPackets();
-        const srcTex = this.resources.get(textureHandle);
+        const srcTex = this.resourceList[textureHandle];
         const w = width >>> 0;
         const h = height >>> 0;
         if (device == null || srcTex == null || w === 0 || h === 0) {
@@ -921,7 +1109,7 @@ export class ProGpuWebGpuBridge {
     }
 
     private resolvePipeline(device: GpuDeviceLike, handle: number): any {
-        const existing = this.resources.get(handle);
+        const existing = this.resourceList[handle];
         if (existing != null) {
             return existing;
         }
@@ -933,7 +1121,7 @@ export class ProGpuWebGpuBridge {
         const created = pending.kind === "render"
             ? device.createRenderPipeline(pending.desc)
             : device.createComputePipeline(pending.desc);
-        this.resources.set(handle, created);
+        this.resourceList[handle] = created;
         return created;
     }
 
@@ -943,15 +1131,17 @@ export class ProGpuWebGpuBridge {
         opcode: number,
         p: number,
         view: DataView,
-        heapU8: Uint8Array
+        heapU8: Uint8Array,
+        u32?: Uint32Array
     ): void {
+        const res = this.resourceList;
         switch (opcode) {
             case 10: { // CreateBuffer
                 const h = view.getUint32(p, true);
                 const size = readU64(view, p + 8) ?? 0;
                 const usage = view.getUint32(p + 16, true);
                 const mappedAtCreation = view.getUint32(p + 20, true) !== 0;
-                this.resources.set(h, device.createBuffer({ size, usage, mappedAtCreation }));
+                res[h] = device.createBuffer({ size, usage, mappedAtCreation });
                 break;
             }
             case 11: { // CreateTexture
@@ -983,12 +1173,13 @@ export class ProGpuWebGpuBridge {
                 if (viewFormats.length > 0) {
                     desc.viewFormats = viewFormats;
                 }
-                this.resources.set(h, device.createTexture(desc));
+                this.texturesCreated++;
+                res[h] = device.createTexture(desc);
                 break;
             }
             case 12: { // CreateTextureView
                 const h = view.getUint32(p, true);
-                const tex = this.resources.get(view.getUint32(p + 4, true));
+                const tex = res[view.getUint32(p + 4, true)];
                 if (tex == null) { break; }
                 const formatVal = view.getUint32(p + 8, true);
                 const dimVal = view.getUint32(p + 12, true);
@@ -1014,7 +1205,7 @@ export class ProGpuWebGpuBridge {
                 if (arrayLayerCount !== U32_UNDEFINED) {
                     desc.arrayLayerCount = arrayLayerCount;
                 }
-                this.resources.set(h, tex.createView(desc));
+                res[h] = tex.createView(desc);
                 break;
             }
             case 13: { // CreateSampler
@@ -1044,14 +1235,15 @@ export class ProGpuWebGpuBridge {
                 if (compareVal !== 0 && COMPARE_FUNCTIONS[compareVal] != null) {
                     desc.compare = COMPARE_FUNCTIONS[compareVal];
                 }
-                this.resources.set(h, device.createSampler(desc));
+                res[h] = device.createSampler(desc);
                 break;
             }
             case 14: { // CreateShaderModule
                 const h = view.getUint32(p, true);
                 const len = view.getUint32(p + 4, true);
                 const code = this.textDecoder.decode(heapU8.slice(p + 8, p + 8 + len));
-                this.resources.set(h, device.createShaderModule({ code }));
+                this.shadersCreated++;
+                res[h] = device.createShaderModule({ code });
                 break;
             }
             case 15: { // CreateBindGroupLayout
@@ -1098,7 +1290,7 @@ export class ProGpuWebGpuBridge {
                     }
                     entries.push(entry);
                 }
-                this.resources.set(h, device.createBindGroupLayout({ entries }));
+                res[h] = device.createBindGroupLayout({ entries });
                 break;
             }
             case 16: { // CreatePipelineLayout
@@ -1107,15 +1299,15 @@ export class ProGpuWebGpuBridge {
                 const bindGroupLayouts: any[] = [];
                 let cur = p + 8;
                 for (let i = 0; i < count; i++) {
-                    bindGroupLayouts.push(this.resources.get(view.getUint32(cur, true)));
+                    bindGroupLayouts.push(res[view.getUint32(cur, true)]);
                     cur += 4;
                 }
-                this.resources.set(h, device.createPipelineLayout({ bindGroupLayouts }));
+                res[h] = device.createPipelineLayout({ bindGroupLayouts });
                 break;
             }
             case 17: { // CreateBindGroup
                 const h = view.getUint32(p, true);
-                const layout = this.resources.get(view.getUint32(p + 4, true));
+                const layout = res[view.getUint32(p + 4, true)];
                 const count = view.getUint32(p + 8, true);
                 const entries: any[] = [];
                 let cur = p + 12;
@@ -1128,7 +1320,7 @@ export class ProGpuWebGpuBridge {
                     cur += 32;
                     if (kind === 1) {
                         const resource: Record<string, any> = {
-                            buffer: this.resources.get(resHandle),
+                            buffer: res[resHandle],
                             offset: bufOffset
                         };
                         if (bufSize !== undefined) {
@@ -1136,10 +1328,10 @@ export class ProGpuWebGpuBridge {
                         }
                         entries.push({ binding, resource });
                     } else {
-                        entries.push({ binding, resource: this.resources.get(resHandle) });
+                        entries.push({ binding, resource: res[resHandle] });
                     }
                 }
-                this.resources.set(h, device.createBindGroup({ layout, entries }));
+                res[h] = device.createBindGroup({ layout, entries });
                 break;
             }
             case 18: { // CreateRenderPipeline
@@ -1147,8 +1339,8 @@ export class ProGpuWebGpuBridge {
                 const magic = view.getUint32(p + 4, true);
                 if (magic !== RENDER_PIPELINE_FULL_MAGIC) { break; }
                 const layoutHandle = view.getUint32(p + 8, true);
-                const layout = layoutHandle === 0 ? "auto" : this.resources.get(layoutHandle);
-                const vsModule = this.resources.get(view.getUint32(p + 12, true));
+                const layout = layoutHandle === 0 ? "auto" : res[layoutHandle];
+                const vsModule = res[view.getUint32(p + 12, true)];
                 const vsEntry = readStringPadded4(view, heapU8, p + 16, this.textDecoder);
                 let cur = vsEntry.nextOffset;
                 const bufferCount = view.getUint32(cur, true);
@@ -1230,7 +1422,7 @@ export class ProGpuWebGpuBridge {
                 cur += 4;
                 let fragment: Record<string, any> | undefined;
                 if (hasFragment) {
-                    const fsModule = this.resources.get(view.getUint32(cur, true));
+                    const fsModule = res[view.getUint32(cur, true)];
                     const fsEntry = readStringPadded4(view, heapU8, cur + 4, this.textDecoder);
                     cur = fsEntry.nextOffset;
                     const targetCount = view.getUint32(cur, true);
@@ -1286,29 +1478,37 @@ export class ProGpuWebGpuBridge {
                 if (fragment != null) {
                     desc.fragment = fragment;
                 }
+                this.pipelinesCreated++;
+                if (this.asyncPipelineMode) {
+                    this.pipelinesPrewarmed++;
+                }
                 if (this.asyncPipelineMode && typeof device.createRenderPipelineAsync === "function") {
-                    this.pendingAsyncPipelines.set(h, { kind: "render", desc });
+                    const pendingEntry = { kind: "render" as const, desc };
+                    this.pendingAsyncPipelines.set(h, pendingEntry);
                     void device.createRenderPipelineAsync(desc).then(
                         pipeline => {
-                            if (this.pendingAsyncPipelines.delete(h)) {
-                                this.resources.set(h, pipeline);
+                            if (this.pendingAsyncPipelines.get(h) === pendingEntry) {
+                                this.pendingAsyncPipelines.delete(h);
+                                this.resourceList[h] = pipeline;
                             }
                         },
                         () => {
-                            this.pendingAsyncPipelines.delete(h);
+                            if (this.pendingAsyncPipelines.get(h) === pendingEntry) {
+                                this.pendingAsyncPipelines.delete(h);
+                            }
                         }
                     );
                 } else {
                     this.pendingAsyncPipelines.delete(h);
-                    this.resources.set(h, device.createRenderPipeline(desc));
+                    res[h] = device.createRenderPipeline(desc);
                 }
                 break;
             }
             case 19: { // CreateComputePipeline
                 const h = view.getUint32(p, true);
                 const layoutHandle = view.getUint32(p + 4, true);
-                const layout = layoutHandle === 0 ? "auto" : this.resources.get(layoutHandle);
-                const module = this.resources.get(view.getUint32(p + 8, true));
+                const layout = layoutHandle === 0 ? "auto" : res[layoutHandle];
+                const module = res[view.getUint32(p + 8, true)];
                 const entry = readStringPadded4(view, heapU8, p + 12, this.textDecoder);
                 const desc = {
                     layout,
@@ -1318,36 +1518,40 @@ export class ProGpuWebGpuBridge {
                     }
                 };
                 if (this.asyncPipelineMode && typeof device.createComputePipelineAsync === "function") {
-                    this.pendingAsyncPipelines.set(h, { kind: "compute", desc });
+                    const pendingEntry = { kind: "compute" as const, desc };
+                    this.pendingAsyncPipelines.set(h, pendingEntry);
                     void device.createComputePipelineAsync(desc).then(
                         pipeline => {
-                            if (this.pendingAsyncPipelines.delete(h)) {
-                                this.resources.set(h, pipeline);
+                            if (this.pendingAsyncPipelines.get(h) === pendingEntry) {
+                                this.pendingAsyncPipelines.delete(h);
+                                this.resourceList[h] = pipeline;
                             }
                         },
                         () => {
-                            this.pendingAsyncPipelines.delete(h);
+                            if (this.pendingAsyncPipelines.get(h) === pendingEntry) {
+                                this.pendingAsyncPipelines.delete(h);
+                            }
                         }
                     );
                 } else {
                     this.pendingAsyncPipelines.delete(h);
-                    this.resources.set(h, device.createComputePipeline(desc));
+                    res[h] = device.createComputePipeline(desc);
                 }
                 break;
             }
             case 20: { // ReleaseResource
-                const h = view.getUint32(p, true);
+                const h = u32 != null ? u32[p >>> 2] : view.getUint32(p, true);
                 this.pendingAsyncPipelines.delete(h);
-                this.resources.delete(h);
+                res[h] = undefined;
                 break;
             }
             case 21: { // DestroyBuffer
-                const buf = this.resources.get(view.getUint32(p, true));
+                const buf = res[view.getUint32(p, true)];
                 buf?.destroy?.();
                 break;
             }
             case 22: { // DestroyTexture
-                const tex = this.resources.get(view.getUint32(p, true));
+                const tex = res[view.getUint32(p, true)];
                 tex?.destroy?.();
                 break;
             }
@@ -1356,20 +1560,21 @@ export class ProGpuWebGpuBridge {
                 const pipeline = this.resolvePipeline(device, view.getUint32(p + 4, true));
                 const groupIndex = view.getUint32(p + 8, true);
                 if (pipeline != null) {
-                    this.resources.set(h, pipeline.getBindGroupLayout(groupIndex));
+                    res[h] = pipeline.getBindGroupLayout(groupIndex);
                 }
                 break;
             }
             case 24: { // CreateCommandEncoder
-                const h = view.getUint32(p, true);
-                this.resources.set(h, device.createCommandEncoder());
+                const h = u32 != null ? u32[p >>> 2] : view.getUint32(p, true);
+                res[h] = device.createCommandEncoder();
                 break;
             }
             case 25: { // FinishCommandEncoder
-                const h = view.getUint32(p, true);
-                const enc = this.resources.get(view.getUint32(p + 4, true));
+                const idx = p >>> 2;
+                const h = u32 != null ? u32[idx] : view.getUint32(p, true);
+                const enc = res[u32 != null ? u32[idx + 1] : view.getUint32(p + 4, true)];
                 if (enc != null) {
-                    this.resources.set(h, enc.finish());
+                    res[h] = enc.finish();
                 }
                 break;
             }
@@ -1383,7 +1588,7 @@ export class ProGpuWebGpuBridge {
                     this.configureCanvasEntry(entry, width, height);
                     const surfaceTex = entry.context.getCurrentTexture();
                     entry.lastSurfaceTexture = surfaceTex;
-                    this.resources.set(h, surfaceTex);
+                    res[h] = surfaceTex;
                 }
                 break;
             }
@@ -1409,27 +1614,27 @@ export class ProGpuWebGpuBridge {
                 if (dsFmtVal !== 0 && TEXTURE_FORMATS[dsFmtVal] != null) {
                     desc.depthStencilFormat = TEXTURE_FORMATS[dsFmtVal];
                 }
-                this.resources.set(h, device.createRenderBundleEncoder(desc));
+                res[h] = device.createRenderBundleEncoder(desc);
                 break;
             }
             case 28: { // FinishRenderBundleEncoder
                 const h = view.getUint32(p, true);
-                const enc = this.resources.get(view.getUint32(p + 4, true));
+                const enc = res[view.getUint32(p + 4, true)];
                 if (enc != null) {
-                    this.resources.set(h, enc.finish());
+                    res[h] = enc.finish();
                 }
                 break;
             }
             case 30: { // BeginRenderPass
                 const h = view.getUint32(p, true);
-                const enc = this.resources.get(view.getUint32(p + 4, true));
+                const enc = res[view.getUint32(p + 4, true)];
                 if (enc == null) { break; }
                 const colorCount = view.getUint32(p + 8, true);
                 const hasDs = view.getUint32(p + 12, true) !== 0;
                 let cur = p + 16;
                 const colorAttachments: any[] = [];
                 for (let i = 0; i < colorCount; i++) {
-                    const attView = this.resources.get(view.getUint32(cur, true));
+                    const attView = res[view.getUint32(cur, true)];
                     const resolveHandle = view.getUint32(cur + 4, true);
                     const depthSlice = view.getUint32(cur + 8, true);
                     const loadOp = LOAD_OPS[view.getUint32(cur + 12, true)] ?? "load";
@@ -1446,7 +1651,7 @@ export class ProGpuWebGpuBridge {
                         clearValue: { r, g, b, a }
                     };
                     if (resolveHandle !== 0) {
-                        att.resolveTarget = this.resources.get(resolveHandle);
+                        att.resolveTarget = res[resolveHandle];
                     }
                     if (depthSlice !== U32_UNDEFINED) {
                         att.depthSlice = depthSlice;
@@ -1455,7 +1660,7 @@ export class ProGpuWebGpuBridge {
                 }
                 const desc: Record<string, any> = { colorAttachments };
                 if (hasDs) {
-                    const dsView = this.resources.get(view.getUint32(cur, true));
+                    const dsView = res[view.getUint32(cur, true)];
                     const depthLoadOpVal = view.getUint32(cur + 4, true);
                     const depthStoreOpVal = view.getUint32(cur + 8, true);
                     const depthClearValue = view.getFloat32(cur + 12, true);
@@ -1485,52 +1690,93 @@ export class ProGpuWebGpuBridge {
                     }
                     desc.depthStencilAttachment = ds;
                 }
-                this.resources.set(h, enc.beginRenderPass(desc));
+                this.renderPasses++;
+                if (Array.isArray(desc.colorAttachments) && desc.colorAttachments.some((a: any) => a?.loadOp === "clear")) {
+                    this.clears++;
+                }
+                res[h] = enc.beginRenderPass(desc);
                 break;
             }
             case 31: { // EndRenderPass
-                const pass = this.resources.get(view.getUint32(p, true));
+                const pass = res[u32 != null ? u32[p >>> 2] : view.getUint32(p, true)];
                 pass?.end();
                 break;
             }
             case 32: { // SetRenderPipeline (render pass or render bundle encoder)
-                const pass = this.resources.get(view.getUint32(p, true));
-                const pipeline = this.resolvePipeline(device, view.getUint32(p + 4, true));
+                const idx = p >>> 2;
+                const pass = res[u32 != null ? u32[idx] : view.getUint32(p, true)];
+                const pipelineHandle = u32 != null ? u32[idx + 1] : view.getUint32(p + 4, true);
+                const pipeline = res[pipelineHandle] ?? this.resolvePipeline(device, pipelineHandle);
                 pass?.setPipeline(pipeline);
                 break;
             }
             case 33: { // SetBindGroup (polymorphic: render pass, compute pass, render bundle encoder)
-                const pass = this.resources.get(view.getUint32(p, true));
-                const groupIndex = view.getUint32(p + 4, true);
-                const groupHandle = view.getUint32(p + 8, true);
-                const group = groupHandle === 0 ? null : this.resources.get(groupHandle);
-                const dynCount = view.getUint32(p + 12, true);
-                if (dynCount === 0) {
-                    pass?.setBindGroup(groupIndex, group);
-                } else {
-                    const offsets: number[] = [];
-                    let cur = p + 16;
-                    for (let i = 0; i < dynCount; i++) {
-                        offsets.push(view.getUint32(cur, true));
-                        cur += 4;
+                if (u32 != null) {
+                    const idx = p >>> 2;
+                    const pass = res[u32[idx]];
+                    const groupIndex = u32[idx + 1];
+                    const groupHandle = u32[idx + 2];
+                    const group = groupHandle === 0 ? null : res[groupHandle];
+                    const dynCount = u32[idx + 3];
+                    if (dynCount === 0) {
+                        pass?.setBindGroup(groupIndex, group);
+                    } else {
+                        const offsets = this.dynOffsetsScratch;
+                        offsets.length = dynCount;
+                        for (let i = 0; i < dynCount; i++) {
+                            offsets[i] = u32[idx + 4 + i];
+                        }
+                        pass?.setBindGroup(groupIndex, group, offsets);
                     }
-                    pass?.setBindGroup(groupIndex, group, offsets);
+                } else {
+                    const pass = res[view.getUint32(p, true)];
+                    const groupIndex = view.getUint32(p + 4, true);
+                    const groupHandle = view.getUint32(p + 8, true);
+                    const group = groupHandle === 0 ? null : res[groupHandle];
+                    const dynCount = view.getUint32(p + 12, true);
+                    if (dynCount === 0) {
+                        pass?.setBindGroup(groupIndex, group);
+                    } else {
+                        const offsets = this.dynOffsetsScratch;
+                        offsets.length = dynCount;
+                        let cur = p + 16;
+                        for (let i = 0; i < dynCount; i++) {
+                            offsets[i] = view.getUint32(cur, true);
+                            cur += 4;
+                        }
+                        pass?.setBindGroup(groupIndex, group, offsets);
+                    }
                 }
                 break;
             }
             case 34: { // SetVertexBuffer
-                const pass = this.resources.get(view.getUint32(p, true));
-                const slot = view.getUint32(p + 4, true);
-                const bufHandle = view.getUint32(p + 8, true);
-                const buf = bufHandle === 0 ? null : this.resources.get(bufHandle);
-                const bufOffset = readU64(view, p + 16) ?? 0;
-                const bufSize = readU64(view, p + 24);
-                pass?.setVertexBuffer(slot, buf, bufOffset, bufSize);
+                if (u32 != null) {
+                    const idx = p >>> 2;
+                    const pass = res[u32[idx]];
+                    const slot = u32[idx + 1];
+                    const bufHandle = u32[idx + 2];
+                    const buf = bufHandle === 0 ? null : res[bufHandle];
+                    const offLo = u32[idx + 4];
+                    const offHi = u32[idx + 5];
+                    const bufOffset = (offLo === 0xFFFFFFFF && offHi === 0xFFFFFFFF) ? 0 : (offLo + offHi * 0x100000000);
+                    const szLo = u32[idx + 6];
+                    const szHi = u32[idx + 7];
+                    const bufSize = (szLo === 0xFFFFFFFF && szHi === 0xFFFFFFFF) ? undefined : (szLo + szHi * 0x100000000);
+                    pass?.setVertexBuffer(slot, buf, bufOffset, bufSize);
+                } else {
+                    const pass = res[view.getUint32(p, true)];
+                    const slot = view.getUint32(p + 4, true);
+                    const bufHandle = view.getUint32(p + 8, true);
+                    const buf = bufHandle === 0 ? null : res[bufHandle];
+                    const bufOffset = readU64(view, p + 16) ?? 0;
+                    const bufSize = readU64(view, p + 24);
+                    pass?.setVertexBuffer(slot, buf, bufOffset, bufSize);
+                }
                 break;
             }
             case 35: { // SetIndexBuffer
-                const pass = this.resources.get(view.getUint32(p, true));
-                const buf = this.resources.get(view.getUint32(p + 4, true));
+                const pass = res[view.getUint32(p, true)];
+                const buf = res[view.getUint32(p + 4, true)];
                 const fmt = INDEX_FORMATS[view.getUint32(p + 8, true)] ?? "uint32";
                 const bufOffset = readU64(view, p + 16) ?? 0;
                 const bufSize = readU64(view, p + 24);
@@ -1538,7 +1784,7 @@ export class ProGpuWebGpuBridge {
                 break;
             }
             case 36: { // SetViewport
-                const pass = this.resources.get(view.getUint32(p, true));
+                const pass = res[view.getUint32(p, true)];
                 pass?.setViewport(
                     view.getFloat32(p + 4, true),
                     view.getFloat32(p + 8, true),
@@ -1550,43 +1796,58 @@ export class ProGpuWebGpuBridge {
                 break;
             }
             case 37: { // SetScissorRect
-                const pass = this.resources.get(view.getUint32(p, true));
-                pass?.setScissorRect(
-                    view.getUint32(p + 4, true),
-                    view.getUint32(p + 8, true),
-                    view.getUint32(p + 12, true),
-                    view.getUint32(p + 16, true)
-                );
+                if (u32 != null) {
+                    const idx = p >>> 2;
+                    res[u32[idx]]?.setScissorRect(u32[idx + 1], u32[idx + 2], u32[idx + 3], u32[idx + 4]);
+                } else {
+                    const pass = res[view.getUint32(p, true)];
+                    pass?.setScissorRect(
+                        view.getUint32(p + 4, true),
+                        view.getUint32(p + 8, true),
+                        view.getUint32(p + 12, true),
+                        view.getUint32(p + 16, true)
+                    );
+                }
                 break;
             }
             case 40: { // Draw
-                const pass = this.resources.get(view.getUint32(p, true));
-                pass?.draw(
-                    view.getUint32(p + 4, true),
-                    view.getUint32(p + 8, true),
-                    view.getUint32(p + 12, true),
-                    view.getUint32(p + 16, true)
-                );
+                if (u32 != null) {
+                    const idx = p >>> 2;
+                    res[u32[idx]]?.draw(u32[idx + 1], u32[idx + 2], u32[idx + 3], u32[idx + 4]);
+                } else {
+                    const pass = res[view.getUint32(p, true)];
+                    pass?.draw(
+                        view.getUint32(p + 4, true),
+                        view.getUint32(p + 8, true),
+                        view.getUint32(p + 12, true),
+                        view.getUint32(p + 16, true)
+                    );
+                }
                 break;
             }
             case 41: { // DrawIndexed
-                const pass = this.resources.get(view.getUint32(p, true));
-                pass?.drawIndexed(
-                    view.getUint32(p + 4, true),
-                    view.getUint32(p + 8, true),
-                    view.getUint32(p + 12, true),
-                    view.getInt32(p + 16, true),
-                    view.getUint32(p + 20, true)
-                );
+                if (u32 != null) {
+                    const idx = p >>> 2;
+                    res[u32[idx]]?.drawIndexed(u32[idx + 1], u32[idx + 2], u32[idx + 3], u32[idx + 4] | 0, u32[idx + 5]);
+                } else {
+                    const pass = res[view.getUint32(p, true)];
+                    pass?.drawIndexed(
+                        view.getUint32(p + 4, true),
+                        view.getUint32(p + 8, true),
+                        view.getUint32(p + 12, true),
+                        view.getInt32(p + 16, true),
+                        view.getUint32(p + 20, true)
+                    );
+                }
                 break;
             }
             case 42: { // ExecuteBundles
-                const pass = this.resources.get(view.getUint32(p, true));
+                const pass = res[view.getUint32(p, true)];
                 const count = view.getUint32(p + 4, true);
                 const bundles: any[] = [];
                 let cur = p + 8;
                 for (let i = 0; i < count; i++) {
-                    bundles.push(this.resources.get(view.getUint32(cur, true)));
+                    bundles.push(res[view.getUint32(cur, true)]);
                     cur += 4;
                 }
                 pass?.executeBundles(bundles);
@@ -1594,25 +1855,25 @@ export class ProGpuWebGpuBridge {
             }
             case 50: { // BeginComputePass
                 const h = view.getUint32(p, true);
-                const enc = this.resources.get(view.getUint32(p + 4, true));
+                const enc = res[view.getUint32(p + 4, true)];
                 if (enc != null) {
-                    this.resources.set(h, enc.beginComputePass());
+                    res[h] = enc.beginComputePass();
                 }
                 break;
             }
             case 51: { // EndComputePass
-                const pass = this.resources.get(view.getUint32(p, true));
+                const pass = res[view.getUint32(p, true)];
                 pass?.end();
                 break;
             }
             case 52: { // SetComputePipeline
-                const pass = this.resources.get(view.getUint32(p, true));
+                const pass = res[view.getUint32(p, true)];
                 const pipeline = this.resolvePipeline(device, view.getUint32(p + 4, true));
                 pass?.setPipeline(pipeline);
                 break;
             }
             case 53: { // DispatchWorkgroups
-                const pass = this.resources.get(view.getUint32(p, true));
+                const pass = res[view.getUint32(p, true)];
                 pass?.dispatchWorkgroups(
                     view.getUint32(p + 4, true),
                     view.getUint32(p + 8, true),
@@ -1621,24 +1882,24 @@ export class ProGpuWebGpuBridge {
                 break;
             }
             case 54: { // DispatchWorkgroupsIndirect
-                const pass = this.resources.get(view.getUint32(p, true));
-                const buf = this.resources.get(view.getUint32(p + 4, true));
+                const pass = res[view.getUint32(p, true)];
+                const buf = res[view.getUint32(p + 4, true)];
                 const indirectOffset = readU64(view, p + 8) ?? 0;
                 pass?.dispatchWorkgroupsIndirect(buf, indirectOffset);
                 break;
             }
             case 60: { // CopyBufferToBuffer
-                const enc = this.resources.get(view.getUint32(p, true));
-                const src = this.resources.get(view.getUint32(p + 4, true));
+                const enc = res[view.getUint32(p, true)];
+                const src = res[view.getUint32(p + 4, true)];
                 const srcOff = readU64(view, p + 8) ?? 0;
-                const dst = this.resources.get(view.getUint32(p + 16, true));
+                const dst = res[view.getUint32(p + 16, true)];
                 const dstOff = readU64(view, p + 24) ?? 0;
                 const size = readU64(view, p + 32) ?? 0;
                 enc?.copyBufferToBuffer(src, srcOff, dst, dstOff, size);
                 break;
             }
             case 61: { // CopyBufferToTexture
-                const enc = this.resources.get(view.getUint32(p, true));
+                const enc = res[view.getUint32(p, true)];
                 const src = this.readTexelCopyBuffer(view, p + 8);
                 const dst = this.readTexelCopyTexture(view, p + 32);
                 const ext = this.readExtent3D(view, p + 56);
@@ -1646,7 +1907,7 @@ export class ProGpuWebGpuBridge {
                 break;
             }
             case 62: { // CopyTextureToBuffer
-                const enc = this.resources.get(view.getUint32(p, true));
+                const enc = res[view.getUint32(p, true)];
                 const src = this.readTexelCopyTexture(view, p + 8);
                 const dst = this.readTexelCopyBuffer(view, p + 32);
                 const ext = this.readExtent3D(view, p + 56);
@@ -1654,7 +1915,7 @@ export class ProGpuWebGpuBridge {
                 break;
             }
             case 63: { // CopyTextureToTexture
-                const enc = this.resources.get(view.getUint32(p, true));
+                const enc = res[view.getUint32(p, true)];
                 const src = this.readTexelCopyTexture(view, p + 8);
                 const dst = this.readTexelCopyTexture(view, p + 32);
                 const ext = this.readExtent3D(view, p + 56);
@@ -1662,32 +1923,48 @@ export class ProGpuWebGpuBridge {
                 break;
             }
             case 64: { // ClearBuffer
-                const enc = this.resources.get(view.getUint32(p, true));
-                const buf = this.resources.get(view.getUint32(p + 4, true));
+                const enc = res[view.getUint32(p, true)];
+                const buf = res[view.getUint32(p + 4, true)];
                 const bufOffset = readU64(view, p + 8) ?? 0;
                 const bufSize = readU64(view, p + 16);
                 enc?.clearBuffer(buf, bufOffset, bufSize);
                 break;
             }
             case 70: { // Submit
-                const count = view.getUint32(p, true);
-                const buffers: any[] = [];
-                let cur = p + 4;
-                for (let i = 0; i < count; i++) {
-                    const cb = this.resources.get(view.getUint32(cur, true));
-                    if (cb != null) { buffers.push(cb); }
-                    cur += 4;
+                const count = u32 != null ? u32[p >>> 2] : view.getUint32(p, true);
+                const buffers = this.submitScratch;
+                buffers.length = 0;
+                if (u32 != null) {
+                    const base = (p >>> 2) + 1;
+                    for (let i = 0; i < count; i++) {
+                        const cb = res[u32[base + i]];
+                        if (cb != null) { buffers.push(cb); }
+                    }
+                } else {
+                    let cur = p + 4;
+                    for (let i = 0; i < count; i++) {
+                        const cb = res[view.getUint32(cur, true)];
+                        if (cb != null) { buffers.push(cb); }
+                        cur += 4;
+                    }
                 }
                 device.queue.submit(buffers);
+                buffers.length = 0;
                 break;
             }
             case 71: { // QueueWriteBuffer
-                const buf = this.resources.get(view.getUint32(p, true));
+                const buf = res[view.getUint32(p, true)];
                 const bufOffset = readU64(view, p + 8) ?? 0;
                 const dataSize = view.getUint32(p + 16, true);
                 if (buf != null && dataSize > 0) {
-                    const upload = makeUploadView(heapU8, p + 24, dataSize);
-                    device.queue.writeBuffer(buf, bufOffset, upload, 0, dataSize);
+                    this.bytesUploaded += dataSize;
+                    if (typeof SharedArrayBuffer !== "undefined" && heapU8.buffer instanceof SharedArrayBuffer) {
+                        const scratch = this.ensureUploadScratch(dataSize);
+                        scratch.set(heapU8.subarray(p + 24, p + 24 + dataSize), 0);
+                        device.queue.writeBuffer(buf, bufOffset, scratch, 0, dataSize);
+                    } else {
+                        device.queue.writeBuffer(buf, bufOffset, heapU8, p + 24, dataSize);
+                    }
                 }
                 break;
             }
@@ -1702,18 +1979,20 @@ export class ProGpuWebGpuBridge {
                     const layout: Record<string, any> = { offset: dataOffset };
                     if (bytesPerRow !== U32_UNDEFINED) { layout.bytesPerRow = bytesPerRow; }
                     if (rowsPerImage !== U32_UNDEFINED) { layout.rowsPerImage = rowsPerImage; }
-                    const upload = makeUploadView(heapU8, p + 56, dataSize);
+                    const upload = this.getUploadView(heapU8, p + 56, dataSize);
+                    this.bytesUploaded += dataSize;
+                    this.texturePixelsUploaded += (ext.width ?? 0) * (ext.height ?? 0);
                     device.queue.writeTexture(dst, upload, layout, ext);
                 }
                 break;
             }
             case 73: { // BufferUnmap
-                const buf = this.resources.get(view.getUint32(p, true));
+                const buf = res[view.getUint32(p, true)];
                 buf?.unmap?.();
                 break;
             }
             case 74: { // CopyExternalVideoFrame
-                const dstTex = this.resources.get(view.getUint32(p, true));
+                const dstTex = res[view.getUint32(p, true)];
                 const frameId = view.getUint32(p + 4, true);
                 const width = view.getUint32(p + 8, true);
                 const height = view.getUint32(p + 12, true);
@@ -1740,7 +2019,7 @@ export class ProGpuWebGpuBridge {
     }
 
     private readTexelCopyTexture(view: DataView, p: number): Record<string, any> {
-        const tex = this.resources.get(view.getUint32(p, true));
+        const tex = this.resourceList[view.getUint32(p, true)];
         const mipLevel = view.getUint32(p + 4, true);
         const x = view.getUint32(p + 8, true);
         const y = view.getUint32(p + 12, true);
@@ -1750,7 +2029,7 @@ export class ProGpuWebGpuBridge {
     }
 
     private readTexelCopyBuffer(view: DataView, p: number): Record<string, any> {
-        const buffer = this.resources.get(view.getUint32(p, true));
+        const buffer = this.resourceList[view.getUint32(p, true)];
         const offset = readU64(view, p + 8) ?? 0;
         const bytesPerRow = view.getUint32(p + 16, true);
         const rowsPerImage = view.getUint32(p + 20, true);

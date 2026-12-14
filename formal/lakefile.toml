@@ -1,0 +1,16 @@
+name = "ferrolean"
+version = "0.1.0"
+defaultTargets = ["FerroLean"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+warningAsError = true
+warn.sorry = true
+
+[[lean_lib]]
+name = "FerroLean"
+
+[[lean_exe]]
+name = "export_conformance"
+root = "ExportConformance"

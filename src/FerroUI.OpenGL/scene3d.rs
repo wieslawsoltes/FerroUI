@@ -475,6 +475,26 @@ impl Scene3DGlExecutor {
         self.textures.len()
     }
 
+    /// Drops cached brush textures, mesh buffers, and MSAA/depth render targets (with context current).
+    pub fn trim_caches(&mut self) {
+        let gl = self.gl.clone();
+        for (_, mesh) in self.meshes.drain() {
+            if let Some((vertices, indices)) = mesh.buffers {
+                gl.delete_buffer(vertices);
+                gl.delete_buffer(indices);
+            }
+        }
+        for (_, texture) in self.textures.drain() {
+            if !texture.on_device {
+                gl.delete_texture(texture.texture);
+            }
+        }
+        self.refused_textures.clear();
+        for targets in self.targets.drain(..) {
+            delete_targets(&gl, &targets);
+        }
+    }
+
     /// Deletes every name the executor made, with its context current.
     pub fn dispose(&mut self) {
         let gl = self.gl.clone();
@@ -1017,6 +1037,16 @@ impl Scene3DGlExecutor {
                         && !texture.on_device
                 })
                 .map(|(other, _)| *other),
+            BrushTextureKey::Content { id, .. } => self
+                .textures
+                .iter()
+                .find(|(other, texture)| {
+                    matches!(other, BrushTextureKey::Content { id: other, .. } if *other == id)
+                        && texture.last_used != renders
+                        && texture.size == size
+                        && !texture.on_device
+                })
+                .map(|(other, _)| *other),
             _ => None,
         };
         let texture = match replaced_key.and_then(|other| self.textures.remove(&other)) {
@@ -1046,6 +1076,30 @@ impl Scene3DGlExecutor {
                 self.new_texture(size, texels.rgba.as_ptr().cast())
             }
         };
+        if matches!(key, BrushTextureKey::Image { .. } | BrushTextureKey::Content { .. }) {
+            let stale: Vec<BrushTextureKey> = self
+                .textures
+                .iter()
+                .filter(|(other, texture)| {
+                    texture.last_used != renders
+                        && match (other, key) {
+                            (BrushTextureKey::Image { identity: a, .. }, BrushTextureKey::Image { identity: b, .. }) => {
+                                *a == b
+                            }
+                            (BrushTextureKey::Content { id: a, .. }, BrushTextureKey::Content { id: b, .. }) => *a == b,
+                            _ => false,
+                        }
+                })
+                .map(|(other, _)| *other)
+                .collect();
+            for other in stale {
+                if let Some(old) = self.textures.remove(&other) {
+                    if !old.on_device {
+                        self.gl.delete_texture(old.texture);
+                    }
+                }
+            }
+        }
         report.textures_uploaded += 1;
         count(|counters| {
             counters.textures_uploaded += 1;
