@@ -421,9 +421,6 @@ impl TopLevel {
     ferro_routed_event!(
         /// Defines the `BackGestureStarted` event: a back gesture of the platform starts.
         pub fn back_gesture_started_event() -> RoutedEvent<BackGestureEventArgs> {
-            ferroui_base::data::core::ValueTypes::register_cast::<RoutedEvent<BackGestureEventArgs>, RoutedEvent>(
-                |event| event.as_routed_event(),
-            );
             RoutedEvent::register::<TopLevel, _>("BackGestureStarted", RoutingStrategies::BUBBLE)
         }
     );
@@ -431,9 +428,6 @@ impl TopLevel {
     ferro_routed_event!(
         /// Defines the `BackGestureProgressed` event: a running back gesture moves.
         pub fn back_gesture_progressed_event() -> RoutedEvent<BackGestureEventArgs> {
-            ferroui_base::data::core::ValueTypes::register_cast::<RoutedEvent<BackGestureEventArgs>, RoutedEvent>(
-                |event| event.as_routed_event(),
-            );
             RoutedEvent::register::<TopLevel, _>("BackGestureProgressed", RoutingStrategies::BUBBLE)
         }
     );
@@ -441,9 +435,6 @@ impl TopLevel {
     ferro_routed_event!(
         /// Defines the `BackGestureCancelled` event: a running back gesture is cancelled.
         pub fn back_gesture_cancelled_event() -> RoutedEvent<BackGestureEventArgs> {
-            ferroui_base::data::core::ValueTypes::register_cast::<RoutedEvent<BackGestureEventArgs>, RoutedEvent>(
-                |event| event.as_routed_event(),
-            );
             RoutedEvent::register::<TopLevel, _>("BackGestureCancelled", RoutingStrategies::BUBBLE)
         }
     );
