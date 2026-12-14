@@ -80,8 +80,9 @@ fn check_document(path: &str) {
 }
 
 macro_rules! document_tests {
-    ($($name:ident => $path:literal $(, ignore = $reason:literal)?;)*) => {
+    ($($(#[$meta:meta])* $name:ident => $path:literal $(, ignore = $reason:literal)?;)*) => {
         $(
+            $(#[$meta])*
             #[test]
             $(#[ignore = $reason])?
             fn $name() {
@@ -90,7 +91,7 @@ macro_rules! document_tests {
         )*
 
         /// The documents with a test, and whether the test is ignored.
-        const TESTED: &[(&str, bool)] = &[$(($path, false $(|| !$reason.is_empty())?)),*];
+        const TESTED: &[(&str, bool)] = &[$( $(#[$meta])* ($path, false $(|| !$reason.is_empty())?) ),*];
     };
 }
 
@@ -134,6 +135,7 @@ document_tests! {
     controls_label => "/Controls/Label.xaml";
     controls_list_box => "/Controls/ListBox.xaml";
     controls_list_box_item => "/Controls/ListBoxItem.xaml";
+    #[cfg(feature = "dialogs")]
     controls_managed_file_chooser => "/Controls/ManagedFileChooser.xaml";
     controls_menu => "/Controls/Menu.xaml";
     controls_menu_flyout_presenter => "/Controls/MenuFlyoutPresenter.xaml";

@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ToolTips
 -/
 
-namespace FerroLean.InteractionsCustom.ToolTips
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ToolTips
 
 def showTip (en : Bool) (target sender : Option Nat) (curOpen : Bool) : Bool × Bool :=
   if !en then (false, curOpen)
@@ -16,4 +16,4 @@ theorem show_tooltip_target_priority_and_idempotent (en o : Bool) (t s : Option 
     (showTip en t s (showTip en t s o).2).2 = (showTip en t s o).2 := by
   cases en <;> cases t <;> cases s <;> cases o <;> simp [showTip, Option.orElse]
 
-end FerroLean.InteractionsCustom.ToolTips
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ToolTips

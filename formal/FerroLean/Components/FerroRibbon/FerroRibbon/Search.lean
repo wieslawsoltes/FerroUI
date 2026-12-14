@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroRibbon.FerroRibbon.Search
 -/
 
-namespace FerroLean.FerroRibbon.Search
+namespace FerroLean.Components.FerroRibbon.FerroRibbon.Search
 
 def lookupRules (prov : Nat → Option Nat) : List Nat → Option Nat
   | [] => none
@@ -14,4 +14,4 @@ theorem ribbon_culture_compare_rules_most_specific_wins (prov : Nat → Option N
     lookupRules prov (c :: ps) = some r := by
   simp [lookupRules, hc]
 
-end FerroLean.FerroRibbon.Search
+end FerroLean.Components.FerroRibbon.FerroRibbon.Search

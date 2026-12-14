@@ -16,16 +16,22 @@
 //! cargo test -p ferroui-themes-fluent --lib tests::compiled_xaml_tests::regenerate_compiled_xaml -- --ignored
 //! ```
 
+#[cfg(feature = "dialogs")]
 use ferroui_base::StaticType;
+#[cfg(feature = "dialogs")]
 use ferroui_markup_xaml_loader::rust_emitter::{generate_class_file, ClassConstructor, ClassFile, XamlMetadata};
+#[cfg(feature = "dialogs")]
 use ferroui_markup_xaml_loader::FerroRuntimeXamlLoader;
 
 use super::support::start_application;
 use crate::FluentTheme;
 
+#[cfg(feature = "dialogs")]
 const PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/compiled_xaml.rs");
+#[cfg(feature = "dialogs")]
 const METADATA_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/compiled_xaml.xamlmeta");
 
+#[cfg(feature = "dialogs")]
 fn generate() -> ClassFile {
     let _app = start_application();
     crate::register_types();
@@ -44,6 +50,7 @@ fn generate() -> ClassFile {
     .unwrap_or_else(|reasons| panic!("the documents of the theme are not eligible:\n{reasons}"))
 }
 
+#[cfg(feature = "dialogs")]
 #[test]
 fn compiled_xaml_is_up_to_date() {
     let file = generate();
@@ -71,6 +78,7 @@ fn compiled_xaml_is_up_to_date() {
 /// The build script, which compiles against the type models, wrote the checked-in text:
 /// every document of the theme is compiled the same by both hosts, and none is refused (a
 /// refused document fails the build of the crate).
+#[cfg(feature = "dialogs")]
 #[test]
 fn build_script_output_is_the_checked_in_reference() {
     let built = include_str!(concat!(env!("OUT_DIR"), "/xaml/compiled_xaml.rs"));
@@ -92,6 +100,7 @@ fn build_script_output_is_the_checked_in_reference() {
     assert!(built.theme_units == checked_in.theme_units, "the theme units of the .xamlmeta of the build script differ from the checked-in reference");
 }
 
+#[cfg(feature = "dialogs")]
 #[test]
 #[ignore = "writes compiled_xaml.rs and compiled_xaml.xamlmeta; run it to regenerate the checked-in output"]
 fn regenerate_compiled_xaml() {
