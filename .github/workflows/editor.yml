@@ -7,15 +7,26 @@ on:
     # Based on main only: a part of a stack runs these jobs through stack-top.yml.
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
-    # The editor's own crates, samples, scripts and data. The framework crates and the platforms it
-    # runs on (ferroui-base, the browser, native macOS and Win32 platforms, Direct2D) and the root
-    # manifest and lock file are tested by ci.yml on the pull request, and meet this workflow in
-    # its nightly run.
+    # The editor's own crates, samples, scripts and data, and the paths of the browser platform
+    # that its real-input conformance is the only test of: text input, IME composition and
+    # EditContext, keyboard input, and the accessibility mirror that names the focused editing
+    # element. The rest of the framework crates and the platforms it runs on (ferroui-base, the
+    # browser, native macOS and Win32 platforms, Direct2D) and the root manifest and lock file are
+    # tested by ci.yml on the pull request, and meet this workflow in its nightly run.
     paths:
       - 'src/FerroUI.Edit*/**'
       - 'src/FerroUI.TextMate*/**'
       - 'samples/EditorDemo/**'
       - 'samples/EditorDemo.Browser/**'
+      - 'src/Browser/FerroUI.Browser/browser_text_input*.rs'
+      - 'src/Browser/FerroUI.Browser/browser_input_handler.rs'
+      - 'src/Browser/FerroUI.Browser/browser_input_pane.rs'
+      - 'src/Browser/FerroUI.Browser/browser_accessibility.rs'
+      - 'src/Browser/FerroUI.Browser/interop/input_helper.rs'
+      - 'src/Browser/FerroUI.Browser/interop/edit_context_helper.rs'
+      - 'src/Browser/FerroUI.Browser/interop/accessibility_helper.rs'
+      - 'src/Browser/FerroUI.Browser/webapp/modules/ferroui.ts'
+      - 'src/Browser/FerroUI.Browser/webapp/modules/ferroui/**'
       - 'samples/ControlCatalog/Assets/FallbackFonts/NotoColorEmoji-Catalog.ttf'
       - 'samples/ControlCatalog/Assets/FallbackFonts/WenQuanYiMicroHei-Catalog.ttf'
       - 'scripts/edit-port/**'

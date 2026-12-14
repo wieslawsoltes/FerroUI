@@ -163,6 +163,7 @@ impl ProGpuSharedFrameBitmap {
 
     /// Creates a frame bitmap backed by an already-converted premultiplied `RGBA8Unorm` texture
     /// (for timeline-semaphore snapshots or browser `copyExternalImageToTexture` uploads).
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "emscripten", test))]
     pub(crate) fn new_converted(texture: Rc<GpuTexture>, pixel_size: PixelSize, opaque: bool) -> Self {
         release_retired();
         let id = NEXT_FRAME_BITMAP_ID.fetch_add(1, Ordering::Relaxed);

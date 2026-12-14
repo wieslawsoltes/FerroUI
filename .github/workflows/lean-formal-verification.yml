@@ -1,0 +1,114 @@
+name: Lean Formal Verification
+
+on:
+  # Called by stack-top.yml for the top part of a stack (docs/ci.md).
+  workflow_call:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'formal/**'
+      - 'src/**'
+      - 'components/**'
+      - 'external/XamlX/**'
+      - 'native/FerroUI.Native/**'
+      - 'bindings/**'
+      - 'tools/ferroui-llvm-pass/**'
+      - 'scripts/capi/**'
+      - 'Cargo.toml'
+      - '.github/workflows/lean-formal-verification.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'formal/**'
+      - 'src/**'
+      - 'components/**'
+      - 'external/XamlX/**'
+      - 'native/FerroUI.Native/**'
+      - 'bindings/**'
+      - 'tools/ferroui-llvm-pass/**'
+      - 'scripts/capi/**'
+      - 'Cargo.toml'
+      - '.github/workflows/lean-formal-verification.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: lean-formal-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Pull request gate
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          sparse-checkout: .github/actions
+      - id: gate
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-gate
+
+  lean-verify:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          submodules: true
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          key: lean-verify
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-on-failure: true
+      - name: Install Lean 4 toolchain (elan)
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Run FerroLean proofs, contracts, 100% coverage, AST parity, cross-lang & oracle tests
+        env:
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          BASE_ARGS=()
+          if [ -n "$GITHUB_BASE_REF" ]; then
+            git fetch --no-tags origin "$GITHUB_BASE_REF"
+            BASE_ARGS=(--base-ref "origin/$GITHUB_BASE_REF")
+          elif [ "$GITHUB_EVENT_NAME" = "push" ] && [ -n "$GITHUB_EVENT_BEFORE" ] && [ "$GITHUB_EVENT_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            BASE_ARGS=(--base-ref "$GITHUB_EVENT_BEFORE")
+          fi
+          python3 formal/tools/verify.py --all "${BASE_ARGS[@]}"
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            cat formal/build/API_COVERAGE.md >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            head -n 35 formal/build/PROOF_COVERAGE.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Run live Rust <-> Lean 4 Oracle differential tests
+        env:
+          FERROUI_REQUIRE_LEAN_ORACLE: '1'
+        run: |
+          cargo test --locked -p xamlx --lib lean_formal_tests -- --nocapture
+          cargo test --locked -p ferroui-markup-xaml-loader --lib lean_formal_tests -- --nocapture
+          cargo test --locked -p ferroui-base --lib lean_formal_tests -- --nocapture
+          cargo test --locked -p ferroui-view --lib lean_formal_tests -- --nocapture
