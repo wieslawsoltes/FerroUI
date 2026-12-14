@@ -93,7 +93,6 @@ KNOWN_TOKENS: dict[str, str] = {
     "llvm": "Llvm",
     "silknet": "SilkNet",
     "uno": "Uno",
-    "avalonia": "Avalonia",
     "vello": "Vello",
     "quartz": "Quartz",
     "wayland": "Wayland",
@@ -144,10 +143,12 @@ ALLOWED_FORMAL_ROOT_FILES_BASE = {
     "lakefile.toml",
     "lake-manifest.json",
     "Audit.lean",
+    "ExportConformance.lean",
     "Oracle.lean",
     "README.md",
     "PROOF_GATE.md",
     "codebase_manifest.json",
+    "conformance_vectors.json",
     "contracts.json",
     "proof_attestations.json",
     "shader_manifest.json",
@@ -258,7 +259,7 @@ def detect_suite(formal_dir: pathlib.Path) -> str:
         if (formal_dir / f"{cand}.lean").is_file() or (formal_dir / cand).is_dir():
             return cand
     for lf in sorted(formal_dir.glob("*.lean")):
-        if lf.stem not in {"Audit", "Oracle"} and (formal_dir / lf.stem).is_dir():
+        if lf.stem not in {"Audit", "ExportConformance", "Oracle"} and (formal_dir / lf.stem).is_dir():
             return lf.stem
     raise RuntimeError(f"Unable to detect Lean suite root under {formal_dir}")
 

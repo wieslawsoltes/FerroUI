@@ -85,12 +85,10 @@ theorem mc_ignorable_monotone_in_child_scope (st : McState) (newIgnored : List S
   cases hmc : (ns == MC_NAMESPACE)
   · rw [hmc] at h
     simp only [Bool.false_eq_true, ↓reduceIte] at h ⊢
-    cases hkn : st.known.contains ns
-    · rw [hkn] at h
-      simp only [Bool.false_eq_true, ↓reduceIte] at h ⊢
+    by_cases hkn : st.known.contains ns = true
+    · simp only [hkn, ↓reduceIte] at h; cases h
+    · simp only [hkn] at h ⊢
       exact mem_append_distinct_left st.scopeIgnore newIgnored ns h
-    · rw [hkn] at h
-      simp at h
   · simp
 
 theorem mc_namespace_always_ignored (st : McState) :
@@ -116,7 +114,7 @@ theorem mc_get_mapped_marks_target_known (st : McState) (ns mapped : String)
   dsimp only
   split
   · assumption
-  · exact List.elem_eq_true_of_mem (List.mem_cons_self mapped st.known)
+  · exact List.elem_eq_true_of_mem (List.mem_cons_self)
 
 /-- ECMA-376 §10.2 `mc:AlternateContent` deterministic selection:
     selects the first `Choice` whose required namespaces are all understood,
@@ -142,7 +140,7 @@ theorem mc_alternate_content_falls_back_when_no_choice_matches (understood : Lis
   | nil => rfl
   | cons ch rest ih =>
     unfold selectAlternateContent
-    have hch := hnone ch (List.mem_cons_self _ _)
+    have hch := hnone ch (List.mem_cons_self)
     rw [hch]
     simp only [Bool.false_eq_true, ↓reduceIte]
     exact ih (fun c hc => hnone c (List.mem_cons_of_mem _ hc))

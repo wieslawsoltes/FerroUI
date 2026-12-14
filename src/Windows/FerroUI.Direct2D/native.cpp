@@ -1895,22 +1895,79 @@ API int d2_read_pixels(Ptr p,uint8_t* out,size_t length) try { std::lock_guard<s
 API void d2_write_pixels(Ptr p,const uint8_t* data,size_t n) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     ++statistics[5];
     auto& s=surface(p); if(n!=(size_t)s.width*s.height*4) throw std::runtime_error("Invalid bitmap upload size");
-    auto& f=s.frame(); ComPtr<ID2D1Bitmap1> image;
-    auto properties=BitmapProperties1(D2D1_BITMAP_OPTIONS_NONE,PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,D2D1_ALPHA_MODE_PREMULTIPLIED));
-    check(f.dc->CreateBitmap(SizeU(s.width,s.height),data,s.width*4,&properties,&image)); replaceImage(s,image.Get());
+    if(s.generation!=engine().generation) throw std::runtime_error("Stale Direct2D device generation");
+    s.cachedSnapshot.Reset();
+    auto& f=*s.frames.back();
+    bool active=f.drawing;
+    if(active) { suspendClips(f); f.end(); }
+    check(f.bitmap->CopyFromMemory(nullptr,data,s.width*4));
+    if(active) { f.begin(); for(auto& clip:f.clips) Surface::applyClip(f,clip); }
 } CATCH_VOID
-API Ptr d2_decode(const uint8_t* data,size_t n) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
-    ++statistics[5];
+static Ptr decodeWicSurface(const uint8_t* data,size_t n,int dimension,int is_width,int mode) {
     if(n>UINT32_MAX) return nullptr;
     ComPtr<IWICStream> stream; check(engine().wic->CreateStream(&stream)); check(stream->InitializeFromMemory(const_cast<BYTE*>(data),(DWORD)n));
     ComPtr<IWICBitmapDecoder> decoder; check(engine().wic->CreateDecoderFromStream(stream.Get(),nullptr,WICDecodeMetadataCacheOnLoad,&decoder));
     ComPtr<IWICBitmapFrameDecode> frame; check(decoder->GetFrame(0,&frame)); UINT w=0,h=0; check(frame->GetSize(&w,&h));
-    if(!w||!h||w>16384||h>16384) return nullptr;
+    if(!w||!h) return nullptr;
+    ComPtr<IWICBitmapSource> source=frame;
+    UINT outW=w,outH=h;
+    if(dimension>0) {
+        if(is_width) {
+            outW=(UINT)dimension;
+            outH=(UINT)std::max(1.0,floor((double)h*(double)dimension/(double)w));
+        } else {
+            outW=(UINT)std::max(1.0,floor((double)w*(double)dimension/(double)h));
+            outH=(UINT)dimension;
+        }
+        if(outW!=w||outH!=h) {
+            ComPtr<IWICBitmapScaler> scaler;
+            check(engine().wic->CreateBitmapScaler(&scaler));
+            WICBitmapInterpolationMode wicMode=WICBitmapInterpolationModeFant;
+            if(mode==0||mode==1) wicMode=WICBitmapInterpolationModeNearestNeighbor;
+            else if(mode==2) wicMode=WICBitmapInterpolationModeLinear;
+            else if(mode>=3) wicMode=WICBitmapInterpolationModeHighQualityCubic;
+            check(scaler->Initialize(frame.Get(),outW,outH,wicMode));
+            source=scaler;
+        }
+    }
+    if(!outW||!outH||outW>16384||outH>16384) return nullptr;
     ComPtr<IWICFormatConverter> converter; check(engine().wic->CreateFormatConverter(&converter));
-    check(converter->Initialize(frame.Get(),GUID_WICPixelFormat32bppPBGRA,WICBitmapDitherTypeNone,nullptr,0,WICBitmapPaletteTypeCustom));
-    auto result=std::make_unique<Surface>(w,h); ComPtr<ID2D1Bitmap1> image;
-    check(result->frame().dc->CreateBitmapFromWicBitmap(converter.Get(),nullptr,&image)); replaceImage(*result,image.Get()); return result.release();
+    check(converter->Initialize(source.Get(),GUID_WICPixelFormat32bppPBGRA,WICBitmapDitherTypeNone,nullptr,0,WICBitmapPaletteTypeCustom));
+    std::vector<uint8_t> pixels((size_t)outW*outH*4);
+    check(converter->CopyPixels(nullptr,outW*4,(UINT)pixels.size(),pixels.data()));
+    auto result=std::make_unique<Surface>(outW,outH);
+    auto& f=*result->frames.back();
+    if(f.drawing) { suspendClips(f); f.end(); }
+    check(f.bitmap->CopyFromMemory(nullptr,pixels.data(),outW*4));
+    return result.release();
+}
+API Ptr d2_decode(const uint8_t* data,size_t n) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+    ++statistics[5];
+    return decodeWicSurface(data,n,0,1,2);
 } CATCH_PTR
+API Ptr d2_decode_scaled(const uint8_t* data,size_t n,int dimension,int is_width,int mode) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+    ++statistics[5];
+    if(dimension<=0) return nullptr;
+    return decodeWicSurface(data,n,dimension,is_width,mode);
+} CATCH_PTR
+API void d2_trim_memory(int level) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+    if(nativeShuttingDown) return;
+    auto& e=engine();
+    if(level>=1) {
+        e.framePool.clear();
+        e.pooledBytes=0;
+        e.boxShadows.clear();
+    }
+    if(level>=2) {
+        e.glyphAtlas.reset();
+    }
+    if(e.d3d) {
+        ComPtr<IDXGIDevice3> dxgi3;
+        if(SUCCEEDED(e.d3d.As(&dxgi3))&&dxgi3) {
+            dxgi3->Trim();
+        }
+    }
+} CATCH_VOID
 API size_t d2_image_width(Ptr p) { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex); return p?static_cast<Surface*>(p)->width:0; }
 API size_t d2_image_height(Ptr p) { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex); return p?static_cast<Surface*>(p)->height:0; }
 API Ptr d2_encode(Ptr p,int jpeg,double quality) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);

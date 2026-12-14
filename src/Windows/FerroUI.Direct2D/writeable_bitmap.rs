@@ -75,7 +75,14 @@ impl IBitmapImpl for WriteableBitmap {
     fn save(&self, stream: &mut dyn Write, options: &BitmapEncoderOptions) -> io::Result<()> {
         self.bitmap().save(stream, options)
     }
-    fn dispose(&self) {}
+    fn dispose(&self) {
+        self.0
+            .memory
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .dispose();
+        self.0.bitmap.dispose();
+    }
     fn as_any(&self) -> &dyn Any {
         self
     }

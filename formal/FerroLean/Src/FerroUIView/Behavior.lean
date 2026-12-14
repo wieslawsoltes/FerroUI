@@ -15,7 +15,7 @@ def resolveScopeTarget (name : Option String) (nsHit : Option Nat) (descMatches 
       | [id] => some (some id)
       | _ => none
 
-theorem scope_target_name_priority_and_unique_fallback (nm : String) (id a b : Nat) (ds : List Nat) :
+theorem scope_target_name_priority_and_unique_fallback (nm : String) (nsHit : Option Nat) (id a b : Nat) (ds : List Nat) :
     resolveScopeTarget none nsHit ds = some none ∧
     resolveScopeTarget (some nm) (some id) ds = some (some id) ∧
     resolveScopeTarget (some nm) none [] = none ∧
