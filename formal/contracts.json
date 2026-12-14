@@ -57689,6 +57689,30 @@
       "law": "FerroLean.Src.FerroUICApi.MachoLinkeditAlignment.macho_unpadded_stroff_misaligns_odd_indirect",
       "pattern": "\\[profile\\.release\\.package\\.ferroui-capi\\]\\s*strip = \"none\"",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_android.cancel_retires_every_contact",
+      "file": "src/Android/FerroUI.Android/platform/specific/helpers/android_motion_events_helper.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootPart02.android_cancel_and_embedded_focus_sync_postconditions",
+      "pattern": "if action_masked == motion_event_actions::CANCEL \\{"
+    },
+    {
+      "id": "src.ferro_ui_android.embedded_root_sync_input_focus",
+      "file": "src/Android/FerroUI.Android/ferro_access_helper.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootPart02.android_cancel_and_embedded_focus_sync_postconditions",
+      "pattern": "fn synchronize_input_focus\\(&self\\) -> Option<i32> \\{"
+    },
+    {
+      "id": "src.ferro_ui_browser.input_handler_dispose_retires_root",
+      "file": "src/Browser/FerroUI.Browser/browser_input_handler.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootPart02.browser_input_dispose_retires_and_selection_mirror_guarded",
+      "pattern": "if self\\.disposed\\.replace\\(true\\) \\{"
+    },
+    {
+      "id": "src.ferro_ui_browser.text_input_selection_mirror_and_dispose",
+      "file": "src/Browser/FerroUI.Browser/browser_text_input_method.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootPart02.browser_input_dispose_retires_and_selection_mirror_guarded",
+      "pattern": "if self\\.uses_connection\\(\\) \\|\\| self\\.is_composing\\.get\\(\\) \\{"
     }
   ]
 }
