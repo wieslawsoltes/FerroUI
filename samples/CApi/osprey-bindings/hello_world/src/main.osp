@@ -8,14 +8,14 @@ import ferroui::*
 import ferroobjects::*
 
 // The tags of the dispatcher: 0 is the start.
-fn clickedTag() -> int = 1
+fn clickedTag() = 1
 
-fn build() -> int = {
+fn build() = {
     let button = button() |> content("Click me") |> fontSize(16.0) |> onClick(clickedTag())
     let panel = stackPanel() |> spacing(12.0) |> margin("24")
         |> add(textBlock() |> text("Hello, World!"))
         |> add(button)
-    let window = window() |> title("Hello from Osprey") |> width(400.0) |> height(240.0)
+    let _ = window() |> title("Hello from Osprey") |> width(400.0) |> height(240.0)
         |> add(panel)
         |> showWindow
     report("build", failure())
@@ -27,16 +27,16 @@ fn build() -> int = {
 }
 
 // Clicks the button as a click does and prints the content it shows then.
-fn script(button: int) -> Unit = {
+fn script(button) = {
     let _ = raiseClick(button)
     let shown = getContent(button)
     match failure() {
-        Success { value } => print("script: the button shows '${shown}': ${shown == "Clicked from Osprey" ? "ok" : "FAILED"}")
+        Success { value: _ } => print("script: the button shows '${shown}': ${shown == "Clicked from Osprey" ? "ok" : "FAILED"}")
         Error { message } => print("script: FAILED: ${message}")
     }
 }
 
-fn dispatch(tag: int, sender: int, arg: int) -> int = match tag {
+fn dispatch(tag, sender, _arg: int) = match tag {
     0 => build()
     _ => {
         let _ = sender |> content("Clicked from Osprey")
