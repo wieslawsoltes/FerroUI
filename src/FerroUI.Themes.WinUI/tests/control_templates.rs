@@ -188,8 +188,9 @@ fn check_control(name: &str) {
 }
 
 macro_rules! control_tests {
-    ($($test:ident => $name:literal;)*) => {
+    ($($(#[$meta:meta])* $test:ident => $name:literal;)*) => {
         $(
+            $(#[$meta])*
             #[test]
             fn $test() {
                 check_control($name);
@@ -197,7 +198,7 @@ macro_rules! control_tests {
         )*
 
         /// The controls with a test.
-        const TESTED: &[&str] = &[$($name),*];
+        const TESTED: &[&str] = &[$( $(#[$meta])* $name ),*];
     };
 }
 
@@ -269,7 +270,9 @@ control_tests! {
     breadcrumb_bar_item => "BreadcrumbBarItem";
     radio_buttons => "RadioButtons";
     rating_control => "RatingControl";
+    #[cfg(feature = "dialogs")]
     managed_file_chooser => "ManagedFileChooser";
+    #[cfg(feature = "dialogs")]
     managed_file_chooser_overwrite_prompt => "ManagedFileChooserOverwritePrompt";
     notification_card => "NotificationCard";
     table_view => "TableView";
@@ -308,7 +311,9 @@ control_tests! {
     numeric_up_down => "NumericUpDown";
     person_picture => "PersonPicture";
     // The media controls (docs/media/ISSUE-561.md)
+    #[cfg(feature = "media-controls")]
     camera_capture_ui => "CameraCaptureUI";
+    #[cfg(feature = "media-controls")]
     media_transport_controls => "MediaTransportControls";
     pager_control => "PagerControl";
     pivot => "Pivot";
@@ -1049,6 +1054,7 @@ fn window_drawn_decorations() {
 
 /// Not from upstream: the file chooser of the theme presents its view model:
 /// the quick links, the entries of the folder and the selection.
+#[cfg(feature = "dialogs")]
 #[test]
 fn managed_file_chooser_presents_its_view_model() {
     use ferroui_base::metadata::from_markup_value;
@@ -1110,6 +1116,7 @@ fn managed_file_chooser_presents_its_view_model() {
 /// Not from upstream: a press on a quick link navigates to it, a double press
 /// on an entry of the folder opens it (a folder) or completes with it (a
 /// file), and a single press on an entry only selects it.
+#[cfg(feature = "dialogs")]
 #[test]
 fn managed_file_chooser_opens_quick_links_and_double_pressed_entries() {
     use ferroui_base::input::{
