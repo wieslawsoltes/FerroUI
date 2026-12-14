@@ -1,20 +1,12 @@
-/-!
-  # FerroLean.Src.Dock.FerroDockFerroDiagnostics
--/
-
-namespace FerroLean.DirectDockBehaviors
-
--- 13. src/Dock/FerroDock.Ferro.Diagnostics (`dock_debug_overlay_manager.rs:L43-112`)
-def trackDockUnique (tracked : List Nat) (id : Nat) : List Nat :=
-  if id ∈ tracked then tracked else id :: tracked
-
-theorem dock_diagnostics_overlay_no_duplicate_attach (tracked : List Nat) (id : Nat)
-    (hnd : tracked.Pairwise (· ≠ ·)) :
-    (trackDockUnique tracked id).Pairwise (· ≠ ·) := by
-  unfold trackDockUnique
-  split
-  · exact hnd
-  · rename_i hnot
-    exact List.Pairwise.cons (fun y hy heq => hnot (heq ▸ hy)) hnd
-
-end FerroLean.DirectDockBehaviors
+import FerroLean.Src.Dock.FerroDockFerroDiagnostics.Behaviors
+import FerroLean.Src.Dock.FerroDockFerroDiagnostics.BehaviorsFiles
+import FerroLean.Src.Dock.FerroDockFerroDiagnostics.Controls
+import FerroLean.Src.Dock.FerroDockFerroDiagnostics.ControlsFiles
+import FerroLean.Src.Dock.FerroDockFerroDiagnostics.Helpers
+import FerroLean.Src.Dock.FerroDockFerroDiagnostics.HelpersFiles
+import FerroLean.Src.Dock.FerroDockFerroDiagnostics.Infrastructure
+import FerroLean.Src.Dock.FerroDockFerroDiagnostics.InfrastructureFiles
+import FerroLean.Src.Dock.FerroDockFerroDiagnostics.Root
+import FerroLean.Src.Dock.FerroDockFerroDiagnostics.RootFiles
+import FerroLean.Src.Dock.FerroDockFerroDiagnostics.ViewModels
+import FerroLean.Src.Dock.FerroDockFerroDiagnostics.ViewModelsFiles

@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroBoard.FerroBoardCore.Editor
 -/
 
-namespace FerroLean.FerroBoardCore.Editor
+namespace FerroLean.Components.FerroBoard.FerroBoardCore.Editor
 
 structure EdState where
   cur : Nat
@@ -26,4 +26,4 @@ theorem editor_undo_redo_roundtrip_and_max_steps_bound (c p : Nat) (u r : List N
     (edRecord m ⟨c, u, r⟩ v).redo = [] := by
   refine ⟨rfl, rfl, List.length_take_le _ _, rfl⟩
 
-end FerroLean.FerroBoardCore.Editor
+end FerroLean.Components.FerroBoard.FerroBoardCore.Editor
