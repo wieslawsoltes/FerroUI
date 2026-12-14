@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroRibbon.FerroRibbon.Controls
 -/
 
-namespace FerroLean.FerroRibbon.Controls
+namespace FerroLean.Components.FerroRibbon.FerroRibbon.Controls
 
 def completeDeferral (done : Bool) (outstanding : Nat) : Bool × Nat :=
   if done then (false, outstanding) else (true, outstanding - 1)
@@ -19,4 +19,4 @@ theorem ribbon_dialog_deferral_oneshot_and_generation_fence (out g : Nat) (c : B
   have hne : g ≠ g + 1 := by omega
   cases c <;> simp [hne]
 
-end FerroLean.FerroRibbon.Controls
+end FerroLean.Components.FerroRibbon.FerroRibbon.Controls

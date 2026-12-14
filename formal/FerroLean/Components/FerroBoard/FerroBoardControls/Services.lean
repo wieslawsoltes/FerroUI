@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroBoard.FerroBoardControls.Services
 -/
 
-namespace FerroLean.FerroBoardControls.Services
+namespace FerroLean.Components.FerroBoard.FerroBoardControls.Services
 
 structure ClipMon where
   primed : Bool
@@ -21,4 +21,4 @@ theorem clipboard_monitor_baseline_priming_and_dedup (s : ClipMon) (t : Option S
     (ClipMon.accept (ClipMon.accept s t).2 t).1 = false := by
   simp [ClipMon.accept]
 
-end FerroLean.FerroBoardControls.Services
+end FerroLean.Components.FerroBoard.FerroBoardControls.Services

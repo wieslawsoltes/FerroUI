@@ -9,6 +9,7 @@ import FerroLean.Core.Models.FileInvariants
 -/
 
 namespace FerroLean.Api.CApiSurfaceCore
+open FerroLean.Core.Models.FileInvariants
 
 def ferroCApiVersion : Nat := 1
 def ferroOk : Int := 0

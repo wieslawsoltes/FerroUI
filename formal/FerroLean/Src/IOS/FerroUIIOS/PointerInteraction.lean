@@ -7,7 +7,7 @@
     and positive text beam length `(fontSize * 5 + 2) / 4` with default `fontSize = 14 -> 18`.
 -/
 
-namespace FerroLean.Platform
+namespace FerroLean.Src.IOS.FerroUIIOS.PointerInteraction
 
 def iosDefaultCornerRadius : Nat := 8
 def iosDefaultFontSize : Nat := 14
@@ -41,4 +41,4 @@ theorem ios_pointer_interaction_shape_bounds (w h cornerRadius fontSize : Nat) :
   · dsimp only [iosPointerBeamLength, iosDefaultFontSize]
     split <;> omega
 
-end FerroLean.Platform
+end FerroLean.Src.IOS.FerroUIIOS.PointerInteraction
