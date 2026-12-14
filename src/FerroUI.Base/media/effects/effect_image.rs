@@ -184,7 +184,10 @@ impl EffectImage {
             }
         }
         let pixels = read_premultiplied_rgba(&*bitmap);
-        *cached = Some((version, pixels.clone()));
+        // Re-read the bitmap version after locking/disposing the framebuffer so backends whose
+        // framebuffer lock advances version on dispose do not immediately invalidate this cache.
+        let post_version = IBitmapImpl::version(&*bitmap);
+        *cached = Some((post_version, pixels.clone()));
         pixels
     }
 

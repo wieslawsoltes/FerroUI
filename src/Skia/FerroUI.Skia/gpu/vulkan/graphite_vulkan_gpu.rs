@@ -53,13 +53,12 @@ impl GraphiteVulkanSkiaGpu {
         vulkan: Rc<dyn IVulkanPlatformGraphicsContext>,
         max_resource_bytes: Option<i64>,
     ) -> Option<Rc<Self>> {
+        let gpu_budget = crate::gpu::graphite::default_graphite_gpu_budget(max_resource_bytes);
         let current = vulkan.ensure_current();
-        let gr_context = super::graphite_vulkan::make_context(&*vulkan).and_then(GraphiteGrContext::on_vulkan);
+        let gr_context = super::graphite_vulkan::make_context_with_budget(&*vulkan, gpu_budget)
+            .and_then(|context| GraphiteGrContext::on_vulkan_with_budget(context, gpu_budget));
         current.dispose();
         let gr_context = gr_context?;
-        if let Some(max_resource_bytes) = max_resource_bytes {
-            gr_context.set_resource_cache_limit(max_resource_bytes);
-        }
         Some(Rc::new(Self { vulkan, gr_context: Rc::new(gr_context) }))
     }
 

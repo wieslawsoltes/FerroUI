@@ -49,7 +49,7 @@ use ferroui_base::media::effects::{
     SHADER_WGSL_CHILDREN_BINDING, SHADER_WGSL_CONTENT_BINDING, SHADER_WGSL_PASS_BINDING, SHADER_WGSL_UNIFORMS_BINDING,
 };
 use ferroui_base::media::{ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix};
-use ferroui_base::platform::{LightingParameters, PixelOperation};
+use ferroui_base::platform::{LightingParameters, MemoryTrimLevel, PixelOperation};
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -165,7 +165,11 @@ fn light_at(fragment: vec4<f32>) -> vec3<f32> {
         }
         let l = params.lights[i];
         let point = vec3<f32>(coord, 1.0);
-        let p = vec2<f32>(dot(l.to_x.xyz, point), dot(l.to_y.xyz, point)) / dot(l.to_w.xyz, point);
+        let w = dot(l.to_w.xyz, point);
+        if (abs(w) < 1.0e-12) {
+            continue;
+        }
+        let p = vec2<f32>(dot(l.to_x.xyz, point), dot(l.to_y.xyz, point)) / w;
         let pos = l.position.xyz;
         let to_light = vec3<f32>(pos.xy - p, pos.z);
         let d = length(to_light);
@@ -421,7 +425,9 @@ pub(crate) fn lighting_texture(
                 pass.draw(0..3, 0..1);
             }
             device.queue().submit(Some(encoder.finish()));
-            Some(entry.texture.clone())
+            let result = entry.texture.clone();
+            evict_lighting_pool_to_budget(&mut pool, EFFECT_POOL_MAX_BYTES);
+            Some(result)
         })
     })
 }
@@ -1083,6 +1089,118 @@ pub(crate) fn pooled_size(device: &VelloWgpuDevice, width: u32, height: u32) -> 
     (round(width), round(height))
 }
 
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+const EFFECT_POOL_MAX_BYTES: u64 = 24 * 1024 * 1024;
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+const EFFECT_POOL_MAX_BYTES: u64 = 48 * 1024 * 1024;
+
+fn evict_lighting_pool_to_budget(
+    pool: &mut HashMap<(usize, u32, u32), Vec<PooledTexture>>,
+    budget: u64,
+) {
+    let mut total: u64 = pool
+        .iter()
+        .map(|((_, w, h), v)| u64::from(*w) * u64::from(*h) * 4 * v.len() as u64)
+        .sum();
+    if total <= budget {
+        return;
+    }
+    let keys: Vec<_> = pool.keys().copied().collect();
+    for key in keys {
+        if total <= budget {
+            break;
+        }
+        let tex_bytes = u64::from(key.1) * u64::from(key.2) * 4;
+        if let Some(entries) = pool.get_mut(&key) {
+            let mut idx = 0;
+            while idx < entries.len() && total > budget {
+                if Arc::strong_count(&entries[idx].texture) == 1 {
+                    entries.remove(idx);
+                    total = total.saturating_sub(tex_bytes);
+                } else {
+                    idx += 1;
+                }
+            }
+            if entries.is_empty() {
+                pool.remove(&key);
+            }
+        }
+    }
+}
+
+fn evict_layer_pool_to_budget(pool: &mut HashMap<(usize, u32, u32), Vec<Arc<VelloDeviceTexture>>>, budget: u64) {
+    let mut total: u64 = pool
+        .iter()
+        .map(|((_, w, h), v)| u64::from(*w) * u64::from(*h) * 4 * v.len() as u64)
+        .sum();
+    if total <= budget {
+        return;
+    }
+    let keys: Vec<_> = pool.keys().copied().collect();
+    for key in keys {
+        if total <= budget {
+            break;
+        }
+        let tex_bytes = u64::from(key.1) * u64::from(key.2) * 4;
+        if let Some(entries) = pool.get_mut(&key) {
+            let mut idx = 0;
+            while idx < entries.len() && total > budget {
+                if Arc::strong_count(&entries[idx]) == 1 {
+                    entries.remove(idx);
+                    total = total.saturating_sub(tex_bytes);
+                } else {
+                    idx += 1;
+                }
+            }
+            if entries.is_empty() {
+                pool.remove(&key);
+            }
+        }
+    }
+}
+
+/// Trims thread-local effect/lighting texture pools and bind groups.
+pub(crate) fn trim_pools(level: MemoryTrimLevel) {
+    release_dropped_effect_images();
+    let budget = match level {
+        MemoryTrimLevel::Idle => EFFECT_POOL_MAX_BYTES,
+        MemoryTrimLevel::Background | MemoryTrimLevel::Critical => 0,
+    };
+    POOL.with(|pool| {
+        let mut pool = pool.borrow_mut();
+        pool.retain(|_, entries| entries.first().is_none_or(|entry| !entry.texture.device().is_lost()));
+        evict_lighting_pool_to_budget(&mut pool, budget);
+    });
+    LAYER_POOL.with(|pool| {
+        let mut pool = pool.borrow_mut();
+        pool.retain(|_, entries| entries.first().is_none_or(|entry| !entry.device().is_lost()));
+        evict_layer_pool_to_budget(&mut pool, budget);
+    });
+    if matches!(level, MemoryTrimLevel::Background | MemoryTrimLevel::Critical) {
+        LAYER_PIPELINES.with(|pipelines| {
+            for pipeline in pipelines.borrow_mut().iter_mut() {
+                pipeline.bind_groups.clear();
+            }
+        });
+        SHADER_PIPELINES.with(|pipelines| {
+            for pipeline in pipelines.borrow_mut().iter_mut() {
+                pipeline.bind_groups.clear();
+            }
+        });
+    }
+    if matches!(level, MemoryTrimLevel::Critical) {
+        IMAGE_TEXTURES.with(|textures| {
+            textures.borrow_mut().retain(|texture| {
+                let keep = texture.device.strong_count() > 0 && texture.image == 0;
+                if !keep {
+                    texture._texture.destroy();
+                }
+                keep
+            });
+        });
+    }
+}
+
 /// A texture of the pool of `width` by `height` pixels (a size of
 /// [`pooled_size`]) that nothing else holds: it holds premultiplied colours,
 /// can be rendered to by the hybrid renderer and the passes, and sampled.
@@ -1099,6 +1217,7 @@ pub(crate) fn pooled_texture(device: &Arc<VelloWgpuDevice>, width: u32, height: 
         let texture = VelloDeviceTexture::new(device, width, height, VelloTextureAlpha::Premultiplied);
         ALLOCATIONS.with(|count| count.set(count.get() + 1));
         entries.push(texture.clone());
+        evict_layer_pool_to_budget(&mut pool, EFFECT_POOL_MAX_BYTES);
         texture
     })
 }

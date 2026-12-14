@@ -297,12 +297,6 @@ impl TestRoot {
         root
     }
 
-    /// The renderer of the root (`TestRoot.Renderer`); a renderer that
-    /// does nothing unless one is set.
-    pub fn renderer(&self) -> Rc<dyn IRenderer> {
-        self.source().renderer()
-    }
-
     pub fn set_renderer(&self, value: Rc<dyn IRenderer>) {
         *self.source().renderer.borrow_mut() = value;
     }

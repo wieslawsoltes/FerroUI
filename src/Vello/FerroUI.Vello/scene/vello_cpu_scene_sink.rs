@@ -1,8 +1,10 @@
+use crate::scene::image_textures::{release_retired_textures, rgba_bytes};
 use crate::scene::{
     IVelloSceneSink, VelloSceneBrush, VelloSceneCapabilities, VelloSceneFilter, VelloSceneFilterCapabilities,
     VelloSceneGlyphRun, VelloScenePaint, VelloScenePixelRect,
 };
 use crate::vello_options::VelloRenderingMode;
+use ferroui_base::platform::MemoryTrimLevel;
 use glifo::{FontEmbolden, Glyph};
 use kurbo::{Affine, BezPath, Diagonal2, PathEl, Shape, Stroke, StrokeOpts};
 use peniko::color::{AlphaColor, Srgb};
@@ -323,10 +325,11 @@ impl VelloCpuSceneSink {
             VelloSceneBrush::Solid(color) => PaintType::Solid(*color),
             VelloSceneBrush::Gradient(gradient) => PaintType::Gradient(gradient.clone()),
             VelloSceneBrush::Image(image) => {
+                let id = image.image.data.id();
                 let source = self
                     .images
-                    .entry(image.image.data.id())
-                    .or_insert_with(|| ImageSource::from_peniko_image_data(&image.image))
+                    .entry(id)
+                    .or_insert_with(|| RendererPool::cached_image(&image.image))
                     .clone();
 
                 PaintType::Image(ImageBrush {
@@ -366,22 +369,117 @@ impl VelloCpuSceneSink {
 /// outlines and the hinting instances of the fonts, which run a program of
 /// the font to be made): a sink takes them from here and gives them back
 /// when it is dropped, so that neither is made again for every frame.
+struct CachedCpuImage {
+    source: ImageSource,
+    bytes: u64,
+    last_used: u64,
+}
+
+const CPU_IMAGE_CACHE_MAX_BYTES: u64 = 32 * 1024 * 1024;
+
 struct RendererPool {
     /// Render contexts that were reset, the one used last at the end.
     contexts: Vec<RenderContext>,
     /// The resources of the renderer, while no sink of the thread has them.
     resources: Option<Resources>,
+    /// Bounded LRU cache of `vello_cpu::ImageSource` keyed by `peniko::Blob::id()`,
+    /// drained on bitmap disposal/drop so visible images avoid per-frame pixel copies.
+    image_cache: HashMap<u64, CachedCpuImage>,
+    image_cache_bytes: u64,
+    image_clock: u64,
+    retired_seen: u64,
 }
 
 ferroui_base::ferro_thread_local! {
-    static RENDERER_POOL: RefCell<RendererPool> =
-        const { RefCell::new(RendererPool { contexts: Vec::new(), resources: None }) };
+    static RENDERER_POOL: RefCell<RendererPool> = RefCell::new(RendererPool {
+        contexts: Vec::new(),
+        resources: None,
+        image_cache: HashMap::new(),
+        image_cache_bytes: 0,
+        image_clock: 0,
+        retired_seen: 0,
+    });
+}
+
+/// Trims thread-local CPU renderer pools and decoded image source caches.
+pub(crate) fn trim_cpu_renderer_pool(level: MemoryTrimLevel) {
+    let _ = RENDERER_POOL.try_with(|pool| {
+        let mut pool_guard = pool.borrow_mut();
+        let pool = &mut *pool_guard;
+        let bytes = &mut pool.image_cache_bytes;
+        release_retired_textures(&mut pool.image_cache, &mut pool.retired_seen, |entry| {
+            *bytes = bytes.saturating_sub(entry.bytes);
+        });
+        match level {
+            MemoryTrimLevel::Idle => {}
+            MemoryTrimLevel::Background => {
+                pool.image_cache.clear();
+                pool.image_cache_bytes = 0;
+                pool.contexts.clear();
+            }
+            MemoryTrimLevel::Critical => {
+                pool.image_cache.clear();
+                pool.image_cache_bytes = 0;
+                pool.contexts.clear();
+                pool.resources = None;
+            }
+        }
+    });
 }
 
 impl RendererPool {
     /// The most render contexts a thread keeps: a window, its layers and
     /// the surfaces of its effects at their sizes.
     const CONTEXTS: usize = 4;
+
+    fn cached_image(image: &peniko::ImageData) -> ImageSource {
+        let id = image.data.id();
+        let bytes = rgba_bytes(image.width, image.height);
+        if let Ok(Some(source)) = RENDERER_POOL.try_with(|pool| {
+            let mut pool_guard = pool.borrow_mut();
+            let pool = &mut *pool_guard;
+            let cache_bytes = &mut pool.image_cache_bytes;
+            release_retired_textures(&mut pool.image_cache, &mut pool.retired_seen, |entry| {
+                *cache_bytes = cache_bytes.saturating_sub(entry.bytes);
+            });
+            pool.image_clock = pool.image_clock.wrapping_add(1);
+            let tick = pool.image_clock;
+            if let Some(entry) = pool.image_cache.get_mut(&id) {
+                entry.last_used = tick;
+                return Some(entry.source.clone());
+            }
+            None
+        }) {
+            return source;
+        }
+        let source = ImageSource::from_peniko_image_data(image);
+        if bytes <= CPU_IMAGE_CACHE_MAX_BYTES {
+            let _ = RENDERER_POOL.try_with(|pool| {
+                let mut pool = pool.borrow_mut();
+                while pool.image_cache_bytes.saturating_add(bytes) > CPU_IMAGE_CACHE_MAX_BYTES
+                    && !pool.image_cache.is_empty()
+                {
+                    if let Some((&oldest_id, _)) = pool.image_cache.iter().min_by_key(|(_, e)| e.last_used) {
+                        if let Some(evicted) = pool.image_cache.remove(&oldest_id) {
+                            pool.image_cache_bytes = pool.image_cache_bytes.saturating_sub(evicted.bytes);
+                        }
+                    } else {
+                        break;
+                    }
+                }
+                pool.image_clock = pool.image_clock.wrapping_add(1);
+                let tick = pool.image_clock;
+                if let Some(old) = pool.image_cache.insert(
+                    id,
+                    CachedCpuImage { source: source.clone(), bytes, last_used: tick },
+                ) {
+                    pool.image_cache_bytes = pool.image_cache_bytes.saturating_sub(old.bytes);
+                }
+                pool.image_cache_bytes = pool.image_cache_bytes.saturating_add(bytes);
+            });
+        }
+        source
+    }
 
     /// A render context of the size and of `threads` workers, and the
     /// resources of the thread, or new ones.
@@ -581,15 +679,16 @@ impl IVelloSceneSink for VelloCpuSceneSink {
     ) {
         self.drawing();
         let transform = self.placed(transform);
-        let (path, path_transform) = prepare(path, transform);
 
         self.set_anti_alias(anti_alias);
-        self.set_paint(paint, transform, path_transform);
-        self.context.set_transform(path_transform);
         self.context.set_fill_rule(fill_rule);
-        self.context.set_blend_mode(blend_mode);
-        self.context.fill_path(&path);
-        self.context.set_blend_mode(BlendMode::default());
+        with_prepared(path, transform, |path, path_transform| {
+            self.set_paint(paint, transform, path_transform);
+            self.context.set_transform(path_transform);
+            self.context.set_blend_mode(blend_mode);
+            self.context.fill_path(path);
+            self.context.set_blend_mode(BlendMode::default());
+        });
     }
 
     fn fill_rect(

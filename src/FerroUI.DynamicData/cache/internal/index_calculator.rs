@@ -165,11 +165,15 @@ impl<T: Clone + 'static, K: Eq + Hash + Clone + 'static> IndexCalculator<T, K> {
     fn get_insert_position_binary(&self, item: &(K, T)) -> usize {
         let compare = |x: &(K, T), y: &(K, T)| self.compare(x, y);
         let mut index = binary_search_range(&self.list, 0, self.list.len(), item, &compare);
-        if index > 0 {
-            let temp_index = index;
-            index = binary_search_range(&self.list, (temp_index - 1) as usize, self.list.len() - temp_index as usize, item, &compare);
-            if index > 0 {
-                return temp_index as usize;
+        // FerroLean: dd_binary_insert_pos_bounded — handle index >= 0 (including 0) before bitwise-not fallback.
+        if index >= 0 {
+            let temp_index = index as usize;
+            if temp_index == 0 {
+                return 0;
+            }
+            index = binary_search_range(&self.list, temp_index - 1, self.list.len() - temp_index, item, &compare);
+            if index >= 0 {
+                return temp_index;
             }
         }
         (!index) as usize

@@ -111,7 +111,10 @@ impl CalendarSystem {
 
     /// The number of months of the year of `date`.
     pub(crate) fn months_in_year(&self, date: DateTime) -> i32 {
-        dispatch!(self, icu => icu.months_in_year(date), 12)
+        dispatch!(self, icu => icu.months_in_year(date), {
+            let _ = date;
+            12
+        })
     }
 
     /// The first day of the month of `date`, at midnight.
@@ -318,7 +321,7 @@ mod icu {
         /// The (year, ordinal month, day) of a date.
         pub(crate) fn fields(&self, date: DateTime) -> (i32, i32, i32) {
             let date = self.to_date(date);
-            (date.extended_year(), date.month().ordinal as i32, date.day_of_month().0 as i32)
+            (date.year().extended_year(), date.month().ordinal as i32, date.day_of_month().0 as i32)
         }
 
         pub(crate) fn months_in_year(&self, date: DateTime) -> i32 {
@@ -396,7 +399,7 @@ mod icu {
 
         pub(crate) fn add_years(&self, date: DateTime, years: i32) -> Option<DateTime> {
             let icu_date = self.to_date(date);
-            let year = icu_date.extended_year().checked_add(years)?;
+            let year = icu_date.year().extended_year().checked_add(years)?;
             let day = icu_date.day_of_month().0 as i32;
             if !self.leap_months {
                 return self.day_of_month(year, icu_date.month().ordinal as i32, day, date);
@@ -404,7 +407,7 @@ mod icu {
             // The same month by its code: Adar I (a leap month) is Adar in a common year.
             let info = icu_date.month();
             let first = Date::try_new(year.into(), info.to_input(), 1, Ref(&self.calendar))
-                .or_else(|_| Date::try_new(year.into(), Month::new(info.month_number() + 1), 1, Ref(&self.calendar)))
+                .or_else(|_| Date::try_new(year.into(), Month::new(info.number() + 1), 1, Ref(&self.calendar)))
                 .ok()?;
             self.day_of_month(year, first.month().ordinal as i32, day, date)
         }
@@ -421,7 +424,7 @@ mod icu {
                     let (year, month, own_day) = self.fields(date);
                     Date::try_new_iso(year, month as u8, day.unwrap_or(own_day.min(28) as u8)).ok()
                 }
-                Names::Own | Names::Korean => Some(self.to_date(date).to_iso()),
+                Names::Own | Names::Korean => Some(self.to_date(date).to_calendar(Iso)),
             }
         }
 

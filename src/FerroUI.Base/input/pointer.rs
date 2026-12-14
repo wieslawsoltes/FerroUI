@@ -278,7 +278,7 @@ impl Pointer {
 
     fn on_capture_detached(&self, e: &VisualTreeAttachmentEventArgs) {
         let next = Self::get_next_capture(e.attachment_point());
-        self.capture(next.as_ref());
+        self.capture_with_source(next.as_ref(), self.capture_source.get());
     }
 
     /// Captures the pointer to a gesture recognizer (or releases that

@@ -122,7 +122,7 @@ impl IBitmapDecoder for WicBitmapDecoder {
         height: i32,
         interpolation_mode: BitmapInterpolationMode,
     ) -> io::Result<Arc<SharedBitmapImpl>> {
-        Ok(Arc::new(Bitmap::decode_to_size(bytes, width, height, interpolation_mode)?))
+        Ok(Arc::new(Bitmap::decode_bytes_to_size(bytes, width, height, interpolation_mode)?))
     }
 }
 
@@ -175,7 +175,7 @@ mod tests {
         let result = std::thread::spawn(move || {
             let natural = decode_pixels(&png, 0, 0, BitmapInterpolationMode::Unspecified).unwrap();
             let scaled = decode_pixels(&png, 4, 0, BitmapInterpolationMode::HighQuality).unwrap();
-            let bitmap = Bitmap::decode_to_size(&png, 0, 2, BitmapInterpolationMode::LowQuality).unwrap();
+            let bitmap = Bitmap::decode_bytes_to_size(&png, 0, 2, BitmapInterpolationMode::LowQuality).unwrap();
             (natural.size, natural.pixels, scaled.size, scaled.pixels.len(), bitmap.pixel_size())
         })
         .join()

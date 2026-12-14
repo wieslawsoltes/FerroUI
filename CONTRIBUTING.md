@@ -3,7 +3,32 @@
 The rules of the code are in [docs/porting/PORTING-GUIDE.md](docs/porting/PORTING-GUIDE.md); how
 pull requests are stacked and landed is in
 [docs/stacked-pull-requests.md](docs/stacked-pull-requests.md); CI is described in
-[docs/ci.md](docs/ci.md). This file adds the rules for binary size, which CI checks in part.
+[docs/ci.md](docs/ci.md). This file adds the rules for compiler warnings and binary size, which CI checks.
+
+## No compiler warnings (mandatory)
+
+Every crate of this repository builds without compiler warnings: the framework crates, the
+components, tools, tests, samples and benchmarks, on every target and feature set CI builds. An
+application that builds against FerroUI then sees warnings from its own code only. A pull request
+that adds a warning does not land; CI builds every crate with warnings as errors (#2051).
+
+- Fix the cause. Remove dead code; put code that only some targets or features use under the
+  `cfg` of its callers; use the current name of a deprecated item.
+- No `#![allow(...)]` at crate or module level to hide a warning. An `#[allow(...)]` on a single
+  item is acceptable only with a comment that says why the warning cannot be avoided (for example
+  in generated code, whose use the generator cannot know).
+- Generated code (compiled XAML, view builders, type tables) compiles without warnings in the
+  crate that includes it; fix the generator, not its output.
+- Check the targets and features a change touches before pushing: `cargo check` of the changed
+  crates for each target CI builds them for, with and without their optional features. A warning
+  that only one target or feature shows is still a warning.
+- Performance-sensitive code is the exception: a warning whose fix could change performance stays
+  as it is until a run of the local performance gate shows the fix neutral. This covers code on the
+  hot paths of the property system, layout, styling, rendering, text, input and collections, the
+  layout of types those paths use, and code whose inlining could change. Such a warning is listed
+  in `docs/warnings/` (file and line, lint, why it is performance-sensitive, what a fix needs); the
+  CI gate treats the listed ones as known.
+- Clippy runs separately with `-D warnings` (docs/ci.md).
 
 ## Validate locally, then use CI once
 
@@ -47,22 +72,71 @@ The rules, with their reasons and the measured cases, are in
    (use typed `unsafe fn(&FerroObject)` function pointers or `#[repr(transparent)]` shared storage
    with trusted property-store reads such as `StoredRef`/`StoredWeakRef`); keep no single function
    above about 50 kB in the size report.
-8. State the reason next to each per-package `opt-level` of the browser and `dist` profiles.
+8. State the reason next to each per-package `opt-level` of the `browser`, `dist`, and `dist-pgo` profiles.
 9. Record the size before and after in every pull request that changes it
    (`scripts/browser/module-sizes.mjs`, `scripts/browser/wasm-size-report.py --map`, the input
    `samples` of the Performance workflow); start-up, gated on the first frame, does not get
    slower.
 10. Do not add a rarely called member to a start-up platform vtable; expose it through an extension
     trait and lazy state (docs/binary-size.md, section 10, rule 10).
-11. Use compiler and toolchain features for OOP trimming before adding invasive manual boilerplate:
-    constant-fold type checks with `TypeId::of::<T>()`, keep optional dialog/subsystem metadata
-    lazy, support `--cfg ferroui_no_reflection` for compiled-only builds, and validate shipping
-    builds with `-C llvm-args=-enable-machine-outliner=always` (ARM64) and
-    `tools/ferroui-llvm-pass` (`scripts/ferroui-llvm-trim.py`).
+11. Use compiler and toolchain features for OOP trimming and profile-guided layout before adding
+    invasive manual boilerplate: constant-fold type checks with `TypeId::of::<T>()`, keep optional
+    dialog/subsystem metadata lazy, support `--cfg ferroui_no_reflection` for compiled-only builds,
+    and validate shipping builds with `-C llvm-args=-enable-machine-outliner=always` (ARM64),
+    `tools/ferroui-llvm-pass` (`scripts/ferroui-llvm-trim.py`, optionally with `--pgo-profile`),
+    LLVM IRPGO (`--profile dist-pgo`, `scripts/perf/pgo_build.py`), and startup symbol ordering
+    (`scripts/perf/gen_order_file.py`).
 
 `python3 scripts/conventions/size-rules.py --check --duplicates` checks rules 1 and 5 (the
 conventions job of CI runs it). A new case is fixed, or recorded with its reason in
 `scripts/conventions/size-rules-allowlist.txt`.
+
+`python3 scripts/ci/check_feature_coherence.py --check-wasm` verifies Cargo feature coherence across
+multi-target graphs (preventing silent feature-unification splits across shared `ferroui-base`
+dependencies and keeping `wasm32-unknown-emscripten` free of native-only leaf features); CI runs it
+in the conventions job.
+
+## C ABI: pay only for what you use
+
+A C application links the part of the ABI it uses, and nothing else may grow its library. The
+gate is docs/c-abi.md, section 17.2; the design is #2118.
+
+1. Put a new area of the C ABI in a crate of its own (`ferroui-capi-<area>`), an optional
+   dependency of `ferroui-capi` behind the feature of the area, listed in the `areas` of the API
+   model with its pay-for-use budget. The core crate keeps its dependencies.
+2. Add no global roots: no `#[used]`, no link-section registries, no constructors and no static
+   tables that name generated functions. A table of functions is generated per selection.
+3. Write thin shims: a small, non-generic function per call that calls a non-generic core, with
+   the panic boundary, the check of the thread and the error reporting in shared helpers.
+4. Resolve symbols lazily in the bindings, so a library built for a selection loads and an absent
+   call reports `FERRO_NOT_SUPPORTED`.
+5. Put the rows of the size gate in the pull request: the Performance workflow with `capi` and a
+   `baseline` (`capi_growth` names the manifests that use the change). The per-application
+   libraries and the static programs of the manifests that do not use the change stay at +0.
+6. Give a reason in the pull request for a new dependency of the core
+   (`scripts/capi/allowed-dependencies.json`, checked by `python3 scripts/capi/size_gate.py
+   deps`).
+
+## Performance benchmark gates: frame-time-over-time rule
+
+Average FPS and mean frame time hide periodic frame drops, cache/atlas eviction storms, and
+progressive slowdowns over time (especially on the Cranpose `patchwork` benchmark). Every
+rendering, compositor, layout, text, or backend performance gate and PR report **must** evaluate
+and include **frame-time-over-time graphs** rather than relying on averages alone:
+
+1. **Always include `patchwork/17` alongside `gauntlet/16` and `wall/20`** when gating rendering
+   or frame-loop changes (`cargo test -p gauntlet-benchmark --release --test frame_gate -- --ignored --nocapture --test-threads=1`
+   or `python3 scripts/perf/gate.py --only gauntlet --surface metal`).
+2. **Gate on tail latency, burst windows, and over-time stability — never mean/average FPS alone**:
+   - Tail frame times: `wall_p95_ms`, `wall_p99_ms`, and `wall_max_ms`
+   - Sustained jank bursts: `worst_window_ms` (worst 16-frame rolling average)
+   - Progressive degradation: `drift_ratio` (late-quarter / early-quarter mean; limit `<= 1.25x`
+     when `late - early > 0.50 ms`)
+   - Frame-drop hitch rate: `spike_pct` (% of frames above `max(2 * p50, p50 + 4 ms)`; limit `<= 3.0 %`)
+3. **Include over-time graphs in PR descriptions**: run `scripts/perf/gate.py` with `--markdown`
+   (which emits the 24-bucket sequential timeline sparklines and Mermaid `xychart-beta` charts)
+   and optionally `--graph <path.svg>` for standalone visual inspection. Use
+   `GATE_SAMPLES_JSON=<path>` when diagnosing exact frame indices of hitches or drift.
 
 ## Documenting optimizations across repositories
 
