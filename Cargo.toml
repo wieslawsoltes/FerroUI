@@ -122,6 +122,8 @@ members = [
     "src/FerroUI.View.Syntax",
     # The universal C ABI (#636, docs/c-abi.md).
     "src/FerroUI.CApi",
+    # Shared-memory C ABI runtime bridges for .NET 11 bindings.
+    "bindings/*/native",
     # An Osprey Native host on FerroUI (docs/osprey-native-host.md).
     "src/FerroUI.OspreyNative",
     "src/FerroUI.Controls.ColorPicker",
@@ -214,6 +216,14 @@ members = [
     "src/HarfBuzz/FerroUI.HarfBuzz",
     "src/tools/MicroCom.CodeGenerator",
     "src/tools/RichTextOracle",
+    # The generator of the C ABI: the API model format 2 and the typed functions (#2107).
+    "src/tools/FerroUI.CApi.Generator",
+    # Thin transparent Cargo wrapper for worktree-safe sccache, split incremental, doctor/setup and coherence checks.
+    "src/tools/cargo-ferro",
+    # The generated areas of the C ABI and the library of an application (#2096, #2118).
+    "src/FerroUI.CApi.Base",
+    "src/FerroUI.CApi.Controls",
+    "src/FerroUI.CApi.App",
     "external/XamlX/src/XamlX",
     "tests/FerroUI.Markup.Xaml.UnitTests",
     "tests/FerroUI.Reactive.Tests",
@@ -693,6 +703,13 @@ getrandom = { version = "0.4" }
 lto = "thin"
 panic = "abort"
 
+# Do not let rustc strip ferroui-capi's cdylib with rust-objcopy after the link (#2258):
+# LLVM objcopy rewrites Mach-O LINKEDIT without the 8-byte alignment padding before the
+# string table when the indirect symbol count is odd, which ld and dyld on macOS 27 refuse.
+# Stripping of the cdylib is passed directly to the linker by src/FerroUI.CApi/build.rs.
+[profile.release.package.ferroui-capi]
+strip = "none"
+
 # `release` with unwinding, for a program that catches panics to carry on (a plug-in host, a tool
 # that isolates the code it runs). Tests and benchmarks unwind in every profile.
 [profile.release-unwind]
@@ -780,6 +797,59 @@ opt-level = "z"
 [profile.dist.package.ferroui-diagnostics]
 opt-level = "z"
 
+# Hand cdylib stripping to the linker instead of post-link rust-objcopy (#2258).
+[profile.dist.package.ferroui-capi]
+strip = "none"
+
+# Hybrid thin-LTO + LLVM IRPGO release profile (#2235, docs/binary-size.md, section 4.37):
+# inherits `release` (opt-level = 3, panic = "abort"), uses parallel thin LTO (`codegen-units = 16`)
+# for 3x-8x faster builds than `dist` fat LTO, strips symbols, and keeps cold theme/dialog/tooling
+# crates at `opt-level = "z"`. Drive Stage 1 / Stage 3 with `scripts/perf/pgo_build.py --profile dist-pgo`.
+[profile.dist-pgo]
+inherits = "release"
+lto = "thin"
+codegen-units = 16
+strip = "symbols"
+panic = "abort"
+
+# Compiled theme markup runs once at startup: keep theme crates optimised for size in `dist-pgo`
+# while hot layout/text/rendering crates stay at opt-level = 3 under LLVM IRPGO (#2235).
+[profile.dist-pgo.package.ferroui-themes-winui]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-themes-fluent]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-themes-simple]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-themes-macos]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-themes-material]
+opt-level = "z"
+
+# Cold on-demand framework crates (dialogs, remote protocol, headless/VNC, diagnostics) are never on
+# the frame hot path: keep them optimised for size in `dist-pgo`, matching `dist` (#581, #2235).
+[profile.dist-pgo.package.ferroui-dialogs]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-remote-protocol]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-headless]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-headless-vnc]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-diagnostics]
+opt-level = "z"
+
+# Hand cdylib stripping to the linker instead of post-link rust-objcopy (#2258).
+[profile.dist-pgo.package.ferroui-capi]
+strip = "none"
+
 # The Ribbon gallery in the browser: a debug build keeps within Chromium's limit of the size of a
 # WebAssembly module without its debug information.
 [profile.dev.package.ferroribbon-browser]
@@ -809,6 +879,27 @@ opt-level = "s"
 
 [profile.browser.package.ferroui-controls]
 opt-level = "s"
+
+[profile.browser.package.ferroui-system]
+opt-level = "s"
+
+[profile.browser.package.ferroui-browser]
+opt-level = "s"
+
+[profile.browser.package.ferroui-treedatagrid-core]
+opt-level = "s"
+
+[profile.browser.package.ferroui-progpu]
+opt-level = 3
+
+[profile.browser.package.ferroui-skia]
+opt-level = "s"
+
+[profile.browser.package.ferroui-browser-brotli]
+opt-level = 3
+
+[profile.browser.package.brotli-decompressor]
+opt-level = 3
 
 [profile.browser.package.xamlx]
 opt-level = 3

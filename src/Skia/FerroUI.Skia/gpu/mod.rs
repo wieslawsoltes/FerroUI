@@ -8,8 +8,9 @@
 pub mod ganesh;
 #[cfg(ferro_skia_graphite)]
 pub mod graphite;
-#[cfg(target_vendor = "apple")]
+#[cfg(all(target_vendor = "apple", feature = "metal"))]
 pub mod metal;
+#[cfg(feature = "opengl")]
 pub mod open_gl;
 #[cfg(ferro_skia_vulkan)]
 pub mod vulkan;
