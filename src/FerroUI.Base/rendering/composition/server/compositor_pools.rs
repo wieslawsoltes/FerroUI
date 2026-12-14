@@ -16,13 +16,23 @@ impl<T> Default for StackPool<T> {
 }
 
 impl<T> StackPool<T> {
+    const MAX_POOLED_STACKS: usize = 8;
+    const MAX_RETAINED_CAPACITY: usize = 1024;
+    const SHRINK_TARGET_CAPACITY: usize = 256;
+
     pub fn rent(&self) -> Vec<T> {
         self.stacks.borrow_mut().pop().unwrap_or_default()
     }
 
     pub fn return_stack(&self, mut stack: Vec<T>) {
         stack.clear();
-        self.stacks.borrow_mut().push(stack);
+        if stack.capacity() > Self::MAX_RETAINED_CAPACITY {
+            stack.shrink_to(Self::SHRINK_TARGET_CAPACITY);
+        }
+        let mut stacks = self.stacks.borrow_mut();
+        if stacks.len() < Self::MAX_POOLED_STACKS {
+            stacks.push(stack);
+        }
     }
 }
 

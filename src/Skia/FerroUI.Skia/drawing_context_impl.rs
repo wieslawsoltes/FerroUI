@@ -860,6 +860,24 @@ impl DrawingContextImpl {
     /// Skia draws a blurred rounded rectangle from a cached nine-patch on the
     /// CPU and with an analytic shader on the GPU.
     fn create_box_shadow_filter(mut paint: sk::Paint, shadow: &BoxShadow, opacity: f64) -> (sk::Paint, sk::ClipOp) {
+        ferroui_base::ferro_thread_local! {
+            static BLUR_MASK_CACHE: RefCell<Vec<(u32, sk::MaskFilter)>> = const { RefCell::new(Vec::new()) };
+        }
+        let cached_blur_mask_filter = |sigma: f32| -> Option<sk::MaskFilter> {
+            let bits = sigma.to_bits();
+            BLUR_MASK_CACHE.with(|cache| {
+                let mut cache = cache.borrow_mut();
+                if let Some((_, filter)) = cache.iter().find(|(k, _)| *k == bits) {
+                    return Some(filter.clone());
+                }
+                let filter = sk::MaskFilter::blur(sk::BlurStyle::Normal, sigma, true)?;
+                if cache.len() >= 16 {
+                    cache.remove(0);
+                }
+                cache.push((bits, filter.clone()));
+                Some(filter)
+            })
+        };
         let ac = shadow.color;
 
         let sigma = Self::sk_blur_radius_to_sigma(shadow.blur);
@@ -869,7 +887,7 @@ impl DrawingContextImpl {
         paint.set_anti_alias(true);
         paint.set_color(color);
         if sigma > 0.0 {
-            paint.set_mask_filter(sk::MaskFilter::blur(sk::BlurStyle::Normal, sigma, true));
+            paint.set_mask_filter(cached_blur_mask_filter(sigma));
         }
 
         let clip_operation = if shadow.is_inset { sk::ClipOp::Intersect } else { sk::ClipOp::Difference };
@@ -1195,40 +1213,9 @@ impl DrawingContextImpl {
     ) {
         let dpi = self.intermediate_surface_dpi;
         let image_pixel_size = tile_brush_image.pixel_size();
+        let image_size = image_pixel_size.to_size_with_dpi_vector(dpi);
 
-        let calc =
-            TileBrushCalculator::from_brush(tile_brush, image_pixel_size.to_size_with_dpi_vector(dpi), target_box.size());
-        let intermediate = Rc::new(self.create_render_target(
-            PixelSize::from_size_with_dpi_vector(calc.intermediate_size(), dpi),
-            false,
-            true,
-            None,
-        ));
-
-        {
-            let disposable = intermediate.clone();
-            paint_wrapper.add_disposable(Box::new(move || IBitmapImpl::dispose(&*disposable)));
-        }
-
-        {
-            let mut context = intermediate.create_drawing_context();
-
-            let source_rect = Rect::from_size(image_pixel_size.to_size_with_dpi(96.0));
-            let target_rect = Rect::from_size(image_pixel_size.to_size_with_dpi_vector(dpi));
-
-            context.clear(Colors::TRANSPARENT);
-            context.push_clip(calc.intermediate_clip());
-            context.push_render_options(self.render_options);
-
-            context.set_transform(calc.intermediate_transform());
-
-            context.draw_bitmap(tile_brush_image, 1.0, source_rect, target_rect);
-
-            context.pop_render_options();
-            context.pop_clip();
-            context.dispose();
-        }
-
+        let calc = TileBrushCalculator::from_brush(tile_brush, image_size, target_box.size());
         let tile_mode = tile_brush.tile_mode();
 
         let tile_transform = if tile_mode != TileMode::None {
@@ -1238,8 +1225,6 @@ impl DrawingContextImpl {
         };
 
         let (tile_x, tile_y) = Self::get_tile_modes(tile_mode);
-
-        let image = crate::gpu::drawable_image(self.gr_context.as_deref(), intermediate.snapshot_image(), false);
 
         let mut paint_transform =
             sk::Matrix::concat(&tile_transform, &sk::Matrix::scale(((96.0 / dpi.x) as f32, (96.0 / dpi.y) as f32)));
@@ -1258,6 +1243,107 @@ impl DrawingContextImpl {
             paint_transform.post_concat(&to_sk_matrix(transform));
         }
 
+        // Direct shader fast path: skip allocating an intermediate GPU SurfaceRenderTarget + FBO
+        // whenever the source rect covers the whole image and no intermediate clipping or padding
+        // is required (common for ImageBrush fills and Stretch::Fill tiled brushes).
+        let direct_source = tile_brush_image
+            .as_any()
+            .downcast_ref::<crate::immutable_bitmap::ImmutableBitmap>()
+            .map(crate::immutable_bitmap::ImmutableBitmap::image)
+            .or_else(|| {
+                tile_brush_image
+                    .as_any()
+                    .downcast_ref::<SurfaceRenderTarget>()
+                    .map(SurfaceRenderTarget::snapshot_image)
+            });
+        if let Some(src_image) = direct_source {
+            let src_rect = calc.source_rect();
+            let full_source = src_rect.x.abs() < 1e-4
+                && src_rect.y.abs() < 1e-4
+                && (src_rect.width - image_size.width).abs() < 1e-3
+                && (src_rect.height - image_size.height).abs() < 1e-3;
+            let inter_xform = calc.intermediate_transform();
+            let axis_aligned = inter_xform.m12.abs() < 1e-6 && inter_xform.m21.abs() < 1e-6;
+            if full_source && axis_aligned {
+                let mapped_x = inter_xform.m31;
+                let mapped_y = inter_xform.m32;
+                let mapped_w = image_size.width * inter_xform.m11;
+                let mapped_h = image_size.height * inter_xform.m22;
+                let clip = calc.intermediate_clip();
+                let fits_without_intermediate = if tile_mode == TileMode::None {
+                    mapped_w > 0.0
+                        && mapped_h > 0.0
+                        && mapped_x >= clip.x - 1e-3
+                        && mapped_y >= clip.y - 1e-3
+                        && mapped_x + mapped_w <= clip.right() + 1e-3
+                        && mapped_y + mapped_h <= clip.bottom() + 1e-3
+                } else {
+                    let inter_sz = calc.intermediate_size();
+                    mapped_x.abs() < 1e-3
+                        && mapped_y.abs() < 1e-3
+                        && (mapped_w - inter_sz.width).abs() < 1e-3
+                        && (mapped_h - inter_sz.height).abs() < 1e-3
+                        && clip.x <= 1e-3
+                        && clip.y <= 1e-3
+                        && clip.right() >= inter_sz.width - 1e-3
+                        && clip.bottom() >= inter_sz.height - 1e-3
+                };
+                let is_unit_inter_scale = (inter_xform.m11 - 1.0).abs() < 1e-4 && (inter_xform.m22 - 1.0).abs() < 1e-4;
+                let direct_paint_axis_aligned =
+                    paint_transform.skew_x().abs() < 1e-6 && paint_transform.skew_y().abs() < 1e-6;
+                let can_use_direct = fits_without_intermediate
+                    && (is_unit_inter_scale || (tile_mode == TileMode::None && direct_paint_axis_aligned));
+                if can_use_direct {
+                    let image = crate::gpu::drawable_image(self.gr_context.as_deref(), src_image, false);
+                    let mut src_to_inter_px = sk::Matrix::scale(((dpi.x / 96.0) as f32, (dpi.y / 96.0) as f32));
+                    src_to_inter_px.pre_concat(&to_sk_matrix(inter_xform));
+                    src_to_inter_px.pre_concat(&sk::Matrix::scale(((96.0 / dpi.x) as f32, (96.0 / dpi.y) as f32)));
+                    let mut direct_transform = paint_transform;
+                    direct_transform.pre_concat(&src_to_inter_px);
+                    let sampling = if is_unit_inter_scale {
+                        sk::SamplingOptions::default()
+                    } else {
+                        crate::skia_sharp_extensions::to_sk_sampling_options(self.render_options.bitmap_interpolation_mode)
+                    };
+                    let shader = image.to_shader((tile_x, tile_y), sampling, &direct_transform);
+                    paint_wrapper.paint_mut().set_shader(shader);
+                    return;
+                }
+            }
+        }
+
+        let intermediate = Rc::new(self.create_render_target(
+            PixelSize::from_size_with_dpi_vector(calc.intermediate_size(), dpi),
+            false,
+            true,
+            None,
+        ));
+
+        {
+            let disposable = intermediate.clone();
+            paint_wrapper.add_disposable(Box::new(move || IBitmapImpl::dispose(&*disposable)));
+        }
+
+        {
+            let mut context = intermediate.create_drawing_context();
+
+            let source_rect = Rect::from_size(image_pixel_size.to_size_with_dpi(96.0));
+            let target_rect = Rect::from_size(image_size);
+
+            context.clear(Colors::TRANSPARENT);
+            context.push_clip(calc.intermediate_clip());
+            context.push_render_options(self.render_options);
+
+            context.set_transform(calc.intermediate_transform());
+
+            context.draw_bitmap(tile_brush_image, 1.0, source_rect, target_rect);
+
+            context.pop_render_options();
+            context.pop_clip();
+            context.dispose();
+        }
+
+        let image = crate::gpu::drawable_image(self.gr_context.as_deref(), intermediate.snapshot_image(), false);
         let shader = image.to_shader((tile_x, tile_y), sk::SamplingOptions::default(), &paint_transform);
         paint_wrapper.paint_mut().set_shader(shader);
     }
@@ -1976,6 +2062,12 @@ impl IDrawingContextImpl for DrawingContextImpl {
         let need_round_rect = uniform.is_none() && (is_rounded || box_shadows.has_inset_shadows());
         let sk_round_rect = if need_round_rect { Some(sk_round_rect(&rc, &rect)) } else { None };
 
+        let cur_xform = self.transform();
+        let transform_is_translation_only = cur_xform.m11 == 1.0
+            && cur_xform.m12 == 0.0
+            && cur_xform.m21 == 0.0
+            && cur_xform.m22 == 1.0;
+
         for box_shadow in box_shadows.iter() {
             if box_shadow != BoxShadow::default() && !box_shadow.is_inset {
                 let paint = self.box_shadow_paint.take().unwrap_or_default();
@@ -1987,6 +2079,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
                     spread = -spread;
                 }
 
+                let has_offset = box_shadow.offset_x != 0.0 || box_shadow.offset_y != 0.0;
                 self.canvas.get().save();
                 if let (true, Some(sk_round_rect)) = (is_rounded, &sk_round_rect) {
                     let mut shadow_rect = *sk_round_rect;
@@ -1994,25 +2087,38 @@ impl IDrawingContextImpl for DrawingContextImpl {
                         shadow_rect.outset((spread, spread));
                     }
                     self.clip_rounded_rect(sk_round_rect, clip_operation);
-
-                    let old_transform = self.transform();
-                    self.set_transform(
-                        old_transform * Matrix::create_translation(box_shadow.offset_x, box_shadow.offset_y),
-                    );
-                    self.canvas.get().draw_rrect(shadow_rect, &shadow_paint);
-                    self.set_transform(old_transform);
+                    if !has_offset {
+                        self.canvas.get().draw_rrect(shadow_rect, &shadow_paint);
+                    } else if transform_is_translation_only {
+                        shadow_rect.offset((box_shadow.offset_x as f32, box_shadow.offset_y as f32));
+                        self.canvas.get().draw_rrect(shadow_rect, &shadow_paint);
+                    } else {
+                        let old_transform = self.transform();
+                        self.set_transform(
+                            old_transform * Matrix::create_translation(box_shadow.offset_x, box_shadow.offset_y),
+                        );
+                        self.canvas.get().draw_rrect(shadow_rect, &shadow_paint);
+                        self.set_transform(old_transform);
+                    }
                 } else {
                     let mut shadow_rect = rc;
                     if spread != 0.0 {
                         shadow_rect = shadow_rect.with_outset((spread, spread));
                     }
                     self.canvas.get().clip_rect(rc, clip_operation, None);
-                    let old_transform = self.transform();
-                    self.set_transform(
-                        old_transform * Matrix::create_translation(box_shadow.offset_x, box_shadow.offset_y),
-                    );
-                    self.canvas.get().draw_rect(shadow_rect, &shadow_paint);
-                    self.set_transform(old_transform);
+                    if !has_offset {
+                        self.canvas.get().draw_rect(shadow_rect, &shadow_paint);
+                    } else if transform_is_translation_only {
+                        shadow_rect.offset((box_shadow.offset_x as f32, box_shadow.offset_y as f32));
+                        self.canvas.get().draw_rect(shadow_rect, &shadow_paint);
+                    } else {
+                        let old_transform = self.transform();
+                        self.set_transform(
+                            old_transform * Matrix::create_translation(box_shadow.offset_x, box_shadow.offset_y),
+                        );
+                        self.canvas.get().draw_rect(shadow_rect, &shadow_paint);
+                        self.set_transform(old_transform);
+                    }
                 }
 
                 self.restore_canvas();
@@ -2051,15 +2157,26 @@ impl IDrawingContextImpl for DrawingContextImpl {
                 if spread != 0.0 {
                     shadow_rect.inset((spread, spread));
                 }
+                let mut outer_rect = outer_rect;
                 self.clip_rounded_rect(sk_round_rect, clip_operation);
-
-                let old_transform = self.transform();
-                self.set_transform(
-                    old_transform * Matrix::create_translation(box_shadow.offset_x, box_shadow.offset_y),
-                );
-                let outer_rrect = sk::RRect::new_rect(outer_rect);
-                self.canvas.get().draw_drrect(outer_rrect, shadow_rect, &shadow_paint);
-                self.set_transform(old_transform);
+                let has_offset = offset_x != 0.0 || offset_y != 0.0;
+                if !has_offset {
+                    let outer_rrect = sk::RRect::new_rect(outer_rect);
+                    self.canvas.get().draw_drrect(outer_rrect, shadow_rect, &shadow_paint);
+                } else if transform_is_translation_only {
+                    shadow_rect.offset((offset_x, offset_y));
+                    outer_rect.offset((offset_x, offset_y));
+                    let outer_rrect = sk::RRect::new_rect(outer_rect);
+                    self.canvas.get().draw_drrect(outer_rrect, shadow_rect, &shadow_paint);
+                } else {
+                    let old_transform = self.transform();
+                    self.set_transform(
+                        old_transform * Matrix::create_translation(box_shadow.offset_x, box_shadow.offset_y),
+                    );
+                    let outer_rrect = sk::RRect::new_rect(outer_rect);
+                    self.canvas.get().draw_drrect(outer_rrect, shadow_rect, &shadow_paint);
+                    self.set_transform(old_transform);
+                }
                 self.restore_canvas();
                 self.box_shadow_paint = Some(reset_paint(shadow_paint));
             }
@@ -2236,12 +2353,13 @@ impl IDrawingContextImpl for DrawingContextImpl {
         // The public operation composites the completed contents once. Consume
         // inherited per-primitive opacity here, then restore it for siblings.
         let inherited_opacity = self.current_opacity;
-        let mut paint = sk::Paint::default();
+        let mut paint = SkPaintCache::get();
         paint.set_blend_mode(to_sk_blend_mode(blend));
         paint.set_color4f(sk::Color4f::new(0.0, 0.0, 0.0, (inherited_opacity * opacity).clamp(0.0, 1.0) as f32), None);
         // Bounds are advisory in the FerroUI contract. Keep the existing clip
         // as the allocation limit rather than trimming content to this hint.
         self.canvas.get().save_layer(&SaveLayerRec::default().paint(&paint));
+        SkPaintCache::return_reset(paint);
         self.compositing_opacity_stack.push(inherited_opacity);
         self.current_opacity = 1.0;
         true
@@ -2271,7 +2389,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
             // Opacity is applied via layering.
             self.current_opacity = 1.0;
 
-            let mut paint = sk::Paint::default();
+            let mut paint = SkPaintCache::get();
             paint.set_color4f(sk::Color4f::new(0.0, 0.0, 0.0, opacity as f32), None);
 
             match bounds {
@@ -2283,6 +2401,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
                     self.canvas.get().save_layer(&SaveLayerRec::default().paint(&paint));
                 }
             }
+            SkPaintCache::return_reset(paint);
         } else {
             self.current_opacity *= opacity;
         }
@@ -2962,30 +3081,32 @@ impl DrawingContextImpl {
 
     pub(crate) fn prewarm_runtime_effects(&mut self) -> usize {
         let compiled = crate::composition_effects::compile_all();
+        if compiled == 0 {
+            return 0;
+        }
         for stage in 0..Self::PREWARM_STAGES {
             self.prewarm_runtime_effects_stage(stage);
         }
         compiled
     }
 
-    /// One stage of the prewarm of the runtime effects: the GPU links the
-    /// program of a draw on its first draw (on WebGL, ANGLE translates and
-    /// links it: tens to hundreds of milliseconds on a cold cache), so each
-    /// stage compiles the SkSL programs and draws one effect, in the forms
-    /// the drawing context draws it, into the top left 4 by 4 device pixels
-    /// of the target, cleared to transparent afterwards. The stages are the
-    /// lighting, the multiply layer of the lights, a coverage clip (a rounded
-    /// clip inside another) over a fill, a rounded fill, a circle and an
-    /// image, and each pixel operation. A GPU render target runs them all
-    /// with its second frame (`skia_gpu_render_target::prewarm_frame`).
-    pub(crate) fn prewarm_runtime_effects_stage(&mut self, stage: usize) {
+    /// One stage of the prewarm of the runtime effects (caller compiles the
+    /// SkSL programs once via `composition_effects::compile_all()`): draws one
+    /// effect, in the forms the drawing context draws it, into the top left 4
+    /// by 4 device pixels of the target, cleared to transparent afterwards.
+    /// The stages are the lighting, the multiply layer of the lights, a
+    /// coverage clip (a rounded clip inside another) over a fill, a rounded
+    /// fill, a circle and an image, and each pixel operation. A GPU render
+    /// target runs them all with its second frame
+    /// (`skia_gpu_render_target::prewarm_frame`).
+    fn prewarm_runtime_effects_stage(&mut self, stage: usize) {
         use ferroui_base::media::immutable::ImmutableSolidColorBrush;
         use ferroui_base::platform::{IDrawingContextImplWithLayerEffects, LightingParameters, PixelOperation, PositionedLight};
         use ferroui_base::rendering::composition::effects::BlendEffectMode;
         use ferroui_base::rendering::composition::server::{LightAttenuation, LightColor, LightSource, LightingMaterial};
 
         self.check_lease();
-        if crate::composition_effects::compile_all() == 0 || stage >= Self::PREWARM_STAGES {
+        if stage >= Self::PREWARM_STAGES {
             return;
         }
         let saved_opacity = std::mem::replace(&mut self.current_opacity, 1.0);

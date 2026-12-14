@@ -45,7 +45,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CRATE = "ferroui-capi"
 NOTICES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "capi-notices")
 ABI_RE = re.compile(r"^#define FERRO_ABI_VERSION (\d+)$", re.M)
-SAMPLES = ("hello_world.c", "gauge.c", "gauge.h", "abi_test.c")
+SAMPLES = ("hello_world.c", "gauge.c", "gauge.h", "pixels.c", "knob.c", "knob.h", "abi_test.c")
 BY_USE = ["--no-default-features", "--features", "desktop"]
 
 
@@ -118,10 +118,11 @@ def dynamic_link_args(system, abi):
     """The link arguments and the other rustc arguments of the dynamic library of the release.
 
     On macOS the linker drops the local symbols and the debug information itself (`-x`, `-S`), and
-    rustc does not run `strip` afterwards (`-C strip=none`): Apple's `strip` rewrites the link-edit
-    data without the padding the linker puts before the string table, and the newest Apple linker
-    refuses to link against a library whose string table is not 8-byte aligned
-    (docs/release-components.md, section 1.2). The linker's own stripping gives the same size."""
+    rustc does not run `rust-objcopy` afterwards (`-C strip=none`): LLVM objcopy rewrites the
+    link-edit data without the 8-byte padding the linker puts before the string table when the
+    indirect symbol count is odd, and the macOS 27 linker and dyld refuse a library whose string
+    table is not 8-byte aligned (docs/release-components.md, section 1.2; #2258). The linker's own
+    stripping gives the same size."""
     if system == "macos":
         return [f"-Wl,-install_name,@rpath/libferroui.{abi}.dylib", "-Wl,-x", "-Wl,-S"], ["-C", "strip=none"]
     if system == "linux":
@@ -400,6 +401,7 @@ def main():
     include = os.path.join(folder, "include")
     os.makedirs(include)
     shutil.copy2(os.path.join(ROOT, "src", "FerroUI.CApi", "include", "ferroui.h"), include)
+    shutil.copy2(os.path.join(ROOT, "src", "FerroUI.CApi", "include", "ferroui_helpers.h"), include)
     shutil.copy2(os.path.join(ROOT, "bindings", "cpp", "full", "ferroui.hpp"), include)
     share = os.path.join(folder, "share", "ferroui")
     shutil.copytree(os.path.join(ROOT, "bindings", "osprey", "full"), os.path.join(share, "osprey"))

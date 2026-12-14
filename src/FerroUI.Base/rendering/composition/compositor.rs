@@ -146,6 +146,37 @@ impl IRenderLoopTask for ServerCompositorLoopTask {
 /// by both threads.
 pub type SharedCompositorClock = Arc<dyn Fn() -> Duration + Send + Sync>;
 
+#[inline(never)]
+fn create_server(
+    gpu: Option<Arc<dyn IPlatformGraphics>>,
+    options: Option<CompositionOptions>,
+    server_clock: CompositorClock,
+) -> (
+    Arc<BatchQueue>,
+    Arc<super::server::ReadbackIndices>,
+    Arc<super::server::LockedServerCompositor>,
+    u64,
+) {
+    let options = options
+        .or_else(|| FerroLocator::current().get_service::<CompositionOptions>().map(|o| *o))
+        .unwrap_or_default();
+    let batches = Arc::new(BatchQueue::default());
+    let readback = Arc::new(super::server::ReadbackIndices::new());
+    let server = Arc::new(super::server::LockedServerCompositor::new(ServerCompositor::new(
+        gpu,
+        options,
+        batches.clone(),
+        readback.clone(),
+        server_clock,
+    )));
+    let key = NEXT_COMPOSITOR_KEY.fetch_add(1, Ordering::SeqCst);
+    (batches, readback, server, key)
+}
+
+fn to_compositor_clock(clock: SharedCompositorClock) -> CompositorClock {
+    Rc::new(move || clock())
+}
+
 /// The render loop task of a compositor in the render-thread mode: the
 /// thread that ticks renders, under the compositor lock.
 struct RenderThreadLoopTask {
@@ -277,30 +308,15 @@ impl Compositor {
         options: Option<CompositionOptions>,
         clock: Option<SharedCompositorClock>,
     ) -> Rc<Compositor> {
-        let options = options
-            .or_else(|| FerroLocator::current().get_service::<CompositionOptions>().map(|o| *o))
-            .unwrap_or_default();
         // The clock is read by both threads. Each side has a handle of its
         // own to it: the server graph may be released by the render thread.
-        let clock = clock.unwrap_or_else(|| {
+        let clock = clock.or_else(|| render_loop.compositor_clock()).unwrap_or_else(|| {
             let origin = std::time::Instant::now();
             Arc::new(move || origin.elapsed())
         });
-        let server_clock: CompositorClock = {
-            let clock = clock.clone();
-            Rc::new(move || clock())
-        };
-        let clock: CompositorClock = Rc::new(move || clock());
-        let batches = Arc::new(BatchQueue::default());
-        let readback = Arc::new(super::server::ReadbackIndices::new());
-        let server = Arc::new(super::server::LockedServerCompositor::new(ServerCompositor::new(
-            gpu,
-            options,
-            batches.clone(),
-            readback.clone(),
-            server_clock,
-        )));
-        let key = NEXT_COMPOSITOR_KEY.fetch_add(1, Ordering::SeqCst);
+        let server_clock = to_compositor_clock(clock.clone());
+        let clock = to_compositor_clock(clock);
+        let (batches, readback, server, key) = create_server(gpu, options, server_clock);
         // The condition of the reference for a thread of the compositor that
         // never renders (`UseUiThreadForSynchronousCommits: false`,
         // `Loop.RunsInBackground: true`).
@@ -385,24 +401,12 @@ impl Compositor {
         options: Option<CompositionOptions>,
         clock: Option<CompositorClock>,
     ) -> Rc<Compositor> {
-        let options = options
-            .or_else(|| FerroLocator::current().get_service::<CompositionOptions>().map(|o| *o))
-            .unwrap_or_default();
-        let clock = clock.unwrap_or_else(|| {
+        let clock = clock.or_else(|| render_loop.compositor_clock().map(to_compositor_clock)).unwrap_or_else(|| {
             let platform_impl = dispatcher.platform_impl();
             let origin = platform_impl.now();
             Rc::new(move || Duration::from_millis((platform_impl.now() - origin).max(0) as u64))
         });
-        let batches = Arc::new(BatchQueue::default());
-        let readback = Arc::new(super::server::ReadbackIndices::new());
-        let server = Arc::new(super::server::LockedServerCompositor::new(ServerCompositor::new(
-            gpu,
-            options,
-            batches.clone(),
-            readback.clone(),
-            clock.clone(),
-        )));
-        let key = NEXT_COMPOSITOR_KEY.fetch_add(1, Ordering::SeqCst);
+        let (batches, readback, server, key) = create_server(gpu, options, clock.clone());
         let loop_task: Arc<dyn IRenderLoopTask> = Arc::new(ServerCompositorLoopTask {
             key,
             dispatcher: dispatcher.clone(),
@@ -1556,6 +1560,22 @@ impl<T: Send + 'static> ServerJobTask<T> {
 
     pub(crate) fn set_exception(&self, error: ServerJobError) {
         self.complete(ServerJobOutcome::Faulted(error))
+    }
+
+    /// A task whose job has not run, completed with [`complete_for_tests`](Self::complete_for_tests):
+    /// for the tests of the layers above, which play the render thread (the feature `testing`).
+    #[cfg(feature = "testing")]
+    pub fn pending_for_tests() -> Self {
+        Self::new()
+    }
+
+    /// Completes a task of [`pending_for_tests`](Self::pending_for_tests) as its job would.
+    #[cfg(feature = "testing")]
+    pub fn complete_for_tests(&self, outcome: Result<T, ServerJobError>) {
+        match outcome {
+            Ok(result) => self.set_result(result),
+            Err(error) => self.set_exception(error),
+        }
     }
 
     /// Whether the job has run.

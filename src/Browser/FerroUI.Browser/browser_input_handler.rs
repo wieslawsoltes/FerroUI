@@ -134,7 +134,7 @@ impl BrowserInputHandler {
         let capture = Rc::new(ContainerPointerCapture::new(container.clone()));
 
         Self::create(top_level_impl, Box::new(page), capture, top_level_id, move |this| {
-            BrowserTextInputMethod::new(this, container, input_element)
+            BrowserTextInputMethod::new(this, container, input_element, top_level_id)
         })
     }
 
@@ -432,22 +432,34 @@ impl BrowserInputHandler {
 
         // The event of the page is shared with the lazily computed points, so that it can be
         // released after the event has been processed whether or not the points were asked for.
-        let args_obj = Rc::new(Cell::new(Some(args_obj)));
+        // Skip the 3 heap allocations (Rc<Cell>, Box<FnOnce>, Rc<LazyCell>) when JS passes null/undefined
+        // (e.g., plain mouse hover with no buttons down). On non-wasm host unit tests `JsValue::is_null`
+        // is unsupported, so preserve the lazy cell path for mocked page tests.
+        #[cfg(target_arch = "wasm32")]
+        let has_event_obj = !(args_obj.is_null() || args_obj.is_undefined());
+        #[cfg(not(target_arch = "wasm32"))]
+        let has_event_obj = true;
 
-        let coalesced_events: IntermediatePoints = {
-            let args_obj = args_obj.clone();
-            let this = self.weak_self.clone();
-            let get_points: Box<dyn FnOnce() -> Option<Vec<RawPointerPoint>>> = Box::new(move || {
-                let args_obj = args_obj.take();
-                let (Some(this), Some(args_obj)) = (this.upgrade(), args_obj) else {
-                    return Some(Vec::new());
-                };
+        let (args_cell, coalesced_events) = if !has_event_obj {
+            (None, None)
+        } else {
+            let args_cell = Rc::new(Cell::new(Some(args_obj)));
+            let coalesced_events: IntermediatePoints = {
+                let args_obj = args_cell.clone();
+                let this = self.weak_self.clone();
+                let get_points: Box<dyn FnOnce() -> Option<Vec<RawPointerPoint>>> = Box::new(move || {
+                    let args_obj = args_obj.take();
+                    let (Some(this), Some(args_obj)) = (this.upgrade(), args_obj) else {
+                        return Some(Vec::new());
+                    };
 
-                // To minimize interop usage, we resolve all points properties in a single call.
-                let points_props = this.page.get_coalesced_events(&args_obj);
-                Some(Self::decode_coalesced_events(&points_props))
-            });
-            Rc::new(LazyCell::new(get_points))
+                    // To minimize interop usage, we resolve all points properties in a single call.
+                    let points_props = this.page.get_coalesced_events(&args_obj);
+                    Some(Self::decode_coalesced_events(&points_props))
+                });
+                Rc::new(LazyCell::new(get_points))
+            };
+            (Some(args_cell), Some(coalesced_events))
         };
 
         let handled = self.raw_pointer_event(
@@ -456,14 +468,15 @@ impl BrowserInputHandler {
             point,
             Self::to_raw_input_modifiers(modifier),
             pointer_id,
-            Some(coalesced_events),
+            coalesced_events,
             event_age,
         );
 
         // Release the handle of the event after processing it.
         // The intermediate points are only expected to be accessed synchronously during event processing.
-        let args_obj = args_obj.take();
-        drop(args_obj);
+        if let Some(args_cell) = args_cell {
+            drop(args_cell.take());
+        }
 
         handled
     }
@@ -1212,6 +1225,9 @@ mod tests {
         fn clear_input_element(&self) {}
         fn set_surrounding_text(&self, _text: &str, _start: i32, _end: i32) {}
         fn set_input_masked(&self, _masked: bool) {}
+        fn set_accessible(&self, _accessible: bool) -> bool {
+            false
+        }
         fn has_text_input_element(&self) -> bool {
             false
         }

@@ -12,13 +12,15 @@
 #   --keep            leave the emulator running and the application installed
 #   --out DIR         where the pictures go (default: <build directory>/emu-catalog)
 #   --logs DIR        where the logs go (default: <build directory>/emu-catalog)
-#   --apk FILE        the package to run (default: the debug package apk.sh builds)
+#   --apk FILE        the package to run (default: the package apk.sh builds)
 #   --build           build the package first (scripts/android/apk.sh catalog)
-#   --gpu MODE        the GPU mode of the emulator: swiftshader_indirect (default) or host
+#   --backend NAME    skia (default, EGL), skia-vulkan, skia-software, progpu, progpu-rust
+#   --profile NAME    debug (default) or release
+#   --gpu MODE        the GPU mode of the emulator: swiftshader_indirect (default for skia) or host
 #   --pages "A;B"     the headers of the pages to show
 #                     (default: Home;Buttons;TextBlock;TextBox;ListBox;Image;Calendar;Native Embed)
 #   --page-ms N       how long each page is shown, in milliseconds (default 12000)
-#   --software        render through the native window instead of EGL
+#   --software        render through the native window instead of EGL (alias for --backend skia-software)
 #
 # The emulator may only run while no virtual machine does on the development machine: this script is
 # run by whoever serialises that.
@@ -29,10 +31,11 @@ out=""
 logs=""
 apk=""
 build=0
-gpu="swiftshader_indirect"
+backend="skia"
+profile="debug"
+gpu=""
 pages="Home;Buttons;TextBlock;TextBox;ListBox;Image;Calendar;Native Embed"
 page_ms=12000
-software=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --keep) keep=1 ;;
@@ -40,15 +43,32 @@ while [ $# -gt 0 ]; do
         --logs) logs="${2:?--logs needs a value}"; shift ;;
         --apk) apk="${2:?--apk needs a value}"; shift ;;
         --build) build=1 ;;
+        --backend) backend="${2:?--backend needs a value}"; shift ;;
+        --profile) profile="${2:?--profile needs a value}"; shift ;;
         --gpu) gpu="${2:?--gpu needs a value}"; shift ;;
         --pages) pages="${2:?--pages needs a value}"; shift ;;
         --page-ms) page_ms="${2:?--page-ms needs a value}"; shift ;;
-        --software) software=1 ;;
-        -h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --software) backend="skia-software" ;;
+        -h|--help) sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "unknown argument: $1" >&2; exit 2 ;;
     esac
     shift
 done
+
+case "$backend" in
+    skia|skia-vulkan|skia-software|progpu|progpu-rust) ;;
+    *) echo "unknown backend: $backend (skia, skia-vulkan, skia-software, progpu, progpu-rust)" >&2; exit 2 ;;
+esac
+case "$profile" in
+    debug|release) ;;
+    *) echo "unknown profile: $profile (debug, release)" >&2; exit 2 ;;
+esac
+if [ -z "$gpu" ]; then
+    case "$backend" in
+        skia-vulkan|progpu|progpu-rust) gpu="host" ;;
+        *) gpu="swiftshader_indirect" ;;
+    esac
+fi
 
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 # shellcheck source=scripts/android/env.sh
@@ -59,16 +79,28 @@ repo="$(cd "$(dirname "$0")/../.." && pwd)"
 build_dir="${FERROUI_ANDROID_BUILD_DIR:-${CARGO_TARGET_DIR:-$repo/target}/android}"
 logs="${logs:-$build_dir/emu-catalog}"
 out="${out:-$logs}"
-apk="${apk:-$build_dir/catalog-arm64-v8a-debug.apk}"
+apk="${apk:-$build_dir/catalog-arm64-v8a-$profile.apk}"
 application_id="org.ferroui.controlcatalog"
 activity="$application_id/org.ferroui.android.FerroMainActivity"
 mkdir -p "$out" "$logs"
 
+apk_args=(catalog)
+[ "$profile" = "release" ] && apk_args+=(--release)
+rendering_prop=""
+renderer_prop=""
+case "$backend" in
+    skia) ;;
+    skia-vulkan) apk_args+=(--features vulkan); rendering_prop="vulkan"; renderer_prop="skia" ;;
+    skia-software) rendering_prop="software"; renderer_prop="skia" ;;
+    progpu) apk_args+=(--no-default-features --features progpu); rendering_prop="vulkan"; renderer_prop="progpu" ;;
+    progpu-rust) apk_args+=(--no-default-features --features progpu-rust); rendering_prop="vulkan"; renderer_prop="progpu-rust" ;;
+esac
+
 if [ "$build" = 1 ]; then
-    "$repo/scripts/android/apk.sh" catalog || exit 1
+    "$repo/scripts/android/apk.sh" "${apk_args[@]}" || exit 1
 fi
 if [ ! -f "$apk" ]; then
-    echo "the package does not exist: $apk (build it with scripts/android/apk.sh catalog, or pass --build)" >&2
+    echo "the package does not exist: $apk (build it with scripts/android/apk.sh ${apk_args[*]}, or pass --build)" >&2
     exit 1
 fi
 
@@ -88,8 +120,11 @@ emu_start "$gpu" "$logs/emulator.log" || exit 1
 emu_install "$apk" "$application_id" || exit 1
 adb_shell settings put secure show_ime_with_hard_keyboard 1 >/dev/null 2>&1 || true
 
-if [ "$software" = 1 ]; then
-    emu_write_file "$application_id" ferroui.properties "rendering=software"
+if [ -n "$rendering_prop" ] || [ -n "$renderer_prop" ]; then
+    props=""
+    [ -n "$rendering_prop" ] && props="${props}rendering=$rendering_prop"$'\n'
+    [ -n "$renderer_prop" ] && props="${props}renderer=$renderer_prop"$'\n'
+    emu_write_file "$application_id" ferroui.properties "$props"
 fi
 # The pictures of an earlier run have other numbers when the pages changed.
 rm -f "$out"/catalog-*.png
