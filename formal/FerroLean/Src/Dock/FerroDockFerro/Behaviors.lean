@@ -2,7 +2,7 @@
   # FerroLean.Src.Dock.FerroDockFerro.Behaviors
 -/
 
-namespace FerroLean.Dock.FerroBehaviors
+namespace FerroLean.Src.Dock.FerroDockFerro.Behaviors
 
 def attachTargets (same : Bool) (own ctx : Nat) : List Nat :=
   if same then [own] else [own, ctx]
@@ -15,4 +15,4 @@ theorem dock_lifecycle_attach_detach_reverse_and_dedup (same : Bool) (own ctx : 
     (attachTargets true own ctx).length = 1 := by
   cases same <;> simp [attachTargets, detachTargets]
 
-end FerroLean.Dock.FerroBehaviors
+end FerroLean.Src.Dock.FerroDockFerro.Behaviors

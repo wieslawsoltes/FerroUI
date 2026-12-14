@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Transitions
 -/
 
-namespace FerroLean.InteractionsCustom.Transitions
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Transitions
 
 structure TransLife where
   saved : Option Nat
@@ -17,4 +17,4 @@ theorem transitions_behavior_save_restore_exact_roundtrip (t0 t1 : Option Nat) :
     disposeTrans (disposeTrans (attachTrans t0 t1)) = disposeTrans (attachTrans t0 t1) := by
   simp [attachTrans, disposeTrans]
 
-end FerroLean.InteractionsCustom.Transitions
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Transitions
