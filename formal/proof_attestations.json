@@ -8,7 +8,7 @@
         "src/ProTranslate/FerroUI.ProTranslate.Studio/ai.rs"
       ],
       "laws": [
-        "FerroLean.Src.ProTranslate.FerroUI.ProTranslate.Studio.RootP9Files.ai_ai_provider_discriminants_valid"
+        "FerroLean.Src.ProTranslate.FerroUIProTranslateStudio.RootFiles.ai_ai_provider_discriminants_valid"
       ],
       "reason": "Whitespace-only rustfmt fix (remove duplicate blank line before AiModelListSource) required by protranslate.yml formatting check; zero semantic or behavioral change."
     }
