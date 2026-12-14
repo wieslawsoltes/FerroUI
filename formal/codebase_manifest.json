@@ -297,7 +297,7 @@
     {
       "path": "src/FerroUI.CApi",
       "domain": "dataReactiveDi",
-      "fileCount": 97,
+      "fileCount": 99,
       "primaryLaw": "FerroLean.Data.capi_handle_nonzero_and_roundtrip"
     },
     {
@@ -1169,6 +1169,12 @@
       "domain": "designerAndDevTools",
       "fileCount": 2,
       "primaryLaw": "FerroLean.DirectToolingText.richtext_oracle_tom_vtable_slots_ordered"
+    },
+    {
+      "path": "src/tools/cargo-ferro",
+      "domain": "designerAndDevTools",
+      "fileCount": 8,
+      "primaryLaw": "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_coherence_single_root_invariant"
     }
   ]
 }

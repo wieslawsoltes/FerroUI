@@ -90,7 +90,7 @@ private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.Base", .coreFramework, 1812, "FerroLean.Data.base_dispatcher_priority_monotone"⟩,
   ⟨"src/FerroUI.Build.Scan", .coreFramework, 56, "FerroLean.DirectControlsThemes.build_scan_names_collide_refl_symm"⟩,
   ⟨"src/FerroUI.Build.Tasks", .coreFramework, 20, "FerroLean.DirectControlsThemes.build_tasks_deterministic_ids_distinct_mod_u32"⟩,
-  ⟨"src/FerroUI.CApi", .dataReactiveDi, 97, "FerroLean.Data.capi_handle_nonzero_and_roundtrip"⟩,
+  ⟨"src/FerroUI.CApi", .dataReactiveDi, 99, "FerroLean.Data.capi_handle_nonzero_and_roundtrip"⟩,
   ⟨"src/FerroUI.CApi.App", .dataReactiveDi, 1, "FerroLean.Src.FerroUI.CApiApp.Root.capi_app_feature_gated_pay_for_use"⟩,
   ⟨"src/FerroUI.CApi.Base", .dataReactiveDi, 7, "FerroLean.Src.FerroUI.CApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected"⟩,
   ⟨"src/FerroUI.CApi.Controls", .dataReactiveDi, 6, "FerroLean.Src.FerroUI.CApiControls.Root.capi_controls_generated_enum_conversion_sound"⟩,
@@ -262,7 +262,8 @@ private def fcbChunk12 : List CodebaseUnit := [
   ⟨"src/iOS/FerroUI.iOS", .platformOs, 52, "FerroLean.Platform.ios_screen_bounds_preserves_area"⟩,
   ⟨"src/tools/FerroUI.CApi.Generator", .designerAndDevTools, 13, "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_ids_20bit_pack_bijection"⟩,
   ⟨"src/tools/MicroCom.CodeGenerator", .designerAndDevTools, 10, "FerroLean.DirectToolingText.microcom_codegen_vtable_slots_monotone_ge_iunknown"⟩,
-  ⟨"src/tools/RichTextOracle", .designerAndDevTools, 2, "FerroLean.DirectToolingText.richtext_oracle_tom_vtable_slots_ordered"⟩
+  ⟨"src/tools/RichTextOracle", .designerAndDevTools, 2, "FerroLean.DirectToolingText.richtext_oracle_tom_vtable_slots_ordered"⟩,
+  ⟨"src/tools/cargo-ferro", .designerAndDevTools, 8, "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_coherence_single_root_invariant"⟩
 ]
 
 def allFerroCodebaseUnits : List CodebaseUnit :=
@@ -442,8 +443,8 @@ private theorem fcbPrefix12_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++ 
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
-/-- Exact count of ALL cataloged FerroUI codebase crates (195 crates across 10 domains). -/
-theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 195 := by
+/-- Exact count of ALL cataloged FerroUI codebase crates (196 crates across 10 domains). -/
+theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 196 := by
   unfold allFerroCodebaseUnits
   simp only [List.length_append]
   decide
