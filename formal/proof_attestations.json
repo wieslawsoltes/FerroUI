@@ -3,6 +3,16 @@
   "description": "Audited refactor attestations for non-semantic changes to shipped FerroUI crates already covered by existing kernel-audited Lean 4 laws. Every entry is strictly verified by formal/tools/check_change_proof_gate.py.",
   "attestations": [
     {
+      "unit": "src/ProTranslate/FerroUI.ProTranslate.Studio",
+      "files": [
+        "src/ProTranslate/FerroUI.ProTranslate.Studio/ai.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.ProTranslate.FerroUIProTranslateStudio.RootFiles.ai_ai_provider_discriminants_valid"
+      ],
+      "reason": "Whitespace-only rustfmt fix (remove duplicate blank line before AiModelListSource) required by protranslate.yml formatting check; zero semantic or behavioral change."
+    },
+    {
       "unit": "src/FerroUI.Build.Scan",
       "files": [
         "src/FerroUI.Build.Scan/model_set.rs",
