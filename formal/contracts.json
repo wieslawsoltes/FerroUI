@@ -57680,6 +57680,20 @@
       "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.aat_morx_rtl_direction_and_bounds"
     },
     {
+      "id": "src.ferro_ui_capi.cdylib_linker_strip_apple",
+      "file": "src/FerroUI.CApi/build.rs",
+      "law": "FerroLean.Src.FerroUICApi.MachoLinkeditAlignment.macho_linker_strip_preserves_alignment",
+      "pattern": "println!\\(\"cargo::rustc-cdylib-link-arg=-Wl,-x\"\\);\\s*println!\\(\"cargo::rustc-cdylib-link-arg=-Wl,-S\"\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_capi.cargo_profile_strip_none",
+      "file": "Cargo.toml",
+      "law": "FerroLean.Src.FerroUICApi.MachoLinkeditAlignment.macho_unpadded_stroff_misaligns_odd_indirect",
+      "pattern": "\\[profile\\.release\\.package\\.ferroui-capi\\]\\s*strip = \"none\"",
+      "dotall": true
+    },
+    {
       "id": "notifications.base.button_style_hint",
       "file": "src/FerroUI.Base/platform/notifications/app_notification.rs",
       "pattern": "Self::Default => None,\\s*Self::Success => Some\\(\"Success\"\\),\\s*Self::Critical => Some\\(\"Critical\"\\),",
