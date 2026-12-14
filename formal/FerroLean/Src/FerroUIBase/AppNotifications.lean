@@ -39,7 +39,7 @@ def escapeChar (c : Char) : List Char :=
   if c = '&' then "&amp;".toList
   else if c = '<' then "&lt;".toList
   else if c = '>' then "&gt;".toList
-  else if c = '"' then "&quot;".toList
+  else if c = Char.ofNat 34 then "&quot;".toList
   else if c = '\'' then "&apos;".toList
   else if c.toNat < 32 ∧ c ≠ '\t' ∧ c ≠ '\n' ∧ c ≠ '\r' then []
   else [c]
@@ -51,7 +51,7 @@ def escapeXml : List Char → List Char
 /-- What the toast XML may hold in a text: no raw `<`, `>`, `"` or `'`, and no control character
     but tab, line feed and carriage return. -/
 def allowed (c : Char) : Prop :=
-  c ≠ '<' ∧ c ≠ '>' ∧ c ≠ '"' ∧ c ≠ '\'' ∧ (c.toNat < 32 → c = '\t' ∨ c = '\n' ∨ c = '\r')
+  c ≠ '<' ∧ c ≠ '>' ∧ c ≠ Char.ofNat 34 ∧ c ≠ '\'' ∧ (c.toNat < 32 → c = '\t' ∨ c = '\n' ∨ c = '\r')
 
 instance (c : Char) : Decidable (allowed c) := by unfold allowed; infer_instance
 
