@@ -54,6 +54,12 @@ impl RenderDataStream {
         self.opcodes() == other.opcodes() && self.resources.same_resources(&other.resources)
     }
 
+    /// Whether the recorded stream retains bitmaps, brushes, effects, 3D scenes, or
+    /// custom draw operations.
+    pub(crate) fn has_retained_resources(&self) -> bool {
+        self.resources.has_retained_resources()
+    }
+
     /// A stream of the recorded operations `opcodes` over `resources` (in the order of their
     /// handles), with the nesting `max_depth`: the stream a recording made elsewhere replays as
     /// (the content of a visual or drawing brush of a 3D material, `Scene3DBrushContent`).

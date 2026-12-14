@@ -1052,6 +1052,26 @@ void q_draw_image(void *c, void *image, double sx, double sy, double sw,
     return;
   }
 }
+void q_upload_image(void *c, void *image) {
+  @try {
+    if (!c || !image)
+      return;
+#ifdef QUARTZ_METAL
+    qm_upload_image(c, image);
+#else
+    size_t w = CGImageGetWidth(image), h = CGImageGetHeight(image);
+    if (!w || !h)
+      return;
+    CGContextSaveGState(c);
+    CGContextTranslateCTM(c, 0, (double)h);
+    CGContextScaleCTM(c, 1, -1);
+    CGContextDrawImage(c, CGRectMake(0, 0, (double)w, (double)h), image);
+    CGContextRestoreGState(c);
+#endif
+  } @catch (NSException *error) {
+    NSLog(@"Quartz native operation failed: %@", error);
+  }
+}
 void q_glyphs(void *c, void *font, double size, const uint16_t *glyphs,
               const double *positions, size_t n, double r, double g, double b,
               double a) {
@@ -1095,6 +1115,31 @@ void *q_decode(const uint8_t *bytes, size_t n) {
     CFRelease(data);
     return (void *)image;
 
+  } @catch (NSException *error) {
+    NSLog(@"Quartz native operation failed: %@", error);
+    return NULL;
+  }
+}
+void *q_decode_thumbnail(const uint8_t *bytes, size_t n, size_t max_pixel_size) {
+  @try {
+    if (!bytes || !n || !max_pixel_size)
+      return NULL;
+    CFDataRef data = CFDataCreate(NULL, bytes, n);
+    if (!data)
+      return NULL;
+    CGImageSourceRef s = CGImageSourceCreateWithData(data, NULL);
+    CGImageRef image = NULL;
+    if (s) {
+      NSDictionary *options = @{
+        (id)kCGImageSourceCreateThumbnailFromImageAlways : @YES,
+        (id)kCGImageSourceThumbnailMaxPixelSize : @(max_pixel_size),
+        (id)kCGImageSourceCreateThumbnailWithTransform : @YES,
+      };
+      image = CGImageSourceCreateThumbnailAtIndex(s, 0, (__bridge CFDictionaryRef)options);
+      CFRelease(s);
+    }
+    CFRelease(data);
+    return (void *)image;
   } @catch (NSException *error) {
     NSLog(@"Quartz native operation failed: %@", error);
     return NULL;

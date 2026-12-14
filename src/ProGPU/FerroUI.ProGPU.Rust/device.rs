@@ -655,6 +655,33 @@ impl ProGpuDevice {
         )
     }
 
+    /// Creates a sampled-only `RGBA8Unorm` texture (no `RENDER_ATTACHMENT` usage) for uploaded
+    /// bitmap images.
+    pub fn create_image_texture(&self, width: u32, height: u32) -> (wgpu::Texture, wgpu::TextureView) {
+        let texture = self.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("FerroUI ProGPU.Rust image"),
+            size: wgpu::Extent3d {
+                width: width.max(1),
+                height: height.max(1),
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+        let view = texture.create_view(&Default::default());
+        (texture, view)
+    }
+
+    /// Drives pending wgpu resource destruction without blocking.
+    pub(crate) fn poll_nonblocking(&self) {
+        let _ = self.device.poll(wgpu::PollType::Poll);
+    }
+
     /// Creates an `RGBA8Unorm` render-target + sampled texture.
     pub fn create_target(&self, width: u32, height: u32) -> (wgpu::Texture, wgpu::TextureView) {
         self.create_target_with_format(width, height, wgpu::TextureFormat::Rgba8Unorm)

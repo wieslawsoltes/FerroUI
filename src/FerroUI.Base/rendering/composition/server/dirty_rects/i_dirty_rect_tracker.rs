@@ -100,10 +100,16 @@ pub(super) fn contains_rect(outer: &LtrbRect, rect: LtrbRect) -> bool {
     rect.left >= outer.left && rect.right <= outer.right && rect.top >= outer.top && rect.bottom <= outer.bottom
 }
 
-/// C# `LtrbPixelRect.FromRectUnscaled`: left/top are truncated towards zero,
-/// right/bottom are rounded up.
+/// Outward pixel snap: left/top are floored, right/bottom are ceiled, so the
+/// pixel rectangle always conservatively encloses `rect` (including negative
+/// coordinates).
 pub(super) fn pixel_rect_from_rect_unscaled(rect: LtrbRect) -> LtrbPixelRect {
-    LtrbPixelRect::new(rect.left as i32, rect.top as i32, rect.right.ceil() as i32, rect.bottom.ceil() as i32)
+    LtrbPixelRect::new(
+        rect.left.floor() as i32,
+        rect.top.floor() as i32,
+        rect.right.ceil() as i32,
+        rect.bottom.ceil() as i32,
+    )
 }
 
 /// C# `LtrbPixelRect.ToLtrbRectUnscaled`.
@@ -1040,13 +1046,15 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn pixel_rect_conversion_truncates_left_top_and_ceils_right_bottom() {
+    fn pixel_rect_conversion_floors_left_top_and_ceils_right_bottom() {
         let px = pixel_rect_from_rect_unscaled(LtrbRect::new(1.7, 2.2, 3.1, 4.0));
         assert_eq!(LtrbPixelRect::new(1, 2, 4, 4), px);
-        // Truncation is towards zero, not a floor.
+        // Outward floor/ceil snap encloses negative coordinates without shrinkage
+        // (matching `LtrbPixelRect::from_rect_with_dpi(..., 1.0)` and
+        // `FerroLean.Src.FerroUIBase.CompositorDamageAndCulling.outward_pixel_snap_encloses_all_intervals`).
         let px = pixel_rect_from_rect_unscaled(LtrbRect::new(-1.7, -0.2, -0.5, 0.5));
-        assert_eq!(LtrbPixelRect::new(-1, 0, 0, 1), px);
-        assert_eq!(LtrbRect::new(-1.0, 0.0, 0.0, 1.0), pixel_rect_to_ltrb_rect_unscaled(px));
+        assert_eq!(LtrbPixelRect::new(-2, -1, 0, 1), px);
+        assert_eq!(LtrbRect::new(-2.0, -1.0, 0.0, 1.0), pixel_rect_to_ltrb_rect_unscaled(px));
     }
 
     #[test]

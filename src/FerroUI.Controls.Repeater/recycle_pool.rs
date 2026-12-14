@@ -199,7 +199,7 @@ impl RecyclePool {
         drop(removed);
     }
     pub(crate) fn prune_template_pools() {
-        let removed = TEMPLATE_POOLS
+        let (removed, live_pools) = TEMPLATE_POOLS
             .try_with(|pools| {
                 let mut pools = pools.borrow_mut();
                 let mut removed = Vec::new();
@@ -211,10 +211,38 @@ impl RecyclePool {
                         index += 1;
                     }
                 }
-                removed
+                let live_pools: Vec<Ref<RecyclePool>> =
+                    pools.iter().map(|entry| entry.pool.clone()).collect();
+                (removed, live_pools)
             })
             .unwrap_or_default();
         drop(removed);
+        for pool in live_pools {
+            pool.prune_dead_owners();
+        }
+    }
+    fn prune_dead_owners(&self) {
+        let dropped: Vec<ElementInfo> = {
+            let mut map = self.elements.borrow_mut();
+            let mut dropped = Vec::new();
+            map.retain(|_, bucket| {
+                let mut index = 0;
+                while index < bucket.len() {
+                    let dead = bucket[index]
+                        .owner
+                        .as_ref()
+                        .is_some_and(|weak| weak.upgrade().is_none());
+                    if dead {
+                        dropped.push(bucket.remove(index));
+                    } else {
+                        index += 1;
+                    }
+                }
+                !bucket.is_empty()
+            });
+            dropped
+        };
+        drop(dropped);
     }
     pub fn count(&self) -> usize {
         self.elements.borrow().values().map(Vec::len).sum()
@@ -239,13 +267,39 @@ impl RecyclePoolImpl for RecyclePool {
         key: &str,
         owner: Option<Ref<Control>>,
     ) -> Result<(), ElementFactoryError> {
+        const MAX_POOLED_PER_KEY: usize = 64;
         let owner = Self::owner_as_panel(owner)?.map(|panel| panel.downgrade());
         Self::release_origin_template(&element);
-        this.elements
-            .borrow_mut()
-            .entry(key.to_owned())
-            .or_default()
-            .push(ElementInfo { element, owner });
+        let (dead_entries, evicted) = {
+            let mut map = this.elements.borrow_mut();
+            let bucket = map.entry(key.to_owned()).or_default();
+            let mut dead_entries = Vec::new();
+            let mut index = 0;
+            while index < bucket.len() {
+                let dead = bucket[index]
+                    .owner
+                    .as_ref()
+                    .is_some_and(|weak| weak.upgrade().is_none());
+                if dead {
+                    dead_entries.push(bucket.remove(index));
+                } else {
+                    index += 1;
+                }
+            }
+            let evicted = if bucket.len() >= MAX_POOLED_PER_KEY {
+                Some(bucket.remove(0))
+            } else {
+                None
+            };
+            bucket.push(ElementInfo { element, owner });
+            (dead_entries, evicted)
+        };
+        drop(dead_entries);
+        if let Some(evicted) = evicted {
+            if let Some(old_owner) = evicted.owner.as_ref().and_then(WeakRef::upgrade) {
+                old_owner.children().remove(&evicted.element);
+            }
+        }
         Ok(())
     }
     fn try_get_element_core(
@@ -285,5 +339,37 @@ impl RecyclePoolImpl for RecyclePool {
             }
         }
         Ok(Some(info.element))
+    }
+}
+
+#[cfg(test)]
+mod memory_tests {
+    use super::*;
+
+    #[test]
+    fn recycle_pool_caps_per_key_and_prunes_dead_owners() {
+        let pool = RecyclePool::new();
+        let mut first_weak = None;
+        for i in 0..80 {
+            let ctrl = Control::new();
+            if i == 0 {
+                first_weak = Some(ctrl.downgrade());
+            }
+            pool.put_element(ctrl, "k").unwrap();
+        }
+        assert_eq!(pool.count(), 64);
+        assert!(first_weak.unwrap().upgrade().is_none());
+
+        let orphaned_weak = {
+            let panel = Panel::new();
+            let child = Control::new();
+            let weak = child.downgrade();
+            panel.children().add(child.clone());
+            pool.put_element_with_owner(child, "owned", Some(panel.clone().upcast())).unwrap();
+            panel.children().clear();
+            weak
+        };
+        pool.prune_dead_owners();
+        assert!(orphaned_weak.upgrade().is_none(), "elements owned by dropped panels must be pruned");
     }
 }

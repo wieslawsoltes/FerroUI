@@ -51,6 +51,7 @@ pub use i_platform_gpu::{
 };
 pub use i_platform_render_interface::{
     render_interface_supports_open_gl, IPlatformRenderInterface, IPlatformRenderInterfaceContext,
+    MemoryTrimLevel,
 };
 pub use i_platform_render_interface_region::IPlatformRenderInterfaceRegion;
 pub use i_platform_threading_interface::{IPlatformThreadingInterface, PlatformTimerHandle};

@@ -203,6 +203,15 @@ pub struct VelloDeviceTexture {
     view: wgpu::TextureView,
     id: u64,
     alpha: VelloTextureAlpha,
+    owned: bool,
+}
+
+impl Drop for VelloDeviceTexture {
+    fn drop(&mut self) {
+        if self.owned {
+            self.texture.destroy();
+        }
+    }
 }
 
 impl std::fmt::Debug for VelloDeviceTexture {
@@ -241,6 +250,7 @@ impl VelloDeviceTexture {
             view,
             id: next_texture_id(),
             alpha,
+            owned: true,
         })
     }
 
@@ -254,7 +264,7 @@ impl VelloDeviceTexture {
         alpha: VelloTextureAlpha,
     ) -> std::sync::Arc<Self> {
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        std::sync::Arc::new(Self { device: device.clone(), texture, view, id: next_texture_id(), alpha })
+        std::sync::Arc::new(Self { device: device.clone(), texture, view, id: next_texture_id(), alpha, owned: false })
     }
 
     /// The format of the texture.

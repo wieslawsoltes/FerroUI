@@ -16,6 +16,6 @@ theorem native_com_weak_never_resurrects_zero :
   refine ⟨rfl, ?_⟩
   intro r hr
   unfold comWeakTryUpgrade
-  rw [if_neg (by omega)]
+  simp only [show ¬(r = 0) by omega, ↓reduceIte]
 
 end FerroLean.Native.FerroUINative.Inc
