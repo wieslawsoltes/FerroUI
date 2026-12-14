@@ -201,6 +201,19 @@ Beyond text, context menus and menu flyouts are drawn by FerroUI on every platfo
 1. #1860 Android: PopupMenu for context menus and the keyboard shortcuts helper
 1. #1861 iPadOS pointer: UIPointerInteraction effects for FerroUI controls
 
+#### iPadOS pointer (#1861)
+
+On an iPad the view has a `UIPointerInteraction` (`ios_pointer_interaction.rs`, created with the
+view; none on other devices). Its delegate hit-tests the framework at the pointer and walks up from
+the element under it: a `Button` (so toggle buttons, check boxes, radio buttons, toggle switches
+and the parts of split and drop-down buttons) or an element whose cursor is `Hand` (a hyperlink)
+gives a region of its bounds and a shape style of its rounded rectangle (its `CornerRadius`, 8
+points when it has none, at most half its height); an element whose cursor is `IBeam` (a text box,
+selectable text) gives a vertical beam 1.25 times its font size long; anything else keeps the
+system pointer. The cursor types come from the iOS cursor factory, which keeps the standard type of
+a cursor. The styles have no preview of a view: the framework keeps drawing the hover state on the
+GPU. `UIToolTipInteraction` is not used, as tooltips do not show on iPadOS.
+
 ### 3.9 Native alerts and action sheets (#1862)
 
 A short confirmation (title, message, two or three buttons) looks most at home as the platform's alert: users recognize it, it is localized and accessible, and on iOS a choice tied to an action is an action sheet. FerroUI draws `ContentDialog` everywhere today.
@@ -313,6 +326,53 @@ request gets `Input`, `Changed` and `Pressed` on the UI thread and ends with one
 lease, when its control is detached and when the view is disposed. Features that need only the
 activation (`navigator.share`, a clipboard write) ask `has_user_activation` and make their call in the
 same dispatch. Nothing of the bridge exists before a feature asks for it.
+
+#### EditContext (#1871)
+
+In a browser with `EditContext` (Chrome and Edge 121 and later) the text input of a text box goes
+through a context attached to the view element instead of the hidden input element
+(`src/Browser/FerroUI.Browser/webapp/modules/ferroui/editContext.ts`, the page of
+`browser_text_input_method.rs`, `interop/edit_context_helper.rs`).
+
+- **Which clients.** A client that is neither masked nor a client of the exact-edit connection. A
+  password keeps its password input and the masking rules of that element (it switches back and
+  forth with its mask); `RichEditBox` keeps its textarea and its protocol. Other browsers, and an
+  application that sets `BrowserPlatformOptions::use_edit_context` to `false`, keep the hidden
+  input element.
+- **Assistive technology.** While the view mirrors its automation tree (the "Enable
+  accessibility" button, `BrowserPlatformOptions::accessibility`, or
+  `FerroView::set_accessibility_enabled`) every client goes through the hidden input element: a
+  screen reader reads and follows the caret of that focused text field, named after the text peer
+  and pointing at its multiline mirror (`accessibility.ts`). An element with a context holds no
+  text of the page, so it would be announced as an empty, unnamed application. Turning the mirror
+  on or off moves a focused client to the other route: its composition ends and the element it
+  goes through now gets its text and its keyboard hints.
+- **Mirror.** The text and the selection of the client are mirrored into the context as into the
+  input element (line breaks as spaces, UTF-16 offsets); while a composition runs the context
+  keeps its text and the latest mirror is applied when it ends. The keyboard hints
+  (`inputmode`, `enterkeyhint`, `autocapitalize`) are attributes of the view element while the
+  context is attached.
+- **Bounds.** The caret (`set_cursor_rect`) is the selection bounds of the context and the bounds
+  of each character the input method asks for (`characterboundsupdate`), converted to client
+  pixels through the box of the view (canvas offset, border and padding, ancestor transforms); the
+  control bounds are the view element. The input method window and the virtual keyboard follow
+  the caret.
+- **Events.** `compositionstart`, the `textupdate`s of a composition and `compositionend` are the
+  preedit and the commit of the client. Outside a composition a `textupdate` at the selection is
+  inserted text, an empty one next to the caret a deletion (`Backspace` or `Delete` through the key
+  route), and any other the replacement of a range (an autocorrection, through the checked
+  replacement of the input element). The context then goes back to the text the framework
+  published. The events go through the exports of the input element, so the text input method
+  treats both paths alike; the handlers of the input element ignore the input and composition
+  events of the view element while it has a context.
+- **Focus and paste.** The view element itself has the focus of the page while a text box is
+  edited, so Tab leaves the view in one step and a focus that leaves the view is not taken back,
+  as with the input element. A paste read through the paste event (browsers without the
+  asynchronous Clipboard API) is the paste of its key while the view element keeps the focus and
+  its context: Chromium dispatches the paste of an element with a context at the selection of the
+  document (the body), not at the element.
+- **Cost.** The context is made when a text box first takes the text input; hello world never
+  makes one.
 
 ## 4. Checks
 

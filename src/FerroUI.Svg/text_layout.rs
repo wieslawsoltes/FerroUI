@@ -124,7 +124,9 @@ pub(crate) fn place_runs(runs: &[RunPosition], mut advance: impl FnMut(usize) ->
         let end = (start + 1..runs.len()).find(|index| runs[*index].x.is_some() || runs[*index].y.is_some()).unwrap_or(runs.len());
         pen_x = runs[start].x.unwrap_or(pen_x);
         pen_y = runs[start].y.unwrap_or(pen_y);
-        let width: f64 = (start..end).map(|index| widths[index] + runs[index].dx).sum();
+        // FerroLean: svg_end_anchor_preserves_first_dx — first run dx shifts anchor point, not chunk width.
+        let width: f64 =
+            (start..end).map(|index| widths[index] + if index == start { 0.0 } else { runs[index].dx }).sum();
         let shift = match runs[start].anchor {
             TextAnchor::Start => 0.0,
             TextAnchor::Middle => -width / 2.0,
