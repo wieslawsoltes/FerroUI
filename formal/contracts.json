@@ -57937,6 +57937,55 @@
       "law": "FerroLean.Src.FerroUIEditCore.RopeCrlfAndArenaAnchors.document_reentrant_rejected_and_end_update_unwind_safe",
       "pattern": "struct EndUpdateGuard<'a>[\\s\\S]*?impl Drop for EndUpdateGuard<'_>",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.bitmap_image_generation_and_demand",
+      "file": "src/FerroUI.Base/media/imaging/bitmap_image.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_bitmap_image_generation_and_demand_laws",
+      "pattern": "generation: Cell<u64>,[\\s\\S]*?demand: Cell<usize>,",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.bitmap_image_options_decode_pixel_type_and_flags",
+      "file": "src/FerroUI.Base/media/imaging/bitmap_image_options.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_bitmap_image_options_discriminants_and_flags",
+      "pattern": "Physical = 0,[\\s\\S]*?Logical = 1,[\\s\\S]*?IGNORE_IMAGE_CACHE = 8;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.image_fetcher_first_outcome_wins",
+      "file": "src/FerroUI.Base/media/imaging/image_fetcher.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_fetcher_first_outcome_and_progress_bounds",
+      "pattern": "pub fn complete\\(&self, result: ImageFetchResult\\)[\\s\\S]*?if state\\.outcome\\.is_none\\(\\) \\{[\\s\\S]*?state\\.outcome = Some\\(result\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.image_workers_max_workers_bound",
+      "file": "src/FerroUI.Base/media/imaging/image_workers.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_workers_pool_bound",
+      "pattern": "const MAX_WORKERS: usize = 4;[\\s\\S]*?\\.clamp\\(1, MAX_WORKERS\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_controls.image_source_load_resume",
+      "file": "src/FerroUI.Controls/image.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootFilesPart03.image_property_slot_precedence",
+      "pattern": "subscribed_to_source: Cell<bool>,[\\s\\S]*?this\\.resume_source_load\\(\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.markup.ferro_ui_markup_xaml_loader.web_url_bitmap_image_intrinsic",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/ferro_xaml_il_language_parse_intrinsics.rs",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.ParseIntrinsicsAndConditions.uri_kind_rejects_empty_and_classifies_leading_slash",
+      "pattern": "pub\\(crate\\) fn is_web_url\\(text: &str\\) -> bool[\\s\\S]*?starts_with\\(b\"http://\"\\) \\|\\| starts_with\\(b\"https://\"\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.image_cache_budget_and_key_clamp",
+      "file": "src/FerroUI.Base/media/imaging/image_cache.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_cache_budget_and_key_clamp",
+      "pattern": "decode_width: decode_width\\.max\\(0\\), decode_height: decode_height\\.max\\(0\\)[\\s\\S]*?else if entry\\.bytes <= self\\.budget_bytes && self\\.max_entries > 0",
+      "dotall": true
     }
   ]
 }
