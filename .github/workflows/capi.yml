@@ -141,11 +141,15 @@ jobs:
         with:
           submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          components: clippy
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
           key: capi-abi
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
+      - name: Clippy on ferroui-capi (areas, no desktop)
+        run: cargo clippy --locked -p ferroui-capi --no-default-features --features type-tables,areas --all-targets --no-deps -- -D warnings
       - name: Rust tests of the ABI and the header check
         run: cargo test --locked -p ferroui-capi --no-default-features --features areas --lib
       # The function table is the one of the header, its entries append-only (docs/c-abi.md, section 28).
@@ -242,11 +246,15 @@ jobs:
         with:
           submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          components: clippy
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
           key: capi-desktop
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
+      - name: Clippy on ferroui-capi (all targets)
+        run: cargo clippy --locked -p ferroui-capi --all-targets --no-deps -- -D warnings
       - name: Rust tests of the ABI with the desktop platform
         run: cargo test --locked -p ferroui-capi --lib
       - name: Build the hello world and the C tests
