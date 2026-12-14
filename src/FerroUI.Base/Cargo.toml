@@ -127,6 +127,15 @@ icu_locale_core = { workspace = true, features = ["alloc"] }
 [target.'cfg(all(unix, not(target_os = "emscripten")))'.dependencies]
 libc.workspace = true
 
+# Unify shared leaf features across native targets so switching between app libraries, headless
+# tests and desktop hosts does not recompile `ferroui-base` with a second feature hash
+# (`bitflags/std` is enabled by native platform crates; `percent-encoding`'s `default` feature is
+# an alias for `std`, which `url` already enables). Excluded on `emscripten` so WebAssembly
+# feature sets stay untouched.
+[target.'cfg(not(target_os = "emscripten"))'.dependencies]
+bitflags = { workspace = true, features = ["std"] }
+percent-encoding = "2"
+
 [target.'cfg(any(windows, all(unix, not(target_arch = "wasm32"))))'.dependencies]
 serde_json = { workspace = true, optional = true }
 
@@ -134,6 +143,12 @@ serde_json = { workspace = true, optional = true }
 # The source scanner and the export of the type model: the standard library and `syn`, nothing of the
 # framework.
 ferroui-build-scan = { workspace = true }
+
+# On Linux, `ferroui-freedesktop` (`zbus_macros` / `async-trait`) enables `full` and `visit-mut`
+# on host `syn` v3. Unifying them here prevents switching between app/headless targets and Linux
+# desktop hosts from recompiling `displaydoc`/`zerovec-derive` -> `icu_locale_core` -> `ferroui-base`.
+[target.'cfg(target_os = "linux")'.build-dependencies]
+syn = { version = "3", features = ["full", "visit-mut"] }
 
 # `--cfg ferro_tls_table` makes every `ferro_thread_local!` of a build use the table of the Android
 # targets on a Linux or macOS host, so that test suites run against it (`ferro_thread_local.rs`).
