@@ -351,7 +351,6 @@ fn check_cancelled(cancellation: &CancellationToken) -> Result<(), StudioError> 
     }
 }
 
-
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum AiModelListSource {

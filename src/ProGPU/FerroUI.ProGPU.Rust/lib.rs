@@ -7,6 +7,7 @@ extern crate wgpu31 as wgpu;
 pub use progpu;
 pub use progpu::ray_tracing;
 
+mod aat_morx;
 mod app;
 mod bitmap;
 mod color_glyph;

@@ -56598,7 +56598,7 @@
     {
       "id": "src.ferro_ui_browser.browser_uses_edit_context_exact_partition",
       "file": "src/Browser/FerroUI.Browser/browser_text_input_method.rs",
-      "pattern": "fn\\s+uses_edit_context\\(available:\\s*bool,\\s*masked:\\s*bool,\\s*text_input_element:\\s*bool\\)",
+      "pattern": "fn\\s+uses_edit_context\\(available:\\s*bool,\\s*masked:\\s*bool,\\s*text_input_element:\\s*bool,\\s*accessible:\\s*bool\\)",
       "law": "FerroLean.Interconnected.EditContextAndModalFocusBridge.browser_uses_edit_context_exact_partition"
     },
     {
@@ -57482,6 +57482,18 @@
       "file": "src/Skia/FerroUI.Skia/Cargo.toml",
       "pattern": "default = \\[\"opengl\", \"metal\", \"vulkan-interop\"\\][\\s\\S]*?vulkan-interop = \\[\"dep:ferroui-vulkan\"\\]",
       "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.aat_morx_rtl_direction_and_bounds",
+      "file": "src/ProGPU/FerroUI.ProGPU/aat_morx.rs",
+      "pattern": "const MAX_COMPONENT_STACK: usize = 64;[\\s\\S]*?const MAX_ACTIONS_PER_TRANSITION: usize = 64;[\\s\\S]*?let reverse = if logical \\{ descending \\} else \\{ descending \\^ is_rtl \\};",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.aat_morx_rtl_direction_and_bounds"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.aat_morx_rtl_direction_and_bounds",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/aat_morx.rs",
+      "pattern": "const MAX_COMPONENT_STACK: usize = 64;[\\s\\S]*?const MAX_ACTIONS_PER_TRANSITION: usize = 64;[\\s\\S]*?let reverse = if logical \\{ descending \\} else \\{ descending \\^ is_rtl \\};",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.aat_morx_rtl_direction_and_bounds"
     },
     {
       "id": "haptics.android.click_constant",
