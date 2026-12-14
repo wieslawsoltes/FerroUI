@@ -1,9 +1,17 @@
 # Build compiler architecture
 
-**Proposal; not implemented or benchmarked.** This review uses the source at
-`98a56f09459c8ae02f07a2bcd235c0e87b4d44b3`. It complements the
+**Proposal; partially addressed, full extraction not yet implemented or benchmarked.** This review
+uses the source at `98a56f09459c8ae02f07a2bcd235c0e87b4d44b3`. It complements the
 [performance guide](build-performance.md), [CI audit](build-performance-ci-audit.md)
 and [research review](build-performance-research.md).
+
+> **Status update:** Native single-host builds no longer compile two separate `ferroui-base` units
+> for `ferroui-themes-winui`: `ferroui-markup-xaml-loader` now gates `ferroui-base/full-themes` to
+> its `runtime` feature and aligns `compiler` on `ferroui-base/markup-functions`, so Cargo shares a
+> single `ferroui-base` compilation unit between host build tools and native target crates. The
+> `ferroui-markup-core` extraction described below remains the medium-term target for removing
+> `ferroui-base` from host build-script prerequisites during cross-compilation (WebAssembly,
+> Android, iOS) and isolating build scripts from runtime-only edits to `ferroui-base`.
 
 The next architectural improvement is to remove the UI runtime from the
 model-based XAML compiler's host dependencies. Extract shared parsing and

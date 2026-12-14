@@ -61,6 +61,18 @@ impl GaneshGrContext {
         self.flushes.get()
     }
 
+    /// Records a surface flush and periodically reclaims stale browser GPU cache resources.
+    pub(crate) fn note_surface_flush(&self) {
+        let count = self.flushes.get().wrapping_add(1);
+        self.flushes.set(count);
+        #[cfg(target_os = "emscripten")]
+        if count % 120 == 0 {
+            if let Some(context) = self.context.borrow_mut().as_mut() {
+                context.perform_deferred_cleanup(std::time::Duration::from_secs(10), None);
+            }
+        }
+    }
+
     /// Runs `f` with the direct context, for creating surfaces that wrap
     /// platform framebuffers.
     ///
@@ -129,7 +141,7 @@ impl ISkiaGrContext for GaneshGrContext {
         self.with_context(|context| {
             gpu::surfaces::render_target(
                 context,
-                Budgeted::No,
+                Budgeted::Yes,
                 image_info,
                 None,
                 SurfaceOrigin::BottomLeft,
@@ -148,7 +160,7 @@ impl ISkiaGrContext for GaneshGrContext {
         if let Some(context) = self.context.borrow_mut().as_mut() {
             context.flush_and_submit();
         }
-        self.flushes.set(self.flushes.get() + 1);
+        self.note_surface_flush();
         self.finish_frame_submission();
     }
 
