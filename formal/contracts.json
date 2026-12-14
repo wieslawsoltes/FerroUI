@@ -57498,7 +57498,7 @@
     {
       "id": "components.ferroboard_src_ferroboard_controls.subscription_guard",
       "file": "components/FerroBoard/src/FerroBoard.Controls/primitives/touch_button.rs",
-      "pattern": "\\}\\)\\.detach\\(\\);",
+      "pattern": "\\}\\)\\s*\\.detach\\(\\);",
       "law": "FerroLean.Src.FerroUISystem.SubscriptionGuards.subscription_guard_single_ending",
       "description": "components/FerroBoard/src/FerroBoard.Controls: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
     },
