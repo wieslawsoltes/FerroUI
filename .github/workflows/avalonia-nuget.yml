@@ -192,6 +192,9 @@ jobs:
       - name: Linux system dependencies
         if: runner.os == 'Linux'
         run: |
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libfontconfig1-dev libfreetype6-dev pkg-config
       - name: Build and stage native binaries (${{ matrix.rid }})
@@ -295,6 +298,9 @@ jobs:
           dotnet-version: '11.0.x'
       - name: Linux runtime libs for managed test suite
         run: |
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libfontconfig1 libfreetype6
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -374,6 +380,9 @@ jobs:
       - name: Linux runtime libs
         if: runner.os == 'Linux'
         run: |
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libfontconfig1 libfreetype6
       - name: Restore, run, and publish Avalonia + SkiaSharp v3 consumer without Rust toolchain
