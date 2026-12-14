@@ -2947,5 +2947,8 @@ Compared with the headless capture of the same window, a capture shows what only
 frame and maps the answers of the renderer. `samples/CApi/capture_window_test.c`
 (`make -C samples/CApi test-capture-window`) runs an application on the desktop, shows a window,
 captures it from a timer, checks that the PNG has the size of the window in device pixels, changes its
-text and checks that the next capture shows it; without a display, or where the renderer cannot read
-its frame back, it says it skipped. The workflow `capi.yml` runs it on macOS and on Linux under Xvfb.
+text and checks that the next capture shows it. Without a display, where the renderer cannot read
+its frame back, or where the session never lets the shown window draw a frame (`FERRO_INVALID_STATE`
+after 10 seconds, as on the desktop of a hosted macOS runner), it says it skipped; once a frame is
+captured, every check of the frame must pass. The workflow `capi.yml` runs it on macOS and on Linux
+under Xvfb.

@@ -427,6 +427,32 @@ private def handleLine (line : String) : String :=
     s!"{n} {if ok then 1 else 0}"
   | ["a11y_next_id", id] =>
     toString (FerroLean.Performance.BrowserBridgeBoundedQueues.nextA11yNodeId (id.toNat?.getD 0))
+  | ["ieee_min64", a, b] =>
+    toString (FerroLean.Core.Models.Ieee754LayoutMath.ferroMin64 (a.toNat?.getD 0) (b.toNat?.getD 0))
+  | ["ieee_max64", a, b] =>
+    toString (FerroLean.Core.Models.Ieee754LayoutMath.ferroMax64 (a.toNat?.getD 0) (b.toNat?.getD 0))
+  | ["ieee_eq64", a, b] =>
+    if FerroLean.Core.Models.Ieee754LayoutMath.ferroEquals64 (a.toNat?.getD 0) (b.toNat?.getD 0) then "1" else "0"
+  | ["round_ties_even_half", h] =>
+    toString (FerroLean.Core.Models.Ieee754LayoutMath.roundTiesEvenHalf (h.toInt?.getD 0))
+  | ["browser_unpremul", c, a] =>
+    toString (FerroLean.Core.Models.Ieee754LayoutMath.browserUnpremulByte (c.toNat?.getD 0) (a.toNat?.getD 0))
+  | ["browser_resize_box", cw, ch, dw, dh] =>
+    let (w, h) := FerroLean.Src.Browser.FerroUIBrowser.BrowserRenderResizeDeep.resolveResizeBox
+      (cw.toInt?.getD 0) (ch.toInt?.getD 0) (dw.toInt?.getD 0) (dh.toInt?.getD 0)
+    s!"{w} {h}"
+  | ["dispatcher_max_chain", mask] =>
+    match FerroLean.Src.FerroUI.Base.Ieee754AndConcurrencyDeep.maxChainIndex (mask.toNat?.getD 0) with
+    | some idx => toString idx
+    | none => "none"
+  | ["band_queue_send", items, senders, alive, parked] =>
+    let st : FerroLean.Src.Skia.FerroUISkia.BandQueueConcurrencyDeep.BandQueueState :=
+      { items := items.toNat?.getD 0, senders := senders.toNat?.getD 0,
+        receiverAlive := alive == "1", parked := parked == "1" }
+    let (st', ok, wake) := FerroLean.Src.Skia.FerroUISkia.BandQueueConcurrencyDeep.sendStep st
+    s!"{st'.items} {if ok then 1 else 0} {if wake then 1 else 0}"
+  | ["vulkan_next_slot", cur, cnt] =>
+    toString (FerroLean.Src.FerroUI.Vulkan.SwapchainFenceDeep.nextFrameSlot (cur.toNat?.getD 0) (cnt.toNat?.getD 0))
   | _ => s!"ERR unknown_command:{line.trim}"
 
 def main : IO Unit := do

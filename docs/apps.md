@@ -174,6 +174,23 @@ cargo --config FerroUI/.cargo/compiler-cache.toml build --locked   # sccache as 
 cargo --config FerroUI/.cargo/build-tools.toml build --locked      # optimised source scanner
 ```
 
+For day-to-day multi-worktree development, `cargo-ferro` (`FerroUI/src/tools/cargo-ferro`, zero
+external dependencies) configures worktree-safe `SCCACHE_BASEDIRS`, split incremental compilation
+(framework crates cached via `sccache`, app crates compiled incrementally), environment diagnostics
+(`cargo ferro doctor`), and multi-target feature-coherence checks (`cargo ferro coherence`).
+
+### Optional theme and Skia features
+
+When an application does not use built-in dialogs, video/camera media controls, or every GPU interop
+backend, it can disable default features on the theme and Skia crates to shrink both compile time
+and its dependency graph:
+
+```toml
+ferroui-themes-winui = { version = "...", default-features = false }                 # opt back into ["dialogs", "media-controls"] as needed
+ferroui-themes-fluent = { version = "...", default-features = false }                # opt back into ["dialogs"] as needed
+ferroui-skia = { version = "...", default-features = false, features = ["metal"] }     # choose from ["opengl", "metal", "vulkan-interop"]
+```
+
 ### The export trie of an executable
 
 On macOS and iOS, outside the dev profile, `ferroui_build::Build` links the binary targets of the
@@ -385,8 +402,22 @@ Inputs: `test`, `check`, `apt-packages` (extra Ubuntu packages), `script`, `brow
 one per line, of smoke errors to leave out), `browser-tests`, `browser-tests-pull-request` (the
 lines for pull requests when they differ, for example fewer of the slow ones) and `browser-tests-setup`, `android` and
 `ios` (the arguments of the packaging scripts; empty: no package), `pages` (default `true`),
-`size-report` (default `false`: what the module of the site is made of, see below). The actions
-are pinned by commit, as in the workflows of this repository.
+`size-report` (default `false`: what the module of the site is made of, see below),
+`feature-coherence` (optional newline-separated `NAME=PKG[,PKG...]` groups verified in the
+conventions job by `FerroUI/scripts/ci/check_feature_coherence.py`), `sccache` (default `false`:
+use worktree-safe sccache in the test job), `min-free-gb` (default `0`: prune `CARGO_TARGET_DIR`
+once at job start when free disk space drops below this GiB threshold), `wasm-cache` (default
+`false`: cache the built browser site under a SHA-256 fingerprint of build inputs and FerroUI
+revision, verified against a per-file SHA-256 manifest before skipping `build-browser.sh`), and
+`wasm-cache-exclude` (extra newline-separated globs excluded from `wasm-cache` fingerprinting,
+such as `server/**` or `tests/**`). The actions are pinned by commit, as in the workflows of this
+repository.
+
+Custom workflows (for example self-hosted runner pipelines or multi-job desktop matrices) can also
+call the composite action `wieslawsoltes/FerroUI/.github/actions/setup-ferro@main` (or
+`./FerroUI/.github/actions/setup-ferro`) with `target: test | desktop | web`, optional
+`sccache: "true"`, `isolate-target-dir: "true"` (per-runner `CARGO_TARGET_DIR`), `min-free-gb`, and
+`install-cargo-ferro: "true"`.
 
 What the WebAssembly module is made of: with `size-report: true` the browser job links the
 browser package a second time with the names of its functions and a link map, and
