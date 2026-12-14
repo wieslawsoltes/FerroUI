@@ -119,11 +119,16 @@ pub use theme_unit_graph::{document_references, DocumentReferences};
 mod transform;
 
 pub use compiled::{
-    class_document_group, class_of_document, compile_documents_with, generate_class_file_with, generate_file_with, ClassConstructor, ClassFile,
-    ClassGroup, CompiledDocument, EmitterHost, GeneratedFile, CLASS_GROUP_NOT_TRANSFORMED, GROUP_NOT_TRANSFORMED,
+    class_document_group, class_of_document, compile_documents_with, compile_documents_with_auxiliary,
+    generate_class_file_with, generate_class_file_with_auxiliary, generate_file_with, generate_file_with_auxiliary,
+    AuxiliaryDocument, ClassConstructor, ClassFile, ClassGroup, CompiledDocument, EmitterHost, GeneratedFile,
+    CLASS_GROUP_NOT_TRANSFORMED, GROUP_NOT_TRANSFORMED,
 };
 #[cfg(any(feature = "emitter", all(test, feature = "runtime")))]
-pub use runtime_host::{compile_documents, generate_class_file, generate_file, generate_file_with_runtime_types};
+pub use runtime_host::{
+    compile_documents, generate_class_file, generate_file, generate_file_with_runtime_types,
+    generate_file_with_runtime_types_auxiliary,
+};
 #[cfg(all(any(test, feature = "testing"), any(feature = "emitter", all(test, feature = "runtime"))))]
 pub use runtime_host::{transformed_class_group, transformed_namespace_table, transformed_tree};
 pub use transform::{
