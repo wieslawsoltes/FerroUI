@@ -381,7 +381,7 @@
     {
       "path": "src/FerroUI.Controls.Map",
       "domain": "controlsAndThemes",
-      "fileCount": 9,
+      "fileCount": 12,
       "primaryLaw": "FerroLean.Src.FerroUIControlsMap.Root.controls_map_web_mercator_tile_bounds_and_zoom_clamped"
     },
     {

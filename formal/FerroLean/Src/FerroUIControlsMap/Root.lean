@@ -34,4 +34,22 @@ theorem controls_map_web_mercator_tile_bounds_and_zoom_clamped
   · unfold mapClampZoom; omega
   · unfold mapClampZoom; omega
 
+/-- `MapControl` automation scroll step and OSM tile cache policy (`automation.rs`, `osm.rs`, #556):
+    `SMALL_STEP = 64 > 0`, scroll percentage clamps to `[0, 100]` idempotently, and
+    `OPEN_STREET_MAP_CACHE_AGE = 7 * 24 * 60 * 60 = 604800 > 0`. -/
+def mapScrollSmallStep : Nat := 64
+def mapOsmCacheAgeSecs : Nat := 7 * 24 * 60 * 60
+
+def mapClampScrollPercent (pct : Int) : Int :=
+  max 0 (min 100 pct)
+
+theorem controls_map_automation_scroll_and_osm_cache_policy (pct : Int) :
+    0 < mapScrollSmallStep ∧
+    mapOsmCacheAgeSecs = 604800 ∧
+    0 ≤ mapClampScrollPercent pct ∧
+    mapClampScrollPercent pct ≤ 100 ∧
+    mapClampScrollPercent (mapClampScrollPercent pct) = mapClampScrollPercent pct := by
+  simp [mapScrollSmallStep, mapOsmCacheAgeSecs, mapClampScrollPercent]
+  omega
+
 end FerroLean.Src.FerroUIControlsMap.Root
