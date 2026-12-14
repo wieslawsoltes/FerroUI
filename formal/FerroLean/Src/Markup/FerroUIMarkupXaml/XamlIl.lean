@@ -2,7 +2,7 @@
   # FerroLean.Src.Markup.FerroUIMarkupXaml.XamlIl
 -/
 
-namespace FerroLean.Tooling
+namespace FerroLean.Src.Markup.FerroUIMarkupXaml.XamlIl
 
 /-- `TypedStyleProgram` balanced `Style`/`EndStyle` nesting (`1` = open, `0` = close). -/
 def styleNestingStep (depth : Nat) (isOpen : Bool) : Option Nat :=
@@ -14,4 +14,4 @@ theorem xaml_style_open_close_roundtrip (d : Nat) :
     (styleNestingStep d true >>= fun d' => styleNestingStep d' false) = some d := by
   simp [styleNestingStep, Bind.bind, Option.bind]
 
-end FerroLean.Tooling
+end FerroLean.Src.Markup.FerroUIMarkupXaml.XamlIl
