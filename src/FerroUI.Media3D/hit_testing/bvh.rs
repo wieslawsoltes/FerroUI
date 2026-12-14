@@ -66,9 +66,15 @@ impl Bounds {
         let mut near = 0.0f64;
         let mut far = f64::INFINITY;
         for axis in 0..3 {
+            // FerroLean: media3d_bvh_face_grazing_ray_hits — check axis-parallel rays directly to avoid 0 * inf = NaN.
+            if !inverse[axis].is_finite() {
+                if origin[axis] < self.min[axis] || origin[axis] > self.max[axis] {
+                    return false;
+                }
+                continue;
+            }
             let t1 = (self.min[axis] - origin[axis]) * inverse[axis];
             let t2 = (self.max[axis] - origin[axis]) * inverse[axis];
-            // A NaN (a ray in the plane of a face of the box) leaves the interval as it is.
             near = near.max(t1.min(t2));
             far = far.min(t1.max(t2));
         }
