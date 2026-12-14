@@ -1502,6 +1502,29 @@ impl SceneBuilder {
         self.stream.len()
     }
 
+    /// Shrinks oversized staging buffers before parking this builder in the browser scene pool.
+    #[cfg(target_os = "emscripten")]
+    pub(crate) fn trim_pooled(&mut self) {
+        const MAX_POOLED_BYTES: usize = 512 * 1024;
+        const MAX_POOLED_GLYPH_ENTRIES: usize = 4096;
+        self.stream.clear();
+        if self.stream.capacity() > MAX_POOLED_BYTES {
+            self.stream.shrink_to(MAX_POOLED_BYTES);
+        }
+        self.arena.clear();
+        if self.arena.capacity() > MAX_POOLED_BYTES {
+            self.arena.shrink_to(MAX_POOLED_BYTES);
+        }
+        self.glyph_key_fast.clear();
+        if self.glyph_key_fast.capacity() > MAX_POOLED_GLYPH_ENTRIES {
+            self.glyph_key_fast.shrink_to(MAX_POOLED_GLYPH_ENTRIES);
+        }
+        self.glyph_key_pages.clear();
+        self.glyph_key_pages.shrink_to_fit();
+        self.last_face_ptr = 0;
+        self.faces.clear();
+    }
+
     /// Builds the scene stream and moves the backing buffer out without copying, replacing it
     /// with `recycle` so a background worker can consume the stream while the next generation is
     /// recorded.
