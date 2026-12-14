@@ -174,16 +174,20 @@ against the full dynamic library: "mis-aligned LINKEDIT string pool".
 - **Where it came from.** The string table of a Mach-O file follows its indirect symbol table, whose entries are 4
   bytes. The full library has 1,089 of them (the library by use has 1,054).
   - The linker pads before the string table, so the library as linked is aligned.
-  - The misalignment is made after the link, by Apple's `strip`. `rustc` runs `strip` on a dynamic library when
-    the profile strips: `release` strips the debug information by default, and `dist` strips the symbols. `strip`
-    rewrites the link-edit data without the padding.
+  - The misalignment is made after the link, by `rustc`'s bundled `rust-objcopy` (LLVM objcopy). `rustc` runs it on
+    a dynamic library when the profile strips: `release` strips debug information by default, and `dist` strips the
+    symbols. `rust-objcopy` rewrites the link-edit data without the 8-byte padding before the string table (Apple's
+    own `strip -S` keeps the alignment of an aligned input).
   - With an even count there is nothing to pad. That is why the library by use, the library without a renderer and
     a small Rust `cdylib` were not affected, and why `strip -x` by hand and the classic linker showed the same thing.
   - The newest linker is the first to refuse such a file as an input; the `C ABI` workflow's macos-15 runner accepts
     it.
-- **The fix.** `capi_package.py` builds the dynamic library with the linker's own stripping:
-  - `-Wl,-x` (no local symbols) and `-Wl,-S` (no debug information);
-  - `-C strip=none`, so that `rustc` does not run `strip`.
+- **The fix.** Both source builds (`Cargo.toml` and `src/FerroUI.CApi/build.rs`, #2258) and `capi_package.py` hand
+  stripping of the dynamic library to the linker instead of `rust-objcopy`:
+  - `-Wl,-x` (no local symbols) and `-Wl,-S` (no debug information) via `cargo::rustc-cdylib-link-arg` on Apple
+    targets;
+  - `strip = "none"` for `ferroui-capi` in the stripping profiles (`release`, `dist`, `dist-pgo`), so `rustc` does
+    not rewrite the Mach-O file after linking.
 
   The library is the same size, 35.3 MB in `release`. Its string table is aligned. With the newest linker, programs
   link against it, and the C tests of the ABI and the hello world run against it.
