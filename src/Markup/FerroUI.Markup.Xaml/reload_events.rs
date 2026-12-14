@@ -341,8 +341,9 @@ mod handler_change_drop_tests {
     #[test]
     fn dropping_unaccepted_handler_change_after_commit_restores_old_active() {
         let root = ferroui_base::instantiate(Interactive::construct());
-        let old_gen = EventGeneration::published();
-        let new_gen = EventGeneration::staged();
+        let owner: Ref<FerroObject> = root.clone().upcast();
+        let old_gen = EventGeneration::new(&owner, true);
+        let new_gen = EventGeneration::new(&owner, false);
         assert!(old_gen.active.get());
         {
             let mut change = HandlerChange {
