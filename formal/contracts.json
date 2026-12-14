@@ -28821,6 +28821,34 @@
       "pattern": "fn\\ watch_value\\(\\&self,\\ key:\\ K\\)\\ \\->\\ std::rc::Rc<dyn\\ ferroui_system::IObservable<T>>\\ \\{"
     },
     {
+      "id": "src.ferro_ui_controls_virtual_image.quantize_pixels",
+      "file": "src/FerroUI.Controls.VirtualImage/decode_size.rs",
+      "law": "FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.virtual_image_quantize_aligned_and_ge",
+      "pattern": "pub\\s+fn\\s+quantize_pixels",
+      "note": "DecodeSizeCalculator::compute and quantize_pixels round positive pixel sizes up to bucket_step multiples."
+    },
+    {
+      "id": "src.ferro_ui_controls_virtual_image.control_viewport_gating",
+      "file": "src/FerroUI.Controls.VirtualImage/virtual_image.rs",
+      "law": "FerroLean.Src.FerroUIControlsVirtualImage.Controls.virtual_image_control_viewport_gating_sound",
+      "pattern": "pub\\s+fn\\s+handle_effective_viewport",
+      "note": "VirtualImage gates offscreen loads to DeferredOffscreen and releases active handles on offscreen/detach."
+    },
+    {
+      "id": "src.ferro_ui_controls_virtual_image.generation_gate",
+      "file": "src/FerroUI.Controls.VirtualImage/handle.rs",
+      "law": "FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.virtual_image_generation_gate_rejects_stale",
+      "pattern": "pub\\s+fn\\s+try_commit_handle",
+      "note": "RequestGenerationGate drops stale ImageHandles deterministically when generation does not match."
+    },
+    {
+      "id": "src.ferro_ui_controls_virtual_image.memory_store_active_lease",
+      "file": "src/FerroUI.Controls.VirtualImage/memory_store.rs",
+      "law": "FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.virtual_image_memory_store_bypass_and_lease_protection",
+      "pattern": "fn\\s+trim_memory_level\\(&self,\\s*level:\\s*MemoryTrimLevel\\)",
+      "note": "MemoryImageStore enforces byte/entry LRU bounds, oversized bypass, active-handle leases, and MemoryTrimLevel trims."
+    },
+    {
       "id": "src.ferro_ui_dynamic_data.cache_ops_when_any_property_changed_module_exports_contract",
       "file": "src/FerroUI.DynamicData/cache/ops/when_any_property_changed.rs",
       "law": "FerroLean.Src.FerroUIDynamicData.CacheFilesPart08.cache_ops_when_any_property_changed_module_exports_contract",
