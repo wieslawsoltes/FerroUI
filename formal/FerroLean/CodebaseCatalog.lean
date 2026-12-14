@@ -262,7 +262,8 @@ private def fcbChunk12 : List CodebaseUnit := [
   ⟨"src/iOS/FerroUI.iOS", .platformOs, 52, "FerroLean.Platform.ios_screen_bounds_preserves_area"⟩,
   ⟨"src/tools/FerroUI.CApi.Generator", .designerAndDevTools, 13, "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_ids_20bit_pack_bijection"⟩,
   ⟨"src/tools/MicroCom.CodeGenerator", .designerAndDevTools, 10, "FerroLean.DirectToolingText.microcom_codegen_vtable_slots_monotone_ge_iunknown"⟩,
-  ⟨"src/tools/RichTextOracle", .designerAndDevTools, 2, "FerroLean.DirectToolingText.richtext_oracle_tom_vtable_slots_ordered"⟩
+  ⟨"src/tools/RichTextOracle", .designerAndDevTools, 2, "FerroLean.DirectToolingText.richtext_oracle_tom_vtable_slots_ordered"⟩,
+  ⟨"src/tools/cargo-ferro", .designerAndDevTools, 8, "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_coherence_single_root_invariant"⟩
 ]
 
 def allFerroCodebaseUnits : List CodebaseUnit :=
@@ -442,8 +443,8 @@ private theorem fcbPrefix12_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++ 
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
-/-- Exact count of ALL cataloged FerroUI codebase crates (195 crates across 10 domains). -/
-theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 195 := by
+/-- Exact count of ALL cataloged FerroUI codebase crates (196 crates across 10 domains). -/
+theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 196 := by
   unfold allFerroCodebaseUnits
   simp only [List.length_append]
   decide
