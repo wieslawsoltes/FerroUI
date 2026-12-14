@@ -705,6 +705,13 @@ getrandom = { version = "0.4" }
 lto = "thin"
 panic = "abort"
 
+# Do not let rustc strip ferroui-capi's cdylib with rust-objcopy after the link (#2258):
+# LLVM objcopy rewrites Mach-O LINKEDIT without the 8-byte alignment padding before the
+# string table when the indirect symbol count is odd, which ld and dyld on macOS 27 refuse.
+# Stripping of the cdylib is passed directly to the linker by src/FerroUI.CApi/build.rs.
+[profile.release.package.ferroui-capi]
+strip = "none"
+
 # `release` with unwinding, for a program that catches panics to carry on (a plug-in host, a tool
 # that isolates the code it runs). Tests and benchmarks unwind in every profile.
 [profile.release-unwind]
@@ -792,6 +799,10 @@ opt-level = "z"
 [profile.dist.package.ferroui-diagnostics]
 opt-level = "z"
 
+# Hand cdylib stripping to the linker instead of post-link rust-objcopy (#2258).
+[profile.dist.package.ferroui-capi]
+strip = "none"
+
 # Hybrid thin-LTO + LLVM IRPGO release profile (#2235, docs/binary-size.md, section 4.37):
 # inherits `release` (opt-level = 3, panic = "abort"), uses parallel thin LTO (`codegen-units = 16`)
 # for 3x-8x faster builds than `dist` fat LTO, strips symbols, and keeps cold theme/dialog/tooling
@@ -836,6 +847,10 @@ opt-level = "z"
 
 [profile.dist-pgo.package.ferroui-diagnostics]
 opt-level = "z"
+
+# Hand cdylib stripping to the linker instead of post-link rust-objcopy (#2258).
+[profile.dist-pgo.package.ferroui-capi]
+strip = "none"
 
 # The Ribbon gallery in the browser: a debug build keeps within Chromium's limit of the size of a
 # WebAssembly module without its debug information.
