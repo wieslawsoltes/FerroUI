@@ -57689,6 +57689,12 @@
       "law": "FerroLean.Src.FerroUICApi.MachoLinkeditAlignment.macho_unpadded_stroff_misaligns_odd_indirect",
       "pattern": "\\[profile\\.release\\.package\\.ferroui-capi\\]\\s*strip = \"none\"",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_browser.a11y_incremental_layout_bounds_budget",
+      "file": "src/Browser/FerroUI.Browser/browser_accessibility.rs",
+      "law": "FerroLean.Performance.BrowserBridgeBoundedQueues.browser_a11y_incremental_bounds_budget_terminates",
+      "pattern": "pub\\(crate\\) const LAYOUT_BOUNDS_BUDGET_PER_FRAME: usize = 128;"
     }
   ]
 }
