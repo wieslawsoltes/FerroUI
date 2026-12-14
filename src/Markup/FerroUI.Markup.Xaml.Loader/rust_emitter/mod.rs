@@ -133,6 +133,8 @@ pub use transform::{
 pub use compiled_resources::CompiledMarkupTypeSystem;
 pub use compiled_resources::CompiledDocumentBuildMethod;
 pub use emitter::{emit_document, set_compile_time_declared_properties, set_typed_path_properties, UnsupportedNode};
+#[cfg(test)]
+pub(crate) use emitter::{brace_balance_for_test, without_strings_for_test};
 pub use emitter::theme_styles::{
     resolves_template_bindings, with_resolved_template_bindings, DEFAULT_RESOLVED_TEMPLATE_BINDINGS,
 };

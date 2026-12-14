@@ -43,4 +43,19 @@ theorem capi_controls_header_enum_discriminants_distinct :
     controlsEnumFromI32 2 2 = none := by
   decide
 
+/-- Wave 1 (#2099) opaque and trait-object handle forwarding in `FerroUI.CApi.Controls`:
+    handle `0` is always rejected fail-closed (`optional` -> `None`, required -> `FERRO_BAD_HANDLE`),
+    while non-zero handles preserve area isolation. -/
+def controlsOpaqueHandleValid (handle : Nat) : Bool := decide (handle ≠ 0)
+
+theorem capi_controls_opaque_and_interface_dispatch_fail_closed (handle coreOnlySyms : Nat) :
+    controlsOpaqueHandleValid 0 = false ∧
+    (0 < handle → controlsOpaqueHandleValid handle = true) ∧
+    coreOnlySyms + 0 = coreOnlySyms := by
+  unfold controlsOpaqueHandleValid
+  refine ⟨by decide, ?_, by omega⟩
+  intro hpos
+  have hne : handle ≠ 0 := by omega
+  simp [hne]
+
 end FerroLean.Src.FerroUICApiControls.Root

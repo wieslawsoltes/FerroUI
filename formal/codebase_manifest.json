@@ -249,7 +249,7 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1812,
+      "fileCount": 1811,
       "primaryLaw": "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"
     },
     {
@@ -279,7 +279,7 @@
     {
       "path": "src/FerroUI.CApi.Base",
       "domain": "dataReactiveDi",
-      "fileCount": 7,
+      "fileCount": 8,
       "primaryLaw": "FerroLean.Src.FerroUICApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected"
     },
     {
