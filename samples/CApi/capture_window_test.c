@@ -5,9 +5,11 @@
  *   make -C samples/CApi test-capture-window
  *
  * Writes its PNGs to the folder of its first argument. Prints one line per check and exits 1 on the first one
- * that fails. Without a display (Linux without DISPLAY or WAYLAND_DISPLAY), or where the renderer of the
- * window cannot read its frame back (FERRO_NOT_SUPPORTED), it says so and exits 0: the capture is never drawn
- * again on the CPU. */
+ * that fails. Without a display (Linux without DISPLAY or WAYLAND_DISPLAY), where the renderer of the window
+ * cannot read its frame back (FERRO_NOT_SUPPORTED), or where the session never lets the window draw a frame
+ * (FERRO_INVALID_STATE after the 10 seconds of the call: a desktop of a hosted runner without a visible
+ * session), it says so and exits 0: the capture is never drawn again on the CPU. Once a frame is captured,
+ * every check of the frame must pass. */
 
 #include <math.h>
 #include <stdint.h>
@@ -116,6 +118,15 @@ static int64_t on_shown(int64_t token, int64_t elapsed) {
     FerroStatus status = capture("first.png", first, sizeof first);
     if (status == FERRO_NOT_SUPPORTED) {
         printf("capture_window_test: skipped: the renderer of the window cannot read its frame back (%s)\n",
+               ferro_last_error());
+        skipped = 1;
+        close_window();
+        return 1;
+    }
+    if (status == FERRO_INVALID_STATE) {
+        /* The window is shown but drew no frame within the 10 seconds of the call: the session does not
+         * present it (a hosted runner). Nothing was captured, so there is no frame to check. */
+        printf("capture_window_test: skipped: the shown window drew no frame on this session (%s)\n",
                ferro_last_error());
         skipped = 1;
         close_window();

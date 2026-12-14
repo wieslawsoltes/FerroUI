@@ -2,7 +2,7 @@
   # FerroLean.Core.Models.EditCoreDocumentAndRope
 -/
 
-namespace FerroLean.Text
+namespace FerroLean.Core.Models.EditCoreDocumentAndRope
 
 /-- Exact monoidal summary stored in every `Utf16Rope` AVL node (`utils/rope.rs`):
     fuses `\r\n` CRLF line breaks and high+low UTF-16 surrogate pairs across leaf boundaries! -/
@@ -36,4 +36,9 @@ def RopeMetrics.combine (l r : RopeMetrics) : RopeMetrics :=
       startsLow      := l.startsLow
       endsHigh       := r.endsHigh }
 
-end FerroLean.Text
+def RopeMetrics.Valid (m : RopeMetrics) : Prop :=
+  (m.length = 0 → m = RopeMetrics.empty) ∧
+  (m.endsCr = true → 1 ≤ m.breaks) ∧
+  (m.startsLf = true → 1 ≤ m.breaks)
+
+end FerroLean.Core.Models.EditCoreDocumentAndRope

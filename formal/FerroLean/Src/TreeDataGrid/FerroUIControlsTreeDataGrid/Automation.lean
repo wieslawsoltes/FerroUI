@@ -2,7 +2,7 @@
   # FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Automation
 -/
 
-namespace FerroLean.TreeDataGrid.Automation
+namespace FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Automation
 
 def nextChk (v : Option Bool) (threeState : Bool) : Option Bool :=
   match v, threeState with
@@ -18,4 +18,4 @@ theorem tdg_checkbox_next_value_period2_and_three_state_cycle (b : Bool) (v : Op
   | none => decide
   | some x => cases x <;> decide
 
-end FerroLean.TreeDataGrid.Automation
+end FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Automation
