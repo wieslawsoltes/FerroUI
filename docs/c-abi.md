@@ -2154,11 +2154,12 @@ frames, a display link of its own) paces the frames of the framework:
 | `ferro_app_set_clock(clock, token)` | before the application is set up: `clock(token)` (microseconds) is the time of the compositors, so animations run at the host's time |
 
 The render loop and the compositor of a platform are made when it is set up, so both calls come
-before `ferro_app_init_hosted`. In `ferroui-base` they are the feature `host-frames`
-(`rendering::host_frames`), which only the C ABI enables: `RenderLoop::from_timer` takes the host's
-timer, and a compositor the host's clock. An application that does not enable it compiles none of
-it. Rendering stays on the GPU of the platform: only who decides when a frame starts changes.
-Behind the feature `host-frames` and the optional group `host`.
+before `ferro_app_init_hosted` (or `ferro_app_run`). The host integration lives entirely in
+`ferroui-capi` behind its `host-frames` feature (no feature on `ferroui-base`, #2260): during
+platform setup, a scoped resolver on `FerroLocator` supplies the host render loop and pairs the
+host's clock with it via `IRenderLoop::compositor_clock`, so the compositor picks up both without
+recompiling `ferroui-base`. Rendering stays on the GPU of the platform: only who decides when a
+frame starts changes. Behind the feature `host-frames` and the optional group `host`.
 
 ### 30.3 iOS and the browser
 
