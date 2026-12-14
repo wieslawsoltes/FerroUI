@@ -57689,6 +57689,13 @@
       "law": "FerroLean.Src.FerroUICApi.MachoLinkeditAlignment.macho_unpadded_stroff_misaligns_odd_indirect",
       "pattern": "\\[profile\\.release\\.package\\.ferroui-capi\\]\\s*strip = \"none\"",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_controls.content_display_name_suppresses_visual_controls",
+      "file": "src/FerroUI.Controls/automation/peers/mod.rs",
+      "law": "FerroLean.Src.FerroUIControls.Automation.content_display_name_suppresses_visual_controls",
+      "pattern": "pub\\(crate\\) fn content_display_name\\(content: &ferroui_base::BoxedValue\\) -> Option<String> \\{\\s*if crate::Control::from_boxed\\(content\\)\\.is_some\\(\\) \\{\\s*None",
+      "dotall": true
     }
   ]
 }
