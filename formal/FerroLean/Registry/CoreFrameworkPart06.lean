@@ -154,7 +154,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_bitmap_image_generation_and_demand_laws" "coreFramework" "src/FerroUI.Base/media/imaging/bitmap_image.rs" "L41-L260" "BitmapImage reset advances load generation strictly so stale completions cannot overwrite current state, and decode dimensions clamp non-negative.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_bitmap_image_options_discriminants_and_flags" "coreFramework" "src/FerroUI.Base/media/imaging/bitmap_image_options.rs" "L11-L34" "DecodePixelType discriminants [0, 1] are pairwise distinct and BitmapCreateOptions flags are disjoint.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_fetcher_first_outcome_and_progress_bounds" "coreFramework" "src/FerroUI.Base/media/imaging/image_fetcher.rs" "L24-L280" "ImageFetchError has 5 distinct variants, ImageFetchSink::complete preserves the first outcome, and progress clamps into [0, 100].",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_workers_pool_bound" "coreFramework" "src/FerroUI.Base/media/imaging/image_workers.rs" "L12-L56" "Image worker thread count is strictly bounded within [1, 4] for every host core count."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_workers_pool_bound" "coreFramework" "src/FerroUI.Base/media/imaging/image_workers.rs" "L12-L56" "Image worker thread count is strictly bounded within [1, 4] for every host core count.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_cache_budget_and_key_clamp" "coreFramework" "src/FerroUI.Base/media/imaging/image_cache.rs" "L26-L155" "ImageCacheKey clamps decode dimensions non-negative, oversized entries never exceed budget_bytes, and clear drains to zero."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart06
