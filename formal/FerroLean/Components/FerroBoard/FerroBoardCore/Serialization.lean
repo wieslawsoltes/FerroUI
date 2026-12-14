@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroBoard.FerroBoardCore.Serialization
 -/
 
-namespace FerroLean.FerroBoardCore.Serialization
+namespace FerroLean.Components.FerroBoard.FerroBoardCore.Serialization
 
 def jsonLookup (entries : List (Nat × Nat)) (k : Nat) : Option Nat :=
   (entries.reverse.find? (fun p => decide (p.1 = k))).map Prod.snd
@@ -14,4 +14,4 @@ theorem strict_json_last_member_wins_and_frame_preserved
   unfold jsonLookup
   simp [List.reverse_append, hne]
 
-end FerroLean.FerroBoardCore.Serialization
+end FerroLean.Components.FerroBoard.FerroBoardCore.Serialization

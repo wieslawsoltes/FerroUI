@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ListBox
 -/
 
-namespace FerroLean.InteractionsCustom.ListBox
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ListBox
 
 def remFallback (srcRes : Option Bool) (readOnly present : Bool) (len : Nat) : Bool × Nat :=
   match srcRes with
@@ -17,4 +17,4 @@ theorem remove_listbox_item_source_priority_and_readonly_guard
   unfold remFallback
   refine ⟨rfl, rfl, fun h => by simp [h]⟩
 
-end FerroLean.InteractionsCustom.ListBox
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ListBox

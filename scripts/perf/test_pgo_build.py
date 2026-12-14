@@ -125,7 +125,7 @@ Counters:
 
     def test_build_cargo_command_supports_fcargo_and_hybrid_cold_crates(self):
         cmd = pgo_build.build_cargo_command(
-            cargo="/Volumes/1TB-macOS/fcargo",
+            cargo="/Volumes/example/fcargo",
             package="ferroui-gui-bench",
             bin_name="ferroui-gui-bench",
             profile="release",
@@ -135,7 +135,7 @@ Counters:
             lto="thin",
         )
         self.assertEqual(cmd[:7], [
-            "/Volumes/1TB-macOS/fcargo", "build", "--locked", "--release",
+            "/Volumes/example/fcargo", "build", "--locked", "--release",
             "-p", "ferroui-gui-bench", "--bin",
         ])
         self.assertIn("--no-default-features", cmd)
