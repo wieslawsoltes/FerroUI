@@ -5,7 +5,8 @@ import FerroLean.Core.Models.FileInvariants
   Formally proves the cross-layer Chromium `EditContext` (#1871) <-> `BrowserTextInputMethod`
   (`src/Browser/FerroUI.Browser/browser_text_input_method.rs`) <-> `editContext.ts` <->
   `accessibility.ts` <-> modal `XYFocus` routing invariants:
-  - Exact 8-case truth-table partition of `uses_edit_context(available, masked, text_input_element)`.
+  - Exact 16-case truth-table partition of
+    `uses_edit_context(available, masked, text_input_element, accessible)`.
   - Total, mutually-disjoint classification of `EditContext` `textupdate` events.
   - Accessibility `aria-activedescendant` focus synchronization and modal focus containment.
 -/
@@ -14,21 +15,24 @@ namespace FerroLean.Interconnected.EditContextAndModalFocusBridge
 open FerroLean.Core.Models.FileInvariants
 
 /-- Exact mirror of `src/Browser/FerroUI.Browser/browser_text_input_method.rs::uses_edit_context`. -/
-def usesEditContext (available masked textInputElement : Bool) : Bool :=
-  available && !masked && !textInputElement
+def usesEditContext (available masked textInputElement accessible : Bool) : Bool :=
+  available && !masked && !textInputElement && !accessible
 
 /-- Password inputs (`masked = true`) keep their password `<input>`, exact-edit connection
-    clients (`textInputElement = true`) keep their `<textarea>`, and unsupported browsers
-    (`available = false`) keep the hidden `<input>`; `EditContext` is used iff `(true, false, false)`. -/
+    clients (`textInputElement = true`) keep their `<textarea>`, unsupported browsers
+    (`available = false`) keep the hidden `<input>`, and a view that mirrors its automation tree
+    for a screen reader (`accessible = true`) keeps the named hidden `<input>`; `EditContext` is
+    used iff `(true, false, false, false)`. -/
 theorem browser_uses_edit_context_exact_partition
-    (available masked textInputElement : Bool) :
-    (usesEditContext available masked textInputElement = true ↔
-      available = true ∧ masked = false ∧ textInputElement = false) ∧
-    usesEditContext available true textInputElement = false ∧
-    usesEditContext available masked true = false ∧
-    usesEditContext false masked textInputElement = false := by
+    (available masked textInputElement accessible : Bool) :
+    (usesEditContext available masked textInputElement accessible = true ↔
+      available = true ∧ masked = false ∧ textInputElement = false ∧ accessible = false) ∧
+    usesEditContext available true textInputElement accessible = false ∧
+    usesEditContext available masked true accessible = false ∧
+    usesEditContext available masked textInputElement true = false ∧
+    usesEditContext false masked textInputElement accessible = false := by
   unfold usesEditContext
-  cases available <;> cases masked <;> cases textInputElement <;> simp
+  cases available <;> cases masked <;> cases textInputElement <;> cases accessible <;> simp
 
 /-- Mirror of `editContext.ts::TextUpdateKind` (`insert` / `deleteBackward` / `deleteForward` / `replace`). -/
 inductive EditContextUpdateKind where
