@@ -8,6 +8,7 @@ import FerroLean.Core.Models.FileInvariants
 -/
 
 namespace FerroLean.Api.CApiFramesSignalsControls
+open FerroLean.Core.Models.FileInvariants
 
 /-- Canonical model cardinality & alignment constants (`bindings/model/ferroui-api.json`). -/
 def apiFormatVersion : Nat := 1
@@ -28,12 +29,12 @@ theorem capi_frame_wire_alignment_and_nesting (cursor payloadBytes depth : Nat) 
     frameRecordHeaderBytes = 2 ∧
     frameOpcodeCount = 12 ∧
     cursor + frameRecordHeaderBytes + payloadBytes ≤
-      FerroLean.Core.FileInvariants.alignUp (cursor + frameRecordHeaderBytes + payloadBytes) frameRecordAlignment ∧
-    FerroLean.Core.FileInvariants.alignUp (cursor + frameRecordHeaderBytes + payloadBytes) frameRecordAlignment % 8 = 0 ∧
+      FerroLean.Core.Models.FileInvariants.alignUp (cursor + frameRecordHeaderBytes + payloadBytes) frameRecordAlignment ∧
+    FerroLean.Core.Models.FileInvariants.alignUp (cursor + frameRecordHeaderBytes + payloadBytes) frameRecordAlignment % 8 = 0 ∧
     (depth + 1) - 1 = depth :=
   ⟨rfl, rfl, rfl,
-   FerroLean.Core.FileInvariants.alignUp_ge (by decide),
-   FerroLean.Core.FileInvariants.alignUp_dvd (by decide),
+   FerroLean.Core.Models.FileInvariants.align_up_ge (by decide),
+   FerroLean.Core.Models.FileInvariants.align_up_dvd (by decide),
    by omega⟩
 
 /-- `signals` reactive table (`src/FerroUI.CApi/signals.rs`): writing a new value strictly

@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractions.Network
 -/
 
-namespace FerroLean.Interactions.Network
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractions.Network
 
 def resolvePort (p : Option Nat) : Option Nat :=
   match p with
@@ -25,4 +25,4 @@ theorem http_request_url_scheme_port_and_leading_slash (n : Nat) (cs : List Char
     | nil => rfl
     | cons c tl => by_cases h : c = '/' <;> simp [h]
 
-end FerroLean.Interactions.Network
+end FerroLean.Src.Behaviors.FerroUIXamlInteractions.Network

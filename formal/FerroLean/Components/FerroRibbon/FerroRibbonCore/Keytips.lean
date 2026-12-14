@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroRibbon.FerroRibbonCore.Keytips
 -/
 
-namespace FerroLean.Controls
+namespace FerroLean.Components.FerroRibbon.FerroRibbonCore.Keytips
 
 /-- List prefix test modeling `as_utf16().starts_with(...)` (`ribbon_key_tip_assigner.rs:94-96`). -/
 def listStartsWith : List Nat → List Nat → Bool
@@ -13,26 +13,26 @@ def listStartsWith : List Nat → List Nat → Bool
 def tipsCompatible (a b : List Nat) : Bool :=
   !(listStartsWith a b || listStartsWith b a)
 
-theorem listStartsWith_refl (xs : List Nat) : listStartsWith xs xs = true := by
+theorem list_starts_with_refl (xs : List Nat) : listStartsWith xs xs = true := by
   induction xs with
   | nil => rfl
   | cons x xs ih => simp [listStartsWith, ih]
 
-theorem tipsCompatible_symm (a b : List Nat) :
+theorem tips_compatible_symm (a b : List Nat) :
     tipsCompatible a b = tipsCompatible b a := by
   unfold tipsCompatible
   rw [Bool.or_comm]
 
-theorem tipsCompatible_irrefl (a : List Nat) :
+theorem tips_compatible_irrefl (a : List Nat) :
     tipsCompatible a a = false := by
   unfold tipsCompatible
-  simp [listStartsWith_refl]
+  simp [list_starts_with_refl]
 
-theorem tipsCompatible_implies_ne (a b : List Nat) (h : tipsCompatible a b = true) :
+theorem tips_compatible_implies_ne (a b : List Nat) (h : tipsCompatible a b = true) :
     a ≠ b := by
   intro heq
   subst heq
-  rw [tipsCompatible_irrefl] at h
+  rw [tips_compatible_irrefl] at h
   contradiction
 
 /-- Prefix-free set invariant for assigned Ribbon KeyTips. -/
@@ -48,14 +48,14 @@ theorem keytip_add_preserves_prefix_free (used : List (List Nat)) (tip : List Na
     keyTipsPrefixFree (tip :: used) ∧ (tip :: used).Pairwise (· ≠ ·) := by
   have hall : ∀ e ∈ used, tipsCompatible tip e = true := by
     intro e he
-    rw [tipsCompatible_symm]
+    rw [tips_compatible_symm]
     unfold keyTipAvailable at havail
     rw [List.all_eq_true] at havail
     exact havail e he
   have hpf' : keyTipsPrefixFree (tip :: used) :=
     List.Pairwise.cons hall hpf
   refine ⟨hpf', ?_⟩
-  exact List.Pairwise.imp (fun {a b} h => tipsCompatible_implies_ne a b h) hpf'
+  exact List.Pairwise.imp (fun {a b} h => tips_compatible_implies_ne a b h) hpf'
 
 /-- Single-character KeyTip budget formula (`ribbon_key_tip_assigner.rs:127-131`). -/
 def singleCharKeyTipBudget (pending free prefixes : Int) : Int :=
@@ -83,4 +83,4 @@ theorem keytip_single_budget_exact_when_fits (pending free prefixes : Int)
   have hnot : ¬(pending < 0) := by omega
   simp [hfit, hnot]
 
-end FerroLean.Controls
+end FerroLean.Components.FerroRibbon.FerroRibbonCore.Keytips

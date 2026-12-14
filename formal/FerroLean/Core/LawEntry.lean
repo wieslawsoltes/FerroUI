@@ -4,7 +4,7 @@
   Shared verified-law registry record.
 -/
 
-namespace FerroLean
+namespace FerroLean.Core.LawEntry
 
 structure LawEntry where
   theoremName : String
@@ -14,4 +14,4 @@ structure LawEntry where
   summary     : String
   deriving Repr, DecidableEq
 
-end FerroLean
+end FerroLean.Core.LawEntry

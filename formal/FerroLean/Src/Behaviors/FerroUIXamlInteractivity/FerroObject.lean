@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractivity.FerroObject
 -/
 
-namespace FerroLean.Interactivity.FerroObject
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractivity.FerroObject
 
 structure BehLife where
   host : Option Nat
@@ -24,4 +24,4 @@ theorem behavior_attach_exclusive_and_detach_clears_all_flags (b : BehLife) (h1 
     ((b.detach.attach h1).2.detach.attach h2).1 = true := by
   simp [BehLife.detach, BehLife.attach, hne]
 
-end FerroLean.Interactivity.FerroObject
+end FerroLean.Src.Behaviors.FerroUIXamlInteractivity.FerroObject

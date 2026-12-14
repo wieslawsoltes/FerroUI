@@ -2,7 +2,7 @@
   # FerroLean.Src.Android.FerroUIAndroid.Interop
 -/
 
-namespace FerroLean.Android.Interop
+namespace FerroLean.Src.Android.FerroUIAndroid.Interop
 
 inductive JniTok | prim | voidTok | obj (nameLen : Nat) | arr (elem : JniTok) deriving DecidableEq
 
@@ -19,4 +19,4 @@ theorem jni_signature_rejects_void_param_and_empty_class (n : Nat) :
     (validParam (.obj n) = true ↔ 0 < n) := by
   simp [validParam]
 
-end FerroLean.Android.Interop
+end FerroLean.Src.Android.FerroUIAndroid.Interop

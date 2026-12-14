@@ -2,7 +2,7 @@
   # FerroLean.Src.Markup.FerroUIMarkupXamlLoader.Root
 -/
 
-namespace FerroLean.MarkupXamlLoader.Root
+namespace FerroLean.Src.Markup.FerroUIMarkupXamlLoader.Root
 
 def regCaptureRoot (scopeUri : String) (curRoot : Option Nat) (reqUri : Option String) (rootId : Nat) : Option Nat :=
   if reqUri != some scopeUri || curRoot.isSome then curRoot else some rootId
@@ -35,4 +35,4 @@ theorem built_in_types_namespace_hint_guard (xmlNs : String) (c : String) (cs : 
   intro hne
   simp [unresolvedTypeHint, hne]
 
-end FerroLean.MarkupXamlLoader.Root
+end FerroLean.Src.Markup.FerroUIMarkupXamlLoader.Root

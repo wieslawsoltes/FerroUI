@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractions.StorageProvider
 -/
 
-namespace FerroLean.Interactions.StorageProvider
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractions.StorageProvider
 
 def parsePairs (parts : List Nat) : Option Nat :=
   if parts.isEmpty ∨ parts.length % 2 ≠ 0 then none else some (parts.length / 2)
@@ -25,4 +25,4 @@ theorem file_filter_parser_even_pair_length_and_nonempty_patterns (parts : List 
     have hor : parts.isEmpty = true ∨ parts.length % 2 ≠ 0 := Or.inr (by omega)
     simp only [hor, ↓reduceIte]
 
-end FerroLean.Interactions.StorageProvider
+end FerroLean.Src.Behaviors.FerroUIXamlInteractions.StorageProvider
