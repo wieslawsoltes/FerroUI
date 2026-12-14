@@ -86,6 +86,6 @@ theorem raise_routed_event_direct_source_only (route : List Handler) :
 /-- `EventRoute` tunnel + bubble traversal preserves exact element count (`reverse` is length-preserving). -/
 theorem base_event_route_tunnel_bubble_symmetry {α : Type} (chain : List α) :
     chain.reverse.length = chain.length ∧ chain.reverse.reverse = chain :=
-  ⟨List.length_reverse chain, List.reverse_reverse chain⟩
+  ⟨List.length_reverse, List.reverse_reverse chain⟩
 
 end FerroLean.Src.FerroUIBase.Interactivity

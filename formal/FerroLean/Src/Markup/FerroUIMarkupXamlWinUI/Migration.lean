@@ -45,7 +45,7 @@ private theorem apply_edits_aux_conservation (srcLen cursor outLen rem ins : Nat
   | cons e rest ih =>
     unfold applyEditsAux at hrun
     by_cases hc : cursor ≤ e.start ∧ e.start ≤ e.finish ∧ e.finish ≤ srcLen
-    · simp only [hc, ↓reduceIte] at hrun
+    · simp only [hc] at hrun
       exact ih e.finish (outLen + (e.start - cursor) + e.replLen)
         (rem + (e.finish - e.start)) (ins + e.replLen)
         hc.2.2 (by omega) hrun
@@ -89,7 +89,7 @@ private theorem take_before_qmark_append_qmark (base cond : List Char)
   induction base with
   | nil => simp [takeBeforeQmark]
   | cons c rest ih =>
-    have hc : (c == '?') = false := beq_false_of_ne (fun h => hnoq (h ▸ List.mem_cons_self _ _))
+    have hc : (c == '?') = false := beq_false_of_ne (fun h => hnoq (h ▸ List.mem_cons_self))
     have hr : '?' ∉ rest := fun h => hnoq (List.mem_cons_of_mem _ h)
     simp [takeBeforeQmark, hc, ih hr]
 
@@ -98,7 +98,7 @@ private theorem take_before_qmark_id (base : List Char) (hnoq : '?' ∉ base) :
   induction base with
   | nil => rfl
   | cons c rest ih =>
-    have hc : (c == '?') = false := beq_false_of_ne (fun h => hnoq (h ▸ List.mem_cons_self _ _))
+    have hc : (c == '?') = false := beq_false_of_ne (fun h => hnoq (h ▸ List.mem_cons_self))
     have hr : '?' ∉ rest := fun h => hnoq (List.mem_cons_of_mem _ h)
     simp [takeBeforeQmark, hc, ih hr]
 
