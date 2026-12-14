@@ -2,7 +2,7 @@
   # FerroLean.Src.Markup.FerroUIMarkupXamlLoader.BackEnd
 -/
 
-namespace FerroLean.MarkupXamlLoader.BackEnd
+namespace FerroLean.Src.Markup.FerroUIMarkupXamlLoader.BackEnd
 
 def pruneSetters (isValueType : Bool) (setters : List Nat) : List Nat :=
   match setters with
@@ -14,4 +14,4 @@ theorem assignment_plan_value_type_singleton_nonempty (isVal : Bool) (s : Nat) (
     (pruneSetters true (s :: rest)).length = 1 := by
   cases isVal <;> simp [pruneSetters]
 
-end FerroLean.MarkupXamlLoader.BackEnd
+end FerroLean.Src.Markup.FerroUIMarkupXamlLoader.BackEnd

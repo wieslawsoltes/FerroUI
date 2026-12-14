@@ -2,7 +2,7 @@
   # FerroLean.Src.Dock.FerroDockModelReactiveUIServices.Navigation
 -/
 
-namespace FerroLean.Dock.ServicesNav
+namespace FerroLean.Src.Dock.FerroDockModelReactiveUIServices.Navigation
 
 def tryNavBack (stackLen : Nat) : Bool × Nat :=
   if stackLen ≤ 1 then (false, stackLen) else (true, stackLen - 1)
@@ -15,4 +15,4 @@ theorem dock_try_navigate_back_preserves_nonempty_stack (n : Nat) :
   · simp [h]; omega
   · simp [h]; omega
 
-end FerroLean.Dock.ServicesNav
+end FerroLean.Src.Dock.FerroDockModelReactiveUIServices.Navigation

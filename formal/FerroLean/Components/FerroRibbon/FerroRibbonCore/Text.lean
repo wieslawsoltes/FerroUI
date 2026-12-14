@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroRibbon.FerroRibbonCore.Text
 -/
 
-namespace FerroLean.FerroRibbonCore.Text
+namespace FerroLean.Components.FerroRibbon.FerroRibbonCore.Text
 
 def foldAscii (c : Nat) : Nat :=
   if 97 ≤ c ∧ c ≤ 122 then c - 32 else c
@@ -22,4 +22,4 @@ theorem ordinal_ascii_fold_idempotent_and_hash_sound (c : Nat) (a b : List Nat) 
       simpa using this
     exact Prod.ext hl h
 
-end FerroLean.FerroRibbonCore.Text
+end FerroLean.Components.FerroRibbon.FerroRibbonCore.Text

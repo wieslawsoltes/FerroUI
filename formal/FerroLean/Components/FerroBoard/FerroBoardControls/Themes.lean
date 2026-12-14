@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroBoard.FerroBoardControls.Themes
 -/
 
-namespace FerroLean.FerroBoardControls.Themes
+namespace FerroLean.Components.FerroBoard.FerroBoardControls.Themes
 
 def upsertLen (curLen : Nat) (existing : Option Nat) : Nat × Nat :=
   match existing with
@@ -19,4 +19,4 @@ theorem keyboard_theme_registry_upsert_preserves_index_bounds (n : Nat) (ex : Op
     have hi := h i rfl
     simp [upsertLen, hi]
 
-end FerroLean.FerroBoardControls.Themes
+end FerroLean.Components.FerroBoard.FerroBoardControls.Themes

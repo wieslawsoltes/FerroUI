@@ -2,7 +2,7 @@
   # FerroLean.Src.Markup.FerroUIMarkupXaml.Converters
 -/
 
-namespace FerroLean.MarkupXaml.Converters
+namespace FerroLean.Src.Markup.FerroUIMarkupXaml.Converters
 
 def parsePairs : List Int → Option (List (Int × Int))
   | [] => some []
@@ -21,4 +21,4 @@ theorem points_list_parser_even_length_bijection (xs : List Int) :
     have ih := points_list_parser_even_length_bijection rest ps' hrec
     simp; omega
 
-end FerroLean.MarkupXaml.Converters
+end FerroLean.Src.Markup.FerroUIMarkupXaml.Converters

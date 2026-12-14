@@ -67,7 +67,7 @@ def _make_fixture_repo(tmp: pathlib.Path) -> tuple[pathlib.Path, str]:
         "namespace FerroLean.Demo\ntheorem demo_budget_pos : 0 < 35 := by decide\nend FerroLean.Demo\n",
     )
     _write(
-        repo / "formal" / "FerroLean" / "CodebaseCatalog.lean",
+        repo / "formal" / "FerroLean" / "Catalogs" / "CodebaseCatalog.lean",
         'def units := ["src/FerroUI.Alpha", "components/Demo/src/Demo.Core"]\n',
     )
     _write(

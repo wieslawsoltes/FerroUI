@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroRibbon.FerroRibbonCore.Root
 -/
 
-namespace FerroLean.FerroRibbonCore.Root
+namespace FerroLean.Components.FerroRibbon.FerroRibbonCore.Root
 
 def clampTarget (n : Nat) (idx delta : Int) : Int :=
   if idx + delta < 0 then 0
@@ -18,4 +18,4 @@ theorem ribbon_customization_move_target_always_in_bounds (n : Nat) (hn : 0 < n)
     · simp only [h1, h2, ↓reduceIte]; omega
     · simp only [h1, h2, ↓reduceIte]; omega
 
-end FerroLean.FerroRibbonCore.Root
+end FerroLean.Components.FerroRibbon.FerroRibbonCore.Root

@@ -2,7 +2,7 @@
   # FerroLean.Src.IOS.FerroUIIOS.Storage
 -/
 
-namespace FerroLean.IOS.Storage
+namespace FerroLean.Src.IOS.FerroUIIOS.Storage
 
 def combinePath (folder name : List Char) : List Char :=
   match name with
@@ -26,4 +26,4 @@ theorem ios_storage_combine_identities_and_rooted_override (f n : List Char) :
     unfold combinePath
     by_cases h : c = '/' <;> simp [h]
 
-end FerroLean.IOS.Storage
+end FerroLean.Src.IOS.FerroUIIOS.Storage

@@ -44,14 +44,14 @@ def ropeAvl : RopeTree → Prop
   | .branch l r =>
       ropeHeight l ≤ ropeHeight r + 1 ∧ ropeHeight r ≤ ropeHeight l + 1 ∧ ropeAvl l ∧ ropeAvl r
 
-private theorem ropeHeight_pos (t : RopeTree) : 1 ≤ ropeHeight t := by
+private theorem rope_height_pos (t : RopeTree) : 1 ≤ ropeHeight t := by
   cases t <;> simp [ropeHeight]
 
 theorem rope_height_one_is_leaf (t : RopeTree) (hh : ropeHeight t = 1) (hp : ropePosLeaves t) :
     ropeLeaves t = 1 ∧ 1 ≤ ropeLen t := by
   cases t with
   | leaf n => exact ⟨rfl, hp⟩
-  | branch l r => simp only [ropeHeight] at hh; have := ropeHeight_pos l; omega
+  | branch l r => simp only [ropeHeight] at hh; have := rope_height_pos l; omega
 
 theorem rope_height_two_bounds (t : RopeTree) (hh : ropeHeight t = 2)
     (hp : ropePosLeaves t) (hv : ropeHeavy t) :
@@ -60,7 +60,7 @@ theorem rope_height_two_bounds (t : RopeTree) (hh : ropeHeight t = 2)
   | leaf _ => simp [ropeHeight] at hh
   | branch l r =>
       simp only [ropeHeight] at hh
-      have hl1 := ropeHeight_pos l; have hr1 := ropeHeight_pos r
+      have hl1 := rope_height_pos l; have hr1 := rope_height_pos r
       have hl := rope_height_one_is_leaf l (by omega) hp.1
       have hr := rope_height_one_is_leaf r (by omega) hp.2
       simp only [ropeLeaves, ropeLen]; exact ⟨by omega, hv.1⟩
@@ -73,7 +73,7 @@ theorem avl_heavy_branch_linear_leaf_cap (t : RopeTree)
   | leaf _ => simp [ropeHeight] at hh
   | branch l r ihl ihr =>
       rcases hp with ⟨hpl, hpr⟩; rcases hv with ⟨hbig, hvl, hvr⟩; rcases ha with ⟨hbalL, hbalR, hal, har⟩
-      have hl1 := ropeHeight_pos l; have hr1 := ropeHeight_pos r
+      have hl1 := rope_height_pos l; have hr1 := rope_height_pos r
       by_cases hle2 : ropeHeight l = 1
       · by_cases hre2 : ropeHeight r = 1
         · have hll := rope_height_one_is_leaf l hle2 hpl; have hrr := rope_height_one_is_leaf r hre2 hpr
@@ -153,7 +153,7 @@ theorem rope_balance_preserves_len_heavy_and_avl (l r : RopeTree)
   by_cases hL : ropeHeight l > ropeHeight r + 1
   · rw [if_pos hL]
     cases l with
-    | leaf _ => have := ropeHeight_pos r; simp [ropeHeight] at hL
+    | leaf _ => have := rope_height_pos r; simp [ropeHeight] at hL
     | branch ll lr =>
         dsimp only
         rcases hvl with ⟨_, hvll, hvlr⟩; rcases hal with ⟨hll_lr, hlr_ll, hall, halr⟩
@@ -163,14 +163,14 @@ theorem rope_balance_preserves_len_heavy_and_avl (l r : RopeTree)
           have h1 := merge_or_branch_preserves_len_and_heavy lr r hvlr hvr
           have h2 := merge_or_branch_preserves_len_and_heavy ll _ hvll h1.2
           refine ⟨by rw [h2.1, h1.1]; simp [ropeLen]; omega, h2.2, ?_⟩
-          have hhr := ropeHeight_pos r; have hhlr := ropeHeight_pos lr
+          have hhr := rope_height_pos r; have hhlr := rope_height_pos lr
           have hA := mb_avl lr r halr har (by omega) (by omega)
           by_cases hb : ropeHeight lr = 1 ∧ ropeHeight r = 1
           · have hmb := mb_height_le_two lr r hb.1 hb.2; exact mb_avl ll _ hall hA (by omega) (by omega)
           · have hmb := mb_height_ge lr r hvlr hvr (by omega); exact mb_avl ll _ hall hA (by omega) (by omega)
         · rw [if_neg hge]
           cases lr with
-          | leaf _ => have := ropeHeight_pos ll; simp [ropeHeight] at hge; omega
+          | leaf _ => have := rope_height_pos ll; simp [ropeHeight] at hge; omega
           | branch lrl lrr =>
               dsimp only
               rcases hvlr with ⟨_, hvlrl, hvlrr⟩; rcases halr with ⟨hlrl_lrr, hlrr_lrl, halrl, halrr⟩
@@ -181,8 +181,8 @@ theorem rope_balance_preserves_len_heavy_and_avl (l r : RopeTree)
               refine ⟨by rw [h3.1, h1.1, h2.1]; simp [ropeLen]; omega, h3.2, ?_⟩
               have hA1 := mb_avl ll lrl hall halrl (by omega) (by omega)
               have hA2 := mb_avl lrr r halrr har (by omega) (by omega)
-              have hr1 := ropeHeight_pos r; have hll1 := ropeHeight_pos ll
-              have hlrl1 := ropeHeight_pos lrl; have hlrr1 := ropeHeight_pos lrr
+              have hr1 := rope_height_pos r; have hll1 := rope_height_pos ll
+              have hlrl1 := rope_height_pos lrl; have hlrr1 := rope_height_pos lrr
               by_cases hrEq1 : ropeHeight r = 1
               · have hmb1 := mb_height_le_two ll lrl (by omega) (by omega)
                 have hmb2 := mb_height_le_two lrr r (by omega) hrEq1
@@ -194,7 +194,7 @@ theorem rope_balance_preserves_len_heavy_and_avl (l r : RopeTree)
     by_cases hR : ropeHeight r > ropeHeight l + 1
     · rw [if_pos hR]
       cases r with
-      | leaf _ => have := ropeHeight_pos l; simp [ropeHeight] at hR
+      | leaf _ => have := rope_height_pos l; simp [ropeHeight] at hR
       | branch rl rr =>
           dsimp only
           rcases hvr with ⟨_, hvrl, hvrr⟩; rcases har with ⟨hrl_rr, hrr_rl, harl, harr⟩
@@ -204,14 +204,14 @@ theorem rope_balance_preserves_len_heavy_and_avl (l r : RopeTree)
             have h1 := merge_or_branch_preserves_len_and_heavy l rl hvl hvrl
             have h2 := merge_or_branch_preserves_len_and_heavy _ rr h1.2 hvrr
             refine ⟨by rw [h2.1, h1.1]; simp [ropeLen]; omega, h2.2, ?_⟩
-            have hhl := ropeHeight_pos l; have hhrl := ropeHeight_pos rl
+            have hhl := rope_height_pos l; have hhrl := rope_height_pos rl
             have hA := mb_avl l rl hal harl (by omega) (by omega)
             by_cases hb : ropeHeight l = 1 ∧ ropeHeight rl = 1
             · have hmb := mb_height_le_two l rl hb.1 hb.2; exact mb_avl _ rr hA harr (by omega) (by omega)
             · have hmb := mb_height_ge l rl hvl hvrl (by omega); exact mb_avl _ rr hA harr (by omega) (by omega)
           · rw [if_neg hge]
             cases rl with
-            | leaf _ => have := ropeHeight_pos rr; simp [ropeHeight] at hge; omega
+            | leaf _ => have := rope_height_pos rr; simp [ropeHeight] at hge; omega
             | branch rll rlr =>
                 dsimp only
                 rcases hvrl with ⟨_, hvrll, hvrlr⟩; rcases harl with ⟨hrll_rlr, hrlr_rll, harll, harlr⟩
@@ -222,8 +222,8 @@ theorem rope_balance_preserves_len_heavy_and_avl (l r : RopeTree)
                 refine ⟨by rw [h3.1, h1.1, h2.1]; simp [ropeLen]; omega, h3.2, ?_⟩
                 have hA1 := mb_avl l rll hal harll (by omega) (by omega)
                 have hA2 := mb_avl rlr rr harlr harr (by omega) (by omega)
-                have hl1 := ropeHeight_pos l; have hrr1 := ropeHeight_pos rr
-                have hrll1 := ropeHeight_pos rll; have hrlr1 := ropeHeight_pos rlr
+                have hl1 := rope_height_pos l; have hrr1 := rope_height_pos rr
+                have hrll1 := rope_height_pos rll; have hrlr1 := rope_height_pos rlr
                 by_cases hlEq1 : ropeHeight l = 1
                 · have hmb1 := mb_height_le_two l rll hlEq1 (by omega)
                   have hmb2 := mb_height_le_two rlr rr (by omega) (by omega)
