@@ -405,6 +405,7 @@ impl AnnotatedScrollBar {
 
     /// The factor from a scroll offset to an offset on the rail
     /// (`m_scrollOffsetToLabelOffsetFactor`).
+    #[cfg(test)]
     pub(crate) fn scroll_offset_to_label_offset_factor(&self) -> f64 {
         self.scroll_offset_to_label_offset_factor.get()
     }

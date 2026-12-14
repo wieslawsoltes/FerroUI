@@ -38,6 +38,7 @@ mod controls;
 mod decorator;
 mod definition_base;
 mod definition_list;
+mod dispatcher_timer_extensions;
 mod dock_panel;
 mod grid;
 mod grid_length;
@@ -87,6 +88,7 @@ pub use controls::Controls;
 pub use decorator::Decorator;
 pub use definition_base::{DefinitionBase, DefinitionBaseImpl, DefinitionBaseImplExt, DefinitionBaseVTable};
 pub use definition_list::DefinitionList;
+pub use dispatcher_timer_extensions::DispatcherTimerExtensions;
 pub use dock_panel::{Dock, DockPanel};
 pub use grid::Grid;
 pub use grid_length::{GridLength, GridUnitType};
@@ -99,6 +101,10 @@ pub use pixel_point_event_args::PixelPointEventArgs;
 pub use placement_mode::PlacementMode;
 pub use platform_inhibition_type::PlatformInhibitionType;
 pub use platform::{FeedbackAction, FeedbackType, IPlatformFeedback, PlatformFeedback, PlatformFeedbackExtensions};
+mod haptic_feedback;
+pub use haptic_feedback::{HapticFeedback, HapticFeedbackType};
+#[cfg(test)]
+mod haptic_feedback_tests;
 pub use relative_panel::RelativePanel;
 pub use request_bring_into_view_event_args::RequestBringIntoViewEventArgs;
 pub use row_definition::RowDefinition;
@@ -144,6 +150,7 @@ mod menu_base;
 mod menu_item;
 mod menu_item_access_key_handler;
 mod menu_item_toggle_type;
+mod modal_surfaces;
 mod i_native_menu_exporter_events_impl_bridge;
 mod i_native_menu_item_exporter_events_impl_bridge;
 mod native_dock;
@@ -488,6 +495,8 @@ mod keyboard_navigation_tests_tab;
 #[cfg(test)]
 mod keyboard_navigation_tests_xy;
 #[cfg(test)]
+mod xy_focus_modal_tests;
+#[cfg(test)]
 mod logging_tests;
 #[cfg(test)]
 mod mouse_device_tests;
@@ -672,6 +681,8 @@ pub use text_box::*;
 pub use text_box_text_input_method_client::TextBoxTextInputMethodClient;
 #[cfg(test)]
 mod text_box_tests;
+#[cfg(test)]
+mod text_box_spell_check_tests;
 
 mod masked_text_box;
 pub use masked_text_box::MaskedTextBox;
@@ -717,6 +728,10 @@ pub use content_dialog::{
 };
 #[cfg(test)]
 mod content_dialog_tests;
+mod platform_dialog;
+pub use platform_dialog::PlatformDialog;
+#[cfg(test)]
+mod platform_dialog_tests;
 mod selector_bar;
 pub use selector_bar::{SelectorBar, SelectorBarItem};
 #[cfg(test)]

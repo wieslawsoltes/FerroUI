@@ -11,7 +11,7 @@ use std::sync::Once;
 /// Bundled ordinary-UI Metal shader library table for the target Apple platform, when present.
 #[cfg(all(any(target_os = "macos", target_os = "ios"), ferro_progpu_ordinary_metal_libraries))]
 const ORDINARY: Option<&[u8]> = Some(include_bytes!(env!("FERROUI_PROGPU_ORDINARY_METAL_LIBRARIES")));
-#[cfg(not(all(any(target_os = "macos", target_os = "ios"), ferro_progpu_ordinary_metal_libraries)))]
+#[cfg(all(any(target_os = "macos", target_os = "ios"), not(ferro_progpu_ordinary_metal_libraries)))]
 const ORDINARY: Option<&[u8]> = None;
 
 /// Registers the crate's bundled ordinary Metal library table once on Apple targets.
@@ -26,6 +26,8 @@ fn ensure_ordinary_registered() {
 }
 
 /// Registers the bundled table and installs the process-wide Metal shader library interceptor.
+/// Not on the browser, whose device is the bridge's (`ProGpuDevice::new`).
+#[cfg(not(target_os = "emscripten"))]
 pub(crate) fn install() {
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     {

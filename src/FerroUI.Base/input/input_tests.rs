@@ -1075,6 +1075,37 @@ fn capture_is_transferred_to_parent_when_control_removed() {
 }
 
 #[test]
+fn implicit_capture_stays_implicit_when_the_release_handler_replaces_its_source() {
+    let device = MouseDevice::new();
+    let tree = pointer_tree();
+    let replacement = TestControl::new("replacement").at(0.0, 0.0, 100.0, 200.0);
+    let next_pressed = Rc::new(Cell::new(false));
+    let pressed = next_pressed.clone();
+    replacement.pointer_pressed(move |_, _| pressed.set(true));
+
+    let canvas = tree.canvas.downgrade();
+    let panel = tree.panel.downgrade();
+    let pointer = device.pointer().clone();
+    tree.canvas.pointer_released(move |_, _| {
+        let canvas = canvas.upgrade().unwrap();
+        let panel = panel.upgrade().unwrap();
+        panel.remove_child(&canvas);
+        assert_eq!(pointer.captured(), Some(panel.clone().upcast()));
+        assert_eq!(pointer.capture_source(), CaptureSource::Implicit);
+        panel.add_child(&replacement);
+    });
+
+    let host = &tree.root.host;
+    host.pointer(&device, RawPointerEventType::LeftButtonDown, OVER_CANVAS, 0);
+    host.pointer(&device, RawPointerEventType::LeftButtonUp, OVER_CANVAS, 10);
+    assert!(device.pointer().captured().is_none());
+
+    host.pointer(&device, RawPointerEventType::LeftButtonDown, OVER_CANVAS, 20);
+    assert!(next_pressed.get());
+    host.pointer(&device, RawPointerEventType::LeftButtonUp, OVER_CANVAS, 30);
+}
+
+#[test]
 fn raw_press_is_routed_to_hit_tested_element_and_captures_it() {
     let device = MouseDevice::new();
     let tree = pointer_tree();
@@ -1259,6 +1290,50 @@ fn platform_wheel_delta_survives_routing_capture_and_clone() {
             })
         );
     }
+}
+
+// The phases of a trackpad gesture are the `trackpad-scroll` feature
+// (`cargo test -p ferroui-base --features trackpad-scroll`).
+#[cfg(feature = "trackpad-scroll")]
+#[test]
+fn the_end_of_a_trackpad_gesture_raises_scroll_gesture_ended_and_no_wheel_of_zero() {
+    let device = MouseDevice::new();
+    let tree = pointer_tree();
+    let wheels = Rc::new(RefCell::new(Vec::new()));
+    let ended = Rc::new(RefCell::new(Vec::new()));
+    let sink = wheels.clone();
+    // Under the pointer is the decorator in the border, in the panel.
+    tree.panel.pointer_wheel_changed(move |_, e| sink.borrow_mut().push((e.delta(), e.gesture())));
+    let sink = ended.clone();
+    tree.panel.add_handler(InputElement::scroll_gesture_ended_event(), move |_, e| sink.borrow_mut().push(e.id()));
+    let send = |delta: Vector, phase: PointerWheelPhase| {
+        let gesture = PointerWheelGesture { id: 5, phase, velocity: Vector::new(0.0, 100.0) };
+        tree.root.host.input(Rc::new(
+            RawMouseWheelEventArgs::new(
+                device.clone(),
+                0,
+                tree.root.host.as_input_root(),
+                OVER_DECORATOR,
+                delta,
+                RawInputModifiers::NONE,
+            )
+            .with_gesture(gesture),
+        ));
+    };
+    send(Vector::new(0.0, 0.2), PointerWheelPhase::Changed);
+    // An end that still scrolls: the wheel event, then the end.
+    send(Vector::new(0.0, 0.1), PointerWheelPhase::Ended);
+    // An end that scrolls by nothing: only the end.
+    send(Vector::default(), PointerWheelPhase::MomentumEnded);
+    let gesture = |phase| Some(PointerWheelGesture { id: 5, phase, velocity: Vector::new(0.0, 100.0) });
+    assert_eq!(
+        *wheels.borrow(),
+        [
+            (Vector::new(0.0, 0.2), gesture(PointerWheelPhase::Changed)),
+            (Vector::new(0.0, 0.1), gesture(PointerWheelPhase::Ended)),
+        ]
+    );
+    assert_eq!(*ended.borrow(), [5, 5]);
 }
 
 #[test]
@@ -4938,7 +5013,6 @@ impl super::platform::IPlatformDragSource for TestDragSource {
 
 #[test]
 fn do_drag_drop_goes_through_the_platform_drag_source() {
-    use std::future::Future;
     use std::task::{Context, Poll, Waker};
 
     fn ready(mut future: LocalBoxFuture<DragDropEffects>) -> DragDropEffects {

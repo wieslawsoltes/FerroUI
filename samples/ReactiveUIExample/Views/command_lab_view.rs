@@ -7,7 +7,7 @@ use crate::view_models::CommandLabViewModel;
 use ferroui_base::{ferro_class_info, instantiate, Ref};
 use ferroui_controls::{Button, TextBlock, TextBox};
 use ferroui_reactive::disposables::CompositeDisposable;
-use ferroui_reactiveui::{settable_prop, BindCommandMixins, IInteractionContext, IViewForOf, PropertyBindingMixins, ViewForMixins};
+use ferroui_reactiveui::{settable_prop, BindCommandMixins, IViewForOf, PropertyBindingMixins, ViewForMixins};
 use ferroui_reactiveui_controls::{ferro_prop, ReactiveUserControl, ReactiveUserControlBase};
 use ferroui_system::{prop, IDisposable};
 use std::rc::Rc;

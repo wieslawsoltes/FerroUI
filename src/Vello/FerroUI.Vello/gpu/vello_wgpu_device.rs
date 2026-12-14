@@ -241,6 +241,19 @@ impl VelloWgpuDevice {
         crate::gpu::with_autorelease_pool(|| f(self, state))
     }
 
+    /// Runs `f` with an existing renderer state of type `S` on this device,
+    /// returning `None` if that renderer has never been initialized on this device.
+    pub fn try_with_renderer_state<S: Any + Send, R>(
+        &self,
+        f: impl FnOnce(&Self, &mut S) -> R,
+    ) -> Option<R> {
+        let mut states = self.renderer_states.lock().unwrap_or_else(|e| e.into_inner());
+        let state = states.get_mut(&TypeId::of::<S>())?;
+        let state = state.downcast_mut::<S>().unwrap_or_else(|| panic!("A renderer state is of the type it is kept under"));
+
+        Some(crate::gpu::with_autorelease_pool(|| f(self, state)))
+    }
+
     /// Waits until the device has drawn everything that was submitted to
     /// it. Returns `false` when the device is lost.
     ///

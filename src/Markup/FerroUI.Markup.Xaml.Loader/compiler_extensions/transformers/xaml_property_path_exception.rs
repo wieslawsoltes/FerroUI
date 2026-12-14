@@ -1,13 +1,12 @@
 //! Port of `CompilerExtensions/Transformers/XamlPropertyPathException.cs`.
-
-use xamlx::ast::IXamlLineInfo;
-use xamlx::exceptions::XamlError;
+//!
+//! The exception is `XamlError::property_path` (`FerroTransformErrors`); this file keeps its test.
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::compiler_extensions::transformers::{FerroTransformErrorKind, FerroTransformErrors};
     use xamlx::ast::XamlLineInfo;
+    use xamlx::exceptions::XamlError;
 
     #[test]
     fn is_a_transform_exception_with_line_info() {

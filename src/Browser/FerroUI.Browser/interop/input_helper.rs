@@ -1,5 +1,6 @@
 use super::completion_helper::{await_promise, PromiseOutcome};
 use super::{non_null, JsObject};
+use crate::browser_element_bridge::{UserGesture, UserGestureKind, UserGestureScope};
 use crate::browser_top_level_impl::BrowserTopLevelImpl;
 use ferroui_base::input::text_input::{TextInputMethodState, TextSelection};
 use wasm_bindgen::prelude::*;
@@ -315,6 +316,10 @@ pub fn release_pointer_capture(container_element: &JsObject, pointer_id: i64) {
 /// A key went down. Returns whether the application handled it.
 #[wasm_bindgen(js_name = InputHelper_OnKeyDown)]
 pub fn on_key_down(top_level_id: i32, code: Option<String>, key: Option<String>, modifier: i32) -> bool {
+    // Not in the original: a request of the element bridge made while the key is dispatched runs
+    // in this event (browser_element_bridge.rs).
+    let _gesture =
+        UserGestureScope::enter(UserGesture::new(UserGestureKind::KeyDown, "", key.as_deref()));
     match BrowserTopLevelImpl::try_get_top_level(top_level_id) {
         Some(top_level) => top_level.input_handler().on_key_down(code.as_deref(), key.as_deref(), modifier),
         None => false,
@@ -324,6 +329,7 @@ pub fn on_key_down(top_level_id: i32, code: Option<String>, key: Option<String>,
 /// A key went up. Returns whether the application handled it.
 #[wasm_bindgen(js_name = InputHelper_OnKeyUp)]
 pub fn on_key_up(top_level_id: i32, code: Option<String>, key: Option<String>, modifier: i32) -> bool {
+    let _gesture = UserGestureScope::enter(UserGesture::new(UserGestureKind::KeyUp, "", key.as_deref()));
     match BrowserTopLevelImpl::try_get_top_level(top_level_id) {
         Some(top_level) => top_level.input_handler().on_key_up(code.as_deref(), key.as_deref(), modifier),
         None => false,
@@ -522,6 +528,14 @@ pub fn on_pointer_down(
     event_age: f64,
 ) {
     if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
+        // Not in the original: a press on the view itself ends the requests of the element bridge
+        // (a press on one of its elements never gets here), and a request made while the press is
+        // dispatched runs in this event (browser_element_bridge.rs).
+        let _gesture =
+            UserGestureScope::enter(UserGesture::new(UserGestureKind::PointerDown, pointer_type, None));
+        if let Some(bridge) = top_level.created_element_bridge() {
+            bridge.on_view_pointer_down();
+        }
         top_level.input_handler().on_pointer_down_with_contact(
             pointer_type,
             pointer_id as i64,
@@ -571,6 +585,8 @@ pub fn on_pointer_up(
     event_age: f64,
 ) {
     if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
+        let _gesture =
+            UserGestureScope::enter(UserGesture::new(UserGestureKind::PointerUp, pointer_type, None));
         top_level.input_handler().on_pointer_up_with_contact(
             pointer_type,
             pointer_id as i64,

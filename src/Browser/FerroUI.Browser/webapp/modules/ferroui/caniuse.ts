@@ -1,4 +1,29 @@
+// Not in the original (#1844): the platform of the user agent, for the scroll physics and the
+// overscroll effect of the view: 1 Android, 2 iOS or iPadOS, 3 macOS, 0 anything else.
+// `userAgentData.platform` where the browser has it (Chromium), else the user agent; iPadOS
+// reports a desktop Mac and tells itself apart by its touch points.
+export function platformOf(dataPlatform: string | undefined, userAgent: string, maxTouchPoints: number): number {
+    if (dataPlatform) {
+        switch (dataPlatform.toLowerCase()) {
+            case "android": return 1;
+            case "ios": return 2;
+            case "macos": return maxTouchPoints > 1 ? 2 : 3;
+            default: return 0;
+        }
+    }
+    if (/android/i.test(userAgent)) return 1;
+    if (/iphone|ipad|ipod/i.test(userAgent)) return 2;
+    if (/macintosh|mac os x/i.test(userAgent)) return maxTouchPoints > 1 ? 2 : 3;
+    return 0;
+}
+
 export class Caniuse {
+    public static userAgentPlatform(): number {
+        const nav = globalThis.navigator as (Navigator & { userAgentData?: { platform?: string } }) | undefined;
+        if (!nav) return 0;
+        return platformOf(nav.userAgentData?.platform, nav.userAgent ?? "", nav.maxTouchPoints ?? 0);
+    }
+
     public static hasNativeFilePicker(): boolean {
         return "showSaveFilePicker" in globalThis;
     }
