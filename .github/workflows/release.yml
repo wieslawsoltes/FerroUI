@@ -185,6 +185,9 @@ jobs:
       - name: System packages
         if: runner.os == 'Linux'
         run: |
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libfontconfig1-dev libfreetype6-dev pkg-config
       - name: The archive of the target
@@ -229,6 +232,9 @@ jobs:
       - name: System packages
         if: runner.os == 'Linux'
         run: |
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             cmake pkg-config xvfb xauth openbox libfontconfig1 libfreetype6 fonts-dejavu-core \
