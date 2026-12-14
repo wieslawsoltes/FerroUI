@@ -332,6 +332,14 @@ fn the_ids_of_the_model_are_the_ids_of_the_library() {
     for (index, name) in crate::api_ids::EVENT_NAMES.iter().enumerate().step_by(13) {
         assert_eq!(event_id(name), index as i64 + 1, "{name}");
     }
+    let requery = crate::api_ids::EVENT_NAMES
+        .iter()
+        .position(|name| *name == "TextInputMethodClientRequeryRequested")
+        .expect("TextInputMethodClientRequeryRequested is in the model");
+    assert_eq!(event_id("TextInputMethodClientRequeryRequested"), requery as i64 + 1);
+    for (index, name) in crate::api_ids::EVENT_NAMES.iter().enumerate() {
+        assert_eq!(crate::ids::fnv1a_u64(name.as_bytes()), crate::api_ids::EVENT_HASHES[index], "{name}");
+    }
     let button = crate::api_ids::TYPE_NAMES.iter().position(|name| *name == "Button").expect("Button is in the model");
     assert_eq!(type_id("Button"), button as i64 + 1);
     assert_eq!(ferro_api_fingerprint(), crate::api_ids::API_FINGERPRINT);
@@ -340,6 +348,19 @@ fn the_ids_of_the_model_are_the_ids_of_the_library() {
         let created = ferro_create(button as i64 + 1);
         assert_ne!(created, 0, "{}", last_error());
         assert_eq!(ferro_type_of(created), button as i64 + 1);
+        // A model event subscribed directly by its constant ID without calling ferro_event_id first
+        // (exercises hash resolution in by-use mode, #2242).
+        let click_id = crate::api_ids::EVENT_NAMES
+            .iter()
+            .position(|name| *name == "Click")
+            .expect("Click is in the model") as i64
+            + 1;
+        unsafe extern "C" fn noop(_token: i64, _sender: FerroHandle, _arg: i64) -> i64 {
+            0
+        }
+        let sub = ferro_subscribe(created, click_id, Some(noop), 0);
+        assert!(sub > 0, "subscribe by constant Click ID ({click_id}) failed: {}", last_error());
+        assert_eq!(ferro_unsubscribe(sub), FERRO_OK);
         assert_eq!(ferro_release(created), FERRO_OK);
     });
 }

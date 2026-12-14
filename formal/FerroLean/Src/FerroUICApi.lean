@@ -1,5 +1,6 @@
 import FerroLean.Src.FerroUICApi.CompiledHostLifetimes
 import FerroLean.Src.FerroUICApi.CoreSurfaceAreas
+import FerroLean.Src.FerroUICApi.EventTablePayForUse
 import FerroLean.Src.FerroUICApi.FrameCapture
 import FerroLean.Src.FerroUICApi.HeadlessBridge
 import FerroLean.Src.FerroUICApi.Include

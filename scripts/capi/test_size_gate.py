@@ -239,6 +239,16 @@ class SelectionFeatureTests(unittest.TestCase):
         for area in self.model["areas"]:
             self.assertIsInstance(area["features"], list, area["name"])
 
+    def test_event_selection_is_pay_for_use(self):
+        explicit = self.selection.AppSelection(self.model, {"classes": ["Window", "Button"], "events": ["Click"]})
+        self.assertEqual([name for _, name in explicit.event_entries], ["Click"])
+        closure = self.selection.AppSelection(self.model, {"classes": ["Window", "StackPanel"]})
+        closure_names = {name for _, name in closure.event_entries}
+        self.assertNotIn("Click", closure_names)
+        self.assertNotIn("TextInputMethodClientRequeryRequested", closure_names)
+        env = self.app_library.environment(explicit, "/tmp/out")
+        self.assertEqual(env["FERROUI_CAPI_EVENTS"], "/tmp/out/events.txt")
+
 
 class DependencyTests(unittest.TestCase):
     def test_extra_and_missing_crates_fail(self):

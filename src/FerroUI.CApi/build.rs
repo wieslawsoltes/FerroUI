@@ -19,6 +19,40 @@ fn main() {
     println!("cargo::rustc-env=FERROUI_CAPI_XAMLMETA={}", joined.to_string_lossy());
     println!("cargo::rerun-if-changed=build.rs");
     table_selection();
+    event_selection();
+}
+
+/// Writes `api_event_selection.rs`: `SELECTED_EVENTS`, the `(id, name)` pairs of the events a
+/// library for one application selects (`FERROUI_CAPI_EVENTS`, #2242), or `None` when not set.
+fn event_selection() {
+    println!("cargo::rerun-if-env-changed=FERROUI_CAPI_EVENTS");
+    let mut code = String::from("// Written by build.rs: the selected events of the library (#2242).\n\n");
+    match std::env::var_os("FERROUI_CAPI_EVENTS") {
+        Some(path) => {
+            println!("cargo::rerun-if-changed={}", std::path::Path::new(&path).display());
+            let text = std::fs::read_to_string(&path).expect("the file FERROUI_CAPI_EVENTS names is read");
+            let mut entries = Vec::new();
+            for line in text.lines() {
+                let line = line.trim();
+                if line.is_empty() {
+                    continue;
+                }
+                let mut parts = line.split_whitespace();
+                let id: u32 = parts.next().expect("event id").parse().expect("event id is u32");
+                let name = parts.next().expect("event name");
+                entries.push(format!("({id}, {name:?})"));
+            }
+            code.push_str(&format!(
+                "#[allow(dead_code)]\npub(crate) const SELECTED_EVENTS: Option<&[(u32, &str)]> = Some(&[{}]);\n",
+                entries.join(", ")
+            ));
+        }
+        None => {
+            code.push_str("#[allow(dead_code)]\npub(crate) const SELECTED_EVENTS: Option<&[(u32, &str)]> = None;\n");
+        }
+    }
+    let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR"));
+    std::fs::write(out.join("api_event_selection.rs"), code).expect("api_event_selection.rs is written");
 }
 
 /// Writes `api_table_selection.rs`: `selected(name)`, whether a call is an entry of the function

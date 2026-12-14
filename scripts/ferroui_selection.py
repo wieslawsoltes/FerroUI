@@ -273,6 +273,24 @@ class AppSelection:
                 self.classes.append(name)
         self.classes.sort()
         self.entries = [by_name[name]["entry"] for name in self.classes if by_name[name].get("entry")]
+        # The classes of the selection together with their base classes: used to narrow the event
+        # table of a per-application library to the events the selection can reach (#2242).
+        closure = set(self.classes)
+        for name in list(closure):
+            base = by_name[name].get("base")
+            while base and base in by_name and base not in closure:
+                closure.add(base)
+                base = by_name[base].get("base")
+        if self.events is not None:
+            self.event_entries = sorted(
+                (event["id"], event["name"]) for event in model.get("events", [])
+                if event["name"] in self.events
+            )
+        else:
+            self.event_entries = sorted(
+                (event["id"], event["name"]) for event in model.get("events", [])
+                if any(decl["owner"] in closure for decl in event.get("declarations", []))
+            )
         groups = list(manifest.get("abi", sorted(DEFAULT_GROUPS)))
         # Markup compiled into the library (section 31): the documents of the manifest, which the
         # call that creates them comes with.

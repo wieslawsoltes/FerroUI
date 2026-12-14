@@ -27075,6 +27075,12 @@
       "pattern": "\"Offset\","
     },
     {
+      "id": "src.ferro_ui_c_api.capi_event_table_append_only_preserves_prefix",
+      "file": "src/FerroUI.CApi/api_ids.rs",
+      "law": "FerroLean.Src.FerroUICApi.EventTablePayForUse.capi_event_table_append_only_preserves_prefix",
+      "pattern": "pub\\(crate\\)\\ const\\ EVENT_COUNT:\\ usize\\ =\\ 104;"
+    },
+    {
       "id": "src.ferro_ui_c_api.api_types_module_exports_contract",
       "file": "src/FerroUI.CApi/api_types.rs",
       "law": "FerroLean.Src.FerroUICApi.RootFiles.api_types_module_exports_contract",
@@ -27091,6 +27097,12 @@
       "file": "src/FerroUI.CApi/build.rs",
       "law": "FerroLean.Src.FerroUICApi.RootFiles.build_module_exports_contract",
       "pattern": "fn\\ main\\(\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_c_api.capi_event_selection_ids_positive_and_bounded",
+      "file": "src/FerroUI.CApi/build.rs",
+      "law": "FerroLean.Src.FerroUICApi.EventTablePayForUse.capi_event_selection_ids_positive_and_bounded",
+      "pattern": "fn\\ event_selection\\(\\)\\ \\{"
     },
     {
       "id": "src.ferro_ui_c_api.error_error_type_contract",
@@ -27127,6 +27139,18 @@
       "file": "src/FerroUI.CApi/hosted.rs",
       "law": "FerroLean.Src.FerroUICApi.RootFiles.hosted_kind_discriminants_valid",
       "pattern": "enum\\ Kind\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_c_api.capi_event_ids_model_dynamic_disjoint",
+      "file": "src/FerroUI.CApi/ids.rs",
+      "law": "FerroLean.Src.FerroUICApi.EventTablePayForUse.capi_event_ids_model_dynamic_disjoint",
+      "pattern": "struct\\ EventNames\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_c_api.capi_event_storage_mode_pay_for_use",
+      "file": "src/FerroUI.CApi/ids.rs",
+      "law": "FerroLean.Src.FerroUICApi.EventTablePayForUse.capi_event_storage_mode_pay_for_use",
+      "pattern": "fn\\ find_model_event_by_id\\("
     },
     {
       "id": "src.ferro_ui_c_api.ids_property_discriminants_valid",
