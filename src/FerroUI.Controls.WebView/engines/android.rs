@@ -8,13 +8,20 @@
 //! the link under the pointer as the status text (a script, the system reports none), requests
 //! for new windows (`onCreateWindow`), a proxy (`ProxyController` of `androidx.webkit` when the
 //! application has it; it applies to every web view of the process), and sign-in in a Custom Tab.
+//!
+//! In the `GpuSurface` and `Offscreen` modes the page is drawn into a surface and shown in
+//! FerroUI's scene (`android_frames.rs`, #1754), where the renderer of the window imports GLES
+//! textures; elsewhere the engine reports `Embedded` only.
 
+use super::android_frames::{frames_supported, AndroidFrames};
+use super::android_input::{caret_rect, CARET_SCRIPT};
 use super::{bridge, SystemAuthenticationCompletion, SystemAuthenticationOutcome};
 use crate::engine::{
     CoreWebView2EnvironmentOptions, CoreWebView2WebErrorStatus, IWebViewEngine,
     IWebViewEngineEvents, IWebViewEngineFactory, ScriptCompletion, SnapshotCompletion,
-    WebViewCapabilities, WebViewError, WebViewNavigation,
+    WebViewAirspaceMode, WebViewCapabilities, WebViewError, WebViewNavigation,
 };
+use crate::frames::IWebViewFrameProducer;
 use crate::json;
 use ferroui_android::interop::java::{
     bounded_byte_array_of, call_object, call_static_boolean, call_void, new_object,
@@ -50,6 +57,10 @@ const SCRIPT_COMPLETED: i32 = 6;
 const STATUS_TEXT: i32 = 7;
 const NEW_WINDOW: i32 = 8;
 const SNAPSHOT_COMPLETED: i32 = 9;
+// The frame modes (#1754).
+const FRAME_DRAWN: i32 = 20;
+const EDITING: i32 = 21;
+const EDITING_ENDED: i32 = 22;
 
 /// The script of every document: the page interface and the status text.
 fn document_script() -> String {
@@ -60,9 +71,17 @@ fn document_script() -> String {
     )
 }
 
+/// The script of every document in the frame modes: also the caret of the focused editable
+/// element.
+fn frame_document_script() -> String {
+    format!("{}{}", document_script(), CARET_SCRIPT)
+}
+
 /// What the Java class calls back into.
 struct Owner {
     events: Rc<dyn IWebViewEngineEvents>,
+    /// The frames of the page in the frame modes.
+    frames: RefCell<Option<Weak<AndroidFrames>>>,
     scripts: RefCell<HashMap<i64, ScriptCompletion>>,
     next_script: Cell<i64>,
     snapshots: RefCell<HashMap<i64, SnapshotCompletion>>,
@@ -116,6 +135,14 @@ impl Owner {
                     completion(self.take_snapshot(args.number, args.first, first_text));
                 }
             }
+            FRAME_DRAWN => {
+                let frames = self.frames.borrow().as_ref().and_then(Weak::upgrade);
+                if let Some(frames) = frames {
+                    frames.drawn();
+                }
+            }
+            EDITING => self.events.text_input_rect_changed(caret_rect(&first_text)),
+            EDITING_ENDED => self.events.text_input_rect_changed(None),
             _ => {}
         }
         false
@@ -158,6 +185,10 @@ struct AndroidEngine {
     control: Rc<AndroidViewControlHandle>,
     is_closed: Rc<Cell<bool>>,
     has_own_proxy: bool,
+    /// The frames of the page in the frame modes; `None` in the embedded mode.
+    frames: Option<Rc<AndroidFrames>>,
+    /// The script of every document.
+    script: String,
 }
 
 impl IWebViewEngine for AndroidEngine {
@@ -168,6 +199,9 @@ impl IWebViewEngine for AndroidEngine {
     fn close(&self) {
         if self.is_closed.replace(true) {
             return;
+        }
+        if let Some(frames) = &self.frames {
+            frames.set_active(false);
         }
         call_void(&self.java, "close", "()V", &[]);
         let callback = self.callback.borrow_mut().take();
@@ -193,7 +227,7 @@ impl IWebViewEngine for AndroidEngine {
     }
 
     fn navigate_to_string(&self, html: &str) {
-        let document = bridge::with_document_script(html, &document_script());
+        let document = bridge::with_document_script(html, &self.script);
         call_void(
             &self.java,
             "navigateToString",
@@ -248,8 +282,13 @@ impl IWebViewEngine for AndroidEngine {
     fn capabilities(&self) -> WebViewCapabilities {
         WebViewCapabilities {
             proxy: self.has_own_proxy,
+            airspace_modes: airspace_modes(self.frames.is_some()),
             ..factory_capabilities()
         }
+    }
+
+    fn frame_producer(&self) -> Option<Rc<dyn IWebViewFrameProducer>> {
+        self.frames.clone().map(|frames| frames as Rc<dyn IWebViewFrameProducer>)
     }
 
     fn capture_preview(&self, completion: SnapshotCompletion) {
@@ -271,8 +310,22 @@ fn has_proxy_override() -> bool {
         .is_some_and(|class| call_static_boolean(&class, "hasProxyOverride", "()Z", &[]))
 }
 
+/// The airspace modes of an engine: the frame modes where the page can be drawn into frames.
+fn airspace_modes(has_frames: bool) -> Vec<WebViewAirspaceMode> {
+    if has_frames {
+        vec![
+            WebViewAirspaceMode::Embedded,
+            WebViewAirspaceMode::GpuSurface,
+            WebViewAirspaceMode::Offscreen,
+        ]
+    } else {
+        vec![WebViewAirspaceMode::Embedded]
+    }
+}
+
 fn factory_capabilities() -> WebViewCapabilities {
     WebViewCapabilities {
+        airspace_modes: airspace_modes(frames_supported()),
         snapshot: true,
         status_text: true,
         proxy: has_proxy_override(),
@@ -362,8 +415,11 @@ impl IWebViewEngineFactory for AndroidEngineFactory {
             .proxy
             .as_ref()
             .is_some_and(|proxy| set_proxy(&class, proxy));
+        let use_frames =
+            options.airspace_mode != WebViewAirspaceMode::Embedded && frames_supported();
         let owner = Rc::new(Owner {
             events: events.clone(),
+            frames: RefCell::new(None),
             scripts: RefCell::new(HashMap::new()),
             next_script: Cell::new(1),
             snapshots: RefCell::new(HashMap::new()),
@@ -372,17 +428,24 @@ impl IWebViewEngineFactory for AndroidEngineFactory {
         let called: Weak<Owner> = Rc::downgrade(&owner);
         let callback =
             JavaCallback::new(move |args| called.upgrade().is_some_and(|owner| owner.called(args)));
-        let script = document_script();
+        let script = if use_frames {
+            frame_document_script()
+        } else {
+            document_script()
+        };
         let java = new_object(
             &class,
-            "(Landroid/content/Context;JLjava/lang/String;)V",
+            "(Landroid/content/Context;JLjava/lang/String;Z)V",
             &[
                 JavaValue::Object(Some(&context)),
                 JavaValue::Long(callback.handle()),
                 JavaValue::String(&script),
+                JavaValue::Boolean(use_frames),
             ],
         )
         .to_global();
+        let frames = use_frames.then(|| AndroidFrames::new(java.clone()));
+        *owner.frames.borrow_mut() = frames.as_ref().map(Rc::downgrade);
         let view = call_object(&java, "view", "()Landroid/view/View;", &[])
             .ok_or_else(|| WebViewError::Engine("the web view has no view".to_owned()))?
             .to_global();
@@ -396,6 +459,8 @@ impl IWebViewEngineFactory for AndroidEngineFactory {
             control: Rc::new(AndroidViewControlHandle::new(view)),
             is_closed: is_closed.clone(),
             has_own_proxy,
+            frames,
+            script,
         });
         Dispatcher::ui_thread().post_local(
             move || {

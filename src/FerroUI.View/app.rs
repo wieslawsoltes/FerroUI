@@ -64,7 +64,10 @@ pub fn launch_themed(
     view: impl FnOnce() -> crate::Element + 'static,
     started: impl FnOnce(&Ref<Window>) + 'static,
 ) {
+    // The renderer is chosen at run time only when a second backend is linked.
+    #[cfg(any(all(target_os = "macos", feature = "quartz"), feature = "vello"))]
     let renderer = std::env::var("FERROUI_RENDERER").ok();
+    #[cfg(any(all(target_os = "macos", feature = "quartz"), feature = "vello"))]
     let renderer = renderer.as_deref().map(str::trim);
     let builder = AppBuilder::configure::<Application>().use_platform_detect();
     #[cfg(all(target_os = "macos", feature = "quartz"))]
@@ -98,6 +101,7 @@ pub fn launch_themed_with_builder(
             app.styles().add(theme());
             let window = mount_window(view);
             crate::hot::watch();
+            crate::hot::notify_editor_on_open(&window);
             #[cfg(debug_assertions)]
             crate::inspect::attach_inspector(&window);
             smoke_exit(&window);

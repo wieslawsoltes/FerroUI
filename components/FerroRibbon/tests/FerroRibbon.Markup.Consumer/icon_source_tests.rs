@@ -1,14 +1,11 @@
-use ferroui_controls::{FontIcon, FontIconSource, PathIconSource};
-use ferroui_controls_icons::{ImageIcon, ImageIconSource};
-use ferroribbon::{
-    compat::MenuFlyoutItem,
-    primitives::RibbonIconPresenter,
-};
+use ferroribbon::{compat::MenuFlyoutItem, primitives::RibbonIconPresenter};
 use ferroui_base::{
     data::core::ValueTypes,
     media::{FontFamily, FontStyle, FontWeight},
 };
+use ferroui_controls::{FontIcon, FontIconSource, PathIconSource};
 use ferroui_controls::{Image, PathIcon, StackPanel, Viewbox};
+use ferroui_controls_icons::ImageIconSource;
 use std::rc::Rc;
 
 #[test]

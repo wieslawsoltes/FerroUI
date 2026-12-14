@@ -17,7 +17,7 @@ use ferroui_base::rendering::composition::animations::{AnimationDelayBehavior, A
 use ferroui_base::rendering::composition::effects::{CanvasComposite, ColorSourceEffect, CompositeEffect};
 use ferroui_base::rendering::composition::{
     AmbientLight, CompositionEffectSourceParameter, CompositionStretch, Compositor, ICompositionObjectAnimations,
-    ICompositionSurface, LoadedImageSurface, SpotLight, SpriteVisual,
+    ICompositionSurface, LoadedImageSurface, SpotLight,
 };
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
@@ -160,7 +160,6 @@ struct ShownGlow {
     element: WeakRef<Visual>,
     host: Ref<Border>,
     layer: WeakRef<AdornerLayer>,
-    sprite: Option<SpriteVisual>,
     lights: Option<RevealFocusLights>,
     pressed: Cell<bool>,
 }
@@ -312,7 +311,6 @@ fn show(element: &Ref<Visual>, direction: RevealFocusDirection) {
         element: element.downgrade(),
         host: host.clone(),
         layer: layer.downgrade(),
-        sprite: None,
         lights: None,
         pressed: Cell::new(false),
     });
@@ -335,7 +333,7 @@ fn show(element: &Ref<Visual>, direction: RevealFocusDirection) {
             else {
                 return;
             };
-            let (sprite, lights) = build_glow(&compositor, &host, color, inset, element_size, direction);
+            let lights = build_glow(&compositor, &host, color, inset, element_size, direction);
             SHOWN.with(|shown| {
                 let mut shown = shown.borrow_mut();
                 if let Some(glow) = shown.as_mut() {
@@ -344,7 +342,6 @@ fn show(element: &Ref<Visual>, direction: RevealFocusDirection) {
                         element: glow.element.clone(),
                         host: glow.host.clone(),
                         layer: glow.layer.clone(),
-                        sprite: Some(sprite),
                         lights: Some(lights),
                         pressed: Cell::new(false),
                     };
@@ -369,7 +366,7 @@ fn build_glow(
     inset: f64,
     element_size: Vector,
     direction: RevealFocusDirection,
-) -> (SpriteVisual, RevealFocusLights) {
+) -> RevealFocusLights {
     // The glow image as a hollow nine-grid whose edges are the insets
     // (`CreateEffectSourceBrush`): a quarter of the image on each side.
     let surface = LoadedImageSurface::start_load_from_stream(compositor, &mut std::io::Cursor::new(REVEAL_FOCUS_GLOW_PNG));
@@ -433,7 +430,7 @@ fn build_glow(
     press_ambient.set_is_enabled(false);
     let lights = RevealFocusLights { default_ambient, pulsing_ambient, traveling_spot, press_ambient };
     animate_lights(compositor, &lights, inset, element_size, direction);
-    (sprite, lights)
+    lights
 }
 
 fn scalar_frames(compositor: &Rc<Compositor>, frames: &[(f32, f32)], duration: Duration) -> Rc<ferroui_base::rendering::composition::animations::ScalarKeyFrameAnimation> {
