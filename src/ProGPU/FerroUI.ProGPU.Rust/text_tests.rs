@@ -273,11 +273,90 @@ fn font_manager_caches_character_fallback_and_compact_shaper_handles_zwj_emoji()
     let scope = FerroLocator::enter_scope();
     let shaper: Rc<dyn ITextShaperImpl> = Rc::new(ProGpuTextShaper::new());
     FerroLocator::current_mutable().bind::<dyn ITextShaperImpl>().to_constant(shaper.clone());
-    let glyph_typeface = GlyphTypeface::new(first, FontSimulations::None).expect("emoji glyph typeface");
+    let has_morx_without_gsub = ProGpuTypeface::try_get(&*first)
+        .is_some_and(|tf| tf.face().table(u32::from_be_bytes(*b"morx")).is_some() && tf.face().table(u32::from_be_bytes(*b"GSUB")).is_none());
+    let glyph_typeface = GlyphTypeface::new(first.clone(), FontSimulations::None).expect("emoji glyph typeface");
     let units: Vec<u16> = "👌🏻 👨‍👩‍👧‍👦".encode_utf16().collect();
     let options = TextShaperOptions::with_all(glyph_typeface.clone(), 16.0, 0, None, 0.0, 0.0, None);
     let shaped = shaper.shape_text(&ReadOnlyMemory::from_vec(units), &options);
     assert!(!shaped.glyph_infos().is_empty(), "compact shaping SFNT must still shape ZWJ and skin-tone emoji sequences");
-    glyph_typeface.dispose();
-    scope.dispose();
+
+    if has_morx_without_gsub {
+        // Regression for #2297: AAT `morx`-only emoji fonts (such as Apple Color Emoji) must
+        // collapse ZWJ, skin-tone, flag, and keycap sequences into single glyphs matching HarfBuzz.
+        let sequences = ["👩\u{200D}💻", "👨\u{200D}👩\u{200D}👧\u{200D}👦", "👍🏽", "🇺🇸", "1\u{FE0F}\u{20E3}", "❤\u{FE0F}\u{200D}🔥", "🏳\u{FE0F}\u{200D}🌈"];
+        let mut progpu_results = Vec::with_capacity(sequences.len());
+        for seq in sequences {
+            let seq_units: Vec<u16> = seq.encode_utf16().collect();
+            let buf = shaper.shape_text(&ReadOnlyMemory::from_vec(seq_units), &options);
+            let infos = buf.glyph_infos();
+            assert_eq!(infos.len(), 1, "expected 1 AAT morx glyph for {seq:?}, got {infos:?}");
+            assert_eq!(infos[0].glyph_cluster, 0, "expected cluster 0 for {seq:?}");
+            progpu_results.push((infos[0].glyph_index, infos[0].glyph_cluster));
+        }
+        glyph_typeface.dispose();
+        scope.dispose();
+
+        let hb_scope = FerroLocator::enter_scope();
+        let hb_shaper: Rc<dyn ITextShaperImpl> = Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new());
+        FerroLocator::current_mutable().bind::<dyn ITextShaperImpl>().to_constant(hb_shaper.clone());
+        let hb_gt = GlyphTypeface::new(first, FontSimulations::None).expect("emoji glyph typeface for HarfBuzz");
+        let hb_options = TextShaperOptions::with_all(hb_gt.clone(), 16.0, 0, None, 0.0, 0.0, None);
+        for (seq, expected) in sequences.iter().zip(progpu_results.iter()) {
+            let seq_units: Vec<u16> = seq.encode_utf16().collect();
+            let buf = hb_shaper.shape_text(&ReadOnlyMemory::from_vec(seq_units), &hb_options);
+            let infos = buf.glyph_infos();
+            assert_eq!(infos.len(), 1, "expected HarfBuzz to produce 1 glyph for {seq:?}");
+            assert_eq!(*expected, (infos[0].glyph_index, infos[0].glyph_cluster), "AAT morx glyph mismatch vs HarfBuzz for {seq:?}");
+        }
+        hb_gt.dispose();
+        hb_scope.dispose();
+    } else {
+        glyph_typeface.dispose();
+        scope.dispose();
+    }
+
+    // Regression for RTL visual-order `morx` subtables (e.g. macOS Geeza Pro Arabic):
+    // verify `العربية` matches HarfBuzz glyph-for-glyph on RTL bidi level 1.
+    if let Some(arabic_tf) = manager.try_match_character(0x0639, FontStyle::Normal, FontWeight::Normal, FontStretch::Normal, None, None) {
+        let arabic_morx_only = ProGpuTypeface::try_get(&*arabic_tf)
+            .is_some_and(|tf| tf.face().table(u32::from_be_bytes(*b"morx")).is_some() && tf.face().table(u32::from_be_bytes(*b"GSUB")).is_none());
+        if arabic_morx_only {
+            let word = "العربية";
+            let word_units: Vec<u16> = word.encode_utf16().collect();
+            let progpu_ids = {
+                let s = FerroLocator::enter_scope();
+                let shaper: Rc<dyn ITextShaperImpl> = Rc::new(ProGpuTextShaper::new());
+                FerroLocator::current_mutable().bind::<dyn ITextShaperImpl>().to_constant(shaper.clone());
+                let gt = GlyphTypeface::new(arabic_tf.clone(), FontSimulations::None).expect("arabic glyph typeface");
+                let opts = TextShaperOptions::with_all(gt.clone(), 20.0, 1, None, 0.0, 0.0, None);
+                let ids: Vec<(u16, i32)> = shaper
+                    .shape_text(&ReadOnlyMemory::from_vec(word_units.clone()), &opts)
+                    .glyph_infos()
+                    .iter()
+                    .map(|g| (g.glyph_index, g.glyph_cluster))
+                    .collect();
+                gt.dispose();
+                s.dispose();
+                ids
+            };
+            let hb_ids = {
+                let s = FerroLocator::enter_scope();
+                let shaper: Rc<dyn ITextShaperImpl> = Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new());
+                FerroLocator::current_mutable().bind::<dyn ITextShaperImpl>().to_constant(shaper.clone());
+                let gt = GlyphTypeface::new(arabic_tf, FontSimulations::None).expect("arabic glyph typeface for HarfBuzz");
+                let opts = TextShaperOptions::with_all(gt.clone(), 20.0, 1, None, 0.0, 0.0, None);
+                let ids: Vec<(u16, i32)> = shaper
+                    .shape_text(&ReadOnlyMemory::from_vec(word_units), &opts)
+                    .glyph_infos()
+                    .iter()
+                    .map(|g| (g.glyph_index, g.glyph_cluster))
+                    .collect();
+                gt.dispose();
+                s.dispose();
+                ids
+            };
+            assert_eq!(progpu_ids, hb_ids, "RTL AAT morx shaping for {word:?} must match HarfBuzz");
+        }
+    }
 }
