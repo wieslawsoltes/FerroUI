@@ -30,16 +30,16 @@ structure FerroTextUnit where
 def FerroTextUnit.isValid (u : FerroTextUnit) : Bool :=
   !u.path.isEmpty && u.fileCount > 0 && !u.primaryLaw.isEmpty
 
-def charsLt : List Char → List Char → Bool
+def charsLt : List UInt8 → List UInt8 → Bool
   | [], [] => false
   | [], _ :: _ => true
   | _ :: _, [] => false
   | a :: as, b :: bs =>
-    if a.val < b.val then true
-    else if a.val == b.val then charsLt as bs
+    if a < b then true
+    else if a == b then charsLt as bs
     else false
 
-def strLt (a b : String) : Bool := charsLt a.data b.data
+def strLt (a b : String) : Bool := charsLt a.toByteArray.data.toList b.toByteArray.data.toList
 
 theorem chars_lt_irrefl : ∀ xs, charsLt xs xs = false
   | [] => rfl
@@ -54,21 +54,21 @@ theorem chars_lt_trans : ∀ xs ys zs, charsLt xs ys = true → charsLt ys zs = 
   | a :: as, b :: bs, c :: cs => by
     intro h1 h2
     simp only [charsLt] at h1 h2 ⊢
-    by_cases hab : a.val < b.val
-    · by_cases hbc : b.val < c.val
-      · have hac : a.val < c.val := Nat.lt_trans hab hbc; simp [hac]
+    by_cases hab : a < b
+    · by_cases hbc : b < c
+      · have hac : a < c := UInt8.lt_trans hab hbc; simp [hac]
       · simp only [hbc, ↓reduceIte] at h2
-        by_cases hbe : (b.val == c.val) = true
-        · have hbe' : b.val = c.val := eq_of_beq hbe; rw [← hbe']; simp [hab]
+        by_cases hbe : (b == c) = true
+        · have hbe' : b = c := eq_of_beq hbe; rw [← hbe']; simp [hab]
         · simp [hbe] at h2
     · simp only [hab, ↓reduceIte] at h1
-      by_cases hae : (a.val == b.val) = true
-      · have hae' : a.val = b.val := eq_of_beq hae
+      by_cases hae : (a == b) = true
+      · have hae' : a = b := eq_of_beq hae
         simp only [hae, ↓reduceIte] at h1; rw [hae']
-        by_cases hbc : b.val < c.val
+        by_cases hbc : b < c
         · simp [hbc]
         · simp only [hbc, ↓reduceIte] at h2 ⊢
-          by_cases hbe : (b.val == c.val) = true
+          by_cases hbe : (b == c) = true
           · simp only [hbe, ↓reduceIte] at h2 ⊢; exact chars_lt_trans as bs cs h1 h2
           · simp [hbe] at h2
       · simp [hae] at h1
@@ -84,7 +84,7 @@ theorem strictly_sorted_head_lt_mem : ∀ a xs, strictlySorted (a :: xs) = true 
     simp only [strictlySorted, Bool.and_eq_true] at hs
     rcases List.mem_cons.mp hy with rfl | hmem
     · exact hs.1
-    · exact chars_lt_trans a.data b.data y.data hs.1 (strictly_sorted_head_lt_mem b rest hs.2 y hmem)
+    · exact chars_lt_trans a.toByteArray.data.toList b.toByteArray.data.toList y.toByteArray.data.toList hs.1 (strictly_sorted_head_lt_mem b rest hs.2 y hmem)
 
 theorem strictly_sorted_nodup : ∀ xs, strictlySorted xs = true → xs.Pairwise (· ≠ ·)
   | [], _ => List.Pairwise.nil
