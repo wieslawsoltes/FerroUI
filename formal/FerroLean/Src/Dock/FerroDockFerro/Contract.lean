@@ -2,7 +2,7 @@
   # FerroLean.Src.Dock.FerroDockFerro.Contract
 -/
 
-namespace FerroLean.Dock.FerroContract
+namespace FerroLean.Src.Dock.FerroDockFerro.Contract
 
 def surfEq (a b : Option Nat × Nat) : Bool :=
   match a.1, b.1 with
@@ -17,4 +17,4 @@ theorem external_dock_surface_ptr_eq_equivalence_relation (a b c : Option Nat ×
   rcases a with ⟨a1, a2⟩; rcases b with ⟨b1, b2⟩; rcases c with ⟨c1, c2⟩
   cases a1 <;> cases b1 <;> cases c1 <;> simp [surfEq, eq_comm] <;> try (intro h1 h2; exact h1.trans h2)
 
-end FerroLean.Dock.FerroContract
+end FerroLean.Src.Dock.FerroDockFerro.Contract

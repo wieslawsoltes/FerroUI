@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Core
 -/
 
-namespace FerroLean.Interactivity.Core
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Core
 
 structure CondSt where
   bind : Option Nat
@@ -21,4 +21,4 @@ theorem condition_binding_property_mutual_exclusion_invariant (s : CondSt) (nb :
   rcases s with ⟨b, p, bv⟩
   cases b <;> cases p <;> cases nb <;> simp [CondSt.wf, CondSt.setBind] at hwf ⊢ <;> exact hwf
 
-end FerroLean.Interactivity.Core
+end FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Core
