@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <!-- Consumes the packed ship-ready FerroUI.Avalonia.* bait-and-switch NuGet suite -->
+  <ItemGroup>
+    <PackageReference Include="FerroUI.Avalonia" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.Avalonia.Desktop" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.Avalonia.Headless" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.Avalonia.Themes.Fluent" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.Avalonia.Themes.Simple" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.Avalonia.Themes.Extras" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.Avalonia.Fonts.Inter" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.Avalonia.Controls.ColorPicker" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.Avalonia.Backends" Version="12.2.1-ferroui.1" />
+    <PackageReference Include="FerroUI.Avalonia.Crates" Version="12.2.1-ferroui.1" />
+  </ItemGroup>
+</Project>

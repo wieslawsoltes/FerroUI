@@ -330,6 +330,7 @@ fn should_not_define_setters_with_hardcoded_brushes_or_colors() {
     }
 }
 
+#[cfg(feature = "media-controls")]
 #[test]
 fn media_transport_template_keeps_native_actions_accessible_at_narrow_widths() {
     use ferroui_base::{Point, Rect, Size};

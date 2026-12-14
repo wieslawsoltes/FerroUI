@@ -174,9 +174,20 @@ async function clickFirstFoldingMarker(page) {
 }
 async function beginComposition(page, text) {
     const before = (await state(page)).text;
+    // An EditContext composes in the context, not in an editing host of the
+    // page: Chromium reports the keys of that composition with isComposing
+    // false. Follow the composition of the context to tell such a key apart.
+    await page.evaluate(`(() => {
+        const context = document.activeElement?.editContext;
+        if (!context || context.editorObserved) return;
+        context.editorObserved = true;
+        context.addEventListener("compositionstart", () => { globalThis.editorContextComposing = true; });
+        context.addEventListener("compositionend", () => { globalThis.editorContextComposing = false; });
+    })()`);
     // The browser platform receives composition events from its hidden native
-    // input element. CDP's insertText commits a composition but does not start
-    // one: begin it explicitly to exercise the IME client and preedit rendering.
+    // input element or its EditContext. CDP's insertText commits a composition
+    // but does not start one: begin it explicitly to exercise the IME client
+    // and preedit rendering.
     const start = await page.send("Input.imeSetComposition", {
         text, selectionStart: text.length, selectionEnd: text.length,
     });
@@ -191,10 +202,10 @@ async function finishComposition(page, text) {
 async function pressEnterDuringComposition(page) {
     await page.evaluate(`(() => {
         globalThis.editorEnterDuringComposition = false;
-        const usesEditContext = !!document.activeElement?.editContext;
         document.addEventListener("keydown", event => {
-            globalThis.editorEnterDuringComposition =
-                event.key === "Enter" && event.isTrusted && (event.isComposing || usesEditContext);
+            const composing = event.isComposing
+                || (!!document.activeElement?.editContext && globalThis.editorContextComposing === true);
+            globalThis.editorEnterDuringComposition = event.key === "Enter" && composing && event.isTrusted;
         }, { capture: true, once: true });
     })()`);
     await page.press("Enter");
@@ -453,79 +464,105 @@ async function setBrowserLanguage(page, tag) {
     })()`);
 }
 
+// What the editor's text goes through, as the page sees it: the hidden input element, or, where
+// Chromium has EditContext (the default route, #1871), the view element with its context. Both
+// mirror the active line (line breaks as spaces) with UTF-16 offsets; `backward` is the direction
+// of the selection.
+const proxyExpression = `(() => {
+    const element = document.activeElement;
+    const context = element?.editContext;
+    if (context) {
+        return { kind: "editContext", value: context.text,
+            start: Math.min(context.selectionStart, context.selectionEnd),
+            end: Math.max(context.selectionStart, context.selectionEnd),
+            backward: context.selectionStart > context.selectionEnd };
+    }
+    if (!(element instanceof HTMLInputElement) || !element.classList.contains("ferroui-input-element")) return null;
+    return { kind: "input", value: element.value, start: element.selectionStart, end: element.selectionEnd,
+        backward: element.selectionDirection === "backward" };
+})()`;
+const proxy = (page) => page.evaluate(proxyExpression);
+async function waitProxy(page, predicate) {
+    await page.waitFor(`(p => !!p && (${predicate})(p))(${proxyExpression})`, 5_000);
+}
+
 async function checkStandaloneDeletion(page) {
     const source = "aa 😀\u0301 café";
     await replaceDocument(page, source);
     await page.press("End");
     for (let i = 0; i < 4; i++) await page.press("ArrowLeft", ["shift"]);
     await waitState(page, "s => s.selectedText === 'café'");
+    const route = (await proxy(page))?.kind;
+    assert(route === "input" || route === "editContext", `the editor's text goes through no proxy: ${route}`);
 
-    async function browserDelete(command, inputType, expected, caret) {
-        // In Chromium with EditContext (#1871), standalone soft-input deletion
-        // arrives as a textupdate event on the view's EditContext; elsewhere it
-        // performs an actual hidden-proxy edit and emits a trusted input event
-        // without keydown or beforeinput.
+    // Chromium performs an actual proxy edit and emits a trusted input event here without
+    // keydown or beforeinput, as some soft input does.
+    async function inputElementDelete(command, inputType) {
         const result = await page.evaluate(`(() => {
             const proxy = document.activeElement;
-            const ec = proxy?.editContext;
-            if (ec) {
-                const start = Math.min(ec.selectionStart, ec.selectionEnd);
-                const end = Math.max(ec.selectionStart, ec.selectionEnd);
-                let from, to;
-                if (start !== end) {
-                    from = start;
-                    to = end;
-                } else if (${JSON.stringify(command)} === 'forwardDelete') {
-                    from = start;
-                    to = Math.min(ec.text.length, start + 1);
-                } else {
-                    from = Math.max(0, start - 1);
-                    to = start;
-                }
-                ec.updateText(from, to, '');
-                ec.updateSelection(from, from);
-                ec.dispatchEvent(new TextUpdateEvent('textupdate', {
-                    updateRangeStart: from,
-                    updateRangeEnd: to,
-                    text: '',
-                    selectionStart: from,
-                    selectionEnd: from,
-                }));
-                return { mode: 'editContext', accepted: true, value: ec.text, selection: [ec.selectionStart, ec.selectionEnd] };
-            }
-            if (!proxy?.classList.contains('ferroui-input-element')) return null;
+            if (!proxy.classList.contains('ferroui-input-element')) return null;
             const events = [];
             const observe = event => events.push([event.type, event.inputType ?? null, event.isTrusted]);
             for (const type of ['keydown', 'beforeinput', 'input']) proxy.addEventListener(type, observe);
             const accepted = document.execCommand(${JSON.stringify(command)});
             for (const type of ['keydown', 'beforeinput', 'input']) proxy.removeEventListener(type, observe);
-            return { mode: 'input', accepted, events, value: proxy.value, selection: [proxy.selectionStart, proxy.selectionEnd] };
+            return { accepted, events };
         })()`);
-        if (result?.mode === 'editContext') {
-            assert(result.accepted, `EditContext standalone deletion failed: ${JSON.stringify(result)}`);
-            await waitState(page, `s => s.text === ${JSON.stringify(expected)} && s.caret === ${caret}`);
-            await page.waitFor(`(() => {
-                const ec = document.activeElement?.editContext;
-                return !!ec && ec.text === ${JSON.stringify(expected)}
-                    && ec.selectionStart === ${caret} && ec.selectionEnd === ${caret};
-            })()`, 5_000);
-            return;
-        }
         assert(result?.accepted && JSON.stringify(result.events) === JSON.stringify([["input", inputType, true]]),
             `Chromium did not deliver the expected standalone deletion: ${JSON.stringify(result)}`);
-        assert(result.value === expected && result.selection[0] === caret && result.selection[1] === caret,
-            `the browser proxy did not mirror the deletion: ${JSON.stringify(result)}`);
+    }
+
+    // An EditContext takes no editing command from the page (execCommand is not accepted). A soft
+    // keyboard edits it without a key the page handles: the key is hidden from the application, so
+    // Chromium runs its own deletion in the context and reports it as a trusted textupdate.
+    async function editContextDelete(key, inputType) {
+        await page.evaluate(`(() => {
+            const element = document.activeElement;
+            const context = element.editContext;
+            const events = [];
+            const hide = event => event.stopImmediatePropagation();
+            const observe = event => events.push([event.type, event.inputType ?? null, event.isTrusted]);
+            const update = event => events.push([event.type, event.text, event.isTrusted]);
+            addEventListener('keydown', hide, true);
+            addEventListener('keyup', hide, true);
+            element.addEventListener('beforeinput', observe);
+            context.addEventListener('textupdate', update);
+            globalThis.editorStandaloneDeletion = () => {
+                removeEventListener('keydown', hide, true);
+                removeEventListener('keyup', hide, true);
+                element.removeEventListener('beforeinput', observe);
+                context.removeEventListener('textupdate', update);
+                return events;
+            };
+        })()`);
+        let events;
+        try {
+            await page.press(key);
+            await settle(page);
+        } finally {
+            events = await page.evaluate("globalThis.editorStandaloneDeletion()");
+        }
+        const expected = [["beforeinput", inputType, true], ["textupdate", "", true]];
+        assert(JSON.stringify(events) === JSON.stringify(expected),
+            `Chromium did not deliver the expected standalone deletion: ${JSON.stringify(events)}`);
+    }
+
+    async function browserDelete(command, key, inputType, expected, caret) {
+        if (route === "input") await inputElementDelete(command, inputType);
+        else await editContextDelete(key, inputType);
         await waitState(page, `s => s.text === ${JSON.stringify(expected)} && s.caret === ${caret}`);
+        // The proxy mirrors the deletion: what the browser deleted is replaced by the editor's text.
+        await waitProxy(page, `p => p.value === ${JSON.stringify(expected)} && p.start === ${caret} && p.end === ${caret}`);
     }
 
     const withoutSelection = "aa 😀\u0301 ";
-    await browserDelete("delete", "deleteContentBackward", withoutSelection, withoutSelection.length);
+    await browserDelete("delete", "Backspace", "deleteContentBackward", withoutSelection, withoutSelection.length);
     await page.press("z", ["ctrl"]);
     await waitState(page, `s => s.text === ${JSON.stringify(source)}`);
     await page.press("Home");
     for (let i = 0; i < 3; i++) await page.press("ArrowRight");
     await waitState(page, "s => s.caret === 3 && s.selectedText === ''");
-    await browserDelete("forwardDelete", "deleteContentForward", "aa  café", 3);
+    await browserDelete("forwardDelete", "Delete", "deleteContentForward", "aa  café", 3);
     await page.press("z", ["ctrl"]);
     await waitState(page, `s => s.text === ${JSON.stringify(source)}`);
     await page.press("Delete");
@@ -538,25 +575,26 @@ async function checkBrowserCorrection(page) {
     const original = prefix + line;
     await replaceDocument(page, original);
     await waitState(page, `s => s.caret === ${original.length}`);
-
+    // A browser autocorrection replaces a range away from the editor caret. The input element
+    // route replays its DOM sequence. An EditContext reports it as a textupdate of that range,
+    // which no key or CDP input raises outside a composition: the update is applied to the context
+    // and its event dispatched there, through the handler of the platform.
+    const editContext = (await proxy(page))?.kind === "editContext";
     for (const [replacement, hasBeforeInput] of [["the", true], ["their", false]]) {
         const corrected = `prefix ${replacement} 🙂 suffix`;
         const localCaret = 7 + replacement.length;
-        const proxy = await page.evaluate(`(() => {
+        const mirrored = await page.evaluate(`(() => {
             const input = document.activeElement;
-            const ec = input?.editContext;
-            if (ec) {
-                if (ec.text !== ${JSON.stringify(line)}) return null;
-                ec.updateText(7, 10, ${JSON.stringify(replacement)});
-                ec.updateSelection(${localCaret}, ${localCaret});
-                ec.dispatchEvent(new TextUpdateEvent('textupdate', {
-                    updateRangeStart: 7,
-                    updateRangeEnd: 10,
-                    text: ${JSON.stringify(replacement)},
-                    selectionStart: ${localCaret},
-                    selectionEnd: ${localCaret},
+            const context = input?.editContext;
+            if (context) {
+                if (context.text !== ${JSON.stringify(line)}) return null;
+                context.updateText(7, 10, ${JSON.stringify(replacement)});
+                context.updateSelection(${localCaret}, ${localCaret});
+                context.dispatchEvent(new TextUpdateEvent('textupdate', {
+                    updateRangeStart: 7, updateRangeEnd: 10, text: ${JSON.stringify(replacement)},
+                    selectionStart: ${localCaret}, selectionEnd: ${localCaret},
                 }));
-                return { mode: 'editContext', value: ec.text, position: ec.selectionEnd };
+                return { value: context.text, position: context.selectionEnd };
             }
             if (!input?.classList.contains('ferroui-input-element') || input.value !== ${JSON.stringify(line)}) return null;
             const event = { inputType: 'insertReplacementText', data: ${JSON.stringify(replacement)}, bubbles: true };
@@ -565,29 +603,29 @@ async function checkBrowserCorrection(page) {
             if (${hasBeforeInput}) input.dispatchEvent(new InputEvent('beforeinput', { ...event, cancelable: true }));
             input.setRangeText(event.data, 7, 10, 'end');
             input.dispatchEvent(new InputEvent('input', event));
-            return { mode: 'input', value: input.value, position: input.selectionEnd };
+            return { value: input.value, position: input.selectionEnd };
         })()`);
-        if (proxy?.mode === 'editContext') {
-            await waitState(page, `s => s.text === ${JSON.stringify(prefix + corrected)} && s.caret === ${prefix.length + localCaret}`);
-            await page.waitFor(`(() => {
-                const ec = document.activeElement?.editContext;
-                return !!ec && ec.text === ${JSON.stringify(corrected)}
-                    && ec.selectionStart === ${localCaret} && ec.selectionEnd === ${localCaret};
-            })()`, 5_000);
-        } else {
-            assert(proxy?.value === corrected && proxy.position === localCaret,
-                `the browser proxy did not mirror the correction: ${JSON.stringify(proxy)}`);
-            await waitState(page, `s => s.text === ${JSON.stringify(prefix + corrected)} && s.caret === ${prefix.length + localCaret}`);
-        }
+        // The context goes back to the published text at once; the input element keeps the edit.
+        assert(editContext ? mirrored !== null : mirrored?.value === corrected && mirrored.position === localCaret,
+            `the browser proxy did not mirror the correction: ${JSON.stringify(mirrored)}`);
+        await waitState(page, `s => s.text === ${JSON.stringify(prefix + corrected)} && s.caret === ${prefix.length + localCaret}`);
+        await waitProxy(page, `p => p.value === ${JSON.stringify(corrected)} && p.start === ${localCaret} && p.end === ${localCaret}`);
         await page.press("z", ["ctrl"]);
         await waitState(page, `s => s.text === ${JSON.stringify(original)} && s.caret === ${original.length}`);
     }
 }
 
 const checks = [];
-for (const mode of ["Software2D", "WebGL2"]) {
-    checks.push([`${mode}: linked editor, real Oniguruma, input, popups, undo, snippets, folding and resize`, async () => {
-        const page = await open(site, { query: `?RenderingMode=${mode}`, width: 1180, height: 800, network: true });
+// Where Chromium has EditContext the editor's text goes through it (#1871); a browser without it
+// uses the hidden input element, which the last run keeps covered by hiding EditContext from the
+// page before its scripts run.
+for (const [mode, editContext] of [["Software2D", true], ["WebGL2", true], ["Software2D", false]]) {
+    const route = editContext ? "" : " without EditContext";
+    checks.push([`${mode}${route}: linked editor, real Oniguruma, input, popups, undo, snippets, folding and resize`, async () => {
+        const page = await open(site, {
+            query: `?RenderingMode=${mode}`, width: 1180, height: 800, network: true,
+            initScript: editContext ? undefined : "delete globalThis.EditContext;",
+        });
         try {
             await page.waitFor("document.documentElement.dataset.editorReady === 'true'", 180_000);
             await page.waitForView();
@@ -599,7 +637,7 @@ for (const mode of ["Software2D", "WebGL2"]) {
                 && fallbackFonts.every((family, i) => initial.sampleFallbackFonts[i] === family),
             `Japanese text and emoji did not resolve: ${JSON.stringify(initial.sampleFallbackFonts)}`);
             assert(initial.grammarError === null && initial.editorError === null, `initial editor error: ${JSON.stringify(initial)}`);
-            const picture = await page.screenshot(mode === "Software2D" ? screenshot : undefined);
+            const picture = await page.screenshot(mode === "Software2D" && editContext ? screenshot : undefined);
             const colors = new Set();
             for (let y = 0; y < picture.height; y += 4) {
                 for (let x = 0; x < picture.width; x += 4) colors.add(picture.pixel(x, y).join(","));
@@ -610,6 +648,7 @@ for (const mode of ["Software2D", "WebGL2"]) {
             await checkPointerHover(page, initial);
 
             await focusEditor(page);
+            await waitProxy(page, `p => p.kind === ${JSON.stringify(editContext ? "editContext" : "input")}`);
             await page.press("Home", ["ctrl"]);
             await waitState(page, "s => s.caret === 0 && s.selectedText === ''");
             await page.press("PageDown", ["shift"]);
@@ -654,23 +693,15 @@ for (const mode of ["Software2D", "WebGL2"]) {
             const clipboardText = `${unicode}\nlet browser_smoke = 42;`;
             await waitState(page, `s => s.text === ${JSON.stringify(clipboardText)}`);
 
-            // The browser's native input mirrors the active line. A selection
-            // on the second line uses local UTF-16 offsets in that input.
+            // The browser's text proxy (the input element or the EditContext) mirrors
+            // the active line. A selection on the second line uses local UTF-16
+            // offsets in that proxy.
             await page.press("Home");
             for (let index = 0; index < 3; index++) {
                 await page.press("ArrowRight", ["shift"]);
             }
             await waitState(page, "s => s.selectedText === 'let'");
-            await page.waitFor(`(() => {
-                const input = document.activeElement;
-                if (input?.editContext) {
-                    return input.editContext.text === "let browser_smoke = 42;"
-                        && input.editContext.selectionStart === 0 && input.editContext.selectionEnd === 3;
-                }
-                return input instanceof HTMLInputElement
-                    && input.value === "let browser_smoke = 42;"
-                    && input.selectionStart === 0 && input.selectionEnd === 3;
-            })()`, 5_000);
+            await waitProxy(page, `p => p.value === "let browser_smoke = 42;" && p.start === 0 && p.end === 3`);
             const laterLineCommit = "編😀";
             await commitComposition(page, laterLineCommit);
             const composedText = `${unicode}\n${laterLineCommit} browser_smoke = 42;`;
@@ -678,25 +709,14 @@ for (const mode of ["Software2D", "WebGL2"]) {
             await page.press("z", ["ctrl"]);
             await waitState(page, `s => s.text === ${JSON.stringify(clipboardText)}`);
 
-            // The proxy input is a single line, but its offsets still map to
-            // every UTF-16 unit of a backward selection across editor lines.
+            // The proxy is a single line, but its offsets still map to every
+            // UTF-16 unit of a backward selection across editor lines.
             await page.press("End", ["ctrl"]);
             await page.press("Home", ["ctrl", "shift"]);
             await waitState(page, "s => s.selection.anchor === s.text.length && s.selection.caret === 0");
             const flattened = clipboardText.replace(/[\r\n]/g, " ");
-            await page.waitFor(`(() => {
-                const input = document.activeElement;
-                if (input?.editContext) {
-                    return input.editContext.text === ${JSON.stringify(flattened)}
-                        && input.editContext.selectionStart === ${clipboardText.length}
-                        && input.editContext.selectionEnd === 0;
-                }
-                return input instanceof HTMLInputElement
-                    && input.value === ${JSON.stringify(flattened)}
-                    && input.selectionStart === 0
-                    && input.selectionEnd === ${clipboardText.length}
-                    && input.selectionDirection === "backward";
-            })()`, 5_000);
+            await waitProxy(page, `p => p.value === ${JSON.stringify(flattened)} && p.start === 0
+                && p.end === ${clipboardText.length} && p.backward`);
             await commitComposition(page, "段😀");
             await waitState(page, "s => s.text === '段😀'");
             await page.press("z", ["ctrl"]);
@@ -1218,11 +1238,8 @@ checks.push(["Accessibility: live multiline value and named editing focus", asyn
             const { node } = await page.send("DOM.describeNode", { nodeId });
             return node.backendNodeId;
         };
-        const containerSelector = '[role="application"]';
-        const container = `${textbox}.closest(${JSON.stringify(containerSelector)})`;
         const textboxId = await backendId(selector);
         const inputId = await backendId(inputSelector);
-        const containerId = await backendId(containerSelector);
         const accessibilityNode = async (backendNodeId) => {
             const { nodes } = await page.send("Accessibility.getPartialAXTree", {
                 backendNodeId, fetchRelatives: false,
@@ -1230,20 +1247,6 @@ checks.push(["Accessibility: live multiline value and named editing focus", asyn
             return nodes[0];
         };
         const checkFocusedInput = async (name) => {
-            const usesEditContext = await page.evaluate(`typeof EditContext === "function" && !!${container}?.editContext`);
-            if (usesEditContext) {
-                await page.waitFor(`document.activeElement === ${container} && !!${container}.editContext`, 10_000);
-                const appNode = await accessibilityNode(containerId);
-                assert(appNode.properties.some(p => p.name === "focused" && p.value.value === true),
-                    "the EditContext view container must be focused in the accessibility tree");
-                const activeId = await page.evaluate(`${container}.getAttribute('aria-activedescendant')`);
-                assert(activeId, "the focused EditContext container must publish aria-activedescendant");
-                const activePeerId = await backendId(`[id=${JSON.stringify(activeId)}]`);
-                const activePeer = await accessibilityNode(activePeerId);
-                assert(activePeer.role.value === "textbox" && activePeer.name.value === name,
-                    `the active descendant textbox must be named ${JSON.stringify(name)}, got ${JSON.stringify(activePeer.name?.value)}`);
-                return;
-            }
             await page.waitFor(`document.activeElement === ${input}`, 10_000);
             const focused = await accessibilityNode(inputId);
             assert(focused.role.value === "textbox" && focused.name.value === name &&

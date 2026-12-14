@@ -2,7 +2,7 @@
   # FerroLean.Src.Windows.FerroUIWin32.OpenGl
 -/
 
-namespace FerroLean.Win32.OpenGl
+namespace FerroLean.Src.Windows.FerroUIWin32.OpenGl
 
 structure AngleLease where
   clients : Nat
@@ -24,4 +24,4 @@ theorem angle_display_lease_idempotent_dispose_and_terminate (c : Nat) :
   simp only [Bool.false_eq_true, ↓reduceIte, decide_eq_true_eq]
   exact ⟨by omega, trivial, trivial⟩
 
-end FerroLean.Win32.OpenGl
+end FerroLean.Src.Windows.FerroUIWin32.OpenGl

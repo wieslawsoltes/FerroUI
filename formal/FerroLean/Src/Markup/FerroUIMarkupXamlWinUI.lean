@@ -1,22 +1,5 @@
-/-!
-  # FerroLean.Src.Markup.FerroUIMarkupXamlWinUI
--/
-
-namespace FerroLean.DirectToolingText
-
--- 18. src/Markup/FerroUI.Markup.Xaml.WinUI (`importer/migration.rs:L132-150`)
-def applyEditCursor (cursor s e : Nat) : Option Nat :=
-  if s < cursor || e < s then none else some e
-
-theorem markup_xaml_winui_edits_non_overlapping (cursor s e nextCur : Nat)
-    (h : applyEditCursor cursor s e = some nextCur) :
-    cursor ≤ s ∧ s ≤ e ∧ nextCur = e := by
-  unfold applyEditCursor at h
-  split at h
-  · contradiction
-  · injection h with heq; subst heq
-    rename_i hnot
-    simp only [Bool.or_eq_true, decide_eq_true_eq, not_or] at hnot
-    omega
-
-end FerroLean.DirectToolingText
+import FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.FerroUIMarkupXamlWinUIFixtures
+import FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.FerroUIMarkupXamlWinUIRoot
+import FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.ImporterFiles
+import FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.Root
+import FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.RootFiles
