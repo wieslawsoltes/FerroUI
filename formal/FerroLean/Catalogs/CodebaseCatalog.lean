@@ -86,12 +86,12 @@ private def fcbChunk2 : List CodebaseUnit := [
 
 private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.AnimatedVisuals", .coreFramework, 29, "FerroLean.Src.FerroUIAnimatedVisuals.Root.anim_visuals_clock_bounded"⟩,
-  ⟨"src/FerroUI.Base", .coreFramework, 1812, "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"⟩,
+  ⟨"src/FerroUI.Base", .coreFramework, 1811, "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"⟩,
   ⟨"src/FerroUI.Build.Scan", .coreFramework, 56, "FerroLean.Src.FerroUIBuildScan.Root.build_scan_names_collide_refl_symm"⟩,
   ⟨"src/FerroUI.Build.Tasks", .coreFramework, 20, "FerroLean.Src.FerroUIBuildTasks.Root.build_tasks_deterministic_ids_distinct_mod_u32"⟩,
   ⟨"src/FerroUI.CApi", .dataReactiveDi, 99, "FerroLean.Src.FerroUICApi.Root.capi_handle_nonzero_and_roundtrip"⟩,
   ⟨"src/FerroUI.CApi.App", .dataReactiveDi, 1, "FerroLean.Src.FerroUICApiApp.Root.capi_app_feature_gated_pay_for_use"⟩,
-  ⟨"src/FerroUI.CApi.Base", .dataReactiveDi, 7, "FerroLean.Src.FerroUICApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected"⟩,
+  ⟨"src/FerroUI.CApi.Base", .dataReactiveDi, 8, "FerroLean.Src.FerroUICApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected"⟩,
   ⟨"src/FerroUI.CApi.Controls", .dataReactiveDi, 6, "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"⟩,
   ⟨"src/FerroUI.Controls", .controlsAndThemes, 1224, "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"⟩,
   ⟨"src/FerroUI.Controls.Charts", .controlsAndThemes, 29, "FerroLean.Src.FerroUIControlsCharts.Root.controls_charts_axis_valid_implies_pos_span"⟩,

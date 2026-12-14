@@ -118,10 +118,11 @@ def dynamic_link_args(system, abi):
     """The link arguments and the other rustc arguments of the dynamic library of the release.
 
     On macOS the linker drops the local symbols and the debug information itself (`-x`, `-S`), and
-    rustc does not run `strip` afterwards (`-C strip=none`): Apple's `strip` rewrites the link-edit
-    data without the padding the linker puts before the string table, and the newest Apple linker
-    refuses to link against a library whose string table is not 8-byte aligned
-    (docs/release-components.md, section 1.2). The linker's own stripping gives the same size."""
+    rustc does not run `rust-objcopy` afterwards (`-C strip=none`): LLVM objcopy rewrites the
+    link-edit data without the 8-byte padding the linker puts before the string table when the
+    indirect symbol count is odd, and the macOS 27 linker and dyld refuse a library whose string
+    table is not 8-byte aligned (docs/release-components.md, section 1.2; #2258). The linker's own
+    stripping gives the same size."""
     if system == "macos":
         return [f"-Wl,-install_name,@rpath/libferroui.{abi}.dylib", "-Wl,-x", "-Wl,-S"], ["-C", "strip=none"]
     if system == "linux":
