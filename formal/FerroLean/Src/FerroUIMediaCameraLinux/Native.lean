@@ -17,7 +17,6 @@ theorem linux_portal_poll_linear_fd_handoff_once (s : PortalState) (hr : s.resul
     let (out2, s2) := portalPoll s1
     out1 = some s.fd ∧ s1.fd = -1 ∧ out2 = none ∧ s2 = s1 := by
   simp only [portalPoll, hr, hfd, and_self, ↓reduceIte]
-  have hneg : ¬ (0 ≤ (-1 : Int)) := by omega
-  simp [hneg]
+  simp
 
 end FerroLean.Src.FerroUIMediaCameraLinux.Native

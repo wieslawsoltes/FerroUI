@@ -17,6 +17,6 @@ def endDrag (_s : DragSt) : DragSt := idleDrag
 theorem managed_drag_drop_end_resets_to_idle_idempotently (p e : Nat) (s : DragSt) :
     endDrag (beginDrag p e) = idleDrag ∧
     endDrag (endDrag s) = idleDrag := by
-  simp [endDrag, beginDrag, idleDrag]
+  simp [endDrag, idleDrag]
 
 end FerroLean.Src.Behaviors.FerroUIXamlInteractionsDragAndDrop.ManagedDragDrop

@@ -11,8 +11,8 @@ theorem media_controls_uniform_stretch_fits_bounds (bw bh w h : Nat)
     (w * s) / 1000 ≤ bw ∧ (h * s) / 1000 ≤ bh := by
   dsimp only
   let s := min (bw * 1000 / w) (bh * 1000 / h)
-  have hs1 : s ≤ bw * 1000 / w := by omega
-  have hs2 : s ≤ bh * 1000 / h := by omega
+  have hs1 : s ≤ bw * 1000 / w := Nat.min_le_left _ _
+  have hs2 : s ≤ bh * 1000 / h := Nat.min_le_right _ _
   have hm1 : w * s ≤ w * (bw * 1000 / w) := Nat.mul_le_mul_left w hs1
   have hm2 : w * (bw * 1000 / w) ≤ bw * 1000 := Nat.mul_div_le _ _
   have hm3 : h * s ≤ h * (bh * 1000 / h) := Nat.mul_le_mul_left h hs2
