@@ -210,7 +210,7 @@ private def handleLine (line : String) : String :=
   | ["codebase_unit_count"] =>
     toString FerroLean.Catalogs.CodebaseCatalog.allFerroCodebaseUnits.length
   | ["dock_resize", t, n, d, tMin, tMax, nMin, nMax] =>
-    let (t', n') := FerroLean.Src.Dock.FerroDockControlsProportionalStackPanel.Root.dockResizeStep (t.toInt?.getD 0) (n.toInt?.getD 0) (d.toInt?.getD 0)
+    let (t', n') := FerroLean.Src.Dock.FerroDock.ProportionalStackPanel.dockResizeStep (t.toInt?.getD 0) (n.toInt?.getD 0) (d.toInt?.getD 0)
       (tMin.toInt?.getD 0) (tMax.toInt?.getD 10000) (nMin.toInt?.getD 0) (nMax.toInt?.getD 10000)
     s!"{t'} {n'}"
   | ["tdg_cell_end", s, c, sz] =>
@@ -336,7 +336,7 @@ private def handleLine (line : String) : String :=
     | some n => toString n
     | none => "none"
   | ["mdi_clamp", pos, sz, avail] =>
-    let (x, w) := FerroLean.Src.Dock.FerroDockFerro.Mdi.clampMdiAxis (pos.toInt?.getD 0) (sz.toInt?.getD 0) (avail.toInt?.getD 0)
+    let (x, w) := FerroLean.Src.Dock.FerroDock.Mdi.clampMdiAxis (pos.toInt?.getD 0) (sz.toInt?.getD 0) (avail.toInt?.getD 0)
     s!"{x} {w}"
   | ["twist_delta", a, b] =>
     toString (FerroLean.Src.FerroUIControlsInking.Root.shortestTwistDelta (a.toInt?.getD 0) (b.toInt?.getD 0))
