@@ -201,12 +201,29 @@ pub trait IPlatformRenderInterface: 'static {
     fn create_region(&self) -> Rc<dyn IPlatformRenderInterfaceRegion>;
 }
 
+/// Severity of a GPU/renderer cache trim request.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum MemoryTrimLevel {
+    /// Post-burst idle trim: release retired/dead textures and unused scratch resources
+    /// while preserving live visible image textures.
+    Idle,
+    /// Window hidden/minimized or app moved to background: aggressively evict unlocked
+    /// caches and offscreen pools while keeping the graphics device usable.
+    Background,
+    /// OS memory warning / low-memory pressure: release every reconstructible GPU cache,
+    /// staging buffer, and pool immediately.
+    Critical,
+}
+
 /// A render backend bound to a graphics context (or to software rendering).
 pub trait IPlatformRenderInterfaceContext: IOptionalFeatureProvider {
     /// Advances nonblocking GPU completion/retirement on the render thread.
     fn poll_pending_gpu_work(&self) -> bool {
         false
     }
+
+    /// Trims cached GPU textures, scratch surfaces, and internal pools on the render thread.
+    fn trim_memory(&self, _level: MemoryTrimLevel) {}
     /// Creates a render target for one of the given surfaces.
     fn create_render_target(&self, surfaces: &[std::sync::Arc<dyn IPlatformRenderSurface>]) -> Rc<dyn IRenderTarget>;
 

@@ -90,20 +90,29 @@ impl GraphiteVulkanContext {
 /// A Graphite context of the device of `vulkan`, with the recordings inserted in order; `None` when
 /// Skia makes none for the device. The caller made the context current.
 pub(crate) fn make_context(vulkan: &dyn IVulkanPlatformGraphicsContext) -> Option<graphite::Context> {
-    let options = ordered_recordings_options();
+    make_context_with_budget(vulkan, crate::gpu::graphite::default_graphite_gpu_budget(None))
+}
+
+/// A Graphite context of the device of `vulkan` configured with `gpu_budget_bytes`.
+pub(crate) fn make_context_with_budget(
+    vulkan: &dyn IVulkanPlatformGraphicsContext,
+    gpu_budget_bytes: usize,
+) -> Option<graphite::Context> {
+    let options = ordered_recordings_options(gpu_budget_bytes);
     with_backend_context(vulkan, |backend| graphite::vk::context_factory::make_vulkan(backend, &options))
 }
 
-/// Graphite's context options with `fRequireOrderedRecordings` (skia-safe has no setter; the
-/// native field through `skia-bindings`, as on Metal).
-fn ordered_recordings_options() -> graphite::ContextOptions {
+/// Graphite's context options with `fRequireOrderedRecordings` and `fGpuBudgetInBytes`
+/// (skia-safe has no setters; the native fields are set through `skia-bindings`, as on Metal).
+fn ordered_recordings_options(gpu_budget_bytes: usize) -> graphite::ContextOptions {
     let mut options = graphite::ContextOptions::new();
     // SAFETY: `Handle<N>` is `repr(transparent)` over `UnsafeCell<N>`, itself transparent over the
-    // native `skgpu::graphite::ContextOptions`, whose `fRequireOrderedRecordings` is a plain bool.
+    // native `skgpu::graphite::ContextOptions`.
     unsafe {
         let native = &mut *(&mut options as *mut graphite::ContextOptions)
             .cast::<skia_bindings::skgpu_graphite_ContextOptions>();
         native.fRequireOrderedRecordings = true;
+        native.fGpuBudgetInBytes = gpu_budget_bytes;
     }
     options
 }
