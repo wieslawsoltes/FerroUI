@@ -21,7 +21,11 @@ use ferroui_opengl::surfaces::{IGlPlatformSurfaceRenderTarget, IGlPlatformSurfac
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+
+/// `DXGI_PRESENT_ALLOW_TEARING`: low-latency flip-model present when `sync_interval == 0`.
+const DXGI_PRESENT_ALLOW_TEARING: u32 = 0x0000_0200;
 
 /// What a render target holds until it is disposed.
 struct Chain {
@@ -40,6 +44,7 @@ pub(crate) struct DxgiRenderTarget {
     /// `None` once disposed.
     chain: RefCell<Option<Chain>>,
     flags_used: u32,
+    allow_tearing: Arc<AtomicBool>,
 
     render_texture: RefCell<Option<ComPtr<IUnknown>>>,
     client_rect: Cell<RECT>,
@@ -118,15 +123,15 @@ impl DxgiRenderTarget {
         // 476, cooperative resize; the gravity of the X11 backend is the same).
         dxgi_swap_chain_desc.scaling = DXGI_SCALING::DXGI_SCALING_NONE;
 
-        // okay I know this looks bad, but we're hitting our render-calls by awaiting via dxgi
-        // this is done in the DxgiConnection itself
-        let flags_used = DXGI_SWAP_CHAIN_FLAG::DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING.0 as u32;
+        // Prefer DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING for low-latency windowed flip-model presents;
+        // fall back cleanly to flags = 0 on adapters/VMs without tearing support.
+        let mut flags_used = DXGI_SWAP_CHAIN_FLAG::DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING.0 as u32;
         dxgi_swap_chain_desc.flags = flags_used;
 
         let device_unknown: &IUnknown = &dxgi_device;
         // SAFETY: the description is a structure of this frame that lives
         // through the call; no full-screen description and no output.
-        let swap_chain = unsafe {
+        let swap_chain = match unsafe {
             dxgi_factory.create_swap_chain_for_hwnd(
                 Some(device_unknown),
                 window.handle(),
@@ -134,9 +139,24 @@ impl DxgiRenderTarget {
                 std::ptr::null_mut(),
                 None,
             )
-        }
-        .map_err(failed("IDXGIFactory2::CreateSwapChainForHwnd"))?
-        .ok_or_else(|| "IDXGIFactory2::CreateSwapChainForHwnd returned no swap chain".to_owned())?;
+        } {
+            Ok(Some(swap_chain)) => swap_chain,
+            _ => {
+                flags_used = 0;
+                dxgi_swap_chain_desc.flags = 0;
+                unsafe {
+                    dxgi_factory.create_swap_chain_for_hwnd(
+                        Some(device_unknown),
+                        window.handle(),
+                        &mut dxgi_swap_chain_desc,
+                        std::ptr::null_mut(),
+                        None,
+                    )
+                }
+                .map_err(failed("IDXGIFactory2::CreateSwapChainForHwnd"))?
+                .ok_or_else(|| "IDXGIFactory2::CreateSwapChainForHwnd returned no swap chain".to_owned())?
+            }
+        };
 
         dxgi_factory
             .make_window_association(
@@ -154,6 +174,7 @@ impl DxgiRenderTarget {
             display,
             chain: RefCell::new(Some(Chain { _dxgi_device: dxgi_device, _dxgi_factory: dxgi_factory, swap_chain })),
             flags_used,
+            allow_tearing: Arc::new(AtomicBool::new(flags_used != 0)),
             render_texture: RefCell::new(None),
             client_rect: Cell::new(client_rect),
             surface: RefCell::new(None),
@@ -229,7 +250,7 @@ impl DxgiRenderTarget {
         };
 
         self.base
-            .begin_draw(&surface, size, self.window.scaling(), Some(on_finish), true, None, false)
+            .begin_draw(&surface, size, self.window.scaling(), Some(on_finish), true, None, true)
             .map_err(|error| error.to_string())
     }
 
@@ -276,8 +297,16 @@ impl EglPlatformSurfaceRenderTarget for DxgiRenderTarget {
         let on_finish: Rc<dyn Fn()> = {
             let swap_chain = swap_chain.clone();
             let context_lock = context_lock.clone();
+            let allow_tearing = self.allow_tearing.clone();
             Rc::new(move || {
-                swap_chain.present(0, 0);
+                if allow_tearing.load(Ordering::Relaxed) {
+                    if swap_chain.present(0, DXGI_PRESENT_ALLOW_TEARING) < 0 {
+                        allow_tearing.store(false, Ordering::Relaxed);
+                        swap_chain.present(0, 0);
+                    }
+                } else {
+                    swap_chain.present(0, 0);
+                }
                 context_lock.dispose();
             })
         };
