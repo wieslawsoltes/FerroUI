@@ -1146,11 +1146,11 @@ export class ProGpuWebGpuBridge {
                 }
             }
         } catch (error) {
+            this.proxyPresentTargets.clear();
             console.error("[ProGPU.WebGPU] command packet execution failed", error);
             return false;
         } finally {
             this.asyncPipelineMode = prevAsyncMode;
-            this.proxyPresentTargets.clear();
         }
         this.packetsSubmitted++;
         if (this.uploadScratch.byteLength > 1048576) {

@@ -124,6 +124,12 @@ export class InputHelper {
         }
     }
 
+    public static clearActiveWindowIf(win?: (Window & typeof globalThis) | null): void {
+        if (win != null && this.activeWindow === win) {
+            this.activeWindow = undefined;
+        }
+    }
+
     private static resolveClipboardWindow(fallback: Window): Window & typeof globalThis {
         const active = this.activeWindow;
         if (active != null && !active.closed) {
@@ -508,7 +514,11 @@ export class InputHelper {
     // Not in the original, which never ends a subscription: the framework holds the function that
     // subscribeInputEvents returns and passes it back when the top-level is disposed.
     public static unsubscribeInputEvents(subscription: () => void) {
-        subscription();
+        try {
+            subscription();
+        } catch {
+            // Ignore Firefox dead-object errors when tearing down a closed popup window.
+        }
     }
 
     // Which default actions of the browser a key keeps while a view has the focus.
@@ -632,8 +642,12 @@ export class InputHelper {
         element.addEventListener("keyup", keyUpHandler);
 
         return () => {
-            element.removeEventListener("keydown", keyDownHandler);
-            element.removeEventListener("keyup", keyUpHandler);
+            try {
+                element.removeEventListener("keydown", keyDownHandler);
+                element.removeEventListener("keyup", keyUpHandler);
+            } catch {
+                // Ignore Firefox dead-object errors when tearing down a closed popup window.
+            }
         };
     }
 
@@ -828,15 +842,19 @@ export class InputHelper {
             if (this.textInputResets.get(element) === resetComposition) {
                 this.textInputResets.delete(element);
             }
-            element.removeEventListener("compositionstart", compositionStartHandler);
-            // Differs from the original, which leaves the "beforeinput" listener in place.
-            element.removeEventListener("beforeinput", beforeInputHandler);
-            element.removeEventListener("input", inputHandler);
-            element.removeEventListener("keydown", textKeyDownHandler);
-            element.removeEventListener("blur", clearCompositionCommit);
-            legacyInput?.removeEventListener("blur", invalidateReplacement);
-            element.removeEventListener("compositionupdate", compositionUpdateHandler);
-            element.removeEventListener("compositionend", compositionEndHandler);
+            try {
+                element.removeEventListener("compositionstart", compositionStartHandler);
+                // Differs from the original, which leaves the "beforeinput" listener in place.
+                element.removeEventListener("beforeinput", beforeInputHandler);
+                element.removeEventListener("input", inputHandler);
+                element.removeEventListener("keydown", textKeyDownHandler);
+                element.removeEventListener("blur", clearCompositionCommit);
+                legacyInput?.removeEventListener("blur", invalidateReplacement);
+                element.removeEventListener("compositionupdate", compositionUpdateHandler);
+                element.removeEventListener("compositionend", compositionEndHandler);
+            } catch {
+                // Ignore Firefox dead-object errors when tearing down a closed popup window.
+            }
         };
     }
 
@@ -1042,15 +1060,19 @@ export class InputHelper {
         return () => {
             // Differs from the original, which removes a "pointerover" listener that was never
             // added and so leaves the "pointermove" listener in place.
-            element.removeEventListener("pointermove", pointerMoveHandler);
-            element.removeEventListener("pointerdown", pointerDownHandler);
-            element.removeEventListener("pointerup", pointerUpHandler);
-            element.removeEventListener("pointercancel", pointerCancelHandler);
-            element.removeEventListener("pointerleave", pointerLeaveHandler);
-            element.removeEventListener("wheel", wheelHandler);
-            element.removeEventListener("gesturestart", gestureStartHandler);
-            element.removeEventListener("gesturechange", gestureChangeHandler);
-            element.removeEventListener("gestureend", gestureEndHandler);
+            try {
+                element.removeEventListener("pointermove", pointerMoveHandler);
+                element.removeEventListener("pointerdown", pointerDownHandler);
+                element.removeEventListener("pointerup", pointerUpHandler);
+                element.removeEventListener("pointercancel", pointerCancelHandler);
+                element.removeEventListener("pointerleave", pointerLeaveHandler);
+                element.removeEventListener("wheel", wheelHandler);
+                element.removeEventListener("gesturestart", gestureStartHandler);
+                element.removeEventListener("gesturechange", gestureChangeHandler);
+                element.removeEventListener("gestureend", gestureEndHandler);
+            } catch {
+                // Ignore Firefox dead-object errors when tearing down a closed popup window.
+            }
         };
     }
 
@@ -1080,7 +1102,11 @@ export class InputHelper {
         element.addEventListener("focusout", focusOutHandler);
 
         return () => {
-            element.removeEventListener("focusout", focusOutHandler);
+            try {
+                element.removeEventListener("focusout", focusOutHandler);
+            } catch {
+                // Ignore Firefox dead-object errors when tearing down a closed popup window.
+            }
         };
     }
 
@@ -1111,10 +1137,14 @@ export class InputHelper {
         element.addEventListener("drop", overAndDropHandler);
 
         return () => {
-            element.removeEventListener("dragover", overAndDropHandler);
-            element.removeEventListener("dragenter", handler);
-            element.removeEventListener("dragleave", handler);
-            element.removeEventListener("drop", overAndDropHandler);
+            try {
+                element.removeEventListener("dragover", overAndDropHandler);
+                element.removeEventListener("dragenter", handler);
+                element.removeEventListener("dragleave", handler);
+                element.removeEventListener("drop", overAndDropHandler);
+            } catch {
+                // Ignore Firefox dead-object errors when tearing down a closed popup window.
+            }
         };
     }
 
@@ -1149,7 +1179,11 @@ export class InputHelper {
             };
             (nav as any).virtualKeyboard.addEventListener("geometrychange", listener);
             return () => {
-                (nav as any).virtualKeyboard.removeEventListener("geometrychange", listener);
+                try {
+                    (nav as any).virtualKeyboard.removeEventListener("geometrychange", listener);
+                } catch {
+                    // Ignore Firefox dead-object errors when tearing down a closed popup window.
+                }
             };
         }
 
@@ -1168,8 +1202,12 @@ export class InputHelper {
             viewport.addEventListener("resize", update);
             viewport.addEventListener("scroll", update);
             return () => {
-                viewport.removeEventListener("resize", update);
-                viewport.removeEventListener("scroll", update);
+                try {
+                    viewport.removeEventListener("resize", update);
+                    viewport.removeEventListener("scroll", update);
+                } catch {
+                    // Ignore Firefox dead-object errors when tearing down a closed popup window.
+                }
             };
         }
 

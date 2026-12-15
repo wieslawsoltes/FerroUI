@@ -78,7 +78,12 @@ impl BrowserScreen {
     pub fn refresh(&self) {
         self.is_current.set(browser_screen_helper::is_current(&self.screen));
         self.base.set_display_name(browser_screen_helper::get_display_name(&self.screen));
-        self.base.set_scaling(browser_screen_helper::get_scaling(&self.screen));
+        // Browser screen bounds, working area, and window placement APIs (`screen.avail*`,
+        // `window.screenX/Y`, `moveTo`, `resizeTo`) all operate in 1x CSS logical pixels,
+        // matching `BrowserTopLevelImpl::desktop_scaling() == 1.0` and macOS (`FerroUI.Native`).
+        // Keeping screen scaling at 1.0 prevents HiDPI (`DPR != 1.0`) from double-scaling
+        // `Window` startup positioning while canvases continue rendering at `render_scaling()` (DPR).
+        self.base.set_scaling(1.0);
         self.base.set_is_primary(browser_screen_helper::is_primary(&self.screen));
         self.base.set_current_orientation(to_screen_orientation(browser_screen_helper::get_current_orientation(
             &self.screen,

@@ -6,10 +6,11 @@ use std::rc::Rc;
 
 /// Platform application lifetime events for the browser backend.
 ///
-/// Wired to the browser's `beforeunload` event by `BrowserWindowManager`.
-/// When a `ClassicDesktopStyleApplicationLifetime` subscribes to
-/// `IPlatformLifetimeEventsImpl::shutdown_requested`, any handler that sets
-/// `args.set_cancel(true)` prompts the browser's unload confirmation dialog.
+/// Raised on final non-BFCache page teardown (`pagehide` when `event.persisted` is
+/// `false`) after `BrowserAppState::on_before_unload` has flushed and persisted
+/// open child window snapshots. Keeping `shutdown_requested` out of `beforeunload`
+/// ensures canceling an unload prompt ("Stay on page") never destroys child windows
+/// or shuts down `Dispatcher::ui_thread()`.
 #[derive(Default)]
 pub struct BrowserPlatformLifetimeEvents {
     shutdown_requested: Rc<HandlerList<dyn Fn(&ShutdownRequestedEventArgs)>>,

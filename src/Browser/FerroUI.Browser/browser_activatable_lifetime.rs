@@ -15,6 +15,7 @@ use std::rc::Rc;
 pub struct BrowserActivatableLifetime {
     base: Rc<ActivatableLifetimeBase>,
     is_visible: Cell<Option<bool>>,
+    main_page_visible: Cell<Option<bool>>,
     window_visibility: RefCell<HashMap<i32, bool>>,
     active_window_id: Cell<Option<i32>>,
 }
@@ -24,6 +25,7 @@ impl Default for BrowserActivatableLifetime {
         Self {
             base: ActivatableLifetimeBase::new(),
             is_visible: Cell::new(None),
+            main_page_visible: Cell::new(None),
             window_visibility: RefCell::new(HashMap::new()),
             active_window_id: Cell::new(None),
         }
@@ -40,18 +42,15 @@ impl BrowserActivatableLifetime {
     /// visibility state (`"visible"`, `"hidden"`).
     pub fn on_visibility_state_changed(&self, visibility_state: &str) {
         let visible = visibility_state == "visible";
-        self.apply_aggregate_visibility(visible);
+        self.main_page_visible.set(Some(visible));
+        self.recompute_aggregate_visibility();
     }
 
     /// Records the visibility state of a specific managed browser window and
     /// updates aggregated application visibility.
     pub fn on_window_visibility_changed(&self, window_id: i32, visible: bool) {
-        let any_visible = {
-            let mut map = self.window_visibility.borrow_mut();
-            map.insert(window_id, visible);
-            map.values().any(|&v| v)
-        };
-        self.apply_aggregate_visibility(any_visible);
+        self.window_visibility.borrow_mut().insert(window_id, visible);
+        self.recompute_aggregate_visibility();
     }
 
     /// Removes a closed window from per-window visibility and focus tracking.
@@ -59,14 +58,8 @@ impl BrowserActivatableLifetime {
         if self.active_window_id.get() == Some(window_id) {
             self.active_window_id.set(None);
         }
-        let maybe_any = {
-            let mut map = self.window_visibility.borrow_mut();
-            map.remove(&window_id);
-            if map.is_empty() { None } else { Some(map.values().any(|&v| v)) }
-        };
-        if let Some(any_visible) = maybe_any {
-            self.apply_aggregate_visibility(any_visible);
-        }
+        self.window_visibility.borrow_mut().remove(&window_id);
+        self.recompute_aggregate_visibility();
     }
 
     /// Records which browser window currently has user focus.
@@ -95,6 +88,19 @@ impl BrowserActivatableLifetime {
     /// Whether the application is currently considered foreground/visible.
     pub fn is_foreground(&self) -> bool {
         self.is_visible.get().unwrap_or(true)
+    }
+
+    fn recompute_aggregate_visibility(&self) {
+        let (has_windows, any_window_visible) = {
+            let map = self.window_visibility.borrow();
+            (!map.is_empty(), map.values().any(|&v| v))
+        };
+        let visible = match self.main_page_visible.get() {
+            Some(main_visible) => main_visible || any_window_visible,
+            None if has_windows => any_window_visible,
+            None => return,
+        };
+        self.apply_aggregate_visibility(visible);
     }
 
     fn apply_aggregate_visibility(&self, visible: bool) {
@@ -172,5 +178,38 @@ mod tests {
         lifetime.on_window_visibility_changed(1, true);
         assert!(lifetime.is_foreground());
         assert_eq!(vec!["activated", "deactivated", "activated"], *events.borrow());
+    }
+
+    #[test]
+    fn single_view_main_page_stays_foreground_when_secondary_popup_minimizes() {
+        let _app = UnitTestApplication::start(TestServices::new());
+        let lifetime = BrowserActivatableLifetime::new();
+        let events = Rc::new(RefCell::new(Vec::<&'static str>::new()));
+
+        let _a = lifetime.activated({
+            let events = events.clone();
+            Rc::new(move |_| events.borrow_mut().push("activated"))
+        });
+        let _d = lifetime.deactivated({
+            let events = events.clone();
+            Rc::new(move |_| events.borrow_mut().push("deactivated"))
+        });
+
+        // Main page (`FerroView`) is visible, then a secondary popup opens and minimizes.
+        lifetime.on_visibility_state_changed("visible");
+        lifetime.on_window_activated(2);
+        lifetime.on_window_visibility_changed(2, false);
+        assert!(lifetime.is_foreground());
+        assert_eq!(vec!["activated"], *events.borrow());
+
+        // Once the main page also hides, the app transitions to background.
+        lifetime.on_visibility_state_changed("hidden");
+        assert!(!lifetime.is_foreground());
+        assert_eq!(vec!["activated", "deactivated"], *events.borrow());
+
+        // Closing the popup clears its active-window and visibility tracking.
+        lifetime.on_window_closed(2);
+        assert_eq!(None, lifetime.active_window_id());
+        assert_eq!(0, lifetime.visible_window_count());
     }
 }

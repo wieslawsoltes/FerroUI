@@ -157,8 +157,21 @@ class FakeElement extends EventTarget {
         return null;
     }
 
+    contains(node) {
+        if (node === this) { return true; }
+        for (const child of this.children) {
+            if (child === node || child.contains(node)) { return true; }
+        }
+        return false;
+    }
+
     focus() {}
-    blur() {}
+    blur() {
+        if (this.ownerDocument?.activeElement === this) {
+            this.ownerDocument.activeElement = null;
+        }
+        this.blurred = true;
+    }
     setPointerCapture() {}
     releasePointerCapture() {}
     click() {
@@ -176,7 +189,10 @@ function matchesSelector(el, selector) {
     if (selector.startsWith(".")) {
         return el.className.split(/\s+/).includes(selector.slice(1));
     }
-    if (selector.startsWith("link[rel=")) {
+    if (selector === "link[data-ferroui-window-icon='true']") {
+        return el.tagName === "LINK" && el.attributes.get("data-ferroui-window-icon") === "true";
+    }
+    if (selector.startsWith("link[rel=") || selector.startsWith("link[rel~=")) {
         return el.tagName === "LINK" && el.rel.includes("icon");
     }
     if (selector === "style[nonce]") {
@@ -186,14 +202,17 @@ function matchesSelector(el, selector) {
 }
 
 class FakeDocument extends EventTarget {
-    constructor(defaultView, { baseURI = "https://app.example.test/index.html", title = "Main App", nonce = null } = {}) {
+    constructor(defaultView, { baseURI = "https://app.example.test/index.html", title = "Main App", nonce = null, compatMode = "BackCompat" } = {}) {
         super();
         this.nodeType = 9;
         this.defaultView = defaultView;
         this.baseURI = baseURI;
         this.title = title;
+        this.compatMode = compatMode;
+        this.activeElement = null;
         this.visibilityState = "visible";
         this.fullscreenElement = null;
+        this.writtenHtml = [];
         this.documentElement = new FakeElement("html", this);
         this.head = new FakeElement("head", this);
         this.body = new FakeElement("body", this);
@@ -206,6 +225,17 @@ class FakeDocument extends EventTarget {
         }
     }
 
+    open() {}
+
+    write(html) {
+        this.writtenHtml.push(html);
+        if (/^<!doctype html>/i.test(html)) {
+            this.compatMode = "CSS1Compat";
+        }
+    }
+
+    close() {}
+
     createElement(tag) {
         return new FakeElement(tag, this);
     }
@@ -216,6 +246,10 @@ class FakeDocument extends EventTarget {
 
     querySelector(selector) {
         return this.documentElement.querySelector(selector);
+    }
+
+    contains(node) {
+        return this.documentElement.contains(node);
     }
 
     hasFocus() {
@@ -320,8 +354,8 @@ async function createFixture(t, { nonce = "csp-nonce-123" } = {}) {
         WindowHelper_OnHostChanged: (id, kind, host) => events.push(["host-changed", id, kind, host?.hostKind]),
         WindowHelper_OnPopupBlocked: id => events.push(["blocked", id]),
         WindowHelper_OnWindowVisibilityChanged: (id, v) => events.push(["win-vis", id, v]),
-        WindowHelper_OnMainPageBeforeUnload: () => { events.push(["main-beforeunload"]); return false; },
-        WindowHelper_OnMainPageUnload: () => events.push(["main-unload"]),
+        WindowHelper_OnBeforeUnload: () => events.push(["beforeunload"]),
+        WindowHelper_OnShutdownRequested: () => { events.push(["shutdown"]); return false; },
         NavigationHelper_OnBackRequested: () => { events.push(["nav-back"]); return true; },
         DomHelper_DocumentVisibilityChanged: state => events.push(["agg-vis", state]),
     });
@@ -390,11 +424,17 @@ test("opens main-page host, real popup with CSP nonce/theme/favicon, and closes 
     assert.equal(f.mainWin.openCalls.length, 1);
     assert.equal(f.mainWin.openCalls[0].url, "about:blank");
     assert.match(f.mainWin.openCalls[0].features, /popup=yes/);
+    assert.equal(popupWin.document.compatMode, "CSS1Compat");
     assert.equal(popupWin.document.documentElement.style.colorScheme, "dark");
     const injectedStyle = popupWin.document.head.querySelector("style[nonce]");
     assert.equal(injectedStyle?.getAttribute("nonce"), "csp-nonce-123");
     const favicon = popupWin.document.head.querySelector("link[rel='icon']");
     assert.equal(favicon?.href, "data:image/png;base64,iVBORw0KGgo=");
+
+    // Non-image favicon schemes are rejected (custom window icon is cleared and never assigned javascript:).
+    f.BrowserWindowManager.setIcon(2, "javascript:alert(1)");
+    assert.equal(popupWin.document.head.querySelector("link[data-ferroui-window-icon='true']"), null);
+    assert.notEqual(popupWin.document.head.querySelector("link[rel='icon']")?.href, "javascript:alert(1)");
 
     // Child window back-button protection routes BrowserBack & Alt+ArrowLeft to NavigationHelper.
     const backKey = Object.assign(new Event("keydown", { cancelable: true }), { key: "BrowserBack", altKey: false });
@@ -417,10 +457,29 @@ test("opens main-page host, real popup with CSP nonce/theme/favicon, and closes 
     popupWin.document.dispatchEvent(new Event("visibilitychange"));
     assert.deepEqual(f.events.at(-1), ["agg-vis", "hidden"]);
 
-    // Main page pagehide closes all child popups cleanly.
-    f.mainWin.dispatchEvent(new Event("pagehide"));
+    // Main page beforeunload persists snapshots non-destructively (must NOT call OnShutdownRequested or close popups).
+    f.mainWin.dispatchEvent(new Event("beforeunload"));
+    assert.ok(f.events.some(e => e[0] === "beforeunload"));
+    assert.ok(!f.events.some(e => e[0] === "shutdown"));
+    assert.equal(popupWin.closed, false);
+
+    // Final non-persisted pagehide closes child popups and invokes OnShutdownRequested.
+    f.mainWin.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: false }));
     assert.equal(popupWin.closed, true);
     assert.equal(popupWin.closeCount, 1);
+    assert.ok(f.events.some(e => e[0] === "shutdown"));
+});
+
+test("BFCache persisted pagehide closes popups and notifies OnClosed without triggering app shutdown", async t => {
+    const f = await createFixture(t);
+    const popupWin = new FakeWindow({ opener: f.mainWin, width: 400, height: 300 });
+    f.mainWin.nextPopup = popupWin;
+    f.BrowserWindowManager.openWindow(f.baseOpts({ windowId: 5 }));
+
+    f.mainWin.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: true }));
+    assert.equal(popupWin.closed, true);
+    assert.ok(f.events.some(e => e[0] === "closed" && e[1] === 5));
+    assert.ok(!f.events.some(e => e[0] === "shutdown"));
 });
 
 test("popup blocker falls back to in-page overlay and promotes to real popup on user click", async t => {
@@ -482,21 +541,37 @@ test("frameless transient overlays respect hitTestVisible for DragPreviewWindow 
     assert.match(pinnedFlyout.container.parentElement.style.cssText, /pointer-events:auto/);
 });
 
-test("modal parent disable installs blocker and fires OnGotInputWhenDisabled", async t => {
+test("modal parent disable installs blocker, blurs focus, blocks keyboard/wheel, and cleans up on re-enable", async t => {
     const f = await createFixture(t);
 
     const mainRes = f.BrowserWindowManager.openWindow(f.baseOpts({ windowId: 1, hostElementId: "out" }));
+    f.mainWin.document.activeElement = mainRes.inputElement;
+
     f.BrowserWindowManager.setEnabled(1, false);
     const blocker = mainRes.container.querySelector(".ferroui-modal-blocker");
     assert.ok(blocker, "modal blocker element must be mounted");
+    assert.equal(blocker.tabIndex, -1);
+    assert.equal(f.mainWin.document.activeElement, null);
 
     const ev = new Event("pointerdown", { cancelable: true });
     blocker.dispatchEvent(ev);
     assert.equal(ev.defaultPrevented, true);
     assert.deepEqual(f.events.at(-1), ["disabled-input", 1]);
 
+    const keyEv = new Event("keydown", { cancelable: true });
+    f.mainWin.document.dispatchEvent(keyEv);
+    assert.equal(keyEv.defaultPrevented, true);
+    assert.deepEqual(f.events.at(-1), ["disabled-input", 1]);
+
+    const wheelEv = new Event("wheel", { cancelable: true });
+    f.mainWin.document.dispatchEvent(wheelEv);
+    assert.equal(wheelEv.defaultPrevented, true);
+
     f.BrowserWindowManager.setEnabled(1, true);
     assert.equal(mainRes.container.querySelector(".ferroui-modal-blocker"), null);
+    const afterReEnableKey = new Event("keydown", { cancelable: true });
+    f.mainWin.document.dispatchEvent(afterReEnableKey);
+    assert.equal(afterReEnableKey.defaultPrevented, false);
 });
 
 test("AppStateHelper handles working and throwing Web Storage gracefully", async t => {

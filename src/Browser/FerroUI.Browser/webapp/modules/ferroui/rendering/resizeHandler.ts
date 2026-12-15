@@ -82,14 +82,23 @@ export class ResizeHandler {
         return () => {
             if (state.callbacks.get(element) !== callback) { return; }
             state.callbacks.delete(element);
-            state.observer.unobserve(element);
+            try {
+                state.observer.unobserve(element);
+            } catch {
+                // Ignore Firefox dead-object errors when a child popup window has closed.
+            }
             if (state.callbacks.size === 0) {
-                state.resolutionQuery?.removeEventListener("change", state.onDprChanged);
-                state.resolutionQuery = undefined;
-                state.observedDpr = undefined;
-                win.removeEventListener?.("resize", state.onDprChanged);
-                state.observer.disconnect?.();
-                this.states.delete(win);
+                try {
+                    state.resolutionQuery?.removeEventListener("change", state.onDprChanged);
+                    win.removeEventListener?.("resize", state.onDprChanged);
+                    state.observer.disconnect?.();
+                } catch {
+                    // Ignore Firefox dead-object errors when a child popup window has closed.
+                } finally {
+                    state.resolutionQuery = undefined;
+                    state.observedDpr = undefined;
+                    this.states.delete(win);
+                }
             }
         };
     }

@@ -68,6 +68,7 @@ class AccessibilityState {
     frame = 0;
     frameWindow: (Window & typeof globalThis) | null = null;
     focused = 0;
+    onClick?: (event: MouseEvent) => void;
 
     constructor(
         readonly host: HTMLElement,
@@ -93,10 +94,17 @@ export class FerroAccessibility {
     // Makes `host` the accessibility host of the view in `container`, whose top-level is
     // `topLevelId`: clicks on its elements go to the framework.
     public static attach(host: HTMLElement, container: HTMLElement, topLevelId: number): void {
+        const previous = (host as HostWithState)[STATE];
+        if (previous?.onClick) {
+            try {
+                host.removeEventListener("click", previous.onClick);
+            } catch {
+                // Ignore closed popup dead-object errors.
+            }
+        }
         const prefix = `ferroui-a11y-${container.getAttribute("data-containerId") ?? topLevelId}-`;
         const state = new AccessibilityState(host, container, topLevelId, prefix);
-        (host as HostWithState)[STATE] = state;
-        host.addEventListener("click", (event) => {
+        const onClick = (event: MouseEvent) => {
             const target = event.target;
             if (!isHtmlElementLike(target)) {
                 return;
@@ -114,7 +122,10 @@ export class FerroAccessibility {
                 event.stopPropagation();
                 FerroExports.AccessibilityHelper?.OnAction(state.topLevelId, id, "click");
             }
-        });
+        };
+        state.onClick = onClick;
+        (host as HostWithState)[STATE] = state;
+        host.addEventListener("click", onClick);
     }
 
     // Asks for one call of the framework at the next animation frame, when it has changes to send.

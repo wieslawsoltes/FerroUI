@@ -236,7 +236,8 @@ impl BrowserTopLevelImpl {
         let input_top_level: Weak<dyn IInputTopLevel> = self.weak_self.clone();
         let input_handler =
             BrowserInputHandler::new(input_top_level, container.clone(), input_element, self.top_level_id);
-        if let Some(input_root) = self.pending_input_root.borrow().clone() {
+        let pending_input_root = self.pending_input_root.borrow().clone();
+        if let Some(input_root) = pending_input_root {
             input_handler.set_input_root(input_root);
         }
 
@@ -265,10 +266,12 @@ impl BrowserTopLevelImpl {
     /// Detaches the current DOM host, input handler, element bridge, and GPU
     /// render target while keeping the compositor alive for re-attachment.
     pub(crate) fn detach_host(&self) {
-        if let Some(bridge) = self.element_bridge.borrow_mut().take() {
+        let bridge = self.element_bridge.borrow_mut().take();
+        if let Some(bridge) = bridge {
             bridge.dispose();
         }
-        if let Some(handler) = self.input_handler.borrow_mut().take() {
+        let handler = self.input_handler.borrow_mut().take();
+        if let Some(handler) = handler {
             handler.dispose();
         }
         if let Some(surface) = self.surface() {
@@ -369,7 +372,8 @@ impl BrowserTopLevelImpl {
     /// The element bridge of the view (`browser_element_bridge.rs`), created
     /// on first use; `None` once the top-level is disposed or while detached.
     pub fn element_bridge(&self) -> Option<Rc<BrowserElementBridge>> {
-        if let Some(bridge) = self.element_bridge.borrow().clone() {
+        let existing = self.element_bridge.borrow().clone();
+        if let Some(bridge) = existing {
             return Some(bridge);
         }
         self.surface()?;
@@ -430,13 +434,15 @@ impl IDisposable for BrowserTopLevelImpl {
         self.publish_render_surfaces();
 
         // The elements of the bridge go with the view; their requests end as released.
-        if let Some(bridge) = self.element_bridge.borrow_mut().take() {
+        let bridge = self.element_bridge.borrow_mut().take();
+        if let Some(bridge) = bridge {
             bridge.dispose();
         }
 
         // Differs from the original, which leaves the listeners of the element in place: a
         // disposed top-level no longer receives the input of the page.
-        if let Some(handler) = self.input_handler.borrow_mut().take() {
+        let handler = self.input_handler.borrow_mut().take();
+        if let Some(handler) = handler {
             handler.dispose();
         }
         *self.native_control_host.borrow_mut() = None;

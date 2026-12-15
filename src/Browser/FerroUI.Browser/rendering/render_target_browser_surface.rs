@@ -18,6 +18,7 @@ use ferroui_base::{PixelSize, Size};
 use std::any::{Any, TypeId};
 use std::cell::Cell;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 /// The surface of a view that is rendered through a render target of the
@@ -35,6 +36,13 @@ pub struct RenderTargetBrowserSurface {
     render_surface: Arc<BrowserRenderSurface>,
     /// Whether [`dispose`](Self::dispose) has run.
     disposed: Cell<bool>,
+    /// Whether a render-worker GPU release from [`detach`](Self::detach) is in flight,
+    /// so the next [`attach`](Self::attach) must register its new target behind it in
+    /// the worker queue.
+    pending_worker_detach: Cell<bool>,
+    /// Monotonic generation bumped on every detach/attach/dispose so superseded queued
+    /// worker re-attachments release their target instead of registering stale state.
+    attach_generation: Arc<AtomicU64>,
 }
 
 impl RenderTargetBrowserSurface {
@@ -95,6 +103,8 @@ impl RenderTargetBrowserSurface {
             shared,
             render_surface,
             disposed: Cell::new(false),
+            pending_worker_detach: Cell::new(false),
+            attach_generation: Arc::new(AtomicU64::new(0)),
         });
         if let Some((w, h, s)) = this.base.initial_size() {
             this.on_size_changed(w, h, s);
@@ -114,6 +124,8 @@ impl RenderTargetBrowserSurface {
             shared,
             render_surface,
             disposed: Cell::new(false),
+            pending_worker_detach: Cell::new(false),
+            attach_generation: Arc::new(AtomicU64::new(0)),
         })
     }
 
@@ -142,19 +154,37 @@ impl RenderTargetBrowserSurface {
         if self.shared.target_id() != 0 {
             self.detach();
         }
+        let my_gen = self.attach_generation.fetch_add(1, Ordering::SeqCst) + 1;
         let modes: Vec<i32> = modes.iter().map(|m| *m as i32).collect();
-        let thread_id = if self.base.compositor().is_confined_to_render_thread() {
-            RenderWorker::canvas_thread_id()
-        } else {
-            0
-        };
+        let confined = self.base.compositor().is_confined_to_render_thread();
+        let thread_id = if confined { RenderWorker::canvas_thread_id() } else { 0 };
         let js = CanvasSurface::create_render_target_surface(container, &modes, top_level_id, thread_id);
         let target_id = js.target_id();
         self.base.attach_js_surface(js);
-        self.shared.register(target_id);
-        if thread_id == 0 {
-            if let Some(target) = get_render_target(target_id) {
-                self.shared.set_target_kind(target.kind());
+
+        if confined && self.pending_worker_detach.replace(false) {
+            // Queue registration on the render worker strictly AFTER the in-flight
+            // `release_gpu_resources` + `release_detached_target` from `detach()`, so
+            // the worker cannot render the new target before tearing down the old one.
+            let shared = self.shared.clone();
+            let generation = self.attach_generation.clone();
+            let page_thread = thread_proxy::current_thread();
+            let posted = RenderWorker::post(move || {
+                if shared.is_disposed() || generation.load(Ordering::SeqCst) != my_gen {
+                    release_detached_target(target_id, page_thread);
+                } else {
+                    shared.register(target_id);
+                }
+            });
+            if !posted && !self.shared.is_disposed() {
+                self.shared.register(target_id);
+            }
+        } else {
+            self.shared.register(target_id);
+            if thread_id == 0 {
+                if let Some(target) = get_render_target(target_id) {
+                    self.shared.set_target_kind(target.kind());
+                }
             }
         }
         if let Some((w, h, s)) = self.base.initial_size() {
@@ -166,6 +196,7 @@ impl RenderTargetBrowserSurface {
     /// the compositor alive so a new canvas can be attached later (e.g., when
     /// promoting an in-page fallback window to a real browser popup window).
     pub fn detach(&self) {
+        self.attach_generation.fetch_add(1, Ordering::SeqCst);
         let target_id = self.shared.target_id();
         if target_id == 0 {
             self.base.detach_js_surface();
@@ -173,6 +204,7 @@ impl RenderTargetBrowserSurface {
         }
         self.shared.forget_first_frame();
         self.shared.unregister();
+        self.shared.reset_for_reattach();
         let page_thread = thread_proxy::current_thread();
         let compositor = self.base.compositor();
         if compositor.is_confined_to_render_thread() {
@@ -181,14 +213,15 @@ impl RenderTargetBrowserSurface {
                 let _ = server.try_with(|server| server.release_gpu_resources());
                 release_detached_target(target_id, page_thread);
             });
-            if !posted && RenderWorker::thread_id() == 0 {
+            if posted {
+                self.pending_worker_detach.set(true);
+            } else if RenderWorker::thread_id() == 0 {
                 release_detached_target(target_id, page_thread);
             }
         } else {
             compositor.with_server(|server| server.release_gpu_resources());
             release_detached_target(target_id, page_thread);
         }
-        self.shared.reset_for_reattach();
         self.base.detach_js_surface();
     }
 
@@ -286,6 +319,7 @@ impl RenderTargetBrowserSurface {
         if self.disposed.replace(true) {
             return;
         }
+        self.attach_generation.fetch_add(1, Ordering::SeqCst);
         // Nothing waits for the first frame of a closed view.
         self.shared.forget_first_frame();
         // A target reported under the id from here on belongs to no canvas.

@@ -1,4 +1,5 @@
 use crate::browser_accessibility::BrowserAccessibility;
+use crate::browser_activatable_lifetime::BrowserActivatableLifetime;
 use crate::browser_app_builder::BrowserPlatformOptions;
 use crate::browser_app_state::{BrowserAppState, BrowserWindowSnapshot};
 use crate::browser_element_bridge::BrowserElementBridge;
@@ -8,7 +9,7 @@ use crate::win_stubs::icon_bytes_to_data_url;
 use crate::windowing_platform::BrowserWindowingPlatform;
 use ferroui_base::input::{FocusChangedEventArgs, IInputRoot, InputElement, PointerPressedEventArgs};
 use ferroui_base::input::raw::IRawInputEventArgs;
-use ferroui_base::interactivity::Interactive;
+use ferroui_base::interactivity::{Interactive, RoutedEventHandlerToken};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider};
 use ferroui_base::reactive::IDisposable;
@@ -126,6 +127,7 @@ pub struct BrowserWindowImpl {
     pending_accessibility_host: RefCell<Option<JsObject>>,
     input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
     top_level_ref: RefCell<Option<ferroui_base::WeakRef<TopLevel>>>,
+    got_focus_handler: RefCell<Option<(ferroui_base::WeakRef<TopLevel>, RoutedEventHandlerToken)>>,
 
     activated: Callback<dyn Fn()>,
     deactivated: Callback<dyn Fn()>,
@@ -244,6 +246,7 @@ impl BrowserWindowImpl {
             pending_accessibility_host: RefCell::new(None),
             input_root: RefCell::new(None),
             top_level_ref: RefCell::new(None),
+            got_focus_handler: RefCell::new(None),
             activated: RefCell::new(None),
             deactivated: RefCell::new(None),
             position_changed: RefCell::new(None),
@@ -398,6 +401,15 @@ impl BrowserWindowImpl {
         claimed.then_some(element_id)
     }
 
+    fn detach_got_focus_handler(&self) {
+        let existing = self.got_focus_handler.borrow_mut().take();
+        if let Some((weak_tl, token)) = existing {
+            if let Some(tl) = weak_tl.upgrade() {
+                tl.remove_handler(InputElement::got_focus_event(), token);
+            }
+        }
+    }
+
     fn attach_opened_host(&self, host: window_helper::OpenedWindowHost) {
         let kind = BrowserWindowHostKind::from_i32(host.host_kind);
         self.host_kind.set(kind);
@@ -408,36 +420,44 @@ impl BrowserWindowImpl {
         if let (Some(container), Some(native_host), Some(input_element)) =
             (host.container.clone(), host.native_host, host.input_element)
         {
-            self.inner.attach_host(container.clone(), native_host, input_element);
+            let already_attached = self.inner.container().as_ref().is_some_and(|existing| existing == &container);
+            if !already_attached {
+                self.inner.attach_host(container.clone(), native_host, input_element);
 
-            if let Some(a11y_host) = host.accessibility_host {
-                *self.pending_accessibility_host.borrow_mut() = Some(a11y_host);
-                self.try_init_accessibility();
-            }
-
-            // On the main page window, dismiss the page's splash screen as soon as
-            // the first frame has actually been rendered (matching `FerroView`).
-            if kind == BrowserWindowHostKind::MainPage {
-                if let Some(surface) = self.inner.surface() {
-                    let host_for_splash = container.clone();
-                    surface.shared().on_first_frame(Box::new(move || {
-                        let splash = dom_helper::get_elements_by_class_name("ferroui-splash", &host_for_splash)
-                            .or_else(|| {
-                                dom_helper::get_element_by_id("ferroui-splash", &BrowserWindowingPlatform::global_this())
-                            });
-                        if let Some(splash) = splash {
-                            dom_helper::add_css_class(&splash, "splash-close");
-                        }
-                    }));
+                if let Some(a11y_host) = host.accessibility_host {
+                    *self.pending_accessibility_host.borrow_mut() = Some(a11y_host);
+                    self.try_init_accessibility();
                 }
-            }
 
-            // Wire focus-on-TopLevel-GotFocus so DOM focus tracks FerroUI focus inside popups too.
-            if let Some(top_level) = self.top_level_ref.borrow().as_ref().and_then(|w| w.upgrade()) {
-                let focus_host = container;
-                top_level.add_handler(InputElement::got_focus_event(), move |_: &Interactive, _: &FocusChangedEventArgs| {
-                    input_helper::focus_element(&focus_host);
-                });
+                // On the main page window, dismiss the page's splash screen as soon as
+                // the first frame has actually been rendered (matching `FerroView`).
+                if kind == BrowserWindowHostKind::MainPage {
+                    if let Some(surface) = self.inner.surface() {
+                        let host_for_splash = container.clone();
+                        surface.shared().on_first_frame(Box::new(move || {
+                            let splash = dom_helper::get_elements_by_class_name("ferroui-splash", &host_for_splash)
+                                .or_else(|| {
+                                    dom_helper::get_element_by_id("ferroui-splash", &BrowserWindowingPlatform::global_this())
+                                });
+                            if let Some(splash) = splash {
+                                dom_helper::add_css_class(&splash, "splash-close");
+                            }
+                        }));
+                    }
+                }
+
+                // Wire focus-on-TopLevel-GotFocus so DOM focus tracks FerroUI focus inside popups too.
+                self.detach_got_focus_handler();
+                if let Some(top_level) = self.resolve_top_level() {
+                    let focus_host = container;
+                    let token = top_level.add_handler(
+                        InputElement::got_focus_event(),
+                        move |_: &Interactive, _: &FocusChangedEventArgs| {
+                            input_helper::focus_element(&focus_host);
+                        },
+                    );
+                    *self.got_focus_handler.borrow_mut() = Some((top_level.downgrade(), token));
+                }
             }
         }
 
@@ -453,7 +473,8 @@ impl BrowserWindowImpl {
     }
 
     fn resolve_top_level(&self) -> Option<ferroui_base::Ref<TopLevel>> {
-        if let Some(cached) = self.top_level_ref.borrow().as_ref().and_then(|w| w.upgrade()) {
+        let cached = self.top_level_ref.borrow().as_ref().and_then(|w| w.upgrade());
+        if let Some(cached) = cached {
             return Some(cached);
         }
         let root_iface = self.input_root.borrow().clone()?;
@@ -478,7 +499,8 @@ impl BrowserWindowImpl {
         let Some(a11y_host) = self.pending_accessibility_host.borrow_mut().take() else {
             return;
         };
-        if let Some(old) = self.accessibility.borrow_mut().take() {
+        let old = self.accessibility.borrow_mut().take();
+        if let Some(old) = old {
             old.set_enabled(false);
         }
         let mode = FerroLocator::current()
@@ -493,13 +515,15 @@ impl BrowserWindowImpl {
 
     pub(crate) fn on_activated_from_js(&self) {
         self.z_rank.set(next_z_rank());
-        if let Some(cb) = self.activated.borrow().clone() {
+        let cb = self.activated.borrow().clone();
+        if let Some(cb) = cb {
             cb();
         }
     }
 
     pub(crate) fn on_deactivated_from_js(&self) {
-        if let Some(cb) = self.deactivated.borrow().clone() {
+        let cb = self.deactivated.borrow().clone();
+        if let Some(cb) = cb {
             cb();
         }
     }
@@ -508,7 +532,8 @@ impl BrowserWindowImpl {
         let pos = PixelPoint::new(x, y);
         if self.position.get() != pos {
             self.position.set(pos);
-            if let Some(cb) = self.position_changed.borrow().clone() {
+            let cb = self.position_changed.borrow().clone();
+            if let Some(cb) = cb {
                 cb(pos);
             }
         }
@@ -518,14 +543,16 @@ impl BrowserWindowImpl {
         let next = window_state_from_i32(state);
         if self.window_state.get() != next {
             self.window_state.set(next);
-            if let Some(cb) = self.window_state_changed.borrow().clone() {
+            let cb = self.window_state_changed.borrow().clone();
+            if let Some(cb) = cb {
                 cb(next);
             }
         }
     }
 
     pub(crate) fn on_closing_from_js(&self, reason: i32) -> bool {
-        if let Some(cb) = self.closing.borrow().clone() {
+        let cb = self.closing.borrow().clone();
+        if let Some(cb) = cb {
             return cb(close_reason_from_i32(reason));
         }
         false
@@ -539,7 +566,8 @@ impl BrowserWindowImpl {
     }
 
     pub(crate) fn on_got_input_when_disabled_from_js(&self) {
-        if let Some(cb) = self.got_input_when_disabled.borrow().clone() {
+        let cb = self.got_input_when_disabled.borrow().clone();
+        if let Some(cb) = cb {
             cb();
         }
     }
@@ -572,7 +600,9 @@ impl IDisposable for BrowserWindowImpl {
         let closed_cb = self.inner.closed();
         self.inner.set_closed(None);
 
-        if let Some(a11y) = self.accessibility.borrow_mut().take() {
+        self.detach_got_focus_handler();
+        let a11y = self.accessibility.borrow_mut().take();
+        if let Some(a11y) = a11y {
             a11y.set_enabled(false);
         }
         *self.pending_accessibility_host.borrow_mut() = None;
@@ -580,6 +610,10 @@ impl IDisposable for BrowserWindowImpl {
         *self.top_level_ref.borrow_mut() = None;
         self.inner.dispose();
         window_helper::close_window(self.window_id);
+
+        if let Some(lifetime) = FerroLocator::current().get_service::<BrowserActivatableLifetime>() {
+            lifetime.on_window_closed(self.window_id);
+        }
 
         if let Some(cb) = closed_cb {
             cb();
@@ -827,6 +861,9 @@ impl IWindowBaseImpl for BrowserWindowImpl {
             if self.window_state.get() != WindowState::Normal {
                 window_helper::set_window_state(self.window_id, window_state_to_i32(self.window_state.get()));
             }
+            if let Some(lifetime) = FerroLocator::current().get_service::<BrowserActivatableLifetime>() {
+                lifetime.on_window_visibility_changed(self.window_id, true);
+            }
             if let Some(state) = BrowserAppState::current() {
                 state.notify_window_opened(self.window_id, self.host_kind.get());
             }
@@ -839,10 +876,20 @@ impl IWindowBaseImpl for BrowserWindowImpl {
         }
         self.shown.set(false);
         if self.host_kind.get() == BrowserWindowHostKind::Popup {
+            self.detach_got_focus_handler();
+            let a11y = self.accessibility.borrow_mut().take();
+            if let Some(a11y) = a11y {
+                a11y.set_enabled(false);
+            }
+            *self.pending_accessibility_host.borrow_mut() = None;
             self.inner.detach_host();
             self.host_kind.set(BrowserWindowHostKind::Pending);
         }
         window_helper::hide_window(self.window_id);
+        if let Some(lifetime) = FerroLocator::current().get_service::<BrowserActivatableLifetime>() {
+            lifetime.on_window_visibility_changed(self.window_id, false);
+            lifetime.on_window_deactivated(self.window_id);
+        }
     }
 
     fn position(&self) -> PixelPoint {
@@ -910,7 +957,8 @@ impl IWindowImpl for BrowserWindowImpl {
         if self.shown.get() {
             window_helper::set_window_state(self.window_id, window_state_to_i32(value));
         } else if previous != value {
-            if let Some(cb) = self.window_state_changed.borrow().clone() {
+            let cb = self.window_state_changed.borrow().clone();
+            if let Some(cb) = cb {
                 cb(value);
             }
         }
@@ -1073,7 +1121,8 @@ impl IWindowImpl for BrowserWindowImpl {
         if self.shown.get() {
             window_helper::move_window(self.window_id, point.x as f64, point.y as f64);
         } else if old != point {
-            if let Some(cb) = self.position_changed.borrow().clone() {
+            let cb = self.position_changed.borrow().clone();
+            if let Some(cb) = cb {
                 cb(point);
             }
         }
@@ -1190,6 +1239,64 @@ mod tests {
 
         child_win.dispose();
         main_win.dispose();
+    }
+
+    #[test]
+    fn reentrant_callbacks_do_not_panic_on_refcell_borrow() {
+        let _app = start_test_app();
+        let win = BrowserWindowImpl::new();
+
+        let w_clone = win.clone();
+        win.set_activated(Some(Rc::new(move || {
+            w_clone.set_activated(None);
+        })));
+        win.on_activated_from_js();
+        assert!(win.activated().is_none());
+
+        let w_clone = win.clone();
+        win.set_closing(Some(Rc::new(move |_| {
+            w_clone.set_closing(None);
+            false
+        })));
+        assert!(!win.on_closing_from_js(1));
+        assert!(win.closing().is_none());
+
+        let w_clone = win.clone();
+        win.set_position_changed(Some(Rc::new(move |_| {
+            w_clone.set_position_changed(None);
+        })));
+        win.move_(PixelPoint::new(42, 84));
+        assert!(win.position_changed().is_none());
+
+        let w_clone = win.clone();
+        win.set_window_state_changed(Some(Rc::new(move |_| {
+            w_clone.set_window_state_changed(None);
+        })));
+        win.set_window_state(WindowState::Maximized);
+        assert!(win.window_state_changed().is_none());
+
+        win.dispose();
+    }
+
+    #[test]
+    fn hide_and_dispose_update_activatable_lifetime() {
+        let _app = start_test_app();
+        let lifetime = BrowserActivatableLifetime::new();
+        FerroLocator::current_mutable().bind_to_self(lifetime.clone());
+
+        let win = BrowserWindowImpl::new();
+        win.show(true, false);
+        assert_eq!(1, lifetime.visible_window_count());
+
+        win.hide();
+        assert_eq!(0, lifetime.visible_window_count());
+
+        win.show(true, false);
+        assert_eq!(1, lifetime.visible_window_count());
+
+        win.dispose();
+        assert_eq!(0, lifetime.visible_window_count());
+        assert_eq!(None, lifetime.active_window_id());
     }
 
     #[test]

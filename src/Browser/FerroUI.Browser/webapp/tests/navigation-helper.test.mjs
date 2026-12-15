@@ -280,6 +280,24 @@ test("Path mode respects basePath and falls back safely when pushState rejects U
         assert.equal(NavigationHelper.getCurrentRoute(), "/editor/42");
         NavigationHelper.stopHistory();
 
+        // Verify basePath prefix boundary: "/app2/foo" must NOT match basePath "/app".
+        const sibling = createHistoryFixture({ pathname: "/app2/foo" });
+        globalThis.window = sibling.win;
+        globalThis.history = sibling.history;
+        assert.equal(NavigationHelper.readInitialRoute(NAV_MODE_PATH, "/app"), "/app2/foo");
+
+        // Verify protocol-relative and ".." traversal cannot escape basePath or change origin.
+        const guarded = createHistoryFixture({ pathname: "/app/home" });
+        globalThis.window = guarded.win;
+        globalThis.history = guarded.history;
+        NavigationHelper.startHistoryWithOptions("/home", NAV_MODE_PATH, "/app");
+        NavigationHelper.pushHistoryWithState("//evil.example.test/steal", null);
+        assert.equal(guarded.location.pathname, "/app/evil.example.test/steal");
+        NavigationHelper.pushHistoryWithState("../../outside", null);
+        assert.equal(guarded.location.pathname, "/app/evil.example.test/steal");
+        assert.equal(NavigationHelper.getCurrentRoute(), "../../outside");
+        NavigationHelper.stopHistory();
+
         // Now verify SecurityError fallback keeps SPA navigation working.
         const restricted = createHistoryFixture({ pathname: "/index.html", failPushUrl: true });
         globalThis.window = restricted.win;

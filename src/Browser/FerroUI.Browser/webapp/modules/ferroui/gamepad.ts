@@ -186,7 +186,11 @@ export function subscribeGamepadEvents(
 
     const stopPolling = () => {
         if (rafId !== undefined) {
-            win.cancelAnimationFrame?.(rafId);
+            try {
+                win.cancelAnimationFrame?.(rafId);
+            } catch {
+                // Ignore Firefox dead-object errors when a child popup window has closed.
+            }
             rafId = undefined;
         }
     };
@@ -261,8 +265,12 @@ export function subscribeGamepadEvents(
     return () => {
         disposed = true;
         stopPolling();
-        win.removeEventListener?.("gamepadconnected", onConnected);
-        win.removeEventListener?.("gamepaddisconnected", onDisconnected);
+        try {
+            win.removeEventListener?.("gamepadconnected", onConnected);
+            win.removeEventListener?.("gamepaddisconnected", onDisconnected);
+        } catch {
+            // Ignore Firefox dead-object errors when a child popup window has closed.
+        }
         poller.releaseAll();
     };
 }

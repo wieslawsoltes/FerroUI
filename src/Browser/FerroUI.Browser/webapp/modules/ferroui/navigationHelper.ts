@@ -62,8 +62,23 @@ function formatUrlForRoute(route: string, mode: number, basePath: string): strin
     }
     if (mode === NAV_MODE_PATH) {
         const base = normalizeBasePath(basePath);
-        const suffix = route.startsWith("/") ? route : `/${route}`;
-        return `${base}${suffix}`;
+        // Strip repeated leading slashes so protocol-relative values like "//evil.test/x"
+        // cannot be interpreted as a cross-origin URL.
+        const trimmed = route.replace(/^\/+/, "");
+        const candidate = trimmed.length > 0 ? `${base}/${trimmed}` : (base || "/");
+        const syntheticOrigin = "https://ferroui.invalid";
+        try {
+            const parsed = new URL(candidate, syntheticOrigin);
+            if (parsed.origin !== syntheticOrigin) {
+                return undefined;
+            }
+            if (base && parsed.pathname !== base && !parsed.pathname.startsWith(`${base}/`)) {
+                return undefined;
+            }
+            return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+        } catch {
+            return undefined;
+        }
     }
     return undefined;
 }
@@ -80,7 +95,7 @@ function parseRouteFromLocation(mode: number, basePath: string): string | null {
         const base = normalizeBasePath(basePath);
         const path = window.location.pathname || "/";
         let route = path;
-        if (base && path.startsWith(base)) {
+        if (base && (path === base || path.startsWith(`${base}/`))) {
             route = path.slice(base.length) || "/";
         }
         const search = window.location.search || "";
@@ -228,7 +243,6 @@ export class NavigationHelper {
                 );
                 notifyTraversal(parsed, 1, null, NAV_KIND_HASH_CHANGE);
             };
-            window.addEventListener("hashchange", routes.onHashChange);
         }
 
         const url = formatUrlForRoute(route, mode, normalizedBase);
@@ -237,6 +251,9 @@ export class NavigationHelper {
             { ferrouiNavigation: { session, position, route, stateJson: initialStateJson } },
             url
         );
+        if (routes.onHashChange) {
+            window.addEventListener("hashchange", routes.onHashChange);
+        }
         window.addEventListener("popstate", routes.onPopState);
         this.routeHistory = routes;
     }

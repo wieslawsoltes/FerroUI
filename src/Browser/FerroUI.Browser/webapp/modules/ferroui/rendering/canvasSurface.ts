@@ -57,6 +57,11 @@ export class CanvasSurface {
     public destroy(): void {
         this.stopObservingSize();
         clearViewCanvas(this.container, this);
+        try {
+            FerroDOM.detachCanvas(this.container, this.canvas);
+        } catch {
+            // Ignore detached or cross-realm dead-object errors during popup teardown.
+        }
     }
 
     public static create(container: HTMLElement, modes: BrowserRenderingMode[] | Int32Array, topLevelId: number, threadId: number): CanvasSurface {

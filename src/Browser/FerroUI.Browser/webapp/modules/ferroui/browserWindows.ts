@@ -86,6 +86,7 @@ interface ManagedWindowRecord {
     overlayShell?: HTMLElement;
     overlayTitleEl?: HTMLElement;
     modalBlocker?: HTMLElement;
+    modalBlockerCleanup?: () => void;
     title: string;
     canResize: boolean;
     decorations: number;
@@ -232,7 +233,7 @@ function applyFavicon(doc: Document, dataUrl: string | null): void {
         return;
     }
     let link = head.querySelector<HTMLLinkElement>("link[data-ferroui-window-icon='true']");
-    if (dataUrl && dataUrl.length > 0) {
+    if (dataUrl && /^data:image\//i.test(dataUrl)) {
         if (!link) {
             link = doc.createElement("link");
             link.rel = "icon";
@@ -284,43 +285,50 @@ export class BrowserWindowManager {
         );
 
         let persistedForUnload = false;
-        host.addEventListener("pageshow", () => {
+        host.addEventListener("pageshow", (event: PageTransitionEvent) => {
             persistedForUnload = false;
+            if (event.persisted) {
+                this.reportAggregateVisibility();
+            }
         });
 
-        host.addEventListener("beforeunload", (event: BeforeUnloadEvent) => {
+        host.addEventListener("beforeunload", () => {
+            // Flush app state and persist open child window snapshots non-destructively.
+            // Never invoke `OnShutdownRequested` here because `ClassicDesktopStyleApplicationLifetime`
+            // closes child windows and shuts down `Dispatcher::ui_thread()`, which would leave
+            // the app permanently dead if the user cancels navigation ("Stay on page").
             if (!persistedForUnload) {
                 persistedForUnload = true;
                 FerroExports.WindowHelper?.OnBeforeUnload?.();
             }
-            const cancel = FerroExports.WindowHelper?.OnShutdownRequested?.() === true;
-            if (cancel) {
-                persistedForUnload = false;
-                event.preventDefault();
-                event.returnValue = "";
-            }
         });
 
-        const closeAllChildPopups = () => {
+        const handlePageHide = (event: PageTransitionEvent) => {
             if (!persistedForUnload) {
                 persistedForUnload = true;
                 FerroExports.WindowHelper?.OnBeforeUnload?.();
             }
+            const closedIds: number[] = [];
             for (const record of Array.from(this.windows.values())) {
                 if (record.hostKind === HOST_KIND_POPUP && !record.closed) {
-                    record.closingFromCode = true;
-                    try {
-                        if (!record.win.closed) {
-                            record.win.close();
-                        }
-                    } catch {
-                        // Ignore cross-origin or already-closed popup errors.
-                    }
+                    closedIds.push(record.id);
+                    this.disposeRecord(record, true);
                 }
+            }
+            if (event.persisted) {
+                // Page is entering BFCache: notify Rust that child popups closed so no stale
+                // window records survive if the page is later restored via `pageshow`.
+                for (const id of closedIds) {
+                    FerroExports.WindowHelper?.OnClosed?.(id);
+                }
+            } else {
+                // Permanent page unload: raise platform shutdown only after snapshots are saved
+                // and child popups have been cleanly closed.
+                FerroExports.WindowHelper?.OnShutdownRequested?.();
             }
         };
 
-        host.addEventListener("pagehide", closeAllChildPopups);
+        host.addEventListener("pagehide", handlePageHide);
     }
 
     public static hasManagedWindows(): boolean {
@@ -708,6 +716,17 @@ export class BrowserWindowManager {
     }
 
     private static configurePopupDocument(doc: Document, options: OpenWindowOptions): void {
+        // Ensure `about:blank` popups run in Standards Mode (`CSS1Compat`) across all browsers
+        // rather than Quirks Mode (which alters box-sizing and viewport height rules).
+        if (doc.compatMode !== "CSS1Compat" && typeof doc.open === "function" && typeof doc.write === "function") {
+            try {
+                doc.open();
+                doc.write("<!DOCTYPE html><html><head></head><body></body></html>");
+                doc.close();
+            } catch {
+                // Fall back to mutating the existing DOM tree in restricted/mock environments.
+            }
+        }
         let head = doc.head;
         if (!head) {
             head = doc.createElement("head");
@@ -1098,12 +1117,28 @@ export class BrowserWindowManager {
         record.closingFromCode = true;
         this.windows.delete(record.id);
 
+        InputHelper.clearActiveWindowIf(record.win);
+
         for (const cleanup of record.cleanups) {
-            cleanup();
+            try {
+                cleanup();
+            } catch {
+                // Ignore Firefox dead-object errors when a child popup window has closed.
+            }
         }
         record.cleanups.length = 0;
 
-        record.modalBlocker?.remove();
+        try {
+            record.modalBlockerCleanup?.();
+        } catch {
+            // Ignore closed popup cleanup errors.
+        }
+        record.modalBlockerCleanup = undefined;
+        try {
+            record.modalBlocker?.remove();
+        } catch {
+            // Ignore closed popup cleanup errors.
+        }
         record.modalBlocker = undefined;
 
         if (record.hostKind === HOST_KIND_IN_PAGE_OVERLAY) {
@@ -1164,10 +1199,11 @@ export class BrowserWindowManager {
             let alive = false;
             try {
                 if (!record.win.closed) {
-                    // Accessing `location.href` detects cross-origin navigation (throws SecurityError)
-                    // or navigation away from `about:blank` (replaces our hosted DOM).
+                    // Accessing `location.href` detects cross-origin navigation (throws SecurityError),
+                    // and checking both document identity and container containment detects reloads or
+                    // same-origin navigations away from our hosted `about:blank` document.
                     const href = record.win.location.href;
-                    alive = href === "about:blank" || record.doc.contains(record.container);
+                    alive = href === "about:blank" && record.win.document === record.doc && record.doc.contains(record.container);
                 }
             } catch {
                 alive = false;
@@ -1397,13 +1433,24 @@ export class BrowserWindowManager {
         }
         record.enabled = enabled;
         if (enabled) {
-            record.modalBlocker?.remove();
+            try {
+                record.modalBlockerCleanup?.();
+            } catch {
+                // Ignore closed popup cleanup errors.
+            }
+            record.modalBlockerCleanup = undefined;
+            try {
+                record.modalBlocker?.remove();
+            } catch {
+                // Ignore closed popup cleanup errors.
+            }
             record.modalBlocker = undefined;
             return;
         }
         if (!record.modalBlocker) {
             const blocker = record.doc.createElement("div");
             blocker.className = "ferroui-modal-blocker";
+            blocker.tabIndex = -1;
             blocker.style.cssText =
                 "position:absolute;inset:0;z-index:999999;background:transparent;cursor:default;";
             const notify = (event: Event) => {
@@ -1411,12 +1458,67 @@ export class BrowserWindowManager {
                 event.stopPropagation();
                 FerroExports.WindowHelper?.OnGotInputWhenDisabled?.(windowId);
             };
+            const shouldBlockDocEvent = (event: Event): boolean => {
+                if (record.hostKind === HOST_KIND_POPUP) {
+                    return true;
+                }
+                const target = event.target as Node | null;
+                if (target == null) {
+                    return true;
+                }
+                if (record.container.contains(target) || (record.overlayShell?.contains(target) ?? false)) {
+                    return true;
+                }
+                if (record.hostKind === HOST_KIND_MAIN_PAGE) {
+                    return target === record.doc || target === record.doc.body || target === record.doc.documentElement;
+                }
+                return false;
+            };
+            const onDocBlockedInput = (event: Event) => {
+                if (!shouldBlockDocEvent(event)) {
+                    return;
+                }
+                event.preventDefault();
+                event.stopPropagation();
+                if (event.type === "keydown" || event.type === "wheel") {
+                    FerroExports.WindowHelper?.OnGotInputWhenDisabled?.(windowId);
+                }
+            };
             blocker.addEventListener("pointerdown", notify);
             blocker.addEventListener("mousedown", notify);
+            blocker.addEventListener("wheel", notify, { passive: false });
             blocker.addEventListener("keydown", notify);
+            record.doc.addEventListener("keydown", onDocBlockedInput, { capture: true });
+            record.doc.addEventListener("keyup", onDocBlockedInput, { capture: true });
+            record.doc.addEventListener("keypress", onDocBlockedInput, { capture: true });
+            record.doc.addEventListener("wheel", onDocBlockedInput, { capture: true, passive: false });
+            record.modalBlockerCleanup = () => {
+                record.doc.removeEventListener("keydown", onDocBlockedInput, { capture: true });
+                record.doc.removeEventListener("keyup", onDocBlockedInput, { capture: true });
+                record.doc.removeEventListener("keypress", onDocBlockedInput, { capture: true });
+                record.doc.removeEventListener("wheel", onDocBlockedInput, { capture: true });
+            };
+            try {
+                const active = record.doc.activeElement as HTMLElement | null;
+                if (active && (record.hostKind === HOST_KIND_POPUP || record.container.contains(active))) {
+                    active.blur?.();
+                }
+            } catch {
+                // Ignore focus/blur errors on detached windows.
+            }
             record.container.appendChild(blocker);
             record.modalBlocker = blocker;
         }
+    }
+
+    private static registerCleanup(record: ManagedWindowRecord, cleanup: () => void): () => void {
+        record.cleanups.push(cleanup);
+        return () => {
+            const idx = record.cleanups.indexOf(cleanup);
+            if (idx >= 0) {
+                record.cleanups.splice(idx, 1);
+            }
+        };
     }
 
     public static beginMoveDrag(windowId: number): void {
@@ -1445,12 +1547,19 @@ export class BrowserWindowManager {
             const nextY = startWinY + (e.screenY - startScreenY);
             this.moveWindow(windowId, nextX, nextY);
         };
+        let unregister: () => void = () => { };
         const stop = () => {
-            win.removeEventListener("pointermove", onMove, { capture: true });
-            win.removeEventListener("pointerup", stop, { capture: true });
-            win.removeEventListener("pointercancel", stop, { capture: true });
-            win.removeEventListener("blur", stop);
+            unregister();
+            try {
+                win.removeEventListener("pointermove", onMove, { capture: true });
+                win.removeEventListener("pointerup", stop, { capture: true });
+                win.removeEventListener("pointercancel", stop, { capture: true });
+                win.removeEventListener("blur", stop);
+            } catch {
+                // Ignore Firefox dead-object errors when a popup window has closed.
+            }
         };
+        unregister = this.registerCleanup(record, stop);
 
         win.addEventListener("pointermove", onMove, { capture: true });
         win.addEventListener("pointerup", stop, { capture: true });
@@ -1473,15 +1582,23 @@ export class BrowserWindowManager {
             if (e.pointerId !== pointerId) { return; }
             this.moveWindow(windowId, startWinX + (e.screenX - initialScreenX), startWinY + (e.screenY - initialScreenY));
         };
-        const stop = (e: Event) => {
-            if ("pointerId" in e && (e as PointerEvent).pointerId !== pointerId) { return; }
+        let unregister: () => void = () => { };
+        const cleanup = () => {
+            unregister();
             globalThis.removeEventListener("pointermove", onMove, { capture: true });
             globalThis.removeEventListener("pointerup", stop, { capture: true });
             globalThis.removeEventListener("pointercancel", stop, { capture: true });
+            globalThis.removeEventListener("blur", cleanup);
         };
+        const stop = (e: Event) => {
+            if ("pointerId" in e && (e as PointerEvent).pointerId !== pointerId) { return; }
+            cleanup();
+        };
+        unregister = this.registerCleanup(record, cleanup);
         globalThis.addEventListener("pointermove", onMove, { capture: true });
         globalThis.addEventListener("pointerup", stop, { capture: true });
         globalThis.addEventListener("pointercancel", stop, { capture: true });
+        globalThis.addEventListener("blur", cleanup);
     }
 
     public static beginResizeDrag(windowId: number, edge: number): void {
@@ -1542,12 +1659,19 @@ export class BrowserWindowManager {
             }
             this.resizeWindow(windowId, nextW, nextH);
         };
+        let unregister: () => void = () => { };
         const stop = () => {
-            win.removeEventListener("pointermove", onMove, { capture: true });
-            win.removeEventListener("pointerup", stop, { capture: true });
-            win.removeEventListener("pointercancel", stop, { capture: true });
-            win.removeEventListener("blur", stop);
+            unregister();
+            try {
+                win.removeEventListener("pointermove", onMove, { capture: true });
+                win.removeEventListener("pointerup", stop, { capture: true });
+                win.removeEventListener("pointercancel", stop, { capture: true });
+                win.removeEventListener("blur", stop);
+            } catch {
+                // Ignore Firefox dead-object errors when a popup window has closed.
+            }
         };
+        unregister = this.registerCleanup(record, stop);
 
         win.addEventListener("pointermove", onMove, { capture: true });
         win.addEventListener("pointerup", stop, { capture: true });
