@@ -22,7 +22,8 @@ pub use ferro_object_extensions::FerroObjectDiagnosticExtensions;
 pub use ferro_property_value::FerroPropertyValue;
 pub use i_value_frame_diagnostic::{IValueFrameDiagnostic, IValueFrameDiagnosticFrameType, ValueEntryDiagnostic};
 pub use memory_diagnostics::{
-    format_bytes, MemoryCounter, MemoryCounterProvider, MemoryCounterSource, MemoryCounterUnit, MemoryDiagnostics,
+    format_bytes, BuiltinMemorySource, MemoryCounter, MemoryCounterProvider, MemoryCounterSource, MemoryCounterUnit,
+    MemoryDiagnostics,
 };
 pub use property_value_trace::{PropertyValueTrace, ValueContributor, ValueContributorKind, ValueContributorState};
 pub use rsx_source_info::{RsxSourceInfo, RsxSourceLocation};

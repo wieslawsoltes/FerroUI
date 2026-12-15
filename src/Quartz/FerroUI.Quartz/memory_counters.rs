@@ -7,7 +7,7 @@
 //! statistics include the errors of everything submitted before), so they are read on demand
 //! only: when the counters are read.
 
-use ferroui_base::diagnostics::{MemoryCounter, MemoryDiagnostics};
+use ferroui_base::diagnostics::{BuiltinMemorySource, MemoryCounter, MemoryDiagnostics};
 
 /// The labels of the slots of the native statistics, in their order.
 const NAMES: [&str; 9] = [
@@ -35,8 +35,9 @@ fn memory_counters() -> Vec<MemoryCounter> {
 }
 
 /// Adds the statistics to the memory diagnostics, once (when the backend is set up).
+#[inline(always)]
 pub(crate) fn register() {
-    MemoryDiagnostics::register_source(memory_counters);
+    MemoryDiagnostics::set_backend_source(BuiltinMemorySource::Quartz, memory_counters);
 }
 
 #[cfg(test)]

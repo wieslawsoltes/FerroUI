@@ -275,9 +275,6 @@ struct GraphiteState {
     /// every later recording of the recorder, so the context reports itself lost and is made
     /// again, as after a lost device.
     recording_failed: bool,
-    /// The uploaded images and the budgets in the memory diagnostics (#1909), reported with every
-    /// flush and taken away when the state goes.
-    memory: crate::memory_counters::CounterShare<6>,
 }
 
 impl Drop for GraphiteState {
@@ -337,6 +334,14 @@ pub struct GraphiteGrContext {
     flushes: Cell<u64>,
 }
 
+impl Drop for GraphiteGrContext {
+    fn drop(&mut self) {
+        if ferroui_base::diagnostics::MemoryDiagnostics::is_enabled() {
+            crate::memory_counters::remove_graphite(self.frame_context_id);
+        }
+    }
+}
+
 /// The surface of a window frame and the state its texture is left in once the frame's recording
 /// has run (`fTargetSurface` and `fTargetTextureState` of the insertion): on Vulkan the layout the
 /// present path expects the image in, which Graphite's record of the layout keeps from then on.
@@ -394,7 +399,6 @@ impl GraphiteGrContext {
                 flushes: 0,
                 last_upload_flush: 0,
                 recording_failed: false,
-                memory: crate::memory_counters::CounterShare::new(&crate::memory_counters::GRAPHITE),
             })),
             frame_context_id: crate::gpu::next_frame_context_id(),
             uploads: Cell::new(0),
@@ -558,6 +562,9 @@ impl GraphiteGrContext {
         }
         *state = None;
         drop(state);
+        if ferroui_base::diagnostics::MemoryDiagnostics::is_enabled() {
+            crate::memory_counters::remove_graphite(self.frame_context_id);
+        }
         #[cfg(feature = "graphite-vulkan")]
         self.retired.borrow_mut().clear();
     }
@@ -570,7 +577,7 @@ impl GraphiteGrContext {
     /// Flushes the recorder and notes when the flush ended.
     #[cfg(not(feature = "graphite-vulkan"))]
     fn flush_now(&self, state: &mut GraphiteState) {
-        Self::flush_state(state, self.layer_blit.take(), None);
+        Self::flush_state(state, self.frame_context_id, self.layer_blit.take(), None);
         self.flushes.set(self.flushes.get().wrapping_add(1));
         self.last_flush_end.set(Some(Instant::now()));
     }
@@ -581,7 +588,7 @@ impl GraphiteGrContext {
     fn flush_now(&self, state: &mut GraphiteState) {
         let retiring = std::mem::take(&mut *self.retired.borrow_mut());
         let target = self.frame_target.borrow_mut().take();
-        Self::flush_state(state, self.layer_blit.take(), target.as_ref());
+        Self::flush_state(state, self.frame_context_id, self.layer_blit.take(), target.as_ref());
         self.flushes.set(self.flushes.get().wrapping_add(1));
         if !retiring.is_empty() {
             // What the layers let go of since the last flush (the images of layers on Vulkan) goes once the GPU
@@ -597,7 +604,7 @@ impl GraphiteGrContext {
     /// `blitted`: a pipelined layer was drawn onto a canvas of the recorder
     /// since the last flush.
     /// `target`: the window surface whose texture the recording leaves in a given state.
-    fn flush_state(state: &mut GraphiteState, blitted: bool, target: Option<&FrameTarget>) {
+    fn flush_state(state: &mut GraphiteState, context_id: u64, blitted: bool, target: Option<&FrameTarget>) {
         // The recordings the threads of the pipelined layers were told to
         // insert come before the recording of this recorder, all of them:
         // what it draws may be the texture they are drawing on, or what a
@@ -609,7 +616,6 @@ impl GraphiteGrContext {
         // Every flush ends a frame of the window (or a read-back): Graphite is told where, with the frame's id.
         let submit_info = frame_submit_info(flush);
         let completion = std::mem::take(&mut state.frame_completion);
-        let mut budget;
         if let Some(mut recording) = state.recorder.snap() {
             let mut info = InsertRecordingInfo::new(&mut recording);
             if let Some(target) = target {
@@ -624,7 +630,6 @@ impl GraphiteGrContext {
                 if flush % DEFERRED_CLEANUP_INTERVAL == 0 {
                     perform_deferred_cleanup_ms(&mut context, &mut state.recorder, DEFERRED_CLEANUP_AGE_MS);
                 }
-                budget = budgets(&context, &state.recorder);
                 (inserted, submitted)
             };
             state.recording_failed |= !inserted;
@@ -648,7 +653,6 @@ impl GraphiteGrContext {
             if flush % DEFERRED_CLEANUP_INTERVAL == 0 {
                 perform_deferred_cleanup_ms(&mut context, &mut state.recorder, DEFERRED_CLEANUP_AGE_MS);
             }
-            budget = budgets(&context, &state.recorder);
             drop(context);
             // A fully clipped draw can retain a lease without recording a GPU
             // read. No recording means no read was submitted, so no fence is
@@ -676,17 +680,22 @@ impl GraphiteGrContext {
             let mut context = state.context.lock();
             check_async_work_completion(&mut context);
             perform_deferred_cleanup_ms(&mut context, &mut state.recorder, 0);
-            budget = budgets(&context, &state.recorder);
         }
-        let [context_bytes, context_budget, recorder_bytes, recorder_budget] = budget;
-        state.memory.report([
-            state.uploaded_images.len() as u64,
-            state.uploaded_image_bytes as u64,
-            context_bytes,
-            context_budget,
-            recorder_bytes,
-            recorder_budget,
-        ]);
+        if ferroui_base::diagnostics::MemoryDiagnostics::is_enabled() {
+            let context = state.context.lock();
+            let [context_bytes, context_budget, recorder_bytes, recorder_budget] = budgets(&context, &state.recorder);
+            crate::memory_counters::report_graphite(
+                context_id,
+                [
+                    state.uploaded_images.len() as u64,
+                    state.uploaded_image_bytes as u64,
+                    context_bytes,
+                    context_budget,
+                    recorder_bytes,
+                    recorder_budget,
+                ],
+            );
+        }
     }
 
     /// Removes entries whose owning bitmap was disposed/dropped (via the global retirement log or

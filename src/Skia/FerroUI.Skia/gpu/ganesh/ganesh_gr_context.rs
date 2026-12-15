@@ -20,14 +20,14 @@ pub struct GaneshGrContext {
     /// The flushes so far: what tells a texture a recording not yet submitted reads (the outputs
     /// of the 3D scenes, #608 D8).
     flushes: std::cell::Cell<u64>,
-    /// The resource cache of the context in the memory diagnostics (#1909), reported with every
-    /// flush.
-    memory: crate::memory_counters::CounterShare<4>,
     /// Last seen global bitmap-retirement generation for deterministic scratch-resource purges.
     last_retired_generation: std::cell::Cell<u64>,
 }
 impl Drop for GaneshGrContext {
     fn drop(&mut self) {
+        if ferroui_base::diagnostics::MemoryDiagnostics::is_enabled() {
+            crate::memory_counters::remove_ganesh(self.frame_context_id);
+        }
         self.frame_completion.get_mut().mark_indeterminate();
     }
 }
@@ -41,19 +41,24 @@ impl GaneshGrContext {
             frame_completion: RefCell::new(GpuCompletion::new()),
             frame_completion_handler: RefCell::new(None),
             flushes: std::cell::Cell::new(0),
-            memory: crate::memory_counters::CounterShare::new(&crate::memory_counters::GANESH),
             last_retired_generation: std::cell::Cell::new(crate::gpu::retired_image_generation()),
         }
     }
 
+    #[inline(always)]
     fn report_memory(&self, context: &DirectContext) {
-        let usage = context.resource_cache_usage();
-        self.memory.report([
-            usage.resource_count as u64,
-            usage.resource_bytes as u64,
-            context.resource_cache_purgeable_bytes() as u64,
-            context.resource_cache_limit() as u64,
-        ]);
+        if ferroui_base::diagnostics::MemoryDiagnostics::is_enabled() {
+            let usage = context.resource_cache_usage();
+            crate::memory_counters::report_ganesh(
+                self.frame_context_id,
+                [
+                    usage.resource_count as u64,
+                    usage.resource_bytes as u64,
+                    context.resource_cache_purgeable_bytes() as u64,
+                    context.resource_cache_limit() as u64,
+                ],
+            );
+        }
     }
 
     /// Flushes and submits `surface`, advances the flush counter and frame-completion leases,
@@ -141,7 +146,9 @@ impl GaneshGrContext {
         // After the flush: what the context recorded may sample the outputs of the 3D scenes.
         #[cfg(all(feature = "media3d", ferro_skia_vulkan))]
         crate::scene3d::release_vulkan_context(self.frame_context_id, release_resources);
-        self.memory.report([0; 4]);
+        if ferroui_base::diagnostics::MemoryDiagnostics::is_enabled() {
+            crate::memory_counters::remove_ganesh(self.frame_context_id);
+        }
         if let Some(mut context) = self.context.borrow_mut().take() {
             if release_resources {
                 context.release_resources_and_abandon();

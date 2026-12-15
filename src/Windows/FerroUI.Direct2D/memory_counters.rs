@@ -4,7 +4,7 @@
 //! The values count operations since the process started (surface allocations, draws, uploads,
 //! imports, copies, errors); read twice, around a scenario, they tell what the scenario made.
 
-use ferroui_base::diagnostics::{MemoryCounter, MemoryDiagnostics};
+use ferroui_base::diagnostics::{BuiltinMemorySource, MemoryCounter, MemoryDiagnostics};
 
 /// The labels of the slots of [`statistics`](crate::statistics), in their order.
 const NAMES: [&str; 12] = [
@@ -32,8 +32,9 @@ fn memory_counters() -> Vec<MemoryCounter> {
 }
 
 /// Adds the statistics to the memory diagnostics, once (when the backend is set up).
+#[inline(always)]
 pub(crate) fn register() {
-    MemoryDiagnostics::register_source(memory_counters);
+    MemoryDiagnostics::set_backend_source(BuiltinMemorySource::Direct2D, memory_counters);
 }
 
 #[cfg(test)]

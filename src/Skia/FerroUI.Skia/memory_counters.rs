@@ -8,20 +8,25 @@
 //! ([`CounterShare`]); the counters of a group are the sums over the live contexts. The caches of
 //! the process are read when the counters are read.
 
-use ferroui_base::diagnostics::{MemoryCounter, MemoryDiagnostics};
+use ferroui_base::diagnostics::{BuiltinMemorySource, MemoryCounter, MemoryDiagnostics};
 use std::cell::Cell;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, PoisonError};
 
 /// The counters of the Ganesh contexts: resources, their bytes, the purgeable bytes and the limit
 /// of the resource cache.
+#[allow(dead_code)]
 pub(crate) static GANESH: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 4];
+static GANESH_SHARES: Mutex<Vec<(u64, [u64; 4])>> = Mutex::new(Vec::new());
 const GANESH_NAMES: [(&str, bool); 4] =
     [("Resources", false), ("Resource bytes", true), ("Purgeable bytes", true), ("Resource cache limit", true)];
 
 /// The counters of the Graphite contexts: the uploaded images and their bytes
 /// (`drawable_image`), and the budgeted bytes and the budgets of the contexts and of their
 /// recorders.
+#[allow(dead_code)]
 pub(crate) static GRAPHITE: [AtomicU64; 6] = [const { AtomicU64::new(0) }; 6];
+static GRAPHITE_SHARES: Mutex<Vec<(u64, [u64; 6])>> = Mutex::new(Vec::new());
 const GRAPHITE_NAMES: [(&str, bool); 6] = [
     ("Uploaded images", false),
     ("Uploaded image bytes", true),
@@ -35,7 +40,11 @@ const GRAPHITE_NAMES: [(&str, bool); 6] = [
 static GLYPH_BOUNDS_PAGES: AtomicU64 = AtomicU64::new(0);
 
 /// Counts a page of glyph bounds made (`true`) or dropped (`false`).
+#[inline(always)]
 pub(crate) fn glyph_bounds_page(made: bool) {
+    if !MemoryDiagnostics::is_enabled() {
+        return;
+    }
     if made {
         GLYPH_BOUNDS_PAGES.fetch_add(1, Ordering::Relaxed);
     } else {
@@ -43,14 +52,67 @@ pub(crate) fn glyph_bounds_page(made: bool) {
     }
 }
 
+#[allow(dead_code)]
+fn update_share<const N: usize>(table: &Mutex<Vec<(u64, [u64; N])>>, id: u64, values: [u64; N]) {
+    let mut shares = table.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(entry) = shares.iter_mut().find(|(k, _)| *k == id) {
+        entry.1 = values;
+    } else {
+        shares.push((id, values));
+    }
+}
+
+#[allow(dead_code)]
+fn remove_share<const N: usize>(table: &Mutex<Vec<(u64, [u64; N])>>, id: u64) {
+    let mut shares = table.lock().unwrap_or_else(PoisonError::into_inner);
+    shares.retain(|(k, _)| *k != id);
+}
+
+fn sum_shares<const N: usize>(table: &Mutex<Vec<(u64, [u64; N])>>, base: [u64; N]) -> [u64; N] {
+    let shares = table.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut totals = base;
+    for (_, values) in shares.iter() {
+        for (total, value) in totals.iter_mut().zip(values) {
+            *total = total.saturating_add(*value);
+        }
+    }
+    totals
+}
+
+/// Reports the resource cache counters of a Ganesh context into the side table.
+#[allow(dead_code)]
+pub(crate) fn report_ganesh(context_id: u64, values: [u64; 4]) {
+    update_share(&GANESH_SHARES, context_id, values);
+}
+
+/// Removes a Ganesh context's counters from the side table when disposed or dropped.
+#[allow(dead_code)]
+pub(crate) fn remove_ganesh(context_id: u64) {
+    remove_share(&GANESH_SHARES, context_id);
+}
+
+/// Reports the uploaded images and budgets of a Graphite context into the side table.
+#[allow(dead_code)]
+pub(crate) fn report_graphite(context_id: u64, values: [u64; 6]) {
+    update_share(&GRAPHITE_SHARES, context_id, values);
+}
+
+/// Removes a Graphite context's counters from the side table when disposed or dropped.
+#[allow(dead_code)]
+pub(crate) fn remove_graphite(context_id: u64) {
+    remove_share(&GRAPHITE_SHARES, context_id);
+}
+
 /// What one context adds to a group of counters: the values it reported last. A new report adds
 /// the difference to the totals and the end of the share (its drop) takes the values away, so
 /// that the totals are the sums over the live contexts.
+#[allow(dead_code)]
 pub(crate) struct CounterShare<const N: usize> {
     totals: &'static [AtomicU64; N],
     reported: [Cell<u64>; N],
 }
 
+#[allow(dead_code)]
 impl<const N: usize> CounterShare<N> {
     /// A share of nothing yet in `totals`.
     pub(crate) fn new(totals: &'static [AtomicU64; N]) -> Self {
@@ -119,11 +181,11 @@ pub(crate) fn memory_counters() -> Vec<MemoryCounter> {
             GLYPH_BOUNDS_PAGES.load(Ordering::Relaxed),
         ],
     );
-    let ganesh = load(&GANESH);
+    let ganesh = sum_shares(&GANESH_SHARES, load(&GANESH));
     if ganesh.iter().any(|value| *value != 0) {
         group(&mut counters, "Skia Ganesh", &GANESH_NAMES, ganesh);
     }
-    let graphite = load(&GRAPHITE);
+    let graphite = sum_shares(&GRAPHITE_SHARES, load(&GRAPHITE));
     if graphite.iter().any(|value| *value != 0) {
         group(&mut counters, "Skia Graphite", &GRAPHITE_NAMES, graphite);
     }
@@ -132,8 +194,9 @@ pub(crate) fn memory_counters() -> Vec<MemoryCounter> {
 
 /// Adds the counters of the backend to the memory diagnostics, once (when a render interface is
 /// made).
+#[inline(always)]
 pub(crate) fn register() {
-    MemoryDiagnostics::register_source(memory_counters);
+    MemoryDiagnostics::set_backend_source(BuiltinMemorySource::Skia, memory_counters);
 }
 
 #[cfg(test)]

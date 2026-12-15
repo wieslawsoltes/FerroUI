@@ -9,7 +9,7 @@
 
 use std::borrow::Cow;
 use std::fmt;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 /// The unit of a [`MemoryCounter`].
@@ -83,6 +83,31 @@ pub fn format_bytes(bytes: u64) -> String {
 /// tools), it returns the counters of its subsystem now.
 pub type MemoryCounterSource = fn() -> Vec<MemoryCounter>;
 
+/// Built-in rendering backend slots for write-only counter registration.
+///
+/// Storing a backend's counter source into a dedicated static [`AtomicPtr`] lets link-time
+/// optimisation remove both the registration store and the backend's counter reporting when an
+/// application never queries [`MemoryDiagnostics`] (docs/binary-size.md, sections 4.37 and 10).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BuiltinMemorySource {
+    Skia,
+    Vello,
+    Quartz,
+    Direct2D,
+}
+
+static SKIA_SOURCE: AtomicPtr<()> = AtomicPtr::new(std::ptr::null_mut());
+static VELLO_SOURCE: AtomicPtr<()> = AtomicPtr::new(std::ptr::null_mut());
+static QUARTZ_SOURCE: AtomicPtr<()> = AtomicPtr::new(std::ptr::null_mut());
+static DIRECT2D_SOURCE: AtomicPtr<()> = AtomicPtr::new(std::ptr::null_mut());
+
+/// Whether live memory counter tracking (bitmaps, glyph bounds pages, GPU contexts) is active.
+///
+/// Only [`MemoryDiagnostics::enable`] and [`MemoryDiagnostics::snapshot`] store `true`. In an
+/// application that never links `MemoryDiagnostics`, this flag is never written and LTO folds
+/// [`MemoryDiagnostics::is_enabled`] to `false` with zero runtime or binary-size cost.
+static ENABLED: AtomicBool = AtomicBool::new(false);
+
 static SOURCES: Mutex<Vec<MemoryCounterSource>> = Mutex::new(Vec::new());
 
 /// A subsystem that reports memory counters of its own: a type whose state lives in statics or
@@ -123,6 +148,36 @@ fn framework_counters() -> Vec<MemoryCounter> {
 pub struct MemoryDiagnostics;
 
 impl MemoryDiagnostics {
+    /// Enables live counter collection for bitmaps, caches, and GPU contexts.
+    ///
+    /// Called automatically when [`snapshot`](Self::snapshot) is queried or when DevTools /
+    /// Diagnostics attaches; leak-check tests may call this beforehand to count allocations made
+    /// prior to the first snapshot.
+    pub fn enable() {
+        ENABLED.store(true, Ordering::Relaxed);
+    }
+
+    /// Whether live memory counter tracking is currently enabled.
+    #[inline(always)]
+    pub fn is_enabled() -> bool {
+        ENABLED.load(Ordering::Relaxed)
+    }
+
+    /// Registers a built-in rendering backend's counter source via a write-only static slot.
+    ///
+    /// Inlined so that `source` is a constant at the store and link-time optimisation eliminates
+    /// the registration and backend counter code when [`snapshot`](Self::snapshot) is never linked.
+    #[inline(always)]
+    pub fn set_backend_source(slot: BuiltinMemorySource, source: MemoryCounterSource) {
+        let ptr = source as *mut ();
+        match slot {
+            BuiltinMemorySource::Skia => SKIA_SOURCE.store(ptr, Ordering::Release),
+            BuiltinMemorySource::Vello => VELLO_SOURCE.store(ptr, Ordering::Release),
+            BuiltinMemorySource::Quartz => QUARTZ_SOURCE.store(ptr, Ordering::Release),
+            BuiltinMemorySource::Direct2D => DIRECT2D_SOURCE.store(ptr, Ordering::Release),
+        }
+    }
+
     /// Adds a source of counters: a crate calls it once, when its subsystem is first used (a
     /// backend when its render interface is made). Adding the same source again does nothing.
     pub fn register_source(source: MemoryCounterSource) {
@@ -141,9 +196,24 @@ impl MemoryDiagnostics {
     /// Every counter now: the framework's, then those of the registered sources in the order
     /// they were registered.
     pub fn snapshot() -> Vec<MemoryCounter> {
-        let sources = SOURCES.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        Self::enable();
+        let mut all_sources: Vec<MemoryCounterSource> = Vec::new();
+        for slot in [&SKIA_SOURCE, &VELLO_SOURCE, &QUARTZ_SOURCE, &DIRECT2D_SOURCE] {
+            let ptr = slot.load(Ordering::Acquire);
+            if !ptr.is_null() {
+                // SAFETY: only `MemoryCounterSource` function pointers are stored by
+                // `set_backend_source`.
+                let source = unsafe { std::mem::transmute::<*mut (), MemoryCounterSource>(ptr) };
+                all_sources.push(source);
+            }
+        }
+        for source in SOURCES.lock().unwrap_or_else(PoisonError::into_inner).iter().copied() {
+            if !all_sources.iter().any(|known| std::ptr::fn_addr_eq(*known, source)) {
+                all_sources.push(source);
+            }
+        }
         let mut counters = framework_counters();
-        for source in sources {
+        for source in all_sources {
             counters.extend(source());
         }
         counters
