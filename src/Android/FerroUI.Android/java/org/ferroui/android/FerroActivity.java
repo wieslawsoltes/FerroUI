@@ -63,6 +63,23 @@ public class FerroActivity extends Activity {
     }
 
     @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (nativeHandle != 0) {
+            nativeOnTrimMemory(nativeHandle, level);
+        }
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onLowMemory() {
+        super.onLowMemory();
+        if (nativeHandle != 0) {
+            nativeOnLowMemory(nativeHandle);
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
 
@@ -214,6 +231,10 @@ public class FerroActivity extends Activity {
     private static native void nativeOnStart(long handle);
 
     private static native void nativeOnStop(long handle);
+
+    private static native void nativeOnTrimMemory(long handle, int level);
+
+    private static native void nativeOnLowMemory(long handle);
 
     private static native void nativeOnResume(long handle);
 

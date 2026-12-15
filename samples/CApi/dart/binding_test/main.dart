@@ -2,7 +2,8 @@
 //
 //   make -C samples/CApi test-dart CARGO_FLAGS="--no-default-features --features type-tables"
 
-import 'dart:io' show exit, stderr;
+import 'dart:ffi' as ffi;
+import 'dart:io' show Platform, exit, stderr;
 
 import '../../../../bindings/dart/full/ferroui.dart';
 
@@ -187,7 +188,60 @@ void testAnimations() {
   text.release();
 }
 
+void testModelV2AndTrimmed({required bool trimmed}) {
+  check(FERRO_CONTROLS_CLICK_MODE_RELEASE == 0 && FERRO_CONTROLS_CLICK_MODE_PRESS == 1, 'model v2 constants');
+  check(hasSymbol('ferro_init'), 'core symbol present');
+  check(!hasSymbol('ferro_nonexistent_symbol_for_trimmed_test'), 'unknown symbol absent');
+
+  if (trimmed) {
+    check(!hasSymbol('ferro_operation_new'), 'trimmed library omits operations');
+    check(!hasSymbol('ferro_bitmap_create'), 'trimmed library omits images');
+    var bitmapFailed = false;
+    try {
+      Bitmap.create(8, 8);
+    } on FerroError catch (error) {
+      bitmapFailed = error.status == ferroNotSupported && error.message.contains('ferroui.json');
+    }
+    check(bitmapFailed, 'trimmed library Bitmap.create reports FERRO_NOT_SUPPORTED naming ferroui.json');
+  }
+
+  if (hasSymbol('ferro_operation_new')) {
+    final op = FerroOperation.create();
+    check(op.status == ferroPending, 'operation starts pending');
+    op.progress = 0.5;
+    check((op.progress - 0.5).abs() < 1e-6, 'operation progress round-trip');
+    op.value = 42;
+    op.complete(ferroOk);
+    check(op.status == ferroOk, 'operation completed');
+    check(op.value == 42, 'operation value round-trip');
+    op.release();
+  } else {
+    var thrown = false;
+    try {
+      FerroOperation.create();
+    } on FerroError catch (error) {
+      thrown = error.status == ferroNotSupported && error.message.contains('ferroui.json');
+    }
+    check(thrown, 'trimmed library FerroOperation.create reports FERRO_NOT_SUPPORTED naming ferroui.json');
+  }
+
+  final emptySlice = SliceView(ffi.nullptr, 0, 4, 0);
+  check(emptySlice.asFloat32List().isEmpty, 'SliceView Float32List');
+  emptySlice.release();
+
+  if (!hasSymbol('ferro_button_click_mode')) {
+    var thrown = false;
+    try {
+      ferro_button_click_mode(0, ffi.nullptr);
+    } on FerroError catch (error) {
+      thrown = error.status == ferroNotSupported && error.message.contains('ferroui.json');
+    }
+    check(thrown, 'absent generated symbol reports FERRO_NOT_SUPPORTED naming ferroui.json');
+  }
+}
+
 void main() {
+  final trimmed = Platform.environment['FERROUI_TRIMMED'] == '1';
   init();
   checkLibrary();
   testValues();
@@ -196,8 +250,11 @@ void main() {
   testWrappers();
   testEvents();
   testErrors();
-  testImages();
-  testEventData();
-  testAnimations();
+  if (!trimmed) {
+    testImages();
+    testEventData();
+    testAnimations();
+  }
+  testModelV2AndTrimmed(trimmed: trimmed);
   print('ok: $checks checks');
 }
