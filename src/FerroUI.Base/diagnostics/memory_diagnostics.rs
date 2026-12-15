@@ -20,12 +20,33 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 /// The unit of a [`MemoryCounter`].
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Copy, Eq)]
 pub enum MemoryCounterUnit {
     /// A number of things: bitmaps, textures, controls.
     Count,
     /// Bytes.
     Bytes,
+}
+
+impl Clone for MemoryCounterUnit {
+    #[inline]
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl PartialEq for MemoryCounterUnit {
+    #[inline]
+    fn eq(&self, other: &Self) -> bool {
+        matches!((self, other), (Self::Count, Self::Count) | (Self::Bytes, Self::Bytes))
+    }
+}
+
+impl std::hash::Hash for MemoryCounterUnit {
+    #[inline]
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        std::mem::discriminant(self).hash(state);
+    }
 }
 
 impl fmt::Debug for MemoryCounterUnit {
@@ -39,7 +60,7 @@ impl fmt::Debug for MemoryCounterUnit {
 }
 
 /// One labelled counter.
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Eq)]
 pub struct MemoryCounter {
     /// The group the counter belongs to: the subsystem or the backend.
     pub category: Cow<'static, str>,
@@ -47,6 +68,28 @@ pub struct MemoryCounter {
     pub name: Cow<'static, str>,
     pub value: u64,
     pub unit: MemoryCounterUnit,
+}
+
+impl Clone for MemoryCounter {
+    #[inline]
+    fn clone(&self) -> Self {
+        Self {
+            category: self.category.clone(),
+            name: self.name.clone(),
+            value: self.value,
+            unit: self.unit,
+        }
+    }
+}
+
+impl PartialEq for MemoryCounter {
+    #[inline]
+    fn eq(&self, other: &Self) -> bool {
+        self.category == other.category
+            && self.name == other.name
+            && self.value == other.value
+            && self.unit == other.unit
+    }
 }
 
 impl fmt::Debug for MemoryCounter {

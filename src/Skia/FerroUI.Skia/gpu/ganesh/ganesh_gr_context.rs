@@ -25,9 +25,8 @@ pub struct GaneshGrContext {
 }
 impl Drop for GaneshGrContext {
     fn drop(&mut self) {
-        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
-            crate::memory_counters::remove_ganesh(self.frame_context_id);
-        }
+        #[cfg(ferro_memory_diagnostics)]
+        crate::memory_counters::remove_ganesh(self.frame_context_id);
         self.frame_completion.get_mut().mark_indeterminate();
     }
 }
@@ -45,20 +44,18 @@ impl GaneshGrContext {
         }
     }
 
-    #[inline(always)]
+    #[cfg(ferro_memory_diagnostics)]
     fn report_memory(&self, context: &DirectContext) {
-        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
-            let usage = context.resource_cache_usage();
-            crate::memory_counters::report_ganesh(
-                self.frame_context_id,
-                [
-                    usage.resource_count as u64,
-                    usage.resource_bytes as u64,
-                    context.resource_cache_purgeable_bytes() as u64,
-                    context.resource_cache_limit() as u64,
-                ],
-            );
-        }
+        let usage = context.resource_cache_usage();
+        crate::memory_counters::report_ganesh(
+            self.frame_context_id,
+            [
+                usage.resource_count as u64,
+                usage.resource_bytes as u64,
+                context.resource_cache_purgeable_bytes() as u64,
+                context.resource_cache_limit() as u64,
+            ],
+        );
     }
 
     /// Flushes and submits `surface`, advances the flush counter and frame-completion leases,
@@ -68,6 +65,7 @@ impl GaneshGrContext {
         if let Some(context) = self.context.borrow_mut().as_mut() {
             context.flush_and_submit_surface(surface, None);
             Self::purge_if_images_retired(context, &self.last_retired_generation);
+            #[cfg(ferro_memory_diagnostics)]
             self.report_memory(context);
         }
         self.note_surface_flush();
@@ -146,9 +144,8 @@ impl GaneshGrContext {
         // After the flush: what the context recorded may sample the outputs of the 3D scenes.
         #[cfg(all(feature = "media3d", ferro_skia_vulkan))]
         crate::scene3d::release_vulkan_context(self.frame_context_id, release_resources);
-        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
-            crate::memory_counters::remove_ganesh(self.frame_context_id);
-        }
+        #[cfg(ferro_memory_diagnostics)]
+        crate::memory_counters::remove_ganesh(self.frame_context_id);
         if let Some(mut context) = self.context.borrow_mut().take() {
             if release_resources {
                 context.release_resources_and_abandon();
@@ -208,6 +205,7 @@ impl ISkiaGrContext for GaneshGrContext {
         if let Some(context) = self.context.borrow_mut().as_mut() {
             context.flush_and_submit();
             Self::purge_if_images_retired(context, &self.last_retired_generation);
+            #[cfg(ferro_memory_diagnostics)]
             self.report_memory(context);
         }
         self.note_surface_flush();

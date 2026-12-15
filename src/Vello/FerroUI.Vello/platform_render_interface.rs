@@ -40,11 +40,10 @@ impl PlatformRenderInterface {
     /// Creates the render interface of the given options.
     pub fn new(options: VelloOptions) -> Self {
         // The textures of images in the memory diagnostics of the developer tools (#1909).
-        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
-            ferroui_base::diagnostics::MemoryDiagnostics::register_source(
-                crate::scene::image_textures::memory_counters,
-            );
-        }
+        #[cfg(ferro_memory_diagnostics)]
+        ferroui_base::diagnostics::MemoryDiagnostics::register_source(
+            crate::scene::image_textures::memory_counters,
+        );
         Self { rendering_modes: options.rendering_mode_order() }
     }
 

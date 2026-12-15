@@ -57,6 +57,7 @@ fn frame_submit_info(frame_id: u64) -> graphite::SubmitInfo {
 
 /// The budgeted bytes and the budget of the context and of the recorder (`currentBudgetedBytes`,
 /// `maxBudgetedBytes`, which skia-safe does not have), for the memory diagnostics (#1909).
+#[cfg(ferro_memory_diagnostics)]
 fn budgets(context: &graphite::Context, recorder: &graphite::Recorder) -> [u64; 4] {
     // SAFETY: `RefHandle` is `repr(transparent)` over the pointer to the native object, which both
     // handles own and which is alive for the calls; the context is behind its lock and the
@@ -334,11 +335,10 @@ pub struct GraphiteGrContext {
     flushes: Cell<u64>,
 }
 
+#[cfg(ferro_memory_diagnostics)]
 impl Drop for GraphiteGrContext {
     fn drop(&mut self) {
-        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
-            crate::memory_counters::remove_graphite(self.frame_context_id);
-        }
+        crate::memory_counters::remove_graphite(self.frame_context_id);
     }
 }
 
@@ -562,9 +562,8 @@ impl GraphiteGrContext {
         }
         *state = None;
         drop(state);
-        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
-            crate::memory_counters::remove_graphite(self.frame_context_id);
-        }
+        #[cfg(ferro_memory_diagnostics)]
+        crate::memory_counters::remove_graphite(self.frame_context_id);
         #[cfg(feature = "graphite-vulkan")]
         self.retired.borrow_mut().clear();
     }
@@ -578,9 +577,8 @@ impl GraphiteGrContext {
     #[cfg(not(feature = "graphite-vulkan"))]
     fn flush_now(&self, state: &mut GraphiteState) {
         Self::flush_state(state, self.layer_blit.take(), None);
-        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
-            Self::report_memory(self.frame_context_id, state);
-        }
+        #[cfg(ferro_memory_diagnostics)]
+        Self::report_memory(self.frame_context_id, state);
         self.flushes.set(self.flushes.get().wrapping_add(1));
         self.last_flush_end.set(Some(Instant::now()));
     }
@@ -592,9 +590,8 @@ impl GraphiteGrContext {
         let retiring = std::mem::take(&mut *self.retired.borrow_mut());
         let target = self.frame_target.borrow_mut().take();
         Self::flush_state(state, self.layer_blit.take(), target.as_ref());
-        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
-            Self::report_memory(self.frame_context_id, state);
-        }
+        #[cfg(ferro_memory_diagnostics)]
+        Self::report_memory(self.frame_context_id, state);
         self.flushes.set(self.flushes.get().wrapping_add(1));
         if !retiring.is_empty() {
             // What the layers let go of since the last flush (the images of layers on Vulkan) goes once the GPU
@@ -607,6 +604,7 @@ impl GraphiteGrContext {
         self.last_flush_end.set(Some(Instant::now()));
     }
 
+    #[cfg(ferro_memory_diagnostics)]
     #[cold]
     #[inline(never)]
     fn report_memory(context_id: u64, state: &GraphiteState) {

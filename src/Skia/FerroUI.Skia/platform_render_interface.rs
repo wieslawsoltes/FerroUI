@@ -55,6 +55,7 @@ impl PlatformRenderInterface {
     /// only matter for GPU contexts.
     pub fn new(max_resource_bytes: Option<i64>, use_stencil_buffers: Option<bool>) -> Self {
         // Skia's caches and the GPU contexts in the memory diagnostics of the developer tools (#1909).
+        #[cfg(ferro_memory_diagnostics)]
         crate::memory_counters::register();
         Self { max_resource_bytes, use_stencil_buffers, default_pixel_format: to_pixel_format(ColorType::N32) }
     }

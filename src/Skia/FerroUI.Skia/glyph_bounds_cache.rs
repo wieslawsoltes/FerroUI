@@ -36,9 +36,8 @@ struct Page {
 
 impl Page {
     fn new() -> Box<Self> {
-        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
-            crate::memory_counters::glyph_bounds_page(true);
-        }
+        #[cfg(ferro_memory_diagnostics)]
+        crate::memory_counters::glyph_bounds_page(true);
         Box::new(Self { known: [0; PAGE / 64], bounds: [Rect::default(); PAGE] })
     }
 
@@ -120,14 +119,13 @@ pub(crate) struct GlyphBoundsCache {
 }
 
 /// Releases the glyph-bounds page count held by this typeface cache (#1909).
+#[cfg(ferro_memory_diagnostics)]
 impl Drop for GlyphBoundsCache {
     fn drop(&mut self) {
-        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
-            let state = self.state.get_mut().unwrap_or_else(|poisoned| poisoned.into_inner());
-            let dropped: u64 = state.sizes.iter().map(|entry| entry.kept as u64).sum();
-            if dropped != 0 {
-                crate::memory_counters::glyph_bounds_pages_dropped(dropped);
-            }
+        let state = self.state.get_mut().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let dropped: u64 = state.sizes.iter().map(|entry| entry.kept as u64).sum();
+        if dropped != 0 {
+            crate::memory_counters::glyph_bounds_pages_dropped(dropped);
         }
     }
 }

@@ -12,10 +12,13 @@ use std::sync::Mutex;
 
 /// The textures of images, and their bytes, that the last render of a sink kept (#1909): what the
 /// memory diagnostics show.
+#[cfg(ferro_memory_diagnostics)]
 static KEPT_TEXTURES: AtomicU64 = AtomicU64::new(0);
+#[cfg(ferro_memory_diagnostics)]
 static KEPT_TEXTURE_BYTES: AtomicU64 = AtomicU64::new(0);
 
 /// The counters of the textures of images for the memory diagnostics (#1909).
+#[cfg(ferro_memory_diagnostics)]
 pub(crate) fn memory_counters() -> Vec<ferroui_base::diagnostics::MemoryCounter> {
     use ferroui_base::diagnostics::MemoryCounter;
     vec![
@@ -237,7 +240,8 @@ pub(crate) fn release_unused_textures<T>(
         }
     }
 
-    if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
+    #[cfg(ferro_memory_diagnostics)]
+    {
         KEPT_TEXTURES.store(textures.len() as u64, Ordering::Relaxed);
         KEPT_TEXTURE_BYTES.store(total, Ordering::Relaxed);
     }
