@@ -4233,6 +4233,25 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::platform::MemoryTrimLevel` with the value `value`.
+    pub fn memory_trim_level_from(value: i32) -> Outcome<::ferroui_base::platform::MemoryTrimLevel> {
+        match value {
+            0 => Ok(::ferroui_base::platform::MemoryTrimLevel::Idle),
+            1 => Ok(::ferroui_base::platform::MemoryTrimLevel::Background),
+            2 => Ok(::ferroui_base::platform::MemoryTrimLevel::Critical),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::MemoryTrimLevel`.
+    pub fn memory_trim_level_to(value: ::ferroui_base::platform::MemoryTrimLevel) -> i32 {
+        match value {
+            ::ferroui_base::platform::MemoryTrimLevel::Idle => 0,
+            ::ferroui_base::platform::MemoryTrimLevel::Background => 1,
+            ::ferroui_base::platform::MemoryTrimLevel::Critical => 2,
+        }
+    }
+
     /// The member of `ferroui_base::platform::PlatformGraphicsExternalImageFormat` with the value `value`.
     pub fn platform_graphics_external_image_format_from(value: i32) -> Outcome<::ferroui_base::platform::PlatformGraphicsExternalImageFormat> {
         match value {
@@ -19045,6 +19064,19 @@ pub unsafe extern "C" fn ferro_i_platform_render_interface_context_poll_pending_
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformRenderInterfaceContext, _>(this, |receiver| {
             let result = ::ferroui_base::platform::IPlatformRenderInterfaceContext::poll_pending_gpu_work(receiver);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformRenderInterfaceContext::trim_memory` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_platform_render_interface_context_trim_memory(this: FerroHandle, level: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformRenderInterfaceContext, _>(this, |receiver| {
+            ::ferroui_base::platform::IPlatformRenderInterfaceContext::trim_memory(receiver, crate::enums::memory_trim_level_from(level)?);
             Ok(())
         })?;
         Ok(())
@@ -34062,6 +34094,19 @@ pub unsafe extern "C" fn ferro_i_server_visual_content_get_composition_property(
     })
 }
 
+/// Calls `ferroui_base::rendering::composition::server::IServerVisualContent::release_gpu_resources` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_server_visual_content_release_gpu_resources(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::server::IServerVisualContent, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::server::IServerVisualContent::release_gpu_resources(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::composition::server::IServerVisualContent::dispose` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_server_visual_content_dispose(this: FerroHandle, visual: FerroHandle) -> FerroStatus {
@@ -34241,6 +34286,19 @@ pub extern "C" fn ferro_i_server_object_dispose(this: FerroHandle) -> FerroStatu
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::server::IServerObject, _>(this, |receiver| {
             ::ferroui_base::rendering::composition::server::IServerObject::dispose(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::server::IServerObject::release_gpu_resources` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_server_object_release_gpu_resources(this: FerroHandle, context_reset: bool) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::server::IServerObject, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::server::IServerObject::release_gpu_resources(receiver, context_reset);
             Ok(())
         })?;
         Ok(())
@@ -111437,6 +111495,18 @@ pub extern "C" fn ferro_server_compositor_remove_composition_target(this: FerroH
     })
 }
 
+/// Calls `ferroui_base::rendering::composition::server::ServerCompositor::trim_memory` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_server_compositor_trim_memory(this: FerroHandle, level: i32) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerCompositor, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::server::ServerCompositor::trim_memory(receiver, crate::enums::memory_trim_level_from(level)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::composition::server::ServerCompositor::reset_all_gpu_resources` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_server_compositor_reset_all_gpu_resources(this: FerroHandle) -> FerroStatus {
@@ -118607,6 +118677,36 @@ pub extern "C" fn ferro_compositor_dispose_on_next_batch(this: FerroHandle, obj:
             ::ferroui_base::rendering::composition::Compositor::dispose_on_next_batch(receiver, obj);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::Compositor::trim_memory` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_compositor_trim_memory(this: FerroHandle, level: i32) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::rendering::composition::Compositor, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::Compositor::trim_memory(receiver, crate::enums::memory_trim_level_from(level)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::Compositor::trim_all_on_current_thread` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_compositor_trim_all_on_current_thread(level: i32) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_base::rendering::composition::Compositor::trim_all_on_current_thread(crate::enums::memory_trim_level_from(level)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::Compositor::request_memory_trim` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_compositor_request_memory_trim(level: i32) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_base::rendering::composition::Compositor::request_memory_trim(crate::enums::memory_trim_level_from(level)?);
         Ok(())
     })
 }

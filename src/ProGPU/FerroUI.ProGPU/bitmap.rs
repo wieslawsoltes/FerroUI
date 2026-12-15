@@ -19,10 +19,50 @@ use ferroui_base::{PixelSize, Rect, Vector};
 use std::any::Any;
 use std::io;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicI32, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 static NEXT_BITMAP_ID: AtomicU64 = AtomicU64::new(1);
+
+const MAX_RETIRED_BITMAP_LOG: usize = 4096;
+static RETIRED_BITMAP_GEN: AtomicU64 = AtomicU64::new(0);
+static RETIRED_BITMAP_LOG: OnceLock<Mutex<std::collections::VecDeque<(u64, u64)>>> = OnceLock::new();
+
+fn retired_bitmap_log() -> &'static Mutex<std::collections::VecDeque<(u64, u64)>> {
+    RETIRED_BITMAP_LOG.get_or_init(|| Mutex::new(std::collections::VecDeque::with_capacity(256)))
+}
+
+pub(crate) fn retire_bitmap_id(id: u64) {
+    let generation = RETIRED_BITMAP_GEN.fetch_add(1, Ordering::AcqRel) + 1;
+    let mut log = retired_bitmap_log().lock().unwrap_or_else(|e| e.into_inner());
+    if log.len() >= MAX_RETIRED_BITMAP_LOG {
+        log.pop_front();
+    }
+    log.push_back((generation, id));
+}
+
+pub(crate) fn retired_bitmap_generation() -> u64 {
+    RETIRED_BITMAP_GEN.load(Ordering::Acquire)
+}
+
+/// Collects retired bitmap IDs since `last_seen`, returning `true` if the ring overflowed.
+pub(crate) fn collect_retired_bitmap_ids(last_seen: &mut u64, out: &mut Vec<u64>) -> bool {
+    let current = retired_bitmap_generation();
+    if current == *last_seen {
+        return false;
+    }
+    let log = retired_bitmap_log().lock().unwrap_or_else(|e| e.into_inner());
+    let overflowed = log.front().is_some_and(|&(oldest, _)| oldest > *last_seen + 1);
+    if !overflowed {
+        for &(generation, id) in log.iter() {
+            if generation > *last_seen {
+                out.push(id);
+            }
+        }
+    }
+    *last_seen = current;
+    overflowed
+}
 
 /// The pixels of a bitmap, shared with its locks.
 struct Pixels {
@@ -47,6 +87,7 @@ pub struct ProGpuBitmap {
     /// True for writeable/render-target bitmaps whose `lock()` may mutate pixels; false for
     /// immutable decoded/copied bitmaps so read-only locks do not spuriously bust texture caches.
     mutable: bool,
+    retired: AtomicBool,
     pixels: Arc<Pixels>,
 }
 
@@ -95,8 +136,15 @@ impl ProGpuBitmap {
             alpha_format,
             row_bytes,
             mutable: true,
+            retired: AtomicBool::new(false),
             pixels: Arc::new(Pixels { data: Mutex::new(vec![0; row_bytes * height]), version: AtomicI32::new(0) }),
         }
+    }
+
+    /// Marks this bitmap as writeable/mutable so `lock()` disposal advances its texture version.
+    pub(crate) fn into_mutable(mut self) -> Self {
+        self.mutable = true;
+        self
     }
 
     /// A bitmap of a copy of `data` (rows of `stride` bytes), or `None` for a format the backend
@@ -173,7 +221,14 @@ impl IBitmapImpl for ProGpuBitmap {
         self.with_pixels(|pixels| encode(pixels, width, height, self.row_bytes, self.format, self.alpha_format, stream, options))
     }
 
-    fn dispose(&self) {}
+    fn dispose(&self) {
+        if !self.retired.swap(true, Ordering::AcqRel) {
+            retire_bitmap_id(self.id);
+        }
+        let mut data = self.pixels.data();
+        data.clear();
+        data.shrink_to_fit();
+    }
 
     fn as_any(&self) -> &dyn Any {
         self
@@ -181,6 +236,14 @@ impl IBitmapImpl for ProGpuBitmap {
 
     fn as_readable_bitmap(&self) -> Option<&dyn IReadableBitmapImpl> {
         Some(self)
+    }
+}
+
+impl Drop for ProGpuBitmap {
+    fn drop(&mut self) {
+        if !self.retired.swap(true, Ordering::AcqRel) {
+            retire_bitmap_id(self.id);
+        }
     }
 }
 
@@ -460,7 +523,7 @@ impl ProGpuBitmap {
     }
 }
 
-/// A lock of the pixels of a bitmap. Disposing it advances the version of the bitmap.
+/// A lock of the pixels of a bitmap. Disposing or dropping it advances the version of the bitmap.
 struct BitmapLock {
     pixels: Arc<Pixels>,
     size: PixelSize,
@@ -469,6 +532,7 @@ struct BitmapLock {
     format: PixelFormat,
     alpha_format: AlphaFormat,
     mutable: bool,
+    disposed: AtomicBool,
 }
 
 impl ILockedFramebuffer for BitmapLock {
@@ -503,9 +567,15 @@ impl ILockedFramebuffer for BitmapLock {
     }
 
     fn dispose(&self) {
-        if self.mutable {
+        if !self.disposed.swap(true, Ordering::AcqRel) && self.mutable {
             self.pixels.version.fetch_add(1, Ordering::Relaxed);
         }
+    }
+}
+
+impl Drop for BitmapLock {
+    fn drop(&mut self) {
+        self.dispose();
     }
 }
 
@@ -527,6 +597,7 @@ impl IReadableBitmapImpl for ProGpuBitmap {
             format: self.format,
             alpha_format: self.alpha_format,
             mutable: self.mutable,
+            disposed: AtomicBool::new(false),
         })
     }
 }

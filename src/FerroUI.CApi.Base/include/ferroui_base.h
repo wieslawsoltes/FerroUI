@@ -1588,6 +1588,11 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_FORM_FACTOR_TYPE_MOBILE 2
 #define FERRO_BASE_FORM_FACTOR_TYPE_TV 3
 
+/* The members of `ferroui_base::platform::MemoryTrimLevel`. */
+#define FERRO_BASE_MEMORY_TRIM_LEVEL_IDLE 0
+#define FERRO_BASE_MEMORY_TRIM_LEVEL_BACKGROUND 1
+#define FERRO_BASE_MEMORY_TRIM_LEVEL_CRITICAL 2
+
 /* The members of `ferroui_base::platform::PlatformGraphicsExternalImageFormat`. */
 #define FERRO_BASE_PLATFORM_GRAPHICS_EXTERNAL_IMAGE_FORMAT_R8_G8_B8_A8_U_NORM 0
 #define FERRO_BASE_PLATFORM_GRAPHICS_EXTERNAL_IMAGE_FORMAT_B8_G8_R8_A8_U_NORM 1
@@ -5999,6 +6004,10 @@ FerroStatus ferro_i_platform_render_interface_create_region(FerroHandle this, Fe
 // Calls `ferroui_base::platform::IPlatformRenderInterfaceContext::poll_pending_gpu_work`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_platform_render_interface_context_poll_pending_gpu_work(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::IPlatformRenderInterfaceContext::trim_memory`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_render_interface_context_trim_memory(FerroHandle this, int32_t level);
 
 // Calls `ferroui_base::platform::IPlatformRenderInterfaceContext::create_offscreen_render_target`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -10482,6 +10491,10 @@ FerroStatus ferro_i_server_visual_content_has_update_pass_content_bounds(FerroHa
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_server_visual_content_get_composition_property(FerroHandle this, const char* name, int64_t name_length, FerroHandle* out);
 
+// Calls `ferroui_base::rendering::composition::server::IServerVisualContent::release_gpu_resources`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_server_visual_content_release_gpu_resources(FerroHandle this);
+
 // Calls `ferroui_base::rendering::composition::server::IServerVisualContent::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_server_visual_content_dispose(FerroHandle this, FerroHandle visual);
@@ -10536,6 +10549,10 @@ FerroStatus ferro_i_server_object_values_invalidated(FerroHandle this);
 // Calls `ferroui_base::rendering::composition::server::IServerObject::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_server_object_dispose(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::server::IServerObject::release_gpu_resources`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_server_object_release_gpu_resources(FerroHandle this, bool context_reset);
 
 // Calls `ferroui_base::rendering::composition::server::IAnimatedServerObject::get_composition_property`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -35902,6 +35919,10 @@ FerroStatus ferro_server_compositor_add_composition_target(FerroHandle this, Fer
 // ferro_last_error(). Any thread.
 FerroStatus ferro_server_compositor_remove_composition_target(FerroHandle this, FerroHandle target_);
 
+// Calls `ferroui_base::rendering::composition::server::ServerCompositor::trim_memory`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_server_compositor_trim_memory(FerroHandle this, int32_t level);
+
 // Calls `ferroui_base::rendering::composition::server::ServerCompositor::reset_all_gpu_resources`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_server_compositor_reset_all_gpu_resources(FerroHandle this);
@@ -38039,6 +38060,18 @@ FerroStatus ferro_compositor_register_for_serialization(FerroHandle this, FerroH
 // Calls `ferroui_base::rendering::composition::Compositor::dispose_on_next_batch`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_compositor_dispose_on_next_batch(FerroHandle this, FerroHandle obj);
+
+// Calls `ferroui_base::rendering::composition::Compositor::trim_memory`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_compositor_trim_memory(FerroHandle this, int32_t level);
+
+// Calls `ferroui_base::rendering::composition::Compositor::trim_all_on_current_thread`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_compositor_trim_all_on_current_thread(int32_t level);
+
+// Calls `ferroui_base::rendering::composition::Compositor::request_memory_trim`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_compositor_request_memory_trim(int32_t level);
 
 // Calls `ferroui_base::rendering::composition::Compositor::request_composition_update`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
