@@ -760,6 +760,7 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<crate::input::OverscrollEffect>();
     ValueTypes::register_used::<crate::media::imaging::DecodePixelType>();
     ValueTypes::register_used::<crate::media::imaging::BitmapCreateOptions>();
+    crate::media::imaging::BitmapImage::register_value_conversions();
     ValueTypes::register_used::<Thickness>();
     ValueTypes::register_used::<Rect>();
     ValueTypes::register_used::<KeyGesture>();
