@@ -179,7 +179,7 @@ impl ISkiaSurface for FboSkiaSurface {
             self.pixel_size.width,
             self.pixel_size.height,
             GL_COLOR_BUFFER_BIT,
-            GL_LINEAR,
+            GL_NEAREST,
         );
         gl.bind_framebuffer(GL_READ_FRAMEBUFFER, old_read);
     }
