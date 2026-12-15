@@ -20,7 +20,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 /// The unit of a [`MemoryCounter`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MemoryCounterUnit {
     /// A number of things: bitmaps, textures, controls.
     Count,
@@ -28,8 +28,18 @@ pub enum MemoryCounterUnit {
     Bytes,
 }
 
+impl fmt::Debug for MemoryCounterUnit {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Count => "Count",
+            Self::Bytes => "Bytes",
+        })
+    }
+}
+
 /// One labelled counter.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct MemoryCounter {
     /// The group the counter belongs to: the subsystem or the backend.
     pub category: Cow<'static, str>,
@@ -39,24 +49,40 @@ pub struct MemoryCounter {
     pub unit: MemoryCounterUnit,
 }
 
+impl fmt::Debug for MemoryCounter {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("MemoryCounter")
+            .field("category", &self.category)
+            .field("name", &self.name)
+            .field("value", &self.value)
+            .field("unit", &self.unit)
+            .finish()
+    }
+}
+
 impl MemoryCounter {
     /// A count of things.
+    #[inline]
     pub fn count(category: impl Into<Cow<'static, str>>, name: impl Into<Cow<'static, str>>, value: u64) -> Self {
         Self { category: category.into(), name: name.into(), value, unit: MemoryCounterUnit::Count }
     }
 
     /// A number of bytes.
+    #[inline]
     pub fn bytes(category: impl Into<Cow<'static, str>>, name: impl Into<Cow<'static, str>>, value: u64) -> Self {
         Self { category: category.into(), name: name.into(), value, unit: MemoryCounterUnit::Bytes }
     }
 
     /// `category.name`: the key of [`MemoryDiagnostics::value`] and the name of the metric of the
     /// CDP endpoint.
+    #[inline]
     pub fn key(&self) -> String {
         format!("{}.{}", self.category, self.name)
     }
 
     /// The value with its unit, for display (`12`, `3.4 MiB`).
+    #[inline]
     pub fn display_value(&self) -> String {
         match self.unit {
             MemoryCounterUnit::Count => self.value.to_string(),
@@ -66,12 +92,14 @@ impl MemoryCounter {
 }
 
 impl fmt::Display for MemoryCounter {
+    #[inline]
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{} / {}: {}", self.category, self.name, self.display_value())
     }
 }
 
 /// Bytes with a binary unit: `512 B`, `1.5 KiB`, `3.4 MiB`, `1.2 GiB`.
+#[inline]
 pub fn format_bytes(bytes: u64) -> String {
     const UNITS: [&str; 4] = ["KiB", "MiB", "GiB", "TiB"];
     if bytes < 1024 {
@@ -145,6 +173,7 @@ impl MemoryDiagnostics {
 
     /// Adds a source of counters: a crate calls it once, when its subsystem is first used (a
     /// backend when its render interface is made). Adding the same source again does nothing.
+    #[inline]
     pub fn register_source(source: MemoryCounterSource) {
         #[cfg(any(feature = "memory-diagnostics", test))]
         {
@@ -159,6 +188,7 @@ impl MemoryDiagnostics {
 
     /// Adds the counters of a [`MemoryCounterProvider`]: [`register_source`](Self::register_source)
     /// with its `memory_counters`. Adding the same provider again does nothing.
+    #[inline]
     pub fn register_provider<P: MemoryCounterProvider + ?Sized>() {
         #[cfg(any(feature = "memory-diagnostics", test))]
         Self::register_source(P::memory_counters);
@@ -166,6 +196,7 @@ impl MemoryDiagnostics {
 
     /// Every counter now: the framework's, then those of the registered sources in the order
     /// they were registered.
+    #[inline]
     pub fn snapshot() -> Vec<MemoryCounter> {
         #[cfg(any(feature = "memory-diagnostics", test))]
         {
@@ -182,6 +213,7 @@ impl MemoryDiagnostics {
     }
 
     /// The value of the counter `category.name` ([`MemoryCounter::key`]), when there is one.
+    #[inline]
     pub fn value(key: &str) -> Option<u64> {
         Self::snapshot().into_iter().find(|counter| counter.key() == key).map(|counter| counter.value)
     }
@@ -190,6 +222,7 @@ impl MemoryDiagnostics {
     /// among them (at most `top_classes`), in the category `Visual tree`. A tree walk, on demand:
     /// the elements a leak keeps out of every tree are not in it, and the counts of two walks
     /// tell whether a tree grows.
+    #[inline]
     pub fn visual_tree_counters(root: &crate::Visual, top_classes: usize) -> Vec<MemoryCounter> {
         #[cfg(any(feature = "memory-diagnostics", test))]
         {
@@ -215,6 +248,7 @@ impl MemoryDiagnostics {
     }
 
     /// A text report of the counters, one per line, grouped by category.
+    #[inline]
     pub fn report() -> String {
         #[cfg(any(feature = "memory-diagnostics", test))]
         {
