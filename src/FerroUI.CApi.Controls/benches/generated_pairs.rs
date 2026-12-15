@@ -14,33 +14,52 @@
 //!
 //! `cargo bench -p ferroui-capi-controls --bench generated_pairs`.
 
+use ferroui_base::media::effects::library::SharpenEffect;
+use ferroui_base::media::text_formatting::unicode::BidiAlgorithm;
+use ferroui_base::media::{ColorMatrix, ColorMatrixAlphaMode};
 use ferroui_base::Thickness;
 use ferroui_capi::*;
-use ferroui_capi_base::FerroBaseThickness;
+use ferroui_capi_base::{
+    ferro_bidi_algorithm_is_left_to_right_text, ferro_color_matrix_apply_to_rgba8,
+    ferro_sharpen_effect_kernel, ferro_sharpen_effect_kernel_view, ferro_slice_release,
+    FerroBaseColorMatrix, FerroBaseSharpenEffect, FerroBaseThickness, FerroSlice,
+};
 use ferroui_capi_controls::*;
 use ferroui_controls::{Border, Button, ClickMode, TextBlock};
-use std::ffi::{c_char, CStr};
+use std::ffi::{c_char, c_void, CStr};
 use std::hint::black_box;
 use std::time::Instant;
 
 const ITERATIONS: u32 = 100_000;
 const SAMPLES: usize = 9;
 
-fn measure(mut operation: impl FnMut(u32)) -> f64 {
-    for i in 0..ITERATIONS {
+fn measure_n(iterations: u32, mut operation: impl FnMut(u32)) -> f64 {
+    for i in 0..iterations {
         operation(i);
     }
     let mut samples: Vec<f64> = (0..SAMPLES)
         .map(|_| {
             let start = Instant::now();
-            for i in 0..ITERATIONS {
+            for i in 0..iterations {
                 operation(black_box(i));
             }
-            start.elapsed().as_nanos() as f64 / f64::from(ITERATIONS)
+            start.elapsed().as_nanos() as f64 / f64::from(iterations)
         })
         .collect();
     samples.sort_by(f64::total_cmp);
     samples[SAMPLES / 2]
+}
+
+fn measure(operation: impl FnMut(u32)) -> f64 {
+    measure_n(ITERATIONS, operation)
+}
+
+extern "C" fn bench_click_callback(
+    _user_data: *mut c_void,
+    _sender: FerroHandle,
+    _argument: i64,
+) -> i64 {
+    0
 }
 
 fn property(name: &CStr) -> i64 {
@@ -234,4 +253,119 @@ fn main() {
             black_box(rust_text_block.text());
         }),
     );
+
+    // Event subscription + raise pair: generated `ferro_button_subscribe_click` vs hand-written
+    // `ferro_subscribe_data` (#2105).
+    let click_event = unsafe { ferro_event_id(c"Click".as_ptr(), -1) };
+    assert!(click_event > 0);
+    let mut sub_id = 0i64;
+    line(
+        "event subscribe+raise+unsub (Click)",
+        measure_n(10_000, |_| {
+            let status = unsafe {
+                ferro_button_subscribe_click(
+                    button,
+                    Some(bench_click_callback),
+                    std::ptr::null_mut(),
+                    None,
+                    &mut sub_id,
+                )
+            };
+            debug_assert_eq!(status, FERRO_OK);
+            black_box(ferro_raise(button, click_event));
+            black_box(ferro_unsubscribe(sub_id));
+        }),
+        measure_n(10_000, |_| {
+            let id = ferro_subscribe_data(
+                button,
+                click_event,
+                Some(bench_click_callback),
+                std::ptr::null_mut(),
+                None,
+            );
+            debug_assert!(id > 0);
+            black_box(ferro_raise(button, click_event));
+            black_box(ferro_unsubscribe(id));
+        }),
+        measure_n(10_000, |_| {
+            black_box(ferro_raise(button, click_event));
+        }),
+    );
+
+    // Memory-sharing throughput (#2105): borrowed slice in, in-place mutable buffer, and
+    // sequence out (caller buffer vs zero-copy FerroSlice view + ferro_slice_release).
+    println!();
+    println!(
+        "{:<44} {:>9} {:>12} {:>8} {:>9}",
+        "memory-sharing (ns/op)", "generated", "alt / view", "Rust", "gen-alt"
+    );
+
+    let utf16: Vec<u16> = (0..65_536).map(|i| b'A' as u16 + (i % 26) as u16).collect();
+    let mut is_ltr = false;
+    let bidi_gen = measure_n(200, |_| {
+        let code = unsafe {
+            ferro_bidi_algorithm_is_left_to_right_text(
+                utf16.as_ptr(),
+                utf16.len() as i64,
+                &mut is_ltr,
+            )
+        };
+        debug_assert_eq!(code, FERRO_OK);
+        black_box(is_ltr);
+    });
+    let bidi_rust = measure_n(200, |_| {
+        black_box(BidiAlgorithm::is_left_to_right_text(&utf16));
+    });
+    line("borrowed slice in (128 KiB UTF-16)", bidi_gen, bidi_rust, bidi_rust);
+
+    let matrix = ColorMatrix::saturation(0.5);
+    let c_matrix = FerroBaseColorMatrix { rows: matrix.rows };
+    let mut pixels_c = vec![0x80u8; 1024 * 1024];
+    let mut pixels_rust = vec![0x80u8; 1024 * 1024];
+    let straight = ferroui_capi_base::enums::color_matrix_alpha_mode_to(ColorMatrixAlphaMode::Straight);
+    let cm_gen = measure_n(20, |_| {
+        let code = unsafe {
+            ferro_color_matrix_apply_to_rgba8(
+                &c_matrix,
+                straight,
+                pixels_c.as_mut_ptr(),
+                pixels_c.len() as i64,
+            )
+        };
+        debug_assert_eq!(code, FERRO_OK);
+        black_box(pixels_c[0]);
+    });
+    let cm_rust = measure_n(20, |_| {
+        matrix.apply_to_rgba8(&mut pixels_rust, ColorMatrixAlphaMode::Straight);
+        black_box(pixels_rust[0]);
+    });
+    line("in-place mutation (1 MiB RGBA8)", cm_gen, cm_rust, cm_rust);
+
+    let sharpen = SharpenEffect { strength: 1.5 };
+    let c_sharpen = FerroBaseSharpenEffect { strength: 1.5 };
+    let mut kernel_buf = [0.0f32; 16];
+    let mut kernel_count = 0i64;
+    let mut slice = FerroSlice { data: std::ptr::null(), count: 0, item_size: 0, token: 0 };
+    let seq_buf = measure_n(50_000, |_| {
+        let code = unsafe {
+            ferro_sharpen_effect_kernel(
+                &c_sharpen,
+                kernel_buf.as_mut_ptr(),
+                kernel_buf.len() as i64,
+                &mut kernel_count,
+            )
+        };
+        debug_assert_eq!(code, FERRO_OK);
+        black_box(kernel_buf[0]);
+    });
+    let seq_view = measure_n(50_000, |_| {
+        let code = unsafe { ferro_sharpen_effect_kernel_view(&c_sharpen, &mut slice) };
+        debug_assert_eq!(code, FERRO_OK);
+        black_box(slice.data);
+        debug_assert_eq!(ferro_slice_release(slice.token), FERRO_OK);
+    });
+    let seq_rust = measure_n(50_000, |_| {
+        black_box(sharpen.kernel());
+    });
+    line("sequence out (caller buf vs FerroSlice)", seq_buf, seq_view, seq_rust);
 }

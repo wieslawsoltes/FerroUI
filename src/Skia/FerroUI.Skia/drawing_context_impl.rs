@@ -2807,6 +2807,7 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
                     let mut paint = SkPaintCache::get();
                     paint.set_blend_mode(sk::BlendMode::Modulate);
                     let sampling = sk::SamplingOptions::new(sk::FilterMode::Linear, sk::MipmapMode::None);
+                    let image = crate::gpu::drawable_image(self.gr_context.as_deref(), image, false);
                     self.canvas.get().draw_image_rect_with_sampling_options(&image, None, bounds, sampling, &paint);
                     SkPaintCache::return_reset(paint);
                 }

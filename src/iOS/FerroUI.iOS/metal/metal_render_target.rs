@@ -95,11 +95,10 @@ impl IMetalPlatformSurfaceRenderTarget for MetalRenderTarget {
         }
 
         // A frame whose pixels are asked for is drawn to a texture that
-        // can be read back.
+        // can be read back; restore `framebufferOnly = true` on subsequent normal frames
+        // so tile-based framebuffer compression stays enabled.
         let capturable = self.shared.capture_requested();
-        if capturable {
-            self.layer.0.setFramebufferOnly(false);
-        }
+        self.layer.0.setFramebufferOnly(!capturable);
 
         let Some(drawable) = self.layer.0.nextDrawable() else {
             if on_main_thread {

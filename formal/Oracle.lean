@@ -662,6 +662,15 @@ private def handleLine (line : String) : String :=
     s!"{cnt} {if cap then 1 else 0}"
   | ["build_det_id_i32", k] =>
     toString (FerroLean.Src.FerroUIBuildTasks.BuildSoundness.detIdI32 (k.toNat?.getD 0))
+  | ["vi_quantize", raw, step] =>
+    toString (FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.quantizePixels
+      (raw.toNat?.getD 0) (step.toNat?.getD 1))
+  | ["vi_decode_mode", iw, ih, tw, th] =>
+    match FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.selectRasterDecodeMode
+      (iw.toNat?.getD 0) (ih.toNat?.getD 0) (tw.toNat?.getD 0) (th.toNat?.getD 0) with
+    | .full => "full"
+    | .toWidth w => s!"width {w}"
+    | .toHeight h => s!"height {h}"
   | _ => s!"ERR unknown_command:{line.trimAscii.toString}"
 
 def main : IO Unit := do
