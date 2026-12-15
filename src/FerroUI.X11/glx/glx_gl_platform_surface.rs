@@ -91,15 +91,12 @@ impl IGlPlatformSurfaceRenderTarget for RenderTarget {
             return Err(ferroui_base::RenderTargetNotReadyError::new().into());
         }
         let deferred_display = self.context.display().deferred_display();
-        {
+        if self.last_size.get() != Some(size) {
             xlib::x_lock_display(deferred_display);
             xlib::x_configure_resize_window(deferred_display, handle as _, size.width, size.height);
             xlib::x_flush(deferred_display);
-
-            if self.last_size.get() != Some(size) {
-                xlib::x_sync(deferred_display, false);
-                self.last_size.set(Some(size));
-            }
+            xlib::x_sync(deferred_display, false);
+            self.last_size.set(Some(size));
             xlib::x_unlock_display(deferred_display);
             self.context.glx().wait_x();
         }
@@ -156,10 +153,9 @@ impl IGlPlatformSurfaceRenderingSession for Session {
         if self.disposed.replace(true) {
             return;
         }
-        self.context.gl_interface().flush();
-        self.context.glx().wait_gl();
+        // glXSwapBuffers performs an implicit glFlush per the GLX specification; explicit
+        // glXWaitGL / glXWaitX round-trips would stall the GPU/X11 pipeline every frame.
         self.context.display().swap_buffers(self.info.handle() as _);
-        self.context.glx().wait_x();
         self.clear_context.dispose();
     }
 }

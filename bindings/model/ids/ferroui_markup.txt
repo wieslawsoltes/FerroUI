@@ -1,0 +1,24 @@
+# The stable IDs of the generated items of `ferroui_markup` (append-only; written by ferroui-capi-gen).
+1	struct ferroui_markup::data::Binding
+2	struct ferroui_markup::markup::data::DelayedBinding
+3	enum ferroui_markup::markup::parsers::ContainerQuerySyntax
+4	struct ferroui_markup::markup::parsers::ContainerQueryGrammar
+5	enum ferroui_markup::markup::parsers::ContainerQueryParserError
+6	struct ferroui_markup::markup::parsers::ContainerQueryParser
+7	struct ferroui_markup::markup::parsers::PropertyParser
+8	enum ferroui_markup::markup::parsers::PropertyPathSyntax
+9	struct ferroui_markup::markup::parsers::PropertyPathGrammar
+10	enum ferroui_markup::markup::parsers::SelectorParserError
+11	struct ferroui_markup::markup::parsers::SelectorParser
+12	constructor ferroui_markup::data::Binding::new
+13	constructor ferroui_markup::data::Binding::with_path
+14	constructor ferroui_markup::data::Binding::with_path_and_mode
+15	method ferroui_markup::data::Binding::with_converter
+16	static_method ferroui_markup::markup::data::DelayedBinding::add
+17	static_method ferroui_markup::markup::data::DelayedBinding::apply_bindings
+18	static_method ferroui_markup::markup::parsers::ContainerQueryGrammar::parse
+19	constructor ferroui_markup::markup::parsers::ContainerQueryParser::new
+20	method ferroui_markup::markup::parsers::ContainerQueryParser::parse
+21	static_method ferroui_markup::markup::parsers::PropertyPathGrammar::parse
+22	method ferroui_markup::markup::parsers::SelectorParser::unknown_types_by_name
+23	method ferroui_markup::markup::parsers::SelectorParser::parse
