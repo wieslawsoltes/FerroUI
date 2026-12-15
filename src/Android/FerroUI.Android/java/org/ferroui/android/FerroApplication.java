@@ -3,6 +3,8 @@ package org.ferroui.android;
 import android.app.Application;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.system.Os;
+import java.io.File;
 
 /**
  * The application class of a FerroUI application: loads the native library of the application and
@@ -23,6 +25,16 @@ public class FerroApplication extends Application {
     @SuppressWarnings("restricted")
     public void onCreate() {
         super.onCreate();
+        // Publish Android's app-private cache directory before native initialization so Vulkan
+        // pipeline caches and ProGPU/Vello shader caches persist across launches.
+        try {
+            File cacheDir = getCacheDir();
+            if (cacheDir != null) {
+                Os.setenv("FERROUI_SHADER_CACHE_DIR", cacheDir.getAbsolutePath(), false);
+            }
+        } catch (Throwable ignored) {
+            // Best-effort: native renderers still run without a persistent disk cache.
+        }
         System.loadLibrary(libraryName());
         nativeOnCreate();
     }

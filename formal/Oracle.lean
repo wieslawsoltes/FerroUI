@@ -121,7 +121,7 @@ private def hexToChars (s : String) : List Char :=
 
 private def charsToHex (cs : List Char) : String :=
   if cs.isEmpty then "-"
-  else String.mk (cs.foldr (fun c acc =>
+  else String.ofList (cs.foldr (fun c acc =>
     let b := c.toNat % 256
     hexDigitChar (b / 16) :: hexDigitChar (b % 16) :: acc) [])
 
@@ -174,7 +174,7 @@ private def parseSpanEdits (s : String) : List FerroLean.Src.Markup.FerroUIMarku
     | _ => none)
 
 private def handleLine (line : String) : String :=
-  let parts := (line.trim.splitOn " ").filter (fun s => !s.isEmpty)
+  let parts := (line.trimAscii.toString.splitOn " ").filter (fun s => !s.isEmpty)
   match parts with
   | ["ping"] => "pong"
   | ["frame_priority", pStr, tStr] =>
@@ -557,7 +557,7 @@ private def handleLine (line : String) : String :=
     charsToHex (FerroLean.External.XamlX.XamlX.Transform.normalizeWhitespace
       (hexToChars hex) (ts == "1") (te == "1"))
   | ["xaml_split_cond_ns", hex] =>
-    match FerroLean.External.XamlX.XamlX.Parsers.splitConditionalNamespace (String.mk (hexToChars hex)) with
+    match FerroLean.External.XamlX.XamlX.Parsers.splitConditionalNamespace (String.ofList (hexToChars hex)) with
     | none => "none"
     | some c => s!"{c.base}|{c.prefixOpt.getD "-"}|{c.name}|{c.arg}"
   | ["xaml_paren_check", maxD, hex] =>
@@ -582,10 +582,10 @@ private def handleLine (line : String) : String :=
     s!"{if d.isAssignableFrom s then 1 else 0} {if d.isDirectlyAssignableFrom s then 1 else 0}"
   | ["xaml_xmlns_kind", hex] =>
     match FerroLean.External.XamlX.XamlX.TypeSystem.classifyXmlnsChars (hexToChars hex) with
-    | .clrNamespace ns none => s!"clr:{String.mk ns}:-"
-    | .clrNamespace ns (some a) => s!"clr:{String.mk ns}:{String.mk a}"
-    | .usingNs ns => s!"using:{String.mk ns}"
-    | .mapped u => s!"mapped:{String.mk u}"
+    | .clrNamespace ns none => s!"clr:{String.ofList ns}:-"
+    | .clrNamespace ns (some a) => s!"clr:{String.ofList ns}:{String.ofList a}"
+    | .usingNs ns => s!"using:{String.ofList ns}"
+    | .mapped u => s!"mapped:{String.ofList u}"
   | ["xaml_pipeline_check", fill] =>
     let (t, e) := FerroLean.External.XamlX.XamlX.Compiler.xamlPassCounts (fill == "1")
     let ok := (FerroLean.External.XamlX.XamlX.Compiler.runPipeline
@@ -662,7 +662,16 @@ private def handleLine (line : String) : String :=
     s!"{cnt} {if cap then 1 else 0}"
   | ["build_det_id_i32", k] =>
     toString (FerroLean.Src.FerroUIBuildTasks.BuildSoundness.detIdI32 (k.toNat?.getD 0))
-  | _ => s!"ERR unknown_command:{line.trim}"
+  | ["vi_quantize", raw, step] =>
+    toString (FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.quantizePixels
+      (raw.toNat?.getD 0) (step.toNat?.getD 1))
+  | ["vi_decode_mode", iw, ih, tw, th] =>
+    match FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.selectRasterDecodeMode
+      (iw.toNat?.getD 0) (ih.toNat?.getD 0) (tw.toNat?.getD 0) (th.toNat?.getD 0) with
+    | .full => "full"
+    | .toWidth w => s!"width {w}"
+    | .toHeight h => s!"height {h}"
+  | _ => s!"ERR unknown_command:{line.trimAscii.toString}"
 
 def main : IO Unit := do
   let stdin ← IO.getStdin
@@ -670,7 +679,7 @@ def main : IO Unit := do
   repeat do
     let line ← stdin.getLine
     if line.isEmpty then break
-    let trimmed := line.trim
+    let trimmed := line.trimAscii.toString
     if !trimmed.isEmpty then
       stdout.putStrLn (handleLine trimmed)
       stdout.flush

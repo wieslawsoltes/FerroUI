@@ -36,6 +36,9 @@ use std::sync::{Mutex, OnceLock, PoisonError};
 
 static VM: AtomicPtr<JavaVM> = AtomicPtr::new(ptr::null_mut());
 static CLASSES: OnceLock<Mutex<HashMap<String, JavaObject>>> = OnceLock::new();
+/// Cached static/constructor `jmethodID` pointers keyed by `(class_name, method_name, signature, is_static)`.
+/// Per the JNI spec, a `jmethodID` remains valid for as long as its class stays loaded (guaranteed by `CLASSES`).
+static METHOD_IDS: OnceLock<Mutex<HashMap<(String, String, String, bool), usize>>> = OnceLock::new();
 
 /// Calls a function of the table of the environment.
 macro_rules! jni {
@@ -58,13 +61,16 @@ pub(crate) fn is_initialized() -> bool {
 }
 
 /// Detaches a thread this module attached, when the thread ends: a thread
-/// that ends attached stops the virtual machine.
+/// that ends attached stops the virtual machine. Also caches this thread's
+/// `*mut JNIEnv` so repeated JNI calls avoid `JavaVM::GetEnv` lookups.
 struct Attachment {
     attached_here: Cell<bool>,
+    cached_env: Cell<*mut JNIEnv>,
 }
 
 impl Drop for Attachment {
     fn drop(&mut self) {
+        self.cached_env.set(ptr::null_mut());
         if self.attached_here.get() {
             let vm = VM.load(Ordering::Acquire);
             if !vm.is_null() {
@@ -80,7 +86,7 @@ impl Drop for Attachment {
 }
 
 ferroui_base::ferro_thread_local! {
-    static ATTACHMENT: Attachment = const { Attachment { attached_here: Cell::new(false) } };
+    static ATTACHMENT: Attachment = const { Attachment { attached_here: Cell::new(false), cached_env: Cell::new(ptr::null_mut()) } };
 }
 
 /// The environment of the calling thread.
@@ -89,6 +95,11 @@ ferroui_base::ferro_thread_local! {
 /// Panics when the library was not loaded by a virtual machine, and when
 /// the thread cannot be attached.
 fn env() -> *mut JNIEnv {
+    if let Ok(cached) = ATTACHMENT.try_with(|attachment| attachment.cached_env.get()) {
+        if !cached.is_null() {
+            return cached;
+        }
+    }
     let vm = VM.load(Ordering::Acquire);
     if vm.is_null() {
         panic!("The Android backend was not loaded by a Java virtual machine (JNI_OnLoad did not run).");
@@ -99,7 +110,9 @@ fn env() -> *mut JNIEnv {
     // pointer.
     let status = unsafe { ((**vm).v1_4.GetEnv)(vm, &mut env, JNI_VERSION_1_6) };
     if status == JNI_OK && !env.is_null() {
-        return env.cast();
+        let env_ptr = env.cast();
+        let _ = ATTACHMENT.try_with(|attachment| attachment.cached_env.set(env_ptr));
+        return env_ptr;
     }
 
     // SAFETY: as above; a daemon attachment does not keep the virtual machine from
@@ -108,10 +121,14 @@ fn env() -> *mut JNIEnv {
     if status != JNI_OK || env.is_null() {
         panic!("The thread could not be attached to the Java virtual machine (status {status}).");
     }
+    let env_ptr = env.cast();
     // A thread that is already running its destructors is not detached again: it stays
     // attached, which is what it was before this module looked.
-    let _ = ATTACHMENT.try_with(|attachment| attachment.attached_here.set(true));
-    env.cast()
+    let _ = ATTACHMENT.try_with(|attachment| {
+        attachment.attached_here.set(true);
+        attachment.cached_env.set(env_ptr);
+    });
+    env_ptr
 }
 
 /// Describes, clears and raises an exception a call left pending.
@@ -446,26 +463,47 @@ fn invoke(target: Target<'_>, name: &str, signature: &str, args: &[JavaValue<'_>
 
     let env = env();
     let mut strings = Vec::new();
-    let values: Vec<jvalue> = args
-        .iter()
-        .map(|arg| match arg {
-            JavaValue::Boolean(value) => jvalue { z: *value },
-            JavaValue::Int(value) => jvalue { i: *value },
-            JavaValue::Long(value) => jvalue { j: *value },
-            JavaValue::Float(value) => jvalue { f: *value },
-            JavaValue::Double(value) => jvalue { d: *value },
-            JavaValue::Object(value) => jvalue { l: value.map_or(ptr::null_mut(), JavaRef::raw) },
-            JavaValue::String(value) => {
-                let local = new_string_local(env, value);
-                let value = jvalue { l: local.raw };
-                strings.push(local);
-                value
-            }
-        })
-        .collect();
-
-    let name_c = CString::new(name).expect("a method name has no NUL");
-    let signature_c = CString::new(signature).expect("a signature has no NUL");
+    let mut stack_values = [jvalue { j: 0 }; 8];
+    let mut heap_values: Vec<jvalue> = Vec::new();
+    let args_ptr = if args.len() <= stack_values.len() {
+        for (dst, arg) in stack_values.iter_mut().zip(args.iter()) {
+            *dst = match arg {
+                JavaValue::Boolean(value) => jvalue { z: *value },
+                JavaValue::Int(value) => jvalue { i: *value },
+                JavaValue::Long(value) => jvalue { j: *value },
+                JavaValue::Float(value) => jvalue { f: *value },
+                JavaValue::Double(value) => jvalue { d: *value },
+                JavaValue::Object(value) => jvalue { l: value.map_or(ptr::null_mut(), JavaRef::raw) },
+                JavaValue::String(value) => {
+                    let local = new_string_local(env, value);
+                    let value = jvalue { l: local.raw };
+                    strings.push(local);
+                    value
+                }
+            };
+        }
+        stack_values.as_ptr()
+    } else {
+        heap_values.reserve(args.len());
+        for arg in args {
+            let v = match arg {
+                JavaValue::Boolean(value) => jvalue { z: *value },
+                JavaValue::Int(value) => jvalue { i: *value },
+                JavaValue::Long(value) => jvalue { j: *value },
+                JavaValue::Float(value) => jvalue { f: *value },
+                JavaValue::Double(value) => jvalue { d: *value },
+                JavaValue::Object(value) => jvalue { l: value.map_or(ptr::null_mut(), JavaRef::raw) },
+                JavaValue::String(value) => {
+                    let local = new_string_local(env, value);
+                    let value = jvalue { l: local.raw };
+                    strings.push(local);
+                    value
+                }
+            };
+            heap_values.push(v);
+        }
+        heap_values.as_ptr()
+    };
 
     // The class the method is looked up in. For an instance it is the class of the object,
     // which is found on every thread.
@@ -480,12 +518,42 @@ fn invoke(target: Target<'_>, name: &str, signature: &str, args: &[JavaValue<'_>
         Target::Static(class) | Target::Constructor(class) => (None, class.class.raw, ptr::null_mut()),
     };
 
+    let cached_key = match &target {
+        Target::Static(c) => Some((c.name.as_str(), name, signature, true)),
+        Target::Constructor(c) => Some((c.name.as_str(), "<init>", signature, false)),
+        Target::Instance(_) => None,
+    };
+    let cached_method: Option<jmethodID> = cached_key.and_then(|(cls_name, m_name, sig, is_static)| {
+        let map = METHOD_IDS.get_or_init(|| Mutex::new(HashMap::new()));
+        let guard = map.lock().unwrap_or_else(PoisonError::into_inner);
+        guard
+            .iter()
+            .find(|((c, m, s, st), _)| c == cls_name && m == m_name && s == sig && *st == is_static)
+            .map(|(_, &id)| id as jmethodID)
+    });
+
     // SAFETY: the class is a valid class reference and both strings are terminated.
-    let method: jmethodID = unsafe {
-        match &target {
-            Target::Static(_) => jni!(env, GetStaticMethodID, class, name_c.as_ptr(), signature_c.as_ptr()),
-            Target::Instance(_) => jni!(env, GetMethodID, class, name_c.as_ptr(), signature_c.as_ptr()),
-            Target::Constructor(_) => jni!(env, GetMethodID, class, c"<init>".as_ptr(), signature_c.as_ptr()),
+    let method: jmethodID = match cached_method {
+        Some(id) => id,
+        None => {
+            let name_c = CString::new(name).expect("a method name has no NUL");
+            let signature_c = CString::new(signature).expect("a signature has no NUL");
+            let id = unsafe {
+                match &target {
+                    Target::Static(_) => jni!(env, GetStaticMethodID, class, name_c.as_ptr(), signature_c.as_ptr()),
+                    Target::Instance(_) => jni!(env, GetMethodID, class, name_c.as_ptr(), signature_c.as_ptr()),
+                    Target::Constructor(_) => jni!(env, GetMethodID, class, c"<init>".as_ptr(), signature_c.as_ptr()),
+                }
+            };
+            if !id.is_null() {
+                if let Some((cls_name, m_name, sig, is_static)) = cached_key {
+                    let map = METHOD_IDS.get_or_init(|| Mutex::new(HashMap::new()));
+                    map.lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .insert((cls_name.to_string(), m_name.to_string(), sig.to_string(), is_static), id as usize);
+                }
+            }
+            id
         }
     };
     if method.is_null() {
@@ -494,7 +562,7 @@ fn invoke(target: Target<'_>, name: &str, signature: &str, args: &[JavaValue<'_>
         panic!("The Java layer has no {}.", describe());
     }
 
-    let args_ptr = values.as_ptr();
+    let _keep_heap_values = &heap_values;
     // SAFETY: the method was found in the class of the target with this signature; the
     // argument array has one value per parameter, each of the type of its parameter
     // (checked above); the function matches the return type of the signature (checked

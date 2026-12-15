@@ -184,6 +184,7 @@ mod imp {
         /// `None` once disposed.
         device: RefCell<Option<Device>>,
         surface: RefCell<Option<Surface>>,
+        bound_surface_ptr: Cell<usize>,
         size: Cell<PixelSize>,
         lost: Cell<bool>,
         is_surface_support_transparency: Cell<bool>,
@@ -218,6 +219,7 @@ mod imp {
                     composition_device2,
                 })),
                 surface: RefCell::new(None),
+                bound_surface_ptr: Cell::new(0),
                 size: Cell::new(PixelSize::default()),
                 lost: Cell::new(false),
                 is_surface_support_transparency: Cell::new(false),
@@ -225,6 +227,7 @@ mod imp {
         }
 
         fn dispose_target(&self) {
+            self.bound_surface_ptr.set(0);
             *self.surface.borrow_mut() = None;
             *self.device.borrow_mut() = None;
         }
@@ -303,7 +306,11 @@ mod imp {
                 .and_then(|info| info.downcast_ref::<Win32TopLevelSceneInfo>())
                 .map_or(PlatformThemeVariant::Light, |info| info.theme_variant);
             self.window.apply_effects(scene_info.transparency_level, theme_variant).map_err(failed)?;
-            self.window.set_surface(&surface.surface).map_err(failed)?;
+            let surface_ptr = surface.surface.as_ptr() as usize;
+            if self.bound_surface_ptr.get() != surface_ptr {
+                self.window.set_surface(&surface.surface).map_err(failed)?;
+                self.bound_surface_ptr.set(surface_ptr);
+            }
 
             let lost = |error: HResult| {
                 self.lost.set(true);

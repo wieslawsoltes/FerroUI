@@ -3,6 +3,7 @@
 //! coverage gate of a later stack reads the same numbers.
 
 use crate::items::Status;
+use crate::json::Json;
 use crate::model::Extraction;
 use std::fmt::Write as _;
 
@@ -113,6 +114,111 @@ pub fn report(
     out
 }
 
+/// Machine-readable coverage report for `scripts/capi/coverage_gate.py` and CI artifacts (#2103).
+pub fn report_json(extraction: &Extraction, only_crate: Option<&str>) -> Json {
+    let mut totals = [0usize; 6];
+    let mut crates = Vec::new();
+    let mut uncovered = Vec::new();
+    let mut excluded_without_reason = Vec::new();
+
+    for (index, api) in extraction.workspace.crates.iter().enumerate() {
+        if only_crate.is_some_and(|name| name != api.info.ident) {
+            continue;
+        }
+        let items = &extraction.items[index];
+        let count = |status: Status| {
+            items
+                .iter()
+                .filter(|(_, item)| item.status == status)
+                .count()
+        };
+        let row = [
+            items.len(),
+            count(Status::Generated),
+            count(Status::Covered),
+            count(Status::Exportable),
+            count(Status::Pending),
+            count(Status::Excluded),
+        ];
+        for (total, value) in totals.iter_mut().zip(row) {
+            *total += value;
+        }
+        crates.push(
+            Json::object()
+                .with("crate", &api.info.ident)
+                .with("package", &api.info.package)
+                .with("dir", &api.info.dir)
+                .with("items", row[0])
+                .with("generated", row[1])
+                .with("covered", row[2])
+                .with("exportable", row[3])
+                .with("pending", row[4])
+                .with("excluded", row[5])
+                .with("reached_percent", percent(row[1] + row[2], row[0], row[5])),
+        );
+        for (_, item) in items {
+            match item.status {
+                Status::Exportable | Status::Pending => {
+                    uncovered.push(
+                        Json::object()
+                            .with("crate", &api.info.ident)
+                            .with("kind", item.kind)
+                            .with("path", &item.path)
+                            .with("status", item.status.name())
+                            .with("reason", &item.reason)
+                            .with_some("deprecated", item.deprecated)
+                            .with_some("cfg", item.cfg.clone()),
+                    );
+                }
+                Status::Excluded if item.reason.trim().is_empty() => {
+                    excluded_without_reason.push(
+                        Json::object()
+                            .with("crate", &api.info.ident)
+                            .with("kind", item.kind)
+                            .with("path", &item.path),
+                    );
+                }
+                _ => {}
+            }
+        }
+    }
+
+    let (_, by_kind_counts) = extraction.totals();
+    let mut by_kind = Json::object();
+    for (kind, statuses) in by_kind_counts {
+        let mut entry = Json::object();
+        for status in Status::ALL {
+            if let Some(&value) = statuses.get(status.name()) {
+                entry.set(status.name(), value);
+            }
+        }
+        by_kind.set(kind, entry);
+    }
+
+    let summary = Json::object()
+        .with("items", totals[0])
+        .with("generated", totals[1])
+        .with("covered", totals[2])
+        .with("exportable", totals[3])
+        .with("pending", totals[4])
+        .with("excluded", totals[5])
+        .with(
+            "reached_percent",
+            percent(totals[1] + totals[2], totals[0], totals[5]),
+        );
+
+    Json::object()
+        .with("format", 1i64)
+        .with("totals", summary)
+        .with("by_kind", by_kind)
+        .with("crates", Json::Array(crates))
+        .with("uncovered", Json::Array(uncovered))
+        .with(
+            "excluded_without_reason",
+            Json::Array(excluded_without_reason),
+        )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -121,5 +227,6 @@ mod tests {
     fn the_share_leaves_the_excluded_items_out() {
         assert_eq!(percent(50, 120, 20), "50.0");
         assert_eq!(percent(0, 0, 0), "100.0");
+        assert_eq!(percent(100, 120, 20), "100.0");
     }
 }
