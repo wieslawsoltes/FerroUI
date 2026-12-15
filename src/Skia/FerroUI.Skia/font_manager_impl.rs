@@ -13,8 +13,15 @@ use std::rc::Rc;
 
 /// Known fast-path OS default font family + file checked before initializing `SkFontMgr` so apps
 /// using only bundled stream fonts avoid touching the platform font registry at startup.
-#[cfg(target_vendor = "apple")]
+#[cfg(target_os = "macos")]
 const FAST_DEFAULT_FAMILIES: [(&str, &str); 2] = [
+    ("Helvetica", "/System/Library/Fonts/Helvetica.ttc"),
+    (".AppleSystemUIFont", "/System/Library/Fonts/SFNS.ttf"),
+];
+#[cfg(target_os = "ios")]
+const FAST_DEFAULT_FAMILIES: [(&str, &str); 4] = [
+    (".AppleSystemUIFont", "/System/Library/Fonts/CoreUI/SFUI.ttf"),
+    ("Helvetica", "/System/Library/Fonts/Core/Helvetica.ttc"),
     ("Helvetica", "/System/Library/Fonts/Helvetica.ttc"),
     (".AppleSystemUIFont", "/System/Library/Fonts/SFNS.ttf"),
 ];
@@ -29,10 +36,21 @@ const FAST_DEFAULT_FAMILIES: [(&str, &str); 2] = [
     ("sans-serif", "/system/etc/fonts.xml"),
 ];
 #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
-const FAST_DEFAULT_FAMILIES: [(&str, &str); 3] = [
+const FAST_DEFAULT_FAMILIES: [(&str, &str); 10] = [
+    // Debian / Ubuntu
     ("DejaVu Sans", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
     ("Liberation Sans", "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"),
     ("Noto Sans", "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"),
+    // Fedora / RHEL
+    ("DejaVu Sans", "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf"),
+    ("Liberation Sans", "/usr/share/fonts/liberation-sans-fonts/LiberationSans-Regular.ttf"),
+    ("Noto Sans", "/usr/share/fonts/google-noto/NotoSans-Regular.ttf"),
+    // Arch Linux
+    ("DejaVu Sans", "/usr/share/fonts/TTF/DejaVuSans.ttf"),
+    ("Liberation Sans", "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"),
+    ("Noto Sans", "/usr/share/fonts/noto/NotoSans-Regular.ttf"),
+    // openSUSE
+    ("DejaVu Sans", "/usr/share/fonts/truetype/DejaVuSans.ttf"),
 ];
 #[cfg(not(any(target_vendor = "apple", target_os = "windows", unix)))]
 const FAST_DEFAULT_FAMILIES: [(&str, &str); 0] = [];

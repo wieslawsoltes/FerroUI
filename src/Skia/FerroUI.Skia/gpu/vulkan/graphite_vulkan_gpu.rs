@@ -15,7 +15,8 @@ use crate::gpu::{
 };
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
-    IOptionalFeatureProvider, IPlatformGraphicsContext, PlatformRenderTargetState, RenderTargetSceneInfo,
+    IOptionalFeatureProvider, IPlatformGraphicsContext, PlatformRenderTargetState, RenderTargetError,
+    RenderTargetSceneInfo,
 };
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::PixelSize;
@@ -243,16 +244,27 @@ impl ISkiaGpuRenderTarget for GraphiteVulkanRenderTarget {
 
     fn begin_rendering_session(
         &self,
-        _scene_info: &RenderTargetSceneInfo,
+        scene_info: &RenderTargetSceneInfo,
         surface_props: &SurfaceProps,
     ) -> Rc<dyn ISkiaGpuRenderSession> {
+        match self.try_begin_rendering_session(scene_info, surface_props) {
+            Ok(session) => session,
+            Err(error) => panic!("{error}"),
+        }
+    }
+
+    fn try_begin_rendering_session(
+        &self,
+        _scene_info: &RenderTargetSceneInfo,
+        surface_props: &SurfaceProps,
+    ) -> Result<Rc<dyn ISkiaGpuRenderSession>, RenderTargetError> {
         let session = self.target.begin_draw();
         let guard = SessionGuard { session: session.clone(), success: Cell::new(false) };
 
         let size = session.size();
         let scaling = session.scaling();
-        if size.width <= 0 || size.height <= 0 || scaling < 0.0 {
-            panic!("Can't create drawing context for surface with {size} size and {scaling} scaling");
+        if size.width <= 0 || size.height <= 0 || scaling <= 0.0 {
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
         }
         // Graphite draws with the first row at the top only.
         if !session.is_y_flipped() {
@@ -263,13 +275,13 @@ impl ISkiaGpuRenderTarget for GraphiteVulkanRenderTarget {
         let queue_family = self.vulkan.device().graphics_queue_family_index();
         guard.success.set(true);
 
-        Rc::new(GraphiteVulkanRenderSession {
+        Ok(Rc::new(GraphiteVulkanRenderSession {
             gr_context: self.gr_context.clone(),
             surface: RefCell::new(Some(surface)),
             vulkan_session: session,
             queue_family,
             disposed: Cell::new(false),
-        })
+        }))
     }
 
     fn state(&self) -> PlatformRenderTargetState {

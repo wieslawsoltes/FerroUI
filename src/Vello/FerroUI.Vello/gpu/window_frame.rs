@@ -79,7 +79,7 @@ impl WindowFrame {
             WindowFrame::Device(surface) => {
                 if let Some(texture) = surface.texture() {
                     let premultiply = texture.alpha() == crate::gpu::VelloTextureAlpha::Straight;
-                    device.copy_texture_to_texture(texture.view(), target, premultiply);
+                    device.copy_texture_to_target(texture.texture(), texture.view(), target, premultiply);
                 }
             }
             WindowFrame::Memory(surface, mirror) => {
@@ -109,7 +109,7 @@ impl WindowFrame {
                     device.write_pixels_to_texture(image.data.data(), width, rect, mirror);
                 }
                 let view = mirror.create_view(&wgpu::TextureViewDescriptor::default());
-                device.copy_texture_to_texture(&view, target, false);
+                device.copy_texture_to_target(mirror, &view, target, false);
             }
         }
     }
