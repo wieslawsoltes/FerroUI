@@ -110,6 +110,7 @@ impl VelloWebGlSceneSink {
             VelloSceneBrush::Image(image) => {
                 let id = image.image.data.id();
                 self.images.entry(id).or_insert_with(|| image.image.clone());
+                let max_dim = self.gpu.max_texture_size();
 
                 PaintType::Image(ImageBrush {
                     image: ImageSource::ExternalTexture {
@@ -117,8 +118,18 @@ impl VelloWebGlSceneSink {
                         source_region: RectU16 {
                             x0: 0,
                             y0: 0,
-                            x1: image.image.width.min(u32::from(u16::MAX)) as u16,
-                            y1: image.image.height.min(u32::from(u16::MAX)) as u16,
+                            x1: crate::web_gl::hybrid_pad_extent(
+                                image.image.width,
+                                max_dim,
+                                image.x_extend,
+                                image.quality,
+                            ),
+                            y1: crate::web_gl::hybrid_pad_extent(
+                                image.image.height,
+                                max_dim,
+                                image.y_extend,
+                                image.quality,
+                            ),
                         },
                         may_have_transparency: true,
                     },
