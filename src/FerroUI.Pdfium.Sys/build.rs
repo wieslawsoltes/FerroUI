@@ -40,6 +40,8 @@ const DEFAULT_URL: &str = "https://github.com/wieslawsoltes/FerroUI/releases/dow
 
 fn main() {
     println!("cargo::rustc-check-cfg=cfg(ferroui_pdfium_linked)");
+    let target = env::var("TARGET").expect("TARGET");
+    let target_cxxstdlib = format!("CXXSTDLIB_{}", target.replace('-', "_"));
     for variable in [
         "FERROUI_PDFIUM_DIR",
         "FERROUI_PDFIUM_ARCHIVE",
@@ -49,6 +51,8 @@ fn main() {
         "FERROUI_PDFIUM_OBJCOPY",
         "CARGO_NET_OFFLINE",
         "DOCS_RS",
+        "CXXSTDLIB",
+        target_cxxstdlib.as_str(),
     ] {
         println!("cargo::rerun-if-env-changed={variable}");
     }
@@ -56,7 +60,6 @@ fn main() {
 
     let manifest_dir = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR"));
-    let target = env::var("TARGET").expect("TARGET");
     let list = fs::read_to_string(manifest_dir.join("pdfium-archives.txt")).expect("pdfium-archives.txt");
     let archives = Archives::parse(&list);
 
@@ -241,9 +244,17 @@ fn link(root: &Path, lib: &Path, target: &str) {
         Ok(text) => text,
         Err(_) => default_link_manifest(target).to_owned(),
     };
+    let android_static_cxx = android_uses_static_cxx_stdlib(target);
     for line in lines.lines().map(str::trim).filter(|line| !line.is_empty() && !line.starts_with('#')) {
         if let Some(library) = line.strip_prefix("lib:") {
-            println!("cargo::rustc-link-lib={library}");
+            // Android APKs built with `CXXSTDLIB_<target>=c++_static` (e.g. `scripts/android/env.sh`)
+            // do not ship `libc++_shared.so`; rewrite `dylib=c++_shared` to static libc++ (#2324).
+            if android_static_cxx && library == "dylib=c++_shared" {
+                println!("cargo::rustc-link-lib=c++_static");
+                println!("cargo::rustc-link-lib=c++abi");
+            } else {
+                println!("cargo::rustc-link-lib={library}");
+            }
         } else if let Some(argument) = line.strip_prefix("arg:") {
             println!("cargo::rustc-link-arg={argument}");
         } else {
@@ -256,6 +267,16 @@ fn link(root: &Path, lib: &Path, target: &str) {
     if target.contains("apple") && !lines.contains("framework=Security") {
         println!("cargo::rustc-link-lib=framework=Security");
     }
+}
+
+/// Whether an Android build requested static libc++ (`c++_static`) via `CXXSTDLIB_<target>` or `CXXSTDLIB`.
+fn android_uses_static_cxx_stdlib(target: &str) -> bool {
+    if !target.contains("android") {
+        return false;
+    }
+    let key = format!("CXXSTDLIB_{}", target.replace('-', "_"));
+    let value = env::var(&key).ok().or_else(|| env::var("CXXSTDLIB").ok());
+    value.is_some_and(|v| v == "c++_static" || v == "static")
 }
 
 /// The prefix of the renamed symbols (after the leading `_` of Apple targets).
