@@ -898,10 +898,10 @@ if (threaded) {
 
 // --- memory ------------------------------------------------------------------------------------------
 
-// The memory of a module built with threads is fixed (FERROUI_BROWSER_THREAD_MEMORY_MB of
-// scripts/build-browser.sh), so what the catalog needs has to be known: the end of the dynamic memory
+// The memory of a module built with threads grows on demand up to FERROUI_BROWSER_THREAD_MEMORY_MB
+// (scripts/build-browser.sh), as the single-threaded module grows: the end of the dynamic memory
 // of the module after a tour of pages, sampled ten times a second by the host page
-// (`?MemoryReport=true`). Without threads the memory grows, and the number tells how far.
+// (`?MemoryReport=true`).
 check("the memory of the module after a tour of pages", async (page) => {
     const memory = async () => pairs(await page.evaluate("controlCatalog.catalogMemory()"));
     const megabytes = (bytes) => (Number(bytes) / (1024 * 1024)).toFixed(1);
@@ -920,7 +920,7 @@ check("the memory of the module after a tour of pages", async (page) => {
     await sleep(1000);
     const atEnd = await memory();
     console.log(`      end of the dynamic memory after each page, MB: ${visited.join(", ")}`);
-    measured(`memory in use at the start ${megabytes(atStart.top)} MB, at the end ${megabytes(atEnd.top)} MB, peak ${megabytes(atEnd.peak)} MB, of ${megabytes(atEnd.size)} MB (${threaded ? "fixed" : "grown to"})`);
+    measured(`memory in use at the start ${megabytes(atStart.top)} MB, at the end ${megabytes(atEnd.top)} MB, peak ${megabytes(atEnd.peak)} MB, of ${megabytes(atEnd.size)} MB (grown to)`);
     assert(Number(atEnd.peak) >= Number(atStart.top) && Number(atEnd.peak) <= Number(atEnd.size), `the memory of the module: ${JSON.stringify(atEnd)}`);
     assert(page.errors.length === 0, `errors were logged:\n${page.errors.join("\n")}`);
 }, { query: "&MemoryReport=true", size: TOUR_SIZE });

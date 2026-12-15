@@ -53,7 +53,7 @@ export class FerroExports {
             throw new Error("The module is not attached, or its memory is not exported");
         }
         let heap = FerroExports.heap;
-        if (heap?.buffer !== buffer) {
+        if (heap?.buffer !== buffer || heap.byteLength !== buffer.byteLength) {
             heap = new Uint8Array(buffer);
             FerroExports.heap = heap;
         }
