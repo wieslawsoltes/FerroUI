@@ -197,7 +197,63 @@ func testMarkup() throws {
     try root.release()
 }
 
+func testModelV2AndTrimmed() throws {
+    check(hasSymbol("ferro_init"), "hasSymbol finds core export")
+    check(!hasSymbol("ferro_nonexistent_trimmed_symbol"), "hasSymbol rejects absent export")
+    check(FERRO_CONTROLS_CLICK_MODE_PRESS == 1, "model v2 enum constant")
+    let thickness = FerroBaseThickness(left: 1.0, top: 2.0, right: 3.0, bottom: 4.0)
+    check(thickness.left == 1.0 && thickness.bottom == 4.0, "model v2 struct fields")
+
+    let trimmed = getenv("FERROUI_TRIMMED").map { String(cString: $0) == "1" } ?? false
+    if trimmed {
+        check(!hasSymbol("ferro_operation_new"), "trimmed library omits operations")
+        check(!hasSymbol("ferro_bitmap_create"), "trimmed library omits images")
+        do {
+            _ = try Bitmap.create(width: 8, height: 8)
+            check(false, "trimmed library must fail Bitmap.create")
+        } catch let error as FerroError {
+            check(error.status == ferroNotSupported && error.message.contains("ferroui.json"),
+                  "trimmed library Bitmap.create reports FERRO_NOT_SUPPORTED naming ferroui.json")
+        }
+    }
+
+    if hasSymbol("ferro_operation_new") {
+        let op = try FerroOperation.create()
+        check(try op.status() == Int32(ferroPending), "operation starts pending")
+        try op.setProgress(0.5)
+        check(abs((try op.progress()) - 0.5) < 1e-6, "operation progress round-trip")
+        try op.setValue(42)
+        try op.complete()
+        check(try op.status() == 0, "operation completed")
+        check(try op.value() == 42, "operation value round-trip")
+        try op.release()
+    } else {
+        do {
+            _ = try FerroOperation.create()
+            check(false, "trimmed library must throw on missing operation symbol")
+        } catch let error as FerroError {
+            check(error.status == ferroNotSupported && error.message.contains("ferroui.json"),
+                  "trimmed library reports FERRO_NOT_SUPPORTED naming ferroui.json")
+        }
+    }
+
+    let emptySlice = SliceView<Float>(data: nil, count: 0, itemSize: 4, token: 0)
+    check(emptySlice.elements.isEmpty, "SliceView UnsafeBufferPointer")
+    try emptySlice.release()
+
+    if !hasSymbol("ferro_sharpen_effect_kernel_view") {
+        do {
+            _ = try ferro_sharpen_effect_kernel_view(nil, nil)
+            check(false, "absent generated symbol must throw FerroError")
+        } catch let error as FerroError {
+            check(error.status == ferroNotSupported && error.message.contains("ferroui.json"),
+                  "absent generated symbol reports FERRO_NOT_SUPPORTED naming ferroui.json")
+        }
+    }
+}
+
 do {
+    let trimmed = getenv("FERROUI_TRIMMED").map { String(cString: $0) == "1" } ?? false
     try initialize()
     try checkLibrary()
     try testValues()
@@ -206,10 +262,13 @@ do {
     try testWrappers()
     try testEvents()
     try testErrors()
-    try testImages()
-    try testEventData()
-    try testAnimations()
-    if let markup = getenv("FERROUI_MARKUP"), String(cString: markup) == "1" {
+    if !trimmed {
+        try testImages()
+        try testEventData()
+        try testAnimations()
+    }
+    try testModelV2AndTrimmed()
+    if !trimmed, let markup = getenv("FERROUI_MARKUP"), String(cString: markup) == "1" {
         try testMarkup()
     }
     print("ok: \(checks) checks")
