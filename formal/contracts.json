@@ -58293,6 +58293,12 @@
       "pattern": "fn snaps_baseline\\(&self, text: TextOptions\\) -> bool[\\s\\S]*?\\.for_device_transform\\(",
       "law": "FerroLean.Src.FerroUIBase.MediaFilesPart13.media_text_options_for_device_transform_preserves_explicit_and_unhints_nonupright",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api_base.text_options_for_device_transform_capi_shim",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "pub unsafe extern \"C\" fn ferro_text_options_for_device_transform\\(",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip"
     }
   ]
 }

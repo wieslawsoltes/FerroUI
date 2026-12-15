@@ -75884,6 +75884,18 @@ pub extern "C" fn ferro_text_options_set_baseline_pixel_alignment(visual: FerroH
     })
 }
 
+/// Calls `ferroui_base::media::TextOptions::for_device_transform` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_options_for_device_transform(this: *const crate::FerroBaseTextOptions, m11: f32, m12: f32, m21: f32, m22: f32, out: *mut crate::FerroBaseTextOptions) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::TextOptions::for_device_transform(receiver, m11, m12, m21, m22);
+        out.set(crate::FerroBaseTextOptions::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::TextLineBounds::trims_top` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_line_bounds_trims_top(this: i32, out: *mut bool) -> FerroStatus {

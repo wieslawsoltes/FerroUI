@@ -11133,3 +11133,4 @@
 11132	method ferroui_base::rendering::composition::Compositor::trim_memory
 11133	static_method ferroui_base::rendering::composition::Compositor::trim_all_on_current_thread
 11134	static_method ferroui_base::rendering::composition::Compositor::request_memory_trim
+11135	method ferroui_base::media::TextOptions::for_device_transform
