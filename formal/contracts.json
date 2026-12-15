@@ -6675,7 +6675,7 @@
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_icons_color_premul8_bounds",
       "file": "components/FerroRibbon/src/FerroRibbon.Core/model/ribbon_icons.rs",
       "law": "FerroLean.Components.FerroRibbon.FerroRibbonCore.ModelFiles.model_ribbon_icons_color_premul8_bounds",
-      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\ue790\";"
+      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\";"
     },
     {
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_item_containers_ribbon_button_group_model_type_contract",
@@ -27111,6 +27111,12 @@
       "pattern": "\"Offset\","
     },
     {
+      "id": "src.ferro_ui_c_api.capi_event_table_append_only_preserves_prefix",
+      "file": "src/FerroUI.CApi/api_ids.rs",
+      "law": "FerroLean.Src.FerroUICApi.EventTablePayForUse.capi_event_table_append_only_preserves_prefix",
+      "pattern": "pub\\(crate\\)\\ const\\ EVENT_COUNT:\\ usize\\ =\\ 104;"
+    },
+    {
       "id": "src.ferro_ui_c_api.api_types_module_exports_contract",
       "file": "src/FerroUI.CApi/api_types.rs",
       "law": "FerroLean.Src.FerroUICApi.RootFiles.api_types_module_exports_contract",
@@ -27123,10 +27129,22 @@
       "pattern": "struct\\ AppState\\ \\{"
     },
     {
+      "id": "src.ferro_ui_c_api.capi_headless_env_enables_os_independent_text_outlines",
+      "file": "src/FerroUI.CApi/app.rs",
+      "law": "FerroLean.Src.FerroUICApi.FrameCapture.capi_headless_env_enables_os_independent_text_outlines",
+      "pattern": "ferroui_skia::set_text_as_outlines\\(true\\);"
+    },
+    {
       "id": "src.ferro_ui_c_api.build_module_exports_contract",
       "file": "src/FerroUI.CApi/build.rs",
       "law": "FerroLean.Src.FerroUICApi.RootFiles.build_module_exports_contract",
       "pattern": "fn\\ main\\(\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_c_api.capi_event_selection_ids_positive_and_bounded",
+      "file": "src/FerroUI.CApi/build.rs",
+      "law": "FerroLean.Src.FerroUICApi.EventTablePayForUse.capi_event_selection_ids_positive_and_bounded",
+      "pattern": "fn\\ event_selection\\(\\)\\ \\{"
     },
     {
       "id": "src.ferro_ui_c_api.error_error_type_contract",
@@ -27163,6 +27181,18 @@
       "file": "src/FerroUI.CApi/hosted.rs",
       "law": "FerroLean.Src.FerroUICApi.RootFiles.hosted_kind_discriminants_valid",
       "pattern": "enum\\ Kind\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_c_api.capi_event_ids_model_dynamic_disjoint",
+      "file": "src/FerroUI.CApi/ids.rs",
+      "law": "FerroLean.Src.FerroUICApi.EventTablePayForUse.capi_event_ids_model_dynamic_disjoint",
+      "pattern": "fn\\ of_selected\\("
+    },
+    {
+      "id": "src.ferro_ui_c_api.capi_event_storage_mode_pay_for_use",
+      "file": "src/FerroUI.CApi/ids.rs",
+      "law": "FerroLean.Src.FerroUICApi.EventTablePayForUse.capi_event_storage_mode_pay_for_use",
+      "pattern": "fn\\ of_packed\\("
     },
     {
       "id": "src.ferro_ui_c_api.ids_property_discriminants_valid",
@@ -28819,6 +28849,34 @@
       "file": "src/FerroUI.DynamicData/cache/ops/watch_value.rs",
       "law": "FerroLean.Src.FerroUIDynamicData.CacheFilesPart08.cache_ops_watch_value_module_exports_contract",
       "pattern": "fn\\ watch_value\\(\\&self,\\ key:\\ K\\)\\ \\->\\ std::rc::Rc<dyn\\ ferroui_system::IObservable<T>>\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls_virtual_image.quantize_pixels",
+      "file": "src/FerroUI.Controls.VirtualImage/decode_size.rs",
+      "law": "FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.virtual_image_quantize_aligned_and_ge",
+      "pattern": "pub\\s+fn\\s+quantize_pixels",
+      "note": "DecodeSizeCalculator::compute and quantize_pixels round positive pixel sizes up to bucket_step multiples."
+    },
+    {
+      "id": "src.ferro_ui_controls_virtual_image.control_viewport_gating",
+      "file": "src/FerroUI.Controls.VirtualImage/virtual_image.rs",
+      "law": "FerroLean.Src.FerroUIControlsVirtualImage.Controls.virtual_image_control_viewport_gating_sound",
+      "pattern": "pub\\s+fn\\s+handle_effective_viewport",
+      "note": "VirtualImage gates offscreen loads to DeferredOffscreen and releases active handles on offscreen/detach."
+    },
+    {
+      "id": "src.ferro_ui_controls_virtual_image.generation_gate",
+      "file": "src/FerroUI.Controls.VirtualImage/handle.rs",
+      "law": "FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.virtual_image_generation_gate_rejects_stale",
+      "pattern": "pub\\s+fn\\s+try_commit_handle",
+      "note": "RequestGenerationGate drops stale ImageHandles deterministically when generation does not match."
+    },
+    {
+      "id": "src.ferro_ui_controls_virtual_image.memory_store_active_lease",
+      "file": "src/FerroUI.Controls.VirtualImage/memory_store.rs",
+      "law": "FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.virtual_image_memory_store_bypass_and_lease_protection",
+      "pattern": "fn\\s+trim_memory_level\\(&self,\\s*level:\\s*MemoryTrimLevel\\)",
+      "note": "MemoryImageStore enforces byte/entry LRU bounds, oversized bypass, active-handle leases, and MemoryTrimLevel trims."
     },
     {
       "id": "src.ferro_ui_dynamic_data.cache_ops_when_any_property_changed_module_exports_contract",
@@ -53967,6 +54025,42 @@
       "pattern": "pub\\(crate\\)\\ struct\\ WinRTPropertyValue\\ \\{"
     },
     {
+      "id": "src.ferro_ui_base.windows_high_res_waitable_render_timer",
+      "file": "src/FerroUI.Base/rendering/sleep_loop_render_timer.rs",
+      "pattern": "CREATE_WAITABLE_TIMER_HIGH_RESOLUTION[\\s\\S]*?CreateWaitableTimerExW",
+      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart09.rendering_sleep_loop_render_timer_bounded_clamp_order_safe"
+    },
+    {
+      "id": "src.ferro_ui_win32.wm_compacting_memory_trim_and_display_change",
+      "file": "src/Windows/FerroUI.Win32/win32_platform.rs",
+      "pattern": "DxgiConnection::on_display_change\\(\\)[\\s\\S]*?WindowsMessage::WM_COMPACTING",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.RootFilesPart02.win32_platform_lifecycle_close_fail_closed"
+    },
+    {
+      "id": "src.ferro_ui_win32.dxgi_allow_tearing_present_and_skip_waits",
+      "file": "src/Windows/FerroUI.Win32/direct_x/dxgi_render_target.rs",
+      "pattern": "DXGI_PRESENT_ALLOW_TEARING[\\s\\S]*?swap_chain\\.present\\(0, DXGI_PRESENT_ALLOW_TEARING\\)",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.DirectXFiles.direct_x_dxgi_render_target_lifecycle_close_fail_closed"
+    },
+    {
+      "id": "src.ferro_ui_win32.framebuffer_retains_frame_contents",
+      "file": "src/Windows/FerroUI.Win32/framebuffer_manager.rs",
+      "pattern": "FuncFramebufferRenderTarget::with_scene_info\\([\\s\\S]*?true,",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"
+    },
+    {
+      "id": "src.ferro_ui_direct2_d.clips_regions_per_draw_and_trim_caches",
+      "file": "src/Windows/FerroUI.Direct2D/presentation.rs",
+      "pattern": "trim_path_cache\\(\\)[\\s\\S]*?fn clips_regions_per_draw\\(&self\\) -> bool \\{\\s*true\\s*\\}",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"
+    },
+    {
+      "id": "src.ferro_ui_direct2_d.glyph_atlas_1024_and_1x_dpi_and_frame_latency",
+      "file": "src/Windows/FerroUI.Direct2D/native.cpp",
+      "pattern": "static constexpr UINT side=1024;[\\s\\S]*?SetMaximumFrameLatency\\(1\\)",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.native_clamp_bounds_and_mono"
+    },
+    {
       "id": "src.ferro_ui_win_ui.build_module_exports_contract",
       "file": "src/Windows/FerroUI.WinUI/build.rs",
       "law": "FerroLean.Src.Windows.FerroUIWinUI.RootFiles.build_module_exports_contract",
@@ -57258,6 +57352,24 @@
       "law": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_coverage_percent_bounded"
     },
     {
+      "id": "src.ferro_ui_c_api_generator.capi_gen_coverage_gate_partition",
+      "file": "src/tools/FerroUI.CApi.Generator/coverage.rs",
+      "pattern": "pub fn report_json\\(extraction: &Extraction, only_crate: Option<&str>\\) -> Json",
+      "law": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_coverage_gate_partition"
+    },
+    {
+      "id": "src.ferro_ui_c_api_generator.capi_gen_main_coverage_json_exit_code",
+      "file": "src/tools/FerroUI.CApi.Generator/main.rs",
+      "pattern": "coverage::report_json\\(&extraction, options\\.only_crate\\.as_deref\\(\\)\\)",
+      "law": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_main_coverage_json_exit_code"
+    },
+    {
+      "id": "src.ferro_ui_c_api_generator.capi_gen_shims_skip_reason_nonempty",
+      "file": "src/tools/FerroUI.CApi.Generator/shims.rs",
+      "pattern": "not_generated\\.push\\(\\(position, \"deprecated item\"\\.to_string\\(\\)\\)\\);",
+      "law": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_shims_skip_reason_nonempty"
+    },
+    {
       "id": "src.ferro_ui_browser.webgpu_bridge_queues_strictly_bounded_and_fail_closed_2",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/progpuWebGpuBridge.ts",
       "pattern": "if \\(this\\.pendingPackets\\.length >= 64\\) \\{.*?this\\.deviceLost = true;\\s*this\\.pendingPackets = \\[\\];\\s*return false;",
@@ -57907,6 +58019,133 @@
       "law": "FerroLean.Src.FerroUIEditCore.RopeCrlfAndArenaAnchors.document_reentrant_rejected_and_end_update_unwind_safe",
       "pattern": "struct EndUpdateGuard<'a>[\\s\\S]*?impl Drop for EndUpdateGuard<'_>",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia.android_default_family_fallback_no_panic",
+      "file": "src/Skia/FerroUI.Skia/font_manager_impl.rs",
+      "pattern": "is_default\\.then\\(\\|\\|\\s*self\\.font_mgr\\(\\)\\.legacy_make_typeface\\(None,\\s*font_style\\)\\)\\.flatten\\(\\)",
+      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.font_manager_impl_buffer_capacity_and_subslice_safe"
+    },
+    {
+      "id": "src.ferro_ui_quartz.crlf_mapped_to_zero_advance_space_no_notdef",
+      "file": "src/Quartz/FerroUI.Quartz/fonts.rs",
+      "pattern": "Some\\(&10 \\| &13\\) => \\{",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.fonts_clamp_bounds_and_mono"
+    },
+    {
+      "id": "src.ferro_ui_vello.hybrid_extend_pad_edge_texel_padding",
+      "file": "src/Vello/FerroUI.Vello/gpu/mod.rs",
+      "pattern": "pub\\(crate\\) fn hybrid_pad_extent\\(",
+      "law": "FerroLean.Src.Vello.FerroUIVello.GpuFiles.gpu_mod_vello_texture_alpha_discriminants_valid"
+    },
+    {
+      "id": "src.ferro_ui_vello.hybrid_sink_uses_padded_edge_extent",
+      "file": "src/Vello/FerroUI.Vello/scene/vello_hybrid_scene_sink.rs",
+      "pattern": "crate::gpu::padded_premultiplied_rgba\\(image,\\s*max_dim\\)",
+      "law": "FerroLean.Src.Vello.FerroUIVello.SceneFiles.scene_vello_hybrid_scene_sink_color_premul8_bounds"
+    },
+    {
+      "id": "src.ferro_ui_vello.webgl_extend_pad_edge_texel_padding",
+      "file": "src/Vello/FerroUI.Vello/web_gl/mod.rs",
+      "pattern": "pub\\(crate\\) fn hybrid_pad_extent\\(",
+      "law": "FerroLean.Src.Vello.FerroUIVello.WebGlFiles.web_gl_mod_color_premul8_bounds"
+    },
+    {
+      "id": "src.ferro_ui_pdfium_sys.android_static_cxx_stdlib_rewrite",
+      "file": "src/FerroUI.Pdfium.Sys/build.rs",
+      "pattern": "fn android_uses_static_cxx_stdlib\\(target: &str\\) -> bool",
+      "law": "FerroLean.Src.FerroUIPdfiumSys.RootFiles.build_download_discriminants_valid"
+    },
+    {
+      "id": "src.ferro_ui_x11.glx_steady_state_no_per_frame_sync",
+      "file": "src/FerroUI.X11/glx/glx_gl_platform_surface.rs",
+      "pattern": "if self\\.last_size\\.get\\(\\) != Some\\(size\\) \\{[\\s\\S]*?self\\.context\\.display\\(\\)\\.swap_buffers\\(",
+      "law": "FerroLean.Src.FerroUIX11.GlxFiles.glx_glx_gl_platform_surface_lifecycle_close_fail_closed"
+    },
+    {
+      "id": "src.ferro_ui_x11.x11_window_skip_waits_and_cached_size",
+      "file": "src/FerroUI.X11/x11_window.rs",
+      "pattern": "impl IEglWindowGlPlatformSurfaceInfoWithWaitPolicy for SurfaceInfo[\\s\\S]*?fn skip_waits\\(&self\\) -> bool \\{\\s*true\\s*\\}",
+      "law": "FerroLean.Src.FerroUIX11.RootFilesPart01.x11_window_xsync_state_discriminants_valid"
+    },
+    {
+      "id": "src.ferro_ui_x11.x_shm_cached_gc_and_scene_size",
+      "file": "src/FerroUI.X11/x_shm/x11_shm_framebuffer_render_target.rs",
+      "pattern": "cached_gc: Cell<xlib::GC>[\\s\\S]*?fn ensure_gc\\(&self\\) -> xlib::GC",
+      "law": "FerroLean.Src.FerroUIX11.XShmFiles.x_shm_x11_shm_framebuffer_render_target_lifecycle_close_fail_closed"
+    },
+    {
+      "id": "src.ferro_ui_wayland.shm_framebuffer_slot_pool",
+      "file": "src/FerroUI.Wayland/server/transient/rendering/wayland_framebuffer.rs",
+      "pattern": "const MAX_POOLED_SLOTS: usize = 3;[\\s\\S]*?fn present_pooled_frame\\(",
+      "law": "FerroLean.Src.FerroUIWayland.ServerFilesPart02.server_transient_rendering_wayland_framebuffer_stride_align_idempotent"
+    },
+    {
+      "id": "src.ferro_ui_wayland.dmabuf_create_immed_fast_path",
+      "file": "src/FerroUI.Wayland/server/transient/rendering/wayland_egl_dma_buf_surface.rs",
+      "pattern": "linux_dmabuf\\(\\)\\.version\\(\\) >= 2[\\s\\S]*?args\\.create_immed\\(",
+      "law": "FerroLean.Src.FerroUIWayland.ServerFilesPart02.server_transient_rendering_wayland_egl_dma_buf_surfa_lifecycle_close_fail_closed"
+    },
+    {
+      "id": "src.ferro_ui_c_api_controls_extra.capi_controls_extra_lib_pay_for_use_isolation",
+      "file": "src/FerroUI.CApi.Controls.Extra/lib.rs",
+      "pattern": "pub mod columnar;",
+      "law": "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_lib_pay_for_use_isolation"
+    },
+    {
+      "id": "src.ferro_ui_c_api_controls_extra.capi_controls_extra_columnar_kind_discriminants_sound",
+      "file": "src/FerroUI.CApi.Controls.Extra/columnar.rs",
+      "pattern": "pub const FERRO_COLUMNAR_KIND_UTF8: i32 = (\\d+);",
+      "expected": "4",
+      "law": "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_columnar_kind_discriminants_sound"
+    },
+    {
+      "id": "src.ferro_ui_c_api_controls_extra.capi_controls_extra_header_columnar_kinds_exact",
+      "file": "src/FerroUI.CApi.Controls.Extra/include/ferroui_columnar.h",
+      "pattern": "#define FERRO_COLUMNAR_KIND_UTF8 4",
+      "law": "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_columnar_kinds_exact"
+    },
+    {
+      "id": "src.ferro_ui_c_api_app.capi_app_controls_extra_areas_pay_for_use",
+      "file": "src/FerroUI.CApi.App/lib.rs",
+      "pattern": "pub use ferroui_capi_controls_extra as controls_extra;",
+      "law": "FerroLean.Src.FerroUICApiApp.Root.capi_app_controls_extra_areas_pay_for_use"
+    },
+    {
+      "id": "src.ferro_ui_c_api_frameworks.capi_frameworks_lib_pay_for_use_isolation",
+      "file": "src/FerroUI.CApi.Frameworks/lib.rs",
+      "pattern": "pub mod reactive;",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation"
+    },
+    {
+      "id": "src.ferro_ui_c_api_frameworks.capi_frameworks_header_reactive_contract",
+      "file": "src/FerroUI.CApi.Frameworks/include/ferroui_reactive.h",
+      "pattern": "#define FERROUI_REACTIVE_H",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_reactive_contract"
+    },
+    {
+      "id": "src.ferro_ui_c_api_app.capi_app_frameworks_areas_pay_for_use",
+      "file": "src/FerroUI.CApi.App/lib.rs",
+      "pattern": "pub use ferroui_capi_frameworks as frameworks;",
+      "law": "FerroLean.Src.FerroUICApiApp.Root.capi_app_frameworks_areas_pay_for_use"
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.capi_platform_lib_pay_for_use_isolation",
+      "file": "src/FerroUI.CApi.Platform/lib.rs",
+      "pattern": "pub mod media;",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.capi_platform_target_gating_sound",
+      "file": "src/FerroUI.CApi.Platform/include/ferroui_native.h",
+      "pattern": "TARGET_OS_IPHONE",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_target_gating_sound"
+    },
+    {
+      "id": "src.ferro_ui_c_api_app.capi_app_platform_areas_pay_for_use",
+      "file": "src/FerroUI.CApi.App/lib.rs",
+      "pattern": "pub use ferroui_capi_platform as platform;",
+      "law": "FerroLean.Src.FerroUICApiApp.Root.capi_app_platform_areas_pay_for_use"
     },
     {
       "id": "src.ferro_ui_android.cancel_retires_every_contact",

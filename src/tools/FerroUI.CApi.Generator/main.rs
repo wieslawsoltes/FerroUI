@@ -2,7 +2,7 @@
 //!
 //! ```text
 //! ferroui-capi-gen extract  [--root <dir>] [--check] [--summary <file>] [--full-model <dir>]
-//! ferroui-capi-gen coverage [--root <dir>] [--crate <name>] [--list <status,...>]
+//! ferroui-capi-gen coverage [--root <dir>] [--crate <name>] [--list <status,...>] [--json <file>]
 //! ```
 
 use ferroui_capi_gen::facts::Facts;
@@ -17,9 +17,10 @@ const USAGE: &str = "usage:
       bindings/model/ids/), or with --check fails when the generated ABI would change;
       --summary writes what scripts/generate_api_model.py reads; --full-model writes the
       model of every item of every crate (documentation and files included, not committed)
-  ferroui-capi-gen coverage [--root <dir>] [--crate <name>] [--list <status,...>]
+  ferroui-capi-gen coverage [--root <dir>] [--crate <name>] [--list <status,...>] [--json <file>]
       the coverage of the public API by the C ABI, per crate; --list prints the items with
-      one of the statuses (generated, covered, exportable, pending, excluded) and the reasons";
+      one of the statuses (generated, covered, exportable, pending, excluded) and the reasons;
+      --json writes the machine-readable report that scripts/capi/coverage_gate.py checks";
 
 struct Options {
     command: String,
@@ -29,6 +30,7 @@ struct Options {
     full_model: Option<PathBuf>,
     only_crate: Option<String>,
     list: Option<Vec<Status>>,
+    json_out: Option<PathBuf>,
 }
 
 fn parse() -> Result<Options, String> {
@@ -42,6 +44,7 @@ fn parse() -> Result<Options, String> {
         full_model: None,
         only_crate: None,
         list: None,
+        json_out: None,
     };
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -58,6 +61,9 @@ fn parse() -> Result<Options, String> {
                 ))
             }
             "--crate" => options.only_crate = Some(args.next().ok_or("--crate needs a name")?),
+            "--json" => {
+                options.json_out = Some(PathBuf::from(args.next().ok_or("--json needs a file")?))
+            }
             "--list" => {
                 let names = args.next().ok_or("--list needs statuses")?;
                 let mut statuses = Vec::new();
@@ -114,14 +120,27 @@ fn run(options: &Options) -> Result<bool, String> {
         }
         "coverage" => {
             let extraction = model::extract(&options.root)?;
-            print!(
-                "{}",
-                coverage::report(
-                    &extraction,
-                    options.only_crate.as_deref(),
-                    options.list.as_deref()
-                )
-            );
+            if let Some(path) = &options.json_out {
+                if let Some(parent) = path.parent() {
+                    if !parent.as_os_str().is_empty() {
+                        std::fs::create_dir_all(parent)
+                            .map_err(|error| format!("{}: {error}", parent.display()))?;
+                    }
+                }
+                let text = coverage::report_json(&extraction, options.only_crate.as_deref()).lines();
+                std::fs::write(path, text)
+                    .map_err(|error| format!("{}: {error}", path.display()))?;
+            }
+            if options.json_out.is_none() || options.list.is_some() {
+                print!(
+                    "{}",
+                    coverage::report(
+                        &extraction,
+                        options.only_crate.as_deref(),
+                        options.list.as_deref()
+                    )
+                );
+            }
             Ok(true)
         }
         other => Err(format!("unknown command `{other}`\n{USAGE}")),

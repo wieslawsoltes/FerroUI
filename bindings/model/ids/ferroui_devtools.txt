@@ -1,0 +1,9 @@
+# The stable IDs of the generated items of `ferroui_devtools` (append-only; written by ferroui-capi-gen).
+1	struct ferroui_devtools::CdpSession
+2	struct ferroui_devtools::Browser
+3	constructor ferroui_devtools::CdpSession::new
+4	constructor ferroui_devtools::Browser::new
+5	method ferroui_devtools::Browser::register
+6	method ferroui_devtools::Browser::refresh
+7	method ferroui_devtools::Browser::connect
+8	method ferroui_devtools::Browser::disconnect
