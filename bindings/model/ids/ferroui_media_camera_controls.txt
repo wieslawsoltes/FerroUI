@@ -1,0 +1,20 @@
+# The stable IDs of the generated items of `ferroui_media_camera_controls` (append-only; written by ferroui-capi-gen).
+1	class ferroui_media_camera_controls::CameraPreview
+2	function ferroui_media_camera_controls::register_types
+3	class ferroui_media_camera_controls::automation::CameraCaptureUIAutomationPeer
+4	enum ferroui_media_camera_controls::CameraCaptureResult
+5	class ferroui_media_camera_controls::CameraCaptureUI
+6	class ferroui_media_camera_controls::QrPreview
+7	constructor ferroui_media_camera_controls::CameraPreview::new
+8	method ferroui_media_camera_controls::CameraPreview::stretch
+9	method ferroui_media_camera_controls::CameraPreview::set_stretch
+10	method ferroui_media_camera_controls::CameraPreview::stop
+11	constructor ferroui_media_camera_controls::automation::CameraCaptureUIAutomationPeer::new
+12	constructor ferroui_media_camera_controls::CameraCaptureUI::new
+13	method ferroui_media_camera_controls::CameraCaptureUI::preview
+14	method ferroui_media_camera_controls::CameraCaptureUI::is_busy
+15	method ferroui_media_camera_controls::CameraCaptureUI::start_preview
+16	method ferroui_media_camera_controls::CameraCaptureUI::take_photo
+17	method ferroui_media_camera_controls::CameraCaptureUI::start_recording
+18	method ferroui_media_camera_controls::CameraCaptureUI::finish_recording
+19	method ferroui_media_camera_controls::CameraCaptureUI::cancel
