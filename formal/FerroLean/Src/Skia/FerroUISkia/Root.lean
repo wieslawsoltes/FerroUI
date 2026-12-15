@@ -18,7 +18,7 @@ theorem skia_two_level_cache_add_preserves_bounded_and_returns_inserted
                    else if secCap = 0 then 0
                    else if secCount < secCap then secCount + 1 else secCap
     nextPrimary + nextSec ≤ 1 + secCap ∧ nextSec ≤ secCap := by
-  cases hasPrimary <;> simp <;> split <;> omega
+  cases hasPrimary <;> by_cases h0 : secCap = 0 <;> by_cases h1 : secCount < secCap <;> simp [h0, h1] <;> omega
 
 /-- Fixed 4-backend Region `contains` floor semantics (fixes Bug #9 across Skia/Vello/Quartz/Direct2D!):
     using floor `⌊-0.5⌋ = -1` instead of truncation `trunc(-0.5) = 0` guarantees negative coordinates
