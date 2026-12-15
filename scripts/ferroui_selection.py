@@ -160,8 +160,8 @@ AREAS = [
      "default": False, "budget_bytes": 36864,
      "budget_rule": "32,359 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
     {"name": "host", "prefixes": list(GROUPS["host"]), "crate": None, "features": ["host-frames"],
-     "default": False, "budget_bytes": 16384,
-     "budget_rule": "14,188 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB; about 1 kB is the code of the area, the rest the code generation of ferroui-base, which the feature host-frames compiles again (link maps of the core and host rows; #2260)"},
+     "default": False, "budget_bytes": 12288,
+     "budget_rule": "9,224 bytes of sections measured (2026-12-14, release, macOS arm64, vcheck --size, capi/2260-host-without-base-feature e61bc3b45 on main faed1889b) + 10 %, rounded up to 4 KiB; host integration lives in ferroui-capi via FerroLocator and IRenderLoop::compositor_clock without a ferroui-base feature (#2260)"},
     {"name": "compiled", "prefixes": list(GROUPS["compiled"]), "crate": None, "features": ["compiled-markup"],
      "default": False, "budget_bytes": 4096,
      "budget_rule": "1,812 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
@@ -273,6 +273,24 @@ class AppSelection:
                 self.classes.append(name)
         self.classes.sort()
         self.entries = [by_name[name]["entry"] for name in self.classes if by_name[name].get("entry")]
+        # The classes of the selection together with their base classes: used to narrow the event
+        # table of a per-application library to the events the selection can reach (#2242).
+        closure = set(self.classes)
+        for name in list(closure):
+            base = by_name[name].get("base")
+            while base and base in by_name and base not in closure:
+                closure.add(base)
+                base = by_name[base].get("base")
+        if self.events is not None:
+            self.event_entries = sorted(
+                (event["id"], event["name"]) for event in model.get("events", [])
+                if event["name"] in self.events
+            )
+        else:
+            self.event_entries = sorted(
+                (event["id"], event["name"]) for event in model.get("events", [])
+                if any(decl["owner"] in closure for decl in event.get("declarations", []))
+            )
         groups = list(manifest.get("abi", sorted(DEFAULT_GROUPS)))
         # Markup compiled into the library (section 31): the documents of the manifest, which the
         # call that creates them comes with.

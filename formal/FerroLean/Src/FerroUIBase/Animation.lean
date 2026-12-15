@@ -36,10 +36,12 @@ def directedProgress (dir : PlaybackDirection) (iter : Nat) (p : Nat) : Nat :=
 theorem directed_progress_bounded (dir : PlaybackDirection) (iter p : Nat) (hp : p ≤ 1000) :
     directedProgress dir iter p ≤ 1000 := by
   unfold directedProgress
-  dsimp only
-  split
-  · exact Nat.sub_le 1000 p
-  · exact hp
+  generalize (match dir with
+    | .normal => false
+    | .reverse => true
+    | .alternate => (iter % 2 == 1)
+    | .alternateReverse => (iter % 2 == 0)) = rev
+  cases rev <;> simp <;> omega
 
 theorem directed_progress_alternate_period2 (dir : PlaybackDirection) (iter p : Nat) :
     directedProgress dir (iter + 2) p = directedProgress dir iter p := by
@@ -95,10 +97,9 @@ theorem timeline_timing_auto_reverse_bug_always_zero (iter : Nat) :
     expiredAutoReverseBuggy iter = 0 := by
   unfold expiredAutoReverseBuggy
   by_cases h : iter % 2 = 0
-  · have h1 : iter % 2 ≠ 1 := by omega
-    simp [h, h1]
+  · simp [h]
   · have h1 : iter % 2 = 1 := by omega
-    simp [h, h1]
+    simp [h1]
 
 /-- **FIXED ENDPOINT CONTINUITY**: Odd half-iterations hold `1.0` (`1000`), even round-trips hold `0.0` (`0`)! -/
 theorem timeline_timing_auto_reverse_fixed_parity (iter : Nat) :

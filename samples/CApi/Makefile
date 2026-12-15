@@ -64,12 +64,15 @@ WARNINGS := -Wall -Wextra -Werror
 LIBS := -L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread -lm
 
 
-.PHONY: all library test-capture test-capture-window test-headless test-headless-c test-headless-cpp test-headless-python run run-compiled run-gauge run-pixels run-knob run-cpp run-go run-dart run-csharp run-python run-swift run-zig test test-cpp test-go test-dart test-csharp test-csharp-hosted test-python test-swift test-zig bench bench-build bench-cpp bench-csharp bench-csharp-build clean
+.PHONY: all library test-capture test-capture-window test-headless test-headless-c test-headless-cpp test-headless-python run run-compiled run-gauge run-pixels run-knob run-cpp run-go run-dart run-csharp run-python run-swift run-zig test test-cpp test-go test-dart test-csharp test-csharp-hosted test-python test-swift test-zig test-trimmed-cpp test-trimmed-python test-trimmed-swift test-trimmed-dart test-trimmed-csharp test-trimmed-zig test-trimmed-go bench bench-build bench-cpp bench-csharp bench-csharp-build clean
 
 all: $(OUT)/hello_world $(OUT)/gauge $(OUT)/pixels $(OUT)/knob $(OUT)/abi_test $(OUT)/capture_test $(OUT)/capture_window_test $(OUT)/headless_test
 
 library:
 	cd $(ROOT) && $(CARGO) build --locked -p ferroui-capi $(CARGO_FLAGS)
+	@if [ "$$(uname -s)" = Darwin ] && [ -f "$(LIBRARY_FILE)" ] && command -v otool >/dev/null 2>&1; then \
+		$(PYTHON) -c 'import re, subprocess, sys; out = subprocess.check_output(["otool", "-l", sys.argv[1]], text=True); bad = [int(v) for v in re.findall(r"^\s*stroff (\d+)$$", out, re.M) if int(v) % 8 != 0]; sys.exit(f"{sys.argv[1]}: misaligned LINKEDIT string table (stroff={bad})" if bad else 0)' "$(LIBRARY_FILE)"; \
+	fi
 
 $(OUT)/%: %.c gauge.h knob.h $(INCLUDE)/ferroui.h library
 	mkdir -p $(OUT)
@@ -92,10 +95,12 @@ test-capture: $(OUT)/capture_test
 	FERROUI_HEADLESS=1 $(OUT)/capture_test $(OUT)/captures
 
 # The capture of a shown window on the platform of the system (docs/c-abi.md, section 37.11): needs a display;
-# says it skipped where there is none or where the renderer cannot read its frame back.
+# runs both ferro_app_run and host-driven ferro_app_init_hosted modes (#2257), and says it skipped where there is
+# no display or where the renderer cannot read its frame back.
 test-capture-window: $(OUT)/capture_window_test
-	rm -rf $(OUT)/window-captures && mkdir -p $(OUT)/window-captures
+	rm -rf $(OUT)/window-captures $(OUT)/window-captures-hosted && mkdir -p $(OUT)/window-captures $(OUT)/window-captures-hosted
 	env -u FERROUI_HEADLESS $(OUT)/capture_window_test $(OUT)/window-captures
+	env -u FERROUI_HEADLESS $(OUT)/capture_window_test --hosted $(OUT)/window-captures-hosted
 
 # The golden scene `form` of samples/CApi/goldens from three languages (docs/c-abi.md, section 37.7); a
 # failed comparison writes the frame and the image of the differences to $(OUT)/headless.
@@ -193,6 +198,36 @@ run-zig: library
 
 test-zig: library
 	cd zig/binding_test && $(ZIG) build run -Dlib=$(LIBDIR)
+
+# Trimmed-library tests (#2105): verify bindings load cleanly against a core-only trimmed library
+# (without optional areas or generated area crates) and report FERRO_NOT_SUPPORTED naming
+# ferroui.json for absent symbols.
+$(OUT)/binding_test_cpp_trimmed: cpp/binding_test/main.cpp $(ROOT)/bindings/cpp/full/ferroui.hpp $(INCLUDE)/ferroui.h library
+	mkdir -p $(OUT)
+	$(CXX) $(CXXFLAGS) $(WARNINGS) -DFERROUI_TRIMMED -I$(ROOT)/bindings/cpp/full -I$(INCLUDE) $< -o $@ $(LIBS)
+
+test-trimmed-cpp: $(OUT)/binding_test_cpp_trimmed
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/binding_test_cpp_trimmed
+
+test-trimmed-python: library
+	cd python/binding_test && FERROUI_TRIMMED=1 FERROUI_LIBRARY=$(LIBRARY_FILE) $(PYTHON) main.py
+
+test-trimmed-swift: library
+	mkdir -p $(OUT)
+	$(SWIFTC) swift/binding_test/main.swift $(ROOT)/bindings/swift/full/FerroUI.swift -o $(OUT)/swift_binding_test
+	FERROUI_TRIMMED=1 FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/swift_binding_test
+
+test-trimmed-dart: library
+	cd dart/binding_test && $(DART) pub get && FERROUI_TRIMMED=1 FERROUI_LIBRARY=$(LIBRARY_FILE) $(DART) run main.dart
+
+test-trimmed-csharp: library
+	cd csharp/binding_test && FERROUI_TRIMMED=1 FERROUI_LIBRARY=$(LIBRARY_FILE) $(DOTNET) run $(DOTNET_FLAGS)
+
+test-trimmed-zig: library
+	cd zig/binding_test && FERROUI_LIBRARY=$(LIBRARY_FILE) $(ZIG) build run -Dtrimmed=true -Dlib=$(LIBDIR)
+
+test-trimmed-go: library
+	cd go/binding_test && FERROUI_TRIMMED=1 FERROUI_LIBRARY=$(LIBRARY_FILE) $(GO_ENV) $(GO) run .
 
 bench-cpp: CXXFLAGS = -std=c++17 -O2
 bench-cpp: $(OUT)/call_overhead_cpp
