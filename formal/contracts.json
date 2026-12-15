@@ -2516,8 +2516,8 @@
       "id": "src.ferro_ui_vello.hard_burst_budget_eviction",
       "file": "src/Vello/FerroUI.Vello/scene/image_textures.rs",
       "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_image_texture_active_protection_and_idle_eviction",
-      "pattern": "if\\s+total\\s*>\\s*HARD_IMAGE_TEXTURE_BUDGET\\s*&&\\s*!recent\\.is_empty\\(\\)\\s*\\{",
-      "note": "Vello image texture cache enforces HARD_IMAGE_TEXTURE_BUDGET by evicting oldest non-current-frame textures during rapid scroll bursts."
+      "pattern": "if\\s+total\\s*>\\s*hard_budget\\s*&&\\s*!recent\\.is_empty\\(\\)\\s*\\{",
+      "note": "Vello image texture cache enforces the hard burst budget (2x configured soft budget) by evicting oldest non-current-frame textures during rapid scroll bursts."
     },
     {
       "id": "src.ferro_ui_vello.vello_webgl_pooled_size_bounds_alignment_idempotent",
@@ -57936,6 +57936,34 @@
       "file": "src/FerroUI.Edit.Core/document/text_document.rs",
       "law": "FerroLean.Src.FerroUIEditCore.RopeCrlfAndArenaAnchors.document_reentrant_rejected_and_end_update_unwind_safe",
       "pattern": "struct EndUpdateGuard<'a>[\\s\\S]*?impl Drop for EndUpdateGuard<'_>",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.vello_options_max_gpu_resource_size_bytes",
+      "file": "src/Vello/FerroUI.Vello/vello_options.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_configurable_gpu_image_budget_defaults_and_burst_cap",
+      "pattern": "pub const DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES: i64[\\s\\S]*?pub max_gpu_resource_size_bytes: Option<i64>",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.lib_reexport_default_max_gpu_resource_size_bytes",
+      "file": "src/Vello/FerroUI.Vello/lib.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_configurable_gpu_image_budget_defaults_and_burst_cap",
+      "pattern": "pub use vello_options::\\{DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES, VelloOptions, VelloRenderingMode\\};",
+      "dotall": false
+    },
+    {
+      "id": "src.ferro_ui_vello.platform_render_interface_apply_gpu_budget",
+      "file": "src/Vello/FerroUI.Vello/platform_render_interface.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_configurable_gpu_image_budget_defaults_and_burst_cap",
+      "pattern": "crate::scene::image_textures::set_image_texture_budget\\(options\\.max_gpu_resource_size_bytes\\);",
+      "dotall": false
+    },
+    {
+      "id": "src.ferro_ui_vello.image_textures_resolve_and_apply_budget",
+      "file": "src/Vello/FerroUI.Vello/scene/image_textures.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_configurable_gpu_image_budget_defaults_and_burst_cap",
+      "pattern": "pub\\(crate\\) fn resolve_image_texture_budget\\([\\s\\S]*?pub\\(crate\\) fn release_unused_textures_with_budget",
       "dotall": true
     }
   ]
