@@ -6675,7 +6675,7 @@
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_icons_color_premul8_bounds",
       "file": "components/FerroRibbon/src/FerroRibbon.Core/model/ribbon_icons.rs",
       "law": "FerroLean.Components.FerroRibbon.FerroRibbonCore.ModelFiles.model_ribbon_icons_color_premul8_bounds",
-      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\ue790\";"
+      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\";"
     },
     {
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_item_containers_ribbon_button_group_model_type_contract",
@@ -58031,6 +58031,12 @@
       "file": "src/FerroUI.Wayland/server/transient/rendering/wayland_egl_dma_buf_surface.rs",
       "pattern": "linux_dmabuf\\(\\)\\.version\\(\\) >= 2[\\s\\S]*?args\\.create_immed\\(",
       "law": "FerroLean.Src.FerroUIWayland.ServerFilesPart02.server_transient_rendering_wayland_egl_dma_buf_surfa_lifecycle_close_fail_closed"
+    },
+    {
+      "id": "src.ferro_ui_browser.webapp_modules_ferroui_ferro_exports_heap_refresh_on_growth",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/ferroExports.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_ferro_exports_heap_refresh_on_growth",
+      "pattern": "if \\(heap\\?\\.buffer !== buffer \\|\\| heap\\.byteLength !== buffer\\.byteLength\\)"
     }
   ]
 }
