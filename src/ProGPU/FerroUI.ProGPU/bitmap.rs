@@ -19,10 +19,50 @@ use ferroui_base::{PixelSize, Rect, Vector};
 use std::any::Any;
 use std::io;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicI32, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 static NEXT_BITMAP_ID: AtomicU64 = AtomicU64::new(1);
+
+const MAX_RETIRED_BITMAP_LOG: usize = 4096;
+static RETIRED_BITMAP_GEN: AtomicU64 = AtomicU64::new(0);
+static RETIRED_BITMAP_LOG: OnceLock<Mutex<std::collections::VecDeque<(u64, u64)>>> = OnceLock::new();
+
+fn retired_bitmap_log() -> &'static Mutex<std::collections::VecDeque<(u64, u64)>> {
+    RETIRED_BITMAP_LOG.get_or_init(|| Mutex::new(std::collections::VecDeque::with_capacity(256)))
+}
+
+pub(crate) fn retire_bitmap_id(id: u64) {
+    let generation = RETIRED_BITMAP_GEN.fetch_add(1, Ordering::AcqRel) + 1;
+    let mut log = retired_bitmap_log().lock().unwrap_or_else(|e| e.into_inner());
+    if log.len() >= MAX_RETIRED_BITMAP_LOG {
+        log.pop_front();
+    }
+    log.push_back((generation, id));
+}
+
+pub(crate) fn retired_bitmap_generation() -> u64 {
+    RETIRED_BITMAP_GEN.load(Ordering::Acquire)
+}
+
+/// Collects retired bitmap IDs since `last_seen`, returning `true` if the ring overflowed.
+pub(crate) fn collect_retired_bitmap_ids(last_seen: &mut u64, out: &mut Vec<u64>) -> bool {
+    let current = retired_bitmap_generation();
+    if current == *last_seen {
+        return false;
+    }
+    let log = retired_bitmap_log().lock().unwrap_or_else(|e| e.into_inner());
+    let overflowed = log.front().is_some_and(|&(oldest, _)| oldest > *last_seen + 1);
+    if !overflowed {
+        for &(generation, id) in log.iter() {
+            if generation > *last_seen {
+                out.push(id);
+            }
+        }
+    }
+    *last_seen = current;
+    overflowed
+}
 
 /// The pixels of a bitmap, shared with its locks.
 struct Pixels {
@@ -47,6 +87,7 @@ pub struct ProGpuBitmap {
     /// True for writeable/render-target bitmaps whose `lock()` may mutate pixels; false for
     /// immutable decoded/copied bitmaps so read-only locks do not spuriously bust texture caches.
     mutable: bool,
+    retired: AtomicBool,
     pixels: Arc<Pixels>,
 }
 
@@ -66,7 +107,7 @@ pub(crate) fn rgb565_to_rgba8888(src: &[u8], width: usize, height: usize, row_by
     for row in 0..height {
         let row_src = &src[row * row_bytes..row * row_bytes + width * 2];
         let row_dst = &mut out[row * width * 4..(row + 1) * width * 4];
-        for (px, dst) in row_src.chunks_exact(2).zip(row_dst.chunks_exact_mut(4)) {
+        for (px, dst) in row_src.as_chunks::<2>().0.iter().zip(row_dst.as_chunks_mut::<4>().0.iter_mut()) {
             let v = u16::from_le_bytes([px[0], px[1]]);
             let r5 = ((v >> 11) & 0x1F) as u8;
             let g6 = ((v >> 5) & 0x3F) as u8;
@@ -95,8 +136,15 @@ impl ProGpuBitmap {
             alpha_format,
             row_bytes,
             mutable: true,
+            retired: AtomicBool::new(false),
             pixels: Arc::new(Pixels { data: Mutex::new(vec![0; row_bytes * height]), version: AtomicI32::new(0) }),
         }
+    }
+
+    /// Marks this bitmap as writeable/mutable so `lock()` disposal advances its texture version.
+    pub(crate) fn into_mutable(mut self) -> Self {
+        self.mutable = true;
+        self
     }
 
     /// A bitmap of a copy of `data` (rows of `stride` bytes), or `None` for a format the backend
@@ -173,7 +221,14 @@ impl IBitmapImpl for ProGpuBitmap {
         self.with_pixels(|pixels| encode(pixels, width, height, self.row_bytes, self.format, self.alpha_format, stream, options))
     }
 
-    fn dispose(&self) {}
+    fn dispose(&self) {
+        if !self.retired.swap(true, Ordering::AcqRel) {
+            retire_bitmap_id(self.id);
+        }
+        let mut data = self.pixels.data();
+        data.clear();
+        data.shrink_to_fit();
+    }
 
     fn as_any(&self) -> &dyn Any {
         self
@@ -181,6 +236,14 @@ impl IBitmapImpl for ProGpuBitmap {
 
     fn as_readable_bitmap(&self) -> Option<&dyn IReadableBitmapImpl> {
         Some(self)
+    }
+}
+
+impl Drop for ProGpuBitmap {
+    fn drop(&mut self) {
+        if !self.retired.swap(true, Ordering::AcqRel) {
+            retire_bitmap_id(self.id);
+        }
     }
 }
 
@@ -209,7 +272,7 @@ pub(crate) fn encode(
     } else {
         let mut rgba = Vec::with_capacity(width as usize * height as usize * 4);
         for row in 0..height as usize {
-            for pixel in pixels[row * row_bytes..row * row_bytes + width as usize * 4].chunks_exact(4) {
+            for pixel in pixels[row * row_bytes..row * row_bytes + width as usize * 4].as_chunks::<4>().0 {
                 let (r, g, b, a) = if format == PixelFormat::BGRA8888 { (pixel[2], pixel[1], pixel[0], pixel[3]) } else { (pixel[0], pixel[1], pixel[2], pixel[3]) };
                 let a = if alpha_format == AlphaFormat::Opaque { 255 } else { a };
                 let scale = |value: u8| match (alpha_format, straight) {
@@ -325,7 +388,7 @@ fn decode_ico_dib(dib: &[u8], entry_w: u32, entry_h: u32, decode_bmp: impl Fn(&[
         clr_used as usize
     };
     let palette_bytes = palette_entries.saturating_mul(4);
-    let xor_row_bytes = (((width as usize).saturating_mul(bpp as usize) + 31) / 32) * 4;
+    let xor_row_bytes = (width as usize).saturating_mul(bpp as usize).div_ceil(32) * 4;
     let xor_bytes = xor_row_bytes.saturating_mul(actual_h as usize);
     let pixel_offset = header_size.saturating_add(palette_bytes);
     let xor_end = pixel_offset.saturating_add(xor_bytes);
@@ -348,12 +411,12 @@ fn decode_ico_dib(dib: &[u8], entry_w: u32, entry_h: u32, decode_bmp: impl Fn(&[
     let bitmap = decode_bmp(&bmp)?;
 
     // Apply the trailing 1bpp AND transparency mask when bpp < 32 or all 32bpp alpha bytes are zero.
-    let and_row_bytes = (((width as usize) + 31) / 32) * 4;
+    let and_row_bytes = (width as usize).div_ceil(32) * 4;
     let and_bytes = and_row_bytes.saturating_mul(actual_h as usize);
     if xor_end.saturating_add(and_bytes) <= dib.len() {
         let and_mask = &dib[xor_end..xor_end + and_bytes];
         let mut pixels = bitmap.pixels.data();
-        let has_alpha = bpp == 32 && pixels.chunks_exact(4).any(|px| px[3] != 0);
+        let has_alpha = bpp == 32 && pixels.as_chunks::<4>().0.iter().any(|px| px[3] != 0);
         if !has_alpha {
             let bottom_up = dib_h >= 0;
             let w = width as usize;
@@ -398,7 +461,7 @@ impl ProGpuBitmap {
                 entries.push((w.saturating_mul(h), bpp, size, w, h, data_off));
             }
         }
-        entries.sort_by(|a, b| (b.0, b.1, b.2).cmp(&(a.0, a.1, a.2)));
+        entries.sort_by_key(|entry| std::cmp::Reverse((entry.0, entry.1, entry.2)));
         let mut last_err = None;
         for &(_, _, size, w, h, data_off) in &entries {
             let slice = &file[data_off..data_off + size];
@@ -460,7 +523,7 @@ impl ProGpuBitmap {
     }
 }
 
-/// A lock of the pixels of a bitmap. Disposing it advances the version of the bitmap.
+/// A lock of the pixels of a bitmap. Disposing or dropping it advances the version of the bitmap.
 struct BitmapLock {
     pixels: Arc<Pixels>,
     size: PixelSize,
@@ -469,6 +532,7 @@ struct BitmapLock {
     format: PixelFormat,
     alpha_format: AlphaFormat,
     mutable: bool,
+    disposed: AtomicBool,
 }
 
 impl ILockedFramebuffer for BitmapLock {
@@ -503,9 +567,15 @@ impl ILockedFramebuffer for BitmapLock {
     }
 
     fn dispose(&self) {
-        if self.mutable {
+        if !self.disposed.swap(true, Ordering::AcqRel) && self.mutable {
             self.pixels.version.fetch_add(1, Ordering::Relaxed);
         }
+    }
+}
+
+impl Drop for BitmapLock {
+    fn drop(&mut self) {
+        self.dispose();
     }
 }
 
@@ -527,6 +597,7 @@ impl IReadableBitmapImpl for ProGpuBitmap {
             format: self.format,
             alpha_format: self.alpha_format,
             mutable: self.mutable,
+            disposed: AtomicBool::new(false),
         })
     }
 }
@@ -555,7 +626,7 @@ pub(crate) fn write_frame(
         for row in 0..height {
             let source = &frame[row * width * 4..(row + 1) * width * 4];
             let destination = &mut target[row * row_bytes..row * row_bytes + width * 2];
-            for (pixel, out) in source.chunks_exact(4).zip(destination.chunks_exact_mut(2)) {
+            for (pixel, out) in source.as_chunks::<4>().0.iter().zip(destination.as_chunks_mut::<2>().0.iter_mut()) {
                 let v = ((u16::from(pixel[0]) >> 3) << 11) | ((u16::from(pixel[1]) >> 2) << 5) | (u16::from(pixel[2]) >> 3);
                 out.copy_from_slice(&v.to_le_bytes());
             }
@@ -566,7 +637,7 @@ pub(crate) fn write_frame(
     for row in 0..height {
         let source = &frame[row * width * 4..(row + 1) * width * 4];
         let destination = &mut target[row * row_bytes..row * row_bytes + width * 4];
-        for (pixel, out) in source.chunks_exact(4).zip(destination.chunks_exact_mut(4)) {
+        for (pixel, out) in source.as_chunks::<4>().0.iter().zip(destination.as_chunks_mut::<4>().0.iter_mut()) {
             let (mut r, mut g, mut b, mut a) = (pixel[0], pixel[1], pixel[2], pixel[3]);
             match alpha_format {
                 AlphaFormat::Premul => {}

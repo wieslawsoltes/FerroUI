@@ -92,30 +92,7 @@ fn resized(
     width: bool,
     mode: BitmapInterpolationMode,
 ) -> io::Result<Bitmap> {
-    if dimension <= 0 {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "Decode dimension must be positive",
-        ));
-    }
-    let bitmap = Bitmap::decode(stream)?;
-    let s = bitmap.pixel_size();
-    let size = if width {
-        PixelSize::new(
-            dimension,
-            (s.height as f64 * dimension as f64 / s.width as f64)
-                .floor()
-                .max(1.) as i32,
-        )
-    } else {
-        PixelSize::new(
-            (s.width as f64 * dimension as f64 / s.height as f64)
-                .floor()
-                .max(1.) as i32,
-            dimension,
-        )
-    };
-    Ok(Bitmap::resized(&bitmap, size, mode))
+    Bitmap::decode_to_size(stream, dimension, width, mode)
 }
 impl IPlatformRenderInterface for QuartzRenderInterface {
     fn create_ellipse_geometry(&self, r: Rect) -> Arc<dyn IGeometryImpl> {

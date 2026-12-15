@@ -1,5 +1,6 @@
 use crate::gpu::{log_render_failure, premultiply_pixel, VelloGpuTexture, VelloWgpuDevice};
-use crate::scene::image_textures::{release_unused_textures, rgba_bytes};
+use crate::scene::image_textures::{release_retired_textures, release_unused_textures, rgba_bytes};
+use ferroui_base::platform::MemoryTrimLevel;
 use crate::scene::vello_cpu_scene_sink::{axis_aligned_rect, closed_form_std_dev, prepare, stroke_outline, with_prepared};
 use crate::scene::{
     IVelloSceneSink, VelloSceneBrush, VelloSceneCapabilities, VelloSceneFilterCapabilities, VelloSceneGlyphRun,
@@ -63,7 +64,80 @@ struct GpuRendererState {
     /// The textures of the images of the last renders, by the identity of
     /// their pixels, each with the render it was last drawn in.
     image_textures: HashMap<u64, (wgpu::Texture, u64)>,
+    retired_seen: u64,
     render_count: u64,
+    /// Persistent scratch texture reused across overflow-chunk flushes so heavy scenes never
+    /// allocate and destroy a full-target GPU texture on every frame.
+    overflow_scratch: Option<Arc<crate::gpu::VelloDeviceTexture>>,
+}
+
+pub(crate) fn trim_gpu_renderer_state(device: &VelloWgpuDevice, level: MemoryTrimLevel) {
+    device.try_with_renderer_state::<GpuRendererState, _>(|device, state| {
+        let mut released = release_retired_textures(
+            &mut state.image_textures,
+            &mut state.retired_seen,
+            |(texture, _)| texture.destroy(),
+        );
+        match level {
+            MemoryTrimLevel::Idle => {
+                released += release_unused_textures(
+                    &mut state.image_textures,
+                    state.render_count,
+                    |(texture, last_used)| (*last_used, rgba_bytes(texture.width(), texture.height())),
+                    |(texture, _)| texture.destroy(),
+                );
+                if state.overflow_scratch.take().is_some() {
+                    released += 1;
+                }
+            }
+            MemoryTrimLevel::Background => {
+                for (_, (texture, _)) in state.image_textures.drain() {
+                    texture.destroy();
+                    released += 1;
+                }
+                if let Some(tex) = state.intermediate.take() {
+                    tex.destroy();
+                    released += 1;
+                }
+                if let Some(tex) = state.region.take() {
+                    tex.destroy();
+                    released += 1;
+                }
+                if state.backdrop.take().is_some() {
+                    released += 1;
+                }
+                if state.overflow_scratch.take().is_some() {
+                    released += 1;
+                }
+            }
+            MemoryTrimLevel::Critical => {
+                for (_, (texture, _)) in state.image_textures.drain() {
+                    texture.destroy();
+                    released += 1;
+                }
+                if let Some(tex) = state.intermediate.take() {
+                    tex.destroy();
+                    released += 1;
+                }
+                if let Some(tex) = state.region.take() {
+                    tex.destroy();
+                    released += 1;
+                }
+                if state.backdrop.take().is_some() {
+                    released += 1;
+                }
+                if state.overflow_scratch.take().is_some() {
+                    released += 1;
+                }
+                state.renderers.clear();
+                state.places.clear();
+                released += 1;
+            }
+        }
+        if released > 0 && !device.is_lost() {
+            let _ = device.device().poll(wgpu::PollType::Poll);
+        }
+    });
 }
 
 /// The size and the alpha form of an image a scene paints with.
@@ -592,6 +666,7 @@ impl VelloGpuSceneSink {
         view: &wgpu::TextureView,
         width: u32,
         height: u32,
+        advance_frame: bool,
     ) -> Result<(), String> {
         if !state.renderers.contains_key(&anti_aliasing) {
             let options = RendererOptions {
@@ -610,11 +685,21 @@ impl VelloGpuSceneSink {
             antialiasing_method: anti_aliasing.config(),
         };
 
+        // Deterministically destroy GPU textures whose owning bitmaps were disposed or dropped,
+        // even on empty frames that draw no images.
+        let retired = release_retired_textures(
+            &mut state.image_textures,
+            &mut state.retired_seen,
+            |(texture, _)| texture.destroy(),
+        );
+
         // What the scene paints with takes the places of the images that
         // stand for it, for this render: the textures of the device as they
         // are, the pixels of an image as a texture that is made when the
         // image is first drawn and kept while it is drawn.
-        state.render_count += 1;
+        if advance_frame {
+            state.render_count += 1;
+        }
         let render_count = state.render_count;
         for (image, source) in images {
             let texture = match source {
@@ -637,11 +722,11 @@ impl VelloGpuSceneSink {
                 }),
             );
         }
-        release_unused_textures(
+        let evicted = release_unused_textures(
             &mut state.image_textures,
             render_count,
             |(texture, last_used)| (*last_used, rgba_bytes(texture.width(), texture.height())),
-            drop,
+            |(texture, _)| texture.destroy(),
         );
 
         let result = {
@@ -653,6 +738,9 @@ impl VelloGpuSceneSink {
 
         for (image, _) in images {
             renderer.override_image(image, None);
+        }
+        if (retired > 0 || evicted > 0) && !device.is_lost() {
+            let _ = device.device().poll(wgpu::PollType::Poll);
         }
 
         result
@@ -676,18 +764,27 @@ impl VelloGpuSceneSink {
             let scene = combined.as_ref().unwrap_or(&self.scene);
             let (images, anti_aliasing) = (&self.images, self.anti_aliasing);
             return self.device.with_renderer_state(Self::new_state, |device, state| {
-                Self::render(scene, images, anti_aliasing, device, state, &view, width, height)
+                Self::render(scene, images, anti_aliasing, device, state, &view, width, height, true)
             });
         }
 
         let mut chunks = std::mem::take(&mut self.overflow_chunks);
         chunks.push(std::mem::take(&mut self.scene));
-        let scratch = crate::gpu::VelloDeviceTexture::new(
-            &self.device,
-            width,
-            height,
-            crate::gpu::VelloTextureAlpha::Straight,
-        );
+        let dev_arc = self.device.clone();
+        let scratch = self.device.with_renderer_state(Self::new_state, |_device, state| {
+            let reuse = state.overflow_scratch.as_ref().is_some_and(|tex| {
+                tex.texture().width() == width && tex.texture().height() == height
+            });
+            if !reuse {
+                state.overflow_scratch = Some(crate::gpu::VelloDeviceTexture::new(
+                    &dev_arc,
+                    width,
+                    height,
+                    crate::gpu::VelloTextureAlpha::Straight,
+                ));
+            }
+            state.overflow_scratch.as_ref().unwrap().clone()
+        });
         let scratch_paint = VelloScenePaint {
             brush: VelloSceneBrush::Texture(VelloSceneTexture {
                 texture: scratch.clone(),
@@ -720,7 +817,7 @@ impl VelloGpuSceneSink {
             let scene = combined.as_ref().unwrap_or(&chunk);
             let images = &self.images;
             self.device.with_renderer_state(Self::new_state, |device, state| {
-                Self::render(scene, images, anti_aliasing, device, state, &view, width, height)
+                Self::render(scene, images, anti_aliasing, device, state, &view, width, height, index == 0)
             })?;
         }
         Ok(())
@@ -844,7 +941,9 @@ impl VelloGpuSceneSink {
             backdrop: None,
             places: HashMap::new(),
             image_textures: HashMap::new(),
+            retired_seen: 0,
             render_count: 0,
+            overflow_scratch: None,
         }
     }
 

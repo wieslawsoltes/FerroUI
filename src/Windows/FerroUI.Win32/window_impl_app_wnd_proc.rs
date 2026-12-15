@@ -489,7 +489,7 @@ mod imp {
     use std::cell::LazyCell;
     use ferroui_base::threading::{Dispatcher, DispatcherPriority};
     use ferroui_controls::automation::peers::ControlAutomationPeer;
-    use ferroui_controls::platform::{IScreenImpl, ScreensBaseImplExt};
+    use ferroui_controls::platform::IScreenImpl;
     use ferroui_controls::Control;
     use ferroui_controls::{WindowCloseReason, WindowDecorations, WindowResizeReason};
     use std::rc::Rc;
@@ -1143,6 +1143,12 @@ mod imp {
 
                     let state_changed = window_state != self.last_window_state();
                     self.set_last_window_state(window_state);
+
+                    if state_changed && window_state == WindowState::Minimized {
+                        ferroui_base::rendering::composition::Compositor::request_memory_trim(
+                            ferroui_base::platform::MemoryTrimLevel::Background,
+                        );
+                    }
 
                     if size == SizeCommand::RESTORED || size == SizeCommand::MAXIMIZED {
                         let client_size = client_size_from_l_param(l_param);
