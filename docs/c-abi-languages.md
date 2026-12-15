@@ -3,9 +3,10 @@
 FerroUI is a Rust framework with one C ABI (`ferroui-capi`, the header
 `src/FerroUI.CApi/include/ferroui.h`) that every language with a foreign function interface
 can call. This guide is for application and binding authors: how to call it correctly from
-your language, and how to take the fastest path for each kind of work. The reference of
-every function is docs/c-abi.md; the rules generated bindings follow are
-docs/bindings-design.md.
+your language, and how to take the fastest path for each kind of work. The core ABI specification
+is docs/c-abi.md; the generated per-area reference catalog (every function, struct, enum, callback
+table, constant, ownership/threading rule, memory-sharing shape, and 8-language example) is
+docs/c-abi-reference.md; the rules generated bindings follow are docs/bindings-design.md.
 
 ## 1. Start from a generated binding
 
@@ -403,3 +404,69 @@ root.Release();
   whenever the wake callback fires or after `FerroHost.NextWake()` milliseconds.
 - See `samples/CApi/csharp/hosted_sample/` (`make -C samples/CApi test-csharp-hosted`) for a
   runnable host-driven CoreCLR sample using a minimal core-only manifest (`"abi": []`).
+
+## 11. Model format 2, zero-copy memory sharing, trimmed libraries, and benchmarks (#2105)
+
+All eight language bindings (`C++`, `C#`, `Dart`, `Go`, `Osprey`, `Python`, `Swift`, and `Zig`)
+consume API model format 2 (`bindings/model/ferroui-api.json` plus the generated area headers
+under `src/FerroUI.CApi.*/include/`).
+
+### 11.1 Zero-copy memory sharing and model-format-2 primitives per language
+
+| Language | Asynchronous operation | Zero-copy slice / buffer view | Opaque handle | Lazy symbol probe & missing-symbol behavior |
+| --- | --- | --- | --- | --- |
+| C++ | `ferroui::Operation` | `ferroui::SliceView<T>`, `ferroui::MemorySpan<T>` (`std::span<T>` in C++20), `BufferLock::span()` | `ferroui::OpaqueHandle` | `ferroui::has_symbol(...)`; `detail::require_symbol` throws `ferroui::Error(FERRO_NOT_SUPPORTED, "... ferroui.json ...")` |
+| C# | `FerroOperation` | `SliceView<T>.AsSpan()` (`ReadOnlySpan<T>`), `BufferLock` (`Span<byte>`) | `OpaqueHandle` | `FerroOperation.HasSymbol(...)`; `Native.RequireExport` throws `FerroException(-12, "... ferroui.json ...")` |
+| Dart | `FerroOperation` | `SliceView` (`Uint8List`/`Float32List`/`Int64List`), `BufferLock` | `OpaqueHandle` | `hasSymbol(...)`; `_requireLib` throws `FerroError(ferroNotSupported, "... ferroui.json ...")` |
+| Go | `ferroui.Operation` | `SliceView[T].Slice()` (`unsafe.Slice`), `BufferLock.Memory` | `ferroui.OpaqueHandle` | `ferroui.HasSymbol(...)`; `RequireGeneratedSymbol` / `NewOperation` return `*Error{Status: StatusNotSupported, ... ferroui.json ...}` |
+| Osprey | `ferro_operation_*` externs | Manifest-selected `functions` / `generated_areas` externs | `ferro_opaque_*` externs | `hasSelectedSymbol(symbol)` + `requireAvailable(symbol, available)` returning `Error` naming `ferroui.json` |
+| Python | `Operation` | `SliceView.view` (`memoryview`), `BufferLock.view` + `__buffer__` | `OpaqueHandle` | `has_symbol(...)`; `_LazyFn` raises `FerroError(FERRO_NOT_SUPPORTED, "... ferroui.json ...")` |
+| Swift | `FerroOperation` | `SliceView<Element>.elements` (`UnsafeBufferPointer<Element>`) | `OpaqueHandle` | `hasSymbol(...)`; `Library.require` throws `FerroError(status: ferroNotSupported, ... ferroui.json ...)` |
+| Zig | `ui.Operation` | `ui.SliceView(T).slice()` (`[]const T`) | `ui.OpaqueHandle` | `ui.hasSymbol(...)`; `ui.requireSymbol` returns `Error.NotSupported` with `lastNotSupportedMessage()` naming `ferroui.json` |
+
+### 11.2 Trimmed-library loading (`#2118`)
+
+Every language binding resolves optional and generated area symbols lazily on first call instead of
+at library load time. A binary linked or opened against a per-application library built with a
+minimal manifest (or `--no-default-features --features type-tables`) loads cleanly, executes core
+object/property/event calls normally, and reports `FERRO_NOT_SUPPORTED` (`-12`) with a message
+instructing the caller to add the missing area or function to `ferroui.json` and rebuild the
+library.
+
+Run the trimmed-library test suite per language with `samples/CApi/Makefile`:
+
+```sh
+make -C samples/CApi test-trimmed-cpp    CARGO_FLAGS="--no-default-features --features type-tables"
+make -C samples/CApi test-trimmed-python CARGO_FLAGS="--no-default-features --features type-tables"
+make -C samples/CApi test-trimmed-swift  CARGO_FLAGS="--no-default-features --features type-tables"
+make -C samples/CApi test-trimmed-dart   CARGO_FLAGS="--no-default-features --features type-tables"
+make -C samples/CApi test-trimmed-csharp CARGO_FLAGS="--no-default-features --features type-tables"
+make -C samples/CApi test-trimmed-zig    CARGO_FLAGS="--no-default-features --features type-tables"
+make -C samples/CApi test-trimmed-go     CARGO_FLAGS="--no-default-features --features type-tables,images,animations,input"
+```
+
+### 11.3 Measured call overhead, memory-sharing, and bulk paths (Apple M3 Pro, release)
+
+Generated functions vs hand-written calls (`cargo bench --locked -p ferroui-capi-controls --bench generated_pairs`):
+
+| Operation | Generated (ns/op) | Hand-written / alt (ns/op) | Rust (ns/op) | Delta |
+| --- | ---: | ---: | ---: | ---: |
+| Enumeration write (`ClickMode`) | 32.2 | 75.5 | 27.1 | -43.3 ns |
+| Enumeration read (`ClickMode`) | 5.6 | 57.6 | 2.4 | -52.1 ns |
+| C struct write (`BorderThickness`) | 35.5 | 288.6 | 30.4 | -253.1 ns |
+| C struct write vs scalar (`MinWidth`) | 34.6 | 36.7 | 30.3 | -2.1 ns |
+| C struct read (`BorderThickness`) | 5.1 | 7.6 | 1.8 | -2.5 ns |
+| Text read (`TextBlock.Text`) | 32.0 | 32.8 | 22.4 | -0.7 ns |
+| Event subscribe + raise + unsubscribe (`Click`) | 139.0 | 137.0 | 28.9 | +2.0 ns |
+| Borrowed slice in (`128 KiB` UTF-16) | 1,650.8 | 1,612.9 | 1,612.9 | +37.9 ns |
+| In-place mutable buffer (`1 MiB` RGBA8) | 568,031.2 | 1,603,012.5 | 1,603,012.5 | zero-copy |
+| Sequence out (`SharpenEffect::kernel`: caller buf vs `FerroSlice` `_view`) | 2.8 | 21.9 | 1.6 | -19.1 ns |
+
+Bulk data paths (`cargo bench --locked -p ferroui-capi --no-default-features --features areas --bench call_overhead`):
+
+| Operation | Rust (ns/op) | C ABI (ns/op) | Notes |
+| --- | ---: | ---: | --- |
+| `list: insert and remove 1,000,000 keys` | 2,151,458 | 2,234,313 | 2.23 ms for 1M keys (+3.8% over Rust) |
+| `list: read across 1,000,000 keys` | 1.4 | 48.7 | Indexed lookup over 1M-row list |
+| `4K frame 3840x2160 zero-copy lock+write` (`33.2 MB`) | 418,500 | 363,583 | 0.36 ms/frame (~91 GB/s, 4.6x faster than copying) |
+| `4K frame 3840x2160 copy via ferro_buffer_write` (`33.2 MB`) | 1,036,083 | 1,666,694 | Copying full-frame baseline |
