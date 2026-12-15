@@ -41,6 +41,10 @@
     {
       "crate": "ferroui_pdfium_sys",
       "reason": "Low-level raw FFI bindings to the external C library PDFium; foreign languages use ferroui-controls-pdf or PDFium's own C headers directly."
+    },
+    {
+      "crate": "ferroui_controls_virtual_image",
+      "reason": "Viewport-gated async virtual image loader crate added in #2352 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
     }
   ],
   "rules": [
