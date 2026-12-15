@@ -96,7 +96,12 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("css_mirror_style 1 1", "1"),
     ("css_mirror_style 0 14", "-14"),
     ("sfnt_checksum 0", "2981146554"),
-    ("codebase_unit_count", "196"),
+    ("codebase_unit_count", "200"),
+    ("vi_quantize 0 32", "0"),
+    ("vi_quantize 150 32", "160"),
+    ("vi_decode_mode 64 64 256 256", "full"),
+    ("vi_decode_mode 4000 2000 256 256", "width 256"),
+    ("vi_decode_mode 2000 4000 256 256", "height 256"),
     ("dock_resize 5000 5000 4500 1000 9000 2000 9000", "8000 2000"),
     ("tdg_cell_end 3 -5 6", "0"),
     ("tdg_move_index 1 1 4 2", "4"),
@@ -346,10 +351,36 @@ def run_oracle_tests(formal_dir: Path) -> float:
     return dt
 
 
+def run_conformance_check(formal_dir: Path) -> float:
+    t0 = time.monotonic()
+    run_step("build export_conformance", ["lake", "build", "--wfail", "export_conformance"], formal_dir)
+    proc = subprocess.run(
+        ["lake", "exe", "export_conformance"],
+        text=True,
+        capture_output=True,
+        cwd=str(formal_dir),
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"export_conformance exited with {proc.returncode}: {proc.stderr}")
+    committed = formal_dir / "conformance_vectors.json"
+    if not committed.is_file():
+        raise RuntimeError(f"Missing committed conformance fixture: {committed}")
+    expected = committed.read_text(encoding="utf-8")
+    if proc.stdout != expected:
+        raise RuntimeError(
+            "conformance_vectors.json drift detected! Re-run: lake exe export_conformance --write conformance_vectors.json"
+        )
+    dt = time.monotonic() - t0
+    print(f"[ferroui-verify] OK conformance-vectors (zero drift vs {committed.name} in {dt:.2f}s)")
+    return dt
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="FerroLean formal verification runner")
     parser.add_argument("--build", action="store_true", help="Build Lean 4 proofs (--wfail)")
     parser.add_argument("--audit", action="store_true", help="Run kernel axiom audit (0 sorry, 0 custom axioms)")
+    parser.add_argument("--kernel-check", action="store_true", help="Run independent kernel replay (`lake env leanchecker --fresh FerroLean`)")
+    parser.add_argument("--conformance", action="store_true", help="Run `lake exe export_conformance` and assert zero drift vs conformance_vectors.json")
     parser.add_argument("--write-laws", action="store_true", help="Write generated manifests/reports into formal/build/")
     parser.add_argument("--contracts", action="store_true", help="Run source-contract drift check")
     parser.add_argument("--shader-coverage", action="store_true", help="Run 100%% shader coverage & drift gate")
@@ -370,16 +401,27 @@ def main() -> int:
 
     formal_dir = Path(__file__).resolve().parent.parent
 
-    if not any([args.build, args.audit, args.write_laws, args.contracts, args.shader_coverage, args.text_coverage, args.codebase_coverage, args.proof_coverage, args.api_coverage, args.change_gate, args.naming, args.oracle_test, args.ast_constants, args.cross_lang_oracle, args.clean, args.all]):
+    if not any([args.build, args.audit, args.kernel_check, args.conformance, args.write_laws, args.contracts, args.shader_coverage, args.text_coverage, args.codebase_coverage, args.proof_coverage, args.api_coverage, args.change_gate, args.naming, args.oracle_test, args.ast_constants, args.cross_lang_oracle, args.clean, args.all]):
         args.all = True
 
     timings: list[tuple[str, float]] = []
     try:
         if args.all or args.build:
             timings.append(("lake build --wfail", run_step("lake build --wfail", ["lake", "build", "--wfail"], formal_dir)))
+        if args.kernel_check:
+            try:
+                import resource
+                soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+                if soft < 8192:
+                    resource.setrlimit(resource.RLIMIT_NOFILE, (min(8192, hard), hard))
+            except Exception:
+                pass
+            timings.append(("leanchecker replay", run_step("leanchecker replay", ["lake", "env", "leanchecker", "--fresh", "FerroLean"], formal_dir)))
         if args.all or args.audit or args.write_laws:
             cmd = ["lake", "env", "lean", "--run", "Audit.lean", "write"]
             timings.append(("kernel axiom audit", run_step("kernel axiom audit", cmd, formal_dir)))
+        if args.all or args.conformance:
+            timings.append(("conformance export", run_conformance_check(formal_dir)))
         if args.all or args.contracts:
             timings.append((
                 "source contracts",

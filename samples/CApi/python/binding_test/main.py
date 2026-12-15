@@ -11,10 +11,13 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "bindings", "python", "full"))
 
 from ferroui import (  # noqa: E402
-    Bitmap, Border, BufferLock, Button, Control, Event, FerroError, FerroObject, Grid,
-    HorizontalAlignment, KeyFrameAnimation, PIXEL_BGRA8888, StackPanel, TextBlock, ValueBatch,
-    WeakObject, animation_clock_advance, animation_clock_manual, check_library, event_id,
-    get_values, init, load_markup, property_id, raise_event, release_any, release_drain, set_values,
+    Bitmap, Border, BufferLock, Button, Control, Event, FERRO_CONTROLS_CLICK_MODE_PRESS,
+    FERRO_NOT_SUPPORTED, FERRO_OK, FERRO_PENDING, FerroBaseThickness, FerroError, FerroObject,
+    FerroSlice, Grid, HorizontalAlignment, KeyFrameAnimation, Operation, PIXEL_BGRA8888,
+    SliceView, StackPanel, TextBlock, ValueBatch, WeakObject, animation_clock_advance,
+    animation_clock_manual, check_library, event_id, ferro_border_set_border_thickness,
+    get_values, has_symbol, init, load_markup, property_id, raise_event, release_any,
+    release_drain, set_values,
 )
 
 import ferroui as _ferroui  # noqa: E402
@@ -395,7 +398,55 @@ def test_diagnostics():
     check(set_sink(sink(), 0, 0) == 0, "the sink taken out")
 
 
+def test_model_v2_and_trimmed():
+    check(has_symbol("ferro_init"), "has_symbol finds core export")
+    check(not has_symbol("ferro_nonexistent_trimmed_symbol"), "has_symbol rejects absent export")
+    check(FERRO_CONTROLS_CLICK_MODE_PRESS == 1, "model v2 enum constant")
+    thickness = FerroBaseThickness(1.0, 2.0, 3.0, 4.0)
+    check(thickness.left == 1.0 and thickness.bottom == 4.0, "model v2 struct fields")
+
+    trimmed = os.environ.get("FERROUI_TRIMMED") == "1"
+    if trimmed:
+        check(not has_symbol("ferro_operation_new"), "trimmed library omits operations")
+        check(not has_symbol("ferro_bitmap_create"), "trimmed library omits images")
+        try:
+            Bitmap.create(8, 8)
+            check(False, "trimmed library must fail Bitmap.create")
+        except FerroError as error:
+            check(error.status == FERRO_NOT_SUPPORTED and "ferroui.json" in error.message,
+                  "trimmed library Bitmap.create reports FERRO_NOT_SUPPORTED naming ferroui.json")
+    if has_symbol("ferro_operation_new"):
+        with Operation.create() as op:
+            check(op.status == FERRO_PENDING, "operation starts pending")
+            op.set_progress(0.5)
+            check(abs(op.progress - 0.5) < 1e-6, "operation progress round-trip")
+            op.set_value(42)
+            op.complete(FERRO_OK)
+            check(op.status == FERRO_OK, "operation completed")
+            check(op.value == 42, "operation value round-trip")
+    else:
+        try:
+            Operation.create()
+            check(False, "trimmed library must fail missing operation symbol")
+        except FerroError as error:
+            check(error.status == FERRO_NOT_SUPPORTED and "ferroui.json" in error.message,
+                  "trimmed library reports FERRO_NOT_SUPPORTED naming ferroui.json")
+
+    empty_slice = SliceView(FerroSlice(None, 0, 4, 0))
+    check(len(empty_slice.view) == 0, "SliceView memoryview")
+    empty_slice.release()
+
+    if not has_symbol("ferro_border_set_border_thickness"):
+        try:
+            ferro_border_set_border_thickness(0, thickness)
+            check(False, "absent generated symbol must raise FerroError")
+        except FerroError as error:
+            check(error.status == FERRO_NOT_SUPPORTED and "ferroui.json" in error.message,
+                  "absent generated symbol reports FERRO_NOT_SUPPORTED naming ferroui.json")
+
+
 if __name__ == "__main__":
+    trimmed = os.environ.get("FERROUI_TRIMMED") == "1"
     init()
     check_library()
     test_values()
@@ -404,17 +455,19 @@ if __name__ == "__main__":
     test_wrappers()
     test_events()
     test_errors()
-    test_tagged_values()
-    test_lifetimes()
-    test_diagnostics()
-    test_system()
-    test_theming()
-    test_lists()
-    test_data()
-    test_operations()
-    test_images()
-    test_event_data()
-    test_animations()
-    if os.environ.get("FERROUI_MARKUP") == "1":
+    if not trimmed:
+        test_tagged_values()
+        test_lifetimes()
+        test_diagnostics()
+        test_system()
+        test_theming()
+        test_lists()
+        test_data()
+        test_operations()
+        test_images()
+        test_event_data()
+        test_animations()
+    test_model_v2_and_trimmed()
+    if not trimmed and os.environ.get("FERROUI_MARKUP") == "1":
         test_markup()
     print(f"ok: {checks} checks")

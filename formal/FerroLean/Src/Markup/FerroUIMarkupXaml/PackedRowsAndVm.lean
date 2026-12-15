@@ -72,7 +72,7 @@ theorem compact_rle_capture_hits_first_segment (f0 g0 idx : Nat) (rest : List (N
   cases rest with
   | nil => rfl
   | cons p ps =>
-    have hgt : idx < p.1 := hnext p (List.mem_cons_self _ _)
+    have hgt : idx < p.1 := hnext p (List.mem_cons_self)
     have hnot : ¬ (p.1 ≤ idx) := by omega
     simp [lookupRleCaptureAux, hnot]
 
@@ -252,7 +252,7 @@ theorem selector_validator_implies_exec_succeeds
             have h2n : ¬ (nstk.length < n - 1) := by omega
             simp only [Bool.not_true, Bool.or_false, h1, h2, ↓reduceIte] at hval
             unfold execSelOps
-            simp only [h1, h2n, Bool.or_self, Bool.false_eq_true, ↓reduceIte]
+            simp only [h1, h2n, Bool.or_self]
             exact ih (bstk.drop (n - 1)) (nstk.drop (n - 1)) true (some (v + n)) caps
               (by simp [hlen]) rfl hval
     | endOp =>
