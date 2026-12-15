@@ -42109,6 +42109,30 @@
       "pattern": "pub\\ trait\\ ILocalTargetMetadata\\ \\{\\}"
     },
     {
+      "id": "src.ferro_ui_progpu_rust.window_surface_retained_pipelined_and_android_handle_guard",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/window_surface.rs",
+      "pattern": "fn ensure_surface_caps\\([\\s\\S]*?fn prepare_frame_ahead\\(&self, _scene_info: &RenderTargetSceneInfo\\) -> bool",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.window_surface_lifecycle_close_fail_closed"
+    },
+    {
+      "id": "src.ferro_ui_progpu_rust.pipelined_layer_cross_platform_format_aware",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/pipelined_layer.rs",
+      "pattern": "pub\\(crate\\) fn new_with_format\\([\\s\\S]*?TargetFormat::Rgba8 => g\\.offscreen\\(\\)\\.cloned\\(\\)",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart01.pipelined_layer_pipelining_mode_discriminants_valid"
+    },
+    {
+      "id": "src.ferro_ui_progpu.window_surface_retained_pipelined_and_android_handle_guard",
+      "file": "src/ProGPU/FerroUI.ProGPU/window_surface.rs",
+      "pattern": "fn ensure_surface_caps\\([\\s\\S]*?fn prepare_frame_ahead\\(&self, _scene_info: &RenderTargetSceneInfo\\) -> bool",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.window_surface_acquired_discriminants_valid"
+    },
+    {
+      "id": "src.ferro_ui_progpu.device_reusable_readback_staging_and_explicit_limits",
+      "file": "src/ProGPU/FerroUI.ProGPU/device.rs",
+      "pattern": "pub\\(crate\\) fn trim_readback_staging\\(&self\\)",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.device_pro_gpu_device_error_discriminants_valid"
+    },
+    {
       "id": "src.ferro_dock_model_ferro.mdi_document_metadata_imdi_document_metadata_type_contract",
       "file": "src/Dock/FerroDock.Model.Ferro/mdi_document_metadata.rs",
       "law": "FerroLean.Src.Dock.FerroDockModelFerro.RootFilesPart02.mdi_document_metadata_imdi_document_metadata_type_contract",
