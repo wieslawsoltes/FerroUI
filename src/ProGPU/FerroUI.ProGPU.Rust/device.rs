@@ -1,7 +1,7 @@
 //! Pure-Rust WebGPU device (`wgpu 30`) and `ProGPU.Rust` `NativeEngine` wrapper with zero-copy
 //! macOS Metal interop (`wgpu::hal::api::Metal`).
 
-#[cfg(any(target_os = "macos", target_os = "ios", test))]
+#[cfg(any(not(target_os = "emscripten"), test))]
 use crate::native_abi::groups::*;
 use crate::native_abi::progpu::*;
 use crate::outline_log::{self, Entry};
@@ -138,7 +138,7 @@ fn pipeline_cache_path(info: &wgpu::AdapterInfo) -> Option<std::path::PathBuf> {
     let root = if let Some(dir) = std::env::var_os("FERROUI_SHADER_CACHE_DIR") {
         std::path::PathBuf::from(dir)
     } else {
-        #[cfg(target_os = "macos")]
+        #[cfg(target_vendor = "apple")]
         {
             std::path::PathBuf::from(std::env::var_os("HOME")?).join("Library/Caches")
         }
@@ -146,7 +146,7 @@ fn pipeline_cache_path(info: &wgpu::AdapterInfo) -> Option<std::path::PathBuf> {
         {
             std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")?)
         }
-        #[cfg(not(any(target_os = "macos", windows)))]
+        #[cfg(not(any(target_vendor = "apple", windows)))]
         {
             if let Some(xdg) = std::env::var_os("XDG_CACHE_HOME").filter(|v| !v.is_empty()) {
                 std::path::PathBuf::from(xdg)
@@ -170,7 +170,7 @@ fn pipeline_cache_path(info: &wgpu::AdapterInfo) -> Option<std::path::PathBuf> {
     mix(format!("{:?}", info.backend).as_bytes());
     mix(info.driver.as_bytes());
     mix(info.driver_info.as_bytes());
-    #[cfg(target_os = "macos")]
+    #[cfg(target_vendor = "apple")]
     {
         if std::env::var_os("FERROUI_SHADER_CACHE_DIR").is_none() {
             let app = std::env::current_exe()
@@ -262,7 +262,7 @@ fn pipeline_record_cache_path(format: TargetFormat) -> Option<std::path::PathBuf
     let root = if let Some(dir) = std::env::var_os("FERROUI_SHADER_CACHE_DIR") {
         std::path::PathBuf::from(dir)
     } else {
-        #[cfg(target_os = "macos")]
+        #[cfg(target_vendor = "apple")]
         {
             std::path::PathBuf::from(std::env::var_os("HOME")?).join("Library/Caches")
         }
@@ -270,7 +270,7 @@ fn pipeline_record_cache_path(format: TargetFormat) -> Option<std::path::PathBuf
         {
             std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")?)
         }
-        #[cfg(not(any(target_os = "macos", windows)))]
+        #[cfg(not(any(target_vendor = "apple", windows)))]
         {
             if let Some(xdg) = std::env::var_os("XDG_CACHE_HOME").filter(|v| !v.is_empty()) {
                 std::path::PathBuf::from(xdg)
@@ -294,7 +294,7 @@ fn pipeline_record_cache_path(format: TargetFormat) -> Option<std::path::PathBuf
         TargetFormat::Bgra8 => "bgra8",
         TargetFormat::Rgba8 => "rgba8",
     };
-    #[cfg(target_os = "macos")]
+    #[cfg(target_vendor = "apple")]
     {
         if std::env::var_os("FERROUI_SHADER_CACHE_DIR").is_none() {
             return Some(root.join(&exe_name).join("progpu").join(format!("rust-{fmt}-{hash:016x}.pgpr")));
@@ -376,7 +376,7 @@ impl ProGpuDevice {
             .ok()?;
             Some((instance, adapter))
         };
-        let (instance, adapter) = if cfg!(target_os = "macos") {
+        let (instance, adapter) = if cfg!(any(target_os = "macos", all(target_os = "ios", not(target_abi = "sim")))) {
             try_open(wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE)
                 .or_else(|| try_open(wgpu::InstanceFlags::empty()))
         } else {
@@ -456,7 +456,7 @@ impl ProGpuDevice {
         // On macOS, `STRICT_WEBGPU_COMPLIANCE` skips wgpu-hal 31's Metal ICB startup probe
         // (40-100 ms); on iOS Simulator it rejects adapters lacking desktop `CORE_FEATURES_AND_LIMITS`,
         // so fall back to `InstanceFlags::empty()`.
-        let (instance, adapter) = if cfg!(target_os = "macos") {
+        let (instance, adapter) = if cfg!(any(target_os = "macos", all(target_os = "ios", not(target_abi = "sim")))) {
             find_metal_adapter(wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE)
                 .or_else(|| find_metal_adapter(wgpu::InstanceFlags::empty()))
         } else {
@@ -1017,7 +1017,7 @@ impl ProGpuEngine {
 
     /// Creates a standalone thread-transferable `NativeEngine` sharing `pipelines` (for macOS
     /// multi-band parallel render workers in `pipelined_layer.rs`).
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(not(target_os = "emscripten"))]
     pub(crate) fn new_raw_shared(
         device: &wgpu::Device,
         queue: &wgpu::Queue,
@@ -1286,7 +1286,7 @@ impl ProGpuEngine {
     }
 
     /// One-call stream/group-delta submission and render.
-    #[cfg(any(target_os = "macos", target_os = "ios", test))]
+    #[cfg(any(not(target_os = "emscripten"), test))]
     pub(crate) fn submit_scene_stream(
         &self,
         stream: &[u8],
@@ -1327,7 +1327,7 @@ impl ProGpuEngine {
     }
 
     /// Applies an atomic group-delta update.
-    #[cfg(any(target_os = "macos", target_os = "ios", test))]
+    #[cfg(any(not(target_os = "emscripten"), test))]
     pub(crate) fn apply_group_delta(
         &self,
         delta: &[u8],
@@ -1381,7 +1381,7 @@ impl ProGpuEngine {
     }
 
     /// Diagnostic description if a group delta was refused.
-    #[cfg(any(target_os = "macos", target_os = "ios", test))]
+    #[cfg(any(not(target_os = "emscripten"), test))]
     pub(crate) fn group_delta_refusal(&self, delta: &[u8]) -> String {
         match self.apply_group_delta(delta) {
             Ok(_) => "accepted".to_string(),
