@@ -58526,6 +58526,12 @@
       "file": "src/FerroUI.CApi.App/lib.rs",
       "pattern": "pub use ferroui_capi_platform as platform;",
       "law": "FerroLean.Src.FerroUICApiApp.Root.capi_app_platform_areas_pay_for_use"
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.ios_haptics_capi_shims",
+      "file": "src/FerroUI.CApi.Platform/generated/ios.rs",
+      "pattern": "pub unsafe extern \"C\" fn ferro_ios_feedback_haptic_plan\\(",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
     }
   ]
 }
