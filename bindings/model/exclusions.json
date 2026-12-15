@@ -1,0 +1,303 @@
+{
+  "format": 1,
+  "doc": "Documented exclusions of the C ABI coverage gate (docs/c-abi.md, section 20.4; #2103). Every public workspace item without a C path or intrinsic extractor exclusion must match an entry here with a concrete reason. The list only shrinks: stale entries matching 0 items fail, and rule counts are ratcheted at max_items so new uncovered public API cannot enter silently.",
+  "crates": [
+    {
+      "crate": "ferroui_capi",
+      "reason": "The hand-written C ABI crate itself; its exported extern \"C\" functions are the ABI core and its remaining Rust helpers (shim, host, internal handles) are Rust-side implementation plumbing."
+    },
+    {
+      "crate": "ferroui_build",
+      "reason": "Compile-time Cargo build-script library (XAML compilation and asset bundling); never linked into a runtime application."
+    },
+    {
+      "crate": "ferroui_build_scan",
+      "reason": "Compile-time Cargo build-script scanner for declarative sources and metadata; not a runtime UI API."
+    },
+    {
+      "crate": "ferroui_protranslate_build",
+      "reason": "Compile-time Cargo build-script generator for localization catalogs; not a runtime UI API."
+    },
+    {
+      "crate": "ferroui_static_view_locator_build",
+      "reason": "Compile-time Cargo build-script generator for static view locator tables; not a runtime UI API."
+    },
+    {
+      "crate": "microcom_codegen",
+      "reason": "Compile-time MicroCOM interface IDL code generator; not a runtime UI API."
+    },
+    {
+      "crate": "xamlx",
+      "reason": "Compile-time XAML parser, transformer, and IR compiler used by build scripts and tools rather than runtime foreign-language hosts."
+    },
+    {
+      "crate": "ferroui_microcom",
+      "reason": "Internal Rust COM vtable and ABI-layout glue for platform interop; foreign languages use native COM or the higher-level C ABI directly."
+    },
+    {
+      "crate": "ferroui_osprey_native",
+      "reason": "Internal native runtime bridge for the Osprey compiler bindings rather than a framework UI API."
+    },
+    {
+      "crate": "ferroui_pdfium_sys",
+      "reason": "Low-level raw FFI bindings to the external C library PDFium; foreign languages use ferroui-controls-pdf or PDFium's own C headers directly."
+    },
+    {
+      "crate": "ferroui_controls_virtual_image",
+      "reason": "Viewport-gated async virtual image loader crate added in #2352 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    }
+  ],
+  "rules": [
+    {
+      "id": "deprecated-item",
+      "status": "exportable",
+      "match": {
+        "deprecated": true
+      },
+      "max_items": 50,
+      "reason": "Deprecated Rust API retained only for source compatibility; new C ABI bindings expose the replacement API instead."
+    },
+    {
+      "id": "cfg-gated-item",
+      "status": "exportable",
+      "match": {
+        "has_cfg": true
+      },
+      "max_items": 2126,
+      "reason": "Conditionally compiled behind item- or module-level #[cfg(...)] predicates (test helpers, target-specific FFI hooks, or internal feature flags) not unconditionally reachable from the unified C header."
+    },
+    {
+      "id": "trait-by-value-receiver",
+      "status": "exportable",
+      "match": {
+        "kind": "trait_method",
+        "reason_prefix": "not generated yet: the receiver self"
+      },
+      "max_items": 2098,
+      "reason": "Trait method taking `self` or `Rc<Self>` by value cannot be dispatched through a trait-object (`dyn Trait`) callback table across the C boundary."
+    },
+    {
+      "id": "static-trait-method",
+      "status": "exportable",
+      "match": {
+        "kind": "trait_method",
+        "reason_prefix": "not generated yet: static trait method"
+      },
+      "max_items": 46,
+      "reason": "Associated trait function without a receiver cannot be dispatched dynamically through a `dyn Trait` vtable."
+    },
+    {
+      "id": "non-dyn-callback-table",
+      "status": "exportable",
+      "match": {
+        "kind": "trait",
+        "reason_exact": "a callback table"
+      },
+      "max_items": 374,
+      "reason": "Rust trait that is not dyn-compatible (generic methods, `Self: Sized`, `impl Trait` arguments, or marker/operator traits) and therefore cannot be represented as a C callback table."
+    },
+    {
+      "id": "opaque-handle-interface-not-available",
+      "status": "exportable",
+      "match": {
+        "reason_contains": "is not available for opaque handles"
+      },
+      "max_items": 686,
+      "reason": "Member takes or returns a non-dyn-compatible or cross-crate trait interface without a generated opaque-handle adapter yet."
+    },
+    {
+      "id": "borrowed-non-clone-or-escaping-result",
+      "status": "exportable",
+      "match": {
+        "reason_prefix": "not generated yet: borrowed &"
+      },
+      "max_items": 395,
+      "reason": "Method returns a borrowed Rust reference (`&T` or `&dyn Trait`) whose target is not `Clone` and cannot outlive the FFI call boundary without copying or interior reference counting."
+    },
+    {
+      "id": "unsupported-closure-signature",
+      "status": "exportable",
+      "match": {
+        "reason_prefix": "not generated yet: a closure"
+      },
+      "max_items": 681,
+      "reason": "Closure parameter requires `Send + Sync`, mutable borrowed arguments, or complex captured signatures beyond the single-threaded C callback trampoline."
+    },
+    {
+      "id": "async-operation-pending",
+      "status": "exportable",
+      "match": {
+        "reason_contains": "completion pattern of #2073"
+      },
+      "max_items": 31,
+      "reason": "Async method returning a Future whose typed `ferro_operation_*` generated wrapper awaits model-format-2 async lowering."
+    },
+    {
+      "id": "covered-by-hand-written-core",
+      "status": "exportable",
+      "match": {
+        "reason_contains": "hand-written function of the core"
+      },
+      "max_items": 11,
+      "reason": "Already exposed by a hand-written function of the same name in `bindings/model/hand-written.json`; the generator intentionally does not shadow core exports."
+    },
+    {
+      "id": "type-missing-c-struct-or-handle",
+      "status": "exportable",
+      "match": {
+        "reason_contains": [
+          "has no C struct or opaque handle",
+          "has no conversion yet"
+        ]
+      },
+      "max_items": 447,
+      "reason": "Member references a type or non-i32-convertible enum without a generated C mirror struct or opaque handle table entry."
+    },
+    {
+      "id": "unlowered-constructor-result",
+      "status": "exportable",
+      "match": {
+        "kind": "constructor",
+        "reason_prefix": "not generated yet:"
+      },
+      "max_items": 1514,
+      "reason": "Constructor returns a Rust builder/declarative wrapper (such as `El<..>`), generic result, or non-lowered composite shape not yet emitted as a C constructor."
+    },
+    {
+      "id": "unlowered-method-or-function-shape",
+      "status": "exportable",
+      "match": {
+        "kind": [
+          "method",
+          "static_method",
+          "function",
+          "trait_method",
+          "const",
+          "assoc_const"
+        ],
+        "reason_prefix": "not generated yet:"
+      },
+      "max_items": 1339,
+      "reason": "Exportable item using a parameter, optional, sequence, error, or view shape not yet emitted by the code generator."
+    },
+    {
+      "id": "enum-without-i32-constants",
+      "status": "exportable",
+      "match": {
+        "kind": "enum",
+        "reason_exact": "integer constants"
+      },
+      "max_items": 6,
+      "reason": "Unit enumeration whose discriminants exceed `int32_t` or have duplicate/alias values that cannot round-trip through a plain C `int32_t` enum."
+    },
+    {
+      "id": "generic-or-cfg-opaque-struct",
+      "status": "pending",
+      "match": {
+        "reason_contains": "is an opaque struct: it needs a handle of its own"
+      },
+      "max_items": 1348,
+      "reason": "Member uses a generic, lifetime-parameterized, or `#[cfg]`-gated opaque struct that cannot be placed in the concrete `'static` handle table."
+    },
+    {
+      "id": "opaque-struct-definition",
+      "status": "pending",
+      "match": {
+        "reason_exact": "an opaque struct: it needs a handle of its own"
+      },
+      "max_items": 711,
+      "reason": "Struct definition carrying lifetimes, generic parameters, or conditional compilation gates that cannot have a concrete `'static` handle table."
+    },
+    {
+      "id": "generic-or-cfg-data-enum",
+      "status": "pending",
+      "match": {
+        "reason_contains": "an enumeration with data"
+      },
+      "max_items": 162,
+      "reason": "Tagged-union Rust enum with generic parameters, lifetimes, or `#[cfg]` gates that cannot be represented as a concrete `'static` opaque handle or C union."
+    },
+    {
+      "id": "non-plain-sequence",
+      "status": "pending",
+      "match": {
+        "reason_contains": "a sequence of values that are not plain"
+      },
+      "max_items": 501,
+      "reason": "Nested slice, vector, or array of non-plain Rust types (tuples, trait objects, nested sequences, or generic wrappers) without a flat C buffer representation."
+    },
+    {
+      "id": "typed-smart-pointer-receiver",
+      "status": "pending",
+      "match": {
+        "reason_contains": "the receiver `self:"
+      },
+      "max_items": 194,
+      "reason": "Method taking an arbitrary smart-pointer receiver (`&Rc<Self>`, `Pin<&mut Self>`, `Box<Self>`) that cannot be borrowed from the UI handle table directly."
+    },
+    {
+      "id": "public-static-item",
+      "status": "pending",
+      "match": {
+        "kind": "static",
+        "reason_exact": "a static: read through a getter"
+      },
+      "max_items": 51,
+      "reason": "Public Rust `static` item (often `LazyLock`, mutex, or descriptor table) whose Rust memory layout is not exported directly as a C global variable."
+    },
+    {
+      "id": "map-container",
+      "status": "pending",
+      "match": {
+        "reason_contains": "a map"
+      },
+      "max_items": 87,
+      "reason": "Signature passes or returns a Rust `HashMap` or `BTreeMap`, which has no direct zero-copy C representation."
+    },
+    {
+      "id": "wide-tuple",
+      "status": "pending",
+      "match": {
+        "reason_contains": "a tuple"
+      },
+      "max_items": 7,
+      "reason": "Signature uses a Rust tuple with more than 4 elements, exceeding the generator's fixed out-parameter arity."
+    },
+    {
+      "id": "unresolved-external-or-generic-alias-type",
+      "status": "pending",
+      "match": {
+        "reason_contains": "no form for "
+      },
+      "max_items": 4496,
+      "reason": "Signature uses an external-crate type (such as `url::Url`, `vk::Device`, `JsValue`, `std::io::Read`, `std::error::Error`) or a generic type alias (`Result<..>`, `LocalBoxFuture<..>`, `CompositionPropertyOf<..>`, `El<..>`, `Nullable<..>`) that `syn`-based extraction cannot expand to a concrete C shape."
+    }
+  ],
+  "items": [
+    {
+      "path": "ferroui_base::rendering::IRenderLoop::compositor_clock",
+      "kind": "trait_method",
+      "reason": "Returns an optional Rust Send + Sync clock closure (`Option<SharedCompositorClock>`) for internal host render-loop integration (#2260); C hosts configure clocks via `ferro_app_set_host_clock` in `ferroui.h`."
+    },
+    {
+      "path": "ferroui_android::FerroActivity::on_trim_memory",
+      "kind": "method",
+      "reason": "Android-only `#[cfg(target_os = \"android\")]` activity lifecycle callback wired from JNI (`ComponentCallbacks2.onTrimMemory`); not part of the cross-platform C header."
+    },
+    {
+      "path": "ferroui_android::FerroActivity::on_low_memory",
+      "kind": "method",
+      "reason": "Android-only `#[cfg(target_os = \"android\")]` activity lifecycle callback wired from JNI (`ComponentCallbacks.onLowMemory`); not part of the cross-platform C header."
+    },
+    {
+      "path": "ferroui_vello::web_gl::VelloWebGlGpu::trim_memory",
+      "kind": "method",
+      "reason": "WebGL-only `#[cfg(feature = \"hybrid-webgl\")]` memory-trim hook on the browser Vello WebGL backend; desktop C ABI callers trim GPU caches through `ferro_i_skia_gpu_trim_memory` and `ferro_i_skia_gr_context_trim_memory`."
+    },
+    {
+      "path": "ferroui_x11::x_shm::X11ShmImage::put_with_gc",
+      "kind": "method",
+      "reason": "Low-level X11 MIT-SHM present helper taking raw Xlib `XID` and `xlib::GC` handles (#2357); internal to the X11 software framebuffer path and not part of the cross-platform C ABI."
+    }
+  ]
+}
