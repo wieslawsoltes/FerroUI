@@ -116,6 +116,11 @@ gate is docs/c-abi.md, section 17.2; the design is #2118.
 6. Give a reason in the pull request for a new dependency of the core
    (`scripts/capi/allowed-dependencies.json`, checked by `python3 scripts/capi/size_gate.py
    deps`).
+7. **C ABI coverage gate (#2103):** every new public API item comes with its C path (regenerate
+   the ABI, model and bindings with `python3 scripts/generate_api_model.py` and the binding
+   generators) or an explicit exclusion with a concrete reason in `bindings/model/exclusions.json`
+   (checked by `python3 scripts/capi/coverage_gate.py --check-stale`, docs/c-abi.md, section 20.4).
+   Stale exclusions that no longer match any uncovered item must be removed.
 
 ## Performance benchmark gates: frame-time-over-time rule
 

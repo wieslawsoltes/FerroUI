@@ -129,6 +129,9 @@ pub trait IServerVisualContent: 'static {
         None
     }
 
+    /// Releases cached GPU fragments kept by this visual content.
+    fn release_gpu_resources(&self) {}
+
     /// The visual has been disposed on the UI thread.
     fn dispose(&self, _visual: &ServerCompositionVisual) {}
 
@@ -645,6 +648,15 @@ impl IServerObject for ServerCompositionVisual {
         ServerCompositionVisualProps::id_of_adorned_visual_property().set_field(self, None);
         ServerCompositionVisualProps::id_of_cache_mode_property().set_field(self, None);
         ServerCompositionVisualProps::id_of_composition_clip_property().set_field(self, None);
+        ServerCompositionVisualProps::id_of_effect_property().set_field(self, None);
+        ServerCompositionVisualProps::id_of_opacity_mask_brush_property().set_field(self, None);
+    }
+
+    fn release_gpu_resources(&self, _context_reset: bool) {
+        if let Some(cache) = self.cache.borrow().as_ref() {
+            cache.free_resources();
+        }
+        self.content.release_gpu_resources();
     }
 
     fn get_props(&self, type_id: TypeId) -> Option<&dyn Any> {
