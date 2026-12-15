@@ -172,14 +172,22 @@ theorem regular_snap_nearest_optimal (est offset step : Int) (hstep : 0 < step) 
   have hmod_nonneg : 0 ≤ (est - offset) % step := Int.emod_nonneg (est - offset) (by omega)
   have hmod_lt : (est - offset) % step < step := Int.emod_lt_of_pos (est - offset) hstep
   have hdiv : step * ((est - offset) / step) + (est - offset) % step = est - offset :=
-    Int.ediv_add_emod (est - offset) step
+    Int.mul_ediv_add_emod (est - offset) step
   have hmul : ((est - offset) / step) * step = step * ((est - offset) / step) := Int.mul_comm _ _
   have hprev_le : ((est - offset) / step) * step + offset ≤ est := by omega
   have hest_lt : est < ((est - offset) / step) * step + offset + step := by omega
-  split
-  · refine ⟨hprev_le, hest_lt, Or.inl rfl, Nat.le_refl _, ?_⟩
-    omega
-  · refine ⟨hprev_le, hest_lt, Or.inr rfl, ?_, Nat.le_refl _⟩
-    omega
+  have hgen : ∀ p : Int, p ≤ est → est < p + step →
+      p ≤ est ∧ est < p + step ∧
+      ((if 2 * (est - p) < step then p else p + step) = p ∨
+        (if 2 * (est - p) < step then p else p + step) = p + step) ∧
+      Int.natAbs (est - if 2 * (est - p) < step then p else p + step) ≤ Int.natAbs (est - p) ∧
+      Int.natAbs (est - if 2 * (est - p) < step then p else p + step) ≤ Int.natAbs (est - (p + step)) := by
+    intro p hle hlt
+    by_cases hhalf : 2 * (est - p) < step
+    · simp only [hhalf, ↓reduceIte]
+      exact ⟨hle, hlt, Or.inl trivial, Nat.le_refl _, by omega⟩
+    · simp only [hhalf, ↓reduceIte]
+      exact ⟨hle, hlt, Or.inr trivial, by omega, Nat.le_refl _⟩
+  exact hgen _ hprev_le hest_lt
 
 end FerroLean.Performance.GridWrapAndVirtualizationPerf

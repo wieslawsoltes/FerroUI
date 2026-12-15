@@ -70,7 +70,7 @@ private theorem foldl_min_gt (cur : Int) (xs : List Int) (acc : Int)
   | nil => exact hacc
   | cons p ps ih =>
     simp only [List.foldl_cons]
-    have hp : cur < p := hxs p (List.mem_cons_self _ _)
+    have hp : cur < p := hxs p (List.mem_cons_self)
     apply ih
     · split
       · exact Or.inr hp

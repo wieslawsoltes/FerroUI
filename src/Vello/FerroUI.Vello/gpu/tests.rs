@@ -356,6 +356,42 @@ fn image_paints_with_extend_modes_and_alpha() {
     }
 }
 
+/// #2323: `vello_gpu_shaders 0.3`'s `EXTEND_PAD` clamps coordinates to `max - 1.0` before the
+/// bilinear `- 0.5` texel-center shift. Stretching a 2x1 red->green bitmap with `Extend::Pad`
+/// and `ImageQuality::Medium` must still reach pure bright green at the right edge on hybrid.
+#[test]
+fn extend_pad_bilinear_reaches_full_edge_color() {
+    let image = peniko::ImageData {
+        data: peniko::Blob::new(Arc::new(vec![255, 0, 0, 255, 0, 255, 0, 255])),
+        format: peniko::ImageFormat::Rgba8,
+        alpha_type: peniko::ImageAlphaType::AlphaPremultiplied,
+        width: 2,
+        height: 1,
+    };
+    let paint = VelloScenePaint {
+        brush: VelloSceneBrush::Image(VelloSceneImage {
+            image,
+            x_extend: Extend::Pad,
+            y_extend: Extend::Pad,
+            quality: ImageQuality::Medium,
+            alpha: 1.0,
+        }),
+        transform: Affine::scale_non_uniform(50.0, 20.0),
+    };
+
+    let modes = compare_with_cpu("extend_pad_bilinear_reaches_full_edge_color", 1.0, &|sink| {
+        fill(sink, &target(), &solid(255, 255, 255, 255));
+        fill(sink, &rect(0.0, 0.0, 100.0, 20.0), &paint);
+    });
+
+    for (name, pixels) in modes {
+        let left = pixel(&pixels, 5, 10);
+        let right = pixel(&pixels, 95, 10);
+        assert!(close(left, [255, 0, 0, 255], 2), "{name} left edge should be pure red, got {left:?}");
+        assert!(close(right, [0, 255, 0, 255], 2), "{name} right edge should be pure green, got {right:?}");
+    }
+}
+
 #[test]
 fn a_copy_inside_a_clip_replaces_what_is_below_it_there_and_nowhere_else() {
     let modes = compare_with_cpu("a_copy_inside_a_clip", 0.5, &|sink| {

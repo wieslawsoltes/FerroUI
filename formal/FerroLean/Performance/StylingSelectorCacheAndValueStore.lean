@@ -88,12 +88,12 @@ theorem candidate_cache_indexed_scan_exact_and_bounded (target : Nat) (pred : St
   | cons e es ih =>
       have hlen := ih.2
       cases hc : candidateApplies target e
-      · simp [List.filter_cons, hc, ih.1]
+      · simp [hc, ih.1]
         omega
       · cases hp : pred e
-        · simp [List.filter_cons, hc, hp, ih.1]
+        · simp [hc, hp, ih.1]
           omega
-        · simp [List.filter_cons, hc, hp, ih.1]
+        · simp [hc, hp, ih.1]
           omega
 
 /-- **Verified ValueStore Reentrancy Bug Fix (`src/FerroUI.Base/property_store/value_store.rs:1184-1189`)**:

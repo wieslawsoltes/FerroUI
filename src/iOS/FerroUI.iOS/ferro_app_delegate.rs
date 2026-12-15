@@ -155,8 +155,9 @@ mod uikit {
     use objc2_ui_kit::UIUserActivityRestoring;
     use objc2_ui_kit::{
         UIApplication, UIApplicationDelegate, UIApplicationDidEnterBackgroundNotification,
-        UIApplicationLaunchOptionsKey, UIApplicationWillEnterForegroundNotification, UIResponder,
-        UISceneConfiguration, UISceneConnectionOptions, UISceneSession, UIWindow,
+        UIApplicationDidReceiveMemoryWarningNotification, UIApplicationLaunchOptionsKey,
+        UIApplicationWillEnterForegroundNotification, UIResponder, UISceneConfiguration,
+        UISceneConnectionOptions, UISceneSession, UIWindow,
     };
     use std::cell::RefCell;
     use std::marker::PhantomData;
@@ -195,13 +196,27 @@ mod uikit {
                 // just allocated and whose instance variables are set.
                 let this: Option<Retained<Self>> = unsafe { msg_send![super(this), init] };
 
-                // SAFETY: the two names are constants of UIKit.
-                let (entered_background, will_enter_foreground) = unsafe {
-                    (UIApplicationDidEnterBackgroundNotification, UIApplicationWillEnterForegroundNotification)
+                // SAFETY: these notification names are constants of UIKit.
+                let (entered_background, will_enter_foreground, memory_warning) = unsafe {
+                    (
+                        UIApplicationDidEnterBackgroundNotification,
+                        UIApplicationWillEnterForegroundNotification,
+                        UIApplicationDidReceiveMemoryWarningNotification,
+                    )
                 };
                 observe(entered_background, {
                     let events = events.clone();
-                    move || events.on_deactivated(ActivatedEventArgs::new(ActivationKind::Background))
+                    move || {
+                        events.on_deactivated(ActivatedEventArgs::new(ActivationKind::Background));
+                        ferroui_base::rendering::composition::Compositor::request_memory_trim(
+                            ferroui_base::platform::MemoryTrimLevel::Background,
+                        );
+                    }
+                });
+                observe(memory_warning, || {
+                    ferroui_base::rendering::composition::Compositor::request_memory_trim(
+                        ferroui_base::platform::MemoryTrimLevel::Critical,
+                    );
                 });
                 observe(will_enter_foreground, move || {
                     events.on_activated(ActivatedEventArgs::new(ActivationKind::Background))

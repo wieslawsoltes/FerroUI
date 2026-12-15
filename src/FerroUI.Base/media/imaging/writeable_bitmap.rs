@@ -239,6 +239,14 @@ impl ILockedFramebuffer for MemoryLockedFramebuffer {
     }
 }
 
+impl Drop for MemoryLockedFramebuffer {
+    fn drop(&mut self) {
+        if !self.disposed.get() {
+            self.dispose();
+        }
+    }
+}
+
 impl IImage for WriteableBitmap {
     fn size(&self) -> Size {
         self.base.size()
@@ -275,6 +283,9 @@ impl IBitmap for WriteableBitmap {
     }
 
     fn dispose(&self) {
+        if let Some(memory) = &self.pixel_format_memory {
+            memory.borrow_mut().dispose();
+        }
         self.base.dispose()
     }
 }

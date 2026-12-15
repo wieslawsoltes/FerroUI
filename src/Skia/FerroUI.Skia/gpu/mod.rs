@@ -24,6 +24,9 @@ mod skia_gpu_render_target;
 pub use i_skia_gpu::{ISkiaGpu, ISkiaSurface, ScopedGrContext};
 pub use i_skia_gpu_render_session::{ISkiaGpuRenderSession, SkiaSurfaceOrigin};
 pub use i_skia_gpu_render_target::ISkiaGpuRenderTarget;
-pub(crate) use i_skia_gr_context::next_frame_context_id;
+#[allow(unused_imports)]
+pub(crate) use i_skia_gr_context::{
+    collect_retired_image_ids, next_frame_context_id, retire_image_id, retired_image_generation,
+};
 pub use i_skia_gr_context::{drawable_image, needs_mipmaps, ISkiaGrContext, SkiaGpuBackend, SkiaPrewarm};
 pub use skia_gpu_render_target::SkiaGpuRenderTarget;
