@@ -72,8 +72,13 @@ import os
 import re
 import sys
 
+from pathlib import Path
+
 import generate_api_model as api_model
 from ferroui_selection import GROUPS, AppSelection, group_of, selected_names
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "capi"))
+import c_model_v2 as _cm2  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
@@ -418,7 +423,7 @@ class Selection:
 
 # ---- abi.osp --------------------------------------------------------------------------------
 
-def generate_abi(model, names, selection, header):
+def generate_abi(model, names, selection, header, manifest=None):
     lines = [HEADER, "//", "// The C ABI of FerroUI for Osprey 0.39 or later (docs/osprey.md): the extern declarations, the",
              "// fingerprint of the model the IDs of the bindings come from, and the enumerations of the",
              "// properties.", "//", "// @link: ferroui_capi", "", "namespace ferroui;", ""]
@@ -475,6 +480,7 @@ def generate_abi(model, names, selection, header):
         lines += comment(function["doc"])
         lines.append(f"extern fn {function['name']}({', '.join(params)}){result}")
     lines += generate_entries(model, selection)
+    lines += generate_model_v2_osprey(model, selection, manifest)
     lines.append("// A null pointer, for the reserved options of ferro_app_run (from the runtime of Osprey).")
     lines.append("extern fn osprey_ffi_null() -> Ptr")
     lines.append("")
@@ -517,6 +523,75 @@ def generate_entries(model, selection):
         for entry in entries:
             lines.append(f"    let _ = {entry}()")
         lines.append("    0")
+        lines.append("}")
+    lines.append("")
+    return lines
+
+
+_OSPREY_V2_TYPES = {
+    "void": "Unit",
+    "bool": "bool",
+    "char": "int8",
+    "int8_t": "int8",
+    "uint8_t": "uint8",
+    "int16_t": "int16",
+    "uint16_t": "uint16",
+    "int32_t": "int32",
+    "uint32_t": "uint32",
+    "int64_t": "int",
+    "uint64_t": "int",
+    "float": "float32",
+    "double": "float",
+    "size_t": "int",
+    "FerroStatus": "int32",
+    "FerroHandle": "int",
+}
+
+
+def generate_model_v2_osprey(model, selection, manifest=None):
+    """Emits model-format-2 generated area extern declarations (for manifests requesting `functions`
+    or `generated_areas`) and `hasSelectedSymbol(name)` for trimmed-library `FERRO_NOT_SUPPORTED`
+    checks (#2105, #2118)."""
+    lines = []
+    manifest_fns = manifest.get("functions", []) if manifest else []
+    manifest_areas = manifest.get("generated_areas", []) if manifest else []
+    selected_generated = []
+    if not selection.full and (manifest_fns or manifest_areas):
+        structs, defines, fns = _cm2.select_generated(
+            Path(ROOT), model, functions=manifest_fns, areas=manifest_areas, include_showcase=False
+        )
+        struct_names = {st.name for st in structs}
+        for df in defines:
+            lines.append(f"fn {camel(df.name.lower().split('_'))}() = {df.value}")
+        for fn in fns:
+            if fn.ret_type in struct_names or any((not p.is_ptr and p.base_type in struct_names) for p in fn.params):
+                continue
+            params = []
+            for idx, p in enumerate(fn.params):
+                pname = param_name(p.name or f"arg{idx}")
+                if p.is_ptr:
+                    ptype = "string" if (p.base_type == "char" and p.is_const) else "Ptr"
+                else:
+                    ptype = _OSPREY_V2_TYPES.get(p.base_type, "Ptr")
+                params.append(f"{pname}: {ptype}")
+            ret = _OSPREY_V2_TYPES.get(fn.ret_type, "Ptr")
+            res = "" if ret == "Unit" else f" -> {ret}"
+            lines.append(f"extern fn {fn.name}({', '.join(params)}){res}")
+            selected_generated.append(fn.name)
+    # Selection symbol predicate so trimmed libraries can report FERRO_NOT_SUPPORTED naming ferroui.json.
+    available = sorted(
+        (selection.functions if selection.functions is not None else {f["name"] for f in model["abi"]["functions"]})
+        | set(selected_generated)
+    )
+    lines.append("// Whether `symbol` is part of this selection's exported ABI (#2105, #2118).")
+    lines.append("// hasSelectedSymbol(symbol: string) -> bool")
+    if selection.full:
+        lines.append("fn hasSelectedSymbol(symbol) = symbol != \"\"")
+    else:
+        lines.append("fn hasSelectedSymbol(symbol) = match symbol {")
+        for sym in available:
+            lines.append(f'    "{sym}" => true')
+        lines.append("    _ => false")
         lines.append("}")
     lines.append("")
     return lines
@@ -882,7 +957,7 @@ def outputs(manifest=None, model=None, names=None, header=None):
     if header is None:
         header = read_header()
     selection = Selection(model, manifest)
-    abi = generate_abi(model, names, selection, header)
+    abi = generate_abi(model, names, selection, header, manifest=manifest)
     externs = declared_externs(abi)
     counts = {"externs": len(externs)}
     if selection.full:
@@ -922,7 +997,7 @@ def runtime_outputs(model=None, names=None, header=None):
     if header is None:
         header = read_header()
     selection = Selection(model)
-    abi = generate_abi(model, names, selection, header)
+    abi = generate_abi(model, names, selection, header, manifest=None)
     views, _ = generate_views(model, names, selection)
     runtime = read_runtime("runtime.osp")
     own = declared_names(runtime) | declared_names(views)

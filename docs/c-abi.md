@@ -8,7 +8,9 @@ of #636, with the changes #950 proposed for languages that have neither pointers
 closures in their FFI (Osprey, WebAssembly hosts, Dart, Go, Python).
 
 For application and binding authors, docs/c-abi-languages.md is the guide: how to call the ABI
-from each language and which path is the fastest for each kind of work.
+from each language and which path is the fastest for each kind of work. For the generated per-area
+reference catalog covering every function, struct, enum, callback table, and constant from API
+model format 2, see docs/c-abi-reference.md.
 
 Phase 1 is the "full" build of #636: the tables of types are on, so any registered type,
 property and routed event can be found by name, and there is no markup. The by-use mode links
@@ -1483,6 +1485,46 @@ check fails when:
 when it does not return `FerroStatus`, its failure), and keep `FERRO_ABI_VERSION` unless main's
 declarations change. The generator of #2107 writes its Rust files with `@generated` in their
 first line and marks its model entries `"generated": true`, and its output passes the same lint.
+
+### 20.4 The coverage gate
+
+The job `C ABI coverage gate` of `capi.yml` runs alongside `C ABI quality guard` and `C ABI size
+and dependency gate` on the same pull requests (#2103). Coverage is measured on the full library
+while the size and dependency gate (section 17.2) verifies that unused areas cost +0 bytes for
+applications that do not select them.
+
+```sh
+python3 scripts/capi/coverage_gate.py --check-stale \
+    --markdown-out target/capi-coverage.md \
+    --json-out target/capi-coverage.json
+python3 -m unittest discover -s scripts/capi -p 'test_*.py'
+```
+
+The gate checks three things and publishes the per-crate Markdown and JSON report as the CI
+artifact `capi-coverage-report`:
+
+1. **Staleness:** the generated area crates, headers and ID tables (`ferroui-capi-gen extract
+   --check`), the API model (`scripts/generate_api_model.py --check`), the function table
+   (`scripts/capi/generate_api_table.py --check`) and all eight language bindings
+   (`scripts/generate_*_bindings.py --check`) are up to date.
+2. **100 % accounting of the public API:** every public item across all 159 public crates has
+   either a C path (`generated` or `covered`), an intrinsic C-boundary exclusion with a non-empty
+   reason (`excluded`), or a documented exclusion with a concrete reason in
+   `bindings/model/exclusions.json` (`crates`, `rules`, or `items`).
+3. **Only-shrinking exclusions:** every entry in `bindings/model/exclusions.json` carries a
+   non-empty reason; stale entries matching zero items fail, and category rules are ratcheted at
+   `max_items` so new uncovered public API cannot enter without either a C path or an explicit
+   exclusion with a reason.
+
+Summary across the four coverage waves (#2099 to #2102):
+
+| Milestone | Public items | Generated | Covered | Intrinsic excluded | Documented exclusions | Raw C-path reach | Exportable surface |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Before Wave 1 (`#2095`) | 69,367 | 0 | 5,472 | 3,430 | — | 8.3 % | — |
+| Wave 1: `base` + `controls` (`#2099`) | 72,628 | 17,441 | 5,769 | 5,361 | — | 34.5 % | — |
+| Wave 2: 33 control crates (`#2100`) | 72,628 | 25,808 | 5,769 | 5,361 | — | 47.0 % | — |
+| Wave 3: 49 framework crates (`#2101`) | 72,628 | 32,671 | 5,769 | 5,361 | — | 57.2 % | — |
+| Wave 4: 64 platform and backend crates (`#2102`, `#2103`) | 72,628 | 42,434 | 5,769 | 5,361 | 19,064 | 71.7 % | 100.0 % |
 
 ## 21. Asynchronous operations
 
