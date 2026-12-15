@@ -11,6 +11,16 @@
         "FerroLean.Src.ProTranslate.FerroUIProTranslateStudio.RootFiles.ai_ai_provider_discriminants_valid"
       ],
       "reason": "Whitespace-only rustfmt fix (remove duplicate blank line before AiModelListSource) required by protranslate.yml formatting check; zero semantic or behavioral change."
+    },
+    {
+      "unit": "src/FerroUI.Controls",
+      "files": [
+        "src/FerroUI.Controls/chrome/drawn_decorations_targets.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControls.ChromeFiles.chrome_drawn_decorations_targets_module_exports_contract"
+      ],
+      "reason": "Test-only update inside #[cfg(test)] mod tests adding Browser/FerroUI.Browser/browser_window_impl.rs (target_arch = wasm32) to the backend table check; zero shipped runtime behavior change."
     }
   ]
 }

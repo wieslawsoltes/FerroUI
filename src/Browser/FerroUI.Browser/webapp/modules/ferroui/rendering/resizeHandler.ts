@@ -1,5 +1,3 @@
-import { getComputedStyleOf, ownerWindowOf } from "../realm";
-
 type SizeCallback = (width: number, height: number, dpr: number) => void;
 
 interface WindowResizeState {
@@ -13,6 +11,18 @@ interface WindowResizeState {
 
 export class ResizeHandler {
     private static readonly states = new WeakMap<object, WindowResizeState>();
+
+    private static ownerWindowOf(element: Element | null | undefined): Window & typeof globalThis {
+        const view = element?.ownerDocument?.defaultView;
+        return (view ?? window) as Window & typeof globalThis;
+    }
+
+    private static getComputedStyleOf(element: Element): CSSStyleDeclaration {
+        const win = this.ownerWindowOf(element);
+        return typeof win.getComputedStyle === "function"
+            ? win.getComputedStyle(element)
+            : getComputedStyle(element);
+    }
 
     private static currentDpr(win: Window & typeof globalThis): number {
         const dpr = win.devicePixelRatio;
@@ -43,10 +53,10 @@ export class ResizeHandler {
     // A synchronous estimate for construction, before the first observer delivery. Measure the
     // untransformed content box; the observer will refine its device-pixel rounding.
     public static getInitialSize(element: HTMLElement): [number, number, number] {
-        const win = ownerWindowOf(element);
+        const win = this.ownerWindowOf(element);
         const dpr = this.currentDpr(win);
         if (element.getClientRects().length === 0) { return [0, 0, dpr]; }
-        const style = getComputedStyleOf(element);
+        const style = this.getComputedStyleOf(element);
         let width = parseFloat(style.width);
         let height = parseFloat(style.height);
         if (style.boxSizing === "border-box") {
@@ -59,7 +69,7 @@ export class ResizeHandler {
     }
 
     public static observeSize(element: HTMLElement, callback: SizeCallback): (() => void) {
-        const win = ownerWindowOf(element);
+        const win = this.ownerWindowOf(element);
         const state = this.getOrCreateState(win);
 
         state.callbacks.set(element, callback);
