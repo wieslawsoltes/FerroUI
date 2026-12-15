@@ -27,6 +27,20 @@
       "reason": "#2246: clippy-only cleanups (std::ptr::from_mut(context).cast() in foreign.rs, bytes.as_chunks::<2>().0.iter() replacing bytes.chunks_exact(2) in frame.rs, and #[cfg(feature = \"values\")] on FerroValue::NULL in value_types.rs); zero behavioral change."
     },
     {
+      "unit": "src/Android/FerroUI.Android",
+      "files": [
+        "src/Android/FerroUI.Android/platform/input/android_input_method.rs",
+        "src/Android/FerroUI.Android/platform/input/text_edit_buffer.rs",
+        "src/Android/FerroUI.Android/platform/specific/helpers/android_keyboard_events_helper.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_input_android_input_method_bitflags_pairwise_disjoint",
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_input_text_edit_buffer_bounded_clamp_order_safe",
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02.platform_specific_helpers_android_keyboard_events_he_discriminants_valid"
+      ],
+      "reason": "#2266: removal of members nothing calls (IAndroidInputMethod::on_batch_edit_ended, the handle_events accessors, CustomImeFlags::ActionNone); no code path that runs changes."
+    },
+    {
       "unit": "src/FerroUI.Build.Scan",
       "files": [
         "src/FerroUI.Build.Scan/model_set.rs",
