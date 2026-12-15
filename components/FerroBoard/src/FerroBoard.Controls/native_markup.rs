@@ -10,7 +10,10 @@ use ferroui_base::{
     BoxedValue, Ref, TypeInfo, Visual,
     data::core::ValueTypes,
     ferro_class_info,
-    metadata::{MarkupAssembly, MarkupDelegate, MarkupType, MarkupTyped, into_markup_value},
+    metadata::{
+        FERRO_XML_NAMESPACE, MarkupAssembly, MarkupDelegate, MarkupType, MarkupTyped,
+        XmlnsDefinition, into_markup_value,
+    },
     reactive::Disposable,
     utilities::EventArgs,
 };
@@ -27,7 +30,13 @@ const NAMESPACES: &[(&str, &str)] = &[
 pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
     name: "FerroBoard.Controls",
     crate_name: "ferroboard_controls",
-    xmlns_definitions: &[],
+    xmlns_definitions: &[
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroBoard.Controls" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroBoard.Controls.Icons" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroBoard.Controls.Primitives" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroBoard.Controls.Themes" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroBoard.Controls.Views" },
+    ],
     xmlns_prefixes: &[],
     metadata: &[],
 };
