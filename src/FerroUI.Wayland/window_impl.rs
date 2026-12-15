@@ -57,6 +57,7 @@ pub struct WindowImpl {
     surfaces: SharedSurfaces,
     surface_proxy: RefCell<Option<WXdgTopLevelProxy>>,
     is_activated: Cell<bool>,
+    is_suspended: Cell<bool>,
     max_auto_size_hint: Cell<Size>,
     window_state: Cell<WindowState>,
     can_resize: Cell<bool>,
@@ -73,6 +74,7 @@ pub struct WindowImpl {
     app_id: RefCell<Option<String>>,
     text_input_method: RefCell<Option<Rc<WaylandTextInputMethod>>>,
     storage_provider: RefCell<Option<Rc<FallbackStorageProvider>>>,
+    native_control_host: RefCell<Option<Rc<crate::wayland_native_control_host::WaylandNativeControlHost>>>,
     server_reported_mode: Cell<DecorationMode>,
     app_requested_decoration_extension: Cell<bool>,
     resize_stack_depth: Cell<i32>,
@@ -198,6 +200,7 @@ impl WindowImpl {
             surfaces: Arc::new(Mutex::new(Vec::new())),
             surface_proxy: RefCell::new(None),
             is_activated: Cell::new(false),
+            is_suspended: Cell::new(false),
             max_auto_size_hint: Cell::new(Size::default()),
             window_state: Cell::new(WindowState::Normal),
             can_resize: Cell::new(true),
@@ -210,6 +213,7 @@ impl WindowImpl {
             app_id: RefCell::new(None),
             text_input_method: RefCell::new(None),
             storage_provider: RefCell::new(None),
+            native_control_host: RefCell::new(None),
             server_reported_mode: Cell::new(DecorationMode::ClientSide),
             app_requested_decoration_extension: Cell::new(false),
             resize_stack_depth: Cell::new(0),
@@ -303,6 +307,12 @@ impl WindowImpl {
             if let Some(deactivated) = get(&self.base.deactivated) {
                 deactivated();
             }
+        }
+
+        let is_suspended = batch.states.contains(XdgToplevelStates::SUSPENDED);
+        let was_suspended = self.is_suspended.replace(is_suspended);
+        if is_suspended && !was_suspended {
+            Compositor::request_memory_trim(ferroui_base::platform::MemoryTrimLevel::Background);
         }
 
         if let Some(new_client_size) = outcome.client_size {
@@ -517,6 +527,17 @@ impl IOptionalFeatureProvider for WindowImpl {
                 .get_or_insert_with(|| Rc::new(FallbackStorageProvider::new(self.build_storage_factories())))
                 .clone();
             return Some(Rc::new(storage_provider));
+        }
+
+        if feature_type == TypeId::of::<dyn ferroui_controls::platform::INativeControlHostImpl>() {
+            // Controls drawn from frames (a web view in the frame modes) start from the window;
+            // nothing is embedded (#1753).
+            let host: Rc<dyn ferroui_controls::platform::INativeControlHostImpl> = self
+                .native_control_host
+                .borrow_mut()
+                .get_or_insert_with(crate::wayland_native_control_host::WaylandNativeControlHost::new)
+                .clone();
+            return Some(Rc::new(host));
         }
 
         if feature_type == TypeId::of::<dyn IWaylandOptionsToplevelImplFeature>() {
