@@ -298,6 +298,11 @@
       "path": "ferroui_vello::web_gl::VelloWebGlGpu::trim_memory",
       "kind": "method",
       "reason": "WebGL-only `#[cfg(feature = \"hybrid-webgl\")]` memory-trim hook on the browser Vello WebGL backend; desktop C ABI callers trim GPU caches through `ferro_i_skia_gpu_trim_memory` and `ferro_i_skia_gr_context_trim_memory`."
+    },
+    {
+      "path": "ferroui_x11::x_shm::X11ShmImage::put_with_gc",
+      "kind": "method",
+      "reason": "Low-level X11 MIT-SHM present helper taking raw Xlib `XID` and `xlib::GC` handles (#2357); internal to the X11 software framebuffer path and not part of the cross-platform C ABI."
     }
   ]
 }
