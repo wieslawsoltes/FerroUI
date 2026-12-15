@@ -104,6 +104,7 @@ interface ManagedWindowRecord {
     lastInnerWidth: number;
     lastInnerHeight: number;
     restoreBounds?: { x: number; y: number; width: number; height: number };
+    initialHref?: string;
     closingFromCode: boolean;
     closed: boolean;
     cleanups: Array<() => void>;
@@ -647,6 +648,25 @@ export class BrowserWindowManager {
         }
 
         this.configurePopupDocument(doc, options);
+        try {
+            if (popupWin.document) {
+                doc = popupWin.document;
+            }
+        } catch {
+            // Keep previously captured document reference.
+        }
+
+        // Per the HTML specification, `doc.open()` in `configurePopupDocument` updates an
+        // `about:blank` popup's `location.href` to the opener document's URL. Record the
+        // post-bootstrap URL so `pollPopups()` treats it as the popup's expected live URL.
+        let initialHref = "about:blank";
+        try {
+            if (typeof popupWin.location?.href === "string" && popupWin.location.href.length > 0) {
+                initialHref = popupWin.location.href;
+            }
+        } catch {
+            initialHref = "about:blank";
+        }
 
         const hostContainer = doc.createElement("div");
         hostContainer.className = "ferroui-window-host";
@@ -685,6 +705,7 @@ export class BrowserWindowManager {
             lastScreenY: Math.round(screenY),
             lastInnerWidth: Math.round(popupWin.innerWidth || bounds.width),
             lastInnerHeight: Math.round(popupWin.innerHeight || bounds.height),
+            initialHref,
             closingFromCode: false,
             closed: false,
             cleanups: []
@@ -1200,10 +1221,14 @@ export class BrowserWindowManager {
             try {
                 if (!record.win.closed) {
                     // Accessing `location.href` detects cross-origin navigation (throws SecurityError),
-                    // and checking both document identity and container containment detects reloads or
-                    // same-origin navigations away from our hosted `about:blank` document.
+                    // and checking URL + document identity + container containment detects reloads or
+                    // same-origin navigations away from our hosted popup document (note: `doc.open()`
+                    // sets `location.href` to the opener URL per the HTML spec).
                     const href = record.win.location.href;
-                    alive = href === "about:blank" && record.win.document === record.doc && record.doc.contains(record.container);
+                    const expectedHref = record.initialHref ?? "about:blank";
+                    alive = (href === expectedHref || href === "about:blank") &&
+                        record.win.document === record.doc &&
+                        record.doc.contains(record.container);
                 }
             } catch {
                 alive = false;

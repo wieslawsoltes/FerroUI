@@ -38,7 +38,7 @@ async function getState(page) {
 async function findPopupTargets(page) {
     const res = await page.browserSend("Target.getTargets");
     const infos = res?.targetInfos ?? [];
-    return infos.filter(t => t.type === "page" && t.url === "about:blank");
+    return infos.filter(t => t.type === "page" && Boolean(t.openerId));
 }
 
 async function waitForPopupTarget(page, expectedCount = 1, timeout = 15000) {

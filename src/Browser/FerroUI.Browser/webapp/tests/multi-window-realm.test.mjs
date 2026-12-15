@@ -67,6 +67,16 @@ function queueSubmitCmd() {
     return new Uint8Array(buf);
 }
 
+function releaseResourceCmd(handle) {
+    const buf = new ArrayBuffer(12);
+    const view = new DataView(buf);
+    view.setUint16(0, 20, true); // ReleaseResource
+    view.setUint16(2, 0, true);
+    view.setUint32(4, 12, true);
+    view.setUint32(8, handle, true);
+    return new Uint8Array(buf);
+}
+
 function createFakeGpu() {
     const submitted = [];
     const device = {
@@ -143,7 +153,7 @@ test("realm helpers recognize foreign-realm DOM nodes, windows, DPR, and errors"
     }
 });
 
-test("TimerHelper migrates rAF host to visible child window when main tab is hidden", async () => {
+test("TimerHelper stays on visible primary window across focus shifts and migrates only when primary hides", async () => {
     const savedSelf = globalThis.self;
     const mainCallbacks = new Map();
     const childCallbacks = new Map();
@@ -171,10 +181,15 @@ test("TimerHelper migrates rAF host to visible child window when main tab is hid
         assert.equal(mainCallbacks.size, 1);
         assert.equal(childCallbacks.size, 0);
 
-        // Main page hides while child popup remains visible -> rAF migrates to childWin.
-        mainWin.document.visibilityState = "hidden";
+        // Focusing child popup while primary window stays visible must NOT churn rAF off primary.
         mainWin.document.hasFocus = () => false;
         childWin.document.hasFocus = () => true;
+        TimerHelper.refreshAnimationFrameHost();
+        assert.equal(mainCallbacks.size, 1);
+        assert.equal(childCallbacks.size, 0);
+
+        // Main page hides while child popup remains visible -> rAF migrates to childWin.
+        mainWin.document.visibilityState = "hidden";
         TimerHelper.refreshAnimationFrameHost();
         assert.equal(mainCallbacks.size, 0);
         assert.equal(childCallbacks.size, 1);
@@ -186,6 +201,16 @@ test("TimerHelper migrates rAF host to visible child window when main tab is hid
         assert.equal(ticks.length, 1);
         assert.equal(typeof ticks[0], "number");
 
+        // Returning to primary with an older timestamp clamps monotonically (never goes backward).
+        mainWin.document.visibilityState = "visible";
+        TimerHelper.refreshAnimationFrameHost();
+        assert.equal(mainCallbacks.size, 1);
+        const [[, mainCb]] = [...mainCallbacks.entries()];
+        mainCallbacks.clear();
+        mainCb(1.0);
+        assert.equal(ticks.length, 2);
+        assert.ok(ticks[1] >= ticks[0], `expected monotonic timestamp (${ticks[1]} >= ${ticks[0]})`);
+
         TimerHelper.setAnimationFramesActive(false);
         TimerHelper.unregisterWindow(childWin);
     } finally {
@@ -193,17 +218,26 @@ test("TimerHelper migrates rAF host to visible child window when main tab is hid
     }
 });
 
-test("ProGpuWebGpuBridge uses direct cross-window WebGPU when supported and proxy-blits when restricted", async () => {
+test("ProGpuWebGpuBridge uses direct cross-window WebGPU when supported, skips probe on WebKit, and proxy-blits once at frame end", async () => {
     const savedNav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
     const savedWin = Object.getOwnPropertyDescriptor(globalThis, "window");
+    const savedDoc = Object.getOwnPropertyDescriptor(globalThis, "document");
     const savedOffscreen = Object.getOwnPropertyDescriptor(globalThis, "OffscreenCanvas");
 
     const fake = createFakeGpu();
-    Object.defineProperty(globalThis, "navigator", { value: { gpu: fake.gpu }, configurable: true });
+    Object.defineProperty(globalThis, "navigator", {
+        value: {
+            gpu: fake.gpu,
+            vendor: "Google Inc.",
+            userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        },
+        configurable: true,
+    });
     const mainWin = { name: "main" };
     Object.defineProperty(globalThis, "window", { value: mainWin, configurable: true });
 
     const proxyOffscreens = [];
+    let allowOffscreenWebGpu = true;
     class FakeOffscreenCanvas {
         constructor(w, h) {
             this.width = w;
@@ -216,16 +250,40 @@ test("ProGpuWebGpuBridge uses direct cross-window WebGPU when supported and prox
             };
             proxyOffscreens.push(this);
         }
-        getContext(kind) { return kind === "webgpu" ? this.ctx : null; }
+        getContext(kind) { return kind === "webgpu" && allowOffscreenWebGpu ? this.ctx : null; }
     }
     Object.defineProperty(globalThis, "OffscreenCanvas", { value: FakeOffscreenCanvas, configurable: true });
+
+    const openerFallbackCanvases = [];
+    Object.defineProperty(globalThis, "document", {
+        value: {
+            defaultView: mainWin,
+            createElement: tag => {
+                assert.equal(tag, "canvas");
+                const elem = {
+                    width: 1,
+                    height: 1,
+                    configs: [],
+                    ctx: {
+                        configure: cfg => elem.configs.push(cfg),
+                        unconfigure: () => {},
+                        getCurrentTexture: () => ({ openerCanvas: elem, width: elem.width, height: elem.height }),
+                    },
+                    getContext: kind => kind === "webgpu" ? elem.ctx : null,
+                };
+                openerFallbackCanvases.push(elem);
+                return elem;
+            },
+        },
+        configurable: true,
+    });
 
     try {
         const { ProGpuWebGpuBridge } = await import(`${moduleUrl}#pgpu-${seq++}`);
         const bridge = new ProGpuWebGpuBridge();
         assert.equal(await bridge.ensureInitialized(), true);
 
-        // Case A: Child window supports direct cross-realm GPUCanvasContext.
+        // Case A: Child window supports direct cross-realm GPUCanvasContext (Chromium/Firefox).
         const directWin = { name: "direct-popup" };
         const directDoc = {
             defaultView: directWin,
@@ -251,8 +309,8 @@ test("ProGpuWebGpuBridge uses direct cross-window WebGPU when supported and prox
         assert.equal(bridge.getCanvasPresentationMode(10), "direct");
         assert.equal(directConfigs.length, 1);
 
-        // Case B: Child window rejects direct cross-realm configure() -> automatic OffscreenCanvas proxy + 2D blit.
-        const restrictedWin = { name: "safari-like-popup" };
+        // Case B: Child window rejects direct cross-realm configure() -> automatic OffscreenCanvas proxy + end-of-frame 2D blit.
+        const restrictedWin = { name: "restricted-popup" };
         const restrictedDoc = {
             defaultView: restrictedWin,
             createElement: () => ({
@@ -276,21 +334,75 @@ test("ProGpuWebGpuBridge uses direct cross-window WebGPU when supported and prox
         assert.equal(bridge.getCanvasPresentationMode(11), "proxy");
         assert.equal(proxyOffscreens.length, 1);
 
-        // Rendering + QueueSubmit blits the proxy OffscreenCanvas onto the child 2D canvas.
-        const pkt = buildPacket([
+        // Multi-submit frame split across packets: intermediate QueueSubmit must NOT blit prematurely
+        // (calling drawImage mid-frame on WebKit destroys m_currentTexture before the final pass!).
+        const pkt1 = buildPacket([
             createSurfaceTextureCmd(5, 11, 360, 260),
-            queueSubmitCmd(),
+            queueSubmitCmd(), // e.g. glyph atlas or clip mask pass
         ]);
-        assert.equal(bridge.submitPacket(11, 0, pkt.byteLength, pkt), true);
+        assert.equal(bridge.submitPacket(11, 0, pkt1.byteLength, pkt1), true);
+        assert.equal(drawCalls.length, 0, "must not blit before surface handle is released at end_frame");
+
+        const pkt2 = buildPacket([
+            queueSubmitCmd(), // final scene render pass
+            releaseResourceCmd(5), // progpu_native_browser_bridge_end_frame releases surface texture
+        ]);
+        assert.equal(bridge.submitPacket(11, 0, pkt2.byteLength, pkt2), true);
         assert.equal(restrictedCanvas.width, 360);
         assert.equal(restrictedCanvas.height, 260);
         assert.equal(proxyOffscreens[0].width, 360);
         assert.equal(proxyOffscreens[0].height, 260);
-        assert.equal(drawCalls.length, 1);
+        assert.equal(drawCalls.length, 1, "must blit exactly once when surface texture is released");
         assert.equal(drawCalls[0].src, proxyOffscreens[0]);
         assert.equal(drawCalls[0].op, "copy");
+
+        // Case C: Safari/WebKit UA MUST skip probing childCanvas.getContext('webgpu') altogether
+        // (probing triggers a fatal WebKit GPUProcess MESSAGE_CHECK_COMPLETION crash) and also
+        // fall back cleanly to an opener-realm <canvas> if OffscreenCanvas WebGPU returns null.
+        Object.defineProperty(globalThis, "navigator", {
+            value: {
+                gpu: fake.gpu,
+                vendor: "Apple Computer, Inc.",
+                userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Safari/605.1.15",
+            },
+            configurable: true,
+        });
+        allowOffscreenWebGpu = false;
+        const safariWin = { name: "safari-popup" };
+        const safariDoc = {
+            defaultView: safariWin,
+            createElement: () => {
+                throw new Error("WebKit must never create a child probe canvas for WebGPU");
+            },
+        };
+        const safariDraws = [];
+        const safari2d = {
+            globalCompositeOperation: "source-over",
+            drawImage: (src, x, y) => safariDraws.push({ src, x, y, op: safari2d.globalCompositeOperation }),
+        };
+        const safariCanvas = {
+            nodeType: 1, tagName: "CANVAS", width: 420, height: 280, ownerDocument: safariDoc,
+            getContext: kind => {
+                if (kind === "webgpu") {
+                    throw new Error("WebKit must never call childCanvas.getContext('webgpu')");
+                }
+                return kind === "2d" ? safari2d : null;
+            },
+        };
+        bridge.registerCrossWindowCanvas(12, safariCanvas);
+        assert.equal(bridge.getCanvasPresentationMode(12), "proxy");
+        assert.equal(openerFallbackCanvases.length, 1);
+
+        const safariFrame = buildPacket([
+            createSurfaceTextureCmd(9, 12, 420, 280),
+            queueSubmitCmd(),
+            releaseResourceCmd(9),
+        ]);
+        assert.equal(bridge.submitPacket(12, 0, safariFrame.byteLength, safariFrame), true);
+        assert.equal(safariDraws.length, 1);
+        assert.equal(safariDraws[0].src, openerFallbackCanvases[0]);
     } finally {
-        for (const [k, desc] of [["navigator", savedNav], ["window", savedWin], ["OffscreenCanvas", savedOffscreen]]) {
+        for (const [k, desc] of [["navigator", savedNav], ["window", savedWin], ["document", savedDoc], ["OffscreenCanvas", savedOffscreen]]) {
             if (desc) Object.defineProperty(globalThis, k, desc);
             else delete globalThis[k];
         }

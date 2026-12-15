@@ -11,6 +11,7 @@ export class TimerHelper {
     private static active = false;
     private static rafId = 0;
     private static rafHost?: RafWindowLike;
+    private static lastTimestamp = 0;
     private static readonly childWindows = new Set<RafWindowLike>();
 
     private static isAlive(win: RafWindowLike | undefined): win is RafWindowLike {
@@ -41,9 +42,10 @@ export class TimerHelper {
         }
     }
 
-    // Pick a visible browsing context to drive animation frames. When the opener tab is minimized
-    // or covered while a child browser window is visible, scheduling on the visible child avoids
-    // browser background-tab rAF throttling (Chrome, Firefox, Safari).
+    // Pick a visible browsing context to drive animation frames. Keep rAF on the primary
+    // opener window whenever it is visible to avoid unnecessary host churn and newly opened
+    // popup display-link startup stalls; migrate to a visible (preferring focused) child
+    // popup only when the opener tab is hidden/minimized to avoid background-tab throttling.
     private static pickHost(): RafWindowLike {
         const primary = self as unknown as RafWindowLike;
         const aliveChildren: RafWindowLike[] = [];
@@ -55,17 +57,13 @@ export class TimerHelper {
             }
         }
 
-        // Prefer a visible, focused window so active interaction renders at that display's cadence.
-        if (TimerHelper.isVisible(primary) && TimerHelper.isFocused(primary)) {
+        if (TimerHelper.isVisible(primary)) {
             return primary;
         }
         for (const win of aliveChildren) {
             if (TimerHelper.isVisible(win) && TimerHelper.isFocused(win)) {
                 return win;
             }
-        }
-        if (TimerHelper.isVisible(primary)) {
-            return primary;
         }
         for (const win of aliveChildren) {
             if (TimerHelper.isVisible(win)) {
@@ -110,9 +108,11 @@ export class TimerHelper {
         if (!TimerHelper.active) {
             return;
         }
-        // Each browser window has its own `performance.timeOrigin`. Always report timestamps on the
-        // primary thread's monotonic clock so switching rAF hosts across windows never jumps time.
-        const timestamp = host === (self as unknown as RafWindowLike) ? time : performance.now();
+        // Each browser window has its own `performance.timeOrigin`. Always report monotonic
+        // timestamps on the primary thread's clock so switching rAF hosts never jumps backward.
+        const raw = host === (self as unknown as RafWindowLike) ? time : performance.now();
+        const timestamp = Math.max(TimerHelper.lastTimestamp, raw);
+        TimerHelper.lastTimestamp = timestamp;
         FerroExports.TimerHelper?.JsExportOnAnimationFrame(timestamp);
         if (TimerHelper.active && TimerHelper.rafId === 0) {
             TimerHelper.scheduleNext();

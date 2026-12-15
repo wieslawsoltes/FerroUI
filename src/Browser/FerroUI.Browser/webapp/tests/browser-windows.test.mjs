@@ -225,7 +225,13 @@ class FakeDocument extends EventTarget {
         }
     }
 
-    open() {}
+    open() {
+        // Per the HTML spec, calling document.open() on an about:blank popup updates its
+        // location.href to the opener document's URL.
+        if (this.defaultView?.opener?.location?.href) {
+            this.defaultView.location.href = this.defaultView.opener.location.href;
+        }
+    }
 
     write(html) {
         this.writtenHtml.push(html);
@@ -608,3 +614,39 @@ test("AppStateHelper handles working and throwing Web Storage gracefully", async
     assert.equal(f.AppStateHelper.savePersistent("k", "v"), false);
     assert.equal(f.AppStateHelper.loadPersistent("k"), null);
 });
+
+test("popup survives heartbeat polling after document.open() inherits opener URL, and closes on reload or cross-origin navigation", async t => {
+    const f = await createFixture(t);
+    const popupWin = new FakeWindow({ opener: f.mainWin, width: 420, height: 320 });
+    f.mainWin.nextPopup = popupWin;
+    const res = f.BrowserWindowManager.openWindow(f.baseOpts({ windowId: 30, title: "Heartbeat Popup" }));
+
+    assert.equal(res.hostKind, f.HOST_KIND_POPUP);
+    // Per HTML spec, configurePopupDocument's doc.open() updates popup.location.href to opener's URL.
+    assert.equal(popupWin.location.href, f.mainWin.location.href);
+
+    // Wait past at least one 200ms heartbeat tick: popup MUST remain alive!
+    await new Promise(resolve => setTimeout(resolve, 320));
+    assert.equal(f.BrowserWindowManager.isPopupWindowOpen(30), true);
+    assert.equal(popupWin.closed, false);
+    assert.ok(!f.events.some(e => e[0] === "closed" && e[1] === 30));
+
+    // Simulate same-origin reload (same URL, replaced document) -> heartbeat detects & closes cleanly.
+    popupWin.document = new FakeDocument(popupWin, { compatMode: "CSS1Compat" });
+    await new Promise(resolve => setTimeout(resolve, 280));
+    assert.equal(f.BrowserWindowManager.isPopupWindowOpen(30), false);
+    assert.ok(f.events.some(e => e[0] === "closed" && e[1] === 30));
+
+    // Open a second popup and simulate cross-origin navigation (location.href throws SecurityError).
+    const popupWin2 = new FakeWindow({ opener: f.mainWin, width: 420, height: 320 });
+    f.mainWin.nextPopup = popupWin2;
+    f.BrowserWindowManager.openWindow(f.baseOpts({ windowId: 31, title: "Cross-Origin Popup" }));
+    Object.defineProperty(popupWin2, "location", {
+        get() { throw new Error("SecurityError: blocked a frame with origin"); },
+        configurable: true,
+    });
+    await new Promise(resolve => setTimeout(resolve, 280));
+    assert.equal(f.BrowserWindowManager.isPopupWindowOpen(31), false);
+    assert.ok(f.events.some(e => e[0] === "closed" && e[1] === 31));
+});
+
