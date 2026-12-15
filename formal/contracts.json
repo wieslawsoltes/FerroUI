@@ -1624,6 +1624,18 @@
       "law": "FerroLean.Src.Browser.FerroUIBrowser.RootPart01.browser_seqlock_write_is_odd_and_commit_is_even"
     },
     {
+      "id": "src.ferro_ui_browser.a11y_mirror_hit_testable_roles",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/accessibility.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Webapp.browser_a11y_mirror_stacking_and_click_dedup",
+      "pattern": "export function isHitTestableRole"
+    },
+    {
+      "id": "src.ferro_ui_browser.a11y_mirror_dom_stacking_order",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/dom.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Webapp.browser_a11y_mirror_stacking_and_click_dedup",
+      "pattern": "accessibilityHost\\.style\\.zIndex = \"1\""
+    },
+    {
       "id": "src.ferro_ui_animated_visuals.anim_visuals_min_play",
       "file": "src/FerroUI.AnimatedVisuals/player.rs",
       "pattern": "const MIN_PLAY: Duration = Duration::from_millis\\((20)\\);",
@@ -42109,6 +42121,30 @@
       "pattern": "pub\\ trait\\ ILocalTargetMetadata\\ \\{\\}"
     },
     {
+      "id": "src.ferro_ui_progpu_rust.window_surface_retained_pipelined_and_android_handle_guard",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/window_surface.rs",
+      "pattern": "fn ensure_surface_caps\\([\\s\\S]*?fn prepare_frame_ahead\\(&self, _scene_info: &RenderTargetSceneInfo\\) -> bool",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.window_surface_lifecycle_close_fail_closed"
+    },
+    {
+      "id": "src.ferro_ui_progpu_rust.pipelined_layer_cross_platform_format_aware",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/pipelined_layer.rs",
+      "pattern": "pub\\(crate\\) fn new_with_format\\([\\s\\S]*?TargetFormat::Rgba8 => g\\.offscreen\\(\\)\\.cloned\\(\\)",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart01.pipelined_layer_pipelining_mode_discriminants_valid"
+    },
+    {
+      "id": "src.ferro_ui_progpu.window_surface_retained_pipelined_and_android_handle_guard",
+      "file": "src/ProGPU/FerroUI.ProGPU/window_surface.rs",
+      "pattern": "fn ensure_surface_caps\\([\\s\\S]*?fn prepare_frame_ahead\\(&self, _scene_info: &RenderTargetSceneInfo\\) -> bool",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.window_surface_acquired_discriminants_valid"
+    },
+    {
+      "id": "src.ferro_ui_progpu.device_reusable_readback_staging_and_explicit_limits",
+      "file": "src/ProGPU/FerroUI.ProGPU/device.rs",
+      "pattern": "pub\\(crate\\) fn trim_readback_staging\\(&self\\)",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.device_pro_gpu_device_error_discriminants_valid"
+    },
+    {
       "id": "src.ferro_dock_model_ferro.mdi_document_metadata_imdi_document_metadata_type_contract",
       "file": "src/Dock/FerroDock.Model.Ferro/mdi_document_metadata.rs",
       "law": "FerroLean.Src.Dock.FerroDockModelFerro.RootFilesPart02.mdi_document_metadata_imdi_document_metadata_type_contract",
@@ -50356,6 +50392,45 @@
       "pattern": "pub\\(crate\\)\\ struct\\ VulkanSupport;"
     },
     {
+      "id": "src.ferro_ui_i_os.metal_opaque_and_cooperative_resize_guard",
+      "file": "src/iOS/FerroUI.iOS/metal/metal_render_target.rs",
+      "pattern": "if !NSThread::isMainThread_class\\(\\) && self\\.layer\\.0\\.presentsWithTransaction\\(\\)",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.MetalFiles.metal_metal_render_target_metal_render_target_type_contract"
+    },
+    {
+      "id": "src.ferro_ui_metal.shader_libraries_read_given_atomic_drain",
+      "file": "src/FerroUI.Metal/shader_libraries.rs",
+      "pattern": "let mut given = GIVEN.lock()",
+      "law": "FerroLean.Src.FerroUIMetal.RootFiles.shader_libraries_module_exports_contract",
+      "summary": "Clear UNREAD under the GIVEN mutex in read_given() while holding the libraries write lock so concurrent register_metal_libraries() calls are never lost."
+    },
+    {
+      "id": "src.ferro_ui_quartz.font_manager_caches_and_shape_trim",
+      "file": "src/Quartz/FerroUI.Quartz/fonts.rs",
+      "pattern": "pub\\(crate\\) fn trim_shape_cache\\(\\)",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.fonts_clamp_bounds_and_mono"
+    },
+    {
+      "id": "src.ferro_ui_android.jni_tls_env_and_method_id_cache",
+      "file": "src/Android/FerroUI.Android/interop/java.rs",
+      "pattern": "static METHOD_IDS:[\\s\\S]*?cached_env: Cell<\\*mut JNIEnv>",
+      "dotall": true,
+      "law": "FerroLean.Src.Android.FerroUIAndroid.InteropFiles.interop_java_java_value_discriminants_valid"
+    },
+    {
+      "id": "src.ferro_ui_open_gl.egl_skip_redundant_flush_when_skip_waits",
+      "file": "src/FerroUI.OpenGL/egl/egl_gl_platform_surface_base.rs",
+      "pattern": "if !self\\.skip_waits \\{\\s*self\\.context\\.gl_interface\\(\\)\\.flush\\(\\);",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUIOpenGL.EglFiles.egl_egl_gl_platform_surface_base_lifecycle_close_fail_closed"
+    },
+    {
+      "id": "src.ferro_ui_vulkan.opaque_composite_alpha_and_single_resize_wait",
+      "file": "src/FerroUI.Vulkan/vulkan_khr_surface_render_target.rs",
+      "pattern": "self\\.destroy_image\\(!recreated\\);",
+      "law": "FerroLean.Src.FerroUIVulkan.Root.vulkan_swapchain_image_count_valid"
+    },
+    {
       "id": "src.ferro_ui_browser.browser_accessibility_lifecycle_close_fail_closed",
       "file": "src/Browser/FerroUI.Browser/browser_accessibility.rs",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart01.browser_accessibility_lifecycle_close_fail_closed",
@@ -58027,6 +58102,46 @@
       "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.font_manager_impl_buffer_capacity_and_subslice_safe"
     },
     {
+      "id": "src.ferro_ui_base.full_redraw_restored_on_not_ready_or_corrupted",
+      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_target.rs",
+      "pattern": "if full_redraw_consumed_ahead && \\(!drawn_ahead \\|\\| matches!\\(error, RenderTargetError::Corrupted\\(_\\)\\)\\)",
+      "law": "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf.request_full_redraw_guarantees_draw_on_retained_target"
+    },
+    {
+      "id": "src.ferro_ui_skia.gl_render_target_narrow_state_reset_and_cached_samples",
+      "file": "src/Skia/FerroUI.Skia/gpu/open_gl/gl_render_target.rs",
+      "pattern": "let same_target = self\\.gr_context\\.note_gl_target_frame\\(self\\.target_id\\);",
+      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_open_gl_gl_render_target_lifecycle_close_fail_closed"
+    },
+    {
+      "id": "src.ferro_ui_skia.ganesh_periodic_deferred_cleanup_cross_platform",
+      "file": "src/Skia/FerroUI.Skia/gpu/ganesh/ganesh_gr_context.rs",
+      "pattern": "if count % CLEANUP_INTERVAL == 0 \\{[\\s\\S]*?perform_deferred_cleanup",
+      "dotall": true,
+      "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"
+    },
+    {
+      "id": "src.ferro_ui_skia.pipelined_layer_apple_bgra8888",
+      "file": "src/Skia/FerroUI.Skia/gpu/graphite/pipelined_layer.rs",
+      "pattern": "#\\[cfg\\(target_vendor = \"apple\"\\)\\]\\s*let color_type = ColorType::BGRA8888;",
+      "dotall": true,
+      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_graphite_pipelined_layer_layer_texture_kind_discriminants_valid"
+    },
+    {
+      "id": "src.ferro_ui_vello.window_surface_deferred_acquire_and_cached_caps",
+      "file": "src/Vello/FerroUI.Vello/gpu/window_surface.rs",
+      "pattern": "struct SurfaceCaps \\{[\\s\\S]*?if let Some\\(texture\\) = state\\.acquire\\(&\\*handle, pixel_size\\)",
+      "dotall": true,
+      "law": "FerroLean.Src.Vello.FerroUIVello.GpuFiles.gpu_window_surface_lifecycle_close_fail_closed"
+    },
+    {
+      "id": "src.ferro_ui_vello.wgpu_device_direct_copy_and_pipeline_cache",
+      "file": "src/Vello/FerroUI.Vello/gpu/vello_wgpu_device.rs",
+      "pattern": "fn open_pipeline_cache\\([\\s\\S]*?pub fn copy_texture_to_target\\(",
+      "dotall": true,
+      "law": "FerroLean.Src.Vello.FerroUIVello.GpuFiles.gpu_vello_wgpu_device_buffer_capacity_and_subslice_safe"
+    },
+    {
       "id": "src.ferro_ui_quartz.crlf_mapped_to_zero_advance_space_no_notdef",
       "file": "src/Quartz/FerroUI.Quartz/fonts.rs",
       "pattern": "Some\\(&10 \\| &13\\) => \\{",
@@ -58148,16 +58263,11 @@
       "law": "FerroLean.Src.FerroUICApiApp.Root.capi_app_platform_areas_pay_for_use"
     },
     {
-      "id": "src.ferro_ui_browser.a11y_mirror_hit_testable_roles",
-      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/accessibility.ts",
-      "law": "FerroLean.Src.Browser.FerroUIBrowser.Webapp.browser_a11y_mirror_stacking_and_click_dedup",
-      "pattern": "export function isHitTestableRole"
-    },
-    {
-      "id": "src.ferro_ui_browser.a11y_mirror_dom_stacking_order",
-      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/dom.ts",
-      "law": "FerroLean.Src.Browser.FerroUIBrowser.Webapp.browser_a11y_mirror_stacking_and_click_dedup",
-      "pattern": "accessibilityHost\\.style\\.zIndex = \"1\""
+      "id": "src.ferro_ui_android.top_level_disposes_keyboard_helper",
+      "file": "src/Android/FerroUI.Android/platform/skia_platform/top_level_impl.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_skia_platform_top_level_impl_lifecycle_close_fail_closed",
+      "pattern": "self\\.keyboard_helper\\.dispose\\(\\);",
+      "note": "#2266: TopLevelImpl::dispose closes its keyboard helper with its pointer helper, so key events after the close are passed on (fail-closed lifecycle)."
     }
   ]
 }

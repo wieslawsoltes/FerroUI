@@ -561,10 +561,12 @@ impl ServerCompositionTarget {
         // (section 9.51 of desktop-performance.md): the wait for the surface
         // of the target comes after the drawing, not before it.
         let mut drawn_ahead = false;
+        let mut full_redraw_consumed_ahead = false;
         let layer_ahead = need_layer.then(|| self.layer_to_draw_ahead(&compositor, &render_target, &scene_info)).flatten();
         if let Some(layer) = layer_ahead {
             let held_before = self.has_pending_frame();
             if self.full_redraw_requested.replace(false) {
+                full_redraw_consumed_ahead = true;
                 self.dirty_rects.initialize(render_bounds);
                 self.dirty_rects.add_rect(render_bounds);
             }
@@ -595,7 +597,13 @@ impl ServerCompositionTarget {
             Ok(created) => created,
             Err(error) => {
                 // A frame drawn ahead stays in the layer, and is presented
-                // by the next tick that has the target.
+                // by the next tick that has the target. If a full redraw was
+                // consumed before target creation failed without drawing ahead
+                // (or the target is corrupted), restore the request so the
+                // next ready tick repaints the full surface (#2325).
+                if full_redraw_consumed_ahead && (!drawn_ahead || matches!(error, RenderTargetError::Corrupted(_))) {
+                    self.full_redraw_requested.set(true);
+                }
                 if drawn_ahead {
                     self.end_frame(render_bounds);
                 }

@@ -123,6 +123,9 @@ impl IPlatformRenderInterfaceContext for MetalContext {
             crate::drawing::trim_caches();
             crate::geometry::trim_caches();
         }
+        if matches!(level, MemoryTrimLevel::Critical) {
+            crate::fonts::trim_shape_cache();
+        }
         unsafe { ffi::qm_trim_memory(self.generation, native_level) };
     }
     fn dispose(&self) {
