@@ -680,3 +680,47 @@ fn the_default_family_is_the_face_of_a_descriptor_without_a_name() {
     let faces = manager.try_get_family_typefaces("$Default").expect("the default family lists its faces");
     assert!(!faces.is_empty());
 }
+
+/// #2322: CR/LF delimiters shaped with monospace faces (e.g. Menlo, which has no U+200C ZWNJ
+/// glyph) must never emit `.notdef` (glyph 0) tofu boxes; they map to zero-advance space.
+#[test]
+fn newline_and_carriage_return_never_emit_notdef_in_monospace_shaping() {
+    let manager = fonts::FontManager::default();
+    let shaper = fonts::TextShaper;
+    let source = "line1\nline2\r\nline3";
+    let units: Vec<u16> = source.encode_utf16().collect();
+    let text = ReadOnlyMemory::from_str(source);
+
+    for family in ["Menlo", "Courier", "$Default"] {
+        let Some(platform) =
+            manager.try_create_glyph_typeface(family, FontStyle::Normal, FontWeight::Normal, FontStretch::Normal)
+        else {
+            continue;
+        };
+        let face = GlyphTypeface::new(platform, FontSimulations::None).unwrap();
+        let options = TextShaperOptions::with_all(face, 14.0, 0, None, 0.0, 0.0, None);
+        let shaped = shaper.shape_text(&text, &options);
+        assert!(shaped.length() > 0, "{family} should produce shaped glyphs");
+        for i in 0..shaped.length() {
+            let info = shaped.glyph_infos()[i];
+            if matches!(units.get(info.glyph_cluster as usize), Some(&10 | &13)) {
+                assert_ne!(
+                    info.glyph_index, 0,
+                    "{family}: CR/LF at cluster {} emitted .notdef glyph 0",
+                    info.glyph_cluster
+                );
+                assert_eq!(
+                    info.glyph_advance, 0.0,
+                    "{family}: CR/LF at cluster {} must have zero advance",
+                    info.glyph_cluster
+                );
+                assert_eq!(
+                    info.glyph_offset,
+                    Vector::default(),
+                    "{family}: CR/LF at cluster {} must have zero offset",
+                    info.glyph_cluster
+                );
+            }
+        }
+    }
+}
