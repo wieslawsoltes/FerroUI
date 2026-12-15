@@ -245,7 +245,10 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric" "Graphics/Direct2D" "src/Windows/FerroUI.Direct2D/presentation.rs" "L1-L60" "Direct2D 1-pixel cooperative resize tolerance scene_fits_window is symmetric.",
   LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.region_direct2_dregion_impl_type_contract" "graphicsAndGpu" "src/Windows/FerroUI.Direct2D/region.rs" "L11-L36" "region.rs (`Direct2DRegionImpl` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws.",
   LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.tiles_bounded_clamp_order_safe" "graphicsAndGpu" "src/Windows/FerroUI.Direct2D/tiles.rs" "L37-L52" "tiles.rs: bounded arithmetic / clamping preserves [lo, hi] containment, idempotence, and order monotonicity for all lo <= hi.",
-  LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.writeable_bitmap_lifecycle_close_fail_closed" "graphicsAndGpu" "src/Windows/FerroUI.Direct2D/writeable_bitmap.rs" "L158-L162" "writeable_bitmap.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed."
+  LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.writeable_bitmap_lifecycle_close_fail_closed" "graphicsAndGpu" "src/Windows/FerroUI.Direct2D/writeable_bitmap.rs" "L158-L162" "writeable_bitmap.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed.",
+  LawEntry.mk "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.memory_counters_nine_slots_distinct" "graphicsAndGpu" "src/Quartz/FerroUI.Quartz/memory_counters.rs" "L13-L35" "Quartz Metal memory counters define 9 pairwise-distinct labelled statistic slots.",
+  LawEntry.mk "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.memory_counters_counter_share_conservation" "graphicsAndGpu" "src/Skia/FerroUI.Skia/memory_counters.rs" "L49-L77" "Skia CounterShare preserves exact per-context sum across reports and releases to zero on drop.",
+  LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.memory_counters_twelve_slots_distinct" "graphicsAndGpu" "src/Windows/FerroUI.Direct2D/memory_counters.rs" "L10-L32" "Direct2D memory counters define 12 pairwise-distinct labelled statistic slots."
 ]
 
 end FerroLean.Registry.GraphicsAndGpuPart02

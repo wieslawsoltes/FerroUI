@@ -98,7 +98,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_lib_normalize_prefix_idempotent" "Tools/CargoFerro" "src/tools/cargo-ferro/lib.rs" "L1-L80" "cargo-ferro normalize_args strips a leading cargo subcommand `ferro` prefix idempotently.",
   LawEntry.mk "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_main_exit_code_bounded" "Tools/CargoFerro" "src/tools/cargo-ferro/main.rs" "L1-L15" "cargo-ferro main entrypoint maps Ok/Err cleanly to bounded process exit codes.",
   LawEntry.mk "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_sccache_split_incremental_monotone" "Tools/CargoFerro" "src/tools/cargo-ferro/sccache.rs" "L36-L100" "cargo-ferro build_cargo_plan disables profile incremental globally and emits 2*k per-package split-incremental overrides.",
-  LawEntry.mk "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_workspace_member_partition" "Tools/CargoFerro" "src/tools/cargo-ferro/workspace.rs" "L1-L120" "cargo-ferro workspace discovery cleanly partitions editable app packages vs FerroUI framework packages."
+  LawEntry.mk "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_workspace_member_partition" "Tools/CargoFerro" "src/tools/cargo-ferro/workspace.rs" "L1-L120" "cargo-ferro workspace discovery cleanly partitions editable app packages vs FerroUI framework packages.",
+  LawEntry.mk "FerroLean.Src.FerroUIDiagnostics.FilesPart03.diagnostics_views_memory_page_top_classes_bound" "designerAndDevTools" "src/FerroUI.Diagnostics/diagnostics/views/memory_page.rs" "L13-L69" "MemoryPage caps visual-tree class reporting at TOP_CLASSES = 15."
 ]
 
 end FerroLean.Registry.DesignerAndDevToolsPart04
