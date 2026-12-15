@@ -54025,6 +54025,42 @@
       "pattern": "pub\\(crate\\)\\ struct\\ WinRTPropertyValue\\ \\{"
     },
     {
+      "id": "src.ferro_ui_base.windows_high_res_waitable_render_timer",
+      "file": "src/FerroUI.Base/rendering/sleep_loop_render_timer.rs",
+      "pattern": "CREATE_WAITABLE_TIMER_HIGH_RESOLUTION[\\s\\S]*?CreateWaitableTimerExW",
+      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart09.rendering_sleep_loop_render_timer_bounded_clamp_order_safe"
+    },
+    {
+      "id": "src.ferro_ui_win32.wm_compacting_memory_trim_and_display_change",
+      "file": "src/Windows/FerroUI.Win32/win32_platform.rs",
+      "pattern": "DxgiConnection::on_display_change\\(\\)[\\s\\S]*?WindowsMessage::WM_COMPACTING",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.RootFilesPart02.win32_platform_lifecycle_close_fail_closed"
+    },
+    {
+      "id": "src.ferro_ui_win32.dxgi_allow_tearing_present_and_skip_waits",
+      "file": "src/Windows/FerroUI.Win32/direct_x/dxgi_render_target.rs",
+      "pattern": "DXGI_PRESENT_ALLOW_TEARING[\\s\\S]*?swap_chain\\.present\\(0, DXGI_PRESENT_ALLOW_TEARING\\)",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.DirectXFiles.direct_x_dxgi_render_target_lifecycle_close_fail_closed"
+    },
+    {
+      "id": "src.ferro_ui_win32.framebuffer_retains_frame_contents",
+      "file": "src/Windows/FerroUI.Win32/framebuffer_manager.rs",
+      "pattern": "FuncFramebufferRenderTarget::with_scene_info\\([\\s\\S]*?true,",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"
+    },
+    {
+      "id": "src.ferro_ui_direct2_d.clips_regions_per_draw_and_trim_caches",
+      "file": "src/Windows/FerroUI.Direct2D/presentation.rs",
+      "pattern": "trim_path_cache\\(\\)[\\s\\S]*?fn clips_regions_per_draw\\(&self\\) -> bool \\{\\s*true\\s*\\}",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"
+    },
+    {
+      "id": "src.ferro_ui_direct2_d.glyph_atlas_1024_and_1x_dpi_and_frame_latency",
+      "file": "src/Windows/FerroUI.Direct2D/native.cpp",
+      "pattern": "static constexpr UINT side=1024;[\\s\\S]*?SetMaximumFrameLatency\\(1\\)",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.native_clamp_bounds_and_mono"
+    },
+    {
       "id": "src.ferro_ui_win_ui.build_module_exports_contract",
       "file": "src/Windows/FerroUI.WinUI/build.rs",
       "law": "FerroLean.Src.Windows.FerroUIWinUI.RootFiles.build_module_exports_contract",
