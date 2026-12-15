@@ -343,7 +343,7 @@ fn with_pipeline<R>(device: &Arc<VelloWgpuDevice>, f: impl FnOnce(&Pipeline) -> 
             depth_stencil: None,
             multisample: wgpu::MultisampleState::default(),
             multiview_mask: None,
-            cache: None,
+            cache: device.pipeline_cache(),
         });
         pipelines.push(Pipeline { device: Arc::downgrade(device), pipeline, layout });
         f(pipelines.last().unwrap())
@@ -999,6 +999,7 @@ fn texture_entry(binding: u32) -> wgpu::BindGroupLayoutEntry {
 /// (group 0), writing `Rgba8Unorm` without blending.
 fn create_pass_pipeline(
     wgpu_device: &wgpu::Device,
+    cache: Option<&wgpu::PipelineCache>,
     label: Option<&str>,
     source: String,
     entries: &[wgpu::BindGroupLayoutEntry],
@@ -1036,7 +1037,7 @@ fn create_pass_pipeline(
         depth_stencil: None,
         multisample: wgpu::MultisampleState::default(),
         multiview_mask: None,
-        cache: None,
+        cache,
     });
     (pipeline, layout)
 }
@@ -1057,7 +1058,7 @@ fn with_layer_pipeline<R>(device: &Arc<VelloWgpuDevice>, program: LayerProgram, 
                 for input in 0..program.inputs() {
                     entries.push(texture_entry(1 + input as u32));
                 }
-                let (pipeline, layout) = create_pass_pipeline(wgpu_device, label, program.source(), &entries);
+                let (pipeline, layout) = create_pass_pipeline(wgpu_device, device.pipeline_cache(), label, program.source(), &entries);
                 let buffer = wgpu_device.create_buffer(&wgpu::BufferDescriptor {
                     label,
                     size: (program.uniform_floats() * 4) as u64,
@@ -1466,7 +1467,7 @@ fn many_lights_pass(
             }
             entries.push(texture_entry(LIGHT_ROWS_BINDING));
             let source = format!("{}{fragment}", many_lights_common_wgsl());
-            let (pipeline, layout) = create_pass_pipeline(wgpu_device, label, source, &entries);
+            let (pipeline, layout) = create_pass_pipeline(wgpu_device, device.pipeline_cache(), label, source, &entries);
             let buffer = wgpu_device.create_buffer(&wgpu::BufferDescriptor {
                 label,
                 size: (blocks::HEAD_FLOATS * 4) as u64,
@@ -1870,7 +1871,7 @@ fn with_shader_pipeline<R>(
                 for child in 0..module.children {
                     entries.push(texture_entry(SHADER_WGSL_CHILDREN_BINDING + child as u32));
                 }
-                let (pipeline, layout) = create_pass_pipeline(wgpu_device, label, module.source.clone(), &entries);
+                let (pipeline, layout) = create_pass_pipeline(wgpu_device, device.pipeline_cache(), label, module.source.clone(), &entries);
                 let buffer = |size: usize| {
                     wgpu_device.create_buffer(&wgpu::BufferDescriptor {
                         label,
