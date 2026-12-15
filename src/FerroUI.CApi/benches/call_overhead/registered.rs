@@ -29,6 +29,18 @@ pub const DATA_PATHS: &[Case] = &[
     },
     #[cfg(feature = "collections")]
     Case { group: Group::Collections, name: "list: replace one key", measure: crate::collections::replace_one },
+    #[cfg(feature = "collections")]
+    Case {
+        group: Group::Collections,
+        name: "list: insert and remove 1,000,000 keys",
+        measure: crate::collections::one_million_rows_bulk,
+    },
+    #[cfg(feature = "collections")]
+    Case {
+        group: Group::Collections,
+        name: "list: read across 1,000,000 keys",
+        measure: crate::collections::one_million_rows_read,
+    },
     // Tagged values and batches (#2110, docs/c-abi.md, section 27).
     #[cfg(feature = "values")]
     Case {
@@ -94,6 +106,18 @@ pub const DATA_PATHS: &[Case] = &[
     Case { group: Group::Buffers, name: "lock and release", measure: crate::buffers::lock_and_release },
     #[cfg(feature = "images")]
     Case { group: Group::Buffers, name: "write 16 x 16 pixels (one copy)", measure: crate::buffers::write_pixels },
+    #[cfg(feature = "images")]
+    Case {
+        group: Group::Buffers,
+        name: "4K frame 3840x2160 zero-copy lock+write",
+        measure: crate::buffers::frame_4k_zero_copy,
+    },
+    #[cfg(feature = "images")]
+    Case {
+        group: Group::Buffers,
+        name: "4K frame 3840x2160 copy via ferro_buffer_write",
+        measure: crate::buffers::frame_4k_copy,
+    },
     // Text measurement for custom drawing (#2074).
     #[cfg(feature = "drawing")]
     Case { group: Group::Text, name: "measure a line (ferro_text_measure)", measure: crate::text::measure_a_line },
