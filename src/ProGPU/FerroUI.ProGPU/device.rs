@@ -88,6 +88,10 @@ pub struct ProGpuDevice {
     lost: AtomicBool,
     /// Completions retaining producer media frames until their GPU conversion pass finishes.
     frame_reads: Mutex<Vec<GpuCompletion>>,
+    /// Reusable `MapRead | CopyDst` staging buffer for `read_rgba8`, grown on demand and released
+    /// on `trim_readback_staging()` / `Drop`.
+    #[cfg(not(target_os = "emscripten"))]
+    readback_staging: Mutex<Option<(WGPUBuffer, u64)>>,
 }
 
 /// The format of the targets an engine renders into (an engine has one, its pipelines are built
@@ -180,7 +184,7 @@ fn pipeline_record_cache_path(format: TargetFormat) -> Option<std::path::PathBuf
     let root = if let Some(dir) = std::env::var_os("FERROUI_SHADER_CACHE_DIR") {
         std::path::PathBuf::from(dir)
     } else {
-        #[cfg(target_os = "macos")]
+        #[cfg(target_vendor = "apple")]
         {
             std::path::PathBuf::from(std::env::var_os("HOME")?).join("Library/Caches")
         }
@@ -188,7 +192,7 @@ fn pipeline_record_cache_path(format: TargetFormat) -> Option<std::path::PathBuf
         {
             std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")?)
         }
-        #[cfg(not(any(target_os = "macos", windows)))]
+        #[cfg(not(any(target_vendor = "apple", windows)))]
         {
             if let Some(xdg) = std::env::var_os("XDG_CACHE_HOME").filter(|v| !v.is_empty()) {
                 std::path::PathBuf::from(xdg)
@@ -212,7 +216,7 @@ fn pipeline_record_cache_path(format: TargetFormat) -> Option<std::path::PathBuf
         TargetFormat::Bgra8 => "bgra8",
         TargetFormat::Rgba8 => "rgba8",
     };
-    #[cfg(target_os = "macos")]
+    #[cfg(target_vendor = "apple")]
     {
         if std::env::var_os("FERROUI_SHADER_CACHE_DIR").is_none() {
             return Some(root.join(&exe_name).join("progpu").join(format!("cpp-{fmt}-{hash:016x}.pgpr")));
@@ -305,6 +309,8 @@ impl ProGpuDevice {
             queue,
             lost: AtomicBool::new(false),
             frame_reads: Mutex::new(Vec::new()),
+            #[cfg(not(target_os = "emscripten"))]
+            readback_staging: Mutex::new(None),
         }
     }
 
@@ -366,9 +372,11 @@ impl ProGpuDevice {
                 return Err(ProGpuDeviceError::NoAdapter);
             }
             let mut adapter: WGPUAdapter = ptr::null_mut();
+            let mut adapter_options: WGPURequestAdapterOptions = std::mem::zeroed();
+            adapter_options.powerPreference = WGPUPowerPreference_HighPerformance;
             wgpuInstanceRequestAdapter(
                 instance,
-                ptr::null(),
+                &adapter_options,
                 WGPURequestAdapterCallbackInfo {
                     nextInChain: ptr::null_mut(),
                     mode: WGPUCallbackMode_AllowSpontaneous,
@@ -382,20 +390,31 @@ impl ProGpuDevice {
                 wgpuInstanceRelease(instance);
                 return Err(ProGpuDeviceError::NoAdapter);
             }
-            // Request at least 8 storage buffers per shader stage (ProGPU's native path raster
-            // compute pass binds 5 storage buffers; `wgpu-native`'s default downlevel fallback on
-            // iOS Simulator and some mobile adapters caps this at 4 when `descriptor` is NULL).
+            // Request only the explicit limits ProGPU needs (initialized with `0xFF` = undefined)
+            // clamped against the adapter's reported limits so mobile/Android Vulkan drivers do
+            // not reject verbatim-copied extension/downlevel limit fields.
+            let mut adapter_limits: WGPULimits = std::mem::zeroed();
+            let has_adapter_limits = wgpuAdapterGetLimits(adapter, &mut adapter_limits) == WGPUStatus_Success;
             let mut limits: WGPULimits = std::mem::zeroed();
-            if wgpuAdapterGetLimits(adapter, &mut limits) != WGPUStatus_Success {
-                std::ptr::write_bytes(&mut limits as *mut WGPULimits as *mut u8, 0xFF, std::mem::size_of::<WGPULimits>());
-                limits.nextInChain = ptr::null_mut();
-                limits.maxStorageBuffersPerShaderStage = 8;
+            std::ptr::write_bytes(&mut limits as *mut WGPULimits as *mut u8, 0xFF, std::mem::size_of::<WGPULimits>());
+            limits.nextInChain = ptr::null_mut();
+            limits.maxStorageBuffersPerShaderStage = if has_adapter_limits && adapter_limits.maxStorageBuffersPerShaderStage > 0 {
+                8.min(adapter_limits.maxStorageBuffersPerShaderStage)
+            } else {
+                8
+            };
+            if has_adapter_limits && adapter_limits.maxBufferSize > 0 {
+                limits.maxBufferSize = (256 * 1024 * 1024u64).min(adapter_limits.maxBufferSize);
+            }
+            if has_adapter_limits && adapter_limits.maxTextureDimension2D > 0 {
+                limits.maxTextureDimension2D = 8192u32.min(adapter_limits.maxTextureDimension2D);
             }
             let mut dev_desc: WGPUDeviceDescriptor = std::mem::zeroed();
             dev_desc.requiredLimits = &limits;
-            #[cfg(any(target_os = "linux", target_os = "android"))]
+            // Linux DRM DMA-BUF Vulkan device helper is Linux-only (Android uses AHardwareBuffer).
+            #[cfg(target_os = "linux")]
             let mut device: WGPUDevice = wgpuAdapterCreateDeviceWithVulkanDmaBuf(adapter, &dev_desc);
-            #[cfg(not(any(target_os = "linux", target_os = "android")))]
+            #[cfg(not(target_os = "linux"))]
             let mut device: WGPUDevice = ptr::null_mut();
             if device.is_null() {
                 wgpuAdapterRequestDevice(
@@ -938,7 +957,7 @@ impl ProGpuDevice {
 
     /// Raw `(instance, device, queue)` handles as `usize` for a background worker thread that
     /// creates its own `progpu_native_engine` on this device while the device stays alive.
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(not(target_os = "emscripten"))]
     pub(crate) fn raw_handles(&self) -> (usize, usize, usize) {
         (self.instance as usize, self.device as usize, self.queue as usize)
     }
@@ -1152,6 +1171,17 @@ impl ProGpuDevice {
         pixels
     }
 
+    /// Releases any cached readback staging buffer under memory pressure.
+    pub(crate) fn trim_readback_staging(&self) {
+        #[cfg(not(target_os = "emscripten"))]
+        if let Some((buf, _)) = self.readback_staging.lock().unwrap_or_else(|e| e.into_inner()).take() {
+            if !buf.is_null() && !thread_is_ending() {
+                // SAFETY: staging buffer is owned here and unmapped when stored in `readback_staging`.
+                unsafe { wgpuBufferRelease(buf) };
+            }
+        }
+    }
+
     /// Reads a texture of `RGBA8Unorm` back: `width * height * 4` bytes, row by row.
     #[cfg(not(target_os = "emscripten"))]
     pub fn read_rgba8(&self, texture: WGPUTexture, width: u32, height: u32) -> Vec<u8> {
@@ -1159,19 +1189,49 @@ impl ProGpuDevice {
         // Rows of a copy are aligned to 256 bytes.
         let bytes_per_row = (width * 4).div_ceil(256) * 256;
         let size = u64::from(bytes_per_row) * u64::from(height);
+        if size == 0 {
+            return Vec::new();
+        }
         // SAFETY: the calls of the WebGPU C ABI with the handles they return; the mapped range is
-        // read while the buffer is mapped.
+        // read while the buffer is mapped, and the unmapped buffer is returned to `readback_staging`.
         unsafe {
-            let buffer = wgpuDeviceCreateBuffer(
-                self.device,
-                &WGPUBufferDescriptor {
-                    nextInChain: ptr::null_mut(),
-                    label: no_label(),
-                    usage: WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst,
-                    size,
-                    mappedAtCreation: 0,
-                },
-            );
+            let (buffer, capacity) = {
+                let mut guard = self.readback_staging.lock().unwrap_or_else(|e| e.into_inner());
+                match guard.take() {
+                    Some((buf, cap)) if !buf.is_null() && cap >= size => (buf, cap),
+                    Some((old, _)) => {
+                        if !old.is_null() {
+                            wgpuBufferRelease(old);
+                        }
+                        let cap = size.next_power_of_two().max(size);
+                        let buf = wgpuDeviceCreateBuffer(
+                            self.device,
+                            &WGPUBufferDescriptor {
+                                nextInChain: ptr::null_mut(),
+                                label: no_label(),
+                                usage: WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst,
+                                size: cap,
+                                mappedAtCreation: 0,
+                            },
+                        );
+                        (buf, cap)
+                    }
+                    None => {
+                        let cap = size.next_power_of_two().max(size);
+                        let buf = wgpuDeviceCreateBuffer(
+                            self.device,
+                            &WGPUBufferDescriptor {
+                                nextInChain: ptr::null_mut(),
+                                label: no_label(),
+                                usage: WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst,
+                                size: cap,
+                                mappedAtCreation: 0,
+                            },
+                        );
+                        (buf, cap)
+                    }
+                }
+            };
             let encoder = wgpuDeviceCreateCommandEncoder(self.device, ptr::null());
             wgpuCommandEncoderCopyTextureToBuffer(
                 encoder,
@@ -1206,15 +1266,28 @@ impl ProGpuDevice {
                 wgpuDevicePoll(self.device, 1, ptr::null());
             }
             let mut pixels = Vec::with_capacity((width * height * 4) as usize);
-            if mapped.load(std::sync::atomic::Ordering::Acquire) == 1 {
+            let mapped_ok = mapped.load(std::sync::atomic::Ordering::Acquire) == 1;
+            if mapped_ok {
                 let data = std::slice::from_raw_parts(wgpuBufferGetConstMappedRange(buffer, 0, size as usize) as *const u8, size as usize);
                 for row in 0..height as usize {
                     let start = row * bytes_per_row as usize;
                     pixels.extend_from_slice(&data[start..start + (width * 4) as usize]);
                 }
                 wgpuBufferUnmap(buffer);
+                // Return unmapped buffer for reuse (keep only if <= 64 MiB).
+                if capacity <= 64 * 1024 * 1024 {
+                    let mut guard = self.readback_staging.lock().unwrap_or_else(|e| e.into_inner());
+                    if let Some((prev, _)) = guard.replace((buffer, capacity)) {
+                        if !prev.is_null() {
+                            wgpuBufferRelease(prev);
+                        }
+                    }
+                } else {
+                    wgpuBufferRelease(buffer);
+                }
+            } else {
+                wgpuBufferRelease(buffer);
             }
-            wgpuBufferRelease(buffer);
             pixels
         }
     }
@@ -1303,6 +1376,7 @@ impl Drop for ProGpuDevice {
             }
         }
         drop(reads);
+        self.trim_readback_staging();
         // SAFETY: the handles are owned here.
         unsafe {
             wgpuQueueRelease(self.queue);
@@ -1801,7 +1875,7 @@ impl ProGpuEngine {
     /// Sends a scene stream and renders it in one call (`progpu_native_engine_submit_scene_stream`):
     /// a whole scene, or a delta of the groups of a scene (`groups.rs`). The target is cleared to
     /// `clear` first.
-    #[cfg(any(target_os = "macos", target_os = "ios", test))]
+    #[cfg(any(not(target_os = "emscripten"), test))]
     pub(crate) fn submit_scene_stream(
         &self,
         stream: &[u8],
@@ -1844,7 +1918,7 @@ impl ProGpuEngine {
 
     /// Why the engine refuses a group delta: the record and the validation error of its check
     /// (applying a refused delta again leaves the tree as it is).
-    #[cfg(any(target_os = "macos", target_os = "ios", test))]
+    #[cfg(any(not(target_os = "emscripten"), test))]
     pub(crate) fn group_delta_refusal(&self, delta: &[u8]) -> String {
         use progpu_native_sys::groups::*;
         // SAFETY: the engine is alive; the delta is borrowed for the call.
