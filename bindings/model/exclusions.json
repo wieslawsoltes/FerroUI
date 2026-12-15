@@ -298,6 +298,16 @@
       "path": "ferroui_x11::x_shm::X11ShmImage::put_with_gc",
       "kind": "method",
       "reason": "Low-level X11 MIT-SHM present helper taking raw Xlib `XID` and `xlib::GC` handles (#2357); internal to the X11 software framebuffer path and not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vello::gpu::VelloWgpuDevice::copy_texture_to_target",
+      "kind": "method",
+      "reason": "Internal Vello GPU texture-blit helper taking a raw `wgpu::Texture` handle (#2355); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vello::DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES",
+      "kind": "const",
+      "reason": "Platform-dependent `#[cfg]` default GPU image texture budget constant (#1910); `VelloOptions::default()` applies the platform default and C ABI callers override the budget via `VelloOptions::max_gpu_resource_size_bytes`."
     }
   ]
 }
