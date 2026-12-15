@@ -200,6 +200,7 @@ crate::ferro_properties! { impl BitmapImage {
 impl BitmapImage {
     /// Creates the class data.
     pub fn construct() -> Self {
+        Self::register_value_conversions();
         Self {
             base: FerroObject::construct(),
             state: RefCell::new(LoadState::Idle),
@@ -248,16 +249,20 @@ impl BitmapImage {
     }
 
     /// Registers the conversions of text and of a `Uri` to an image source, for the bindings of
-    /// image sources: called once per process by the controls that show images, so that an
-    /// application without them links none of this.
+    /// image sources: called once per process on first `BitmapImage` use or under `full-reflection`
+    /// (`ValueTypes::register_table`), so that an application whose themes only show vector icons
+    /// (such as `TextSelectionHandle` in `TextBox`) links none of the bitmap image loader.
     pub fn register_value_conversions() {
-        use crate::data::core::ValueTypes;
-        ValueTypes::register_global(|| {
-            ValueTypes::register_conversion::<String, Rc<dyn IImage>>(|text| BitmapImage::from_text(text));
-            ValueTypes::register_conversion::<String, Option<Rc<dyn IImage>>>(|text| Some(BitmapImage::from_text(text)));
-            ValueTypes::register_conversion::<Uri, Rc<dyn IImage>>(|uri| Some(BitmapImage::with_uri_source(uri.clone()).into()));
-            ValueTypes::register_conversion::<Uri, Option<Rc<dyn IImage>>>(|uri| {
-                Some(Some(BitmapImage::with_uri_source(uri.clone()).into()))
+        static ONCE: std::sync::Once = std::sync::Once::new();
+        ONCE.call_once(|| {
+            use crate::data::core::ValueTypes;
+            ValueTypes::register_global(|| {
+                ValueTypes::register_conversion::<String, Rc<dyn IImage>>(|text| BitmapImage::from_text(text));
+                ValueTypes::register_conversion::<String, Option<Rc<dyn IImage>>>(|text| Some(BitmapImage::from_text(text)));
+                ValueTypes::register_conversion::<Uri, Rc<dyn IImage>>(|uri| Some(BitmapImage::with_uri_source(uri.clone()).into()));
+                ValueTypes::register_conversion::<Uri, Option<Rc<dyn IImage>>>(|uri| {
+                    Some(Some(BitmapImage::with_uri_source(uri.clone()).into()))
+                });
             });
         });
     }
