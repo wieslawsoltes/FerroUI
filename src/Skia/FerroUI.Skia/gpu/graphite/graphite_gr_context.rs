@@ -609,7 +609,7 @@ impl GraphiteGrContext {
         // Every flush ends a frame of the window (or a read-back): Graphite is told where, with the frame's id.
         let submit_info = frame_submit_info(flush);
         let completion = std::mem::take(&mut state.frame_completion);
-        let budget;
+        let mut budget;
         if let Some(mut recording) = state.recorder.snap() {
             let mut info = InsertRecordingInfo::new(&mut recording);
             if let Some(target) = target {
