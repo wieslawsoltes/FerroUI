@@ -639,19 +639,21 @@ mod uikit {
                     id,
                 );
 
-                if let Some(this_event) = evt {
-                    let this_event = this_event.retain();
-                    let touch = t.clone();
-                    let intermediate_points: IntermediatePoints = Rc::new(LazyCell::new(Box::new(move || {
-                        let coalesced = this_event.coalescedTouchesForTouch(&touch);
-                        let coalesced: Vec<Retained<UITouch>> =
-                            coalesced.map(|coalesced| coalesced.iter().collect()).unwrap_or_default();
-                        // Skip the last one, as it is the point that was
-                        // processed already.
-                        let count = coalesced.len().saturating_sub(1);
-                        Some(coalesced[..count].iter().map(|touch| to_pointer_point(touch)).collect())
-                    })));
-                    ev.set_intermediate_points(Some(intermediate_points));
+                if phase == touch_phase::MOVED {
+                    if let Some(this_event) = evt {
+                        let this_event = this_event.retain();
+                        let touch = t.clone();
+                        let intermediate_points: IntermediatePoints = Rc::new(LazyCell::new(Box::new(move || {
+                            let coalesced = this_event.coalescedTouchesForTouch(&touch);
+                            let coalesced: Vec<Retained<UITouch>> =
+                                coalesced.map(|coalesced| coalesced.iter().collect()).unwrap_or_default();
+                            // Skip the last one, as it is the point that was
+                            // processed already.
+                            let count = coalesced.len().saturating_sub(1);
+                            Some(coalesced[..count].iter().map(|touch| to_pointer_point(touch)).collect())
+                        })));
+                        ev.set_intermediate_points(Some(intermediate_points));
+                    }
                 }
 
                 let args: Rc<dyn IRawInputEventArgs> = Rc::new(ev);
@@ -794,7 +796,17 @@ mod uikit {
             // main thread, added to the run loop of the main thread and
             // invalidated there; the mode is a constant of Foundation.
             let link = unsafe {
+                use objc2_foundation::NSObjectProtocol;
                 let link = CADisplayLink::displayLinkWithTarget_selector(view, sel!(ferroUpdateInertiaScrolling:));
+                if crate::platform::Platform::options().is_some_and(|opts| opts.enable_high_refresh_rate)
+                    && link.respondsToSelector(sel!(setPreferredFrameRateRange:))
+                {
+                    link.setPreferredFrameRateRange(objc2_quartz_core::CAFrameRateRange {
+                        minimum: 60.0,
+                        maximum: 120.0,
+                        preferred: 120.0,
+                    });
+                }
                 link.addToRunLoop_forMode(&NSRunLoop::mainRunLoop(), NSRunLoopCommonModes);
                 link
             };

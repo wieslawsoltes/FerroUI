@@ -31,6 +31,8 @@ public final class FerroView extends FrameLayout implements ViewTreeObserver.OnG
     private static final int CALL_BASE = 4;
 
     private long nativeHandle;
+    private final int[] singlePointerScratch = new int[2];
+    private final float[] singleValueScratch = new float[4];
 
     public FerroView(Context context) {
         super(context);
@@ -192,8 +194,10 @@ public final class FerroView extends FrameLayout implements ViewTreeObserver.OnG
         int pointerCount = e.getPointerCount();
         int historySize = actionMasked == MotionEvent.ACTION_MOVE ? e.getHistorySize() : 0;
 
-        int[] pointers = new int[pointerCount * 2];
-        float[] values = new float[pointerCount * 4 * (1 + historySize)];
+        int[] pointers = pointerCount == 1 ? singlePointerScratch : new int[pointerCount * 2];
+        float[] values = (pointerCount == 1 && historySize == 0)
+                ? singleValueScratch
+                : new float[pointerCount * 4 * (1 + historySize)];
         int at = 0;
         for (int index = 0; index < pointerCount; index++) {
             pointers[index * 2] = e.getPointerId(index);

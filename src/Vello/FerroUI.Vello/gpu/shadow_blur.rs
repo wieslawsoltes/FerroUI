@@ -190,7 +190,7 @@ fn create_pipeline(device: &Arc<VelloWgpuDevice>, kind: PassKind) -> BlurPipelin
         depth_stencil: None,
         multisample: wgpu::MultisampleState::default(),
         multiview_mask: None,
-        cache: None,
+        cache: device.pipeline_cache(),
     });
     let buffer = wgpu_device.create_buffer(&wgpu::BufferDescriptor {
         label,

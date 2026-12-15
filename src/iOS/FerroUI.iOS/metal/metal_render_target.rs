@@ -21,11 +21,12 @@ pub struct MetalRenderTarget {
     device: Rc<dyn IMetalDevice>,
     shared: Arc<SurfaceShared>,
     last_layout: Cell<Option<(PixelSize, f64)>>,
+    last_framebuffer_only: Cell<Option<bool>>,
 }
 
 impl MetalRenderTarget {
     pub(crate) fn new(layer: Arc<SharedLayer>, device: Rc<dyn IMetalDevice>, shared: Arc<SurfaceShared>) -> Self {
-        Self { layer, device, shared, last_layout: Cell::new(None) }
+        Self { layer, device, shared, last_layout: Cell::new(None), last_framebuffer_only: Cell::new(None) }
     }
 
     /// The layout the next frame is drawn for: the size in pixels and the
@@ -49,6 +50,13 @@ impl IPlatformRenderSurfaceRenderTarget for MetalRenderTarget {
         if size.width <= 0 || size.height <= 0 {
             return ferroui_base::platform::PlatformRenderTargetState::NOT_READY_TRY_LATER;
         }
+        // Cooperative resize guard (matches macOS `IsReadyForCurrentThread()`): while the layer is
+        // in synchronous main-thread transaction presentation (`presentsWithTransaction == true`),
+        // only the main thread may acquire drawables; the render thread waits for the deferred
+        // main-queue teardown so it never races a resize transaction (#2325).
+        if !NSThread::isMainThread_class() && self.layer.0.presentsWithTransaction() {
+            return ferroui_base::platform::PlatformRenderTargetState::NOT_READY_TRY_LATER;
+        }
         ferroui_base::platform::PlatformRenderTargetState::READY
     }
 }
@@ -69,15 +77,19 @@ impl IMetalPlatformSurfaceRenderTarget for MetalRenderTarget {
         let (size, scaling) = self.pending_layout();
         let on_main_thread = NSThread::isMainThread_class();
         let layout_changed = self.last_layout.get() != Some((size, scaling));
-        // Only drain prior render-thread work when a previous frame has already been rendered
-        // (avoids an unnecessary synchronous empty-command-buffer GPU wait on Frame 1).
-        if on_main_thread && self.last_layout.get().is_some() {
+        if !on_main_thread {
+            self.shared.mark_off_thread_render();
+        }
+        // Only drain prior render-thread work when an off-thread frame has actually been submitted
+        // since the last main-thread drain (avoids synchronous empty-command-buffer GPU stalls).
+        if on_main_thread && self.shared.take_off_thread_render() {
             if let Some(buffer) = metal_queue(&self.device).and_then(|queue| queue.commandBuffer()) {
                 buffer.commit();
                 buffer.waitUntilCompleted();
             }
         }
-        if layout_changed || on_main_thread {
+        let transaction_gen = if layout_changed || on_main_thread {
+            let gen = if on_main_thread { Some(self.shared.bump_transaction_generation()) } else { None };
             CATransaction::begin();
             CATransaction::setDisableActions(true);
             if layout_changed {
@@ -92,13 +104,20 @@ impl IMetalPlatformSurfaceRenderTarget for MetalRenderTarget {
                 self.layer.0.setPresentsWithTransaction(true);
             }
             CATransaction::commit();
-        }
+            gen
+        } else {
+            None
+        };
 
         // A frame whose pixels are asked for is drawn to a texture that
         // can be read back; restore `framebufferOnly = true` on subsequent normal frames
-        // so tile-based framebuffer compression stays enabled.
+        // so tile-based framebuffer compression stays enabled. Cache the state to skip
+        // redundant Objective-C setter calls on steady frames.
         let capturable = self.shared.capture_requested();
-        self.layer.0.setFramebufferOnly(!capturable);
+        if self.last_framebuffer_only.get() != Some(!capturable) {
+            self.layer.0.setFramebufferOnly(!capturable);
+            self.last_framebuffer_only.set(Some(!capturable));
+        }
 
         let Some(drawable) = self.layer.0.nextDrawable() else {
             if on_main_thread {
@@ -113,7 +132,7 @@ impl IMetalPlatformSurfaceRenderTarget for MetalRenderTarget {
             scaling,
             self.shared.clone(),
             capturable,
-            on_main_thread.then(|| self.layer.clone()),
+            transaction_gen.map(|gen| (self.layer.clone(), gen)),
         ))
     }
 
