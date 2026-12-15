@@ -28,8 +28,8 @@ theorem interaction_execute_actions_len_le_and_distributes
   | nil => simp
   | cons x tl ih =>
     simp only [List.filterMap_cons, List.length_cons]
-    cases hfx : f x with
-    | none => simp only [hfx]; omega
-    | some v => simp only [hfx, List.length_cons]; omega
+    cases f x with
+    | none => dsimp only; omega
+    | some v => simp only [List.length_cons]; omega
 
 end FerroLean.Src.Behaviors.FerroUIXamlInteractivity.RootPart02

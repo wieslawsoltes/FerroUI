@@ -30,8 +30,13 @@ fn build() = {
 fn script(button) = {
     let _ = raiseClick(button)
     let shown = getContent(button)
+    let missing = "ferro_border_set_border_thickness"
+    let trimmedOk = match requireAvailable(symbol: missing, available: hasSelectedSymbol(symbol: missing)) {
+        Success { value: _ } => false
+        Error { message } => hasSelectedSymbol(symbol: "ferro_init") && notSupportedStatus() == -12 && message == notSupportedMessage(symbol: missing)
+    }
     match failure() {
-        Success { value: _ } => print("script: the button shows '${shown}': ${shown == "Clicked from Osprey" ? "ok" : "FAILED"}")
+        Success { value: _ } => print("script: the button shows '${shown}': ${shown == "Clicked from Osprey" && trimmedOk ? "ok" : "FAILED"}")
         Error { message } => print("script: FAILED: ${message}")
     }
 }

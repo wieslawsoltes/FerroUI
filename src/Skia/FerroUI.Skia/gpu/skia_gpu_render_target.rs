@@ -162,10 +162,16 @@ impl IRenderTarget for SkiaGpuRenderTarget {
         // of a GPU context (the first paint is not delayed), not with the
         // frame that first needs them. On Graphite, run both runtime effects
         // and animation pipelines on the separate prewarm recorder so the live
-        // frame 2 render pass does not pay shader compilation overhead. On
-        // browser WebGL2 Ganesh, skip synchronous Frame-2 ANGLE shader compiles
-        // so pages that never draw runtime effects pay zero startup stall.
-        if !cfg!(target_os = "emscripten") && prewarm_frame(&gr_context) && prewarm_effect_pipelines() {
+        // frame 2 render pass does not pay shader compilation overhead (skipped
+        // on the iOS simulator where destination-read shaders are rejected).
+        // On Ganesh for WebGL2, Android, and Windows ANGLE, skip synchronous
+        // Frame-2 shader compiles so startup and pages that never draw runtime
+        // effects pay zero synchronous driver compile stall.
+        if !cfg!(all(target_os = "ios", target_abi = "sim"))
+            && !cfg!(target_os = "emscripten")
+            && prewarm_frame(&gr_context)
+            && prewarm_effect_pipelines()
+        {
             if gr_context.backend() == SkiaGpuBackend::Graphite {
                 let prewarm_scene = RenderTargetSceneInfo {
                     size: ferroui_base::PixelSize::new(512, 512),
@@ -177,7 +183,7 @@ impl IRenderTarget for SkiaGpuRenderTarget {
                     }
                     prewarm_animation_pipelines(prewarm_ctx);
                 });
-            } else {
+            } else if !cfg!(any(target_os = "android", target_os = "windows")) {
                 context.prewarm_runtime_effects();
             }
         }
