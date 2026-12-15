@@ -44,7 +44,7 @@ use shader_programs::ShaderPrograms;
 
 use crate::drawing_context_impl::{CreateInfo, DrawingContextImpl, VelloBackdrop};
 use crate::helpers::pixel_format_helper::scene_size;
-use crate::scene::image_textures::{release_unused_textures, rgba_bytes};
+use crate::scene::image_textures::{release_retired_textures, release_unused_textures, rgba_bytes};
 use crate::scene::{VelloScenePixelRect, VelloWebGlSceneSink};
 use crate::vello_options::VelloRenderingMode;
 use crate::vello_platform::VelloPlatform;
@@ -52,8 +52,8 @@ use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_base::media::effects::ImmutableCustomEffect;
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
-    IDrawingContextImpl, IOptionalFeatureProvider, IPlatformGraphicsContext, IRenderTarget, PlatformRenderTargetState,
-    RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
+    IDrawingContextImpl, IOptionalFeatureProvider, IPlatformGraphicsContext, IRenderTarget, MemoryTrimLevel,
+    PlatformRenderTargetState, RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
 };
 use ferroui_opengl::gl_consts::{GL_COLOR_ATTACHMENT0, GL_READ_FRAMEBUFFER, GL_TEXTURE_2D};
 use ferroui_opengl::surfaces::{try_get_gl_surface, IGlPlatformSurfaceRenderTarget};
@@ -103,6 +103,7 @@ struct WebGlState {
     /// The textures of the images of the last frames, by the identity of
     /// their pixels.
     images: HashMap<u64, ImageTexture>,
+    retired_seen: u64,
     render_count: u64,
     /// The textures scenes paint with that were written on the context.
     textures: TexturePool,
@@ -185,6 +186,7 @@ impl VelloWebGlGpu {
                 resources,
                 bitmap_strikes: HashMap::new(),
                 images: HashMap::new(),
+                retired_seen: 0,
                 render_count: 0,
                 textures: TexturePool::default(),
                 recycled_effect_sinks: Vec::new(),
@@ -243,6 +245,41 @@ impl VelloWebGlGpu {
         }
 
         false
+    }
+
+    /// Trims WebGL2 image caches, layer texture pools, shadow caches, and dropped effect images.
+    pub fn trim_memory(&self, level: MemoryTrimLevel) {
+        if self.is_context_lost() {
+            return;
+        }
+        external_objects::release_retired();
+        let mut state = self.state.borrow_mut();
+        let Some(state) = state.as_mut() else {
+            return;
+        };
+        let gl = &self.gl;
+        release_retired_textures(&mut state.images, &mut state.retired_seen, |image| {
+            gl.delete_texture(Some(&image.texture));
+        });
+        state.shaders.release_dropped_images(gl);
+        match level {
+            MemoryTrimLevel::Idle => {
+                release_unused_textures(
+                    &mut state.images,
+                    state.render_count,
+                    |image| (image.last_used, image.bytes),
+                    |image| gl.delete_texture(Some(&image.texture)),
+                );
+                state.textures.trim(gl, 2);
+            }
+            MemoryTrimLevel::Background | MemoryTrimLevel::Critical => {
+                for (_, image) in state.images.drain() {
+                    gl.delete_texture(Some(&image.texture));
+                }
+                state.shadows.clear();
+                state.textures.trim_unheld(gl);
+            }
+        }
     }
 
     /// Releases what the renderer keeps on the context: its programs and
@@ -318,10 +355,16 @@ impl VelloWebGlGpu {
             return Err("the WebGL context of the canvas is lost".to_string());
         }
 
+        external_objects::release_retired();
         let mut state = self.state.borrow_mut();
         let Some(state) = state.as_mut() else {
             return Err("the renderer of the canvas has been released".to_string());
         };
+        let gl = &self.gl;
+        release_retired_textures(&mut state.images, &mut state.retired_seen, |image| {
+            gl.delete_texture(Some(&image.texture));
+        });
+        state.shaders.release_dropped_images(gl);
         state.render_count += 1;
         let render_count = state.render_count;
 
@@ -804,8 +847,17 @@ impl VelloWebGlGpu {
         Ok(target)
     }
 
+    /// Maximum 2D texture dimension supported by this WebGL2 context.
+    pub(crate) fn max_texture_size(&self) -> u32 {
+        self.max_texture_size
+    }
+
     /// A texture of the context with the pixels of an image, premultiplied,
     /// as the renderer samples a bound texture: by texel, level 0 alone.
+    ///
+    /// Duplicates the last column and row when within `max_texture_size` and `u16::MAX` so
+    /// `Extend::Pad` bilinear/bicubic sampling in `vello_gpu_shaders 0.3` reaches the full
+    /// far-edge color (#2323).
     fn create_image_texture(&self, image: &ImageData) -> Result<WebGlTexture, String> {
         if image.width == 0 || image.height == 0 || image.width.max(image.height) > self.max_texture_size {
             return Err(format!(
@@ -816,7 +868,7 @@ impl VelloWebGlGpu {
 
         let gl = &self.gl;
         let texture = gl.create_texture().ok_or("the context did not create a texture")?;
-        let pixels = premultiplied_rgba(image);
+        let (pad_w, pad_h, pixels) = padded_premultiplied_rgba(image, self.max_texture_size);
 
         gl.active_texture(WebGl2RenderingContext::TEXTURE0);
         gl.bind_texture(WebGl2RenderingContext::TEXTURE_2D, Some(&texture));
@@ -832,8 +884,8 @@ impl VelloWebGlGpu {
             WebGl2RenderingContext::TEXTURE_2D,
             0,
             WebGl2RenderingContext::RGBA8 as i32,
-            image.width as i32,
-            image.height as i32,
+            pad_w as i32,
+            pad_h as i32,
             0,
             WebGl2RenderingContext::RGBA,
             WebGl2RenderingContext::UNSIGNED_BYTE,
@@ -878,6 +930,58 @@ fn premultiplied_rgba(image: &ImageData) -> Cow<'_, [u8]> {
         }
     }
     Cow::Owned(rgba)
+}
+
+/// Computes `source_region` extent for `vello_gpu_shaders 0.3` external textures (#2323).
+pub(crate) fn hybrid_pad_extent(
+    len: u32,
+    max_dim: u32,
+    extend: peniko::Extend,
+    quality: peniko::ImageQuality,
+) -> u16 {
+    let can_pad = len > 0 && len < u32::from(u16::MAX) && len < max_dim;
+    let padded = if can_pad && extend == peniko::Extend::Pad && quality != peniko::ImageQuality::Low {
+        len + 1
+    } else {
+        len
+    };
+    padded.min(u32::from(u16::MAX)) as u16
+}
+
+fn padded_premultiplied_rgba(image: &ImageData, max_dim: u32) -> (u32, u32, Vec<u8>) {
+    let src = premultiplied_rgba(image);
+    let w = image.width as usize;
+    let h = image.height as usize;
+    let pad_w = if image.width > 0 && image.width < u32::from(u16::MAX) && image.width < max_dim {
+        w + 1
+    } else {
+        w
+    };
+    let pad_h = if image.height > 0 && image.height < u32::from(u16::MAX) && image.height < max_dim {
+        h + 1
+    } else {
+        h
+    };
+    if pad_w == w && pad_h == h {
+        return (image.width, image.height, src.into_owned());
+    }
+    let mut out = vec![0u8; pad_w * pad_h * 4];
+    let src_row_bytes = w * 4;
+    let dst_row_bytes = pad_w * 4;
+    for y in 0..h {
+        let src_row = &src[y * src_row_bytes..(y + 1) * src_row_bytes];
+        let dst_row = &mut out[y * dst_row_bytes..y * dst_row_bytes + dst_row_bytes];
+        dst_row[..src_row_bytes].copy_from_slice(src_row);
+        if pad_w > w && w > 0 {
+            dst_row[src_row_bytes..src_row_bytes + 4].copy_from_slice(&src_row[src_row_bytes - 4..src_row_bytes]);
+        }
+    }
+    if pad_h > h && h > 0 {
+        let prev_start = (h - 1) * dst_row_bytes;
+        let last_start = h * dst_row_bytes;
+        out.copy_within(prev_start..prev_start + dst_row_bytes, last_start);
+    }
+    (pad_w as u32, pad_h as u32, out)
 }
 
 /// Logs a scene that the renderer could not draw.
