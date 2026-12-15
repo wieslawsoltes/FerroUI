@@ -45,6 +45,10 @@
     {
       "crate": "ferroui_controls_virtual_image",
       "reason": "Viewport-gated async virtual image loader crate added in #2352 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_controls_map",
+      "reason": "Tile-based MapControl crate added in #556 (#1635/#1641) after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
     }
   ],
   "rules": [
@@ -298,6 +302,11 @@
       "path": "ferroui_x11::x_shm::X11ShmImage::put_with_gc",
       "kind": "method",
       "reason": "Low-level X11 MIT-SHM present helper taking raw Xlib `XID` and `xlib::GC` handles (#2357); internal to the X11 software framebuffer path and not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vello::gpu::VelloWgpuDevice::copy_texture_to_target",
+      "kind": "method",
+      "reason": "Internal Vello GPU texture-blit helper taking a raw `wgpu::Texture` handle (#2355); not part of the cross-platform C ABI."
     }
   ]
 }
