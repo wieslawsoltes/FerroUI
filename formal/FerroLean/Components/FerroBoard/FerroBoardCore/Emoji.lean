@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroBoard.FerroBoardCore.Emoji
 -/
 
-namespace FerroLean.FerroBoardCore.Emoji
+namespace FerroLean.Components.FerroBoard.FerroBoardCore.Emoji
 
 def addEmoji (maxRec e : Nat) (xs : List Nat) : List Nat :=
   (e :: xs.filter (fun x => decide (x ≠ e))).take maxRec
@@ -19,4 +19,4 @@ theorem emoji_history_mru_cap_and_fitzpatrick_bijection (m e : Nat) (xs : List N
   | zero => omega
   | succ k => simp [addEmoji]
 
-end FerroLean.FerroBoardCore.Emoji
+end FerroLean.Components.FerroBoard.FerroBoardCore.Emoji

@@ -13,11 +13,11 @@
         "src/Android/FerroUI.Android/platform/vulkan/mod.rs"
       ],
       "laws": [
-        "FerroLean.Src.Android.FerroUI.Android.PlatformP9Files1.platform_input_text_edit_buffer_bounded_clamp_order_safe",
-        "FerroLean.Src.Android.FerroUI.Android.PlatformP9Files1.platform_skia_platform_invalidation_aware_surface_view_rect_extents_nonneg",
-        "FerroLean.Src.Android.FerroUI.Android.PlatformP9Files1.platform_skia_platform_mod_module_exports_contract",
-        "FerroLean.Src.Android.FerroUI.Android.PlatformP9Files2.platform_storage_android_storage_provider_buffer_capacity_and_subslice_safe",
-        "FerroLean.Src.Android.FerroUI.Android.PlatformP9Files2.platform_vulkan_mod_module_exports_contract"
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_input_text_edit_buffer_bounded_clamp_order_safe",
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_skia_platform_invalidation_aware_surface_view_rect_extents_nonneg",
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_skia_platform_mod_module_exports_contract",
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02.platform_storage_android_storage_provider_buffer_capacity_and_subslice_safe",
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02.platform_vulkan_mod_module_exports_contract"
       ],
       "reason": "#2051 (#2140): warnings of the compiler removed; unused imports, and items under the cfg of the features or tests that use them; nothing a build compiles and runs changes."
     },
@@ -27,7 +27,7 @@
         "src/FerroUI.Controls.WebView/engines/android_frames.rs"
       ],
       "laws": [
-        "FerroLean.ControlsWebView.Engines.android_frames_shared_gl_context_and_poll_invariants"
+        "FerroLean.Src.FerroUIControlsWebView.Engines.android_frames_shared_gl_context_and_poll_invariants"
       ],
       "reason": "#2051 (#2140): warnings of the compiler removed; unused imports, and items under the cfg of the features or tests that use them; nothing a build compiles and runs changes."
     },
@@ -37,7 +37,7 @@
         "src/FerroUI.Media.Browser/native.rs"
       ],
       "laws": [
-        "FerroLean.Src.FerroUI.Media.Browser.RootP9Files.native_lifecycle_close_fail_closed"
+        "FerroLean.Src.FerroUIMediaBrowser.RootFiles.native_lifecycle_close_fail_closed"
       ],
       "reason": "#2051 (#2140): warnings of the compiler removed; unused imports, and items under the cfg of the features or tests that use them; nothing a build compiles and runs changes."
     },
@@ -47,7 +47,7 @@
         "src/ProGPU/FerroUI.ProGPU.Rust/window_surface.rs"
       ],
       "laws": [
-        "FerroLean.Src.ProGPU.FerroUI.ProGPU.Rust.RootP9Files2.window_surface_lifecycle_close_fail_closed"
+        "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.window_surface_lifecycle_close_fail_closed"
       ],
       "reason": "#2051 (#2140): warnings of the compiler removed; unused imports, and items under the cfg of the features or tests that use them; nothing a build compiles and runs changes."
     },
@@ -57,9 +57,47 @@
         "src/Headless/FerroUI.Headless/headless_clock.rs"
       ],
       "laws": [
-        "FerroLean.Src.Headless.FerroUI.Headless.RootP9Files.headless_platform_render_interface_stride_align_idempotent"
+        "FerroLean.Src.Headless.FerroUIHeadless.RootFiles.headless_platform_render_interface_stride_align_idempotent"
       ],
       "reason": "#2051 (#2140): the deprecated fetch_update of the manual clock becomes the equivalent compare_exchange_weak loop (the same saturating atomic add); no behaviour changes."
+    },
+    {
+      "unit": "src/ProTranslate/FerroUI.ProTranslate.Studio",
+      "files": [
+        "src/ProTranslate/FerroUI.ProTranslate.Studio/ai.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.ProTranslate.FerroUIProTranslateStudio.RootFiles.ai_ai_provider_discriminants_valid"
+      ],
+      "reason": "Whitespace-only rustfmt fix (remove duplicate blank line before AiModelListSource) required by protranslate.yml formatting check; zero semantic or behavioral change."
+    },
+    {
+      "unit": "src/FerroUI.CApi",
+      "files": [
+        "src/FerroUI.CApi/foreign.rs",
+        "src/FerroUI.CApi/frame.rs",
+        "src/FerroUI.CApi/value_types.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApi.RootFiles.foreign_lifecycle_close_fail_closed",
+        "FerroLean.Api.CApiFramesSignalsControls.capi_frame_wire_alignment_and_nesting",
+        "FerroLean.Src.FerroUICApi.CompiledHostLifetimes.capi_tagged_value_kinds_contiguous_14"
+      ],
+      "reason": "#2246: clippy-only cleanups (std::ptr::from_mut(context).cast() in foreign.rs, bytes.as_chunks::<2>().0.iter() replacing bytes.chunks_exact(2) in frame.rs, and #[cfg(feature = \"values\")] on FerroValue::NULL in value_types.rs); zero behavioral change."
+    },
+    {
+      "unit": "src/Android/FerroUI.Android",
+      "files": [
+        "src/Android/FerroUI.Android/platform/input/android_input_method.rs",
+        "src/Android/FerroUI.Android/platform/input/text_edit_buffer.rs",
+        "src/Android/FerroUI.Android/platform/specific/helpers/android_keyboard_events_helper.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_input_android_input_method_bitflags_pairwise_disjoint",
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_input_text_edit_buffer_bounded_clamp_order_safe",
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02.platform_specific_helpers_android_keyboard_events_he_discriminants_valid"
+      ],
+      "reason": "#2266: removal of members nothing calls (IAndroidInputMethod::on_batch_edit_ended, the handle_events accessors, CustomImeFlags::ActionNone); no code path that runs changes."
     }
   ]
 }

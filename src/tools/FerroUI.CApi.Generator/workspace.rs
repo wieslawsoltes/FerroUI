@@ -74,6 +74,15 @@ pub fn discover(root: &Path) -> Result<Vec<CrateInfo>, String> {
                 .collect();
             found.sort();
             dirs.extend(found);
+        } else if let Some((parent, child)) = member.split_once("/*/") {
+            let mut found: Vec<String> = std::fs::read_dir(root.join(parent))
+                .map_err(|error| format!("{parent}: {error}"))?
+                .filter_map(|entry| entry.ok())
+                .filter(|entry| entry.path().join(child).join("Cargo.toml").is_file())
+                .map(|entry| format!("{parent}/{}/{child}", entry.file_name().to_string_lossy()))
+                .collect();
+            found.sort();
+            dirs.extend(found);
         } else {
             dirs.push(member.to_string());
         }

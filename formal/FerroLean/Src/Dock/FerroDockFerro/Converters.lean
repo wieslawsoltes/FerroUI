@@ -2,7 +2,7 @@
   # FerroLean.Src.Dock.FerroDockFerro.Converters
 -/
 
-namespace FerroLean.Dock.FerroConverters
+namespace FerroLean.Src.Dock.FerroDockFerro.Converters
 
 def evalLt (v : Option Int) (t : Int) : Bool :=
   match v with | some x => decide (x < t) | none => false
@@ -17,4 +17,4 @@ theorem int_less_than_converter_irreflexive_monotone_antitone (x1 x2 t1 t2 : Int
   · unfold evalLt; simp only [decide_eq_true_eq]; omega
   · unfold evalLt; simp only [decide_eq_true_eq]; omega
 
-end FerroLean.Dock.FerroConverters
+end FerroLean.Src.Dock.FerroDockFerro.Converters

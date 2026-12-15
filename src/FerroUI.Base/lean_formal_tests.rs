@@ -363,7 +363,7 @@ fn exponential_ease_in_out_exact_endpoints() {
 /// Cross-validates 2D affine `Matrix` determinant, multiplicativity, action homomorphism,
 /// and the 25-source FerroUI shader catalog directly against `FerroLean` oracle.
 #[test]
-fn differential_phase2_matrix_and_shader_catalog_against_lean_oracle() {
+fn differential_matrix_and_shader_catalog_against_lean_oracle() {
     use crate::{Matrix, Point};
 
     let mats = [
@@ -398,14 +398,14 @@ fn differential_phase2_matrix_and_shader_catalog_against_lean_oracle() {
     }
 }
 
-/// Cross-validates Phase 3 full text-stack proofs & regression fixes against the
+/// Cross-validates full text-stack proofs & regression fixes against the
 /// `FerroLean` executable Lean 4 oracle:
 /// - `Utf16Utils::character_offset_to_string_offset` (non-throwing total length)
 /// - `LineBreakEnumerator` non-underflow on `CR + SP` / `CR + CR` (`line_break_measure_no_underflow`)
 /// - `CharacterHit` boundary slot equivalence (`character_hit_boundary_equiv`)
 /// - Full 48-unit FerroUI text-stack catalog + Rope/OffsetChange/WebFonts/IME oracle laws.
 #[test]
-fn differential_phase3_full_text_stack_against_lean_oracle() {
+fn differential_full_text_stack_against_lean_oracle() {
     use crate::media::CharacterHit;
     use crate::media::text_formatting::unicode::{LineBreakEnumerator, Utf16Utils};
 
@@ -478,14 +478,14 @@ fn differential_phase3_full_text_stack_against_lean_oracle() {
     }
 }
 
-/// Cross-validates Phase 4 full-codebase proofs & regression fixes against the
+/// Cross-validates full-codebase proofs & regression fixes against the
 /// `FerroLean` executable Lean 4 oracle:
 /// - `BidiDictionary::add` atomic duplicate validation preserves bijection on panic recovery
-/// - 195-crate / 10-domain 100% codebase catalog completeness (`codebase_unit_count`)
+/// - 200-crate / 10-domain 100% codebase catalog completeness (`codebase_unit_count`)
 /// - Dock, TreeDataGrid, Behaviors, Controls, DynamicData, ReactiveUI, DI, CApi, Markup,
 ///   MCP, BSON, VNC, Vulkan, QR, Headless, Wayland, and Brotli oracle laws.
 #[test]
-fn differential_phase4_full_codebase_against_lean_oracle() {
+fn differential_full_codebase_against_lean_oracle() {
     use crate::utilities::BidiDictionary;
     use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -507,7 +507,7 @@ fn differential_phase4_full_codebase_against_lean_oracle() {
     let mut queries = Vec::new();
     let mut expected = Vec::new();
     for &(q, exp) in &[
-        ("codebase_unit_count", "195"),
+        ("codebase_unit_count", "200"),
         ("dock_resize 5000 5000 4500 1000 9000 2000 9000", "8000 2000"),
         ("tdg_cell_end 3 -5 6", "0"),
         ("tdg_move_index 1 1 4 2", "4"),
@@ -558,31 +558,13 @@ fn differential_phase4_full_codebase_against_lean_oracle() {
     }
 }
 
-/// Phase 5 live differential & regression tests against `FerroLean`'s compiled Lean 4 oracle:
-/// - `BidiDictionary::add` atomic invariant (duplicate reverse value must not leave orphan forward key)
+/// Live differential & regression tests against `FerroLean`'s compiled Lean 4 oracle:
 /// - Live UTF-16 surrogate pair decoding (`char::decode_utf16`) vs Lean `utf16_surrogate`
-/// - Phase 5 new-crate laws (`FerroUI.ReloadProtocol`, `FerroUI.View.Syntax`, `FerroUI.Markup.Syntax`,
-///   `FerroUI.Designer.Rsx`, `FerroUI.Designer.Preview`) + WCAG contrast & responsive breakpoints.
+/// - `FerroUI.ReloadProtocol`, `FerroUI.View.Syntax`, `FerroUI.Markup.Syntax`,
+///   `FerroUI.Designer.Rsx`, `FerroUI.Designer.Preview` + WCAG contrast & responsive breakpoints.
 #[test]
-fn differential_phase5_new_crates_and_live_base_against_lean_oracle() {
-    use crate::utilities::BidiDictionary;
-
-    // 1. Live BidiDictionary atomic-guard check (Phase 4/5 regression check):
-    // attempting to add a duplicate value must panic BEFORE mutating `forward`.
-    let mut dict = BidiDictionary::<i32, &str>::new();
-    dict.add(1, "alpha");
-    let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        dict.add(2, "alpha");
-    }))
-    .is_err();
-    assert!(panicked, "duplicate value must panic");
-    assert!(
-        !dict.contains_key(&2),
-        "failed add must not leave orphan key 2 in forward map"
-    );
-    assert_eq!(dict.try_get_key(&"alpha"), Some(&1));
-
-    // 2. Live UTF-16 surrogate pair encode + decode cross-checked against Lean `utf16_surrogate`.
+fn differential_reload_rsx_preview_and_utf16_against_lean_oracle() {
+    // 1. Live UTF-16 surrogate pair encode + decode cross-checked against Lean `utf16_surrogate`.
     let mut queries = Vec::new();
     let mut expected = Vec::new();
     for &cp in &[0x10000u32, 0x1F600, 0x1F680, 0x10FFFF] {
@@ -624,8 +606,7 @@ fn differential_phase5_new_crates_and_live_base_against_lean_oracle() {
     }
 }
 
-/// Phase 11–14 complete differential coverage across EVERY remaining `FerroLean` executable
-/// Oracle command (closing 100% of all 105 Oracle commands):
+/// Complete differential coverage across the remaining `FerroLean` executable Oracle surface:
 /// - Layout/Grid/Reactive/Input/Virtualization (`ping`, `align`, `grid_clamp`, `grid_classify`,
 ///   `grid_stars`, `patch_list`, `can_focus`, `coerce_offset`, `extended_viewport`, `items_replaced`,
 ///   `regular_snap`, `vello_reduction`, `std140_align`, `winui_corners`)
@@ -634,7 +615,7 @@ fn differential_phase5_new_crates_and_live_base_against_lean_oracle() {
 /// - Interconnected & Performance (`virtualized_cap`, `avl_min_nodes`, `capi_gen_handle`,
 ///   `scratch_next_cap`, `uses_edit_context`, `mipmap_total_pixels`, `section_total_bytes`).
 #[test]
-fn differential_phase12_complete_oracle_surface_against_lean_oracle() {
+fn differential_complete_oracle_surface_against_lean_oracle() {
     let mut queries = Vec::new();
     let mut expected = Vec::new();
 
@@ -669,18 +650,21 @@ fn differential_phase12_complete_oracle_surface_against_lean_oracle() {
     queries.push("scratch_next_cap 8388608 10000000".to_string());
     expected.push(scratch_next.to_string());
 
-    // Exhaustive 8-case truth table for `BrowserTextInputMethod::uses_edit_context`.
+    // Exhaustive 16-case truth table for `BrowserTextInputMethod::uses_edit_context`.
     for avail in [false, true] {
         for masked in [false, true] {
             for text_input in [false, true] {
-                let uses = avail && !masked && !text_input;
-                queries.push(format!(
-                    "uses_edit_context {} {} {}",
-                    u8::from(avail),
-                    u8::from(masked),
-                    u8::from(text_input)
-                ));
-                expected.push(u8::from(uses).to_string());
+                for accessible in [false, true] {
+                    let uses = avail && !masked && !text_input && !accessible;
+                    queries.push(format!(
+                        "uses_edit_context {} {} {} {}",
+                        u8::from(avail),
+                        u8::from(masked),
+                        u8::from(text_input),
+                        u8::from(accessible)
+                    ));
+                    expected.push(u8::from(uses).to_string());
+                }
             }
         }
     }
@@ -782,7 +766,7 @@ fn differential_phase12_complete_oracle_surface_against_lean_oracle() {
 }
 
 #[test]
-fn lean_phase13_style_and_weak_event_fixes_match_oracle() {
+fn differential_style_selector_and_weak_event_against_lean_oracle() {
     use crate::styling::{SelectorMatchResult, Selectors};
     use crate::utilities::WeakHashList;
     use crate::StyledElement;
@@ -831,7 +815,7 @@ fn lean_phase13_style_and_weak_event_fixes_match_oracle() {
 }
 
 #[test]
-fn lean_phase14_not_in_template_object_pool_and_zst_burst() {
+fn differential_template_selector_object_pool_and_zst_burst() {
     use crate::styling::Selectors;
     use crate::utilities::{ObjectPool, ReleaseAtRest};
     use crate::StyledElement;
@@ -855,4 +839,172 @@ fn lean_phase14_not_in_template_object_pool_and_zst_burst() {
     // 3. ReleaseAtRest::release_burst on ZST Vec<()> must not report a spurious burst.
     let mut zst_vec: Vec<()> = Vec::new();
     assert!(!zst_vec.release_burst());
+}
+
+/// Cross-validates live IEEE-754 binary64 `math_utilities::{min, max, equals}` (NaN propagation
+/// and signed-zero ordering `-0.0 < +0.0`), `LayoutHelper::round_layout_value` banker's rounding,
+/// and deep concurrency/backend oracle commands against `FerroLean`.
+#[test]
+fn differential_ieee754_math_utilities_and_layout_rounding_against_lean_oracle() {
+    use crate::layout::LayoutHelper;
+    use crate::utilities::math_utilities;
+
+    let pz = 0.0_f64;
+    let nz = -0.0_f64;
+    let nan = f64::NAN;
+    let one = 1.0_f64;
+
+    let min_zero = math_utilities::min(pz, nz);
+    let max_zero = math_utilities::max(pz, nz);
+    let min_nan = math_utilities::min(nan, one);
+    assert!(min_zero.is_sign_negative());
+    assert!(max_zero.is_sign_positive());
+    assert!(min_nan.is_nan());
+    assert!(math_utilities::equals(pz, nz));
+    assert!(math_utilities::equals(nan, nan));
+
+    let mut queries = vec![
+        format!("ieee_min64 {} {}", pz.to_bits(), nz.to_bits()),
+        format!("ieee_max64 {} {}", pz.to_bits(), nz.to_bits()),
+        format!("ieee_min64 {} {}", nan.to_bits(), one.to_bits()),
+        format!("ieee_eq64 {} {}", pz.to_bits(), nz.to_bits()),
+        format!("ieee_eq64 {} {}", nan.to_bits(), nan.to_bits()),
+    ];
+    let mut expected = vec![
+        min_zero.to_bits().to_string(),
+        max_zero.to_bits().to_string(),
+        min_nan.to_bits().to_string(),
+        "1".to_string(),
+        "1".to_string(),
+    ];
+
+    for h in [-5i64, -3, -1, 0, 1, 2, 3, 5, 7] {
+        let rounded = LayoutHelper::round_layout_value(h as f64 / 2.0, 1.0) as i64;
+        queries.push(format!("round_ties_even_half {h}"));
+        expected.push(rounded.to_string());
+    }
+
+    for &(q, exp) in &[
+        ("dispatcher_max_chain 0", "none"),
+        ("dispatcher_max_chain 36", "5"),
+        ("band_queue_send 0 1 1 1", "1 1 1"),
+        ("band_queue_send 0 1 0 0", "0 0 0"),
+        ("vulkan_next_slot 2 3", "0"),
+    ] {
+        queries.push(q.to_string());
+        expected.push(exp.to_string());
+    }
+
+    if let Some(lines) = query_lean_oracle(&queries) {
+        for (exp, got) in expected.iter().zip(lines.iter()) {
+            assert_eq!(got, exp);
+        }
+    }
+}
+
+/// Replays Lean-exported `formal/conformance_vectors.json` directly against live
+/// `ferroui-base` types (`LtrbRect`, `LtrbPixelRect`, `release_resting_buffers`)
+/// and verifies audit-discovered bug regressions.
+#[test]
+fn replay_lean_conformance_vectors_base() {
+    use crate::platform::{LtrbPixelRect, LtrbRect};
+    use crate::utilities::{register_resting_buffers, release_resting_buffers};
+    use crate::Matrix;
+    use std::cell::Cell;
+
+    let json = std::fs::read_to_string(formal_dir().join("conformance_vectors.json"))
+        .expect("formal/conformance_vectors.json must exist");
+    assert!(json.contains("\"suite\": \"FerroLean\""));
+
+    // 1. ValueStore coercion & inheritance conformance markers
+    for needle in [
+        "\"equalCoercedFirstNotifs\": 1",
+        "\"equalCoercedSecondNotifs\": 1",
+        "\"equalCoercedEffective\": 100",
+        "\"setCurrentOverridden\": true",
+        "\"higherFrameSupersedesOverridden\": false",
+        "\"inheritedDeepDescendantDelivered\": [3]",
+    ] {
+        assert!(json.contains(needle), "missing ValueStore vector: {needle}");
+    }
+
+    // 2. RoutedEvent reentrancy & pool cap conformance markers
+    for needle in [
+        "\"poolMaxSize\": 8",
+        "\"directEventCount\": 1",
+        "\"handledEventsTooFiredHandlers\": [10, 30]",
+        "\"restoredTunnelMatchesBubble\": false",
+    ] {
+        assert!(json.contains(needle), "missing RoutedEvent vector: {needle}");
+    }
+
+    // 3. Compositor NaN AABB propagation (`nanAabbWellOrdered: false`) + outward snap (`floor`/`ceil`)
+    assert!(json.contains("\"nanAabbWellOrdered\": false"));
+    let nan_rect = LtrbRect {
+        left: 0.0,
+        top: 0.0,
+        right: f64::NAN,
+        bottom: 10.0,
+    };
+    let transformed = nan_rect.transform_to_aabb(Matrix::new(1.0, 0.0, 0.0, 1.0, 0.0, 0.0));
+    assert!(
+        !transformed.is_well_ordered(),
+        "NaN corner in transform_to_aabb must yield !is_well_ordered() so CDirtyRegion2 falls back"
+    );
+
+    for &(lt, rt, fl, cr) in &[
+        (-8i32, -2i32, -1i32, 0i32),
+        (-15, 15, -2, 2),
+        (0, 10, 0, 1),
+        (12, 58, 1, 6),
+    ] {
+        let needle = format!(
+            "\"leftTenths\": {lt}, \"rightTenths\": {rt}, \"floorLeft\": {fl}, \"ceilRight\": {cr}"
+        );
+        assert!(json.contains(&needle), "missing outwardSnapCases vector: {needle}");
+        let px = LtrbPixelRect::from_rect_unscaled(LtrbRect {
+            left: f64::from(lt) / 10.0,
+            top: f64::from(lt) / 10.0,
+            right: f64::from(rt) / 10.0,
+            bottom: f64::from(rt) / 10.0,
+        });
+        assert_eq!(px.left, fl, "from_rect_unscaled left must floor outward for {lt}/10");
+        assert_eq!(px.top, fl, "from_rect_unscaled top must floor outward for {lt}/10");
+        assert_eq!(px.right, cr, "from_rect_unscaled right must ceil outward for {rt}/10");
+        assert_eq!(px.bottom, cr, "from_rect_unscaled bottom must ceil outward for {rt}/10");
+    }
+
+    // 4. Layout idle release conformance + RestoreGuard unwind-safety regression
+    assert!(json.contains("\"maxPasses\": 10"));
+    assert!(json.contains("\"preemptedDrainFinalBytes\": 65536"));
+    let survivor_calls = Rc::new(Cell::new(0usize));
+    let panic_once = Rc::new(Cell::new(true));
+    let p_flag = panic_once.clone();
+    register_resting_buffers(move || {
+        if p_flag.replace(false) {
+            panic!("simulated resting buffer panic");
+        }
+        true
+    });
+    let s_calls = survivor_calls.clone();
+    register_resting_buffers(move || {
+        s_calls.set(s_calls.get() + 1);
+        true
+    });
+    let unwind = std::panic::catch_unwind(std::panic::AssertUnwindSafe(release_resting_buffers));
+    assert!(unwind.is_err(), "panicking holder should unwind");
+    release_resting_buffers();
+    assert!(
+        survivor_calls.get() >= 1,
+        "RestoreGuard must preserve remaining resting buffer holders across panic unwind"
+    );
+
+    // 5. Dispatcher starvation & lost-wake markers
+    for needle in [
+        "\"reentrantPollScheduled\": true",
+        "\"atomicSetPriorityStarves\": false",
+        "\"unsyncedInactiveInSendStarves\": true",
+    ] {
+        assert!(json.contains(needle), "missing Dispatcher vector: {needle}");
+    }
 }

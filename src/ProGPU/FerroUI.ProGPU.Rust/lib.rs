@@ -7,6 +7,7 @@ extern crate wgpu31 as wgpu;
 pub use progpu;
 pub use progpu::ray_tracing;
 
+mod aat_morx;
 mod app;
 mod bitmap;
 mod color_glyph;
@@ -27,7 +28,7 @@ pub(crate) mod native_abi;
 mod notes;
 mod outline_log;
 mod perf;
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(not(target_os = "emscripten"))]
 mod pipelined_layer;
 mod platform;
 mod region;

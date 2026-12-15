@@ -380,6 +380,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "cargo-ferro"
+version = "0.7.0-preview.1"
+
+[[package]]
 name = "cbindgen"
 version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1992,6 +1996,44 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-avalonia-native"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-android",
+ "ferroui-base",
+ "ferroui-browser",
+ "ferroui-capi",
+ "ferroui-controls",
+ "ferroui-controls-color-picker",
+ "ferroui-direct2d",
+ "ferroui-fonts-inter",
+ "ferroui-harfbuzz",
+ "ferroui-headless",
+ "ferroui-ios",
+ "ferroui-linuxframebuffer",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-native",
+ "ferroui-progpu",
+ "ferroui-progpu-rust",
+ "ferroui-quartz",
+ "ferroui-skia",
+ "ferroui-skia-capi",
+ "ferroui-themes-fluent",
+ "ferroui-themes-macos",
+ "ferroui-themes-material",
+ "ferroui-themes-simple",
+ "ferroui-themes-winui",
+ "ferroui-vello",
+ "ferroui-wayland",
+ "ferroui-win32",
+ "ferroui-x11",
+ "png",
+ "skia-safe",
+ "url",
+]
+
+[[package]]
 name = "ferroui-base"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -2002,10 +2044,12 @@ dependencies = [
  "ferroui-system",
  "icu_locale_core",
  "libc",
+ "percent-encoding",
  "rust_decimal",
  "rustc-hash 2.1.3",
  "serde_json",
  "smallvec",
+ "syn 3.0.6",
  "time",
  "url",
 ]
@@ -2067,8 +2111,10 @@ dependencies = [
  "ferroui-markup-xaml-loader",
  "naga 30.0.1",
  "roxmltree 0.20.0",
+ "serde",
  "serde_json",
  "toml 1.1.6+spec-1.1.0",
+ "winnow 1.0.4",
  "xamlx",
 ]
 
@@ -2114,6 +2160,9 @@ dependencies = [
  "ferroui-capi",
  "ferroui-capi-base",
  "ferroui-capi-controls",
+ "ferroui-capi-controls-extra",
+ "ferroui-capi-frameworks",
+ "ferroui-capi-platform",
 ]
 
 [[package]]
@@ -2122,6 +2171,7 @@ version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-capi",
+ "ferroui-system",
 ]
 
 [[package]]
@@ -2132,6 +2182,115 @@ dependencies = [
  "ferroui-capi",
  "ferroui-capi-base",
  "ferroui-controls",
+ "ferroui-system",
+]
+
+[[package]]
+name = "ferroui-capi-controls-extra"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroribbon",
+ "ferroribbon-core",
+ "ferroribbon-platform",
+ "ferroui-animated-visuals",
+ "ferroui-base",
+ "ferroui-capi",
+ "ferroui-capi-base",
+ "ferroui-capi-controls",
+ "ferroui-controls",
+ "ferroui-controls-charts",
+ "ferroui-controls-color-picker",
+ "ferroui-controls-context-help",
+ "ferroui-controls-flip-view",
+ "ferroui-controls-icons",
+ "ferroui-controls-inking",
+ "ferroui-controls-items-view",
+ "ferroui-controls-keytips",
+ "ferroui-controls-livecharts",
+ "ferroui-controls-markdown",
+ "ferroui-controls-motion",
+ "ferroui-controls-password-box",
+ "ferroui-controls-pdf",
+ "ferroui-controls-repeater",
+ "ferroui-controls-split-menu",
+ "ferroui-controls-teaching-tip",
+ "ferroui-controls-treedatagrid",
+ "ferroui-controls-webview",
+ "ferroui-controls-wizard",
+ "ferroui-edit",
+ "ferroui-edit-core",
+ "ferroui-livecharts",
+ "ferroui-media-camera-controls",
+ "ferroui-media-controls",
+ "ferroui-media-video-controls",
+ "ferroui-media3d",
+ "ferroui-reactiveui-controls",
+ "ferroui-render3d",
+ "ferroui-system",
+ "ferroui-treedatagrid-core",
+]
+
+[[package]]
+name = "ferroui-capi-frameworks"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-capi",
+ "ferroui-capi-base",
+ "ferroui-capi-controls",
+ "ferroui-capi-controls-extra",
+ "ferroui-controls",
+ "ferroui-controls-treedatagrid",
+ "ferroui-dependency-injection",
+ "ferroui-devtools",
+ "ferroui-diagnostics",
+ "ferroui-dialogs",
+ "ferroui-dynamic-data",
+ "ferroui-fonts-inter",
+ "ferroui-fonts-web",
+ "ferroui-fonts-web-core",
+ "ferroui-hot-patch",
+ "ferroui-hot-reload",
+ "ferroui-inspect",
+ "ferroui-markup",
+ "ferroui-markup-syntax",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-markup-xaml-winui",
+ "ferroui-mcp",
+ "ferroui-motion",
+ "ferroui-pretext",
+ "ferroui-protranslate",
+ "ferroui-protranslate-core",
+ "ferroui-protranslate-formats",
+ "ferroui-protranslate-studio",
+ "ferroui-reactive",
+ "ferroui-reactiveui",
+ "ferroui-reload-protocol",
+ "ferroui-splat",
+ "ferroui-static-view-locator",
+ "ferroui-svg",
+ "ferroui-system",
+ "ferroui-textmate",
+ "ferroui-textmate-grammars",
+ "ferroui-themes-fluent",
+ "ferroui-themes-macos",
+ "ferroui-themes-material",
+ "ferroui-themes-simple",
+ "ferroui-themes-winui",
+ "ferroui-treedatagrid-core",
+ "ferroui-view",
+ "ferroui-view-syntax",
+ "ferroui-xaml-behaviors",
+ "ferroui-xaml-behaviors-animations",
+ "ferroui-xaml-interactions",
+ "ferroui-xaml-interactions-custom",
+ "ferroui-xaml-interactions-draganddrop",
+ "ferroui-xaml-interactions-draggable",
+ "ferroui-xaml-interactions-events",
+ "ferroui-xaml-interactions-reactiveui",
+ "ferroui-xaml-interactions-responsive",
+ "ferroui-xaml-interactivity",
 ]
 
 [[package]]
@@ -2142,6 +2301,111 @@ dependencies = [
  "quote",
  "syn 2.0.119",
  "toml 0.8.23",
+]
+
+[[package]]
+name = "ferroui-capi-platform"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroboard-controls",
+ "ferroboard-core",
+ "ferroboard-core-ferro",
+ "ferroui-android",
+ "ferroui-base",
+ "ferroui-browser",
+ "ferroui-capi",
+ "ferroui-capi-base",
+ "ferroui-capi-controls",
+ "ferroui-capi-controls-extra",
+ "ferroui-capi-frameworks",
+ "ferroui-controls",
+ "ferroui-controls-color-picker",
+ "ferroui-controls-treedatagrid",
+ "ferroui-designer",
+ "ferroui-designer-animation",
+ "ferroui-designer-collaboration",
+ "ferroui-designer-collaboration-host",
+ "ferroui-designer-core",
+ "ferroui-designer-language",
+ "ferroui-designer-project",
+ "ferroui-designer-rsx",
+ "ferroui-designer-support",
+ "ferroui-designer-tools",
+ "ferroui-desktop",
+ "ferroui-dialogs",
+ "ferroui-direct2d",
+ "ferroui-freedesktop",
+ "ferroui-harfbuzz",
+ "ferroui-headless",
+ "ferroui-headless-vnc",
+ "ferroui-hot-reload",
+ "ferroui-inspect",
+ "ferroui-ios",
+ "ferroui-linuxframebuffer",
+ "ferroui-markup",
+ "ferroui-markup-syntax",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-mcp",
+ "ferroui-media",
+ "ferroui-media-android",
+ "ferroui-media-apple",
+ "ferroui-media-browser",
+ "ferroui-media-camera",
+ "ferroui-media-camera-android",
+ "ferroui-media-camera-apple",
+ "ferroui-media-camera-browser",
+ "ferroui-media-camera-linux",
+ "ferroui-media-camera-windows",
+ "ferroui-media-controls",
+ "ferroui-media-linux",
+ "ferroui-media-metal",
+ "ferroui-media-opengl",
+ "ferroui-media-qr",
+ "ferroui-media-qr-android",
+ "ferroui-media-qr-apple",
+ "ferroui-media-video",
+ "ferroui-media-video-android",
+ "ferroui-media-video-apple",
+ "ferroui-media-video-browser",
+ "ferroui-media-video-linux",
+ "ferroui-media-video-windows",
+ "ferroui-media-windows",
+ "ferroui-metal",
+ "ferroui-motion",
+ "ferroui-motion-editor",
+ "ferroui-native",
+ "ferroui-opengl",
+ "ferroui-pretext",
+ "ferroui-pretext-contracts",
+ "ferroui-pretext-layout",
+ "ferroui-pretext-media",
+ "ferroui-quartz",
+ "ferroui-reactive",
+ "ferroui-reactive-testing",
+ "ferroui-reactiveui",
+ "ferroui-reactiveui-testing",
+ "ferroui-reload-protocol",
+ "ferroui-remote-protocol",
+ "ferroui-render3d",
+ "ferroui-skia",
+ "ferroui-splat",
+ "ferroui-system",
+ "ferroui-themes-simple",
+ "ferroui-themes-winui",
+ "ferroui-treedatagrid-core",
+ "ferroui-vello",
+ "ferroui-view",
+ "ferroui-view-syntax",
+ "ferroui-vulkan",
+ "ferroui-wayland",
+ "ferroui-win32",
+ "ferroui-winui",
+ "ferroui-x11",
+ "ferroui-xaml-interactions",
+ "ferroui-xaml-interactions-custom",
+ "ferroui-xaml-interactions-responsive",
+ "ferroui-xaml-interactivity",
 ]
 
 [[package]]
@@ -2440,6 +2704,22 @@ dependencies = [
  "ferroui-themes-fluent",
  "ferroui-treedatagrid-core",
  "rustc-hash 2.1.3",
+]
+
+[[package]]
+name = "ferroui-controls-virtual-image"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "ferroui-svg",
+ "ferroui-system",
+ "js-sys",
+ "rustc-hash 2.1.3",
+ "ureq",
+ "url",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -3925,6 +4205,14 @@ dependencies = [
  "skrifa 0.44.0",
  "smallvec",
  "url",
+]
+
+[[package]]
+name = "ferroui-skia-capi"
+version = "0.7.0-preview.1"
+dependencies = [
+ "skia-bindings",
+ "skia-safe",
 ]
 
 [[package]]

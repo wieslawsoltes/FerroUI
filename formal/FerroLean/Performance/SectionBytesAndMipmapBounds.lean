@@ -12,6 +12,7 @@ import FerroLean.Core.Models.FileInvariants
 -/
 
 namespace FerroLean.Performance.SectionBytesAndMipmapBounds
+open FerroLean.Core.Models.FileInvariants
 
 /-- C-ABI binary section-byte total (`__TEXT` + `__DATA_CONST` + `__DATA`, `scripts/capi/size_report.py`). -/
 def sectionTotalBytes (textBytes rodataBytes dataBytes : Nat) : Nat :=
