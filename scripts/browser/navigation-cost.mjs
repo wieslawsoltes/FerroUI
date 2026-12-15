@@ -202,9 +202,14 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
             const before = Number((await page.rendering()).frames);
             const bridgeBefore = isWebGpu ? await readBridge() : null;
             const linkedBefore = isWebGpu ? await gpuPipelineCount(page) : 0;
-            await page.evaluate(`(__ferroNavigation.target = ${JSON.stringify(text)}, __ferroNavigation.start = 0, __ferroNavigation.before = __ferroNavigation.pixels(), 0)`);
+            await page.evaluate(`(__ferroNavigation.target = ${JSON.stringify(text)}, __ferroNavigation.start = 0, __ferroNavigation.shown = null, __ferroNavigation.ended = null, __ferroNavigation.drawn = null, __ferroNavigation.painted = null, __ferroNavigation.before = __ferroNavigation.pixels(), 0)`);
             await page.clickElement(entry);
             await page.until(`the page "${text}" is shown`, (s) => s.page === text && !s.navigating, 60_000);
+            // Wait for the first post-navigation animation frame to actually run before the settle
+            // window starts: on software WebGPU (SwiftShader) the first frame of a page can exceed
+            // `SETTLE`, which would otherwise read `shown`/`drawn`/`__ferroAccessibilityWork`
+            // before either `loop` or `accessibility.ts`'s `requestAnimationFrame` callback fires.
+            await page.waitFor("__ferroNavigation.drawn !== null", 60_000);
             await sleep(SETTLE);
             const times = JSON.parse(await page.evaluate("JSON.stringify(__ferroNavigation)"));
             let work;

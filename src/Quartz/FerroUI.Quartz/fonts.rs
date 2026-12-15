@@ -655,20 +655,30 @@ impl ITextShaperImpl for TextShaper {
         for (i, g) in glyphs.iter().enumerate() {
             let mut id = g.glyph;
             let mut advance = g.advance + options.letter_spacing();
-            if slice.get(g.cluster as usize) == Some(&9) {
-                id = face.character_to_glyph_map().get_glyph(32);
-                advance = if options.incremental_tab_width() > 0.0 {
-                    options.incremental_tab_width()
-                } else {
-                    4.0 * face.try_get_horizontal_glyph_advance(id).unwrap_or(0) as f64
-                        * options.font_rendering_em_size()
-                        / face.metrics().design_em_height as f64
-                };
+            let mut offset = Vector::new(g.x, g.y);
+            match slice.get(g.cluster as usize) {
+                Some(&9) => {
+                    id = face.character_to_glyph_map().get_glyph(32);
+                    advance = if options.incremental_tab_width() > 0.0 {
+                        options.incremental_tab_width()
+                    } else {
+                        4.0 * face.try_get_horizontal_glyph_advance(id).unwrap_or(0) as f64
+                            * options.font_rendering_em_size()
+                            / face.metrics().design_em_height as f64
+                    };
+                }
+                // CR/LF are layout delimiters. Replacing them with U+200C (ZWNJ) above keeps
+                // Core Text from breaking the run, but monospace faces without a U+200C cmap
+                // entry emit glyph 0 (`.notdef` tofu box). Rewrite CR/LF to the invisible
+                // zero-advance space glyph so no `.notdef` box is ever drawn (#2322).
+                Some(&10 | &13) => {
+                    id = face.character_to_glyph_map().get_glyph(32);
+                    advance = 0.0;
+                    offset = Vector::default();
+                }
+                _ => {}
             }
-            shaped.set(
-                i,
-                GlyphInfo::with_offset(id, g.cluster, advance, Vector::new(g.x, g.y)),
-            );
+            shaped.set(i, GlyphInfo::with_offset(id, g.cluster, advance, offset));
         }
         if let Some((slot, hash)) = cache_key {
             QUARTZ_SHAPE_CACHE.with(|cache| {

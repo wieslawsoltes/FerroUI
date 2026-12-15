@@ -24,7 +24,10 @@ const FAST_DEFAULT_FAMILIES: [(&str, &str); 2] = [
     ("Arial", "C:\\Windows\\Fonts\\arial.ttf"),
 ];
 #[cfg(target_os = "android")]
-const FAST_DEFAULT_FAMILIES: [(&str, &str); 1] = [("Roboto", "/system/fonts/Roboto-Regular.ttf")];
+const FAST_DEFAULT_FAMILIES: [(&str, &str); 2] = [
+    ("sans-serif", "/system/fonts/Roboto-Regular.ttf"),
+    ("sans-serif", "/system/etc/fonts.xml"),
+];
 #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 const FAST_DEFAULT_FAMILIES: [(&str, &str); 3] = [
     ("DejaVu Sans", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
@@ -173,7 +176,15 @@ impl IFontManagerImpl for FontManagerImpl {
         let font_style =
             skia_safe::FontStyle::new(Weight::from(weight.0), Width::from(stretch as i32), font_style_to_slant(style));
 
-        let sk_typeface = self.font_mgr().match_family_style(family_name, font_style)?;
+        let sk_typeface = self.font_mgr().match_family_style(family_name, font_style).or_else(|| {
+            // If the default family name alias (e.g. Android "sans-serif" or FAST_DEFAULT_FAMILIES)
+            // fails a direct lookup in SkFontMgr, fall back to Skia's platform default typeface so
+            // `$Default` never panics at startup (#2321).
+            let is_default = family_name.eq_ignore_ascii_case(&self.get_default_font_family_name());
+            #[cfg(target_os = "android")]
+            let is_default = is_default || family_name.eq_ignore_ascii_case("sans-serif");
+            is_default.then(|| self.font_mgr().legacy_make_typeface(None, font_style)).flatten()
+        })?;
 
         let mut font_simulations = FontSimulations::None;
 
@@ -254,5 +265,16 @@ mod font_data_tests {
         // The buffer moved into the backend, which copies it into an `SkData` and drops it.
         assert_eq!(reader.0.capacity(), 0);
         assert!(typeface.family_name().contains("Inter"));
+    }
+
+    #[test]
+    fn default_font_family_always_resolves_a_typeface() {
+        let manager = FontManagerImpl::new();
+        let default_name = manager.get_default_font_family_name();
+        assert!(!default_name.is_empty(), "default font family name should be non-empty");
+        let face = manager
+            .try_create_glyph_typeface(&default_name, FontStyle::Normal, FontWeight::Normal, FontStretch::Normal)
+            .expect("default font family name must resolve to a platform typeface (#2321)");
+        assert!(!face.family_name().is_empty());
     }
 }
