@@ -16,12 +16,22 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 /// Known fast-path OS font locations checked before scanning every installed font with
 /// `fontique::Collection::new(system_fonts: true)` (which takes 50-250 ms at startup).
-#[cfg(target_vendor = "apple")]
+#[cfg(target_os = "macos")]
 const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 4] = [
     ("Helvetica", &["/System/Library/Fonts/Helvetica.ttc"]),
     ("SF Pro", &["/System/Library/Fonts/SFNS.ttf"]),
     ("Menlo", &["/System/Library/Fonts/Menlo.ttc"]),
     ("Arial", &["/System/Library/Fonts/Supplemental/Arial.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf"]),
+];
+#[cfg(target_os = "ios")]
+const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 4] = [
+    ("Helvetica", &["/System/Library/Fonts/Core/Helvetica.ttc", "/System/Library/Fonts/Helvetica.ttc"]),
+    (
+        ".AppleSystemUIFont",
+        &["/System/Library/Fonts/CoreUI/SFUI.ttf", "/System/Library/Fonts/SFNS.ttf"],
+    ),
+    ("Menlo", &["/System/Library/Fonts/Core/Menlo.ttc", "/System/Library/Fonts/Menlo.ttc"]),
+    ("Arial", &["/System/Library/Fonts/Core/Arial.ttf", "/System/Library/Fonts/Supplemental/Arial.ttf"]),
 ];
 #[cfg(target_os = "windows")]
 const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 3] = [
@@ -38,10 +48,26 @@ const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 3] = [
     ("Arial", &["C:\\Windows\\Fonts\\arial.ttf", "C:\\Windows\\Fonts\\arialbd.ttf"]),
 ];
 #[cfg(target_os = "android")]
-const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 1] = [(
-    "Roboto",
-    &["/system/fonts/Roboto-Regular.ttf", "/system/fonts/Roboto-Bold.ttf", "/system/fonts/Roboto-Italic.ttf"],
-)];
+const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 3] = [
+    (
+        "Roboto",
+        &[
+            "/system/fonts/Roboto-Regular.ttf",
+            "/system/fonts/Roboto-Bold.ttf",
+            "/system/fonts/Roboto-Italic.ttf",
+            "/system/fonts/Roboto-Medium.ttf",
+        ],
+    ),
+    (
+        "sans-serif",
+        &[
+            "/system/fonts/Roboto-Regular.ttf",
+            "/system/fonts/Roboto-Bold.ttf",
+            "/system/fonts/Roboto-Italic.ttf",
+        ],
+    ),
+    ("Droid Sans Mono", &["/system/fonts/DroidSansMono.ttf"]),
+];
 #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 3] = [
     (
@@ -49,6 +75,11 @@ const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 3] = [
         &[
             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf",
+            "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/TTF/DejaVuSans.ttf",
+            "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/truetype/DejaVuSans.ttf",
         ],
     ),
     (
@@ -56,6 +87,10 @@ const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 3] = [
         &[
             "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
             "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+            "/usr/share/fonts/liberation-sans-fonts/LiberationSans-Regular.ttf",
+            "/usr/share/fonts/liberation-sans-fonts/LiberationSans-Bold.ttf",
+            "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
+            "/usr/share/fonts/liberation/LiberationSans-Bold.ttf",
         ],
     ),
     (
@@ -63,6 +98,10 @@ const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 3] = [
         &[
             "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
             "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+            "/usr/share/fonts/google-noto/NotoSans-Regular.ttf",
+            "/usr/share/fonts/google-noto/NotoSans-Bold.ttf",
+            "/usr/share/fonts/noto/NotoSans-Regular.ttf",
+            "/usr/share/fonts/noto/NotoSans-Bold.ttf",
         ],
     ),
 ];
@@ -75,7 +114,7 @@ fn fast_default_candidate() -> Option<(&'static str, &'static [&'static str])> {
         FAST_DEFAULT_CANDIDATES
             .iter()
             .copied()
-            .find(|(_, paths)| paths.first().is_some_and(|p| std::path::Path::new(p).is_file()))
+            .find(|(_, paths)| paths.iter().any(|p| std::path::Path::new(p).is_file()))
     })
 }
 
