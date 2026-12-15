@@ -52,7 +52,7 @@ impl TimerState {
     }
 
     fn on_link_tick(&self) {
-        self.ticks.fetch_add(1, Ordering::SeqCst);
+        self.ticks.fetch_add(1, Ordering::Relaxed);
         // A callback already scheduled when the link was paused can still arrive.
         let tick = {
             let state = self.lock();
@@ -171,6 +171,16 @@ impl DisplayLinkTimer {
         // touches it (DEVIATIONS.md, iOS backend).
         let thread_state = state.clone();
         let spawned = std::thread::Builder::new().name("DisplayLinkTimer".to_string()).spawn(move || {
+            // Elevate the render/display-link thread to QOS_CLASS_USER_INTERACTIVE so iOS schedules
+            // frame ticks on performance cores with minimal wake latency.
+            extern "C" {
+                fn pthread_set_qos_class_self_np(qos_class: u32, relative_priority: i32) -> i32;
+            }
+            const QOS_CLASS_USER_INTERACTIVE: u32 = 0x21;
+            // SAFETY: sets QoS hint for the current thread; harmless if rejected.
+            unsafe {
+                let _ = pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+            }
             let target = DisplayLinkTarget::new(thread_state.clone());
             // SAFETY: the target is an object that responds to the selector
             // (`onLinkTick:` above takes the link, the one argument a
