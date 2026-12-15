@@ -54,8 +54,19 @@ pub enum Haptic {
 pub const DEFAULT_SOUND: u32 = 1104;
 
 /// What a feedback of a type consists of: whether the sound of a click is
-/// played, and the haptic, if one.
-pub fn feedback_plan(feedback: FeedbackAction, type_: FeedbackType) -> (bool, Option<Haptic>) {
+/// played, and the tap of the impact engine, if one.
+pub fn feedback_plan(feedback: FeedbackAction, type_: FeedbackType) -> (bool, Option<ImpactStyle>) {
+    let (sound, haptic) = feedback_haptic_plan(feedback, type_);
+    let impact = match haptic {
+        Some(Haptic::Impact(style)) => Some(style),
+        _ => None,
+    };
+    (sound, impact)
+}
+
+/// What a feedback of a type consists of: whether the sound of a click is
+/// played, and the haptic (selection, impact or notification), if one.
+pub fn feedback_haptic_plan(feedback: FeedbackAction, type_: FeedbackType) -> (bool, Option<Haptic>) {
     let play_sound = matches!(type_, FeedbackType::Sound | FeedbackType::Auto);
     let vibrate = matches!(type_, FeedbackType::Haptic | FeedbackType::Auto);
 
@@ -94,7 +105,7 @@ pub use uikit::IosPlatformFeedback;
 
 #[cfg(target_os = "ios")]
 mod uikit {
-    use super::{feedback_plan, Haptic, ImpactStyle, NotificationKind, DEFAULT_SOUND};
+    use super::{feedback_haptic_plan, Haptic, ImpactStyle, NotificationKind, DEFAULT_SOUND};
     use crate::ferro_view::FerroView;
     use ferroui_controls::platform::{FeedbackAction, FeedbackType, IPlatformFeedback};
     use objc2::rc::{Retained, Weak};
@@ -213,7 +224,7 @@ mod uikit {
     impl IPlatformFeedback for IosPlatformFeedback {
         fn perform(&self, feedback: FeedbackAction, type_: FeedbackType) -> bool {
             let mut performed_feedback = false;
-            let (play_sound, haptic) = feedback_plan(feedback, type_);
+            let (play_sound, haptic) = feedback_haptic_plan(feedback, type_);
 
             if play_sound {
                 // SAFETY: the function takes an identifier by value; an
@@ -239,19 +250,19 @@ mod tests {
     #[test]
     fn a_click_sounds_and_taps_lightly() {
         let light = Some(Haptic::Impact(ImpactStyle::Light));
-        assert_eq!((true, light), feedback_plan(FeedbackAction::click(), FeedbackType::Auto));
-        assert_eq!((true, None), feedback_plan(FeedbackAction::click(), FeedbackType::Sound));
-        assert_eq!((false, light), feedback_plan(FeedbackAction::click(), FeedbackType::Haptic));
-        assert_eq!((false, None), feedback_plan(FeedbackAction::click(), FeedbackType::None));
+        assert_eq!((true, light), feedback_haptic_plan(FeedbackAction::click(), FeedbackType::Auto));
+        assert_eq!((true, None), feedback_haptic_plan(FeedbackAction::click(), FeedbackType::Sound));
+        assert_eq!((false, light), feedback_haptic_plan(FeedbackAction::click(), FeedbackType::Haptic));
+        assert_eq!((false, None), feedback_haptic_plan(FeedbackAction::click(), FeedbackType::None));
     }
 
     #[test]
     fn holding_taps_and_has_no_sound() {
         let medium = Some(Haptic::Impact(ImpactStyle::Medium));
-        assert_eq!((false, medium), feedback_plan(FeedbackAction::hold(), FeedbackType::Auto));
-        assert_eq!((false, None), feedback_plan(FeedbackAction::hold(), FeedbackType::Sound));
-        assert_eq!((false, medium), feedback_plan(FeedbackAction::hold(), FeedbackType::Haptic));
-        assert_eq!((false, None), feedback_plan(FeedbackAction::hold(), FeedbackType::None));
+        assert_eq!((false, medium), feedback_haptic_plan(FeedbackAction::hold(), FeedbackType::Auto));
+        assert_eq!((false, None), feedback_haptic_plan(FeedbackAction::hold(), FeedbackType::Sound));
+        assert_eq!((false, medium), feedback_haptic_plan(FeedbackAction::hold(), FeedbackType::Haptic));
+        assert_eq!((false, None), feedback_haptic_plan(FeedbackAction::hold(), FeedbackType::None));
     }
 
     #[test]
@@ -277,7 +288,7 @@ mod tests {
         ];
         for (action, haptic) in expected {
             assert_eq!(Some(haptic), feedback_to_haptic(action), "{}", action.key());
-            assert_eq!((false, Some(haptic)), feedback_plan(action, FeedbackType::Haptic), "{}", action.key());
+            assert_eq!((false, Some(haptic)), feedback_haptic_plan(action, FeedbackType::Haptic), "{}", action.key());
         }
     }
 
@@ -290,8 +301,8 @@ mod tests {
             FeedbackAction::reject(),
             FeedbackAction::alignment(),
         ] {
-            assert!(!feedback_plan(action, FeedbackType::Sound).0, "{}", action.key());
-            assert_eq!((false, None), feedback_plan(action, FeedbackType::None), "{}", action.key());
+            assert!(!feedback_haptic_plan(action, FeedbackType::Sound).0, "{}", action.key());
+            assert_eq!((false, None), feedback_haptic_plan(action, FeedbackType::None), "{}", action.key());
         }
     }
 
