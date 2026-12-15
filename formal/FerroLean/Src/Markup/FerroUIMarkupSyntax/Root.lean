@@ -33,7 +33,7 @@ theorem markup_syntax_reader_byte_offset_sound (widths : List Nat) (count : Nat)
       · unfold readerByteOffset
         cases hr : readerByteOffset ws k <;> simp [hr] at hsome ⊢ <;> omega
       · intro off hoff
-        simp only [readerByteOffset, Option.map_eq_some'] at hoff
+        simp only [readerByteOffset, Option.map_eq_some_iff] at hoff
         rcases hoff with ⟨off0, h0, rfl⟩
         have hle0 := hle off0 h0
         unfold totalUtf8Bytes
