@@ -146,6 +146,7 @@ members = [
     "src/FerroUI.Controls.Wizard",
     "src/FerroUI.Controls.FlipView",
     "src/FerroUI.Controls.Icons",
+    "src/FerroUI.Controls.VirtualImage",
     "src/TreeDataGrid/FerroUI.TreeDataGrid.Core",
     "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid",
     "src/StaticViewLocator/FerroUI.StaticViewLocator",
@@ -467,6 +468,7 @@ ferroui-controls-flip-view = { version = "=0.7.0-preview.1", path = "src/FerroUI
 ferroui-pdfium-sys = { version = "=0.7.0-preview.1", path = "src/FerroUI.Pdfium.Sys" }
 ferroui-controls-pdf = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Pdf" }
 ferroui-controls-icons = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Icons" }
+ferroui-controls-virtual-image = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.VirtualImage" }
 ferroui-treedatagrid-core = { version = "=0.7.0-preview.1", path = "src/TreeDataGrid/FerroUI.TreeDataGrid.Core" }
 ferroui-controls-treedatagrid = { version = "=0.7.0-preview.1", path = "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid" }
 ferroui-static-view-locator = { version = "=0.7.0-preview.1", path = "src/StaticViewLocator/FerroUI.StaticViewLocator" }

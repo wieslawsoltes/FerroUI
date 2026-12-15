@@ -433,6 +433,12 @@
       "primaryLaw": "FerroLean.Src.FerroUIControlsTeachingTip.Root.controls_teaching_tip_tail_opposite_involution"
     },
     {
+      "path": "src/FerroUI.Controls.VirtualImage",
+      "domain": "controlsAndThemes",
+      "fileCount": 18,
+      "primaryLaw": "FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.virtual_image_quantize_aligned_and_ge"
+    },
+    {
       "path": "src/FerroUI.Controls.WebView",
       "domain": "controlsAndThemes",
       "fileCount": 25,

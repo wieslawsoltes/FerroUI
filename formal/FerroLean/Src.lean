@@ -30,6 +30,7 @@ import FerroLean.Src.FerroUIControlsPdf
 import FerroLean.Src.FerroUIControlsRepeater
 import FerroLean.Src.FerroUIControlsSplitMenu
 import FerroLean.Src.FerroUIControlsTeachingTip
+import FerroLean.Src.FerroUIControlsVirtualImage
 import FerroLean.Src.FerroUIControlsWebView
 import FerroLean.Src.FerroUIControlsWizard
 import FerroLean.Src.FerroUIDependencyInjection
