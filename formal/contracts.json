@@ -50356,6 +50356,45 @@
       "pattern": "pub\\(crate\\)\\ struct\\ VulkanSupport;"
     },
     {
+      "id": "src.ferro_ui_i_os.metal_opaque_and_cooperative_resize_guard",
+      "file": "src/iOS/FerroUI.iOS/metal/metal_render_target.rs",
+      "pattern": "if !NSThread::isMainThread_class\\(\\) && self\\.layer\\.0\\.presentsWithTransaction\\(\\)",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.MetalFiles.metal_metal_render_target_metal_render_target_type_contract"
+    },
+    {
+      "id": "src.ferro_ui_metal.shader_libraries_read_given_atomic_drain",
+      "file": "src/FerroUI.Metal/shader_libraries.rs",
+      "pattern": "let mut given = GIVEN.lock()",
+      "law": "FerroLean.Src.FerroUIMetal.RootFiles.shader_libraries_module_exports_contract",
+      "summary": "Clear UNREAD under the GIVEN mutex in read_given() while holding the libraries write lock so concurrent register_metal_libraries() calls are never lost."
+    },
+    {
+      "id": "src.ferro_ui_quartz.font_manager_caches_and_shape_trim",
+      "file": "src/Quartz/FerroUI.Quartz/fonts.rs",
+      "pattern": "pub\\(crate\\) fn trim_shape_cache\\(\\)",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.fonts_clamp_bounds_and_mono"
+    },
+    {
+      "id": "src.ferro_ui_android.jni_tls_env_and_method_id_cache",
+      "file": "src/Android/FerroUI.Android/interop/java.rs",
+      "pattern": "static METHOD_IDS:[\\s\\S]*?cached_env: Cell<\\*mut JNIEnv>",
+      "dotall": true,
+      "law": "FerroLean.Src.Android.FerroUIAndroid.InteropFiles.interop_java_java_value_discriminants_valid"
+    },
+    {
+      "id": "src.ferro_ui_open_gl.egl_skip_redundant_flush_when_skip_waits",
+      "file": "src/FerroUI.OpenGL/egl/egl_gl_platform_surface_base.rs",
+      "pattern": "if !self\\.skip_waits \\{\\s*self\\.context\\.gl_interface\\(\\)\\.flush\\(\\);",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUIOpenGL.EglFiles.egl_egl_gl_platform_surface_base_lifecycle_close_fail_closed"
+    },
+    {
+      "id": "src.ferro_ui_vulkan.opaque_composite_alpha_and_single_resize_wait",
+      "file": "src/FerroUI.Vulkan/vulkan_khr_surface_render_target.rs",
+      "pattern": "self\\.destroy_image\\(!recreated\\);",
+      "law": "FerroLean.Src.FerroUIVulkan.Root.vulkan_swapchain_image_count_valid"
+    },
+    {
       "id": "src.ferro_ui_browser.browser_accessibility_lifecycle_close_fail_closed",
       "file": "src/Browser/FerroUI.Browser/browser_accessibility.rs",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart01.browser_accessibility_lifecycle_close_fail_closed",
