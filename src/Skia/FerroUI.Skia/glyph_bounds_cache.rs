@@ -36,7 +36,9 @@ struct Page {
 
 impl Page {
     fn new() -> Box<Self> {
-        crate::memory_counters::glyph_bounds_page(true);
+        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
+            crate::memory_counters::glyph_bounds_page(true);
+        }
         Box::new(Self { known: [0; PAGE / 64], bounds: [Rect::default(); PAGE] })
     }
 
@@ -47,13 +49,6 @@ impl Page {
     fn set(&mut self, slot: usize, bounds: Rect) {
         self.known[slot / 64] |= 1 << (slot % 64);
         self.bounds[slot] = bounds;
-    }
-}
-
-/// The pages kept are counted in the memory diagnostics (#1909).
-impl Drop for Page {
-    fn drop(&mut self) {
-        crate::memory_counters::glyph_bounds_page(false);
     }
 }
 
@@ -122,6 +117,19 @@ const ADMIT_AFTER: u32 = 16;
 #[derive(Default)]
 pub(crate) struct GlyphBoundsCache {
     state: Mutex<State>,
+}
+
+/// Releases the glyph-bounds page count held by this typeface cache (#1909).
+impl Drop for GlyphBoundsCache {
+    fn drop(&mut self) {
+        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
+            let state = self.state.get_mut().unwrap_or_else(|poisoned| poisoned.into_inner());
+            let dropped: u64 = state.sizes.iter().map(|entry| entry.kept as u64).sum();
+            if dropped != 0 {
+                crate::memory_counters::glyph_bounds_pages_dropped(dropped);
+            }
+        }
+    }
 }
 
 #[derive(Default)]

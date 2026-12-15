@@ -577,7 +577,10 @@ impl GraphiteGrContext {
     /// Flushes the recorder and notes when the flush ended.
     #[cfg(not(feature = "graphite-vulkan"))]
     fn flush_now(&self, state: &mut GraphiteState) {
-        Self::flush_state(state, self.frame_context_id, self.layer_blit.take(), None);
+        Self::flush_state(state, self.layer_blit.take(), None);
+        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
+            Self::report_memory(self.frame_context_id, state);
+        }
         self.flushes.set(self.flushes.get().wrapping_add(1));
         self.last_flush_end.set(Some(Instant::now()));
     }
@@ -588,7 +591,10 @@ impl GraphiteGrContext {
     fn flush_now(&self, state: &mut GraphiteState) {
         let retiring = std::mem::take(&mut *self.retired.borrow_mut());
         let target = self.frame_target.borrow_mut().take();
-        Self::flush_state(state, self.frame_context_id, self.layer_blit.take(), target.as_ref());
+        Self::flush_state(state, self.layer_blit.take(), target.as_ref());
+        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
+            Self::report_memory(self.frame_context_id, state);
+        }
         self.flushes.set(self.flushes.get().wrapping_add(1));
         if !retiring.is_empty() {
             // What the layers let go of since the last flush (the images of layers on Vulkan) goes once the GPU
@@ -601,10 +607,28 @@ impl GraphiteGrContext {
         self.last_flush_end.set(Some(Instant::now()));
     }
 
+    #[cold]
+    #[inline(never)]
+    fn report_memory(context_id: u64, state: &GraphiteState) {
+        let context = state.context.lock();
+        let [context_bytes, context_budget, recorder_bytes, recorder_budget] = budgets(&context, &state.recorder);
+        crate::memory_counters::report_graphite(
+            context_id,
+            [
+                state.uploaded_images.len() as u64,
+                state.uploaded_image_bytes as u64,
+                context_bytes,
+                context_budget,
+                recorder_bytes,
+                recorder_budget,
+            ],
+        );
+    }
+
     /// `blitted`: a pipelined layer was drawn onto a canvas of the recorder
     /// since the last flush.
     /// `target`: the window surface whose texture the recording leaves in a given state.
-    fn flush_state(state: &mut GraphiteState, context_id: u64, blitted: bool, target: Option<&FrameTarget>) {
+    fn flush_state(state: &mut GraphiteState, blitted: bool, target: Option<&FrameTarget>) {
         // The recordings the threads of the pipelined layers were told to
         // insert come before the recording of this recorder, all of them:
         // what it draws may be the texture they are drawing on, or what a
@@ -628,7 +652,7 @@ impl GraphiteGrContext {
                 state.bands.take_unsubmitted();
                 let submitted = context.submit(Some(&submit_info));
                 if flush % DEFERRED_CLEANUP_INTERVAL == 0 {
-                    perform_deferred_cleanup_ms(&mut context, &mut state.recorder, DEFERRED_CLEANUP_AGE_MS);
+                    perform_deferred_cleanup(&mut context, &mut state.recorder);
                 }
                 (inserted, submitted)
             };
@@ -651,7 +675,7 @@ impl GraphiteGrContext {
             state.bands.take_unsubmitted();
             let _ = context.submit(Some(&submit_info));
             if flush % DEFERRED_CLEANUP_INTERVAL == 0 {
-                perform_deferred_cleanup_ms(&mut context, &mut state.recorder, DEFERRED_CLEANUP_AGE_MS);
+                perform_deferred_cleanup(&mut context, &mut state.recorder);
             }
             drop(context);
             // A fully clipped draw can retain a lease without recording a GPU
@@ -680,21 +704,6 @@ impl GraphiteGrContext {
             let mut context = state.context.lock();
             check_async_work_completion(&mut context);
             perform_deferred_cleanup_ms(&mut context, &mut state.recorder, 0);
-        }
-        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
-            let context = state.context.lock();
-            let [context_bytes, context_budget, recorder_bytes, recorder_budget] = budgets(&context, &state.recorder);
-            crate::memory_counters::report_graphite(
-                context_id,
-                [
-                    state.uploaded_images.len() as u64,
-                    state.uploaded_image_bytes as u64,
-                    context_bytes,
-                    context_budget,
-                    recorder_bytes,
-                    recorder_budget,
-                ],
-            );
         }
     }
 

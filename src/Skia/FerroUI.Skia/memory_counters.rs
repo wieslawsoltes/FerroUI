@@ -52,6 +52,14 @@ pub(crate) fn glyph_bounds_page(made: bool) {
     }
 }
 
+/// Subtracts `count` pages of glyph bounds when a typeface cache drops.
+#[inline(always)]
+pub(crate) fn glyph_bounds_pages_dropped(count: u64) {
+    if MemoryDiagnostics::ENABLED {
+        GLYPH_BOUNDS_PAGES.fetch_sub(count, Ordering::Relaxed);
+    }
+}
+
 #[allow(dead_code)]
 fn update_share<const N: usize>(table: &Mutex<Vec<(u64, [u64; N])>>, id: u64, values: [u64; N]) {
     let mut shares = table.lock().unwrap_or_else(PoisonError::into_inner);
