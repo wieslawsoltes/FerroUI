@@ -5,7 +5,7 @@ use ferroui_base::interactivity::{
     RoutedEventHandlerToken, RoutingStrategies,
 };
 use ferroui_base::layout::{Layoutable, LayoutableImpl};
-use ferroui_base::media::imaging::{BitmapBlendingMode, BitmapImage};
+use ferroui_base::media::imaging::BitmapBlendingMode;
 use ferroui_base::media::{
     DrawingContext, IImage, ImageLoadResult, ImageScaleVariant, ImageVariantContext, MediaExtensions, RenderOptions,
     Stretch, StretchDirection,
@@ -293,9 +293,6 @@ impl Image {
     );
 
     fn static_constructor() {
-        // Text and URIs bound to an image source become bitmap images (#1906): registered with the
-        // first image, so that an application without one links none of the loading.
-        BitmapImage::register_value_conversions();
         Visual::affects_render::<Image>(&[
             Self::source_property().as_property(),
             Self::stretch_property().as_property(),
