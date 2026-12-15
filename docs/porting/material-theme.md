@@ -52,13 +52,12 @@ let theme = MaterialTheme::new();
 application.styles().add(theme.as_style());
 ```
 
-Or declare it in compiled markup:
+Or declare it in compiled markup (no `xmlns:` prefix is needed once `ferroui-themes-material` is a dependency):
 
 ```xml
-<Application xmlns="https://github.com/ferroui"
-             xmlns:material="using:FerroUI.Themes.Material">
+<Application xmlns="https://github.com/ferroui">
   <Application.Styles>
-    <material:MaterialTheme />
+    <MaterialTheme />
   </Application.Styles>
 </Application>
 ```
@@ -215,13 +214,12 @@ controls without a Material counterpart receive a coordinated Material skin.
 Example composition:
 
 ```xml
-<StackPanel xmlns="https://github.com/ferroui"
-            xmlns:material="using:FerroUI.Themes.Material" Spacing="16">
+<StackPanel xmlns="https://github.com/ferroui" Spacing="16">
   <Button Theme="{StaticResource MaterialTonalButton}" Content="Save changes" />
-  <TextBox Classes="outlined" material:MaterialTextField.Label="Project name"
-           material:MaterialTextField.SupportingText="Shown to your team" Text="My project" />
+  <TextBox Classes="outlined" MaterialTextField.Label="Project name"
+           MaterialTextField.SupportingText="Shown to your team" Text="My project" />
   <ProgressBar Theme="{StaticResource MaterialWavyLinearProgress}" Value="64" />
-  <material:MaterialLoadingIndicator
+  <MaterialLoadingIndicator
       Theme="{StaticResource MaterialContainedLoadingIndicator}" />
 </StackPanel>
 ```
@@ -274,15 +272,14 @@ Put a sheet host last in the application's overlay `Grid`. Its body is ordinary
 FerroUI content, and `State` is a two-way bindable requested state:
 
 ```xml
-<Grid xmlns="https://github.com/ferroui"
-      xmlns:material="using:FerroUI.Themes.Material">
+<Grid xmlns="https://github.com/ferroui">
   <!-- The application page goes here. -->
-  <material:MaterialBottomSheetHost Name="DetailsSheet" Padding="24" State="Hidden">
+  <MaterialBottomSheetHost Name="DetailsSheet" Padding="24" State="Hidden">
     <StackPanel Spacing="16">
       <TextBlock Theme="{StaticResource MaterialHeadlineSmall}" Text="Details" />
       <TextBlock Text="Your sheet content" />
     </StackPanel>
-  </material:MaterialBottomSheetHost>
+  </MaterialBottomSheetHost>
 </Grid>
 ```
 

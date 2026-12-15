@@ -16,7 +16,7 @@ theorem points_list_parser_even_length_bijection (xs : List Int) :
   | [x] => intro ps h; simp [parsePairs] at h
   | x :: y :: rest =>
     intro ps h
-    simp only [parsePairs, Option.map_eq_some'] at h
+    simp only [parsePairs, Option.map_eq_some_iff] at h
     rcases h with ⟨ps', hrec, rfl⟩
     have ih := points_list_parser_even_length_bijection rest ps' hrec
     simp; omega

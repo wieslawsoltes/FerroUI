@@ -10,7 +10,7 @@ theorem start_offset_animation_matches_zero_duration_endpoint (off : Int) (fs : 
     (shiftFrames off fs).length = fs.length ∧
     (shiftFrames off fs).getLast? = fs.getLast?.map (fun v => off + v) := by
   unfold shiftFrames
-  refine ⟨List.length_map _ _, ?_⟩
+  refine ⟨List.length_map _, ?_⟩
   induction fs with
   | nil => rfl
   | cons x tl ih =>

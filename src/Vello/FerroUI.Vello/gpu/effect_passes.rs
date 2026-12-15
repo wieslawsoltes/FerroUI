@@ -49,7 +49,7 @@ use ferroui_base::media::effects::{
     SHADER_WGSL_CHILDREN_BINDING, SHADER_WGSL_CONTENT_BINDING, SHADER_WGSL_PASS_BINDING, SHADER_WGSL_UNIFORMS_BINDING,
 };
 use ferroui_base::media::{ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix};
-use ferroui_base::platform::{LightingParameters, PixelOperation};
+use ferroui_base::platform::{LightingParameters, MemoryTrimLevel, PixelOperation};
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -343,7 +343,7 @@ fn with_pipeline<R>(device: &Arc<VelloWgpuDevice>, f: impl FnOnce(&Pipeline) -> 
             depth_stencil: None,
             multisample: wgpu::MultisampleState::default(),
             multiview_mask: None,
-            cache: None,
+            cache: device.pipeline_cache(),
         });
         pipelines.push(Pipeline { device: Arc::downgrade(device), pipeline, layout });
         f(pipelines.last().unwrap())
@@ -425,7 +425,9 @@ pub(crate) fn lighting_texture(
                 pass.draw(0..3, 0..1);
             }
             device.queue().submit(Some(encoder.finish()));
-            Some(entry.texture.clone())
+            let result = entry.texture.clone();
+            evict_lighting_pool_to_budget(&mut pool, EFFECT_POOL_MAX_BYTES);
+            Some(result)
         })
     })
 }
@@ -997,6 +999,7 @@ fn texture_entry(binding: u32) -> wgpu::BindGroupLayoutEntry {
 /// (group 0), writing `Rgba8Unorm` without blending.
 fn create_pass_pipeline(
     wgpu_device: &wgpu::Device,
+    cache: Option<&wgpu::PipelineCache>,
     label: Option<&str>,
     source: String,
     entries: &[wgpu::BindGroupLayoutEntry],
@@ -1034,7 +1037,7 @@ fn create_pass_pipeline(
         depth_stencil: None,
         multisample: wgpu::MultisampleState::default(),
         multiview_mask: None,
-        cache: None,
+        cache,
     });
     (pipeline, layout)
 }
@@ -1055,7 +1058,7 @@ fn with_layer_pipeline<R>(device: &Arc<VelloWgpuDevice>, program: LayerProgram, 
                 for input in 0..program.inputs() {
                     entries.push(texture_entry(1 + input as u32));
                 }
-                let (pipeline, layout) = create_pass_pipeline(wgpu_device, label, program.source(), &entries);
+                let (pipeline, layout) = create_pass_pipeline(wgpu_device, device.pipeline_cache(), label, program.source(), &entries);
                 let buffer = wgpu_device.create_buffer(&wgpu::BufferDescriptor {
                     label,
                     size: (program.uniform_floats() * 4) as u64,
@@ -1087,6 +1090,118 @@ pub(crate) fn pooled_size(device: &VelloWgpuDevice, width: u32, height: u32) -> 
     (round(width), round(height))
 }
 
+#[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+const EFFECT_POOL_MAX_BYTES: u64 = 24 * 1024 * 1024;
+#[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "android")))]
+const EFFECT_POOL_MAX_BYTES: u64 = 48 * 1024 * 1024;
+
+fn evict_lighting_pool_to_budget(
+    pool: &mut HashMap<(usize, u32, u32), Vec<PooledTexture>>,
+    budget: u64,
+) {
+    let mut total: u64 = pool
+        .iter()
+        .map(|((_, w, h), v)| u64::from(*w) * u64::from(*h) * 4 * v.len() as u64)
+        .sum();
+    if total <= budget {
+        return;
+    }
+    let keys: Vec<_> = pool.keys().copied().collect();
+    for key in keys {
+        if total <= budget {
+            break;
+        }
+        let tex_bytes = u64::from(key.1) * u64::from(key.2) * 4;
+        if let Some(entries) = pool.get_mut(&key) {
+            let mut idx = 0;
+            while idx < entries.len() && total > budget {
+                if Arc::strong_count(&entries[idx].texture) == 1 {
+                    entries.remove(idx);
+                    total = total.saturating_sub(tex_bytes);
+                } else {
+                    idx += 1;
+                }
+            }
+            if entries.is_empty() {
+                pool.remove(&key);
+            }
+        }
+    }
+}
+
+fn evict_layer_pool_to_budget(pool: &mut HashMap<(usize, u32, u32), Vec<Arc<VelloDeviceTexture>>>, budget: u64) {
+    let mut total: u64 = pool
+        .iter()
+        .map(|((_, w, h), v)| u64::from(*w) * u64::from(*h) * 4 * v.len() as u64)
+        .sum();
+    if total <= budget {
+        return;
+    }
+    let keys: Vec<_> = pool.keys().copied().collect();
+    for key in keys {
+        if total <= budget {
+            break;
+        }
+        let tex_bytes = u64::from(key.1) * u64::from(key.2) * 4;
+        if let Some(entries) = pool.get_mut(&key) {
+            let mut idx = 0;
+            while idx < entries.len() && total > budget {
+                if Arc::strong_count(&entries[idx]) == 1 {
+                    entries.remove(idx);
+                    total = total.saturating_sub(tex_bytes);
+                } else {
+                    idx += 1;
+                }
+            }
+            if entries.is_empty() {
+                pool.remove(&key);
+            }
+        }
+    }
+}
+
+/// Trims thread-local effect/lighting texture pools and bind groups.
+pub(crate) fn trim_pools(level: MemoryTrimLevel) {
+    release_dropped_effect_images();
+    let budget = match level {
+        MemoryTrimLevel::Idle => EFFECT_POOL_MAX_BYTES,
+        MemoryTrimLevel::Background | MemoryTrimLevel::Critical => 0,
+    };
+    POOL.with(|pool| {
+        let mut pool = pool.borrow_mut();
+        pool.retain(|_, entries| entries.first().is_none_or(|entry| !entry.texture.device().is_lost()));
+        evict_lighting_pool_to_budget(&mut pool, budget);
+    });
+    LAYER_POOL.with(|pool| {
+        let mut pool = pool.borrow_mut();
+        pool.retain(|_, entries| entries.first().is_none_or(|entry| !entry.device().is_lost()));
+        evict_layer_pool_to_budget(&mut pool, budget);
+    });
+    if matches!(level, MemoryTrimLevel::Background | MemoryTrimLevel::Critical) {
+        LAYER_PIPELINES.with(|pipelines| {
+            for pipeline in pipelines.borrow_mut().iter_mut() {
+                pipeline.bind_groups.clear();
+            }
+        });
+        SHADER_PIPELINES.with(|pipelines| {
+            for pipeline in pipelines.borrow_mut().iter_mut() {
+                pipeline.bind_groups.clear();
+            }
+        });
+    }
+    if matches!(level, MemoryTrimLevel::Critical) {
+        IMAGE_TEXTURES.with(|textures| {
+            textures.borrow_mut().retain(|texture| {
+                let keep = texture.device.strong_count() > 0 && texture.image == 0;
+                if !keep {
+                    texture._texture.destroy();
+                }
+                keep
+            });
+        });
+    }
+}
+
 /// A texture of the pool of `width` by `height` pixels (a size of
 /// [`pooled_size`]) that nothing else holds: it holds premultiplied colours,
 /// can be rendered to by the hybrid renderer and the passes, and sampled.
@@ -1103,6 +1218,7 @@ pub(crate) fn pooled_texture(device: &Arc<VelloWgpuDevice>, width: u32, height: 
         let texture = VelloDeviceTexture::new(device, width, height, VelloTextureAlpha::Premultiplied);
         ALLOCATIONS.with(|count| count.set(count.get() + 1));
         entries.push(texture.clone());
+        evict_layer_pool_to_budget(&mut pool, EFFECT_POOL_MAX_BYTES);
         texture
     })
 }
@@ -1351,7 +1467,7 @@ fn many_lights_pass(
             }
             entries.push(texture_entry(LIGHT_ROWS_BINDING));
             let source = format!("{}{fragment}", many_lights_common_wgsl());
-            let (pipeline, layout) = create_pass_pipeline(wgpu_device, label, source, &entries);
+            let (pipeline, layout) = create_pass_pipeline(wgpu_device, device.pipeline_cache(), label, source, &entries);
             let buffer = wgpu_device.create_buffer(&wgpu::BufferDescriptor {
                 label,
                 size: (blocks::HEAD_FLOATS * 4) as u64,
@@ -1755,7 +1871,7 @@ fn with_shader_pipeline<R>(
                 for child in 0..module.children {
                     entries.push(texture_entry(SHADER_WGSL_CHILDREN_BINDING + child as u32));
                 }
-                let (pipeline, layout) = create_pass_pipeline(wgpu_device, label, module.source.clone(), &entries);
+                let (pipeline, layout) = create_pass_pipeline(wgpu_device, device.pipeline_cache(), label, module.source.clone(), &entries);
                 let buffer = |size: usize| {
                     wgpu_device.create_buffer(&wgpu::BufferDescriptor {
                         label,

@@ -98,12 +98,12 @@ theorem nth_child_eval_step_zero (idx1 offset : Int) :
   unfold nthChildEval intSignum
   by_cases h : idx1 - offset = 0
   · have heq : idx1 = offset := by omega
-    simp [h, heq]
+    simp [heq]
   · have hne : idx1 ≠ offset := by omega
     by_cases hpos : idx1 - offset > 0
-    · simp [h, hne, hpos]
+    · simp [h, hne]
     · have hneg : idx1 - offset < 0 := by omega
-      simp [h, hne, hpos, hneg]
+      simp [h, hne, hneg]
 
 /-- When `step > 0`, `nthChildEval idx1 step offset = true` iff `idx1 ≥ offset` and `step ∣ (idx1 - offset)`. -/
 theorem nth_child_eval_step_pos (idx1 step offset : Int) (hs : step > 0) :
@@ -115,10 +115,10 @@ theorem nth_child_eval_step_pos (idx1 step offset : Int) (hs : step > 0) :
     omega
   · simp only [beq_iff_eq, h0, ↓reduceIte, hs, Bool.and_eq_true]
     by_cases hpos : idx1 - offset > 0
-    · simp [hpos]
+    · simp
       omega
     · have hneg : idx1 - offset < 0 := by omega
-      simp [hpos, hneg]
+      simp [hneg]
       omega
 
 /-- `nth-last-child` index transformation `total - i` is a bijection on `0 ≤ i < total`
