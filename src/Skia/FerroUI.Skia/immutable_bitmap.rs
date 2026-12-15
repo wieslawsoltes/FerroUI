@@ -295,12 +295,16 @@ impl IBitmapImpl for ImmutableBitmap {
 
     fn dispose(&self) {
         let image = self.image.lock().unwrap().take();
+        let retired_id = image.as_ref().map(Image::unique_id);
         let custom_image_dispose = self.custom_image_dispose.lock().unwrap().take();
         match (custom_image_dispose, image) {
             (Some(custom_image_dispose), Some(image)) => custom_image_dispose(image),
             (_, image) => drop(image),
         }
         self.bitmap.lock().unwrap().take();
+        if let Some(id) = retired_id {
+            crate::gpu::retire_image_id(id);
+        }
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -309,6 +313,12 @@ impl IBitmapImpl for ImmutableBitmap {
 
     fn as_readable_bitmap(&self) -> Option<&dyn IReadableBitmapImpl> {
         Some(self)
+    }
+}
+
+impl Drop for ImmutableBitmap {
+    fn drop(&mut self) {
+        self.dispose();
     }
 }
 

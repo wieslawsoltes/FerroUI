@@ -74,7 +74,7 @@ on:
   workflow_dispatch:
     inputs:
       release-vsix-candidate:
-        description: Validate the four release VSIXs without publishing
+        description: Validate the five release VSIXs without publishing
         type: boolean
         default: false
       installed-vsix:
@@ -252,7 +252,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON((inputs.release-vsix-version || inputs.release-vsix-candidate) && '["macos-15","ubuntu-24.04","ubuntu-24.04-arm","windows-latest"]'
+        os: ${{ fromJSON((inputs.release-vsix-version || inputs.release-vsix-candidate) && '["macos-15","ubuntu-24.04","ubuntu-24.04-arm","windows-latest","windows-11-arm"]'
           || inputs.installed-vsix-os == 'all' && '["macos-15","ubuntu-24.04","windows-latest"]'
           || format('["{0}"]', inputs.installed-vsix-os)) }}
     env:

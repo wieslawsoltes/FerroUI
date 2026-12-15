@@ -21,7 +21,7 @@ use crate::bitmap::ProGpuBitmap;
 use crate::geometry::{path_data_of, transformed_source_of, AnalyticShape, PathData};
 use crate::glyph_run::{Placement, ProGpuGlyphRun};
 use crate::gpu::{Gpu, GpuTexture, Recording, SampledTexture};
-#[cfg(any(target_os = "macos", target_os = "ios", test))]
+#[cfg(any(not(target_os = "emscripten"), test))]
 use crate::groups::{FragmentKey, GroupContent, GroupFrame, Piece, ProGpuFragment};
 use crate::groups::IdHasher;
 use crate::layer::ProGpuLayer;
@@ -42,7 +42,7 @@ use ferroui_base::platform::{
     IGeometryImpl, IGlyphRunImpl, IPlatformRenderInterfaceRegion, LightingParameters, MultiplyLayerFactors, PixelFormat,
     PixelOperation, RenderTargetSceneInfo,
 };
-#[cfg(any(target_os = "macos", target_os = "ios", test))]
+#[cfg(any(not(target_os = "emscripten"), test))]
 use ferroui_base::platform::{IDrawingContextImplWithFragments, IDrawingFragment};
 use ferroui_base::rendering::composition::CompositionTransparencyLevel;
 use ferroui_base::rendering::composition::server::LIGHT_MAP_MAX_SCALE;
@@ -93,7 +93,7 @@ impl<K: Copy + Eq + std::hash::Hash, V: Copy> MruMap<K, V> {
         self.map.insert(key, value);
     }
 
-    #[cfg(any(target_os = "macos", target_os = "ios", test))]
+    #[cfg(any(not(target_os = "emscripten"), test))]
     #[inline]
     fn clear(&mut self) {
         self.last = None;
@@ -412,8 +412,8 @@ pub struct ProGpuDrawingContext {
     gpu: Option<Rc<Gpu>>,
     /// The textures the scene samples, with their image resources.
     textures: Vec<(SampledTexture, SceneImage)>,
-    /// The image resources of the bitmaps of pixels the scene draws, by bitmap and version.
-    bitmaps: FastMap<(usize, i32), SceneImage>,
+    /// The image resources of the bitmaps of pixels the scene draws, by `(bitmap_id, version)`.
+    bitmaps: FastMap<(u64, i32), SceneImage>,
     current: Current,
     state: Option<u32>,
     /// The state of the current clips without the transform: what glyphs at whole device
@@ -463,14 +463,14 @@ pub struct ProGpuDrawingContext {
     /// hoisting to `frame_clear`, so every band intersects the clear with its own damage strip.
     defer_frame_clear_to_scene: bool,
     /// True when this recording pushed a spatial effect or non-SourceOver blend layer.
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(not(target_os = "emscripten"))]
     has_effects: bool,
-    /// True when this context belongs to `MetalRenderTarget` so `create_layer` returns an
-    /// adaptive `ProGpuPipelinedLayer`.
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
-    metal_target: bool,
+    /// Target format when this context belongs to a pipelined window target (`MetalRenderTarget`
+    /// or `WindowRenderTarget`) so `create_layer` returns a matching `ProGpuPipelinedLayer`.
+    #[cfg(not(target_os = "emscripten"))]
+    pipelined_target: Option<crate::device::TargetFormat>,
     /// Direct layer-to-drawable present blit requested by `ProGpuPipelinedLayer::blit_replacing`.
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(not(target_os = "emscripten"))]
     present_blit: Option<crate::gpu::PresentBlit>,
     /// Target format of `BrowserWebGpuRenderTarget` so `create_layer` allocates a matching backing
     /// layer (`BGRA8` or `RGBA8`) that shares the swapchain engine and presents via direct copy.
@@ -489,7 +489,7 @@ pub struct ProGpuDrawingContext {
     /// Active projective (`contains_perspective()`) transform frames, innermost last.
     perspectives: Vec<PerspectiveFrame>,
     /// The frame recorded as groups (`groups.rs`): for a target whose frames draw everything.
-    #[cfg(any(target_os = "macos", target_os = "ios", test))]
+    #[cfg(any(not(target_os = "emscripten"), test))]
     groups: Option<Box<GroupRecording>>,
     /// Coalesced background analytic primitives sharing one state and shader family, kept ahead
     /// of disjoint foreground/child draws (`deferred_fg_analytic`, `deferred_fg_glyphs`) so grid
@@ -651,7 +651,7 @@ impl PendingGlyphs {
 }
 
 /// A frame being recorded as groups.
-#[cfg(any(target_os = "macos", target_os = "ios", test))]
+#[cfg(any(not(target_os = "emscripten"), test))]
 #[derive(Default)]
 struct GroupRecording {
     frame: GroupFrame,
@@ -660,14 +660,14 @@ struct GroupRecording {
 }
 
 /// A fragment being recorded into a scene of its own: what the frame's recording was.
-#[cfg(any(target_os = "macos", target_os = "ios", test))]
+#[cfg(any(not(target_os = "emscripten"), test))]
 struct OpenFragment {
     key: FragmentKey,
     /// How many clips were pushed when it started.
     depth: usize,
     scene: SceneBuilder,
     textures: Vec<(SampledTexture, SceneImage)>,
-    bitmaps: FastMap<(usize, i32), SceneImage>,
+    bitmaps: FastMap<(u64, i32), SceneImage>,
     state: Option<u32>,
     glyph_state: Option<u32>,
     state_unmasked: Option<u32>,
@@ -700,6 +700,10 @@ impl ProGpuDrawingContext {
     /// A context recording the next generation of `scene` for a frame on the device of `gpu`;
     /// `complete` receives what was recorded at `dispose`.
     pub(crate) fn with_gpu(mut scene: SceneBuilder, gpu: Option<Rc<Gpu>>, complete: Option<Box<dyn FnOnce(Recording)>>) -> Self {
+        if let Some(gpu) = &gpu {
+            gpu.reclaim_retired_bitmaps();
+        }
+        crate::shared_frame::release_retired();
         let error = scene.begin_generation().err();
         ProGpuDrawingContext {
             scene: Some(scene),
@@ -729,11 +733,11 @@ impl ProGpuDrawingContext {
             viewport: UNKNOWN_VIEWPORT,
             frame_clear: None,
             defer_frame_clear_to_scene: false,
-            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            #[cfg(not(target_os = "emscripten"))]
             has_effects: false,
-            #[cfg(any(target_os = "macos", target_os = "ios"))]
-            metal_target: false,
-            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            #[cfg(not(target_os = "emscripten"))]
+            pipelined_target: None,
+            #[cfg(not(target_os = "emscripten"))]
             present_blit: None,
             #[cfg(target_os = "emscripten")]
             browser_target: None,
@@ -743,7 +747,7 @@ impl ProGpuDrawingContext {
             browser_present_copy: None,
             effects: Vec::new(),
             perspectives: Vec::new(),
-            #[cfg(any(target_os = "macos", target_os = "ios", test))]
+            #[cfg(any(not(target_os = "emscripten"), test))]
             groups: None,
             pending_bg: PendingAnalytic::default(),
             pending_analytic: PendingAnalytic::default(),
@@ -763,7 +767,7 @@ impl ProGpuDrawingContext {
 
     #[inline(always)]
     pub(crate) fn mark_has_effects(&mut self) {
-        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        #[cfg(not(target_os = "emscripten"))]
         {
             self.has_effects = true;
         }
@@ -771,7 +775,7 @@ impl ProGpuDrawingContext {
 
     /// The context recording its frame as groups (`groups.rs`): for a target that draws its
     /// whole frame every time.
-    #[cfg(any(target_os = "macos", target_os = "ios", test))]
+    #[cfg(any(not(target_os = "emscripten"), test))]
     pub(crate) fn with_groups(mut self) -> Self {
         if self.gpu.is_some() {
             self.groups = Some(Box::default());
@@ -780,7 +784,7 @@ impl ProGpuDrawingContext {
     }
 
     /// The state a fragment is made in and drawn again in.
-    #[cfg(any(target_os = "macos", target_os = "ios", test))]
+    #[cfg(any(not(target_os = "emscripten"), test))]
     fn fragment_key(&self) -> FragmentKey {
         FragmentKey {
             transform: self.current.transform,
@@ -793,7 +797,7 @@ impl ProGpuDrawingContext {
     }
 
     /// A hash of the analytic masks in force, 0 for none.
-    #[cfg(any(target_os = "macos", target_os = "ios", test))]
+    #[cfg(any(not(target_os = "emscripten"), test))]
     fn analytic_key(&self) -> u64 {
         if self.analytic.is_empty() {
             return 0;
@@ -809,7 +813,7 @@ impl ProGpuDrawingContext {
 
     /// Adds the analytic masks in force to the scene being recorded and makes them the mask of
     /// the state: a scene that starts under them (a fragment, the next segment) has its own.
-    #[cfg(any(target_os = "macos", target_os = "ios", test))]
+    #[cfg(any(not(target_os = "emscripten"), test))]
     fn add_analytic_masks(&mut self) {
         if self.analytic.is_empty() {
             return;
@@ -829,7 +833,7 @@ impl ProGpuDrawingContext {
     /// Whether a fragment can start or be drawn here: in a frame recorded as groups, outside a
     /// fragment, a layer, an effect and a coverage clip (the clip rectangle of the state is all
     /// the content holds of its clips).
-    #[cfg(any(target_os = "macos", target_os = "ios", test))]
+    #[cfg(any(not(target_os = "emscripten"), test))]
     fn fragments_here(&self) -> bool {
         self.groups.as_ref().is_some_and(|groups| groups.fragment.is_none())
             && self.error.is_none()
@@ -845,7 +849,7 @@ impl ProGpuDrawingContext {
 
     /// Ends the segment of the frame recorded since the last fragment: its stream becomes a
     /// piece of the frame, and the frame's scene records the next one.
-    #[cfg(any(target_os = "macos", target_os = "ios", test))]
+    #[cfg(any(not(target_os = "emscripten"), test))]
     fn close_segment(&mut self) {
         self.flush_analytic();
         if self.groups.is_none() {
@@ -903,7 +907,7 @@ impl ProGpuDrawingContext {
         if !here {
             return false;
         }
-        #[cfg(any(target_os = "macos", target_os = "ios", test))]
+        #[cfg(any(not(target_os = "emscripten"), test))]
         if let Some(groups) = self.groups.as_mut() {
             if groups.fragment.is_none() && groups.frame.pieces.is_empty() {
                 groups.frame.clear = Some(color);
@@ -990,19 +994,24 @@ impl ProGpuDrawingContext {
         self.record(result);
     }
 
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
-    pub(crate) fn with_metal_target(mut self) -> Self {
-        self.metal_target = true;
+    #[cfg(not(target_os = "emscripten"))]
+    pub(crate) fn with_pipelined_target(mut self, format: crate::device::TargetFormat) -> Self {
+        self.pipelined_target = Some(format);
         self
     }
 
     #[cfg(any(target_os = "macos", target_os = "ios"))]
+    pub(crate) fn with_metal_target(self) -> Self {
+        self.with_pipelined_target(crate::device::TargetFormat::Bgra8)
+    }
+
+    #[cfg(not(target_os = "emscripten"))]
     pub(crate) fn with_band_clear(mut self) -> Self {
         self.defer_frame_clear_to_scene = true;
         self
     }
 
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(not(target_os = "emscripten"))]
     pub(crate) fn set_present_blit(&mut self, blit: crate::gpu::PresentBlit) {
         self.present_blit = Some(blit);
     }
@@ -2987,7 +2996,7 @@ impl ProGpuDrawingContext {
             return Some(image);
         }
         if let Some(bitmap) = any.downcast_ref::<ProGpuBitmap>() {
-            let key = (bitmap as *const ProGpuBitmap as usize, bitmap.version());
+            let key = (bitmap.id(), bitmap.version());
             if let Some(image) = self.bitmaps.get(&key) {
                 return Some(*image);
             }
@@ -3000,16 +3009,16 @@ impl ProGpuDrawingContext {
             let row_bytes = if is_rgb565 { width * 4 } else { bitmap.row_bytes() as u32 };
             let bgra = bitmap.pixel_format() == PixelFormat::BGRA8888;
             let alpha = bitmap.pixel_alpha_format();
-            let expanded = is_rgb565.then(|| {
-                bitmap.with_pixels(|pixels| crate::bitmap::rgb565_to_rgba8888(pixels, width as usize, height as usize, bitmap.row_bytes()))
-            });
             // When a GPU device is available and the bitmap is tightly packed, upload it once to a
             // cached external GPU texture so subsequent frames avoid copying pixels into the stream.
             if let Some(gpu) = self.gpu.clone() {
                 if row_bytes == width * 4 {
                     let texture = gpu.cached_bitmap_texture(bitmap.id(), bitmap.version(), width, height, bgra, |write| {
-                        if let Some(ref rgba) = expanded {
-                            write(rgba);
+                        if is_rgb565 {
+                            let rgba = bitmap.with_pixels(|pixels| {
+                                crate::bitmap::rgb565_to_rgba8888(pixels, width as usize, height as usize, bitmap.row_bytes())
+                            });
+                            write(&rgba);
                         } else {
                             bitmap.with_pixels(write);
                         }
@@ -3038,8 +3047,11 @@ impl ProGpuDrawingContext {
                     return Some(image);
                 }
             }
-            let result = if let Some(ref rgba) = expanded {
-                self.scene_raw().add_pixel_image(width, height, row_bytes, rgba, false)
+            let result = if is_rgb565 {
+                let rgba = bitmap.with_pixels(|pixels| {
+                    crate::bitmap::rgb565_to_rgba8888(pixels, width as usize, height as usize, bitmap.row_bytes())
+                });
+                self.scene_raw().add_pixel_image(width, height, row_bytes, &rgba, false)
             } else {
                 bitmap.with_pixels(|pixels| self.scene_raw().add_pixel_image(width, height, row_bytes, pixels, bgra))
             };
@@ -3230,7 +3242,7 @@ impl ProGpuDrawingContext {
                     if let Some(scene) = self.scene.as_mut() {
                         scene.set_layer_force_isolation(offset);
                     }
-                    #[cfg(any(target_os = "macos", target_os = "ios"))]
+                    #[cfg(not(target_os = "emscripten"))]
                     {
                         self.has_effects = true;
                     }
@@ -3919,12 +3931,13 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn create_layer(&mut self, size: PixelSize) -> Rc<dyn IDrawingContextLayerImpl> {
-        #[cfg(any(target_os = "macos", target_os = "ios"))]
-        if self.metal_target {
-            return Rc::new(crate::pipelined_layer::ProGpuPipelinedLayer::new(
+        #[cfg(not(target_os = "emscripten"))]
+        if let Some(format) = self.pipelined_target {
+            return Rc::new(crate::pipelined_layer::ProGpuPipelinedLayer::new_with_format(
                 self.gpu.clone(),
                 size,
                 Vector::new(96.0, 96.0),
+                format,
             ));
         }
         #[cfg(target_os = "emscripten")]
@@ -4332,7 +4345,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         None
     }
 
-    #[cfg(any(target_os = "macos", target_os = "ios", test))]
+    #[cfg(any(not(target_os = "emscripten"), test))]
     fn as_drawing_context_impl_with_fragments(&mut self) -> Option<&mut dyn IDrawingContextImplWithFragments> {
         if self.groups.is_some() {
             Some(self)
@@ -4377,14 +4390,14 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             self.pop_clip();
         }
         // A fragment left open is drawn as a segment.
-        #[cfg(any(target_os = "macos", target_os = "ios", test))]
+        #[cfg(any(not(target_os = "emscripten"), test))]
         {
             if self.groups.as_ref().is_some_and(|groups| groups.fragment.is_some()) {
                 self.end_fragment();
             }
             self.close_segment();
         }
-        #[cfg(any(target_os = "macos", target_os = "ios", test))]
+        #[cfg(any(not(target_os = "emscripten"), test))]
         let groups = self.groups.take().map(|groups| groups.frame);
         if let (Some(scene), Some(complete)) = (self.scene.take(), self.complete.take()) {
             let images = self.textures.drain(..).map(|(texture, _)| texture).collect();
@@ -4392,12 +4405,12 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 scene,
                 error: self.error.take(),
                 images,
-                #[cfg(any(target_os = "macos", target_os = "ios", test))]
+                #[cfg(any(not(target_os = "emscripten"), test))]
                 groups,
                 frame_clear: self.frame_clear.take(),
-                #[cfg(any(target_os = "macos", target_os = "ios"))]
+                #[cfg(not(target_os = "emscripten"))]
                 has_effects: self.has_effects,
-                #[cfg(any(target_os = "macos", target_os = "ios"))]
+                #[cfg(not(target_os = "emscripten"))]
                 present_blit: self.present_blit.take(),
                 #[cfg(target_os = "emscripten")]
                 browser_present_copy: self.browser_present_copy.take(),
@@ -4408,7 +4421,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
 
 // --- fragments as groups (#1543) --------------------------------------------------------------
 
-#[cfg(any(target_os = "macos", target_os = "ios", test))]
+#[cfg(any(not(target_os = "emscripten"), test))]
 impl IDrawingContextImplWithFragments for ProGpuDrawingContext {
     fn begin_fragment(&mut self) {
         if !self.fragments_here() {
@@ -4571,7 +4584,7 @@ enum FramePass {
 struct SavedRecording {
     scene: Option<SceneBuilder>,
     textures: Vec<(SampledTexture, SceneImage)>,
-    bitmaps: FastMap<(usize, i32), SceneImage>,
+    bitmaps: FastMap<(u64, i32), SceneImage>,
     current: Current,
     state: Option<u32>,
     glyph_state: Option<u32>,
@@ -5379,12 +5392,12 @@ impl ProGpuDrawingContext {
             scene,
             error,
             images,
-            #[cfg(any(target_os = "macos", target_os = "ios", test))]
+            #[cfg(any(not(target_os = "emscripten"), test))]
             groups: None,
             frame_clear,
-            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            #[cfg(not(target_os = "emscripten"))]
             has_effects: false,
-            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            #[cfg(not(target_os = "emscripten"))]
             present_blit: None,
             #[cfg(target_os = "emscripten")]
             browser_present_copy: None,
@@ -5565,12 +5578,12 @@ impl ProGpuDrawingContext {
                 scene,
                 error: None,
                 images: vec![SampledTexture { texture: src.clone(), resource_id, generation }],
-                #[cfg(any(target_os = "macos", target_os = "ios", test))]
+                #[cfg(any(not(target_os = "emscripten"), test))]
                 groups: None,
                 frame_clear: None,
-                #[cfg(any(target_os = "macos", target_os = "ios"))]
+                #[cfg(not(target_os = "emscripten"))]
                 has_effects: blur_sigma.is_some(),
-                #[cfg(any(target_os = "macos", target_os = "ios"))]
+                #[cfg(not(target_os = "emscripten"))]
                 present_blit: None,
                 #[cfg(target_os = "emscripten")]
                 browser_present_copy: None,
@@ -6042,7 +6055,7 @@ impl IDrawingContextImplWithEffects for ProGpuDrawingContext {
                                 downsample *= 2;
                             }
                             if downsample >= 2 {
-                                #[cfg(any(target_os = "macos", target_os = "ios"))]
+                                #[cfg(not(target_os = "emscripten"))]
                     {
                         self.has_effects = true;
                     }
