@@ -191,7 +191,9 @@ values remain readable; changes go through `DOM.setAttributeValue`, not the CSS 
 category, a name, a value and a unit, count or bytes), read from code with `snapshot()`,
 `value("Bitmaps.Live bitmaps")` and `report()`, shown by the Memory tab of the developer tools
 (`MemoryPage`, refreshed when the tab is shown and with its button) and by
-`Performance.getMetrics` above.
+`Performance.getMetrics` above. Counter collection is controlled by the `memory-diagnostics`
+feature of `ferroui-base`, enabled automatically by `ferroui-diagnostics`, `ferroui-devtools`,
+and unit tests so applications without developer tools pay no binary-size or runtime cost.
 
 | Category | Counters | Source |
 |---|---|---|

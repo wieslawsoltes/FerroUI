@@ -22,7 +22,6 @@ pub struct MemoryPage {
 impl MemoryPage {
     /// The page of the developer tools of `root`.
     pub fn new(root: Ref<FerroObject>) -> Rc<Self> {
-        MemoryDiagnostics::enable();
         let text = TextBlock::new();
         let refresh = Button::new();
         refresh.set_content(into_markup_value("Refresh".to_string()));

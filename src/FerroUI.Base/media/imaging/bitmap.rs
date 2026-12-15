@@ -26,15 +26,17 @@ pub struct Bitmap {
 /// is released.
 pub(crate) fn create_bitmap_ref(platform_impl: std::sync::Arc<crate::platform::SharedBitmapImpl>) -> RefCounted<crate::platform::SharedBitmapImpl> {
     let item = platform_impl.clone();
-    if crate::diagnostics::MemoryDiagnostics::is_enabled() {
+    #[cfg(any(feature = "memory-diagnostics", test))]
+    {
         let size = platform_impl.pixel_size();
         let bytes = size.width.max(0) as u64 * size.height.max(0) as u64 * 4;
         crate::diagnostics::memory_diagnostics::bitmap_created(bytes);
-        return RefCountable::create(platform_impl, move || {
+        RefCountable::create(platform_impl, move || {
             item.dispose();
             crate::diagnostics::memory_diagnostics::bitmap_released(bytes);
-        });
+        })
     }
+    #[cfg(not(any(feature = "memory-diagnostics", test)))]
     RefCountable::create(platform_impl, move || item.dispose())
 }
 

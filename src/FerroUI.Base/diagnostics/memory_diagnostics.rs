@@ -6,10 +6,17 @@
 //! The framework's own counters are built in; a crate adds its counters by registering a source
 //! (a function, so that registering costs no allocation and an application that never reads the
 //! counters runs none of them).
+//!
+//! Controlled by the `memory-diagnostics` feature of `ferroui-base` (enabled automatically by
+//! `ferroui-diagnostics`, `ferroui-devtools`, and unit tests). Without the feature, counter
+//! registration and reporting compile away completely so applications that never attach developer
+//! tools link none of the counter storage or backend reporters.
 
 use std::borrow::Cow;
 use std::fmt;
-use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicU64, Ordering};
+#[cfg(any(feature = "memory-diagnostics", test))]
+use std::sync::atomic::{AtomicU64, Ordering};
+#[cfg(any(feature = "memory-diagnostics", test))]
 use std::sync::{Mutex, PoisonError};
 
 /// The unit of a [`MemoryCounter`].
@@ -83,31 +90,7 @@ pub fn format_bytes(bytes: u64) -> String {
 /// tools), it returns the counters of its subsystem now.
 pub type MemoryCounterSource = fn() -> Vec<MemoryCounter>;
 
-/// Built-in rendering backend slots for write-only counter registration.
-///
-/// Storing a backend's counter source into a dedicated static [`AtomicPtr`] lets link-time
-/// optimisation remove both the registration store and the backend's counter reporting when an
-/// application never queries [`MemoryDiagnostics`] (docs/binary-size.md, sections 4.37 and 10).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BuiltinMemorySource {
-    Skia,
-    Vello,
-    Quartz,
-    Direct2D,
-}
-
-static SKIA_SOURCE: AtomicPtr<()> = AtomicPtr::new(std::ptr::null_mut());
-static VELLO_SOURCE: AtomicPtr<()> = AtomicPtr::new(std::ptr::null_mut());
-static QUARTZ_SOURCE: AtomicPtr<()> = AtomicPtr::new(std::ptr::null_mut());
-static DIRECT2D_SOURCE: AtomicPtr<()> = AtomicPtr::new(std::ptr::null_mut());
-
-/// Whether live memory counter tracking (bitmaps, glyph bounds pages, GPU contexts) is active.
-///
-/// Only [`MemoryDiagnostics::enable`] and [`MemoryDiagnostics::snapshot`] store `true`. In an
-/// application that never links `MemoryDiagnostics`, this flag is never written and LTO folds
-/// [`MemoryDiagnostics::is_enabled`] to `false` with zero runtime or binary-size cost.
-static ENABLED: AtomicBool = AtomicBool::new(false);
-
+#[cfg(any(feature = "memory-diagnostics", test))]
 static SOURCES: Mutex<Vec<MemoryCounterSource>> = Mutex::new(Vec::new());
 
 /// A subsystem that reports memory counters of its own: a type whose state lives in statics or
@@ -122,21 +105,26 @@ pub trait MemoryCounterProvider {
 /// The live platform bitmaps and the bytes of their pixels (`Bitmap`, `WriteableBitmap`,
 /// `RenderTargetBitmap`): counted when a bitmap takes its platform bitmap and when the last
 /// reference to it is released.
+#[cfg(any(feature = "memory-diagnostics", test))]
 static LIVE_BITMAPS: AtomicU64 = AtomicU64::new(0);
+#[cfg(any(feature = "memory-diagnostics", test))]
 static LIVE_BITMAP_BYTES: AtomicU64 = AtomicU64::new(0);
 
 /// Counts a platform bitmap of `bytes` that a bitmap took.
+#[cfg(any(feature = "memory-diagnostics", test))]
 pub(crate) fn bitmap_created(bytes: u64) {
     LIVE_BITMAPS.fetch_add(1, Ordering::Relaxed);
     LIVE_BITMAP_BYTES.fetch_add(bytes, Ordering::Relaxed);
 }
 
 /// Counts a platform bitmap of `bytes` released.
+#[cfg(any(feature = "memory-diagnostics", test))]
 pub(crate) fn bitmap_released(bytes: u64) {
     LIVE_BITMAPS.fetch_sub(1, Ordering::Relaxed);
     LIVE_BITMAP_BYTES.fetch_sub(bytes, Ordering::Relaxed);
 }
 
+#[cfg(any(feature = "memory-diagnostics", test))]
 fn framework_counters() -> Vec<MemoryCounter> {
     vec![
         MemoryCounter::count("Bitmaps", "Live bitmaps", LIVE_BITMAPS.load(Ordering::Relaxed)),
@@ -148,75 +136,49 @@ fn framework_counters() -> Vec<MemoryCounter> {
 pub struct MemoryDiagnostics;
 
 impl MemoryDiagnostics {
-    /// Enables live counter collection for bitmaps, caches, and GPU contexts.
+    /// Whether memory counter tracking is compiled in (`ferroui-base/memory-diagnostics`).
     ///
-    /// Called automatically when [`snapshot`](Self::snapshot) is queried or when DevTools /
-    /// Diagnostics attaches; leak-check tests may call this beforehand to count allocations made
-    /// prior to the first snapshot.
-    pub fn enable() {
-        ENABLED.store(true, Ordering::Relaxed);
-    }
-
-    /// Whether live memory counter tracking is currently enabled.
-    #[inline(always)]
-    pub fn is_enabled() -> bool {
-        ENABLED.load(Ordering::Relaxed)
-    }
-
-    /// Registers a built-in rendering backend's counter source via a write-only static slot.
-    ///
-    /// Inlined so that `source` is a constant at the store and link-time optimisation eliminates
-    /// the registration and backend counter code when [`snapshot`](Self::snapshot) is never linked.
-    #[inline(always)]
-    pub fn set_backend_source(slot: BuiltinMemorySource, source: MemoryCounterSource) {
-        let ptr = source as *mut ();
-        match slot {
-            BuiltinMemorySource::Skia => SKIA_SOURCE.store(ptr, Ordering::Release),
-            BuiltinMemorySource::Vello => VELLO_SOURCE.store(ptr, Ordering::Release),
-            BuiltinMemorySource::Quartz => QUARTZ_SOURCE.store(ptr, Ordering::Release),
-            BuiltinMemorySource::Direct2D => DIRECT2D_SOURCE.store(ptr, Ordering::Release),
-        }
-    }
+    /// Backends guard their registration and per-flush reporting with `if MemoryDiagnostics::ENABLED`
+    /// so applications without developer tools compile out every backend counter hook with zero
+    /// runtime or binary-size cost.
+    pub const ENABLED: bool = cfg!(any(feature = "memory-diagnostics", test));
 
     /// Adds a source of counters: a crate calls it once, when its subsystem is first used (a
     /// backend when its render interface is made). Adding the same source again does nothing.
     pub fn register_source(source: MemoryCounterSource) {
-        let mut sources = SOURCES.lock().unwrap_or_else(PoisonError::into_inner);
-        if !sources.iter().any(|known| std::ptr::fn_addr_eq(*known, source)) {
-            sources.push(source);
+        #[cfg(any(feature = "memory-diagnostics", test))]
+        {
+            let mut sources = SOURCES.lock().unwrap_or_else(PoisonError::into_inner);
+            if !sources.iter().any(|known| std::ptr::fn_addr_eq(*known, source)) {
+                sources.push(source);
+            }
         }
+        #[cfg(not(any(feature = "memory-diagnostics", test)))]
+        let _ = source;
     }
 
     /// Adds the counters of a [`MemoryCounterProvider`]: [`register_source`](Self::register_source)
     /// with its `memory_counters`. Adding the same provider again does nothing.
     pub fn register_provider<P: MemoryCounterProvider + ?Sized>() {
+        #[cfg(any(feature = "memory-diagnostics", test))]
         Self::register_source(P::memory_counters);
     }
 
     /// Every counter now: the framework's, then those of the registered sources in the order
     /// they were registered.
     pub fn snapshot() -> Vec<MemoryCounter> {
-        Self::enable();
-        let mut all_sources: Vec<MemoryCounterSource> = Vec::new();
-        for slot in [&SKIA_SOURCE, &VELLO_SOURCE, &QUARTZ_SOURCE, &DIRECT2D_SOURCE] {
-            let ptr = slot.load(Ordering::Acquire);
-            if !ptr.is_null() {
-                // SAFETY: only `MemoryCounterSource` function pointers are stored by
-                // `set_backend_source`.
-                let source = unsafe { std::mem::transmute::<*mut (), MemoryCounterSource>(ptr) };
-                all_sources.push(source);
+        #[cfg(any(feature = "memory-diagnostics", test))]
+        {
+            let sources: Vec<MemoryCounterSource> =
+                SOURCES.lock().unwrap_or_else(PoisonError::into_inner).iter().copied().collect();
+            let mut counters = framework_counters();
+            for source in sources {
+                counters.extend(source());
             }
+            counters
         }
-        for source in SOURCES.lock().unwrap_or_else(PoisonError::into_inner).iter().copied() {
-            if !all_sources.iter().any(|known| std::ptr::fn_addr_eq(*known, source)) {
-                all_sources.push(source);
-            }
-        }
-        let mut counters = framework_counters();
-        for source in all_sources {
-            counters.extend(source());
-        }
-        counters
+        #[cfg(not(any(feature = "memory-diagnostics", test)))]
+        Vec::new()
     }
 
     /// The value of the counter `category.name` ([`MemoryCounter::key`]), when there is one.
@@ -229,34 +191,47 @@ impl MemoryDiagnostics {
     /// the elements a leak keeps out of every tree are not in it, and the counts of two walks
     /// tell whether a tree grows.
     pub fn visual_tree_counters(root: &crate::Visual, top_classes: usize) -> Vec<MemoryCounter> {
-        let mut by_class: std::collections::HashMap<&'static str, u64> = std::collections::HashMap::new();
-        let mut visuals = 0u64;
-        for visual in root.get_self_and_visual_descendants() {
-            visuals += 1;
-            *by_class.entry(visual.get_type().name()).or_default() += 1;
+        #[cfg(any(feature = "memory-diagnostics", test))]
+        {
+            let mut by_class: std::collections::HashMap<&'static str, u64> = std::collections::HashMap::new();
+            let mut visuals = 0u64;
+            for visual in root.get_self_and_visual_descendants() {
+                visuals += 1;
+                *by_class.entry(visual.get_type().name()).or_default() += 1;
+            }
+            let mut classes: Vec<(&'static str, u64)> = by_class.into_iter().collect();
+            classes.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+            let mut counters = vec![MemoryCounter::count("Visual tree", "Visuals", visuals)];
+            counters.extend(
+                classes.into_iter().take(top_classes).map(|(name, count)| MemoryCounter::count("Visual tree", name, count)),
+            );
+            counters
         }
-        let mut classes: Vec<(&'static str, u64)> = by_class.into_iter().collect();
-        classes.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
-        let mut counters = vec![MemoryCounter::count("Visual tree", "Visuals", visuals)];
-        counters.extend(
-            classes.into_iter().take(top_classes).map(|(name, count)| MemoryCounter::count("Visual tree", name, count)),
-        );
-        counters
+        #[cfg(not(any(feature = "memory-diagnostics", test)))]
+        {
+            let _ = (root, top_classes);
+            Vec::new()
+        }
     }
 
     /// A text report of the counters, one per line, grouped by category.
     pub fn report() -> String {
-        let mut report = String::new();
-        let mut category: Option<Cow<'static, str>> = None;
-        for counter in Self::snapshot() {
-            if category.as_ref() != Some(&counter.category) {
-                report.push_str(&counter.category);
-                report.push('\n');
-                category = Some(counter.category.clone());
+        #[cfg(any(feature = "memory-diagnostics", test))]
+        {
+            let mut report = String::new();
+            let mut category: Option<Cow<'static, str>> = None;
+            for counter in Self::snapshot() {
+                if category.as_ref() != Some(&counter.category) {
+                    report.push_str(&counter.category);
+                    report.push('\n');
+                    category = Some(counter.category.clone());
+                }
+                report.push_str(&format!("  {}: {}\n", counter.name, counter.display_value()));
             }
-            report.push_str(&format!("  {}: {}\n", counter.name, counter.display_value()));
+            report
         }
-        report
+        #[cfg(not(any(feature = "memory-diagnostics", test)))]
+        String::new()
     }
 }
 

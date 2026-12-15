@@ -237,8 +237,10 @@ pub(crate) fn release_unused_textures<T>(
         }
     }
 
-    KEPT_TEXTURES.store(textures.len() as u64, Ordering::Relaxed);
-    KEPT_TEXTURE_BYTES.store(total, Ordering::Relaxed);
+    if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
+        KEPT_TEXTURES.store(textures.len() as u64, Ordering::Relaxed);
+        KEPT_TEXTURE_BYTES.store(total, Ordering::Relaxed);
+    }
     released
 }
 

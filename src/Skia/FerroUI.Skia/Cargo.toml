@@ -39,6 +39,7 @@ ferroui-render3d = { workspace = true, optional = true }
 skia-bindings = { version = "=0.153.3", default-features = false, optional = true }
 
 [dev-dependencies]
+ferroui-base = { workspace = true, features = ["memory-diagnostics"] }
 ferroui-controls = { workspace = true, features = ["testing"] }
 # `url::Url`, the keys and sources of the font collections of the tests (C5 of #423).
 url.workspace = true

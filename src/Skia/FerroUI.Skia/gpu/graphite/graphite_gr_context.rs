@@ -336,7 +336,7 @@ pub struct GraphiteGrContext {
 
 impl Drop for GraphiteGrContext {
     fn drop(&mut self) {
-        if ferroui_base::diagnostics::MemoryDiagnostics::is_enabled() {
+        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
             crate::memory_counters::remove_graphite(self.frame_context_id);
         }
     }
@@ -562,7 +562,7 @@ impl GraphiteGrContext {
         }
         *state = None;
         drop(state);
-        if ferroui_base::diagnostics::MemoryDiagnostics::is_enabled() {
+        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
             crate::memory_counters::remove_graphite(self.frame_context_id);
         }
         #[cfg(feature = "graphite-vulkan")]
@@ -681,7 +681,7 @@ impl GraphiteGrContext {
             check_async_work_completion(&mut context);
             perform_deferred_cleanup_ms(&mut context, &mut state.recorder, 0);
         }
-        if ferroui_base::diagnostics::MemoryDiagnostics::is_enabled() {
+        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
             let context = state.context.lock();
             let [context_bytes, context_budget, recorder_bytes, recorder_budget] = budgets(&context, &state.recorder);
             crate::memory_counters::report_graphite(

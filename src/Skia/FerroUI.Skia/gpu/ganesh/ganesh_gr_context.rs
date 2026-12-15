@@ -25,7 +25,7 @@ pub struct GaneshGrContext {
 }
 impl Drop for GaneshGrContext {
     fn drop(&mut self) {
-        if ferroui_base::diagnostics::MemoryDiagnostics::is_enabled() {
+        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
             crate::memory_counters::remove_ganesh(self.frame_context_id);
         }
         self.frame_completion.get_mut().mark_indeterminate();
@@ -47,7 +47,7 @@ impl GaneshGrContext {
 
     #[inline(always)]
     fn report_memory(&self, context: &DirectContext) {
-        if ferroui_base::diagnostics::MemoryDiagnostics::is_enabled() {
+        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
             let usage = context.resource_cache_usage();
             crate::memory_counters::report_ganesh(
                 self.frame_context_id,
@@ -146,7 +146,7 @@ impl GaneshGrContext {
         // After the flush: what the context recorded may sample the outputs of the 3D scenes.
         #[cfg(all(feature = "media3d", ferro_skia_vulkan))]
         crate::scene3d::release_vulkan_context(self.frame_context_id, release_resources);
-        if ferroui_base::diagnostics::MemoryDiagnostics::is_enabled() {
+        if ferroui_base::diagnostics::MemoryDiagnostics::ENABLED {
             crate::memory_counters::remove_ganesh(self.frame_context_id);
         }
         if let Some(mut context) = self.context.borrow_mut().take() {

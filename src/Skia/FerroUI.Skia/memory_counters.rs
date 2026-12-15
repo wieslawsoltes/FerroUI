@@ -8,7 +8,7 @@
 //! ([`CounterShare`]); the counters of a group are the sums over the live contexts. The caches of
 //! the process are read when the counters are read.
 
-use ferroui_base::diagnostics::{BuiltinMemorySource, MemoryCounter, MemoryDiagnostics};
+use ferroui_base::diagnostics::{MemoryCounter, MemoryDiagnostics};
 use std::cell::Cell;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
@@ -42,7 +42,7 @@ static GLYPH_BOUNDS_PAGES: AtomicU64 = AtomicU64::new(0);
 /// Counts a page of glyph bounds made (`true`) or dropped (`false`).
 #[inline(always)]
 pub(crate) fn glyph_bounds_page(made: bool) {
-    if !MemoryDiagnostics::is_enabled() {
+    if !MemoryDiagnostics::ENABLED {
         return;
     }
     if made {
@@ -196,7 +196,9 @@ pub(crate) fn memory_counters() -> Vec<MemoryCounter> {
 /// made).
 #[inline(always)]
 pub(crate) fn register() {
-    MemoryDiagnostics::set_backend_source(BuiltinMemorySource::Skia, memory_counters);
+    if MemoryDiagnostics::ENABLED {
+        MemoryDiagnostics::register_source(memory_counters);
+    }
 }
 
 #[cfg(test)]

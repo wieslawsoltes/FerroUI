@@ -186,9 +186,6 @@ impl CdpSession {
             if domain == "Runtime" && newly_enabled {
                 self.events.push(json!({"method":"Runtime.executionContextCreated","params":{"context":{"id":1,"origin":"ferroui://","name":"FerroUI (no JavaScript engine)","uniqueId":format!("ferroui-{}",self.target_id),"auxData":{"isDefault":true,"frameId":self.target_id}}}}));
             }
-            if domain == "Performance" {
-                ferroui_base::diagnostics::MemoryDiagnostics::enable();
-            }
             return Ok(json!({}));
         }
         if let Some(domain) = method.strip_suffix(".disable").filter(|d| {
