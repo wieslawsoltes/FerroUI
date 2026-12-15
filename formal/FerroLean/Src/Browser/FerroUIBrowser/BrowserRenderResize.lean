@@ -69,4 +69,20 @@ theorem browser_resize_rejects_retina_doubling_and_stale_halving :
     deviceBoxConsistent 400200 300200 401000 600000 = false := by
   decide
 
+/-- Render-loop selection in `BrowserSharedRenderLoop::render_loop` (#2260): a host render loop
+    bound in `FerroLocator` takes precedence over the default page `RENDER_LOOP`. -/
+inductive BrowserRenderLoopSource
+  | hostLocator
+  | pageShared
+  deriving DecidableEq, Repr
+
+def selectBrowserRenderLoop (hasLocatorLoop : Bool) : BrowserRenderLoopSource :=
+  if hasLocatorLoop then .hostLocator else .pageShared
+
+theorem browser_shared_render_loop_locator_override :
+    selectBrowserRenderLoop true = .hostLocator ∧
+    selectBrowserRenderLoop false = .pageShared ∧
+    selectBrowserRenderLoop true ≠ selectBrowserRenderLoop false := by
+  decide
+
 end FerroLean.Src.Browser.FerroUIBrowser.BrowserRenderResize

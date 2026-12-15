@@ -75,13 +75,16 @@ impl VulkanKhrRenderTarget {
         Ok(())
     }
 
-    fn destroy_image(&self) {
+    fn destroy_image(&self, wait_idle: bool) {
         let Some(image) = self.image.borrow_mut().take() else {
             return;
         };
         // Allowed wait (resize and dispose, never a steady frame or first-frame creation):
-        // the image may be destroyed only when the frames in flight are done with it.
-        let _ = self.context.device_api().device_wait_idle(self.context.device_handle());
+        // the image may be destroyed only when the frames in flight are done with it. Skip the
+        // wait when `recreate_swapchain()` just waited for device idle.
+        if wait_idle {
+            let _ = self.context.device_api().device_wait_idle(self.context.device_handle());
+        }
         image.dispose();
     }
 
@@ -98,7 +101,7 @@ impl VulkanKhrRenderTarget {
         let wanted = self.extra_usage.get();
         let lacks_usage = self.image.borrow().as_ref().is_some_and(|image| !image.usage_flags().contains(wanted));
         if recreated || lacks_usage || self.image.borrow().is_none() {
-            self.destroy_image();
+            self.destroy_image(!recreated);
             self.create_image(&display)?;
         }
         Ok(self.image.borrow().clone().expect("the image was created above"))
@@ -132,7 +135,7 @@ impl IVulkanRenderTarget for VulkanKhrRenderTarget {
     fn dispose(&self) {
         // Allowed wait (dispose): nothing of the target may be destroyed while a frame in flight uses it.
         let _ = self.context.device_api().device_wait_idle(self.context.device_handle());
-        self.destroy_image();
+        self.destroy_image(false);
         if let Some(display) = self.display.borrow_mut().take() {
             display.dispose();
         }

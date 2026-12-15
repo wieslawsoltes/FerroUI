@@ -66,10 +66,14 @@ pub extern "C" fn ferro_app_init_hosted(flags: i64) -> FerroStatus {
         }
         thread::init()?;
         app::begin_hosted()?;
+        #[cfg(feature = "host-frames")]
+        let _host_setup = crate::host_frames::begin_platform_setup();
         if let Err(error) = platform::set_up(flags) {
             app::abort_hosted();
             return Err(error);
         }
+        #[cfg(feature = "host-frames")]
+        drop(_host_setup);
         let hosted = HostedDispatcherImpl::install(None);
         HOSTED.with(|slot| *slot.borrow_mut() = Some(hosted));
         Ok(())
@@ -361,13 +365,18 @@ mod platform {
     #[cfg(all(feature = "android", target_os = "android"))]
     fn android_builder() -> ferroui_controls::AppBuilder {
         use ferroui_android::AndroidApplicationExtensions;
-        ferroui_controls::AppBuilder::configure::<ferroui_controls::Application>().use_android().after_setup(
-            |builder| {
-                if let Some(application) = builder.instance() {
-                    application.styles().add(crate::app::theme().as_style());
-                }
-            },
-        )
+        #[cfg(feature = "host-frames")]
+        let host_setup = std::rc::Rc::new(std::cell::RefCell::new(crate::host_frames::begin_platform_setup()));
+        let builder = ferroui_controls::AppBuilder::configure::<ferroui_controls::Application>().use_android();
+        #[cfg(feature = "host-frames")]
+        let builder = builder.after_platform_services_setup(move |_| {
+            host_setup.borrow_mut().take();
+        });
+        builder.after_setup(|builder| {
+            if let Some(application) = builder.instance() {
+                application.styles().add(crate::app::theme().as_style());
+            }
+        })
     }
 
     #[cfg(all(feature = "android", target_os = "android"))]

@@ -16,6 +16,10 @@ theorem broadcaster_monotonic_id_and_idempotent_remove (id nextId : Nat) (xs : L
   | nil => rfl
   | cons x tl ih =>
     unfold removeSub at *
-    by_cases h : x ≠ id <;> simp [h, ih]
+    by_cases h : x ≠ id
+    · have hd : decide (x ≠ id) = true := decide_eq_true h
+      simp only [List.filter_cons, hd, ↓reduceIte, ih]
+    · have hd : decide (x ≠ id) = false := decide_eq_false h
+      simp only [List.filter_cons, hd, Bool.false_eq_true, ↓reduceIte, ih]
 
 end FerroLean.Src.FerroUIReactiveUI.Primitives
