@@ -106,6 +106,9 @@ impl BrowserActivatableLifetime {
             self.base.on_activated_kind(ActivationKind::Background);
         } else {
             self.base.on_deactivated_kind(ActivationKind::Background);
+            ferroui_base::rendering::composition::Compositor::request_memory_trim(
+                ferroui_base::platform::MemoryTrimLevel::Background,
+            );
         }
     }
 }

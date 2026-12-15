@@ -586,7 +586,6 @@ impl ProGpuDevice {
     }
 
     /// Releases a texture of the device and its view (`create_target`, `wrap_metal_texture`).
-    /// They are left alone on a thread that is ending ([`thread_is_ending`]).
     ///
     /// # Safety
     /// `texture` and `view` are live handles of this device (a texture and a view of it) that
@@ -599,6 +598,34 @@ impl ProGpuDevice {
         unsafe {
             wgpuTextureViewRelease(view);
             wgpuTextureRelease(texture);
+        }
+    }
+
+    /// Destroys an owned GPU texture allocation and releases its WebGPU handles immediately so
+    /// Browser WebGPU and native backends reclaim VRAM deterministically without waiting on GC.
+    ///
+    /// # Safety
+    /// `texture` and `view` must be owned handles created on this device (not borrowed/external).
+    pub unsafe fn destroy_and_release_texture(&self, texture: WGPUTexture, view: WGPUTextureView) {
+        if thread_is_ending() {
+            return;
+        }
+        // SAFETY: the handles are owned by the caller, which gives them up here.
+        unsafe {
+            wgpuTextureViewRelease(view);
+            wgpuTextureDestroy(texture);
+            wgpuTextureRelease(texture);
+        }
+    }
+
+    /// Drives pending WebGPU destruction/completion callbacks without blocking so destroyed GPU
+    /// textures are returned promptly to the driver/OS.
+    pub(crate) fn poll_nonblocking(&self) {
+        #[cfg(not(target_os = "emscripten"))]
+        if !thread_is_ending() {
+            self.enter();
+            // SAFETY: `self.device` is live; non-blocking poll retires finished GPU allocations.
+            unsafe { wgpuDevicePoll(self.device, 0, ptr::null()) };
         }
     }
 
@@ -914,6 +941,32 @@ impl ProGpuDevice {
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) fn raw_handles(&self) -> (usize, usize, usize) {
         (self.instance as usize, self.device as usize, self.queue as usize)
+    }
+
+    /// Creates a read-only sampled 2D `RGBA8Unorm` texture (no `RENDER_ATTACHMENT` usage) for
+    /// uploaded bitmap images.
+    pub fn create_image_texture(&self, width: u32, height: u32) -> (WGPUTexture, WGPUTextureView) {
+        self.enter();
+        // SAFETY: the calls of the WebGPU C ABI with the device; the descriptor is borrowed.
+        unsafe {
+            let texture = wgpuDeviceCreateTexture(
+                self.device,
+                &WGPUTextureDescriptor {
+                    nextInChain: ptr::null_mut(),
+                    label: no_label(),
+                    usage: WGPUTextureUsage_CopyDst | WGPUTextureUsage_TextureBinding,
+                    dimension: WGPUTextureDimension_2D,
+                    size: WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
+                    format: WGPUTextureFormat_RGBA8Unorm,
+                    mipLevelCount: 1,
+                    sampleCount: 1,
+                    viewFormatCount: 0,
+                    viewFormats: ptr::null(),
+                },
+            );
+            let view = wgpuTextureCreateView(texture, ptr::null());
+            (texture, view)
+        }
     }
 
     /// Creates a texture of `RGBA8Unorm` that can be rendered to, sampled, written and read back,
