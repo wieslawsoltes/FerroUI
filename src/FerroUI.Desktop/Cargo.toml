@@ -58,12 +58,12 @@ trackpad-scroll = ["ferroui-native/trackpad-scroll"]
 [dependencies]
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
-ferroui-skia = { workspace = true, optional = true, default-features = false }
+ferroui-skia = { path = "../Skia/FerroUI.Skia", version = "=0.7.0-preview.1", optional = true, default-features = false }
 ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-ferroui-native = { workspace = true, default-features = false }
+ferroui-native = { path = "../FerroUI.Native", version = "=0.7.0-preview.1", default-features = false }
 ferroui-quartz = { workspace = true, optional = true }
 
 [target.'cfg(windows)'.dependencies]
