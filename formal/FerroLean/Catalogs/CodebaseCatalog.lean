@@ -76,6 +76,9 @@ private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.CApi.App", .dataReactiveDi, 1, "FerroLean.Src.FerroUICApiApp.Root.capi_app_feature_gated_pay_for_use"⟩,
   ⟨"src/FerroUI.CApi.Base", .dataReactiveDi, 8, "FerroLean.Src.FerroUICApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected"⟩,
   ⟨"src/FerroUI.CApi.Controls", .dataReactiveDi, 6, "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"⟩,
+  ⟨"src/FerroUI.CApi.Controls.Extra", .dataReactiveDi, 103, "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_columnar_kind_discriminants_sound"⟩,
+  ⟨"src/FerroUI.CApi.Frameworks", .dataReactiveDi, 149, "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation"⟩,
+  ⟨"src/FerroUI.CApi.Platform", .dataReactiveDi, 194, "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"⟩,
   ⟨"src/FerroUI.Controls", .controlsAndThemes, 1224, "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"⟩,
   ⟨"src/FerroUI.Controls.Charts", .controlsAndThemes, 29, "FerroLean.Src.FerroUIControlsCharts.Root.controls_charts_axis_valid_implies_pos_span"⟩,
   ⟨"src/FerroUI.Controls.ColorPicker", .controlsAndThemes, 71, "FerroLean.Src.FerroUIControlsColorPicker.RootPart01.controls_colorpicker_rec709_unity_and_monotone"⟩,
@@ -96,6 +99,7 @@ private def fcbChunk4 : List CodebaseUnit := [
   ⟨"src/FerroUI.Controls.Repeater", .controlsAndThemes, 79, "FerroLean.Src.FerroUIControlsRepeater.RootPart01.controls_repeater_index_path_rejects_negative"⟩,
   ⟨"src/FerroUI.Controls.SplitMenu", .controlsAndThemes, 6, "FerroLean.Src.FerroUIControlsSplitMenu.Root.controls_splitmenu_narrow_never_hits_primary"⟩,
   ⟨"src/FerroUI.Controls.TeachingTip", .controlsAndThemes, 8, "FerroLean.Src.FerroUIControlsTeachingTip.Root.controls_teaching_tip_tail_opposite_involution"⟩,
+  ⟨"src/FerroUI.Controls.VirtualImage", .controlsAndThemes, 18, "FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.virtual_image_quantize_aligned_and_ge"⟩,
   ⟨"src/FerroUI.Controls.WebView", .controlsAndThemes, 25, "FerroLean.Src.FerroUIControlsWebView.Root.controls_webview_closed_permanently_blocks_engine"⟩,
   ⟨"src/FerroUI.Controls.Wizard", .controlsAndThemes, 15, "FerroLean.Src.FerroUIControlsWizard.Root.controls_wizard_backward_always_allowed"⟩,
   ⟨"src/FerroUI.DependencyInjection", .dataReactiveDi, 8, "FerroLean.Src.FerroUIDependencyInjection.Root.di_scoped_never_captured_by_singleton"⟩,
@@ -427,8 +431,9 @@ private theorem fcb_prefix12_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
-/-- Exact count of ALL cataloged FerroUI codebase crates (179 crates across 10 domains). -/
-theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 179 := by
+/-- Exact count of ALL cataloged FerroUI codebase crates (183 crates across 10 domains). -/
+theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 183 := by
+
   unfold allFerroCodebaseUnits
   simp only [List.length_append]
   decide
