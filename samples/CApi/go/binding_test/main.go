@@ -206,7 +206,47 @@ func testAnimations() {
 	ok(ferroui.AnimationClockManual(false))
 }
 
+func testModelV2AndTrimmed(trimmed bool) {
+	check(ferroui.FERRO_CONTROLS_CLICK_MODE_RELEASE == 0 && ferroui.FERRO_CONTROLS_CLICK_MODE_PRESS == 1, "model v2 constants")
+	check(ferroui.HasSymbol("ferro_init"), "core symbol present")
+	check(!ferroui.HasSymbol("ferro_nonexistent_symbol_for_trimmed_test"), "unknown symbol absent")
+
+	if trimmed {
+		check(!ferroui.HasSymbol("ferro_operation_new"), "trimmed library omits operations")
+	}
+
+	if ferroui.HasSymbol("ferro_operation_new") {
+		op := must(ferroui.NewOperation())
+		defer op.Release()
+		check(must(op.Status()) == ferroui.StatusPending, "operation starts pending")
+		ok(op.SetProgress(0.5))
+		p := must(op.Progress())
+		check(p > 0.49 && p < 0.51, "operation progress round-trip")
+		ok(op.SetValue(42))
+		ok(op.Complete(ferroui.StatusOk, ""))
+		check(must(op.Status()) == ferroui.StatusOk, "operation completed")
+		check(must(op.Value()) == 42, "operation value round-trip")
+	} else {
+		_, err := ferroui.NewOperation()
+		var failure *ferroui.Error
+		check(errors.As(err, &failure) && failure.Status == ferroui.StatusNotSupported && strings.Contains(failure.Message, "ferroui.json"),
+			"trimmed library reports FERRO_NOT_SUPPORTED naming ferroui.json")
+	}
+
+	emptySlice := ferroui.NewSliceView[float32](nil, 0, 4, 0)
+	check(len(emptySlice.Slice()) == 0, "SliceView Go slice")
+	ok(emptySlice.Release())
+
+	if !ferroui.HasSymbol("ferro_border_set_border_thickness") {
+		_, err := ferroui.RequireGeneratedSymbol("ferro_border_set_border_thickness")
+		var failure *ferroui.Error
+		check(errors.As(err, &failure) && failure.Status == ferroui.StatusNotSupported && strings.Contains(failure.Message, "ferroui.json"),
+			"absent generated symbol reports FERRO_NOT_SUPPORTED naming ferroui.json")
+	}
+}
+
 func main() {
+	trimmed := os.Getenv("FERROUI_TRIMMED") == "1"
 	ok(ferroui.Init())
 	ok(ferroui.CheckLibrary())
 	testValues()
@@ -215,8 +255,11 @@ func main() {
 	testWrappers()
 	testEvents()
 	testErrors()
-	testImages()
-	testEventData()
-	testAnimations()
+	if !trimmed {
+		testImages()
+		testEventData()
+		testAnimations()
+	}
+	testModelV2AndTrimmed(trimmed)
 	fmt.Printf("ok: %d checks\n", checks)
 }
