@@ -363,6 +363,11 @@
       "path": "ferroui_browser::rendering::RenderTargetBrowserSurface::attach",
       "kind": "method",
       "reason": "Browser-internal multi-window reattachment helper taking a raw `JsValue` DOM container (#2353); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vello::gpu::VelloWgpuDevice::copy_texture_to_target",
+      "kind": "method",
+      "reason": "Low-level wgpu GPU texture-to-texture DMA copy helper taking raw `wgpu::Texture`/`wgpu::TextureView` handles (#2355); internal to the Vello wgpu backend and not part of the cross-platform C ABI."
     }
   ]
 }
