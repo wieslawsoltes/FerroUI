@@ -1,4 +1,4 @@
-use crate::gpu::{log_render_failure, premultiplied_rgba, VelloGpuTexture, VelloWgpuDevice};
+use crate::gpu::{log_render_failure, VelloGpuTexture, VelloWgpuDevice};
 use crate::scene::image_textures::{
     release_retired_textures, release_unused_textures, rgba_bytes, IMAGE_TEXTURE_LIFETIME,
 };
@@ -200,6 +200,7 @@ impl VelloHybridSceneSink {
             VelloSceneBrush::Image(image) => {
                 let id = image.image.data.id();
                 self.images.entry(id).or_insert_with(|| image.image.clone());
+                let max_dim = self.device.device().limits().max_texture_dimension_2d;
 
                 PaintType::Image(ImageBrush {
                     image: ImageSource::ExternalTexture {
@@ -207,8 +208,18 @@ impl VelloHybridSceneSink {
                         source_region: RectU16 {
                             x0: 0,
                             y0: 0,
-                            x1: image.image.width.min(u32::from(u16::MAX)) as u16,
-                            y1: image.image.height.min(u32::from(u16::MAX)) as u16,
+                            x1: crate::gpu::hybrid_pad_extent(
+                                image.image.width,
+                                max_dim,
+                                image.x_extend,
+                                image.quality,
+                            ),
+                            y1: crate::gpu::hybrid_pad_extent(
+                                image.image.height,
+                                max_dim,
+                                image.y_extend,
+                                image.quality,
+                            ),
                         },
                         may_have_transparency: true,
                     },
@@ -281,15 +292,17 @@ impl VelloHybridSceneSink {
                 let render_count = state.render_count;
 
                 let mut bindings = TextureBindings::new();
+                let max_dim = device.device().limits().max_texture_dimension_2d;
                 for (id, image) in images {
                     let texture = state.images.entry(*id).or_insert_with(|| {
-                        let texture = device.create_image_texture(image.width, image.height, &premultiplied_rgba(image));
+                        let (pad_w, pad_h, pixels) = crate::gpu::padded_premultiplied_rgba(image, max_dim);
+                        let texture = device.create_image_texture(pad_w, pad_h, &pixels);
                         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
                         ImageTexture {
                             texture,
                             view,
                             last_used: 0,
-                            bytes: rgba_bytes(image.width, image.height),
+                            bytes: rgba_bytes(pad_w, pad_h),
                         }
                     });
                     texture.last_used = render_count;
