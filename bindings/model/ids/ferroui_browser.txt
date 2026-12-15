@@ -283,3 +283,5 @@
 282	method ferroui_browser::FerroView::dispose
 283	static_method ferroui_browser::BrowserWindowingPlatform::keyboard
 284	static_method ferroui_browser::BrowserWindowingPlatform::register
+285	function ferroui_browser::interop::ferro_module::import_storage
+286	method ferroui_browser::storage::WriteableStream::close_async

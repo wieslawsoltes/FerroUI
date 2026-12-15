@@ -428,6 +428,22 @@ pub unsafe extern "C" fn ferro_browser_register_service_worker(path: *const c_ch
     })
 }
 
+/// Calls `ferroui_browser::interop::ferro_module::import_storage` (generated; see `include/ferroui_browser.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_import_storage(operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        shim::ui()?;
+        let id = shim::spawn_operation(async move {
+            let result = ::ferroui_browser::interop::ferro_module::import_storage().await;
+            if let Err(error) = result { return Err(shim::failed_display(&error)); }
+            Ok(shim::OperationOutcome::unit())
+        })?;
+        operation.set(id);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_browser::interop::input_helper::on_key_down` (generated; see `include/ferroui_browser.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_browser_on_key_down(top_level_id: i32, has_code: bool, code: *const c_char, code_length: i64, has_key: bool, key: *const c_char, key_length: i64, modifier: i32, out: *mut bool) -> FerroStatus {
@@ -1862,6 +1878,23 @@ pub unsafe extern "C" fn ferro_writeable_stream_position(this: FerroHandle, out:
             out.set(result);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::storage::WriteableStream::close_async` (generated; see `include/ferroui_browser.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_writeable_stream_close_async(this: FerroHandle, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        shim::ui()?;
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_browser::storage::WriteableStream>(this)?;
+        let id = shim::spawn_operation(async move {
+            let result = ::ferroui_browser::storage::WriteableStream::close_async(receiver).await;
+            if let Err(error) = result { return Err(shim::failed_display(&error)); }
+            Ok(shim::OperationOutcome::unit())
+        })?;
+        operation.set(id);
         Ok(())
     })
 }

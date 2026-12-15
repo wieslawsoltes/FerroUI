@@ -183,4 +183,25 @@ theorem capi_shim_optional_object_and_handle_contract (handle : Nat) (valid matc
   · intro hne; simp [hne]
   · intro hne; simp [hne]
 
+/-- `src/FerroUI.CApi/shim.rs`: `framebuffer_descriptor` pixel/alpha code sets and `length >= 0`
+    clamping, plus `spawn_operation` UI-thread guard and strictly positive operation ID (#2097, #2098). -/
+def framebufferPixelCodes : List Nat := [0, 1, 2, 3, 4]
+def framebufferAlphaCodes : List Nat := [0, 1, 2]
+def clampFramebufferBytes (rawBytes : Int) : Int := if rawBytes < 0 then 0 else rawBytes
+def spawnOperationResult (onUiThread : Bool) (nextId : Nat) : Int :=
+  if onUiThread then Int.ofNat (nextId + 1) else (-7)
+
+theorem capi_shim_framebuffer_descriptor_and_spawn_operation_sound (rawBytes : Int) (nextId : Nat) :
+    framebufferPixelCodes.eraseDups.length = 5 ∧
+    framebufferAlphaCodes.eraseDups.length = 3 ∧
+    0 ≤ clampFramebufferBytes rawBytes ∧
+    spawnOperationResult false nextId = (-7) ∧
+    0 < spawnOperationResult true nextId := by
+  unfold framebufferPixelCodes framebufferAlphaCodes clampFramebufferBytes spawnOperationResult
+  refine ⟨by decide, by decide, ?_, by simp, ?_⟩
+  · by_cases h : rawBytes < 0
+    · simp [h]
+    · simp [h]; omega
+  · simp
+
 end FerroLean.Src.FerroUICApi.CompiledHostLifetimes

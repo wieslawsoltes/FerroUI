@@ -123,10 +123,15 @@
       "id": "async-operation-pending",
       "status": "exportable",
       "match": {
-        "reason_contains": "completion pattern of #2073"
+        "reason_contains": [
+          "async method borrows",
+          "async parameter",
+          "async result of shape",
+          "async optional"
+        ]
       },
-      "max_items": 31,
-      "reason": "Async method returning a Future whose typed `ferro_operation_*` generated wrapper awaits model-format-2 async lowering."
+      "max_items": 13,
+      "reason": "Async method whose signature borrows `&mut self`, a non-`Clone` receiver, or a mutable slice/closure across `.await`, or returns a composite value shape without a `ferro_operation_*` outcome mapping."
     },
     {
       "id": "covered-by-hand-written-core",
