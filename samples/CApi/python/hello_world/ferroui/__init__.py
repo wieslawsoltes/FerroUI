@@ -36,12 +36,55 @@ _H = _c.c_uint64
 _I = _c.c_int64
 _S = _c.c_int32
 
+FERRO_OK = 0
+FERRO_NOT_SUPPORTED = -12
+FERRO_CANCELED = -17
+FERRO_PENDING = 1
+
+
+def _not_supported_message(name):
+    return (
+        f"symbol '{name}' is not exported by the loaded FerroUI library; "
+        "add its area or function to ferroui.json and rebuild the library"
+    )
+
+
+class _LazyFn:
+    """Resolves a C ABI symbol on first call so bindings load against trimmed per-application
+    libraries (#2105, #2118) and report FERRO_NOT_SUPPORTED naming ferroui.json when absent."""
+
+    __slots__ = ("_name", "_result", "_arguments", "_fn")
+
+    def __init__(self, name, result, arguments):
+        self._name = name
+        self._result = result
+        self._arguments = arguments
+        self._fn = None
+
+    def resolve(self):
+        fn = self._fn
+        if fn is not None:
+            return fn
+        try:
+            fn = getattr(_lib, self._name)
+        except AttributeError as error:
+            raise FerroError(FERRO_NOT_SUPPORTED, _not_supported_message(self._name)) from error
+        fn.restype = self._result
+        fn.argtypes = self._arguments
+        self._fn = fn
+        return fn
+
+    def __call__(self, *args):
+        return self.resolve()(*args)
+
 
 def _fn(name, result, *arguments):
-    function = getattr(_lib, name)
-    function.restype = result
-    function.argtypes = arguments
-    return function
+    return _LazyFn(name, result, arguments)
+
+
+def has_symbol(name):
+    """Returns True when `name` is exported by the loaded FerroUI library."""
+    return hasattr(_lib, name)
 
 
 _EVENT = _c.CFUNCTYPE(_I, _c.c_void_p, _H, _I)
@@ -335,16 +378,13 @@ _functions = {}
 
 
 def _optional(name, result, *arguments):
-    """A call of an optional group, resolved on its first use: a library for one application has it
-    only when its manifest names the group."""
+    """A call of an optional group, resolved lazily on first use: a trimmed library for one
+    application has it only when its manifest (`ferroui.json`) names the group or function."""
     function = _functions.get(name)
     if function is None:
-        try:
-            function = _fn(name, result, *arguments)
-        except AttributeError:
-            raise FerroError(-12, f"the library has no {name}: its manifest does not name the group of the call") from None
+        function = _fn(name, result, *arguments)
         _functions[name] = function
-    return function
+    return function.resolve()
 
 
 def _value_of(value, kept):
@@ -515,8 +555,169 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = -289949477949417170
-_SELECTION_FINGERPRINT = 3295420037624152715
+_API_FINGERPRINT = -899287299476857910
+_SELECTION_FINGERPRINT = 611614007339757340
+
+
+_COMPLETION_DATA = _c.CFUNCTYPE(_I, _c.c_void_p, _I, _S)
+
+_op_new = _fn("ferro_operation_new", _I)
+_op_status = _fn("ferro_operation_status", _S, _I)
+_op_progress = _fn("ferro_operation_progress", _c.c_double, _I)
+_op_set_progress = _fn("ferro_operation_set_progress", _S, _I, _c.c_double)
+_op_value = _fn("ferro_operation_value", _I, _I)
+_op_set_value = _fn("ferro_operation_set_value", _S, _I, _I)
+_op_error = _fn("ferro_operation_error", _c.c_char_p, _I)
+_op_cancel = _fn("ferro_operation_cancel", _S, _I)
+_op_complete = _fn("ferro_operation_complete", _S, _I, _S, _c.c_char_p, _I)
+_op_release = _fn("ferro_operation_release", _S, _I)
+_op_on_complete_data = _fn("ferro_operation_on_complete_data", _S, _I, _COMPLETION_DATA, _c.c_void_p, _RELEASE)
+
+_op_callbacks = {}
+_next_op_cb = [1]
+
+
+@_COMPLETION_DATA
+def _dispatch_op_complete(data, op_id, status):
+    cb = _op_callbacks.get(data or 0)
+    if cb is not None:
+        try:
+            cb(op_id, status)
+        except BaseException as error:  # noqa: BLE001 - nothing unwinds across the ABI
+            print(f"ferroui: an operation callback failed: {error!r}", file=_sys.stderr)
+    return 0
+
+
+@_RELEASE
+def _release_op_callback(data):
+    _op_callbacks.pop(data or 0, None)
+
+
+class Operation:
+    """An asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21)."""
+
+    __slots__ = ("id",)
+
+    def __init__(self, op_id):
+        self.id = int(op_id)
+
+    @classmethod
+    def create(cls):
+        op_id = _op_new()
+        if op_id <= 0:
+            raise FerroError(op_id, _error_text())
+        return cls(op_id)
+
+    @property
+    def status(self):
+        return _op_status(self.id)
+
+    @property
+    def progress(self):
+        return _op_progress(self.id)
+
+    def set_progress(self, value):
+        _check(_op_set_progress(self.id, float(value)))
+
+    @property
+    def value(self):
+        return _op_value(self.id)
+
+    def set_value(self, value):
+        _check(_op_set_value(self.id, int(value)))
+
+    @property
+    def error(self):
+        text = _op_error(self.id)
+        return text.decode("utf-8", "replace") if text else None
+
+    def on_complete(self, callback):
+        key = _next_op_cb[0]
+        _next_op_cb[0] += 1
+        _op_callbacks[key] = callback
+        _check(_op_on_complete_data(self.id, _dispatch_op_complete, key, _release_op_callback))
+
+    def complete(self, status=FERRO_OK, message=""):
+        data = message.encode("utf-8") if message else b""
+        _check(_op_complete(self.id, int(status), data if data else None, len(data)))
+
+    def cancel(self):
+        _check(_op_cancel(self.id))
+
+    def release(self):
+        if self.id:
+            op_id, self.id = self.id, 0
+            _check(_op_release(op_id))
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.release()
+
+
+class SliceView:
+    """Zero-copy view over a `FerroSlice` returned by a generated `*_view` function
+    (docs/c-abi-generator.md, section 8). Exposes `memory` (ctypes array) and `view` (Python
+    `memoryview` + buffer protocol), and releases its token via `ferro_slice_release`."""
+
+    __slots__ = ("_token", "count", "item_size", "address", "memory", "view")
+
+    def __init__(self, ferro_slice, element_type=_c.c_ubyte):
+        self._token = int(ferro_slice.token)
+        self.count = int(ferro_slice.count)
+        self.item_size = int(ferro_slice.item_size)
+        self.address = int(ferro_slice.data or 0)
+        if self.address and self.count > 0:
+            elem_count = self.count if _c.sizeof(element_type) == self.item_size else self.count * self.item_size
+            self.memory = (element_type * elem_count).from_address(self.address)
+            self.view = memoryview(self.memory)
+        else:
+            self.memory = (element_type * 0)()
+            self.view = memoryview(self.memory)
+
+    def __buffer__(self, flags):
+        if self.view is None:
+            raise BufferError("SliceView has already been released")
+        return memoryview(self.view)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.release()
+
+    def release(self):
+        if self._token:
+            if self.view is not None:
+                self.view.release()
+                self.view = None
+            self.memory = None
+            token, self._token = self._token, 0
+            _check(_fn("ferro_slice_release", _S, _I)(token))
+
+
+class OpaqueHandle:
+    """Reference-counted opaque handle returned by generated area functions (#2099)."""
+
+    __slots__ = ("handle",)
+
+    def __init__(self, handle):
+        self.handle = int(handle)
+
+    def retain(self):
+        _check(_fn("ferro_opaque_retain", _S, _H)(self.handle))
+
+    def release(self):
+        if self.handle:
+            handle, self.handle = self.handle, 0
+            _check(_fn("ferro_opaque_release", _S, _H)(handle))
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.release()
 
 
 def _register_types():

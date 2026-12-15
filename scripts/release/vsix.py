@@ -13,8 +13,8 @@ from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
-TARGETS = ("darwin-arm64", "linux-x64", "linux-arm64", "win32-x64")
-EXTRA_TARGETS = ("darwin-x64", "win32-arm64")
+TARGETS = ("darwin-arm64", "linux-x64", "linux-arm64", "win32-x64", "win32-arm64")
+EXTRA_TARGETS = ("darwin-x64",)
 ALL_TARGETS = TARGETS + EXTRA_TARGETS
 TOOLKIT_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(?:[-+][\w.-]+)*")
 EXTENSION_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")

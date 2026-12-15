@@ -160,7 +160,7 @@ impl IGlPlatformSurfaceRenderingSession for Session {
         if self.disposed.replace(true) {
             return;
         }
-        self.context.gl_interface().flush();
+        // SwapBuffers implicitly flushes the OpenGL command stream per the WGL spec.
         swap_buffers(self.hdc);
         self.clear_context.dispose();
     }
