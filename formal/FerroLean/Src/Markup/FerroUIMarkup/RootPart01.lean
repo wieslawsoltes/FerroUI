@@ -26,10 +26,8 @@ theorem markup_zigzag_roundtrip_int (v : Int) :
       simp [hmod, hdiv]
   | negSucc n =>
       unfold zigzagEncode zigzagDecode
-      have hne : (2 * n + 1) % 2 ≠ 0 := by omega
-      have hmod : ((2 * n + 1) % 2 == 0) = false := beq_false_of_ne hne
       have hdiv : (2 * n + 1) / 2 = n := by omega
-      simp [hmod, hdiv]
+      simp [hdiv]
 
 theorem markup_zigzag_roundtrip_nat (u : Nat) :
     zigzagEncode (zigzagDecode u) = u := by

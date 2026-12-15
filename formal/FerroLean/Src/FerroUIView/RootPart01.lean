@@ -120,7 +120,7 @@ def disposeCleanups (cleanups : List Nat) : List Nat :=
 
 theorem dispose_cleanups_length (cleanups : List Nat) :
     (disposeCleanups cleanups).length = cleanups.length :=
-  List.length_reverse cleanups
+  List.length_reverse
 
 theorem dispose_cleanups_contains_all (cleanups : List Nat) (id : Nat) :
     id ∈ disposeCleanups cleanups ↔ id ∈ cleanups :=

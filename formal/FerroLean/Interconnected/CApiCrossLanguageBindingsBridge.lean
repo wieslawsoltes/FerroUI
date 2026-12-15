@@ -49,8 +49,7 @@ theorem capi_generational_handle_pack_bijection_and_aba_immunity
     · subst htop; decide
     · have hm : (gen + 1) % 4294967296 = gen + 1 := Nat.mod_eq_of_lt (by omega)
       rw [hm]
-      have hnz : gen + 1 ≠ 0 := by omega
-      simp [hnz]
+      simp
   have hNextLo : 1 ≤ (if (gen + 1) % 4294967296 = 0 then 1 else (gen + 1) % 4294967296) := by
     split <;> omega
   have hNextHi : (if (gen + 1) % 4294967296 = 0 then 1 else (gen + 1) % 4294967296) < 4294967296 := by

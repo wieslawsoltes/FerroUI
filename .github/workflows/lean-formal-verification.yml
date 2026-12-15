@@ -7,16 +7,7 @@ on:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
-      - 'formal/**'
-      - 'src/**'
-      - 'components/**'
-      - 'external/XamlX/**'
-      - 'native/FerroUI.Native/**'
-      - 'bindings/**'
-      - 'tools/ferroui-llvm-pass/**'
-      - 'scripts/capi/**'
-      - 'Cargo.toml'
-      - '.github/workflows/lean-formal-verification.yml'
+      - '**'
   push:
     branches: [main]
     paths:
@@ -30,6 +21,8 @@ on:
       - 'scripts/capi/**'
       - 'Cargo.toml'
       - '.github/workflows/lean-formal-verification.yml'
+  schedule:
+    - cron: '0 4 * * *'
   workflow_dispatch:
 
 concurrency:
@@ -49,12 +42,27 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
+      run: ${{ github.event_name != 'pull_request' || (steps.gate.outputs.run == 'true' && steps.paths.outputs.run == 'true') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: github.event_name == 'pull_request'
         with:
           sparse-checkout: .github/actions
+      - id: paths
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename')"
+          count="$(printf '%s\n' "$files" | grep -c . || true)"
+          if [ "$count" -ge 3000 ] || printf '%s\n' "$files" | grep -Eq '^(formal/|src/|components/|external/XamlX/|native/FerroUI\.Native/|bindings/|tools/ferroui-llvm-pass/|scripts/capi/|Cargo\.toml$|\.github/workflows/lean-formal-verification\.yml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::lean-verify skipped: no Lean-monitored paths changed in PR #$PR_NUMBER"
+          fi
       - id: gate
         if: github.event_name == 'pull_request'
         uses: ./.github/actions/pr-gate
@@ -63,7 +71,7 @@ jobs:
     needs: gate
     if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       CARGO_PROFILE_DEV_DEBUG: 0
       CARGO_PROFILE_TEST_DEBUG: 0
@@ -81,11 +89,20 @@ jobs:
           key: lean-verify
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
-      - name: Install Lean 4 toolchain (elan)
-        run: |
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Run FerroLean proofs, contracts, 100% coverage, AST parity, cross-lang & oracle tests
+      - name: Build FerroLean, replay kernel (leanchecker), and audit axioms (axiom-audit)
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          lake-package-directory: formal
+          build-args: '--wfail'
+          # Prevent PR cache pollution of the shared 10 GB repository cache budget
+          use-github-cache: ${{ github.event_name != 'pull_request' }}
+          use-mathlib-cache: 'false'
+          leanchecker: true
+          leanchecker-args: '--fresh FerroLean'
+          axiom-audit: true
+          axiom-audit-root: 'FerroLean'
+          axiom-audit-allow: 'propext,Classical.choice,Quot.sound'
+      - name: Run FerroLean audit, conformance fixtures, contracts, 100% coverage, AST parity, cross-lang & oracle tests
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
@@ -104,9 +121,12 @@ jobs:
             echo "" >> "$GITHUB_STEP_SUMMARY"
             head -n 35 formal/build/PROOF_COVERAGE.md >> "$GITHUB_STEP_SUMMARY"
           fi
-      - name: Run live Rust <-> Lean 4 Oracle differential tests
+      - name: Run live Rust <-> Lean 4 Oracle & Conformance differential tests
         env:
           FERROUI_REQUIRE_LEAN_ORACLE: '1'
         run: |
+          cargo test --locked -p xamlx --lib lean_formal_tests -- --nocapture
+          cargo test --locked -p ferroui-markup-xaml-loader --lib lean_formal_tests -- --nocapture
           cargo test --locked -p ferroui-base --lib lean_formal_tests -- --nocapture
           cargo test --locked -p ferroui-view --lib lean_formal_tests -- --nocapture
+          cargo test --locked -p ferroui-edit-core --lib lean_formal_tests -- --nocapture

@@ -383,7 +383,7 @@ fn call_render(
     callback: unsafe extern "C" fn(*mut c_void, FerroHandle, i64) -> FerroStatus,
     context: &mut DrawingContext<'_>,
 ) {
-    let pointer = context as *mut DrawingContext<'_> as *mut DrawingContext<'static>;
+    let pointer = std::ptr::from_mut(context).cast::<DrawingContext<'static>>();
     let Ok(token) = DRAWING.with(|drawing| {
         drawing.contexts.push((pointer, Vec::new()));
         #[cfg(feature = "images")]

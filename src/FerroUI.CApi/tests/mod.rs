@@ -4,7 +4,6 @@
 
 mod abi_tests;
 #[cfg(feature = "collections")]
-#[cfg(feature = "collections")]
 mod collections_tests;
 #[cfg(feature = "diagnostics")]
 mod diagnostics_tests;
@@ -39,7 +38,6 @@ mod markup_tests;
 #[cfg(feature = "operations")]
 mod operation_tests;
 mod osprey_tests;
-#[cfg(feature = "services")]
 #[cfg(feature = "services")]
 mod services_tests;
 mod signals_tests;

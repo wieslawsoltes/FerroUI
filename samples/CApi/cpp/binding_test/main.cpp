@@ -140,6 +140,7 @@ static void test_errors() {
     CHECK(thrown);
 }
 
+#ifndef FERROUI_TRIMMED
 static std::int64_t completed_with = 0;
 
 static std::int64_t on_operation_complete(std::int64_t token, std::int64_t, FerroStatus status) {
@@ -291,6 +292,54 @@ static void test_animations() {
     CHECK(text.opacity() == 1.0);
     CHECK(ferro_animation_clock_manual(false) == FERRO_OK);
 }
+#endif
+
+static void test_model_v2_and_trimmed() {
+    CHECK(has_symbol("ferro_init"));
+    CHECK(!has_symbol("ferro_nonexistent_trimmed_symbol"));
+    CHECK(generated::FERRO_CONTROLS_CLICK_MODE_PRESS == 1);
+    generated::FerroBaseThickness thickness{1.0, 2.0, 3.0, 4.0};
+    CHECK(thickness.left == 1.0 && thickness.bottom == 4.0);
+#ifdef FERROUI_TRIMMED
+    CHECK(!has_symbol("ferro_operation_new"));
+#endif
+
+    if (has_symbol("ferro_operation_new")) {
+        auto op = Operation::create();
+        CHECK(op.status() == FERRO_PENDING);
+        op.set_progress(0.5);
+        CHECK(op.progress() > 0.49 && op.progress() < 0.51);
+        op.set_value(42);
+        op.complete(FERRO_OK);
+        CHECK(op.status() == FERRO_OK);
+        CHECK(op.value() == 42);
+        op.release();
+    } else {
+        bool caught = false;
+        try {
+            (void)Operation::create();
+        } catch (const Error& err) {
+            caught = err.status() == FERRO_NOT_SUPPORTED &&
+                     std::string(err.what()).find("ferroui.json") != std::string::npos;
+        }
+        CHECK(caught);
+    }
+
+    SliceView<float> empty_slice(nullptr, 0, sizeof(float), 0);
+    CHECK(empty_slice.span().empty());
+    empty_slice.release();
+
+    if (!has_symbol("ferro_border_set_border_thickness")) {
+        bool caught = false;
+        try {
+            (void)generated::ferro_border_set_border_thickness(0, thickness);
+        } catch (const Error& err) {
+            caught = err.status() == FERRO_NOT_SUPPORTED &&
+                     std::string(err.what()).find("ferroui.json") != std::string::npos;
+        }
+        CHECK(caught);
+    }
+}
 
 int main() {
     if (ferro_init() != FERRO_OK) {
@@ -305,6 +354,7 @@ int main() {
         test_handles();
         test_events();
         test_errors();
+#ifndef FERROUI_TRIMMED
         test_diagnostics();
         test_system();
         test_theming();
@@ -314,6 +364,8 @@ int main() {
         test_images();
         test_event_data();
         test_animations();
+#endif
+        test_model_v2_and_trimmed();
     } catch (const std::exception& error) {
         std::fprintf(stderr, "unexpected: %s\n", error.what());
         return 1;
