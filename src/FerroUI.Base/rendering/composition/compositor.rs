@@ -28,11 +28,16 @@ pub trait ICompositorScheduler {
 }
 
 static NEXT_COMPOSITOR_KEY: AtomicU64 = AtomicU64::new(1);
+static NEXT_TRIM_CALLBACK_KEY: AtomicU64 = AtomicU64::new(1);
 
 crate::ferro_thread_local! {
     /// The compositors of this thread by key: lets `Send` callbacks that
     /// come back to the thread find their compositor.
     static COMPOSITORS: RefCell<HashMap<u64, Weak<Compositor>>> = RefCell::new(HashMap::new());
+    /// Application and subsystem memory-trim listeners (web resource caches, web fonts,
+    /// virtual image pipelines) invoked alongside compositor GPU trims on the UI thread.
+    static MEMORY_TRIM_CALLBACKS: RefCell<HashMap<u64, Rc<dyn Fn(crate::platform::MemoryTrimLevel)>>> =
+        RefCell::new(HashMap::new());
 }
 
 fn find_compositor(key: u64) -> Option<Rc<Compositor>> {
@@ -753,6 +758,7 @@ impl Compositor {
                 let _ = compositor.batches.release_pool_at_rest();
                 if compositor.idle_trim_pending.replace(false) {
                     compositor.trim_memory(crate::platform::MemoryTrimLevel::Idle);
+                    Compositor::notify_memory_trim_callbacks(crate::platform::MemoryTrimLevel::Idle);
                 }
                 true
             }
@@ -1142,7 +1148,36 @@ impl Compositor {
         self.post_server_job(move |server| server.trim_memory(level), true);
     }
 
-    /// Trims GPU and renderer caches for every live compositor belonging to the current UI thread.
+    /// Registers a UI-thread callback invoked whenever [`Self::trim_all_on_current_thread`],
+    /// [`Self::request_memory_trim`], or a post-disposal idle settle trims memory.
+    ///
+    /// Dropping or disposing the returned [`Subscription`] unregisters the callback cleanly.
+    pub fn register_memory_trim_callback(
+        callback: impl Fn(crate::platform::MemoryTrimLevel) + 'static,
+    ) -> Subscription {
+        let key = NEXT_TRIM_CALLBACK_KEY.fetch_add(1, Ordering::Relaxed);
+        let cb: Rc<dyn Fn(crate::platform::MemoryTrimLevel)> = Rc::new(callback);
+        MEMORY_TRIM_CALLBACKS.with(|callbacks| {
+            callbacks.borrow_mut().insert(key, cb);
+        });
+        Subscription::new(Disposable::create(move || {
+            let _ = MEMORY_TRIM_CALLBACKS.try_with(|callbacks| {
+                callbacks.borrow_mut().remove(&key);
+            });
+        }))
+    }
+
+    fn notify_memory_trim_callbacks(level: crate::platform::MemoryTrimLevel) {
+        let snapshot: Vec<Rc<dyn Fn(crate::platform::MemoryTrimLevel)>> = MEMORY_TRIM_CALLBACKS
+            .try_with(|callbacks| callbacks.borrow().values().cloned().collect())
+            .unwrap_or_default();
+        for cb in snapshot {
+            cb(level);
+        }
+    }
+
+    /// Trims GPU and renderer caches for every live compositor belonging to the current UI thread,
+    /// and notifies registered memory-trim callbacks (such as web resource, font, and image caches).
     pub fn trim_all_on_current_thread(level: crate::platform::MemoryTrimLevel) {
         let compositors: Vec<Rc<Compositor>> = COMPOSITORS.with(|map| {
             let mut map = map.borrow_mut();
@@ -1152,6 +1187,7 @@ impl Compositor {
         for compositor in compositors {
             compositor.trim_memory(level);
         }
+        Self::notify_memory_trim_callbacks(level);
     }
 
     /// Schedules a memory trim on the UI thread (safe to invoke from OS memory-pressure callbacks
