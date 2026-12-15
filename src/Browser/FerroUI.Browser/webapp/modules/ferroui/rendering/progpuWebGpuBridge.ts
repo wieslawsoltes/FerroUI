@@ -8,6 +8,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, indent, @typescript-eslint/indent */
 
 import { FerroExports } from "../ferroExports";
+import { ownerDocumentOf, ownerWindowOf } from "../realm";
 import { SharedGlFrames } from "./sharedGlFrames";
 
 interface GpuLimitsLike {
@@ -82,7 +83,10 @@ interface GpuCanvasContextLike {
 
 interface CanvasEntry {
     canvas: HTMLCanvasElement | OffscreenCanvas;
-    context: GpuCanvasContextLike;
+    renderCanvas: HTMLCanvasElement | OffscreenCanvas | undefined;
+    context: GpuCanvasContextLike | undefined;
+    proxyPresenter?: CanvasRenderingContext2D;
+    crossWindow?: boolean;
     configuredDevice: GpuDeviceLike | undefined;
     configuredFormat: string;
     lastSurfaceTexture: any | undefined;
@@ -405,6 +409,9 @@ export class ProGpuWebGpuBridge {
     private resizeSnapDevice: GpuDeviceLike | undefined;
     private resizeSnapFormat = "";
     private resizeSnapInFlight = false;
+    private readonly activeResizeTargets = new Set<number>();
+    private directCrossWindowWebGpu = new WeakMap<object, boolean>();
+    private readonly proxyPresentTargets = new Set<CanvasEntry>();
     private readonly canvases = new Map<number, CanvasEntry>();
     private readonly textDecoder = new TextDecoder("utf-8");
     private cachedDataView: DataView | undefined;
@@ -541,6 +548,9 @@ export class ProGpuWebGpuBridge {
                         this.readbackGpuContext = undefined;
                         this.readback2dCanvas = undefined;
                         this.readback2dContext = undefined;
+                        this.activeResizeTargets.clear();
+                        this.proxyPresentTargets.clear();
+                        this.directCrossWindowWebGpu = new WeakMap<object, boolean>();
                         this.releaseResizeSnapshot();
                         for (const entry of this.canvases.values()) {
                             entry.configuredDevice = undefined;
@@ -612,7 +622,9 @@ export class ProGpuWebGpuBridge {
     public registerCanvas(targetId: number, canvas: HTMLCanvasElement | OffscreenCanvas, context: GpuCanvasContextLike): void {
         const entry: CanvasEntry = {
             canvas,
+            renderCanvas: canvas,
             context,
+            crossWindow: false,
             configuredDevice: undefined,
             configuredFormat: "",
             lastSurfaceTexture: undefined
@@ -624,20 +636,186 @@ export class ProGpuWebGpuBridge {
         }
     }
 
+    /**
+     * Registers a canvas living in a child browser window (`window.open` popup).
+     *
+     * Probes whether the browser engine supports configuring a child-realm `GPUCanvasContext`
+     * directly against the opener realm's shared `GPUDevice` (zero-copy direct presentation).
+     * When a browser restricts cross-realm WebGPU canvas configuration, transparently renders
+     * into an opener-realm WebGPU `OffscreenCanvas` (or hidden `<canvas>`) and blits to the
+     * child canvas via its 2D context after each queue submission.
+     */
+    public registerCrossWindowCanvas(targetId: number, canvas: HTMLCanvasElement): void {
+        const entry: CanvasEntry = {
+            canvas,
+            renderCanvas: undefined,
+            context: undefined,
+            crossWindow: true,
+            configuredDevice: undefined,
+            configuredFormat: "",
+            lastSurfaceTexture: undefined
+        };
+        this.canvases.set(targetId, entry);
+        void this.ensureInitialized();
+        if (this.device != null) {
+            this.ensureEntryContext(entry);
+            if (canvas.width > 0 && canvas.height > 0) {
+                this.configureCanvasEntry(entry, canvas.width, canvas.height);
+            }
+        }
+    }
+
+    public getCanvasPresentationMode(targetId: number): "direct" | "proxy" | "pending" | "none" {
+        const entry = this.canvases.get(targetId);
+        if (entry == null) {
+            return "none";
+        }
+        if (entry.context == null) {
+            return "pending";
+        }
+        return entry.proxyPresenter != null ? "proxy" : "direct";
+    }
+
+    private canUseDirectCrossWindowWebGpu(canvas: HTMLCanvasElement): boolean {
+        const device = this.device;
+        if (device == null) {
+            return false;
+        }
+        const childWin = ownerWindowOf(canvas);
+        const cached = this.directCrossWindowWebGpu.get(childWin);
+        if (cached !== undefined) {
+            return cached;
+        }
+        let supported = false;
+        try {
+            const doc = ownerDocumentOf(canvas);
+            const probe = doc.createElement("canvas");
+            probe.width = 1;
+            probe.height = 1;
+            const probeCtx = probe.getContext("webgpu") as GpuCanvasContextLike | null;
+            if (probeCtx != null) {
+                try {
+                    probeCtx.configure({
+                        device,
+                        format: this.preferredCanvasFormat,
+                        usage: CANVAS_SURFACE_USAGE,
+                        alphaMode: "premultiplied"
+                    });
+                    const tex = probeCtx.getCurrentTexture();
+                    supported = tex != null;
+                } finally {
+                    try {
+                        probeCtx.unconfigure();
+                    } catch {
+                        // ignore probe cleanup errors
+                    }
+                }
+            }
+        } catch {
+            supported = false;
+        }
+        this.directCrossWindowWebGpu.set(childWin, supported);
+        return supported;
+    }
+
+    private ensureEntryContext(entry: CanvasEntry): boolean {
+        if (entry.context != null && entry.renderCanvas != null) {
+            return true;
+        }
+        if (!entry.crossWindow || this.device == null) {
+            return false;
+        }
+        const childCanvas = entry.canvas as HTMLCanvasElement;
+        if (this.canUseDirectCrossWindowWebGpu(childCanvas)) {
+            try {
+                const directCtx = childCanvas.getContext("webgpu") as GpuCanvasContextLike | null;
+                if (directCtx != null) {
+                    entry.renderCanvas = childCanvas;
+                    entry.context = directCtx;
+                    entry.proxyPresenter = undefined;
+                    return true;
+                }
+            } catch {
+                // Fall through to opener-realm proxy rendering.
+            }
+        }
+        const initW = Math.max(1, childCanvas.width || 1);
+        const initH = Math.max(1, childCanvas.height || 1);
+        const proxyCanvas: HTMLCanvasElement | OffscreenCanvas = typeof OffscreenCanvas !== "undefined"
+            ? new OffscreenCanvas(initW, initH)
+            : Object.assign(document.createElement("canvas"), { width: initW, height: initH });
+        const proxyCtx = proxyCanvas.getContext("webgpu") as GpuCanvasContextLike | null;
+        if (proxyCtx == null) {
+            return false;
+        }
+        const presenter = childCanvas.getContext("2d", { alpha: true, desynchronized: false });
+        if (presenter == null) {
+            return false;
+        }
+        entry.renderCanvas = proxyCanvas;
+        entry.context = proxyCtx;
+        entry.proxyPresenter = presenter;
+        return true;
+    }
+
+    private presentProxyTargets(): void {
+        if (this.proxyPresentTargets.size === 0) {
+            return;
+        }
+        for (const entry of this.proxyPresentTargets) {
+            const presenter = entry.proxyPresenter;
+            const source = entry.renderCanvas;
+            if (presenter == null || source == null || source.width <= 0 || source.height <= 0) {
+                continue;
+            }
+            try {
+                if (entry.canvas.width !== source.width) {
+                    entry.canvas.width = source.width;
+                }
+                if (entry.canvas.height !== source.height) {
+                    entry.canvas.height = source.height;
+                }
+                presenter.globalCompositeOperation = "copy";
+                presenter.drawImage(source as CanvasImageSource, 0, 0);
+            } catch {
+                // Child window may have closed between submit and present.
+            }
+        }
+        this.proxyPresentTargets.clear();
+    }
+
+    public setResizeFramesActive(targetId: number, active: boolean): void {
+        if (active) {
+            this.activeResizeTargets.add(targetId);
+        } else {
+            this.activeResizeTargets.delete(targetId);
+            if (this.activeResizeTargets.size === 0) {
+                this.releaseResizeSnapshot();
+            }
+        }
+    }
+
     public unregisterCanvas(targetId: number): void {
+        this.activeResizeTargets.delete(targetId);
         const entry = this.canvases.get(targetId);
         if (entry != null) {
+            this.proxyPresentTargets.delete(entry);
             entry.lastSurfaceTexture = undefined;
             entry.configuredDevice = undefined;
             entry.configuredFormat = "";
-            try {
-                entry.context.unconfigure();
-            } catch {
-                // ignore unconfigure errors on detached canvas
+            entry.proxyPresenter = undefined;
+            if (entry.context != null) {
+                try {
+                    entry.context.unconfigure();
+                } catch {
+                    // ignore unconfigure errors on detached canvas
+                }
             }
+            entry.context = undefined;
+            entry.renderCanvas = undefined;
             this.canvases.delete(targetId);
         }
-        if (this.canvases.size === 0) {
+        if (this.canvases.size === 0 || this.activeResizeTargets.size === 0) {
             this.releaseResizeSnapshot();
         }
     }
@@ -747,6 +925,9 @@ export class ProGpuWebGpuBridge {
         if (this.device == null || this.deviceLost || width <= 0 || height <= 0) {
             return;
         }
+        if (!this.ensureEntryContext(entry) || entry.renderCanvas == null || entry.context == null) {
+            return;
+        }
         const maxDim = this.maxTextureDimension2D();
         const clampedW = Math.min(width, maxDim);
         const clampedH = Math.min(height, maxDim);
@@ -755,6 +936,14 @@ export class ProGpuWebGpuBridge {
         }
         if (entry.canvas.height !== clampedH) {
             entry.canvas.height = clampedH;
+        }
+        if (entry.renderCanvas !== entry.canvas) {
+            if (entry.renderCanvas.width !== clampedW) {
+                entry.renderCanvas.width = clampedW;
+            }
+            if (entry.renderCanvas.height !== clampedH) {
+                entry.renderCanvas.height = clampedH;
+            }
         }
         // Per WebGPU spec, `GPUCanvasContext.configure()` does not depend on canvas width/height:
         // resizing `canvas.width`/`canvas.height` automatically resizes `getCurrentTexture()`.
@@ -961,6 +1150,7 @@ export class ProGpuWebGpuBridge {
             return false;
         } finally {
             this.asyncPipelineMode = prevAsyncMode;
+            this.proxyPresentTargets.clear();
         }
         this.packetsSubmitted++;
         if (this.uploadScratch.byteLength > 1048576) {
@@ -1586,9 +1776,14 @@ export class ProGpuWebGpuBridge {
                 const entry = this.canvases.get(targetId);
                 if (entry != null) {
                     this.configureCanvasEntry(entry, width, height);
-                    const surfaceTex = entry.context.getCurrentTexture();
-                    entry.lastSurfaceTexture = surfaceTex;
-                    res[h] = surfaceTex;
+                    if (entry.context != null) {
+                        const surfaceTex = entry.context.getCurrentTexture();
+                        entry.lastSurfaceTexture = surfaceTex;
+                        res[h] = surfaceTex;
+                        if (entry.proxyPresenter != null) {
+                            this.proxyPresentTargets.add(entry);
+                        }
+                    }
                 }
                 break;
             }
@@ -1950,6 +2145,7 @@ export class ProGpuWebGpuBridge {
                 }
                 device.queue.submit(buffers);
                 buffers.length = 0;
+                this.presentProxyTargets();
                 break;
             }
             case 71: { // QueueWriteBuffer

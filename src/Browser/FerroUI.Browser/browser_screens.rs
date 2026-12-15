@@ -162,24 +162,47 @@ impl ScreensBaseImpl for BrowserScreens {
         screen.refresh();
     }
 
-    fn screen_from_top_level_core(&self, _top_level: &dyn ITopLevelImpl) -> Option<Rc<Screen>> {
+    fn screen_from_top_level_core(&self, top_level: &dyn ITopLevelImpl) -> Option<Rc<Screen>> {
+        let container = top_level
+            .as_any()
+            .downcast_ref::<crate::BrowserTopLevelImpl>()
+            .and_then(|tl| tl.container())
+            .or_else(|| {
+                top_level
+                    .as_any()
+                    .downcast_ref::<crate::BrowserWindowImpl>()
+                    .and_then(|win| win.container())
+            });
+        if let Some(container) = container {
+            if let Some(screen_obj) =
+                browser_screen_helper::get_screen_for_element(&container, &BrowserWindowingPlatform::global_this())
+            {
+                let key = BrowserScreenKey(screen_obj);
+                if let Some(found) = self
+                    .all_platform_screens()
+                    .into_iter()
+                    .find(|screen| screen.screen == key.0)
+                {
+                    return Some(found.base.screen().clone());
+                }
+                let ad_hoc = BrowserScreen::new(key.0);
+                ad_hoc.refresh();
+                return Some(ad_hoc.base.screen().clone());
+            }
+        }
         self.all_platform_screens().into_iter().find(|screen| screen.is_current()).map(|screen| screen.base.screen().clone())
     }
 
     fn screen_from_point_core(&self, point: PixelPoint) -> Option<Rc<Screen>> {
-        if self.is_extended.get() {
-            ScreenHelper::screen_from_point(point, &IScreenImpl::all_screens(self))
-        } else {
-            None
-        }
+        let screens = IScreenImpl::all_screens(self);
+        ScreenHelper::screen_from_point(point, &screens)
+            .or_else(|| (!self.is_extended.get()).then(|| screens.into_iter().next()).flatten())
     }
 
     fn screen_from_rect_core(&self, rect: PixelRect) -> Option<Rc<Screen>> {
-        if self.is_extended.get() {
-            ScreenHelper::screen_from_rect(rect, &IScreenImpl::all_screens(self))
-        } else {
-            None
-        }
+        let screens = IScreenImpl::all_screens(self);
+        ScreenHelper::screen_from_rect(rect, &screens)
+            .or_else(|| (!self.is_extended.get()).then(|| screens.into_iter().next()).flatten())
     }
 
     fn request_screen_details_core(&self) -> Pin<Box<dyn Future<Output = bool>>> {

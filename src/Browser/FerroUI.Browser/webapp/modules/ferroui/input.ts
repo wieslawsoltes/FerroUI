@@ -10,6 +10,14 @@ import {
 import { ViewBox, viewBoxOf, viewPoint } from "./pointerPosition";
 import { isEditContextComposing, isEditContextTarget, isPasteOfKeyDown } from "./editContext";
 import { readTextSelection, setTextInputState as writeTextInputState, subscribeTextInput, TextInputElement, writeTextSelection } from "./textInput";
+import {
+    errorNameOf,
+    isElementLike,
+    isNodeLike,
+    isShadowRootLike,
+    ownerDocumentOf,
+    ownerWindowOf
+} from "./realm";
 
 enum RawInputModifiers {
     None = 0,
@@ -79,7 +87,13 @@ type ReadableDataValue = {
 // Not in the original, which stamps a pointer event with the time the framework handles it: the
 // milliseconds since the browser raised the event. The page handles input between the frames it
 // draws, and a frame that takes long made a moving finger look as if it had stopped.
-const eventAge = (args: Event): number => performance.now() - args.timeStamp;
+// Uses the event's owning window's clock so events from child popup windows (which have a later
+// performance.timeOrigin) still compute accurate ages.
+const eventAge = (args: Event): number => {
+    const viewPerf = (args as UIEvent).view?.performance;
+    const now = typeof viewPerf?.now === "function" ? viewPerf.now() : performance.now();
+    return now - args.timeStamp;
+};
 
 // The box a pointer move was measured on, for its coalesced points (getCoalescedEvents).
 const moveBoxes = new WeakMap<PointerEvent, ViewBox>();
@@ -95,21 +109,45 @@ const isTextInputElement = (target: EventTarget | null): boolean =>
 
 export class InputHelper {
     private static clipboardHandlerInstalled = false;
+    private static readonly pasteDocuments = new WeakSet<Document>();
+    private static activeWindow?: Window & typeof globalThis;
     private static pasteKeyDown?: KeyboardEvent;
     private static clipboardPaste?: ClipboardPaste;
     private static readonly textInputResets = new WeakMap<EventTarget, () => void>();
     private static readonly surroundingProjections = new WeakMap<HTMLInputElement, SurroundingProjection>();
 
-    public static initializeBackgroundHandlers() {
-        if (this.clipboardHandlerInstalled) {
+    public static setActiveWindow(win?: (Window & typeof globalThis) | null): void {
+        if (win != null && !win.closed) {
+            this.activeWindow = win;
+        } else {
+            this.activeWindow = undefined;
+        }
+    }
+
+    private static resolveClipboardWindow(fallback: Window): Window & typeof globalThis {
+        const active = this.activeWindow;
+        if (active != null && !active.closed) {
+            try {
+                if (active.document?.hasFocus?.()) {
+                    return active;
+                }
+            } catch {
+                // Ignore cross-origin or detached window errors.
+            }
+        }
+        return fallback as Window & typeof globalThis;
+    }
+
+    public static registerDocumentPasteHandler(doc: Document | null | undefined): void {
+        if (!doc || this.pasteDocuments.has(doc) || typeof doc.addEventListener !== "function") {
             return;
         }
-
-        globalThis.document.addEventListener("paste", args => {
+        this.pasteDocuments.add(doc);
+        doc.addEventListener("paste", args => {
             const paste = this.clipboardPaste;
             // Not in the original (#1871): the paste of a view element with an EditContext goes
             // to the selection of the document, not to the element (isPasteOfKeyDown).
-            if (!paste || !isPasteOfKeyDown(args.target, paste.keyDown.target, globalThis.document.activeElement)) {
+            if (!paste || !isPasteOfKeyDown(args.target, paste.keyDown.target, doc.activeElement)) {
                 return;
             }
 
@@ -124,6 +162,14 @@ export class InputHelper {
             args.preventDefault();
             this.completeClipboardPaste(paste, { result: items });
         });
+    }
+
+    public static initializeBackgroundHandlers() {
+        if (this.clipboardHandlerInstalled) {
+            return;
+        }
+
+        this.registerDocumentPasteHandler(globalThis.document);
         this.clipboardHandlerInstalled = true;
     }
 
@@ -190,7 +236,8 @@ export class InputHelper {
     }
 
     public static async readClipboard(window: Window): Promise<ClipboardResult> {
-        const clipboard = window.navigator.clipboard;
+        const targetWin = this.resolveClipboardWindow(window);
+        const clipboard = targetWin.navigator?.clipboard ?? window.navigator?.clipboard;
 
         try {
             if (clipboard?.read) {
@@ -205,9 +252,9 @@ export class InputHelper {
                 const result: ClipboardResult = { result: [item] };
                 return result;
             }
-            return await this.readClipboardFromPaste(window);
+            return await this.readClipboardFromPaste(targetWin);
         } catch (ex: unknown) {
-            if (ex instanceof Error && ex.name === "NotAllowedError") {
+            if (errorNameOf(ex) === "NotAllowedError") {
                 const result: ClipboardResult = { error: "denied" };
                 return result;
             }
@@ -244,22 +291,25 @@ export class InputHelper {
     }
 
     public static async writeClipboard(window: Window, source?: WriteableClipboardSource | null): Promise<string> {
+        const targetWin = this.resolveClipboardWindow(window);
+        const clipboard = targetWin.navigator?.clipboard ?? window.navigator?.clipboard;
         try {
             const items = source?.items ?? [];
             if (items.length === 0) {
-                await window.navigator.clipboard.writeText("");
+                await clipboard.writeText("");
                 return "";
             }
 
-            if (window.navigator.clipboard.write) {
-                await window.navigator.clipboard.write(items.map(item => new ClipboardItem(item.data)));
+            if (clipboard.write) {
+                const ClipboardItemCtor = targetWin.ClipboardItem ?? ClipboardItem;
+                await clipboard.write(items.map(item => new ClipboardItemCtor(item.data)));
             } else {
-                await this.writeFirstText(window, items);
+                await this.writeFirstText(targetWin, items);
             }
 
             return "";
         } catch (error: unknown) {
-            if (error instanceof Error && error.name === "NotAllowedError") {
+            if (errorNameOf(error) === "NotAllowedError") {
                 return "denied";
             }
             throw error;
@@ -421,6 +471,14 @@ export class InputHelper {
     }
 
     public static subscribeInputEvents(element: HTMLInputElement, topLevelId: number) {
+        this.registerDocumentPasteHandler(ownerDocumentOf(element));
+        const markWindowActive = () => {
+            this.setActiveWindow(ownerWindowOf(element));
+        };
+        element.addEventListener("pointerdown", markWindowActive, { capture: true, passive: true });
+        element.addEventListener("focusin", markWindowActive, { capture: true, passive: true });
+        element.addEventListener("keydown", markWindowActive, { capture: true, passive: true });
+
         const keySub = this.subscribeKeyEvents(element, topLevelId);
         const pointerSub = this.subscribePointerEvents(element, topLevelId);
         const textSub = this.subscribeTextEvents(element, topLevelId);
@@ -434,6 +492,9 @@ export class InputHelper {
         });
 
         return () => {
+            element.removeEventListener("pointerdown", markWindowActive, { capture: true });
+            element.removeEventListener("focusin", markWindowActive, { capture: true });
+            element.removeEventListener("keydown", markWindowActive, { capture: true });
             keySub();
             pointerSub();
             textSub();
@@ -811,7 +872,7 @@ export class InputHelper {
         // (elementBridge.ts), which take pointer events only while a request is armed.
         const isForNativeControl = (args: Event) => {
             const target = args.target;
-            if (!(target instanceof Element) || target === element) {
+            if (!isElementLike(target) || target === element) {
                 return false;
             }
             if (target.parentElement === element && target.tagName === "CANVAS") {
@@ -859,7 +920,7 @@ export class InputHelper {
                 return;
             }
             const root = element.getRootNode();
-            const focusScope = root instanceof ShadowRoot ? root : element.ownerDocument;
+            const focusScope = isShadowRootLike(root) ? root : element.ownerDocument;
             const focused = focusScope.activeElement;
             const [x, y] = positionOf(args);
             // Not in the original. A primary touch starts a new touch sequence: no other touch
@@ -1003,7 +1064,7 @@ export class InputHelper {
     ) {
         const focusOutHandler = (args: FocusEvent) => {
             const next = args.relatedTarget;
-            if (next instanceof Node) {
+            if (isNodeLike(next)) {
                 if (element.contains(next)) {
                     return;
                 }
@@ -1071,8 +1132,10 @@ export class InputHelper {
     public static subscribeKeyboardGeometryChange(
         element: HTMLInputElement,
         topLevelId: number) {
-        if ("virtualKeyboard" in navigator) {
-            // (navigator as any).virtualKeyboard.overlaysContent = true;
+        const win = ownerWindowOf(element);
+        const nav = win.navigator ?? globalThis.navigator;
+        if (nav != null && "virtualKeyboard" in nav) {
+            // (nav as any).virtualKeyboard.overlaysContent = true;
             const listener = (event: any) => {
                 const elementRect = element.getBoundingClientRect();
                 const keyboardRect = event.target.boundingRect as DOMRect;
@@ -1084,16 +1147,16 @@ export class InputHelper {
                     keyboardRect.width,
                     keyboardRect.height);
             };
-            (navigator as any).virtualKeyboard.addEventListener("geometrychange", listener);
+            (nav as any).virtualKeyboard.addEventListener("geometrychange", listener);
             return () => {
-                (navigator as any).virtualKeyboard.removeEventListener("geometrychange", listener);
+                (nav as any).virtualKeyboard.removeEventListener("geometrychange", listener);
             };
         }
 
         // Not in the original, which reports no keyboard without the VirtualKeyboard API. There
         // (Safari on iOS, Firefox on Android) the keyboard shows as a visual viewport that ends
         // above it (`keyboardRectOf`). Only changes are reported.
-        const viewport = globalThis.visualViewport;
+        const viewport = win.visualViewport ?? globalThis.visualViewport;
         if (viewport != null) {
             let last = "0,0,0,0";
             const update = () => {

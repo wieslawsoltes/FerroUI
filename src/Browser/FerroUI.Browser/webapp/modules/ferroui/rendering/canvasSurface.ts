@@ -4,6 +4,7 @@ import { FerroDOM } from "../dom";
 import { BrowserRenderingMode } from "./renderingMode";
 import { FerroExports } from "../ferroExports";
 import { clearViewCanvas, setViewCanvas } from "../pointerPosition";
+import { getComputedStyleOf } from "../realm";
 
 export class CanvasSurface {
     public targetId: number;
@@ -20,7 +21,7 @@ export class CanvasSurface {
             // in an overlay at their own size (`CanvasPresenter`). The container is the region of
             // the view, which the overlay is positioned in and never drawn outside of (the frame of
             // a view that shrank is larger than the view until the frame of the new size).
-            if (getComputedStyle(container).position === "static") { container.style.position = "relative"; }
+            if (getComputedStyleOf(container).position === "static") { container.style.position = "relative"; }
             container.style.overflow = "hidden";
             canvas.style.left = "0px";
             canvas.style.top = "0px";
