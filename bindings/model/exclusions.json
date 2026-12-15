@@ -298,6 +298,71 @@
       "path": "ferroui_x11::x_shm::X11ShmImage::put_with_gc",
       "kind": "method",
       "reason": "Low-level X11 MIT-SHM present helper taking raw Xlib `XID` and `xlib::GC` handles (#2357); internal to the X11 software framebuffer path and not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_browser::BrowserAppState::restore_pending_windows_with",
+      "kind": "method",
+      "reason": "Browser-only Rust helper taking a closure `&BrowserWindowSnapshot` to re-create pending windows on user gesture (#2353); C hosts inspect snapshots via `ferroui_browser.h` instead."
+    },
+    {
+      "path": "ferroui_browser::BrowserNavigationHistory::with_options",
+      "kind": "constructor",
+      "reason": "Browser-only Rust constructor taking a navigation callback closure `&BrowserNavigationEvent` (#2353); WASM-internal browser history bridge not exposed over desktop C ABI."
+    },
+    {
+      "path": "ferroui_browser::BrowserAppBuilder::start_browser_app_with_classic_desktop_lifetime",
+      "kind": "trait_method",
+      "reason": "Browser WASM `AppBuilder` extension taking a Rust `&[String]` args slice to start multi-window desktop lifetime (#2353); not part of the native desktop C ABI."
+    },
+    {
+      "path": "ferroui_browser::BrowserAppBuilder::start_browser_app_with_classic_desktop_lifetime_and_shutdown_mode",
+      "kind": "trait_method",
+      "reason": "Browser WASM `AppBuilder` extension taking a Rust `&[String]` args slice and `ShutdownMode` (#2353); not part of the native desktop C ABI."
+    },
+    {
+      "path": "ferroui_browser::BrowserAppBuilder::setup_browser_app_with_classic_desktop_lifetime",
+      "kind": "trait_method",
+      "reason": "Browser WASM `AppBuilder` extension taking a Rust `&[String]` args slice to configure desktop lifetime (#2353); not part of the native desktop C ABI."
+    },
+    {
+      "path": "ferroui_browser::rendering::BrowserSurface::initial_size",
+      "kind": "method",
+      "reason": "Browser-internal surface query returning an optional `(f64, f64, f64)` physical-size and DPR tuple for deferred multi-window reattachment (#2353)."
+    },
+    {
+      "path": "ferroui_browser::BrowserNavigationHistory::push_with_state",
+      "kind": "method",
+      "reason": "Browser History API wrapper returning `Result<_, JsValue>` with opaque JS state payload (#2353); wasm-bindgen browser-only API."
+    },
+    {
+      "path": "ferroui_browser::BrowserNavigationHistory::replace_with_state",
+      "kind": "method",
+      "reason": "Browser History API wrapper returning `Result<_, JsValue>` with opaque JS state payload (#2353); wasm-bindgen browser-only API."
+    },
+    {
+      "path": "ferroui_browser::interop::screen_helper::get_screen_for_element",
+      "kind": "function",
+      "reason": "Low-level wasm-bindgen JS interop helper taking a raw `JsValue` DOM element handle (#2353); internal to the browser backend."
+    },
+    {
+      "path": "ferroui_browser::interop::window_helper::get_viewport_screen_origin_for_element",
+      "kind": "function",
+      "reason": "Low-level wasm-bindgen JS interop helper taking a raw `JsValue` DOM element handle (#2353); internal to the browser backend."
+    },
+    {
+      "path": "ferroui_browser::interop::window_helper::on_host_changed",
+      "kind": "function",
+      "reason": "Low-level wasm-bindgen callback taking a raw `JsValue` host-reattachment result from `BrowserWindowManager` (#2353); internal to the browser backend."
+    },
+    {
+      "path": "ferroui_browser::rendering::BrowserSurface::attach_js_surface",
+      "kind": "method",
+      "reason": "Browser-internal multi-window reattachment helper taking a wasm-bindgen `CanvasSurface` handle (#2353); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_browser::rendering::RenderTargetBrowserSurface::attach",
+      "kind": "method",
+      "reason": "Browser-internal multi-window reattachment helper taking a raw `JsValue` DOM container (#2353); not part of the cross-platform C ABI."
     }
   ]
 }

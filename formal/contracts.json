@@ -58191,6 +58191,13 @@
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/realm.ts",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_ferroui_realm_module_exports_contract",
       "pattern": "export\\ function\\ isWindowLike\\("
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.capi_platform_header_browser_host_kind_constants",
+      "file": "src/FerroUI.CApi.Platform/include/ferroui_browser.h",
+      "law": "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_browser_contract",
+      "pattern": "#define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_PENDING 0[\\s\\S]*?#define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_MAIN_PAGE 1[\\s\\S]*?#define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_POPUP 2[\\s\\S]*?#define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_IN_PAGE_OVERLAY 3",
+      "dotall": true
     }
   ]
 }
