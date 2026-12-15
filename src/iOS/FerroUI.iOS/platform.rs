@@ -373,6 +373,40 @@ mod uikit {
             }
             STATE.with(|state| state.borrow_mut().compositor = Some(compositor.clone()));
             locator.bind_to_self(compositor);
+
+            // Observe iOS memory warnings & background transitions globally so embedded `FerroView`
+            // apps (without `FerroAppDelegate`) still reclaim GPU/text caches under memory pressure.
+            static MEMORY_OBSERVERS: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+            MEMORY_OBSERVERS.get_or_init(|| {
+                use block2::RcBlock;
+                use objc2_foundation::{NSNotification, NSNotificationCenter};
+                use objc2_ui_kit::{
+                    UIApplicationDidEnterBackgroundNotification, UIApplicationDidReceiveMemoryWarningNotification,
+                };
+                let center = NSNotificationCenter::defaultCenter();
+                // SAFETY: notification name constants come from UIKit; the blocks live for the
+                // process lifetime and only trigger thread-safe compositor trim requests.
+                unsafe {
+                    let mem_block = RcBlock::new(|_note: std::ptr::NonNull<NSNotification>| {
+                        Compositor::request_memory_trim(ferroui_base::platform::MemoryTrimLevel::Critical);
+                    });
+                    let _ = center.addObserverForName_object_queue_usingBlock(
+                        Some(UIApplicationDidReceiveMemoryWarningNotification),
+                        None,
+                        None,
+                        &mem_block,
+                    );
+                    let bg_block = RcBlock::new(|_note: std::ptr::NonNull<NSNotification>| {
+                        Compositor::request_memory_trim(ferroui_base::platform::MemoryTrimLevel::Background);
+                    });
+                    let _ = center.addObserverForName_object_queue_usingBlock(
+                        Some(UIApplicationDidEnterBackgroundNotification),
+                        None,
+                        None,
+                        &bg_block,
+                    );
+                }
+            });
         }
 
         /// The graphics of the first mode of the options that can be
