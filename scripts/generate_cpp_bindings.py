@@ -37,7 +37,12 @@ import json
 import os
 import sys
 
+from pathlib import Path
+
 from generate_osprey_bindings import Selection
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "capi"))
+import c_model_v2 as _cm2  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
@@ -462,6 +467,11 @@ public:
     std::uint8_t* row(std::int32_t y) const noexcept {
         return buffer_.data + static_cast<std::ptrdiff_t>(y) * buffer_.stride;
     }
+#if defined(__cplusplus) && __cplusplus >= 202002L
+    std::span<std::uint8_t> span() const noexcept {
+        return {buffer_.data, static_cast<std::size_t>(buffer_.length > 0 ? buffer_.length : 0)};
+    }
+#endif
     /// Gives the memory back now; the pointers of `buffer()` are no longer valid.
     void release() { detail::check(ferro_buffer_release(std::exchange(lock_, 0))); }
 
@@ -529,6 +539,272 @@ private:
     }
 };
 """
+
+MODEL_V2_RUNTIME = r"""
+namespace detail {
+
+inline void* resolve_raw_symbol(const char* name) noexcept {
+#if defined(_WIN32)
+    static HMODULE module = []() -> HMODULE {
+        if (const char* path = std::getenv("FERROUI_LIBRARY"); path && *path) {
+            return LoadLibraryA(path);
+        }
+        HMODULE loaded = GetModuleHandleA("ferroui_capi.dll");
+        return loaded ? loaded : GetModuleHandleA(nullptr);
+    }();
+    return module ? reinterpret_cast<void*>(GetProcAddress(module, name)) : nullptr;
+#else
+    static void* handle = []() -> void* {
+        if (const char* path = std::getenv("FERROUI_LIBRARY"); path && *path) {
+            return dlopen(path, RTLD_LAZY | RTLD_LOCAL);
+        }
+        return RTLD_DEFAULT;
+    }();
+    void* sym = dlsym(handle, name);
+    if (!sym && handle != RTLD_DEFAULT) {
+        sym = dlsym(RTLD_DEFAULT, name);
+    }
+    return sym;
+#endif
+}
+
+template <class Fn>
+inline Fn require_symbol(const char* name) {
+    void* sym = resolve_raw_symbol(name);
+    if (!sym) {
+        throw Error(
+            FERRO_NOT_SUPPORTED,
+            std::string("symbol '") + name +
+                "' is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library");
+    }
+    return reinterpret_cast<Fn>(sym);
+}
+
+}  // namespace detail
+
+/// Returns true when `name` is exported by the loaded FerroUI library (#2105, #2118).
+inline bool has_symbol(const char* name) noexcept {
+    return detail::resolve_raw_symbol(name) != nullptr;
+}
+
+/// Non-owning typed view matching `std::span<T>` in C++20 and usable under C++17 as well.
+#if defined(__cplusplus) && __cplusplus >= 202002L
+template <class T>
+using MemorySpan = std::span<T>;
+#else
+template <class T>
+class MemorySpan {
+public:
+    constexpr MemorySpan() noexcept = default;
+    constexpr MemorySpan(T* data, std::size_t size) noexcept : data_(data), size_(size) {}
+    constexpr T* data() const noexcept { return data_; }
+    constexpr std::size_t size() const noexcept { return size_; }
+    constexpr bool empty() const noexcept { return size_ == 0; }
+    constexpr T* begin() const noexcept { return data_; }
+    constexpr T* end() const noexcept { return data_ + size_; }
+    constexpr T& operator[](std::size_t index) const noexcept { return data_[index]; }
+private:
+    T* data_ = nullptr;
+    std::size_t size_ = 0;
+};
+#endif
+
+/// Asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21), resolved lazily.
+class Operation {
+public:
+    explicit Operation(std::int64_t id = 0) noexcept : id_(id) {}
+    Operation(const Operation&) = delete;
+    Operation& operator=(const Operation&) = delete;
+    Operation(Operation&& other) noexcept : id_(std::exchange(other.id_, 0)) {}
+    Operation& operator=(Operation&& other) noexcept {
+        if (this != &other) {
+            release_nothrow();
+            id_ = std::exchange(other.id_, 0);
+        }
+        return *this;
+    }
+    ~Operation() { release_nothrow(); }
+
+    static Operation create() {
+        auto fn = detail::require_symbol<std::int64_t (*)()>("ferro_operation_new");
+        std::int64_t op = fn();
+        if (op <= 0) {
+            detail::fail(static_cast<FerroStatus>(op));
+        }
+        return Operation(op);
+    }
+
+    std::int64_t id() const noexcept { return id_; }
+
+    FerroStatus status() const {
+        return detail::require_symbol<FerroStatus (*)(std::int64_t)>("ferro_operation_status")(id_);
+    }
+
+    double progress() const {
+        return detail::require_symbol<double (*)(std::int64_t)>("ferro_operation_progress")(id_);
+    }
+
+    void set_progress(double value) {
+        detail::check(detail::require_symbol<FerroStatus (*)(std::int64_t, double)>("ferro_operation_set_progress")(id_, value));
+    }
+
+    std::int64_t value() const {
+        return detail::require_symbol<std::int64_t (*)(std::int64_t)>("ferro_operation_value")(id_);
+    }
+
+    void set_value(std::int64_t value) {
+        detail::check(detail::require_symbol<FerroStatus (*)(std::int64_t, std::int64_t)>("ferro_operation_set_value")(id_, value));
+    }
+
+    std::string error() const {
+        const char* msg = detail::require_symbol<const char* (*)(std::int64_t)>("ferro_operation_error")(id_);
+        return msg ? std::string(msg) : std::string();
+    }
+
+    void complete(FerroStatus status = FERRO_OK, std::string_view message = {}) {
+        auto fn = detail::require_symbol<FerroStatus (*)(std::int64_t, FerroStatus, const char*, std::int64_t)>("ferro_operation_complete");
+        detail::check(fn(id_, status, message.empty() ? nullptr : message.data(), static_cast<std::int64_t>(message.size())));
+    }
+
+    void cancel() {
+        detail::check(detail::require_symbol<FerroStatus (*)(std::int64_t)>("ferro_operation_cancel")(id_));
+    }
+
+    void release() {
+        if (std::int64_t cur = std::exchange(id_, 0); cur != 0) {
+            detail::check(detail::require_symbol<FerroStatus (*)(std::int64_t)>("ferro_operation_release")(cur));
+        }
+    }
+
+private:
+    void release_nothrow() noexcept {
+        if (std::int64_t cur = std::exchange(id_, 0); cur != 0) {
+            if (auto* raw = detail::resolve_raw_symbol("ferro_operation_release")) {
+                reinterpret_cast<FerroStatus (*)(std::int64_t)>(raw)(cur);
+            }
+        }
+    }
+
+    std::int64_t id_ = 0;
+};
+
+/// Zero-copy RAII view over a `FerroSlice` returned by a generated `*_view` function
+/// (docs/c-abi-generator.md, section 8). Releases its token via lazy `ferro_slice_release`.
+template <class T>
+class SliceView {
+public:
+    SliceView() noexcept = default;
+    SliceView(const void* data, std::int64_t count, std::int64_t item_size, std::int64_t token) noexcept
+        : data_(static_cast<const T*>(data)),
+          count_(count > 0 ? static_cast<std::size_t>(count) : 0),
+          item_size_(item_size),
+          token_(token) {}
+    SliceView(const SliceView&) = delete;
+    SliceView& operator=(const SliceView&) = delete;
+    SliceView(SliceView&& other) noexcept
+        : data_(std::exchange(other.data_, nullptr)),
+          count_(std::exchange(other.count_, 0)),
+          item_size_(std::exchange(other.item_size_, 0)),
+          token_(std::exchange(other.token_, 0)) {}
+    ~SliceView() { release_nothrow(); }
+
+    MemorySpan<const T> span() const noexcept { return MemorySpan<const T>(data_, count_); }
+    std::size_t size() const noexcept { return count_; }
+    std::int64_t item_size() const noexcept { return item_size_; }
+
+    void release() {
+        if (std::int64_t cur = std::exchange(token_, 0); cur != 0) {
+            data_ = nullptr;
+            count_ = 0;
+            detail::check(detail::require_symbol<FerroStatus (*)(std::int64_t)>("ferro_slice_release")(cur));
+        }
+    }
+
+private:
+    void release_nothrow() noexcept {
+        if (std::int64_t cur = std::exchange(token_, 0); cur != 0) {
+            if (auto* raw = detail::resolve_raw_symbol("ferro_slice_release")) {
+                reinterpret_cast<FerroStatus (*)(std::int64_t)>(raw)(cur);
+            }
+        }
+    }
+
+    const T* data_ = nullptr;
+    std::size_t count_ = 0;
+    std::int64_t item_size_ = 0;
+    std::int64_t token_ = 0;
+};
+
+/// Reference-counted opaque handle returned by generated area functions (#2099).
+class OpaqueHandle {
+public:
+    explicit OpaqueHandle(FerroHandle handle = 0) noexcept : handle_(handle) {}
+    FerroHandle handle() const noexcept { return handle_; }
+    void retain() const {
+        detail::check(detail::require_symbol<FerroStatus (*)(FerroHandle)>("ferro_opaque_retain")(handle_));
+    }
+    void release() {
+        if (FerroHandle cur = std::exchange(handle_, 0); cur != 0) {
+            detail::check(detail::require_symbol<FerroStatus (*)(FerroHandle)>("ferro_opaque_release")(cur));
+        }
+    }
+private:
+    FerroHandle handle_ = 0;
+};
+"""
+
+
+def _cpp_ident(name):
+    return name + "_" if name in RESERVED else name
+
+
+def _emit_model_v2_cpp(model, manifest):
+    functions = manifest.get("functions", []) if manifest else []
+    areas = manifest.get("generated_areas", []) if manifest else []
+    include_showcase = manifest is None
+    if not include_showcase and not functions and not areas:
+        return []
+    structs, defines, fns = _cm2.select_generated(
+        Path(ROOT), model, functions=functions, areas=areas, include_showcase=include_showcase
+    )
+    lines = ["// ---- model format 2: generated structs, constants and lazy area functions (#2105) ----",
+             "namespace generated {", ""]
+    for df in defines:
+        lines.append(f"inline constexpr std::int32_t {df.name} = {df.value};")
+    if defines:
+        lines.append("")
+    for st in structs:
+        if st.doc:
+            lines += comment(st.doc, "")
+        lines.append(f"struct {st.name} {{")
+        for fld in st.fields:
+            dims = "".join(f"[{d}]" for d in fld.array_dims)
+            lines.append(f"    {fld.c_type} {_cpp_ident(fld.name)}{dims};")
+        lines.append("};")
+        lines.append("")
+    for fn in fns:
+        c_types = []
+        sig_params = []
+        call_args = []
+        for idx, p in enumerate(fn.params):
+            pname = _cpp_ident(p.name or f"arg{idx}")
+            if p.is_fn_ptr:
+                c_types.append("void*")
+                sig_params.append(f"void* {pname}")
+            else:
+                c_types.append(p.c_type)
+                sig_params.append(f"{p.c_type} {pname}")
+            call_args.append(pname)
+        fn_ptr_t = f"{fn.ret_type} (*)({', '.join(c_types)})"
+        lines.append(f"inline {fn.ret_type} {fn.name}({', '.join(sig_params)}) {{")
+        lines.append(f'    auto fn = ::ferroui::detail::require_symbol<{fn_ptr_t}>("{fn.name}");')
+        prefix = "" if fn.ret_type == "void" else "return "
+        lines.append(f"    {prefix}fn({', '.join(call_args)});")
+        lines.append("}")
+        lines.append("")
+    lines.append("}  // namespace generated")
+    lines.append("")
+    return lines
 
 RUN = r"""
 /// Checks that the library is the one of these bindings: its ABI, the model its IDs come from, and
@@ -802,8 +1078,11 @@ def generate(model, manifest=None):
     events = {event["name"]: event for event in model["events"]}
     lines = [HEADER, "//", "// The C++ bindings of FerroUI (bindings/README.md, docs/c-abi.md): header-only, over the C ABI.",
              "", "#pragma once", "", "#include <cstddef>", "#include <cstdint>", "#include <cstdio>",
-             "#include <exception>", "#include <stdexcept>", "#include <string>", "#include <string_view>",
-             "#include <type_traits>", "#include <utility>", "", '#include "ferroui.h"']
+             "#include <cstdlib>", "#include <exception>", "#include <stdexcept>", "#include <string>", "#include <string_view>",
+             "#include <type_traits>", "#include <utility>",
+             "#if defined(_WIN32)", "#include <windows.h>", "#else", "#include <dlfcn.h>", "#endif",
+             "#if defined(__cplusplus) && __cplusplus >= 202002L", "#include <span>", "#endif",
+             "", '#include "ferroui.h"']
     lines += RUNTIME.rstrip("\n").split("\n")
     lines += ["", f"inline constexpr std::int64_t api_fingerprint = {_int64(model['fingerprint'])};",
               f"inline constexpr std::int64_t selection_fingerprint = {_int64(selection.fingerprint)};", ""]
@@ -815,6 +1094,8 @@ def generate(model, manifest=None):
         lines += ANIMATIONS.strip("\n").split("\n") + [""]
     if "headless" in selection.groups:
         lines += HEADLESS.strip("\n").split("\n") + [""]
+    lines += MODEL_V2_RUNTIME.strip("\n").split("\n") + [""]
+    lines += _emit_model_v2_cpp(model, manifest)
     # The enumerations the classes of the selection use.
     used = set()
     classes = ordered(model, selection)
