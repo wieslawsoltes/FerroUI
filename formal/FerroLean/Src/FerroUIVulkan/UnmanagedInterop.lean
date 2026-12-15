@@ -25,6 +25,6 @@ theorem take_until_nul_spec (bs : List Nat) :
 theorem utf8_buffer_array_nul_prefix_free_and_len_preserved (ss : List (List Nat)) :
     (ss.map takeUntilNul).length = ss.length ∧
     ∀ s ∈ ss, 0 ∉ takeUntilNul s := by
-  refine ⟨List.length_map _ _, fun s _ => (take_until_nul_spec s).2⟩
+  refine ⟨List.length_map _, fun s _ => (take_until_nul_spec s).2⟩
 
 end FerroLean.Src.FerroUIVulkan.UnmanagedInterop

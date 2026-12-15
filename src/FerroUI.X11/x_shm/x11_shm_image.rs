@@ -124,6 +124,18 @@ impl X11ShmImage {
             return false;
         }
         let gc = xlib::x_create_gc(self.deferred_display, window_x_id);
+        let status = self.put_with_gc(window_x_id, gc);
+        xlib::x_free_gc(self.deferred_display, gc);
+        status
+    }
+
+    /// Submits this image using a caller-owned reusable `GC` to avoid per-frame `XCreateGC`/`XFreeGC`
+    /// protocol traffic on the deferred X11 connection.
+    pub fn put_with_gc(&self, window_x_id: XID, gc: xlib::GC) -> bool {
+        let image = self.shm_image.get();
+        if image.is_null() {
+            return false;
+        }
         // SAFETY: the image is live (checked above) and its data is the attached segment.
         let status = unsafe {
             xlib::x_shm_put_image(
@@ -141,7 +153,6 @@ impl X11ShmImage {
             )
         };
         xlib::x_flush(self.deferred_display);
-        xlib::x_free_gc(self.deferred_display, gc);
         status
     }
 

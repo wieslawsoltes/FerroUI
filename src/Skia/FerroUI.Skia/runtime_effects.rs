@@ -150,8 +150,24 @@ pub(crate) fn compile_named(kind: ProgramKind, source: &str, name: &str) -> Opti
             None
         }
     };
-    CACHE.with(|cache| cache.borrow_mut()[index].insert(source.to_owned(), compiled.clone()));
+    const MAX_CACHED_EFFECTS_PER_KIND: usize = 256;
+    CACHE.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        if cache[index].len() >= MAX_CACHED_EFFECTS_PER_KIND {
+            cache[index].clear();
+        }
+        cache[index].insert(source.to_owned(), compiled.clone());
+    });
     compiled
+}
+
+/// Clears dynamically compiled runtime-effect cache entries on the current thread.
+pub(crate) fn trim_cache() {
+    CACHE.with(|cache| {
+        for map in cache.borrow_mut().iter_mut() {
+            map.clear();
+        }
+    });
 }
 
 /// Why a uniform block or the children of an effect do not match its

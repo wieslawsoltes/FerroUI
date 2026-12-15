@@ -40,7 +40,7 @@ theorem regular_snap_fixed_brackets (est step offset : Int) (hstep : step > 0) :
     prev ≤ est ∧ est < prev + step := by
   simp only [regularSnapPrevFixed]
   have hdiv : step * ((est - offset) / step) + (est - offset) % step = est - offset :=
-    Int.ediv_add_emod (est - offset) step
+    Int.mul_ediv_add_emod (est - offset) step
   have h0 : 0 ≤ (est - offset) % step := Int.emod_nonneg (est - offset) (Int.ne_of_gt hstep)
   have h1 : (est - offset) % step < step := Int.emod_lt_of_pos (est - offset) hstep
   have hcomm : ((est - offset) / step) * step = step * ((est - offset) / step) := Int.mul_comm _ _
