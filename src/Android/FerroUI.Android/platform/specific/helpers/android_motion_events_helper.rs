@@ -241,11 +241,13 @@ impl AndroidMotionEventsHelper {
                     modifiers,
                     i64::from(pointer.id),
                 );
-                let history = pointer.history.clone();
-                let create: Box<dyn FnOnce() -> Option<Vec<RawPointerPoint>>> =
-                    Box::new(move || Some(history.iter().map(|sample| Self::create_point(sample, scaling)).collect()));
-                let intermediate_points: IntermediatePoints = Rc::new(LazyCell::new(create));
-                args.set_intermediate_points(Some(intermediate_points));
+                if !pointer.history.is_empty() {
+                    let history = pointer.history.clone();
+                    let create: Box<dyn FnOnce() -> Option<Vec<RawPointerPoint>>> =
+                        Box::new(move || Some(history.iter().map(|sample| Self::create_point(sample, scaling)).collect()));
+                    let intermediate_points: IntermediatePoints = Rc::new(LazyCell::new(create));
+                    args.set_intermediate_points(Some(intermediate_points));
+                }
                 view.dispatch_input(Rc::new(args));
             }
         } else {

@@ -3,7 +3,7 @@
 
 use crate::device::{ExternalImage, ProGpuDevice, ProGpuEngine, TargetFormat};
 use crate::effects::LayerEffects;
-#[cfg(any(target_os = "macos", target_os = "ios", test))]
+#[cfg(any(not(target_os = "emscripten"), test))]
 use crate::groups::{GroupFrame, GroupTree};
 use crate::native_abi::progpu::progpu_native_color;
 use crate::notes;
@@ -50,7 +50,7 @@ impl GpuTexture {
         })
     }
 
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(not(target_os = "emscripten"))]
     pub(crate) fn new_with_format(
         device: &Rc<ProGpuDevice>,
         width: u32,
@@ -121,12 +121,12 @@ pub(crate) struct SampledTexture {
     pub(crate) generation: u64,
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(not(target_os = "emscripten"))]
 pub(crate) type RenderAndCopyCallback =
     Box<dyn FnOnce(wgpu::Texture, Option<wgpu::TextureView>, u32, u32) -> Box<dyn FnOnce()>>;
 
 /// Direct present strategy passed from `ProGpuPipelinedLayer::blit_replacing` into `MetalRenderTarget`.
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(not(target_os = "emscripten"))]
 pub(crate) enum PresentBlit {
     Copy(Rc<GpuTexture>, Box<dyn FnOnce()>, Box<dyn FnOnce()>),
     RenderAndCopy(u32, u32, RenderAndCopyCallback),
@@ -137,17 +137,17 @@ pub(crate) struct Recording {
     pub(crate) scene: SceneBuilder,
     pub(crate) error: Option<SceneBuildError>,
     pub(crate) images: Vec<SampledTexture>,
-    #[cfg(any(target_os = "macos", target_os = "ios", test))]
+    #[cfg(any(not(target_os = "emscripten"), test))]
     pub(crate) groups: Option<GroupFrame>,
     pub(crate) frame_clear: Option<progpu_native_color>,
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(not(target_os = "emscripten"))]
     pub(crate) has_effects: bool,
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(not(target_os = "emscripten"))]
     pub(crate) present_blit: Option<PresentBlit>,
 }
 
 impl Recording {
-    #[cfg(any(target_os = "macos", target_os = "ios", test))]
+    #[cfg(any(not(target_os = "emscripten"), test))]
     pub(crate) fn render_whole(
         &mut self,
         engine: &ProGpuEngine,
