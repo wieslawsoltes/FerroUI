@@ -298,6 +298,31 @@
       "path": "ferroui_x11::x_shm::X11ShmImage::put_with_gc",
       "kind": "method",
       "reason": "Low-level X11 MIT-SHM present helper taking raw Xlib `XID` and `xlib::GC` handles (#2357); internal to the X11 software framebuffer path and not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_base::diagnostics::MemoryCounterProvider",
+      "kind": "trait",
+      "reason": "Non-dyn-compatible Rust subsystem trait with a static `memory_counters()` function pointer registered by crate internals (#1909); foreign hosts read counters through `MemoryDiagnostics`."
+    },
+    {
+      "path": "ferroui_base::diagnostics::MemoryCounterProvider::memory_counters",
+      "kind": "trait_method",
+      "reason": "Static associated function on `MemoryCounterProvider` with no receiver (#1909); invoked through internal Rust subsystem registration rather than a C vtable."
+    },
+    {
+      "path": "ferroui_base::diagnostics::MemoryCounter::count",
+      "kind": "constructor",
+      "reason": "Generic `impl Into<Cow<'static, str>>` Rust convenience constructor for crate-internal counter sources (#1909); `MemoryCounter` fields and accessors are exposed through the generated C ABI."
+    },
+    {
+      "path": "ferroui_base::diagnostics::MemoryCounter::bytes",
+      "kind": "constructor",
+      "reason": "Generic `impl Into<Cow<'static, str>>` Rust convenience constructor for crate-internal counter sources (#1909); `MemoryCounter` fields and accessors are exposed through the generated C ABI."
+    },
+    {
+      "path": "ferroui_base::diagnostics::MemoryDiagnostics::register_source",
+      "kind": "static_method",
+      "reason": "Takes a Rust function pointer `fn() -> Vec<MemoryCounter>` for crate-internal subsystem counter registration (#1909); foreign callers query snapshots and values via `MemoryDiagnostics`."
     }
   ]
 }

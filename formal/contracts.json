@@ -58195,6 +58195,20 @@
       "law": "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.memory_counters_twelve_slots_distinct",
       "pattern": "const NAMES: \\[&str; 12\\] =[\\s\\S]*?fn labelled\\(values: \\[u64; 12\\]\\)",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api_base.memory_counter_unit_conversion",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip",
+      "pattern": "pub fn memory_counter_unit_from\\(value: i32\\)[\\s\\S]*?pub fn memory_counter_unit_to\\(",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api_frameworks.diagnostics_memory_page_capi_shims",
+      "file": "src/FerroUI.CApi.Frameworks/generated/diagnostics.rs",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation",
+      "pattern": "pub unsafe extern \"C\" fn ferro_main_view_model_memory_tab\\([\\s\\S]*?pub unsafe extern \"C\" fn ferro_main_view_model_memory_page\\(",
+      "dotall": true
     }
   ]
 }

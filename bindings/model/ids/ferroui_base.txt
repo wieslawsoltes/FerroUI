@@ -11133,3 +11133,14 @@
 11132	method ferroui_base::rendering::composition::Compositor::trim_memory
 11133	static_method ferroui_base::rendering::composition::Compositor::trim_all_on_current_thread
 11134	static_method ferroui_base::rendering::composition::Compositor::request_memory_trim
+11135	enum ferroui_base::diagnostics::MemoryCounterUnit
+11136	struct ferroui_base::diagnostics::MemoryCounter
+11137	function ferroui_base::diagnostics::format_bytes
+11138	struct ferroui_base::diagnostics::MemoryDiagnostics
+11139	method ferroui_base::diagnostics::MemoryCounter::key
+11140	method ferroui_base::diagnostics::MemoryCounter::display_value
+11141	assoc_const ferroui_base::diagnostics::MemoryDiagnostics::ENABLED
+11142	static_method ferroui_base::diagnostics::MemoryDiagnostics::snapshot
+11143	static_method ferroui_base::diagnostics::MemoryDiagnostics::value
+11144	static_method ferroui_base::diagnostics::MemoryDiagnostics::visual_tree_counters
+11145	static_method ferroui_base::diagnostics::MemoryDiagnostics::report
