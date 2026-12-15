@@ -90,6 +90,10 @@ impl IPlatformRenderInterfaceContext for Context {
         })
     }
     fn trim_memory(&self, level: MemoryTrimLevel) {
+        if matches!(level, MemoryTrimLevel::Background | MemoryTrimLevel::Critical) {
+            crate::drawing::trim_path_cache();
+            crate::fonts::trim_font_caches();
+        }
         let native_level = match level {
             MemoryTrimLevel::Idle => 0,
             MemoryTrimLevel::Background => 1,
@@ -126,6 +130,10 @@ impl IRenderTarget for Target {
             retains_previous_frame_contents: true,
             is_suitable_for_direct_rendering: true,
         }
+    }
+
+    fn clips_regions_per_draw(&self) -> bool {
+        true
     }
 
     /// Defers frames whose scene size does not match the current HWND client size (beyond one
