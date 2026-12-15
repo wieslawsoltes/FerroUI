@@ -96,7 +96,7 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("css_mirror_style 1 1", "1"),
     ("css_mirror_style 0 14", "-14"),
     ("sfnt_checksum 0", "2981146554"),
-    ("codebase_unit_count", "197"),
+    ("codebase_unit_count", "200"),
     ("vi_quantize 0 32", "0"),
     ("vi_quantize 150 32", "160"),
     ("vi_decode_mode 64 64 256 256", "full"),
