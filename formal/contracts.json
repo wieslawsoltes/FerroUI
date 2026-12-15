@@ -57973,6 +57973,46 @@
       "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.font_manager_impl_buffer_capacity_and_subslice_safe"
     },
     {
+      "id": "src.ferro_ui_base.full_redraw_restored_on_not_ready_or_corrupted",
+      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_target.rs",
+      "pattern": "if full_redraw_consumed_ahead && \\(!drawn_ahead \\|\\| matches!\\(error, RenderTargetError::Corrupted\\(_\\)\\)\\)",
+      "law": "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf.request_full_redraw_guarantees_draw_on_retained_target"
+    },
+    {
+      "id": "src.ferro_ui_skia.gl_render_target_narrow_state_reset_and_cached_samples",
+      "file": "src/Skia/FerroUI.Skia/gpu/open_gl/gl_render_target.rs",
+      "pattern": "let same_target = self\\.gr_context\\.note_gl_target_frame\\(self\\.target_id\\);",
+      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_open_gl_gl_render_target_lifecycle_close_fail_closed"
+    },
+    {
+      "id": "src.ferro_ui_skia.ganesh_periodic_deferred_cleanup_cross_platform",
+      "file": "src/Skia/FerroUI.Skia/gpu/ganesh/ganesh_gr_context.rs",
+      "pattern": "if count % CLEANUP_INTERVAL == 0 \\{[\\s\\S]*?perform_deferred_cleanup",
+      "dotall": true,
+      "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"
+    },
+    {
+      "id": "src.ferro_ui_skia.pipelined_layer_apple_bgra8888",
+      "file": "src/Skia/FerroUI.Skia/gpu/graphite/pipelined_layer.rs",
+      "pattern": "#\\[cfg\\(target_vendor = \"apple\"\\)\\]\\s*let color_type = ColorType::BGRA8888;",
+      "dotall": true,
+      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_graphite_pipelined_layer_layer_texture_kind_discriminants_valid"
+    },
+    {
+      "id": "src.ferro_ui_vello.window_surface_deferred_acquire_and_cached_caps",
+      "file": "src/Vello/FerroUI.Vello/gpu/window_surface.rs",
+      "pattern": "struct SurfaceCaps \\{[\\s\\S]*?if let Some\\(texture\\) = state\\.acquire\\(&\\*handle, pixel_size\\)",
+      "dotall": true,
+      "law": "FerroLean.Src.Vello.FerroUIVello.GpuFiles.gpu_window_surface_lifecycle_close_fail_closed"
+    },
+    {
+      "id": "src.ferro_ui_vello.wgpu_device_direct_copy_and_pipeline_cache",
+      "file": "src/Vello/FerroUI.Vello/gpu/vello_wgpu_device.rs",
+      "pattern": "fn open_pipeline_cache\\([\\s\\S]*?pub fn copy_texture_to_target\\(",
+      "dotall": true,
+      "law": "FerroLean.Src.Vello.FerroUIVello.GpuFiles.gpu_vello_wgpu_device_buffer_capacity_and_subslice_safe"
+    },
+    {
       "id": "src.ferro_ui_quartz.crlf_mapped_to_zero_advance_space_no_notdef",
       "file": "src/Quartz/FerroUI.Quartz/fonts.rs",
       "pattern": "Some\\(&10 \\| &13\\) => \\{",
