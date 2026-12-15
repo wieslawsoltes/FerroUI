@@ -14,7 +14,7 @@ export class ResizeHandler {
 
     private static ownerWindowOf(element: Element | null | undefined): Window & typeof globalThis {
         const view = element?.ownerDocument?.defaultView;
-        return (view ?? window) as Window & typeof globalThis;
+        return view ?? window;
     }
 
     private static getComputedStyleOf(element: Element): CSSStyleDeclaration {
