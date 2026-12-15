@@ -39,6 +39,7 @@ pub struct PlatformRenderInterface {
 impl PlatformRenderInterface {
     /// Creates the render interface of the given options.
     pub fn new(options: VelloOptions) -> Self {
+        ferroui_base::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
         Self { rendering_modes: options.rendering_mode_order() }
     }
 
@@ -152,12 +153,6 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
     fn load_bitmap_from_file(&self, file_name: &str) -> io::Result<Arc<ferroui_base::platform::SharedBitmapImpl>> {
         let mut stream = File::open(file_name)?;
         self.load_bitmap(&mut stream)
-    }
-
-    fn bitmap_decoder(&self) -> Option<&'static ferroui_base::platform::BitmapDecoder> {
-        // The loading of the bitmaps every application links: decoding off the UI thread adds no
-        // code of the backend (docs/binary-size.md, section 4.36).
-        Some(&BITMAP_DECODER)
     }
 
     fn load_bitmap(&self, stream: &mut dyn Read) -> io::Result<Arc<ferroui_base::platform::SharedBitmapImpl>> {

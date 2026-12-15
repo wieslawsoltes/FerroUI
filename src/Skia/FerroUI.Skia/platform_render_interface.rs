@@ -54,6 +54,7 @@ impl PlatformRenderInterface {
     /// `use_stencil_buffers` opts into stencil-based path rendering; both
     /// only matter for GPU contexts.
     pub fn new(max_resource_bytes: Option<i64>, use_stencil_buffers: Option<bool>) -> Self {
+        ferroui_base::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
         Self { max_resource_bytes, use_stencil_buffers, default_pixel_format: to_pixel_format(ColorType::N32) }
     }
 
@@ -255,12 +256,6 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
     fn load_bitmap_from_file(&self, file_name: &str) -> io::Result<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> {
         let mut stream = File::open(file_name)?;
         self.load_bitmap(&mut stream)
-    }
-
-    fn bitmap_decoder(&self) -> Option<&'static ferroui_base::platform::BitmapDecoder> {
-        // The loading of the bitmaps every application links: decoding off the UI thread adds no
-        // code of the backend (docs/binary-size.md, section 4.36).
-        Some(&BITMAP_DECODER)
     }
 
     fn load_bitmap(&self, stream: &mut dyn Read) -> io::Result<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> {

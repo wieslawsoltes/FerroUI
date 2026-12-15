@@ -57998,14 +57998,14 @@
       "id": "src.skia.ferro_ui_skia.bitmap_decoder_worker_binding",
       "file": "src/Skia/FerroUI.Skia/platform_render_interface.rs",
       "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.platform_render_interface_stride_align_idempotent",
-      "pattern": "fn bitmap_decoder\\(&self\\) -> Option<&'static ferroui_base::platform::BitmapDecoder>[\\s\\S]*?static BITMAP_DECODER:",
+      "pattern": "set_backend_bitmap_decoder\\(&BITMAP_DECODER\\)[\\s\\S]*?static BITMAP_DECODER:",
       "dotall": true
     },
     {
       "id": "src.vello.ferro_ui_vello.bitmap_decoder_worker_binding",
       "file": "src/Vello/FerroUI.Vello/platform_render_interface.rs",
       "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.platform_render_interface_stride_align_idempotent",
-      "pattern": "fn bitmap_decoder\\(&self\\) -> Option<&'static ferroui_base::platform::BitmapDecoder>[\\s\\S]*?static BITMAP_DECODER:",
+      "pattern": "set_backend_bitmap_decoder\\(&BITMAP_DECODER\\)[\\s\\S]*?static BITMAP_DECODER:",
       "dotall": true
     },
     {

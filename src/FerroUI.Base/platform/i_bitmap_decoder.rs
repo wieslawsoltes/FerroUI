@@ -40,7 +40,7 @@ impl DecodedImage {
 }
 
 /// How a backend whose bitmaps can be made on any thread decodes on the image workers
-/// ([`IPlatformRenderInterface::bitmap_decoder`]), as long as the process lives (a backend gives a
+/// ([`set_backend_bitmap_decoder`]), as long as the process lives (a backend gives a
 /// `static`). Both decode straight into a bitmap of the backend, so the pixels are not copied again
 /// on the UI thread.
 #[derive(Clone, Copy)]
@@ -143,6 +143,50 @@ pub trait IAsyncBitmapDecoder {
 
 /// What makes the asynchronous decoder of the platform on the thread of the first image it decodes.
 pub type PlatformBitmapDecoderFactory = fn() -> Option<Rc<dyn IAsyncBitmapDecoder>>;
+
+/// The off-UI-thread decoder of the rendering backend ([`set_backend_bitmap_decoder`]), as a
+/// pointer: null until a backend sets it.
+static BACKEND_DECODER: AtomicPtr<()> = AtomicPtr::new(std::ptr::null_mut());
+
+#[cfg(test)]
+thread_local! {
+    static TEST_BACKEND_DECODER: std::cell::Cell<Option<Option<&'static BitmapDecoder>>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// Hands over the rendering backend's off-UI-thread bitmap decoder (#1908). Called by a backend
+/// when its render interface is created.
+///
+/// Only [`Bitmap::decode_async`](crate::media::imaging::Bitmap::decode_async) reads this hook:
+/// in an application that decodes no image asynchronously, link-time optimisation removes the
+/// store, the hook, and the backend's static decoder (docs/binary-size.md, section 4.37).
+/// Inlined, so that `decoder` is a constant at the store.
+#[inline(always)]
+pub fn set_backend_bitmap_decoder(decoder: &'static BitmapDecoder) {
+    BACKEND_DECODER.store(decoder as *const BitmapDecoder as *mut (), Ordering::Release);
+}
+
+/// The off-UI-thread decoder of the rendering backend, if the active backend registered one.
+pub(crate) fn current_backend_bitmap_decoder() -> Option<&'static BitmapDecoder> {
+    #[cfg(test)]
+    if let Some(override_decoder) = TEST_BACKEND_DECODER.with(std::cell::Cell::get) {
+        return override_decoder;
+    }
+    let ptr = BACKEND_DECODER.load(Ordering::Acquire);
+    if ptr.is_null() {
+        return None;
+    }
+    // SAFETY: the only non-null value stored in `BACKEND_DECODER` is a `&'static BitmapDecoder`
+    // written by `set_backend_bitmap_decoder`.
+    Some(unsafe { &*(ptr as *const BitmapDecoder) })
+}
+
+#[cfg(test)]
+pub(crate) fn set_test_backend_bitmap_decoder(
+    decoder: Option<Option<&'static BitmapDecoder>>,
+) -> Option<Option<&'static BitmapDecoder>> {
+    TEST_BACKEND_DECODER.with(|cell| cell.replace(decoder))
+}
 
 /// The factory of the asynchronous decoder of the platform ([`set_platform_bitmap_decoder`]), as a
 /// pointer: null until a platform sets it.
