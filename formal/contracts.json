@@ -58256,6 +58256,58 @@
       "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_skia_platform_top_level_impl_lifecycle_close_fail_closed",
       "pattern": "self\\.keyboard_helper\\.dispose\\(\\);",
       "note": "#2266: TopLevelImpl::dispose closes its keyboard helper with its pointer helper, so key events after the close are passed on (fail-closed lifecycle)."
+    },
+    {
+      "id": "src.ferro_ui_browser.browser_app_state_browser_window_snapshot_type_contract",
+      "file": "src/Browser/FerroUI.Browser/browser_app_state.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_app_state_browser_window_snapshot_type_contract",
+      "pattern": "pub\\ struct\\ BrowserWindowSnapshot\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_browser.browser_platform_lifetime_events_lifecycle_close_fail_closed",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_lifetime_events.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_platform_lifetime_events_lifecycle_close_fail_closed",
+      "pattern": "pub\\ struct\\ BrowserPlatformLifetimeEvents\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_browser.browser_window_impl_host_kind_discriminants_valid",
+      "file": "src/Browser/FerroUI.Browser/browser_window_impl.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_window_impl_host_kind_discriminants_valid",
+      "pattern": "pub\\ enum\\ BrowserWindowHostKind\\ \\{[\\s\\S]*?Pending\\ =\\ 0,[\\s\\S]*?MainPage\\ =\\ 1,[\\s\\S]*?Popup\\ =\\ 2,[\\s\\S]*?InPageOverlay\\ =\\ 3,",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_browser.interop_window_helper_host_kind_discriminants_valid",
+      "file": "src/Browser/FerroUI.Browser/interop/window_helper.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.InteropFiles.interop_window_helper_host_kind_discriminants_valid",
+      "pattern": "pub\\ const\\ HOST_KIND_PENDING:\\ i32\\ =\\ 0;[\\s\\S]*?pub\\ const\\ HOST_KIND_MAIN_PAGE:\\ i32\\ =\\ 1;[\\s\\S]*?pub\\ const\\ HOST_KIND_POPUP:\\ i32\\ =\\ 2;[\\s\\S]*?pub\\ const\\ HOST_KIND_IN_PAGE_OVERLAY:\\ i32\\ =\\ 3;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_browser.webapp_modules_ferroui_app_state_app_state_helper_type_contract",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/appState.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_ferroui_app_state_app_state_helper_type_contract",
+      "pattern": "export\\ class\\ AppStateHelper\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_browser.webapp_modules_ferroui_browser_windows_host_kind_discriminants_valid",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/browserWindows.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_ferroui_browser_windows_host_kind_discriminants_valid",
+      "pattern": "export\\ const\\ HOST_KIND_PENDING\\ =\\ 0;[\\s\\S]*?export\\ const\\ HOST_KIND_MAIN_PAGE\\ =\\ 1;[\\s\\S]*?export\\ const\\ HOST_KIND_POPUP\\ =\\ 2;[\\s\\S]*?export\\ const\\ HOST_KIND_IN_PAGE_OVERLAY\\ =\\ 3;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_browser.webapp_modules_ferroui_realm_module_exports_contract",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/realm.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_ferroui_realm_module_exports_contract",
+      "pattern": "export\\ function\\ isWindowLike\\("
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.capi_platform_header_browser_host_kind_constants",
+      "file": "src/FerroUI.CApi.Platform/include/ferroui_browser.h",
+      "law": "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_browser_contract",
+      "pattern": "#define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_PENDING 0[\\s\\S]*?#define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_MAIN_PAGE 1[\\s\\S]*?#define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_POPUP 2[\\s\\S]*?#define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_IN_PAGE_OVERLAY 3",
+      "dotall": true
     }
   ]
 }
