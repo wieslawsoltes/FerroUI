@@ -858,15 +858,14 @@ impl Build {
             .filter(|class| parts_constructor(&models, class).is_some())
             .map(|class| class.to_string())
             .collect();
-        let theme_parts: Option<Rc<ThemePartsTables>> = (trimming.enabled || !self.themes.is_empty()).then(|| {
-            let tables = static_names
+        let theme_parts_entries: Option<Vec<(String, String)>> = (trimming.enabled || !self.themes.is_empty()).then(|| {
+            static_names
                 .iter()
                 .filter(|(class, _)| parts_constructor(&models, class).is_some())
                 .map(|(class, name)| (class.clone(), format!("crate::compiled_markup::{name}")))
-                .collect();
-            Rc::new(ThemePartsTables::new(tables))
+                .collect()
         });
-        let mut base_models: Vec<AssemblyModel> = match theme_parts {
+        let mut base_models: Vec<AssemblyModel> = match theme_parts_entries {
             Some(_) => models.clone(),
             None => Vec::new(),
         };
@@ -897,7 +896,7 @@ impl Build {
                 compiled_against = models.clone();
             }
             let started = Instant::now();
-            match self.scan(models, theme_parts.is_some()) {
+            match self.scan(models, theme_parts_entries.is_some()) {
                 Ok(mut scan) => {
                     report.scanned(&scan, started.elapsed());
                     for file in &scan.files {
@@ -906,7 +905,7 @@ impl Build {
                     for diagnostic in scan.diagnostics_of(Severity::Error) {
                         lines.push(format!("cargo::warning={diagnostic}"));
                     }
-                    if theme_parts.is_some() {
+                    if theme_parts_entries.is_some() {
                         base_models.push(scan.model.clone());
                         source_references = std::mem::take(&mut scan.references);
                         let library = scan.files.first().map(|file| file.path.clone()).unwrap_or_default();
@@ -1021,11 +1020,17 @@ impl Build {
             references: MarkupReferencesModel::default(),
         };
         let mut public_compiled_documents: Vec<String> = Vec::new();
+        let mut built_public_compiled_documents: Vec<(usize, Vec<String>)> = Vec::new();
+        let mut built_metadata_documents: Vec<(usize, Vec<DocumentModel>)> = Vec::new();
+        let mut built_theme_units: Vec<(usize, Vec<ThemeUnitsModel>)> = Vec::new();
+        let mut built_exported_classes: Vec<(usize, ClassReferencesModel)> = Vec::new();
         let mut built_modules: Vec<(usize, Module)> = Vec::new();
         let mut symbols = CompiledXamlIndex::new(self.manifest_dir.join("Cargo.toml"));
         let mut built_symbols: Vec<(usize, ferroui_build_scan::compiled_index::CompiledXamlGroup)> = Vec::new();
         let mut document_files = DocumentFiles::default();
         let mut compiled_documents: Vec<String> = Vec::new();
+        let mut built_compiled_documents: Vec<(usize, Vec<String>)> = Vec::new();
+        let mut built_used_themes: Vec<(usize, Vec<String>)> = Vec::new();
 
         // Pre-read all groups in caller order so standalone non-class groups (resource
         // dictionaries, styles) can be compiled before the groups that include or merge them
@@ -1163,6 +1168,8 @@ impl Build {
                     ));
                     continue;
                 };
+                let group_theme_parts =
+                    theme_parts_entries.as_ref().map(|tables| Rc::new(ThemePartsTables::new(tables.clone())));
                 let host = EmitterHost { type_system: type_system.clone(), types, parsers: Vec::new() };
                 let options = TransformOptions {
                     local_assembly: Some(assembly_name.clone()),
@@ -1170,12 +1177,15 @@ impl Build {
                     use_compiled_bindings_by_default: default_compile_bindings,
                     diagnostic_handler: Some(diagnostics.handler()),
                     design_mode: false,
-                    theme_parts: theme_parts.clone(),
+                    theme_parts: group_theme_parts.clone(),
                 };
                 let (constructor, module) = (group.constructor, &module_path);
                 let compiled = with_xaml_backend(self.backend, &image, || {
                     class_group(&host, &**models, &root_uri, &borrowed, &auxiliary_docs, class_document, constructor, module, &options)
                 });
+                if let Some(group_theme_parts) = &group_theme_parts {
+                    built_used_themes.push((caller_index, group_theme_parts.used()));
+                }
                 let reported_errors = diagnostics.report(&mut lines, &mut errors);
                 match compiled {
                     Ok((file, consumed)) => {
@@ -1214,25 +1224,28 @@ impl Build {
                         if !from_units {
                             match x_class_of(&borrowed, class_document) {
                                 Some(class) if !group.constructed_by_its_crate => {
-                                    exported_classes.push(ClassReferencesModel {
-                                        class,
-                                        types: group_roots.types.iter().cloned().collect(),
-                                        keys: group_roots.keys.iter().cloned().collect(),
-                                    });
+                                    built_exported_classes.push((
+                                        caller_index,
+                                        ClassReferencesModel {
+                                            class,
+                                            types: group_roots.types.iter().cloned().collect(),
+                                            keys: group_roots.keys.iter().cloned().collect(),
+                                        },
+                                    ));
                                 }
                                 _ => exported_roots.extend(group_roots),
                             }
                         }
                         if group.exported {
-                            public_compiled_documents.extend(file.loadable_documents().iter().cloned());
+                            built_public_compiled_documents.push((caller_index, file.loadable_documents().to_vec()));
                             // Every document the compiler consumed for the class, the ones merged
                             // into it included, is left out of the raw assets (#850): its content
                             // is in the compiled markup.
-                            compiled_documents.extend(consumed);
-                            metadata.documents.extend(class_metadata.documents);
+                            built_compiled_documents.push((caller_index, consumed));
+                            built_metadata_documents.push((caller_index, class_metadata.documents));
                             // The unit graph of the theme of the class (#568), for the builds of
                             // the applications that construct it.
-                            metadata.theme_units.extend(class_metadata.theme_units);
+                            built_theme_units.push((caller_index, class_metadata.theme_units));
                         }
                     }
                     // The class is not found, or its group does not transform: an error of the
@@ -1259,6 +1272,8 @@ impl Build {
             exported_roots.extend(group_roots);
             let file = match &model_host {
                 Some((type_system, _, types)) => {
+                    let group_theme_parts =
+                        theme_parts_entries.as_ref().map(|tables| Rc::new(ThemePartsTables::new(tables.clone())));
                     let host = EmitterHost { type_system: type_system.clone(), types, parsers: Vec::new() };
                     let options = TransformOptions {
                         local_assembly: Some(assembly_name.clone()),
@@ -1266,11 +1281,15 @@ impl Build {
                         use_compiled_bindings_by_default: default_compile_bindings,
                         diagnostic_handler: Some(diagnostics.handler()),
                         design_mode: false,
-                        theme_parts: theme_parts.clone(),
+                        theme_parts: group_theme_parts.clone(),
                     };
-                    with_xaml_backend(self.backend, &image, || {
+                    let generated = with_xaml_backend(self.backend, &image, || {
                         generate_file_with_auxiliary(&host, &assembly_name, &root_uri, &borrowed, &auxiliary_docs, &options)
-                    })
+                    });
+                    if let Some(group_theme_parts) = &group_theme_parts {
+                        built_used_themes.push((caller_index, group_theme_parts.used()));
+                    }
+                    generated
                 }
                 #[cfg(feature = "runtime-host")]
                 None => {
@@ -1335,11 +1354,15 @@ impl Build {
                         }
                     }
                 }
-                public_compiled_documents.extend(
-                    group_metadata.documents.iter().filter(|document| document.public).map(|document| document.uri.clone()),
-                );
-                metadata.documents.extend(group_metadata.documents);
-                compiled_documents.extend(documents.iter().map(|(name, _)| format!("/{name}")));
+                built_public_compiled_documents.push((
+                    caller_index,
+                    group_metadata.documents.iter().filter(|document| document.public).map(|document| document.uri.clone()).collect(),
+                ));
+                built_metadata_documents.push((caller_index, group_metadata.documents));
+                built_compiled_documents.push((
+                    caller_index,
+                    documents.iter().map(|(name, _)| format!("/{name}")).collect(),
+                ));
             }
             built_modules.push((caller_index, Module { name: group.module.clone(), path, exported: group.exported, file: false }));
         }
@@ -1347,6 +1370,33 @@ impl Build {
         let modules: Vec<Module> = built_modules.into_iter().map(|(_, module)| module).collect();
         built_symbols.sort_by_key(|(caller_index, _)| *caller_index);
         symbols.groups.extend(built_symbols.into_iter().map(|(_, group)| group));
+        built_public_compiled_documents.sort_by_key(|(caller_index, _)| *caller_index);
+        for (_, uris) in built_public_compiled_documents {
+            public_compiled_documents.extend(uris);
+        }
+        built_metadata_documents.sort_by_key(|(caller_index, _)| *caller_index);
+        for (_, docs) in built_metadata_documents {
+            metadata.documents.extend(docs);
+        }
+        built_theme_units.sort_by_key(|(caller_index, _)| *caller_index);
+        for (_, units) in built_theme_units {
+            metadata.theme_units.extend(units);
+        }
+        built_compiled_documents.sort_by_key(|(caller_index, _)| *caller_index);
+        for (_, docs) in built_compiled_documents {
+            compiled_documents.extend(docs);
+        }
+        built_exported_classes.sort_by_key(|(caller_index, _)| *caller_index);
+        exported_classes.extend(built_exported_classes.into_iter().map(|(_, class)| class));
+        built_used_themes.sort_by_key(|(caller_index, _)| *caller_index);
+        let mut used_themes: Vec<String> = Vec::new();
+        for (_, classes) in built_used_themes {
+            for class in classes {
+                if !used_themes.iter().any(|known| known == &class) {
+                    used_themes.push(class);
+                }
+            }
+        }
         set_compile_time_declared_properties(declared_properties);
         for path in &self.checked_in_metadata {
             rerun(&mut lines, path);
@@ -1397,7 +1447,7 @@ impl Build {
         // closure of the roots over the unit graph of each theme, from the roots of every group
         // and of the sources, with the base classes and the creates edges of the type models.
         let mut parts_tables: Vec<PartsTable> = Vec::new();
-        if let Some(theme_parts) = &theme_parts {
+        if theme_parts_entries.is_some() {
             lines.push(format!("cargo::rerun-if-env-changed={FULL_THEMES_VARIABLE}"));
             let mut roots = document_roots.clone();
             roots.names.extend(trimming.roots.iter().cloned());
@@ -1408,7 +1458,7 @@ impl Build {
             // The themes the code of the crate constructs (`Build::theme`), by the name of the
             // class or its full name. The code names the table by its established name, so a name
             // another class of the dependencies has too is an error that names both (#849).
-            let mut used = theme_parts.used();
+            let mut used = used_themes;
             for stated in &self.themes {
                 let class = dependencies
                     .iter()
