@@ -298,7 +298,7 @@ test("ProGpuWebGpuBridge uses direct cross-window WebGPU when supported and prox
 });
 
 test("installCrossRealmWebGlHasInstance makes foreign-realm WebGL2 contexts and textures pass instanceof", async () => {
-    const realm = await loadModule("modules/ferroui/realm.ts");
+    const { Realm } = await import(`${moduleUrl}#${++seq}`);
 
     class FakeOpenerWebGL2 {}
     class FakeOpenerTexture {}
@@ -323,7 +323,7 @@ test("installCrossRealmWebGlHasInstance makes foreign-realm WebGL2 contexts and 
     assert.equal(foreignCtx instanceof FakeOpenerWebGL2, false);
     assert.equal(foreignTex instanceof FakeOpenerTexture, false);
 
-    realm.installCrossRealmWebGlHasInstance(scope);
+    Realm.installCrossRealmWebGlHasInstance(scope);
 
     assert.equal(sameCtx instanceof FakeOpenerWebGL2, true);
     assert.equal(foreignCtx instanceof FakeOpenerWebGL2, true);

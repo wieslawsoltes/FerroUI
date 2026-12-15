@@ -1,4 +1,4 @@
-import { devicePixelRatioOf, getComputedStyleOf, ownerWindowOf } from "../realm";
+import { getComputedStyleOf, ownerWindowOf } from "../realm";
 
 type SizeCallback = (width: number, height: number, dpr: number) => void;
 
@@ -15,7 +15,8 @@ export class ResizeHandler {
     private static readonly states = new WeakMap<object, WindowResizeState>();
 
     private static currentDpr(win: Window & typeof globalThis): number {
-        return devicePixelRatioOf(win);
+        const dpr = win.devicePixelRatio;
+        return Number.isFinite(dpr) && dpr > 0 ? dpr : 1;
     }
 
     private static getOrCreateState(win: Window & typeof globalThis): WindowResizeState {
