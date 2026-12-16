@@ -704,13 +704,16 @@ it is full at its largest size it starts again with the glyphs of the current fr
 evicted one by one yet. The transfer from coverage to alpha is applied when a glyph is drawn, not
 when it is rasterized, so one tile serves every colour.
 
-**Placement.** Upright text at one scale is drawn texel for texel: every glyph lies on a whole
+**Placement.** Upright text at a standard UI scale (quarter-integer steps in `[0.5, 4.0]`) or at
+the active render target's own DPR/zoom scaling in `[0.5, 6.0]` (including fractional browser zoom
+levels such as 90 %, 110 %, 180 % and mobile DPRs such as 2.625 or 2.75, propagated from render
+targets into retained compositor layers) is drawn texel for texel: every glyph lies on a whole
 device pixel, the quarter pixel its origin falls on is the phase its raster is made for, and the
 baseline is on a whole pixel (the Skia backend snaps the baseline the same way). The atlas is
 sampled at texel centres there, where the linear filter of the engine returns the texel unchanged,
-so nothing is blurred. Text under a rotation, a skew or an uneven scale is rasterized at
-the scale of its transform, in steps of an eighth of a doubling so an animated scale does not fill
-the atlas, and drawn through the transform with linear filtering.
+so nothing is blurred. Text under a rotation, a skew, an uneven scale, or a continuous canvas zoom
+that differs from the target scaling is rasterized at quantized steps of a doubling so an animated
+scale does not fill the atlas, and drawn through the transform with linear filtering.
 
 **The weight of text.** The text the Skia backend draws on macOS (unhinted, subpixel positioned,
 greyscale antialiasing) is heavier than the outlines of the font. Measured on stems, bars,

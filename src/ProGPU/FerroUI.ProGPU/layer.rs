@@ -38,6 +38,7 @@ struct Inner {
     pending_recording: RefCell<Option<crate::gpu::Recording>>,
     size: PixelSize,
     dpi: Vector,
+    frame_target_scaling: Option<Rc<Cell<f64>>>,
     failed: Cell<bool>,
 }
 
@@ -127,6 +128,15 @@ impl ProGpuLayer {
     /// A layer of `size` pixels on the device of `gpu`. Without a device the layer records and
     /// draws nothing.
     pub(crate) fn new(gpu: Option<Rc<Gpu>>, size: PixelSize, dpi: Vector) -> Self {
+        Self::new_with_scaling(gpu, size, dpi, None)
+    }
+
+    pub(crate) fn new_with_scaling(
+        gpu: Option<Rc<Gpu>>,
+        size: PixelSize,
+        dpi: Vector,
+        frame_target_scaling: Option<Rc<Cell<f64>>>,
+    ) -> Self {
         let texture = gpu
             .as_ref()
             .filter(|gpu| gpu.offscreen().is_some())
@@ -142,6 +152,7 @@ impl ProGpuLayer {
                 pending_recording: RefCell::new(None),
                 size,
                 dpi,
+                frame_target_scaling,
                 failed: Cell::new(false),
             }),
         }
@@ -152,7 +163,13 @@ impl ProGpuLayer {
     /// engine instead of rendering through an `RGBA8` offscreen engine and blitting on a second
     /// swapchain engine.
     #[cfg(target_os = "emscripten")]
-    pub(crate) fn new_with_format(gpu: Option<Rc<Gpu>>, size: PixelSize, dpi: Vector, format: TargetFormat) -> Self {
+    pub(crate) fn new_with_format(
+        gpu: Option<Rc<Gpu>>,
+        size: PixelSize,
+        dpi: Vector,
+        format: TargetFormat,
+        frame_target_scaling: Option<Rc<Cell<f64>>>,
+    ) -> Self {
         let wgpu_format = match format {
             TargetFormat::Rgba8 => WGPUTextureFormat_RGBA8Unorm,
             TargetFormat::Bgra8 => WGPUTextureFormat_BGRA8Unorm,
@@ -170,6 +187,7 @@ impl ProGpuLayer {
                 pending_recording: RefCell::new(None),
                 size,
                 dpi,
+                frame_target_scaling,
                 failed: Cell::new(false),
             }),
         }
@@ -297,6 +315,11 @@ impl IDrawingContextLayerImpl for ProGpuLayer {
             })),
         )
         .with_viewport(self.inner.size);
+        let ctx = if let Some(scaling) = &self.inner.frame_target_scaling {
+            ctx.with_frame_target_scaling(scaling.clone())
+        } else {
+            ctx
+        };
         #[cfg(target_os = "emscripten")]
         let ctx = ctx.with_target_format(self.inner.format);
         Box::new(ctx)

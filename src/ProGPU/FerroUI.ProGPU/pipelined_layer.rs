@@ -802,6 +802,7 @@ struct Inner {
     format: TargetFormat,
     size: PixelSize,
     dpi: Vector,
+    frame_target_scaling: Option<Rc<Cell<f64>>>,
     failed: Cell<bool>,
 }
 
@@ -996,7 +997,7 @@ pub(crate) struct ProGpuPipelinedLayer {
 impl ProGpuPipelinedLayer {
     #[allow(dead_code)]
     pub(crate) fn new(gpu: Option<Rc<Gpu>>, size: PixelSize, dpi: Vector) -> Self {
-        Self::new_with_format(gpu, size, dpi, TargetFormat::Bgra8)
+        Self::new_with_format(gpu, size, dpi, TargetFormat::Bgra8, None)
     }
 
     pub(crate) fn new_with_format(
@@ -1004,13 +1005,14 @@ impl ProGpuPipelinedLayer {
         size: PixelSize,
         dpi: Vector,
         format: TargetFormat,
+        frame_target_scaling: Option<Rc<Cell<f64>>>,
     ) -> Self {
-        Self::new_with_format_and_mode(gpu, size, dpi, format, pipelining_mode())
+        Self::new_with_format_and_mode(gpu, size, dpi, format, pipelining_mode(), frame_target_scaling)
     }
 
     #[cfg(test)]
     fn new_with_mode(gpu: Option<Rc<Gpu>>, size: PixelSize, dpi: Vector, mode: PipeliningMode) -> Self {
-        Self::new_with_format_and_mode(gpu, size, dpi, TargetFormat::Bgra8, mode)
+        Self::new_with_format_and_mode(gpu, size, dpi, TargetFormat::Bgra8, mode, None)
     }
 
     fn new_with_format_and_mode(
@@ -1019,6 +1021,7 @@ impl ProGpuPipelinedLayer {
         dpi: Vector,
         format: TargetFormat,
         mode: PipeliningMode,
+        frame_target_scaling: Option<Rc<Cell<f64>>>,
     ) -> Self {
         let engine = gpu.as_ref().and_then(|g| match format {
             TargetFormat::Bgra8 => g.bgra_layer().cloned(),
@@ -1056,6 +1059,7 @@ impl ProGpuPipelinedLayer {
                 format,
                 size,
                 dpi,
+                frame_target_scaling,
                 failed: Cell::new(false),
             }),
         }
@@ -1279,6 +1283,9 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
             })),
         )
         .with_viewport(self.inner.size);
+        if let Some(scaling) = &self.inner.frame_target_scaling {
+            ctx = ctx.with_frame_target_scaling(scaling.clone());
+        }
         if use_band_clear {
             ctx = ctx.with_band_clear();
         }

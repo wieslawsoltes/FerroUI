@@ -615,3 +615,58 @@ fn try_build_glyph_run_geometry_returns_monochrome_outlines_and_rejects_color_fo
 
     scope.dispose();
 }
+
+#[test]
+fn fractional_target_scaling_snaps_upright_text_instead_of_resampling_free_mipmap() {
+    let Some(engine) = engine() else { return };
+    let black = black();
+    let text = run("Materials", 14.0, Point::new(4.0, 20.0));
+    let scale = 1.8;
+
+    let snapped = render(&engine, |context| {
+        let mut ctx = std::mem::replace(context, ProGpuDrawingContext::new(SceneBuilder::new(), None))
+            .with_target_scaling(scale);
+        ctx.set_transform(Matrix::create_scale(scale, scale));
+        ctx.draw_glyph_run(Some(&black), &text);
+        *context = ctx;
+    });
+    let free = render(&engine, |context| {
+        context.set_transform(Matrix::create_scale(scale, scale));
+        context.draw_glyph_run(Some(&black), &text);
+    });
+
+    // At 1.8x, snapped text rasterizes directly at 14 * 1.8 = 25.2 px with exact baseline
+    // grid alignment instead of bilinearly downsampling a ~32 px Placement::Free mipmap,
+    // producing measurably sharper full-ink glyph interiors (higher solid-pixel ratio) and
+    // distinct pixel output from the continuous-zoom Placement::Free path.
+    let solid_ratio = |frame: &Frame| -> (u64, u64) {
+        let mut solid = 0u64;
+        let mut lit = 0u64;
+        for y in 0..HEIGHT {
+            for x in 0..WIDTH {
+                let ink = frame.ink(x, y);
+                if ink > 12 {
+                    lit += 1;
+                    if ink >= 200 {
+                        solid += 1;
+                    }
+                }
+            }
+        }
+        (solid, lit)
+    };
+    let (snapped_solid, snapped_lit) = solid_ratio(&snapped);
+    let (free_solid, free_lit) = solid_ratio(&free);
+    assert!(snapped_lit > 100 && free_lit > 100, "both renders must draw visible text");
+    assert_ne!(
+        snapped.pixels, free.pixels,
+        "1.8x with matching target_scaling must use Placement::Snapped rather than Placement::Free"
+    );
+    let snapped_pct = snapped_solid as f64 / snapped_lit as f64;
+    let free_pct = free_solid as f64 / free_lit as f64;
+    assert!(
+        snapped_pct > free_pct,
+        "snapped 1.8x text should have sharper solid stems than bilinearly resampled Free mipmap: snapped={snapped_pct:.3} ({snapped_solid}/{snapped_lit}) vs free={free_pct:.3} ({free_solid}/{free_lit})"
+    );
+}
+

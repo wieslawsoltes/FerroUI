@@ -27,11 +27,18 @@ fn create_font(font: &Font, text_options: TextOptions) -> Font {
         _ => Edging::AntiAlias,
     };
 
-    // Determine hinting.
+    // Determine hinting. On browser builds (FreeType with linear metrics and
+    // subpixel positioning), default to `FontHinting::Slight` (vertical-only
+    // grid-fitting, matching Chromium/Firefox on FreeType and DirectWrite's
+    // vertical-only natural symmetric mode) rather than `FontHinting::Full`,
+    // whose horizontal bytecode/normal hinting distorts stem weights.
     let hinting = match text_options.text_hinting_mode {
         TextHintingMode::None => FontHinting::None,
         TextHintingMode::Light => FontHinting::Slight,
         TextHintingMode::Strong => FontHinting::Full,
+        #[cfg(target_os = "emscripten")]
+        _ => FontHinting::Slight,
+        #[cfg(not(target_os = "emscripten"))]
         _ => FontHinting::Full,
     };
 
@@ -91,7 +98,7 @@ fn measuring_font(font: &Font) -> Font {
         font,
         TextOptions {
             text_rendering_mode: TextRenderingMode::SubpixelAntialias,
-            text_hinting_mode: TextHintingMode::Strong,
+            text_hinting_mode: TextHintingMode::Unspecified,
             baseline_pixel_alignment: BaselinePixelAlignment::Unaligned,
         },
     )

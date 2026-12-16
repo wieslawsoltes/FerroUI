@@ -58308,6 +58308,48 @@
       "law": "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_browser_contract",
       "pattern": "#define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_PENDING 0[\\s\\S]*?#define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_MAIN_PAGE 1[\\s\\S]*?#define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_POPUP 2[\\s\\S]*?#define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_IN_PAGE_OVERLAY 3",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_browser.browser_render_surface_calibrated_greyscale_text_parameters",
+      "file": "src/Browser/FerroUI.Browser/rendering/browser_render_surface.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RenderingFiles.rendering_browser_render_surface_lifecycle_close_fail_closed",
+      "pattern": "pub const BROWSER_TEXT_CONTRAST: f32 = 0\\.2;[\\s\\S]*?pub const BROWSER_TEXT_GAMMA: f32 = 1\\.2;[\\s\\S]*?fn text_rendering_parameters\\(&self\\) -> Option<PlatformTextRenderingParameters>",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia.browser_calibrated_text_contrast_and_gamma_defaults",
+      "file": "src/Skia/FerroUI.Skia/text_rendering_settings.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.text_rendering_settings_clamp_bounds_and_mono",
+      "pattern": "const BROWSER_DEFAULT_TEXT_CONTRAST: f32 = 0\\.2;[\\s\\S]*?const BROWSER_DEFAULT_TEXT_GAMMA: f32 = 1\\.2;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia.browser_unspecified_hinting_uses_slight",
+      "file": "src/Skia/FerroUI.Skia/glyph_run_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.Root.glyph_run_offset_preserves_width",
+      "pattern": "#\\[cfg\\(target_os = \"emscripten\"\\)\\]\\s*_ => FontHinting::Slight,",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia.gl_surface_key_includes_text_contrast_and_gamma",
+      "file": "src/Skia/FerroUI.Skia/gpu/open_gl/gl_render_target.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_open_gl_gl_render_target_lifecycle_close_fail_closed",
+      "pattern": "text_contrast_bits: surface_props\\.text_contrast\\(\\)\\.to_bits\\(\\),[\\s\\S]*?text_gamma_bits: surface_props\\.text_gamma\\(\\)\\.to_bits\\(\\),",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.drawing_context_snapped_ui_scale_tracks_target_scaling",
+      "file": "src/ProGPU/FerroUI.ProGPU/drawing_context.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.drawing_context_region_hits_discriminants_valid",
+      "pattern": "fn is_snapped_ui_scale\\(scale: f64, target_scaling: Option<f64>\\) -> bool[\\s\\S]*?fn effective_target_scaling\\(&self\\) -> Option<f64>",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.drawing_context_snapped_ui_scale_tracks_target_scaling",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/drawing_context.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart01.drawing_context_region_hits_discriminants_valid",
+      "pattern": "fn is_snapped_ui_scale\\(scale: f64, target_scaling: Option<f64>\\) -> bool[\\s\\S]*?fn effective_target_scaling\\(&self\\) -> Option<f64>",
+      "dotall": true
     }
   ]
 }

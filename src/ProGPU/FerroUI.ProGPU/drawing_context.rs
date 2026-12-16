@@ -50,6 +50,7 @@ use ferroui_base::rendering::scene3d::Scene3DFrame;
 use ferroui_base::{Matrix, PixelSize, Point, Rect, RoundedRect, Vector};
 use progpu_native_sys::progpu::*;
 use std::any::{Any, TypeId};
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
 use std::rc::Rc;
@@ -140,12 +141,17 @@ const FREE_MIP_STEPS_PER_OCTAVE: f64 = 2.0;
 const FREE_MIN_RASTER_EM_PX: f64 = 4.0;
 const FREE_MAX_RASTER_EM_PX: f64 = 256.0;
 
-/// True when `scale` is a standard crisp UI/DPI scale (quarter-integer steps in `[0.5, 4.0]`:
-/// `0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, ..., 4.0`). Continuous/arbitrary zoom scales use
+/// True when `scale` is a crisp UI/DPI scale: either a standard quarter-integer step in
+/// `[0.5, 4.0]` (`0.5, 0.75, 1.0, 1.25, ..., 4.0`) or the active render target's own DPR/zoom
+/// scaling in `[0.5, 6.0]` (e.g. browser zoom 90%/110%/180% or mobile DPR 2.625/2.75).
+/// Continuous/arbitrary canvas zoom scales where `scale != target_scaling` continue to use
 /// quantized `Placement::Free` so zooming does not re-rasterize every glyph on every frame.
 #[inline]
-fn is_snapped_ui_scale(scale: f64) -> bool {
-    (0.5..=4.0).contains(&scale) && (scale * 4.0 - (scale * 4.0).round()).abs() <= 1e-4
+fn is_snapped_ui_scale(scale: f64, target_scaling: Option<f64>) -> bool {
+    if (0.5..=4.0).contains(&scale) && (scale * 4.0 - (scale * 4.0).round()).abs() <= 1e-4 {
+        return true;
+    }
+    target_scaling.is_some_and(|target| (0.5..=6.0).contains(&target) && (scale - target).abs() <= 1e-4)
 }
 
 /// The sigma of a blur radius, as the other backends convert it.
@@ -517,6 +523,12 @@ pub struct ProGpuDrawingContext {
     /// True when the render target is opaque (`CompositionTransparencyLevel::None`), enabling
     /// filtered LCD subpixel text when requested by text/render options.
     opaque_target: bool,
+    /// Fixed DPR/zoom scaling of the render target when known at context creation time.
+    target_scaling: Option<f64>,
+    /// Shared per-frame DPR/zoom scaling cell propagated from the parent render target into
+    /// compositor backing layers (`ProGpuLayer` / `ProGpuPipelinedLayer`), so fractional browser
+    /// zoom and mobile DPR values stay snapped when the compositor renders into a retained layer.
+    frame_target_scaling: Option<Rc<Cell<f64>>>,
 }
 
 #[derive(Default)]
@@ -762,6 +774,8 @@ impl ProGpuDrawingContext {
             deferred_glyph_bounds: RowBounds::default(),
             glyph_remap: Vec::new(),
             opaque_target: false,
+            target_scaling: None,
+            frame_target_scaling: None,
         }
     }
 
@@ -925,13 +939,27 @@ impl ProGpuDrawingContext {
         if scale.x == 1.0 && scale.y == 1.0 || scale.x <= 0.0 || scale.y <= 0.0 {
             return;
         }
+        if scale.x.is_finite() && (scale.x - scale.y).abs() <= 1e-6 * scale.x {
+            self.target_scaling = Some(scale.x);
+        }
         let logical = self.transform();
         self.post = (Matrix::create_scale(scale.x, scale.y), Matrix::create_scale(1.0 / scale.x, 1.0 / scale.y));
         self.set_transform(logical);
     }
 
-    /// The context drawing into a target of `size` device pixels: what the areas of its effects
-    /// are cut to.
+    /// The active target DPR/zoom scaling, preferring the live per-frame cell from the parent
+    /// render target (which updates across frames when browser zoom or display scaling changes)
+    /// over a fixed per-context scaling value.
+    #[inline]
+    fn effective_target_scaling(&self) -> Option<f64> {
+        self.frame_target_scaling
+            .as_ref()
+            .map(|cell| cell.get())
+            .filter(|scaling| scaling.is_finite() && *scaling > 0.0)
+            .or(self.target_scaling)
+    }
+
+    /// Sets the target viewport dimensions in device pixels.
     pub(crate) fn with_viewport(mut self, size: PixelSize) -> Self {
         self.viewport = PixelSize::new(size.width.max(1), size.height.max(1));
         self
@@ -943,10 +971,31 @@ impl ProGpuDrawingContext {
         self.with_viewport(PixelSize::new(width.max(1) as i32, height.max(1) as i32))
     }
 
-    /// Applies scene metadata (such as target opacity for LCD subpixel text).
+    /// Records the target's fixed DPR/zoom scaling so upright text at fractional display or
+    /// browser zoom scales stays pixel-snapped instead of falling back to `Placement::Free`.
+    #[allow(dead_code)]
+    pub(crate) fn with_target_scaling(mut self, scaling: f64) -> Self {
+        if scaling.is_finite() && scaling > 0.0 {
+            self.target_scaling = Some(scaling);
+        }
+        self
+    }
+
+    /// Attaches the parent render target's shared per-frame scaling cell so both this context and
+    /// any retained compositor layer created via `create_layer` track display/zoom scaling changes.
+    #[allow(dead_code)]
+    pub(crate) fn with_frame_target_scaling(mut self, scaling: Rc<Cell<f64>>) -> Self {
+        self.frame_target_scaling = Some(scaling);
+        self
+    }
+
+    /// Applies scene metadata (target opacity for LCD subpixel text and target DPR/zoom scaling).
     #[allow(dead_code)]
     pub(crate) fn with_scene_info(mut self, scene_info: &RenderTargetSceneInfo) -> Self {
         self.opaque_target = scene_info.transparency_level == CompositionTransparencyLevel::None;
+        if scene_info.scaling.is_finite() && scene_info.scaling > 0.0 {
+            self.target_scaling = Some(scene_info.scaling);
+        }
         self
     }
 
@@ -1864,7 +1913,7 @@ impl ProGpuDrawingContext {
             LINEAR_TEXT_COVERAGE_TRANSFER
         };
         let upright = axis_aligned(&transform) && transform.m11 > 0.0 && (transform.m11 - transform.m22).abs() <= 1e-6 * transform.m11;
-        let snapped_upright = upright && is_snapped_ui_scale(transform.m11);
+        let snapped_upright = upright && is_snapped_ui_scale(transform.m11, self.effective_target_scaling());
         // Upright text at standard UI/DPI scales: glyphs at whole device pixels under the identity
         // transform. Continuous zoom scales or rotated/skewed transforms: quantized glyphs in the
         // units of the run, drawn through the transform so zooming reuses atlas rasters.
@@ -3931,6 +3980,10 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn create_layer(&mut self, size: PixelSize) -> Rc<dyn IDrawingContextLayerImpl> {
+        let scaling = self
+            .frame_target_scaling
+            .clone()
+            .or_else(|| self.target_scaling.map(|s| Rc::new(Cell::new(s))));
         #[cfg(not(target_os = "emscripten"))]
         if let Some(format) = self.pipelined_target {
             return Rc::new(crate::pipelined_layer::ProGpuPipelinedLayer::new_with_format(
@@ -3938,13 +3991,20 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 size,
                 Vector::new(96.0, 96.0),
                 format,
+                scaling,
             ));
         }
         #[cfg(target_os = "emscripten")]
         if let Some(format) = self.browser_target {
-            return Rc::new(ProGpuLayer::new_with_format(self.gpu.clone(), size, Vector::new(96.0, 96.0), format));
+            return Rc::new(ProGpuLayer::new_with_format(
+                self.gpu.clone(),
+                size,
+                Vector::new(96.0, 96.0),
+                format,
+                scaling,
+            ));
         }
-        Rc::new(ProGpuLayer::new(self.gpu.clone(), size, Vector::new(96.0, 96.0)))
+        Rc::new(ProGpuLayer::new_with_scaling(self.gpu.clone(), size, Vector::new(96.0, 96.0), scaling))
     }
 
     fn push_clip(&mut self, clip: Rect) {
@@ -6329,3 +6389,58 @@ impl IDrawingContextWithAcrylicLikeSupport for ProGpuDrawingContext {
         self.pop_clip();
     }
 }
+
+#[cfg(test)]
+mod snapped_scale_tests {
+    use super::*;
+
+    #[test]
+    fn snapped_ui_scale_accepts_standard_quarter_steps_without_target_scaling() {
+        for &scale in &[0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0] {
+            assert!(is_snapped_ui_scale(scale, None), "standard scale {scale} should stay snapped");
+        }
+        for &scale in &[0.9, 1.1, 1.33, 1.8, 2.625, 2.8] {
+            assert!(
+                !is_snapped_ui_scale(scale, None),
+                "arbitrary scale {scale} without matching target_scaling should stay Placement::Free"
+            );
+        }
+    }
+
+    #[test]
+    fn snapped_ui_scale_accepts_fractional_browser_zoom_and_mobile_dpr_when_matching_target() {
+        for &dpr in &[0.67, 0.8, 0.9, 1.1, 1.3333, 1.8, 2.2, 2.625, 2.75, 3.125] {
+            assert!(
+                is_snapped_ui_scale(dpr, Some(dpr)),
+                "target DPR/zoom {dpr} must use crisp Placement::Snapped"
+            );
+            assert!(
+                !is_snapped_ui_scale(dpr * 1.13, Some(dpr)),
+                "continuous canvas zoom above target DPR {dpr} must keep Placement::Free"
+            );
+        }
+        assert!(!is_snapped_ui_scale(7.0, Some(7.0)), "scales above 6x stay Placement::Free");
+        assert!(!is_snapped_ui_scale(0.25, Some(0.25)), "scales below 0.5x stay Placement::Free");
+    }
+
+    #[test]
+    fn create_layer_propagates_live_frame_target_scaling_to_layer_drawing_context() {
+        let scaling = Rc::new(Cell::new(1.8));
+        let mut root = ProGpuDrawingContext::new(SceneBuilder::new(), None)
+            .with_frame_target_scaling(scaling.clone());
+        assert_eq!(root.effective_target_scaling(), Some(1.8));
+
+        let layer = root.create_layer(PixelSize::new(128, 64));
+        let mut layer_ctx = layer.create_drawing_context();
+        let progpu_ctx = layer_ctx
+            .as_any_mut()
+            .downcast_ref::<ProGpuDrawingContext>()
+            .expect("ProGpuLayer creates ProGpuDrawingContext");
+        assert_eq!(progpu_ctx.effective_target_scaling(), Some(1.8));
+
+        // Live zoom update on the parent target updates subsequent frames on retained layers too.
+        scaling.set(1.1);
+        assert_eq!(progpu_ctx.effective_target_scaling(), Some(1.1));
+    }
+}
+
