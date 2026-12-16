@@ -980,7 +980,7 @@ fn mount_control(mut element: ControlElement, host: &Rc<Host>) -> Rc<ControlInst
     // element, a handler, a mount hook.
     let starts = !element.handlers.is_empty()
         || !element.on_mount.is_empty()
-        || element.props.iter().any(|entry| !matches!(entry.value, PropValue::Value(_) | PropValue::TemplateValue(_)));
+        || element.props.iter().any(|entry| !entry.value.is_static());
     let owner = starts.then(Owner::new);
     // Whether a reconciler can reach the instance again: only then is the description of the
     // element (its values, its handlers' cells) kept for the comparison of a patch.
@@ -1074,10 +1074,44 @@ fn mount_control(mut element: ControlElement, host: &Rc<Host>) -> Rc<ControlInst
     }
 }
 
+fn set_inline_typed<T: ferroui_base::StyledValue>(control: &Ref<Control>, property: &'static FerroProperty, value: T) {
+    if let Err(value) = control.try_set_value_typed(property, value) {
+        control.set_value_untyped(property, &value, BindingPriority::LocalValue);
+    }
+}
+
 fn mount_prop(control: &Ref<Control>, property: &'static FerroProperty, value: PropValue) -> MountedProp {
     match &value {
         PropValue::Value(boxed) => {
             set_untyped(control, property, boxed.clone());
+            MountedProp { property, value, owner: None, element: None }
+        }
+        PropValue::F64(v) => {
+            set_inline_typed(control, property, *v);
+            MountedProp { property, value, owner: None, element: None }
+        }
+        PropValue::Bool(v) => {
+            set_inline_typed(control, property, *v);
+            MountedProp { property, value, owner: None, element: None }
+        }
+        PropValue::I32(v) => {
+            set_inline_typed(control, property, *v);
+            MountedProp { property, value, owner: None, element: None }
+        }
+        PropValue::U32(v) => {
+            set_inline_typed(control, property, *v);
+            MountedProp { property, value, owner: None, element: None }
+        }
+        PropValue::Thickness(v) => {
+            set_inline_typed(control, property, *v);
+            MountedProp { property, value, owner: None, element: None }
+        }
+        PropValue::CornerRadius(v) => {
+            set_inline_typed(control, property, *v);
+            MountedProp { property, value, owner: None, element: None }
+        }
+        PropValue::Color(v) => {
+            set_inline_typed(control, property, *v);
             MountedProp { property, value, owner: None, element: None }
         }
         PropValue::TemplateValue(boxed) => {
@@ -1141,7 +1175,17 @@ fn start_prop(control: &Ref<Control>, property: &'static FerroProperty, value: &
             let expression = control.bind_binding_with_priority(property, &**binding, BindingPriority::Template, None);
             on_cleanup(move || expression.dispose());
         }
-        PropValue::Value(_) | PropValue::TemplateValue(_) | PropValue::Element(_) | PropValue::TypedElement { .. } => {
+        PropValue::Value(_)
+        | PropValue::F64(_)
+        | PropValue::Bool(_)
+        | PropValue::I32(_)
+        | PropValue::U32(_)
+        | PropValue::Thickness(_)
+        | PropValue::CornerRadius(_)
+        | PropValue::Color(_)
+        | PropValue::TemplateValue(_)
+        | PropValue::Element(_)
+        | PropValue::TypedElement { .. } => {
             unreachable!("handled by mount_prop")
         }
     }
@@ -1669,7 +1713,7 @@ pub(crate) fn kept_descriptions() -> (usize, usize) {
         match instance {
             Instance::Control(control) => {
                 let state = control.state.borrow();
-                kept.0 += state.props.iter().filter(|prop| matches!(prop.value, PropValue::Value(_))).count();
+                kept.0 += state.props.iter().filter(|prop| prop.value.is_plain_value()).count();
                 kept.1 += state.listed.len();
                 let held = state.props.iter().filter_map(|prop| prop.element.as_ref());
                 for children in state.children.iter().chain(held) {
@@ -1710,7 +1754,14 @@ fn describe(instance: &Instance) -> crate::inspect::InstanceNode {
         Instance::Control(control) => {
             let state = control.state.borrow();
             let source_of = |value: &PropValue| match value {
-                PropValue::Value(_) => "value",
+                PropValue::Value(_)
+                | PropValue::F64(_)
+                | PropValue::Bool(_)
+                | PropValue::I32(_)
+                | PropValue::U32(_)
+                | PropValue::Thickness(_)
+                | PropValue::CornerRadius(_)
+                | PropValue::Color(_) => "value",
                 PropValue::Dynamic(_) | PropValue::Follows { .. } => "follows state",
                 PropValue::TwoWay { .. } => "two-way",
                 PropValue::Element(_) | PropValue::TypedElement { .. } => "element",

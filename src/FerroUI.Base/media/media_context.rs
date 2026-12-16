@@ -15,6 +15,12 @@ use std::time::Duration;
 
 type RenderCallback = Rc<dyn Fn()>;
 
+crate::ferro_thread_local! {
+    /// Optional UI-thread hook registered by declarative reactive layers (`ferroui-view`)
+    /// to flush deferred signal effects immediately before layout runs at `DispatcherPriority::RENDER`.
+    static PRE_LAYOUT_FLUSH: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
+}
+
 struct TopLevelInfo {
     renderer: Rc<dyn IRenderer>,
 }
@@ -213,16 +219,36 @@ impl MediaContext {
         *last = Some(now);
     }
 
+    /// Registers a UI-thread hook that drains deferred declarative reactive effects at
+    /// `DispatcherPriority::RENDER` immediately before `LayoutManager::execute_layout_pass`.
+    pub fn register_pre_layout_flush(flush: Rc<dyn Fn()>) {
+        PRE_LAYOUT_FLUSH.with(|slot| {
+            *slot.borrow_mut() = Some(flush);
+        });
+    }
+
+    fn run_pre_layout_flush() {
+        let hook = PRE_LAYOUT_FLUSH.with(|slot| slot.borrow().clone());
+        if let Some(flush) = hook {
+            flush();
+        }
+    }
+
     fn render_core(&self) {
         let now = self.elapsed();
         if !self.animations_are_waiting_for_composition.get() {
             self.clock.pulse(SignedDuration::from(now));
         }
 
+        // Drain deferred declarative reactive effects in topological order immediately before
+        // layout callbacks run so multiple signal updates coalesce into one layout pass.
+        Self::run_pre_layout_flush();
+
         // Since new animations could be started during the layout and can
         // affect layout/render, several iterations are done when it happens.
         for _ in 0..10 {
             self.fire_invoke_on_render_callbacks();
+            Self::run_pre_layout_flush();
 
             if self.clock.has_new_subscriptions() {
                 self.clock.pulse_new_subscriptions();

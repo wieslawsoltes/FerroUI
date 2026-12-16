@@ -82,13 +82,9 @@ fn elements_that_name_a_color_share_its_brush() {
 #[test]
 fn elements_that_give_the_same_plain_value_share_its_box() {
     use crate::element::PropValue;
-    let boxes = |element: Element| -> Vec<BoxedValue> {
+    let props_of = |element: Element| -> Vec<PropValue> {
         let Element::Control(control) = element else { panic!("an element of a control") };
-        let values = control.props.iter().map(|entry| match &entry.value {
-            PropValue::Value(value) => value.clone(),
-            _ => panic!("a value"),
-        });
-        values.collect()
+        control.props.into_iter().map(|entry| entry.value).collect()
     };
     let tile = |text: &str| {
         text_block()
@@ -98,20 +94,30 @@ fn elements_that_give_the_same_plain_value_share_its_box() {
             .text(text.to_string())
             .into_element()
     };
-    let (first, second) = (boxes(tile("same")), boxes(tile("same")));
+    let (first, second) = (props_of(tile("same")), props_of(tile("same")));
     assert_eq!(first.len(), 4);
-    for index in 0..3 {
-        assert!(Rc::ptr_eq(&first[index], &second[index]), "the plain value {index} has one box");
+    assert!(matches!(first[0], PropValue::F64(v) if v == 64.0));
+    assert!(matches!(second[0], PropValue::F64(v) if v == 64.0));
+    assert!(matches!(first[2], PropValue::Thickness(t) if t == Thickness::new(4.0, 2.0, 0.0, 0.0)));
+    assert!(matches!(second[2], PropValue::Thickness(t) if t == Thickness::new(4.0, 2.0, 0.0, 0.0)));
+    match (&first[1], &second[1]) {
+        (PropValue::Value(a), PropValue::Value(b)) => {
+            assert!(Rc::ptr_eq(a, b), "shared boxed enum values reuse one box");
+        }
+        _ => panic!("expected boxed HorizontalAlignment"),
     }
-    assert!(!Rc::ptr_eq(&first[3], &second[3]), "a text has a box of its own");
-    assert_eq!(first[3].downcast_ref::<Option<String>>(), second[3].downcast_ref::<Option<String>>());
-    assert_eq!(first[0].downcast_ref::<f64>(), Some(&64.0));
-    assert_eq!(first[2].downcast_ref::<Thickness>(), Some(&Thickness::new(4.0, 2.0, 0.0, 0.0)));
+    match (&first[3], &second[3]) {
+        (PropValue::Value(a), PropValue::Value(b)) => {
+            assert!(!Rc::ptr_eq(a, b), "a text has a box of its own");
+            assert_eq!(a.downcast_ref::<Option<String>>(), b.downcast_ref::<Option<String>>());
+        }
+        _ => panic!("expected boxed Option<String>"),
+    }
 
     // A hundred other widths pass through; each element still has its own value.
     for width in 0..100 {
-        let made = boxes(text_block().width(f64::from(width)).into_element());
-        assert_eq!(made[0].downcast_ref::<f64>(), Some(&f64::from(width)));
+        let made = props_of(text_block().width(f64::from(width)).into_element());
+        assert!(matches!(made[0], PropValue::F64(v) if v == f64::from(width)));
     }
     let (control, owner) = mount(tile("mounted"));
     let text = control.cast::<TextBlock>().expect("a text block");
