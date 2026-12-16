@@ -45,6 +45,9 @@ pub(super) struct RenderContext<'a> {
     /// Whether the compositor has lights at all, asked once for the walk
     /// (not from upstream): without lights no visual looks for its light map.
     lights_registered: bool,
+    /// Pooled spatial batch accumulator rented when `canvas.prefers_primitive_batches()` is true
+    /// (Modernization Track 4).
+    batch_accumulator: Option<crate::rendering::composition::server::PrimitiveBatchAccumulator>,
 }
 
 impl<'a> RenderContext<'a> {
@@ -77,6 +80,7 @@ impl<'a> RenderContext<'a> {
         }
 
         let lights_registered = root_visual.compositor().is_some_and(|compositor| compositor.has_registered_lights());
+        let batch_accumulator = canvas.prefers_primitive_batches().then(|| pools.rent_batch_accumulator());
 
         Self {
             canvas,
@@ -92,6 +96,7 @@ impl<'a> RenderContext<'a> {
             render_children,
             root_visual,
             lights_registered,
+            batch_accumulator,
             walk_context: TreeWalkContext::new(pools, matrix, clip),
             opacity: 1.0,
             opacity_stack: pools.double_stack_pool.rent(),
@@ -206,8 +211,9 @@ impl<'a> RenderContext<'a> {
         let lit = if self.lights_registered { LitContent::begin(holder, self.canvas) } else { None };
         let canvas = &mut *self.canvas;
         let dirty_rects = self.dirty_rects.as_deref();
+        let batch_acc = if lit.is_none() { self.batch_accumulator.as_mut() } else { None };
         let moved = render_scope::with_painting_visual(holder, || {
-            items.render(range, canvas, transform, clip, dirty_rects)
+            items.render(range, canvas, transform, clip, dirty_rects, batch_acc)
         });
         if moved {
             crate::perf_count!(RenderVisualTransformsSet);
@@ -220,6 +226,9 @@ impl<'a> RenderContext<'a> {
 
     fn dispose(mut self) {
         let pools = self.pools;
+        if let Some(acc) = self.batch_accumulator.take() {
+            pools.return_batch_accumulator(acc);
+        }
         self.adorner_helper_dispose();
         pools.double_stack_pool.return_stack(self.opacity_stack);
         self.walk_context.dispose(pools);

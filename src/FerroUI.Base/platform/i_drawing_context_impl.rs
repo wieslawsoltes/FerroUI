@@ -199,6 +199,22 @@ pub trait IDrawingContextImpl {
         None
     }
 
+    /// Draws coalesced, draw-order-sorted UI primitive batches produced by the compositor's
+    /// spatial `BoundsOrderIndex` pass (Modernization Track 4).
+    ///
+    /// Backends that support instanced UI pipelines override this to submit contiguous batches
+    /// directly without per-item virtual dispatch; the default replays every primitive through
+    /// the standard `IDrawingContextImpl` methods with pixel-identical output.
+    fn draw_primitive_batches(&mut self, batches: &[crate::rendering::UiPrimitiveBatch<'_>]) {
+        crate::rendering::replay_primitive_batches_default(self, batches);
+    }
+
+    /// Whether this drawing context opts into compositor-side [`UiPrimitiveBatch`] coalescing
+    /// via [`draw_primitive_batches`](Self::draw_primitive_batches).
+    fn prefers_primitive_batches(&self) -> bool {
+        false
+    }
+
     /// Lets the backend recover its concrete type.
     fn as_any_mut(&mut self) -> &mut dyn Any;
 

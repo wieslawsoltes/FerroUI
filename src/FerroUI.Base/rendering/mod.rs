@@ -2,11 +2,18 @@
 //! source that hosts one.
 
 pub mod composition;
+pub mod primitive_batch;
 pub mod scene3d;
 pub mod scene_graph;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 pub mod utilities;
+
+pub use primitive_batch::{
+    replay_primitive_batches_default, CustomDrawSlice, PaddedBool32, UiGlyphRunHeader, UiGlyphRunItem,
+    UiPrimitiveBatch, UiQuad, UiShadow, UiSpriteHeader, UiSpriteItem, UI_PRIMITIVE_HAS_CLIP, UI_QUAD_HAS_BORDER,
+    UI_QUAD_HAS_CLIP, UI_QUAD_HAS_FILL, UI_QUAD_IS_ROUNDED,
+};
 
 mod i_custom_hit_test;
 mod i_hit_tester;

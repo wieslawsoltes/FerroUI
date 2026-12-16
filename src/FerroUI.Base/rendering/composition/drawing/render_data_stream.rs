@@ -74,9 +74,20 @@ impl RenderDataStream {
             stream.resources.append_deserialized(resource);
         }
         if !opcodes.is_empty() {
-            stream.writer.reserve(opcodes.len()).copy_from_slice(opcodes);
+            stream.writer.reserve_exact_in_arena(opcodes.len()).copy_from_slice(opcodes);
         }
         stream
+    }
+
+    /// Packs the recorded opcodes into the thread-local [`RenderOpArena`](super::RenderOpArena).
+    pub(crate) fn seal_into_arena(&mut self) {
+        self.writer.seal_into_arena();
+    }
+
+    /// The resource table of the stream.
+    #[inline]
+    pub(crate) fn resources_table(&self) -> &RenderDataResources {
+        &self.resources
     }
 
     /// The resources of the stream, in the order of their handles.
@@ -441,7 +452,7 @@ impl RenderDataStream {
         }
         let byte_count = reader.read::<i32>();
         if byte_count > 0 {
-            reader.read_bytes(self.writer.reserve(byte_count as usize));
+            reader.read_bytes(self.writer.reserve_exact_in_arena(byte_count as usize));
         }
     }
 
@@ -465,7 +476,7 @@ impl RenderDataStream {
                 }
                 RenderDataOpcode::DrawRectangle => {
                     let p = reader.read_payload::<DrawRectanglePayload>();
-                    let shadows = Self::read_box_shadows(&mut reader, p.box_shadow_count);
+                    let shadows = Self::read_box_shadows_from(&mut reader, p.box_shadow_count);
                     visitor.on_draw_rectangle(
                         resources.brush(p.server_brush),
                         resources.pen(p.server_pen),
@@ -555,7 +566,7 @@ impl RenderDataStream {
         scopes.clear();
     }
 
-    fn read_box_shadows(reader: &mut RenderDataReader<'_>, count: i32) -> BoxShadows {
+    pub(crate) fn read_box_shadows_from(reader: &mut RenderDataReader<'_>, count: i32) -> BoxShadows {
         if count == 0 {
             return BoxShadows::default();
         }

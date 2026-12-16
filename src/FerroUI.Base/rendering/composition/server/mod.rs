@@ -2,12 +2,14 @@
 
 pub mod dirty_rects;
 
+mod bounds_order_index;
 mod composition_property;
 mod composition_target_overlays;
 mod compositor_lock;
 mod compositor_pools;
 mod drawing_context_proxy;
 
+pub use bounds_order_index::{BoundsOrderIndex, PrimitiveBatchAccumulator};
 pub use compositor_lock::{CompositorLock, CompositorLockGuard, LockBound, LockedServerCompositor};
 mod server_composition_bitmap_cache;
 mod server_composition_cache_mode;

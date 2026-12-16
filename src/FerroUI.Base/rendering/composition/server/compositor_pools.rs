@@ -1,4 +1,4 @@
-use super::{IDirtyRectCollector, TreeWalkerFrame};
+use super::{IDirtyRectCollector, PrimitiveBatchAccumulator, TreeWalkerFrame};
 use crate::platform::LtrbRect;
 use crate::Matrix;
 use std::cell::RefCell;
@@ -45,4 +45,20 @@ pub struct CompositorPools {
     pub double_stack_pool: StackPool<f64>,
     pub int_stack_pool: StackPool<i32>,
     pub dirty_rect_collector_stack_pool: StackPool<Rc<dyn IDirtyRectCollector>>,
+    batch_accumulators: RefCell<Vec<PrimitiveBatchAccumulator>>,
+}
+
+impl CompositorPools {
+    pub fn rent_batch_accumulator(&self) -> PrimitiveBatchAccumulator {
+        self.batch_accumulators.borrow_mut().pop().unwrap_or_default()
+    }
+
+    pub fn return_batch_accumulator(&self, mut accumulator: PrimitiveBatchAccumulator) {
+        accumulator.clear();
+        accumulator.shrink_if_oversized();
+        let mut pool = self.batch_accumulators.borrow_mut();
+        if pool.len() < 4 {
+            pool.push(accumulator);
+        }
+    }
 }

@@ -89,11 +89,16 @@ impl RenderDataResource {
     }
 }
 
+use smallvec::SmallVec;
+
 /// The resource table of a render data stream: operations refer to
 /// resources by handle.
+///
+/// Ordinary controls reference 1–2 resources (e.g., background brush + border pen, or foreground
+/// brush + glyph run); storing up to 2 entries inline avoids a heap block per visual recording.
 #[derive(Default)]
 pub struct RenderDataResources {
-    resources: Vec<RenderDataResource>,
+    resources: SmallVec<[RenderDataResource; 2]>,
     intern_map: Option<FxHashMap<(Kind, usize), i32>>,
 }
 
@@ -196,6 +201,15 @@ impl RenderDataResources {
         }
     }
 
+    pub(crate) fn brush_rc(&self, handle: i32) -> Option<Rc<dyn IBrush>> {
+        match self.get(handle)? {
+            RenderDataResource::Brush(brush) | RenderDataResource::ServerBrush { client: brush, .. } => {
+                Some(brush.clone())
+            }
+            _ => panic!("the render data resource is not a brush"),
+        }
+    }
+
     pub fn pen(&self, handle: i32) -> Option<&dyn IPen> {
         match self.get(handle)? {
             RenderDataResource::Pen(pen)
@@ -262,7 +276,7 @@ impl RenderDataResources {
     pub(crate) fn recycle(&mut self) {
         self.resources.clear();
         if self.resources.capacity() > 2 * Self::LINEAR_INTERN_LIMIT {
-            self.resources = Vec::new();
+            self.resources = SmallVec::new();
         }
         self.intern_map = None;
     }
