@@ -367,12 +367,14 @@ pub trait IVelloSceneSink {
         panic!("The {:?} rendering mode of the Vello backend replaces what its target holds", self.rendering_mode());
     }
 
-    /// Whether `render_to_pixels` retains the previous frame's pixels in place
-    /// (directly in memory for CPU, or in a persistent GPU target texture for
-    /// a recycled Hybrid sink), allowing `DrawingContextImpl` to use
-    /// `retain_target` instead of copying and re-uploading the full framebuffer.
-    fn retains_pixel_target(&self) -> bool {
-        self.rendering_mode() == VelloRenderingMode::Cpu
+    /// Size `(width, height)` of the previous frame's pixel target if
+    /// `render_to_pixels` retains it in place (directly in memory for CPU, or
+    /// in a persistent GPU target texture for a recycled Hybrid sink), allowing
+    /// `DrawingContextImpl` to use `retain_target` instead of copying and
+    /// re-uploading the full framebuffer.
+    #[doc(hidden)]
+    fn retained_pixel_target_size(&self) -> Option<(u32, u32)> {
+        (self.rendering_mode() == VelloRenderingMode::Cpu).then(|| (u32::from(self.width()), u32::from(self.height())))
     }
 
     /// Draws the sink's retained previous-frame GPU texture directly as the

@@ -20,7 +20,7 @@ impl RectangleGeometryImpl {
     }
 
     /// The rectangle of this geometry.
-    pub fn rect(&self) -> Rect {
+    pub(crate) fn rect(&self) -> Rect {
         self.bounds
     }
 

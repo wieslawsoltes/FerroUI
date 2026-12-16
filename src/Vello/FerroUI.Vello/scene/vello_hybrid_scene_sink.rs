@@ -628,17 +628,16 @@ impl IVelloSceneSink for VelloHybridSceneSink {
         self.scene.pop_layer();
     }
 
-    fn retains_pixel_target(&self) -> bool {
-        self.pixel_target_valid
-            && !self.device.is_lost()
-            && self
-                .pixel_target
-                .as_ref()
-                .is_some_and(|(_, _, w, h)| *w == u32::from(self.scene.width()) && *h == u32::from(self.scene.height()))
+    fn retained_pixel_target_size(&self) -> Option<(u32, u32)> {
+        if !self.pixel_target_valid || self.device.is_lost() {
+            return None;
+        }
+        let (_, _, w, h) = self.pixel_target.as_ref()?;
+        (*w == u32::from(self.scene.width()) && *h == u32::from(self.scene.height())).then_some((*w, *h))
     }
 
     fn draw_retained_backdrop(&mut self) -> bool {
-        if !self.retains_pixel_target() {
+        if self.retained_pixel_target_size().is_none() {
             return false;
         }
         let (width, height) = (u32::from(self.scene.width()), u32::from(self.scene.height()));

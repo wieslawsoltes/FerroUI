@@ -464,7 +464,7 @@ pub fn fill_with_levels(
 
 /// Like [`fill_with_levels`], filling an axis-aligned rectangle via `sink.fill_rect`
 /// to avoid `BezPath` allocation and preserve `RecordedDraw::Rect` fast paths.
-pub fn fill_rect_with_levels(
+pub(crate) fn fill_rect_with_levels(
     sink: &mut dyn IVelloSceneSink,
     rect: kurbo::Rect,
     transform: Affine,

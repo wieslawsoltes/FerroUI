@@ -266,7 +266,7 @@ impl SurfaceRenderTarget {
         let backdrop = self.pixels.borrow().has_content.then(|| {
             let (pixels, pixel_size) = (self.pixels.clone(), self.pixel_size);
             VelloBackdrop {
-                composes_over_target: sink.retains_pixel_target(),
+                composes_over_target: sink.retained_pixel_target_size() == Some((u32::from(width), u32::from(height))),
                 brush: Box::new(move || {
                     Self::image_of(&mut pixels.borrow_mut(), pixel_size).map(|image| {
                         VelloSceneBrush::Image(VelloSceneImage {

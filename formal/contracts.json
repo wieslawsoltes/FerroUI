@@ -58432,14 +58432,14 @@
       "id": "src.ferro_ui_vello.surface_render_target_recycles_sink_and_retains_pixel_target",
       "file": "src/Vello/FerroUI.Vello/surface_render_target.rs",
       "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.surface_render_target_surface_change_discriminants_valid",
-      "pattern": "sink: Option<Box<dyn IVelloSceneSink>>[\\s\\S]*?composes_over_target: sink\\.retains_pixel_target\\(\\)",
+      "pattern": "sink: Option<Box<dyn IVelloSceneSink>>[\\s\\S]*?composes_over_target: sink\\.retained_pixel_target_size\\(\\)",
       "dotall": true
     },
     {
       "id": "src.ferro_ui_vello.hybrid_sink_retains_persistent_gpu_pixel_target",
       "file": "src/Vello/FerroUI.Vello/scene/vello_hybrid_scene_sink.rs",
       "law": "FerroLean.Src.Vello.FerroUIVello.SceneFiles.scene_vello_hybrid_scene_sink_color_premul8_bounds",
-      "pattern": "fn retains_pixel_target\\(&self\\) -> bool[\\s\\S]*?fn draw_retained_backdrop\\(&mut self\\) -> bool",
+      "pattern": "fn retained_pixel_target_size\\(&self\\) -> Option<\\(u32, u32\\)>[\\s\\S]*?fn draw_retained_backdrop\\(&mut self\\) -> bool",
       "dotall": true
     }
   ]
