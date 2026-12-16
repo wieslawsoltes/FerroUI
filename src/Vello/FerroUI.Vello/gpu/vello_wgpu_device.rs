@@ -47,6 +47,9 @@ pub struct VelloWgpuDevice {
     /// queue reads: each is completed by the queue once that work is done
     /// ([`release_frames_after_submitted_work`](Self::release_frames_after_submitted_work)).
     frame_reads: Mutex<Vec<ferroui_base::rendering::composition::frames::GpuCompletion>>,
+    /// Reusable `MAP_READ | COPY_DST` staging buffer for [`read_texture`](Self::read_texture)
+    /// so repeated GPU readbacks avoid per-call staging buffer allocation and driver teardown.
+    readback_buffer: Mutex<Option<(wgpu::Buffer, u64)>>,
     /// Persistent `wgpu::PipelineCache` (Vulkan / DX12) backed by disk storage so repeated
     /// startups reuse compiled effect/blur/blit shader binaries without driver recompilation.
     pipeline_cache: Option<wgpu::PipelineCache>,
@@ -174,6 +177,7 @@ impl VelloWgpuDevice {
             lost,
             renderer_states: Mutex::new(HashMap::new()),
             frame_reads: Mutex::new(Vec::new()),
+            readback_buffer: Mutex::new(None),
             pipeline_cache,
             #[cfg(not(target_arch = "wasm32"))]
             pipeline_cache_path,
@@ -661,14 +665,22 @@ impl VelloWgpuDevice {
     }
 
     fn read_texture_pixels(&self, texture: &wgpu::Texture, pixels: &mut [u8]) -> bool {
+        const MAX_POOLED_READBACK_BYTES: u64 = 64 * 1024 * 1024;
         let (width, height) = (texture.width(), texture.height());
         let bytes_per_row = (width * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
-        let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("FerroUI Vello read back"),
-            size: u64::from(bytes_per_row) * u64::from(height),
-            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-            mapped_at_creation: false,
-        });
+        let needed = u64::from(bytes_per_row) * u64::from(height);
+        let (buffer, capacity) = match self.readback_buffer.lock().unwrap_or_else(|e| e.into_inner()).take() {
+            Some((buf, cap)) if cap >= needed => (buf, cap),
+            _ => (
+                self.device.create_buffer(&wgpu::BufferDescriptor {
+                    label: Some("FerroUI Vello read back"),
+                    size: needed,
+                    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+                    mapped_at_creation: false,
+                }),
+                needed,
+            ),
+        };
 
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("FerroUI Vello read back") });
         encoder.copy_texture_to_buffer(
@@ -686,7 +698,7 @@ impl VelloWgpuDevice {
         const FAILED: u8 = 2;
         let mapped = Arc::new(std::sync::atomic::AtomicU8::new(PENDING));
         let flag = mapped.clone();
-        buffer.slice(..).map_async(wgpu::MapMode::Read, move |result| {
+        buffer.slice(..needed).map_async(wgpu::MapMode::Read, move |result| {
             flag.store(if result.is_ok() { MAPPED } else { FAILED }, Ordering::SeqCst)
         });
 
@@ -703,7 +715,7 @@ impl VelloWgpuDevice {
         }
 
         {
-            let Ok(view) = buffer.slice(..).get_mapped_range() else {
+            let Ok(view) = buffer.slice(..needed).get_mapped_range() else {
                 self.mark_lost();
                 return false;
             };
@@ -713,6 +725,13 @@ impl VelloWgpuDevice {
             }
         }
         buffer.unmap();
+
+        if capacity <= MAX_POOLED_READBACK_BYTES && !self.is_lost() {
+            let mut slot = self.readback_buffer.lock().unwrap_or_else(|e| e.into_inner());
+            if slot.as_ref().is_none_or(|(_, cap)| capacity > *cap) {
+                *slot = Some((buffer, capacity));
+            }
+        }
 
         true
     }

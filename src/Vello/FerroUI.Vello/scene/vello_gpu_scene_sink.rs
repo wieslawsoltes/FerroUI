@@ -321,6 +321,9 @@ pub struct VelloGpuSceneSink {
     overflow_chunks: Vec<Scene>,
     /// The fragment that is being recorded.
     fragment: Option<FragmentRecording>,
+    /// Cached offscreen target texture reused across `render_to_pixels` calls
+    /// while the scene dimensions stay unchanged.
+    pixel_target: Option<(wgpu::Texture, u32, u32)>,
 }
 
 impl VelloGpuSceneSink {
@@ -356,6 +359,7 @@ impl VelloGpuSceneSink {
             place_counts: HashMap::new(),
             overflow_chunks: Vec::new(),
             fragment: None,
+            pixel_target: None,
         }
     }
 
@@ -470,6 +474,7 @@ impl VelloGpuSceneSink {
 
         self.origin = (0, 0);
         (self.width, self.height) = self.target_size;
+        self.bounding_clips = 0;
         self.open.clear();
         for clip in open {
             let clip = OpenClip { transform: offset * clip.transform, ..clip };
@@ -1102,7 +1107,7 @@ impl IVelloSceneSink for VelloGpuSceneSink {
         // texture of its size and copied into its place. The renderer
         // renders every tile of its target, whatever the scene covers.
         let first = self.retained.is_none()
-            && self.origin == (0, 0)
+            && self.bounding_clips == 0
             && self.first_clips.as_ref().is_some_and(|clips| !clips.is_empty() && clips.len() == self.open_clip_count());
         self.retained.get_or_insert_with(Vec::new).extend_from_slice(cleared);
         if !first || cleared.is_empty() {
@@ -1459,7 +1464,7 @@ impl IVelloSceneSink for VelloGpuSceneSink {
             self.open.pop();
             self.scene.pop_layer();
         }
-        if self.origin != (0, 0) && self.open_clip_count() < self.bounding_clips {
+        if self.bounding_clips > 0 && self.open_clip_count() < self.bounding_clips {
             self.unbounded = true;
         }
     }
@@ -1552,7 +1557,10 @@ impl IVelloSceneSink for VelloGpuSceneSink {
             self.recording();
         }
         let (width, height) = (u32::from(self.width), u32::from(self.height));
-        let texture = self.device.create_rgba_texture(width, height, Self::TARGET_USAGE);
+        let texture = match self.pixel_target.take() {
+            Some((tex, w, h)) if w == width && h == height => tex,
+            _ => self.device.create_rgba_texture(width, height, Self::TARGET_USAGE),
+        };
         let rendered = self.render_chunks_to_writable_texture(None, &texture, width, height);
 
         match rendered {
@@ -1562,6 +1570,9 @@ impl IVelloSceneSink for VelloGpuSceneSink {
                 }
             }
             Err(error) => log_render_failure("GPU", &error),
+        }
+        if !self.device.is_lost() {
+            self.pixel_target = Some((texture, width, height));
         }
     }
 

@@ -136,6 +136,15 @@ pub struct VelloHybridSceneSink {
     /// scene is composed over what the target holds, when it is
     /// ([`IVelloSceneSink::retain_target`]).
     retained: Option<Vec<RectU16>>,
+    /// Cached offscreen target texture reused across `render_to_pixels` calls
+    /// while the scene dimensions stay unchanged.
+    pixel_target: Option<(wgpu::Texture, wgpu::TextureView, u32, u32)>,
+    /// Whether `pixel_target` holds the completed pixels of the previous frame
+    /// and can be composed over via `retain_target` without CPU backdrop upload.
+    pixel_target_valid: bool,
+    /// Spare GPU texture holding a device-side copy of `pixel_target` when a
+    /// retained Hybrid scene falls back to `draw_retained_backdrop`.
+    pixel_backdrop: Option<Arc<crate::gpu::VelloDeviceTexture>>,
 }
 
 impl VelloHybridSceneSink {
@@ -155,6 +164,9 @@ impl VelloHybridSceneSink {
             images: HashMap::new(),
             textures: HashMap::new(),
             retained: None,
+            pixel_target: None,
+            pixel_target_valid: false,
+            pixel_backdrop: None,
         }
     }
 
@@ -262,11 +274,6 @@ impl VelloHybridSceneSink {
         };
 
         (paint_type, transform * paint.transform)
-    }
-
-    /// The rectangle of the whole target.
-    fn target_path(&self) -> BezPath {
-        Rect::new(0.0, 0.0, f64::from(self.scene.width()), f64::from(self.scene.height())).to_path(0.1)
     }
 
     /// Renders the scene into a view of a texture of the device, replacing
@@ -454,14 +461,14 @@ impl IVelloSceneSink for VelloHybridSceneSink {
                 self.scene.set_transform(path_transform);
                 self.scene.push_layer(Some(path), Some(blend_mode), None, None, None);
 
-                let target = self.target_path();
+                let target = Rect::new(0.0, 0.0, f64::from(self.scene.width()), f64::from(self.scene.height()));
                 self.scene.set_transform(Affine::IDENTITY);
                 self.scene.set_fill_rule(Fill::NonZero);
                 self.scene.set_paint(paint_type);
                 if !is_solid {
                     self.scene.set_paint_transform(paint_transform);
                 }
-                self.scene.fill_path(&target);
+                self.scene.fill_rect(&target);
                 self.scene.pop_layer();
                 return;
             }
@@ -621,21 +628,87 @@ impl IVelloSceneSink for VelloHybridSceneSink {
         self.scene.pop_layer();
     }
 
+    fn retained_pixel_target_size(&self) -> Option<(u32, u32)> {
+        if !self.pixel_target_valid || self.device.is_lost() {
+            return None;
+        }
+        let (_, _, w, h) = self.pixel_target.as_ref()?;
+        (*w == u32::from(self.scene.width()) && *h == u32::from(self.scene.height())).then_some((*w, *h))
+    }
+
+    fn draw_retained_backdrop(&mut self) -> bool {
+        if self.retained_pixel_target_size().is_none() {
+            return false;
+        }
+        let (width, height) = (u32::from(self.scene.width()), u32::from(self.scene.height()));
+        let Some((target_tex, _, _, _)) = self.pixel_target.as_ref() else {
+            return false;
+        };
+        let spare = match self.pixel_backdrop.as_ref() {
+            Some(tex) if tex.width() == width && tex.height() == height => tex.clone(),
+            _ => {
+                let tex = crate::gpu::VelloDeviceTexture::new(
+                    &self.device,
+                    width,
+                    height,
+                    crate::gpu::VelloTextureAlpha::Premultiplied,
+                );
+                self.pixel_backdrop = Some(tex.clone());
+                tex
+            }
+        };
+        self.device.copy_texture_region(target_tex, (0, 0), spare.texture(), (0, 0), (width, height));
+        let paint = VelloScenePaint {
+            brush: VelloSceneBrush::Texture(crate::scene::VelloSceneTexture {
+                texture: spare,
+                x_extend: peniko::Extend::Pad,
+                y_extend: peniko::Extend::Pad,
+                quality: peniko::ImageQuality::Low,
+                alpha: 1.0,
+            }),
+            transform: Affine::IDENTITY,
+        };
+        self.fill_rect(
+            kurbo::Rect::new(0.0, 0.0, f64::from(width), f64::from(height)),
+            Affine::IDENTITY,
+            &paint,
+            BlendMode::default(),
+            false,
+        );
+        true
+    }
+
     fn render_to_pixels(&mut self, pixels: &mut [u8]) {
         let (width, height) = (u32::from(self.scene.width()), u32::from(self.scene.height()));
-        let texture = self.device.create_rgba_texture(width, height, wgpu::TextureUsages::RENDER_ATTACHMENT);
-        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+        let (texture, view, reused_valid) = match self.pixel_target.take() {
+            Some((tex, view, w, h)) if w == width && h == height => (tex, view, self.pixel_target_valid),
+            _ => {
+                let texture = self.device.create_rgba_texture(width, height, wgpu::TextureUsages::RENDER_ATTACHMENT);
+                let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+                (texture, view, false)
+            }
+        };
 
-        // The texture is new and holds nothing: there is nothing to keep.
-        self.retained = None;
+        if !reused_valid {
+            // The target texture is new or invalidated: render whole.
+            self.retained = None;
+        }
 
         match self.render(&view, texture.format()) {
             Ok(()) => {
-                self.device.read_texture(&texture, pixels);
+                self.pixel_target_valid = self.device.read_texture(&texture, pixels);
             }
             // The scene could not be drawn (an intermediate texture could
             // not be had): the target is left as it was.
-            Err(error) => log_render_failure("hybrid", &error),
+            Err(error) => {
+                self.pixel_target_valid = false;
+                log_render_failure("hybrid", &error);
+            }
+        }
+        if !self.device.is_lost() {
+            self.pixel_target = Some((texture, view, width, height));
+        } else {
+            self.pixel_target_valid = false;
         }
     }
 

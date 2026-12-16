@@ -550,7 +550,6 @@ impl VelloWebGlGpu {
             self.frame_read_framebuffer.set(interface.gen_framebuffer());
         }
         let gl = &self.gl;
-        let scissor = gl.is_enabled(WebGl2RenderingContext::SCISSOR_TEST);
         gl.disable(WebGl2RenderingContext::SCISSOR_TEST);
         interface.bind_framebuffer(GL_READ_FRAMEBUFFER, self.frame_read_framebuffer.get());
         interface.framebuffer_texture_2d(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, name as i32, 0);
@@ -572,9 +571,6 @@ impl VelloWebGlGpu {
         interface.framebuffer_texture_2d(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, 0, 0);
         gl.bind_framebuffer(WebGl2RenderingContext::READ_FRAMEBUFFER, None);
         gl.bind_framebuffer(WebGl2RenderingContext::DRAW_FRAMEBUFFER, None);
-        if scissor {
-            gl.enable(WebGl2RenderingContext::SCISSOR_TEST);
-        }
         current.dispose();
         Ok(copy)
     }
@@ -598,7 +594,6 @@ impl VelloWebGlGpu {
     ) -> Result<Rc<VelloWebGlTexture>, String> {
         let upright = self.acquire_texture(width, height)?;
         let gl = &self.gl;
-        let scissor = gl.is_enabled(WebGl2RenderingContext::SCISSOR_TEST);
         gl.disable(WebGl2RenderingContext::SCISSOR_TEST);
         gl.bind_framebuffer(WebGl2RenderingContext::READ_FRAMEBUFFER, Some(&copied.framebuffer));
         gl.bind_framebuffer(WebGl2RenderingContext::DRAW_FRAMEBUFFER, Some(&upright.framebuffer));
@@ -617,9 +612,6 @@ impl VelloWebGlGpu {
         );
         gl.bind_framebuffer(WebGl2RenderingContext::READ_FRAMEBUFFER, None);
         gl.bind_framebuffer(WebGl2RenderingContext::DRAW_FRAMEBUFFER, None);
-        if scissor {
-            gl.enable(WebGl2RenderingContext::SCISSOR_TEST);
-        }
         Ok(upright)
     }
 
@@ -660,10 +652,7 @@ impl VelloWebGlGpu {
     /// into `target.framebuffer` on the GPU without CPU readback.
     pub(crate) fn blit_canvas_to_texture(&self, target: &VelloWebGlTexture, (width, height): (u16, u16)) {
         let gl = &self.gl;
-        let scissor = gl.is_enabled(WebGl2RenderingContext::SCISSOR_TEST);
-        if scissor {
-            gl.disable(WebGl2RenderingContext::SCISSOR_TEST);
-        }
+        gl.disable(WebGl2RenderingContext::SCISSOR_TEST);
         gl.bind_framebuffer(WebGl2RenderingContext::READ_FRAMEBUFFER, None);
         gl.bind_framebuffer(WebGl2RenderingContext::DRAW_FRAMEBUFFER, Some(&target.framebuffer));
         let (w, h) = (i32::from(width), i32::from(height));
@@ -680,19 +669,13 @@ impl VelloWebGlGpu {
             WebGl2RenderingContext::NEAREST,
         );
         gl.bind_framebuffer(WebGl2RenderingContext::DRAW_FRAMEBUFFER, None);
-        if scissor {
-            gl.enable(WebGl2RenderingContext::SCISSOR_TEST);
-        }
     }
 
     /// Blits `source.framebuffer` (`(0, 0)..(width, height)`) directly to the
     /// default WebGL2 canvas drawing buffer.
     pub(crate) fn blit_texture_to_canvas(&self, source: &VelloWebGlTexture, (width, height): (u16, u16)) {
         let gl = &self.gl;
-        let scissor = gl.is_enabled(WebGl2RenderingContext::SCISSOR_TEST);
-        if scissor {
-            gl.disable(WebGl2RenderingContext::SCISSOR_TEST);
-        }
+        gl.disable(WebGl2RenderingContext::SCISSOR_TEST);
         gl.bind_framebuffer(WebGl2RenderingContext::READ_FRAMEBUFFER, Some(&source.framebuffer));
         gl.bind_framebuffer(WebGl2RenderingContext::DRAW_FRAMEBUFFER, None);
         let (w, h) = (i32::from(width), i32::from(height));
@@ -709,9 +692,6 @@ impl VelloWebGlGpu {
             WebGl2RenderingContext::NEAREST,
         );
         gl.bind_framebuffer(WebGl2RenderingContext::READ_FRAMEBUFFER, None);
-        if scissor {
-            gl.enable(WebGl2RenderingContext::SCISSOR_TEST);
-        }
     }
 
     /// Blits each dirty pixel rectangle from the default WebGL2 canvas into
@@ -724,10 +704,7 @@ impl VelloWebGlGpu {
         cleared: &[VelloScenePixelRect],
     ) {
         let gl = &self.gl;
-        let scissor = gl.is_enabled(WebGl2RenderingContext::SCISSOR_TEST);
-        if scissor {
-            gl.disable(WebGl2RenderingContext::SCISSOR_TEST);
-        }
+        gl.disable(WebGl2RenderingContext::SCISSOR_TEST);
         let (w, h) = (i32::from(width), i32::from(height));
         if !cleared.is_empty() {
             gl.bind_framebuffer(WebGl2RenderingContext::READ_FRAMEBUFFER, None);
@@ -769,9 +746,6 @@ impl VelloWebGlGpu {
         );
         gl.bind_framebuffer(WebGl2RenderingContext::READ_FRAMEBUFFER, None);
         gl.bind_framebuffer(WebGl2RenderingContext::DRAW_FRAMEBUFFER, None);
-        if scissor {
-            gl.enable(WebGl2RenderingContext::SCISSOR_TEST);
-        }
     }
 
     /// Clears `rects` (top-down canvas coordinates) to transparent inside
@@ -786,7 +760,6 @@ impl VelloWebGlGpu {
             return;
         }
         let gl = &self.gl;
-        let scissor = gl.is_enabled(WebGl2RenderingContext::SCISSOR_TEST);
         gl.bind_framebuffer(WebGl2RenderingContext::DRAW_FRAMEBUFFER, Some(&target.framebuffer));
         gl.enable(WebGl2RenderingContext::SCISSOR_TEST);
         gl.clear_color(0.0, 0.0, 0.0, 0.0);
@@ -802,9 +775,7 @@ impl VelloWebGlGpu {
             }
         }
         gl.bind_framebuffer(WebGl2RenderingContext::DRAW_FRAMEBUFFER, None);
-        if !scissor {
-            gl.disable(WebGl2RenderingContext::SCISSOR_TEST);
-        }
+        gl.disable(WebGl2RenderingContext::SCISSOR_TEST);
     }
 
     /// Lets go of the textures of the pool that the frames no longer use, beyond a few of each
