@@ -14,6 +14,23 @@ use std::any::Any;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
+/// Resolves the Skia `FontHinting` for a FerroUI `TextHintingMode`.
+/// On Emscripten (browser FreeType), `TextHintingMode::Unspecified` maps to
+/// `FontHinting::None` so unhinted glyph outlines keep exact vertical x-height
+/// alignment across all fonts (eliminating FreeType's `FT_LOAD_TARGET_LIGHT`
+/// autohinter blue-zone drops on geometric single-story `'a'` and similar
+/// glyphs) while `baseline_snap` keeps baselines crisp. On desktop targets,
+/// `Unspecified` stays `FontHinting::Full`.
+pub(crate) fn resolve_font_hinting(mode: TextHintingMode, is_emscripten: bool) -> FontHinting {
+    match mode {
+        TextHintingMode::None => FontHinting::None,
+        TextHintingMode::Light => FontHinting::Slight,
+        TextHintingMode::Strong => FontHinting::Full,
+        _ if is_emscripten => FontHinting::None,
+        _ => FontHinting::Full,
+    }
+}
+
 /// How the font of a text blob is configured: the options the blob is
 /// built for.
 fn create_font(font: &Font, text_options: TextOptions) -> Font {
@@ -28,19 +45,14 @@ fn create_font(font: &Font, text_options: TextOptions) -> Font {
     };
 
     // Determine hinting. On browser builds (FreeType with linear metrics and
-    // subpixel positioning), default to `FontHinting::Slight` (vertical-only
-    // grid-fitting, matching Chromium/Firefox on FreeType and DirectWrite's
-    // vertical-only natural symmetric mode) rather than `FontHinting::Full`,
-    // whose horizontal bytecode/normal hinting distorts stem weights.
-    let hinting = match text_options.text_hinting_mode {
-        TextHintingMode::None => FontHinting::None,
-        TextHintingMode::Light => FontHinting::Slight,
-        TextHintingMode::Strong => FontHinting::Full,
-        #[cfg(target_os = "emscripten")]
-        _ => FontHinting::Slight,
-        #[cfg(not(target_os = "emscripten"))]
-        _ => FontHinting::Full,
-    };
+    // subpixel positioning), default to `FontHinting::None` (unhinted outlines
+    // with snapped baselines, matching macOS CoreText, iOS, Android, and ProGPU).
+    // FreeType's `FontHinting::Slight` (`FT_LOAD_TARGET_LIGHT`) autohinter snaps
+    // glyphs matching its x-height blue zone up to an integer pixel while
+    // dropping geometric glyphs such as single-story `'a'` a full pixel below
+    // neighboring x-height letters (`o`, `s`, `e`, `r`, `y`), and
+    // `FontHinting::Full` distorts horizontal stems.
+    let hinting = resolve_font_hinting(text_options.text_hinting_mode, cfg!(target_os = "emscripten"));
 
     // Force auto-hinting for the light mode (prefer the autohinter over
     // bytecode hints), otherwise default.

@@ -1831,6 +1831,15 @@ impl ProGpuEngine {
         }
     }
 
+    /// Clears any pending present copy scheduled via [`set_present_copy`](Self::set_present_copy)
+    /// (for example when a layer render fails before submission).
+    pub(crate) fn clear_present_copy(&self) {
+        // SAFETY: passing (0, 0) clears `pending_present_copy_source/destination` in the engine.
+        unsafe {
+            progpu_native_engine_set_present_copy(self.enter(), 0, 0);
+        }
+    }
+
     /// Renders the retained scene `scene_id` at `generation` into `target_view` (a view of the
     /// engine's format of `width` by `height` pixels) and submits the work. With `preserve` the
     /// scene is drawn over the content of the target; without it the target is cleared to
