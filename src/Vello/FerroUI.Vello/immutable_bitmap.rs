@@ -4,7 +4,7 @@ use crate::helpers::image_decoding_helper::{
 use crate::helpers::image_saving_helper::{self, load_error};
 use crate::helpers::pixel_format_helper::{to_image, to_premul_rgba, try_bytes_per_pixel};
 use crate::i_drawable_bitmap_impl::IDrawableBitmapImpl;
-use crate::image_memory::{qoi_decode, qoi_encode_if_smaller, resample_rgba_premul, COLD_COMPACT_MIN_BYTES};
+use crate::image_memory::{qoi_decode, resample_rgba_premul, COLD_COMPACT_MIN_BYTES};
 use ferroui_base::media::imaging::{BitmapEncoderOptions, BitmapInterpolationMode};
 use ferroui_base::platform::{AlphaFormat, IBitmapImpl, ILockedFramebuffer, IReadableBitmapImpl, PixelFormat};
 use ferroui_base::{PixelSize, Vector};
@@ -193,7 +193,7 @@ fn enqueue_vello_qoi_compaction(state: Weak<Mutex<BitmapState>>) {
                     let Some(raw) = raw_snapshot else {
                         continue;
                     };
-                    let Some(qoi) = qoi_encode_if_smaller(&raw) else {
+                    let Some(qoi) = crate::image_memory::qoi_encode_if_smaller(&raw) else {
                         continue;
                     };
                     let mut guard = arc.lock().unwrap_or_else(|e| e.into_inner());
