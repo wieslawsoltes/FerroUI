@@ -674,9 +674,9 @@ impl IRenderTarget for WindowRenderTarget {
         RenderTargetProperties { retains_previous_frame_contents: false, is_suitable_for_direct_rendering: true }
     }
 
-    fn prepare_frame_ahead(&self, scene_info: &RenderTargetSceneInfo) -> bool {
-        if scene_info.scaling.is_finite() && scene_info.scaling > 0.0 {
-            self.frame_target_scaling.set(scene_info.scaling);
+    fn prepare_frame_ahead(&self, _scene_info: &RenderTargetSceneInfo) -> bool {
+        if _scene_info.scaling.is_finite() && _scene_info.scaling > 0.0 {
+            self.frame_target_scaling.set(_scene_info.scaling);
         }
         !groups_on()
     }
