@@ -893,3 +893,178 @@ fn hybrid_surface_render_target_recycles_sink_and_preserves_retained_pixels() {
     assert_eq!(at2(10, 10), [255, 255, 255, 255], "dirty corner must draw white");
     assert_eq!(at2(60, 60), [0, 255, 0, 255], "outside clip must reflect write_pixels green backdrop");
 }
+
+#[cfg(feature = "hybrid")]
+#[test]
+fn hybrid_shelf_atlas_packs_bitmaps_without_edge_bleed_and_vt_s3_fifo_bounds_scroll() {
+    use crate::i_drawable_bitmap_impl::IDrawableBitmapImpl;
+    use crate::immutable_bitmap::ImmutableBitmap;
+    use crate::scene::{hybrid_image_cache_stats, trim_hybrid_renderer_state};
+    use crate::surface_render_target::{SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
+    use ferroui_base::media::Colors;
+    use ferroui_base::platform::{
+        AlphaFormat, IBitmapImpl, IDrawingContextLayerImpl, MemoryTrimLevel, PixelFormat,
+    };
+    use ferroui_base::{PixelSize, Rect as FRect, Vector};
+
+    let Some(device) = test_device("hybrid_shelf_atlas_packs_bitmaps_without_edge_bleed_and_vt_s3_fifo_bounds_scroll")
+    else {
+        return;
+    };
+    trim_hybrid_renderer_state(&device, MemoryTrimLevel::Background);
+
+    // 1. Pack 4 x 128x128 distinct solid bitmaps in one Hybrid frame and verify zero edge bleed.
+    let colors: [[u8; 4]; 4] = [
+        [240, 20, 20, 255],
+        [20, 240, 20, 255],
+        [20, 20, 240, 255],
+        [240, 220, 20, 255],
+    ];
+    let tiles: Vec<ImmutableBitmap> = colors
+        .iter()
+        .map(|c| {
+            let pixels = c.repeat(128 * 128);
+            ImmutableBitmap::from_pixels(
+                PixelSize::new(128, 128),
+                Vector::new(96.0, 96.0),
+                128 * 4,
+                PixelFormat::RGBA8888,
+                AlphaFormat::Premul,
+                &pixels,
+            )
+            .unwrap()
+        })
+        .collect();
+
+    let surface = SurfaceRenderTarget::new(SurfaceRenderTargetCreateInfo {
+        width: 256,
+        height: 256,
+        dpi: Vector::new(96.0, 96.0),
+        use_scaled_drawing: false,
+        rendering_modes: vec![VelloRenderingMode::Hybrid],
+    });
+    {
+        let mut dc = IDrawingContextLayerImpl::create_drawing_context(&surface);
+        dc.clear(Colors::TRANSPARENT);
+        for (idx, bmp) in tiles.iter().enumerate() {
+            let x = ((idx % 2) * 128) as f64;
+            let y = ((idx / 2) * 128) as f64;
+            dc.draw_bitmap(bmp, 1.0, FRect::new(0.0, 0.0, 128.0, 128.0), FRect::new(x, y, 128.0, 128.0));
+        }
+        dc.dispose();
+    }
+    let img = surface.image().expect("surface image after tile frame");
+    let out = img.data.as_ref();
+    let at = |x: usize, y: usize| {
+        let i = (y * 256 + x) * 4;
+        [out[i], out[i + 1], out[i + 2], out[i + 3]]
+    };
+    assert_eq!(at(0, 0), colors[0]);
+    assert_eq!(at(127, 127), colors[0]);
+    assert_eq!(at(128, 0), colors[1]);
+    assert_eq!(at(0, 128), colors[2]);
+    assert_eq!(at(255, 255), colors[3]);
+
+    let (_count, pages, bytes) = hybrid_image_cache_stats(&device);
+    assert!(pages >= 1, "expected <=512 tiles to pack into ShelfAtlas pages");
+    assert!(bytes < 16 * 1024 * 1024, "4 packed tiles should use minimal GPU bytes, got {bytes}");
+    for bmp in tiles {
+        bmp.dispose();
+    }
+
+    // 2. Forward virtualized scroll over 24 x 512x512 bitmaps (24 MiB raw) must bound GPU memory.
+    let scroll_surface = SurfaceRenderTarget::new(SurfaceRenderTargetCreateInfo {
+        width: 128,
+        height: 128,
+        dpi: Vector::new(96.0, 96.0),
+        use_scaled_drawing: false,
+        rendering_modes: vec![VelloRenderingMode::Hybrid],
+    });
+    let mut streamed = Vec::new();
+    for i in 0..24u8 {
+        let px = [i.wrapping_mul(11), 200u8.saturating_sub(i * 7), 80, 255].repeat(512 * 512);
+        let bmp = ImmutableBitmap::from_pixels(
+            PixelSize::new(512, 512),
+            Vector::new(96.0, 96.0),
+            512 * 4,
+            PixelFormat::RGBA8888,
+            AlphaFormat::Premul,
+            &px,
+        )
+        .unwrap();
+        let mut dc = IDrawingContextLayerImpl::create_drawing_context(&scroll_surface);
+        dc.clear(Colors::TRANSPARENT);
+        dc.draw_bitmap(&bmp, 1.0, FRect::new(0.0, 0.0, 512.0, 512.0), FRect::new(0.0, 0.0, 128.0, 128.0));
+        dc.dispose();
+        streamed.push(bmp);
+    }
+    let (_count_after, _pages_after, bytes_after) = hybrid_image_cache_stats(&device);
+    assert!(
+        bytes_after < 32 * 1024 * 1024,
+        "VT-S3-FIFO forward scroll must stay well below GPUI's 64 MiB cap (got {bytes_after} bytes)"
+    );
+    for bmp in streamed {
+        bmp.dispose();
+    }
+    trim_hybrid_renderer_state(&device, MemoryTrimLevel::Background);
+}
+
+#[cfg(all(feature = "hybrid", feature = "gpu"))]
+#[test]
+fn cold_encoded_bitmap_renders_identically_across_gpu_hit_frames_on_hybrid_and_gpu() {
+    use crate::i_drawable_bitmap_impl::IDrawableBitmapImpl;
+    use crate::immutable_bitmap::ImmutableBitmap;
+    use crate::surface_render_target::{SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
+    use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
+    use ferroui_base::media::Colors;
+    use ferroui_base::platform::{AlphaFormat, IBitmapImpl, IDrawingContextLayerImpl, PixelFormat};
+    use ferroui_base::{PixelSize, Rect as FRect, Vector};
+
+    let Some(device) = test_device("cold_encoded_bitmap_renders_identically_across_gpu_hit_frames_on_hybrid_and_gpu")
+    else {
+        return;
+    };
+
+    let raw = [30u8, 180, 90, 255].repeat(128 * 128);
+    let seed = ImmutableBitmap::from_pixels(
+        PixelSize::new(128, 128),
+        Vector::new(96.0, 96.0),
+        128 * 4,
+        PixelFormat::RGBA8888,
+        AlphaFormat::Premul,
+        &raw,
+    )
+    .unwrap();
+    let mut png = Vec::new();
+    seed.save(&mut png, &BitmapEncoderOptions::Png(PngBitmapEncoderOptions::default()))
+        .unwrap();
+    seed.dispose();
+
+    let mut cursor = std::io::Cursor::new(png.as_slice());
+    let bmp = ImmutableBitmap::from_stream(&mut cursor).unwrap();
+
+    // Frame 1 (uploads & compacts CPU backing to Encoded) vs Frame 2 (cold GPU-hit fast path).
+    for mode in [VelloRenderingMode::Hybrid, VelloRenderingMode::Gpu] {
+        if mode == VelloRenderingMode::Gpu && !device.supports_compute() {
+            continue;
+        }
+        let surface = SurfaceRenderTarget::new(SurfaceRenderTargetCreateInfo {
+            width: 64,
+            height: 64,
+            dpi: Vector::new(96.0, 96.0),
+            use_scaled_drawing: false,
+            rendering_modes: vec![mode],
+        });
+        let mut frames = Vec::new();
+        for _ in 0..2 {
+            let mut dc = IDrawingContextLayerImpl::create_drawing_context(&surface);
+            dc.clear(Colors::TRANSPARENT);
+            dc.draw_bitmap(&bmp, 1.0, FRect::new(0.0, 0.0, 128.0, 128.0), FRect::new(0.0, 0.0, 64.0, 64.0));
+            dc.dispose();
+            frames.push(surface.image().expect("frame image").data.as_ref().to_vec());
+        }
+        assert_eq!(frames[0], frames[1], "cold GPU-hit frame must match uploaded frame bit-for-bit ({mode:?})");
+        assert_eq!(&frames[1][(32 * 64 + 32) * 4..][..4], &[30, 180, 90, 255]);
+    }
+    bmp.dispose();
+}

@@ -5,10 +5,10 @@ use crate::scene::{
     IVelloSceneSink, VelloSceneBrush, VelloSceneCapabilities, VelloSceneGlyphRun, VelloScenePaint, VelloScenePixelRect,
 };
 use crate::vello_options::VelloRenderingMode;
-use crate::web_gl::{log_render_failure, VelloWebGlGpu, VelloWebGlTexture};
+use crate::web_gl::{log_render_failure, VelloWebGlGpu, VelloWebGlTexture, WebGlImagePlacement};
 use glifo::{FontEmbolden, Glyph};
 use kurbo::{Affine, BezPath, Diagonal2, Rect, Shape, Stroke};
-use peniko::{BlendMode, Fill, ImageBrush, ImageData, ImageSampler};
+use peniko::{BlendMode, Fill, ImageBrush, ImageSampler};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -30,8 +30,8 @@ pub(crate) type RetainedWebGlFrameSlot = Rc<RefCell<Option<(Rc<VelloWebGlTexture
 pub struct VelloWebGlSceneSink {
     gpu: Rc<VelloWebGlGpu>,
     scene: Scene,
-    /// The images of the scene by the identity of their pixels.
-    images: HashMap<u64, ImageData>,
+    /// GPU-resident WebGL2 images pinned by this scene (no CPU pixel clones held).
+    images: HashMap<u64, WebGlImagePlacement>,
     /// The textures of the context the scene paints with: held until the scene is rendered, so
     /// the pool does not hand them out again before.
     textures: Vec<Rc<VelloWebGlTexture>>,
@@ -47,7 +47,21 @@ pub struct VelloWebGlSceneSink {
     drew_any: bool,
 }
 
+impl Drop for VelloWebGlSceneSink {
+    fn drop(&mut self) {
+        self.unpin_images();
+    }
+}
+
 impl VelloWebGlSceneSink {
+    fn unpin_images(&mut self) {
+        if self.images.is_empty() {
+            return;
+        }
+        let ids: Vec<u64> = self.images.drain().map(|(id, _)| id).collect();
+        self.gpu.unpin_images(ids);
+    }
+
     /// Creates the scene of a frame of the canvas of `gpu`, of the size the
     /// drawing buffer of the canvas has for that frame.
     pub fn new(gpu: Rc<VelloWebGlGpu>, width: u16, height: u16) -> Self {
@@ -109,27 +123,36 @@ impl VelloWebGlSceneSink {
             VelloSceneBrush::Gradient(gradient) => PaintType::Gradient(gradient.clone()),
             VelloSceneBrush::Image(image) => {
                 let id = image.image.data.id();
-                self.images.entry(id).or_insert_with(|| image.image.clone());
                 let max_dim = self.gpu.max_texture_size();
+                let placement = if let Some(&cached) = self.images.get(&id) {
+                    cached
+                } else if let Some(p) = self.gpu.ensure_image_uploaded_and_pin(&image.image) {
+                    self.images.insert(id, p);
+                    p
+                } else {
+                    WebGlImagePlacement { texture_id: id, x0: 0, y0: 0 }
+                };
+                let pad_w = crate::web_gl::hybrid_pad_extent(
+                    image.image.width,
+                    max_dim,
+                    image.x_extend,
+                    image.quality,
+                );
+                let pad_h = crate::web_gl::hybrid_pad_extent(
+                    image.image.height,
+                    max_dim,
+                    image.y_extend,
+                    image.quality,
+                );
 
                 PaintType::Image(ImageBrush {
                     image: ImageSource::ExternalTexture {
-                        id: TextureId(id),
+                        id: TextureId(placement.texture_id),
                         source_region: RectU16 {
-                            x0: 0,
-                            y0: 0,
-                            x1: crate::web_gl::hybrid_pad_extent(
-                                image.image.width,
-                                max_dim,
-                                image.x_extend,
-                                image.quality,
-                            ),
-                            y1: crate::web_gl::hybrid_pad_extent(
-                                image.image.height,
-                                max_dim,
-                                image.y_extend,
-                                image.quality,
-                            ),
+                            x0: placement.x0,
+                            y0: placement.y0,
+                            x1: placement.x0.saturating_add(pad_w),
+                            y1: placement.y0.saturating_add(pad_h),
                         },
                         may_have_transparency: true,
                     },
@@ -183,7 +206,7 @@ impl IVelloSceneSink for VelloWebGlSceneSink {
 
     fn reset(&mut self) {
         self.scene.reset();
-        self.images.clear();
+        self.unpin_images();
         self.textures.clear();
         self.retained_cleared = None;
         self.open_clips = 0;

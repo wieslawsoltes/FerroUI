@@ -1730,12 +1730,6 @@ impl IDrawingContextImpl for DrawingContextImpl {
             return;
         }
 
-        let drawable_image = try_get_drawable_bitmap(source)
-            .unwrap_or_else(|| panic!("The bitmap was not created by the Vello backend"));
-        let Some(image) = drawable_image.image() else {
-            return;
-        };
-
         // The source rectangle of the image onto the destination rectangle.
         let mut image_transform = Affine::translate((dest_rect.x, dest_rect.y))
             * Affine::scale_non_uniform(dest_rect.width / source_rect.width, dest_rect.height / source_rect.height)
@@ -1747,6 +1741,141 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         let alpha = ((255.0 * opacity * self.current_opacity) as u8) as f32 / 255.0;
         let (transform, anti_alias) = (self.device_transform(), self.anti_alias());
+
+        let immutable = source.as_any().downcast_ref::<crate::immutable_bitmap::ImmutableBitmap>();
+        let is_gpu_sink = {
+            #[cfg(feature = "hybrid")]
+            let hybrid_gpu = self.sink().rendering_mode() == crate::vello_options::VelloRenderingMode::Hybrid
+                && self.sink().device().is_some();
+            #[cfg(not(feature = "hybrid"))]
+            let hybrid_gpu = false;
+
+            #[cfg(feature = "gpu")]
+            let compute_gpu = self.sink().rendering_mode() == crate::vello_options::VelloRenderingMode::Gpu
+                && self.sink().device().is_some();
+            #[cfg(not(feature = "gpu"))]
+            let compute_gpu = false;
+
+            #[cfg(feature = "hybrid-webgl")]
+            let webgl_gpu = self.sink().web_gl_gpu().is_some();
+            #[cfg(not(feature = "hybrid-webgl"))]
+            let webgl_gpu = false;
+
+            hybrid_gpu || compute_gpu || webgl_gpu
+        };
+
+        if let Some(immutable) = immutable {
+            let blob_id = immutable.blob_id();
+            let px_size = immutable.pixel_size();
+            let (bw, bh) = (px_size.width.max(0) as u32, px_size.height.max(0) as u32);
+
+            // Fast path 1: cached downsampled mip levels hit without materializing cold base pixels.
+            if mipmaps && blend_mode == BlendMode::default() {
+                if let Some(levels) =
+                    crate::helpers::mipmap_helper::try_cached_levels(blob_id, bw, bh, transform * image_transform)
+                {
+                    crate::helpers::mipmap_helper::fill_rect_with_levels(
+                        self.sink(),
+                        to_kurbo_rect(dest_rect),
+                        transform,
+                        image_transform,
+                        &levels,
+                        alpha,
+                        anti_alias,
+                    );
+                    return;
+                }
+            }
+
+            // Fast path 2: GPU-resident texture hit avoids CPU decompression of cold backing.
+            if is_gpu_sink && !mipmaps {
+                #[cfg(feature = "hybrid")]
+                if self.sink().rendering_mode() == crate::vello_options::VelloRenderingMode::Hybrid {
+                    if let Some(device) = self.sink().device().cloned() {
+                        if let Some(_pin) = crate::scene::hybrid_try_pin_cached(&device, blob_id) {
+                            if let Some(placeholder) = immutable.gpu_placeholder_image() {
+                                let paint = VelloScenePaint {
+                                    brush: VelloSceneBrush::Image(VelloSceneImage {
+                                        image: placeholder,
+                                        x_extend: Extend::Pad,
+                                        y_extend: Extend::Pad,
+                                        quality,
+                                        alpha,
+                                    }),
+                                    transform: image_transform,
+                                };
+                                self.sink().fill_rect(
+                                    to_kurbo_rect(dest_rect),
+                                    transform,
+                                    &paint,
+                                    blend_mode,
+                                    anti_alias,
+                                );
+                                return;
+                            }
+                        }
+                    }
+                }
+                #[cfg(feature = "gpu")]
+                if self.sink().rendering_mode() == crate::vello_options::VelloRenderingMode::Gpu {
+                    if let Some(device) = self.sink().device().cloned() {
+                        if let Some(_pin) = crate::scene::gpu_try_pin_cached(&device, blob_id) {
+                            if let Some(placeholder) = immutable.gpu_placeholder_image() {
+                                let paint = VelloScenePaint {
+                                    brush: VelloSceneBrush::Image(VelloSceneImage {
+                                        image: placeholder,
+                                        x_extend: Extend::Pad,
+                                        y_extend: Extend::Pad,
+                                        quality,
+                                        alpha,
+                                    }),
+                                    transform: image_transform,
+                                };
+                                self.sink().fill_rect(
+                                    to_kurbo_rect(dest_rect),
+                                    transform,
+                                    &paint,
+                                    blend_mode,
+                                    anti_alias,
+                                );
+                                return;
+                            }
+                        }
+                    }
+                }
+                #[cfg(feature = "hybrid-webgl")]
+                if let Some(gpu) = self.sink().web_gl_gpu() {
+                    if gpu.has_cached_image(blob_id) {
+                        if let Some(placeholder) = immutable.gpu_placeholder_image() {
+                            let paint = VelloScenePaint {
+                                brush: VelloSceneBrush::Image(VelloSceneImage {
+                                    image: placeholder,
+                                    x_extend: Extend::Pad,
+                                    y_extend: Extend::Pad,
+                                    quality,
+                                    alpha,
+                                }),
+                                transform: image_transform,
+                            };
+                            self.sink().fill_rect(
+                                to_kurbo_rect(dest_rect),
+                                transform,
+                                &paint,
+                                blend_mode,
+                                anti_alias,
+                            );
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+
+        let drawable_image = try_get_drawable_bitmap(source)
+            .unwrap_or_else(|| panic!("The bitmap was not created by the Vello backend"));
+        let Some(image) = drawable_image.image() else {
+            return;
+        };
 
         // An image that is drawn reduced in a mode with mipmaps is sampled
         // from the two levels of its mipmap that are nearest to the size
@@ -1766,6 +1895,11 @@ impl IDrawingContextImpl for DrawingContextImpl {
                         alpha,
                         anti_alias,
                     );
+                    if is_gpu_sink {
+                        if let Some(immutable) = immutable {
+                            immutable.note_gpu_uploaded();
+                        }
+                    }
                     return;
                 }
 
@@ -1792,6 +1926,11 @@ impl IDrawingContextImpl for DrawingContextImpl {
         };
 
         self.sink().fill_rect(to_kurbo_rect(dest_rect), transform, &paint, blend_mode, anti_alias);
+        if is_gpu_sink {
+            if let Some(immutable) = immutable {
+                immutable.note_gpu_uploaded();
+            }
+        }
     }
 
     fn draw_bitmap_with_mask(
