@@ -88,10 +88,9 @@ impl VelloWebGlSceneSink {
         height: u16,
         retained_frame: RetainedWebGlFrameSlot,
     ) -> Self {
-        Self {
-            retained_frame: Some(retained_frame),
-            ..Self::new(gpu, width, height)
-        }
+        let mut sink = Self::new(gpu, width, height);
+        sink.retained_frame = Some(retained_frame);
+        sink
     }
 
     fn matching_retained_texture(&self) -> Option<Rc<VelloWebGlTexture>> {

@@ -899,13 +899,9 @@ fn hybrid_surface_render_target_recycles_sink_and_preserves_retained_pixels() {
 fn hybrid_shelf_atlas_packs_bitmaps_without_edge_bleed_and_vt_s3_fifo_bounds_scroll() {
     use crate::i_drawable_bitmap_impl::IDrawableBitmapImpl;
     use crate::immutable_bitmap::ImmutableBitmap;
-    use crate::scene::{hybrid_image_cache_stats, trim_hybrid_renderer_state};
-    use crate::surface_render_target::{SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
-    use ferroui_base::media::Colors;
-    use ferroui_base::platform::{
-        AlphaFormat, IBitmapImpl, IDrawingContextLayerImpl, MemoryTrimLevel, PixelFormat,
-    };
-    use ferroui_base::{PixelSize, Rect as FRect, Vector};
+    use crate::scene::{hybrid_image_cache_stats, trim_hybrid_renderer_state, VelloHybridSceneSink};
+    use ferroui_base::platform::{AlphaFormat, IBitmapImpl, MemoryTrimLevel, PixelFormat};
+    use ferroui_base::{PixelSize, Vector};
 
     let Some(device) = test_device("hybrid_shelf_atlas_packs_bitmaps_without_edge_bleed_and_vt_s3_fifo_bounds_scroll")
     else {
@@ -936,25 +932,31 @@ fn hybrid_shelf_atlas_packs_bitmaps_without_edge_bleed_and_vt_s3_fifo_bounds_scr
         })
         .collect();
 
-    let surface = SurfaceRenderTarget::new(SurfaceRenderTargetCreateInfo {
-        width: 256,
-        height: 256,
-        dpi: Vector::new(96.0, 96.0),
-        use_scaled_drawing: false,
-        rendering_modes: vec![VelloRenderingMode::Hybrid],
-    });
-    {
-        let mut dc = IDrawingContextLayerImpl::create_drawing_context(&surface);
-        dc.clear(Colors::TRANSPARENT);
-        for (idx, bmp) in tiles.iter().enumerate() {
-            let x = ((idx % 2) * 128) as f64;
-            let y = ((idx / 2) * 128) as f64;
-            dc.draw_bitmap(bmp, 1.0, FRect::new(0.0, 0.0, 128.0, 128.0), FRect::new(x, y, 128.0, 128.0));
-        }
-        dc.dispose();
+    let mut sink = VelloHybridSceneSink::new(device.clone(), 256, 256);
+    for (idx, bmp) in tiles.iter().enumerate() {
+        let x = ((idx % 2) * 128) as f64;
+        let y = ((idx / 2) * 128) as f64;
+        let image = bmp.image().expect("tile image");
+        let paint = VelloScenePaint {
+            brush: VelloSceneBrush::Image(VelloSceneImage {
+                image,
+                x_extend: Extend::Pad,
+                y_extend: Extend::Pad,
+                quality: ImageQuality::Medium,
+                alpha: 1.0,
+            }),
+            transform: Affine::translate((x, y)),
+        };
+        sink.fill(
+            &Rect::new(x, y, x + 128.0, y + 128.0).to_path(0.1),
+            Fill::NonZero,
+            Affine::IDENTITY,
+            &paint,
+            BlendMode::default(),
+            false,
+        );
     }
-    let img = surface.image().expect("surface image after tile frame");
-    let out = img.data.as_ref();
+    let out = render(&mut sink);
     let at = |x: usize, y: usize| {
         let i = (y * 256 + x) * 4;
         [out[i], out[i + 1], out[i + 2], out[i + 3]]
@@ -968,18 +970,12 @@ fn hybrid_shelf_atlas_packs_bitmaps_without_edge_bleed_and_vt_s3_fifo_bounds_scr
     let (_count, pages, bytes) = hybrid_image_cache_stats(&device);
     assert!(pages >= 1, "expected <=512 tiles to pack into ShelfAtlas pages");
     assert!(bytes < 16 * 1024 * 1024, "4 packed tiles should use minimal GPU bytes, got {bytes}");
+    drop(sink);
     for bmp in tiles {
         bmp.dispose();
     }
 
     // 2. Forward virtualized scroll over 24 x 512x512 bitmaps (24 MiB raw) must bound GPU memory.
-    let scroll_surface = SurfaceRenderTarget::new(SurfaceRenderTargetCreateInfo {
-        width: 128,
-        height: 128,
-        dpi: Vector::new(96.0, 96.0),
-        use_scaled_drawing: false,
-        rendering_modes: vec![VelloRenderingMode::Hybrid],
-    });
     let mut streamed = Vec::new();
     for i in 0..24u8 {
         let px = [i.wrapping_mul(11), 200u8.saturating_sub(i * 7), 80, 255].repeat(512 * 512);
@@ -992,10 +988,27 @@ fn hybrid_shelf_atlas_packs_bitmaps_without_edge_bleed_and_vt_s3_fifo_bounds_scr
             &px,
         )
         .unwrap();
-        let mut dc = IDrawingContextLayerImpl::create_drawing_context(&scroll_surface);
-        dc.clear(Colors::TRANSPARENT);
-        dc.draw_bitmap(&bmp, 1.0, FRect::new(0.0, 0.0, 512.0, 512.0), FRect::new(0.0, 0.0, 128.0, 128.0));
-        dc.dispose();
+        let mut scroll_sink = VelloHybridSceneSink::new(device.clone(), 128, 128);
+        let paint = VelloScenePaint {
+            brush: VelloSceneBrush::Image(VelloSceneImage {
+                image: bmp.image().expect("streamed image"),
+                x_extend: Extend::Pad,
+                y_extend: Extend::Pad,
+                quality: ImageQuality::Low,
+                alpha: 1.0,
+            }),
+            transform: Affine::scale(0.25),
+        };
+        scroll_sink.fill(
+            &Rect::new(0.0, 0.0, 128.0, 128.0).to_path(0.1),
+            Fill::NonZero,
+            Affine::IDENTITY,
+            &paint,
+            BlendMode::default(),
+            false,
+        );
+        let _ = render(&mut scroll_sink);
+        drop(scroll_sink);
         streamed.push(bmp);
     }
     let (_count_after, _pages_after, bytes_after) = hybrid_image_cache_stats(&device);

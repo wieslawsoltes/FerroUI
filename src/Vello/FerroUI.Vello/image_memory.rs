@@ -752,12 +752,12 @@ pub(crate) fn qoi_decode(encoded: &[u8], expected_len: usize) -> Option<Vec<u8>>
 // ---------------------------------------------------------------------------
 
 #[inline]
-fn catmull_rom(x: f64) -> f64 {
+fn mitchell(x: f64) -> f64 {
     let ax = x.abs();
     if ax < 1.0 {
-        1.5 * ax * ax * ax - 2.5 * ax * ax + 1.0
+        ((7.0 / 6.0) * ax - 2.0) * ax * ax + (8.0 / 9.0)
     } else if ax < 2.0 {
-        -0.5 * ax * ax * ax + 2.5 * ax * ax - 4.0 * ax + 2.0
+        (((-7.0 / 18.0) * ax + 2.0) * ax - (10.0 / 3.0)) * ax + (16.0 / 9.0)
     } else {
         0.0
     }
@@ -773,10 +773,10 @@ struct TapWeights {
     weights: Vec<f32>,
 }
 
-fn build_taps(src_len: usize, dst_len: usize, cubic: bool) -> Vec<TapWeights> {
+fn build_taps(src_len: usize, dst_len: usize, cubic: bool, prefilter: bool) -> Vec<TapWeights> {
     let scale = dst_len as f64 / src_len as f64;
     let inv_scale = 1.0 / scale;
-    let filter_scale = if scale < 1.0 { inv_scale } else { 1.0 };
+    let filter_scale = if prefilter && scale < 1.0 { inv_scale } else { 1.0 };
     let base_radius = if cubic { 2.0 } else { 1.0 };
     let support = base_radius * filter_scale;
 
@@ -789,7 +789,7 @@ fn build_taps(src_len: usize, dst_len: usize, cubic: bool) -> Vec<TapWeights> {
         let mut sum = 0.0f64;
         for src in left..=right {
             let d = (src as f64 - center) / filter_scale;
-            let w = if cubic { catmull_rom(d) } else { tent(d) };
+            let w = if cubic { mitchell(d) } else { tent(d) };
             weights.push(w as f32);
             sum += w;
         }
@@ -838,8 +838,9 @@ pub(crate) fn resample_rgba_premul(
     }
 
     let cubic = matches!(mode, BitmapInterpolationMode::HighQuality | BitmapInterpolationMode::Unspecified);
-    let x_taps = build_taps(src_w, dst_w, cubic);
-    let y_taps = build_taps(src_h, dst_h, cubic);
+    let prefilter = mode != BitmapInterpolationMode::LowQuality;
+    let x_taps = build_taps(src_w, dst_w, cubic, prefilter);
+    let y_taps = build_taps(src_h, dst_h, cubic, prefilter);
 
     // Horizontal pass: `src_h x dst_w` in f32 premultiplied channels.
     let mut horiz = vec![0.0f32; src_h * dst_w * 4];
