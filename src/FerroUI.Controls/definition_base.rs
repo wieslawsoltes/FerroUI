@@ -43,6 +43,8 @@ pub struct DefinitionBase {
     /// A cache used for various purposes (sorting, caching, etc) during
     /// calculations.
     size_cache: Cell<f64>,
+    /// Previous device-pixel-rounded size for subpixel hysteresis in Star resolution (#802).
+    prev_rounded_size: Cell<f64>,
     /// The offset of the definition from the left / top corner.
     offset: Cell<f64>,
     /// The shared state object this instance is registered with.
@@ -151,6 +153,7 @@ impl DefinitionBase {
             min_size: Cell::new(0.0),
             measure_size: Cell::new(0.0),
             size_cache: Cell::new(0.0),
+            prev_rounded_size: Cell::new(f64::NAN),
             offset: Cell::new(0.0),
             shared_state: RefCell::new(None),
             parent: RefCell::new(None),
@@ -345,6 +348,16 @@ impl DefinitionBase {
     #[inline]
     pub(crate) fn set_size_cache(&self, value: f64) {
         self.size_cache.set(value);
+    }
+
+    #[inline]
+    pub(crate) fn prev_rounded_size(&self) -> f64 {
+        self.prev_rounded_size.get()
+    }
+
+    #[inline]
+    pub(crate) fn set_prev_rounded_size(&self, value: f64) {
+        self.prev_rounded_size.set(value);
     }
 
     /// The minimum size.

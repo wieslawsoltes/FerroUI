@@ -14,6 +14,7 @@ mod layoutable;
 pub(crate) mod measure_hold;
 mod min_max;
 mod orientation;
+pub(crate) mod window_layout_arena;
 
 pub use bring_into_view_request::BringIntoViewRequest;
 pub use effective_viewport_changed_event_args::EffectiveViewportChangedEventArgs;

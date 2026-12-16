@@ -136,12 +136,16 @@ impl FerroObjectImpl for ScrollContentPresenter {
         let property = change.property();
 
         if property == Self::offset_property().as_property() {
+            let new_offset = change.get_new_value::<Vector>();
             if !this.arranging.get() {
-                this.invalidate_arrange();
+                let old_offset = change.get_old_value::<Vector>().unwrap_or_default();
+                if !this.try_apply_compositor_scroll_offset(old_offset, new_offset) {
+                    this.invalidate_arrange();
+                }
             }
 
             if let Some(owner) = this.owner() {
-                owner.set_current_value(ScrollViewer::offset_property(), change.get_new_value::<Vector>());
+                owner.set_current_value(ScrollViewer::offset_property(), new_offset);
             }
         } else if property == ContentPresenter::child_property().as_property() {
             this.child_changed(change);
@@ -999,9 +1003,90 @@ impl ScrollContentPresenter {
 
         self.set_viewport(final_size);
         self.set_extent(self.compute_extent(child, final_size, padding));
-        self.state.is_anchor_element_dirty.set(true);
+        if self.state.anchor_candidates.borrow().as_ref().is_some_and(|c| !c.items.is_empty()) {
+            self.state.is_anchor_element_dirty.set(true);
+        }
 
         final_size
+    }
+
+    /// O(1) composition-visual translation fast path for physical scrolling (#757).
+    ///
+    /// When no virtualized logical scroller, scroll anchoring, zoom, overscroll, or window-wide
+    /// `EffectiveViewportChanged` listeners are active, translates the content host's dedicated
+    /// pixel-snapped `CompositionVisual` and bounds directly without queuing a `LayoutManager`
+    /// arrange pass or walking descendant rows.
+    fn try_apply_compositor_scroll_offset(&self, old_offset: Vector, new_offset: Vector) -> bool {
+        use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
+        use ferroui_base::Point;
+
+        if old_offset == new_offset {
+            return true;
+        }
+        if !self.is_attached_to_visual_tree()
+            || !self.is_measure_valid()
+            || !self.is_arrange_valid()
+            || self.zoom.get() != 1.0
+            || self.state.logical_scroll_subscription.borrow().is_some()
+            || self.state.overscroll.borrow().is_some()
+            || self.state.anchor_candidates.borrow().as_ref().is_some_and(|c| !c.items.is_empty())
+            || self.use_winui_measure_rounding()
+        {
+            return false;
+        }
+        let Some(manager) = self.get_layout_manager() else {
+            return false;
+        };
+        if manager.has_effective_viewport_listeners() {
+            return false;
+        }
+        let Some(child) = self.child() else {
+            return false;
+        };
+        if !child.is_measure_valid()
+            || !child.is_arrange_valid()
+            || child.use_winui_measure_rounding()
+            || child.margin() != Thickness::default()
+        {
+            return false;
+        }
+        let h_content = self.horizontal_content_alignment();
+        let v_content = self.vertical_content_alignment();
+        if !matches!(h_content, HorizontalAlignment::Stretch | HorizontalAlignment::Left)
+            || !matches!(v_content, VerticalAlignment::Stretch | VerticalAlignment::Top)
+        {
+            return false;
+        }
+        let h_child = child.horizontal_alignment();
+        let v_child = child.vertical_alignment();
+        if !matches!(h_child, HorizontalAlignment::Stretch | HorizontalAlignment::Left)
+            || !matches!(v_child, VerticalAlignment::Stretch | VerticalAlignment::Top)
+        {
+            return false;
+        }
+        let Some(prev_arrange) = child.previous_arrange() else {
+            return false;
+        };
+
+        let use_rounding = self.use_layout_rounding();
+        let scale = if use_rounding { LayoutHelper::get_layout_scale(self) } else { 1.0 };
+        let mut old_origin = Point::new(-old_offset.x, -old_offset.y);
+        let mut new_origin = Point::new(-new_offset.x, -new_offset.y);
+        if use_rounding {
+            old_origin = LayoutHelper::round_layout_point(old_origin, scale);
+            new_origin = LayoutHelper::round_layout_point(new_origin, scale);
+        }
+        let dx = new_origin.x - old_origin.x;
+        let dy = new_origin.y - old_origin.y;
+
+        let cur_bounds = child.bounds();
+        let next_bounds = Rect::new(cur_bounds.x + dx, cur_bounds.y + dy, cur_bounds.width, cur_bounds.height);
+        if !child.apply_scroll_offset_fast_path(next_bounds) {
+            return false;
+        }
+        let next_arrange = Rect::new(prev_arrange.x + dx, prev_arrange.y + dy, prev_arrange.width, prev_arrange.height);
+        child.set_previous_arrange_for_scroll(next_arrange);
+        true
     }
 
     fn get_child_padding(&self) -> Thickness {

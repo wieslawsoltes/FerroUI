@@ -63,7 +63,7 @@ const ELIDED_MOVE_NODES: u32 = 48;
 #[repr(C)]
 pub struct Visual {
     base: StyledElement,
-    bounds: Cell<Rect>,
+    layout_node: Cell<crate::layout::window_layout_arena::LayoutNodeId>,
     // Not upstream (docs/porting/desktop-performance.md, section 9.67): the two are read by
     // cloning and written whole, so they are cells without a borrow flag.
     presentation_source: OptionCell<Rc<dyn IPresentationSource>>,
@@ -462,6 +462,14 @@ impl VisualImpl for Visual {
 
     fn on_attached_to_visual_tree_core(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         this.presentation_source.set(Some(e.presentation_source().clone()));
+        let parent_for_arena = this.visual_parent();
+        let parent_arena = parent_for_arena.as_ref().map_or(0, |p| p.layout_node.get().arena_id);
+        if parent_arena != 0 {
+            let node_id = this.ensure_layout_node_in_arena(parent_arena);
+            if let Some(parent) = &parent_for_arena {
+                crate::layout::window_layout_arena::link_child(parent.layout_node.get(), node_id);
+            }
+        }
         bump_composition_holder_version();
         ROOTED_VISUAL_CHILDREN_COUNT.with(|count| count.set(count.get() + 1));
 
@@ -559,6 +567,7 @@ impl VisualImpl for Visual {
         }
         // The renderer is told once the visual is out of the tree: that is how it knows a visual
         // that left from one that has no composition visual (section 9.41).
+        crate::layout::window_layout_arena::unlink_child(this.layout_node.get());
         let source = this.presentation_source.take();
         bump_composition_holder_version();
         if this.is_deferred_offscreen() {
@@ -1005,6 +1014,8 @@ impl VisualImpl for Visual {
 // weak reference holds, for every visual that ever drew it.
 impl Drop for Visual {
     fn drop(&mut self) {
+        let node_id = self.layout_node.replace(crate::layout::window_layout_arena::LayoutNodeId::NONE);
+        crate::layout::window_layout_arena::free_node(node_id);
         if let Some(mut subscriptions) = self.subscriptions.take() {
             for (_, subscription) in subscriptions.affects_render.drain(..) {
                 subscription.dispose();
@@ -1263,7 +1274,7 @@ impl Visual {
     pub fn construct() -> Self {
         Self {
             base: StyledElement::construct(),
-            bounds: Cell::new(Rect::default()),
+            layout_node: Cell::new(crate::layout::window_layout_arena::LayoutNodeId::NONE),
             presentation_source: OptionCell::new(),
             visual_parent: OptionCell::new(),
             has_mirror_transform: Cell::new(false),
@@ -1341,24 +1352,90 @@ impl Visual {
 
     // --- properties -------------------------------------------------------
 
+    /// Returns the visual's current `WindowLayoutArena` handle (`NONE` until allocated).
+    #[inline(always)]
+    pub(crate) fn layout_node(&self) -> crate::layout::window_layout_arena::LayoutNodeId {
+        self.layout_node.get()
+    }
+
+    /// Ensures the visual has a live `WindowLayoutArena` slot (allocating in detached arena `0`
+    /// if unattached).
+    #[inline]
+    pub(crate) fn ensure_layout_node(&self) -> crate::layout::window_layout_arena::LayoutNodeId {
+        let cur = self.layout_node.get();
+        let live = crate::layout::window_layout_arena::ensure_node(cur);
+        if live != cur {
+            self.layout_node.set(live);
+        }
+        live
+    }
+
+    /// Ensures the visual has a live slot in `arena_id`, migrating existing layout state if needed.
+    #[inline]
+    pub(crate) fn ensure_layout_node_in_arena(&self, arena_id: u16) -> crate::layout::window_layout_arena::LayoutNodeId {
+        let cur = self.layout_node.get();
+        let next = crate::layout::window_layout_arena::ensure_node_in_arena(cur, arena_id);
+        if next != cur {
+            self.layout_node.set(next);
+        }
+        next
+    }
+
     /// The bounds of the control relative to its parent.
     #[inline]
     pub fn bounds(&self) -> Rect {
-        self.bounds.get()
+        crate::layout::window_layout_arena::get_bounds(self.layout_node.get())
     }
 
     /// Sets the bounds of the control. Called by the layout system.
     pub fn set_bounds(&self, value: Rect) {
         // A layout pass sets this for every child, mostly to what it is: unchanged bounds do not
         // read the property, whose accessor may be a call (it depends on the inlining).
-        if self.bounds.get() == value {
+        let old = self.bounds();
+        if old == value {
             return;
         }
+        let node = self.ensure_layout_node();
+        crate::layout::window_layout_arena::set_bounds(node, value);
         bump_geometry_version();
         if self.elided_state.get() & (ELIDED_DEFERRED_OFFSCREEN | ELIDED_HAS_DEFERRED) != 0 {
             bump_deferred_geometry_version();
         }
-        self.set_and_raise_cell(Self::bounds_property(), &self.bounds, value);
+        self.raise_direct_property_changed(Self::bounds_property(), &old, &value);
+    }
+
+    /// O(1) compositor-only bounds translation for `ScrollContentPresenter` (#757): materializes
+    /// a pixel-snapped `CompositionVisual` on this content host if needed, updates its bounds and
+    /// compositor offset directly, and skips re-arranging any descendant rows.
+    #[doc(hidden)]
+    pub fn apply_scroll_offset_fast_path(&self, new_bounds: Rect) -> bool {
+        let Some(comp) = self.composition_visual() else {
+            return false;
+        };
+        if !comp.is_pixel_snapping_enabled() {
+            comp.set_is_pixel_snapping_enabled(true);
+        }
+        let old = self.bounds();
+        if old != new_bounds {
+            let node = self.ensure_layout_node();
+            crate::layout::window_layout_arena::set_bounds(node, new_bounds);
+            bump_geometry_version();
+            if self.elided_state.get() & (ELIDED_DEFERRED_OFFSCREEN | ELIDED_HAS_DEFERRED) != 0 {
+                bump_deferred_geometry_version();
+            }
+            // Directly push the updated offset on the dedicated container visual so even
+            // synchronous inspection sees the new offset immediately, then queue a lightweight
+            // properties-dirty sync (no re-record, no child walk).
+            let offset = self.composition_offset(false);
+            if comp.offset() != offset {
+                comp.set_offset(offset);
+            }
+            if let Some(source) = self.presentation_source() {
+                source.renderer().add_dirty_properties(self);
+            }
+            self.raise_direct_property_changed(Self::bounds_property(), &old, &new_bounds);
+        }
+        true
     }
 
     /// The answer of a class that overrides `render` and not `resize_changes_drawing`: a
@@ -1757,7 +1834,7 @@ impl Visual {
     /// [`composition_item_placement`](Self::composition_item_placement) keeps for the visuals
     /// below it: both give the same number, to the last bit.
     pub(crate) fn composition_offset(&self, mark: bool) -> crate::Vector3D {
-        let bounds = self.bounds.get();
+        let bounds = self.bounds();
         let (x, y) = self.visual_parent().map_or((0.0, 0.0), |parent| parent.elided_origin(mark));
         crate::Vector3D::new(x + bounds.x, y + bounds.y, 0.0)
     }
@@ -1772,7 +1849,7 @@ impl Visual {
         if mark {
             self.elided_state.set(self.elided_state.get() | ELIDED_OFFSET_THROUGH);
         }
-        let position = self.bounds.get();
+        let position = self.bounds();
         (x + position.x, y + position.y)
     }
 
@@ -1787,7 +1864,7 @@ impl Visual {
     ) -> Option<(Ref<Visual>, (f64, f64))> {
         placements.validate();
         let (holder, x, y) = Self::placement_below(&self.visual_parent()?, placements)?;
-        let bounds = self.bounds.get();
+        let bounds = self.bounds();
         let offset = (x + bounds.x, y + bounds.y);
         debug_assert!(
             self.nearest_composition_ancestor().is_some_and(|ancestor| ancestor.ptr_eq(&holder))
@@ -1819,7 +1896,7 @@ impl Visual {
         // the mark does: the mark is taken away where the entries are dropped (the visual gets a
         // composition visual, or leaves its tree).
         visual.elided_state.set(visual.elided_state.get() | ELIDED_OFFSET_THROUGH);
-        let position = visual.bounds.get();
+        let position = visual.bounds();
         let (x, y) = (x + position.x, y + position.y);
         placements.below.insert(key, (holder.clone(), x, y));
         Some((holder, x, y))
@@ -1832,7 +1909,7 @@ impl Visual {
     /// composition visual ([`elided_origin`](Self::elided_origin)): the walk down the visuals
     /// that moved carries it, so no visual walks up for it (section 9.47).
     fn synchronize_composition_offset(&self, origin: (f64, f64)) {
-        let bounds = self.bounds.get();
+        let bounds = self.bounds();
         let offset = (origin.0 + bounds.x, origin.1 + bounds.y);
         debug_assert!(
             self.composition_offset(false) == crate::Vector3D::new(offset.0, offset.1, 0.0),
@@ -1879,7 +1956,7 @@ impl Visual {
             if !has_composition_visual && child.elided_state.get() & ELIDED_OFFSET_THROUGH != 0 {
                 // As `elided_origin` adds them: nothing for a visual out of the tree.
                 let below = if child.is_attached_to_visual_tree() {
-                    let position = child.bounds.get();
+                    let position = child.bounds();
                     (origin.0 + position.x, origin.1 + position.y)
                 } else {
                     (0.0, 0.0)
@@ -2079,7 +2156,7 @@ impl Visual {
             {
                 return None;
             }
-            let hbounds = holder.bounds.get();
+            let hbounds = holder.bounds();
             if hbounds.width <= 0.0 || hbounds.height <= 0.0 {
                 return None;
             }
@@ -2088,7 +2165,7 @@ impl Visual {
             Some((-pad_x, -pad_y, hbounds.width + pad_x, hbounds.height + pad_y))
         });
         let (min_x, min_y, max_x, max_y) = clip_rect?;
-        let vbounds = self.bounds.get();
+        let vbounds = self.bounds();
         if x + vbounds.width < min_x || x > max_x || y + vbounds.height < min_y || y > max_y {
             Some(holder)
         } else {
@@ -2154,7 +2231,7 @@ impl Visual {
     /// The size the drawing of the visual is clipped to as an item.
     pub(crate) fn composition_item_clip(&self) -> Option<(f64, f64)> {
         self.clip_to_bounds().then(|| {
-            let bounds = self.bounds.get();
+            let bounds = self.bounds();
             (bounds.width, bounds.height)
         })
     }
