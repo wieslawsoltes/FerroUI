@@ -462,6 +462,51 @@ pub fn fill_with_levels(
     sink.pop_layer();
 }
 
+/// Like [`fill_with_levels`], filling an axis-aligned rectangle via `sink.fill_rect`
+/// to avoid `BezPath` allocation and preserve `RecordedDraw::Rect` fast paths.
+pub fn fill_rect_with_levels(
+    sink: &mut dyn IVelloSceneSink,
+    rect: kurbo::Rect,
+    transform: Affine,
+    image_transform: Affine,
+    levels: &MipLevels,
+    alpha: f32,
+    anti_alias: bool,
+) {
+    let paint = |level: &Prefiltered, share: f64| VelloScenePaint {
+        brush: VelloSceneBrush::Image(VelloSceneImage {
+            image: level.image.clone(),
+            x_extend: Extend::Pad,
+            y_extend: Extend::Pad,
+            quality: ImageQuality::Medium,
+            alpha: alpha * share as f32,
+        }),
+        transform: image_transform * Affine::scale_non_uniform(1.0 / level.scale_x, 1.0 / level.scale_y),
+    };
+
+    let Some(lower) = &levels.lower else {
+        sink.fill_rect(rect, transform, &paint(&levels.upper, 1.0), BlendMode::default(), anti_alias);
+        return;
+    };
+
+    sink.push_layer(BlendMode::default(), 1.0);
+    sink.fill_rect(
+        rect,
+        transform,
+        &paint(&levels.upper, 1.0 - levels.lower_weight),
+        BlendMode::default(),
+        anti_alias,
+    );
+    sink.fill_rect(
+        rect,
+        transform,
+        &paint(lower, levels.lower_weight),
+        BlendMode::new(Mix::Normal, Compose::Plus),
+        anti_alias,
+    );
+    sink.pop_layer();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

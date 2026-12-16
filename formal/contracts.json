@@ -58350,6 +58350,97 @@
       "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart01.drawing_context_region_hits_discriminants_valid",
       "pattern": "fn is_snapped_ui_scale\\(scale: f64, target_scaling: Option<f64>\\) -> bool[\\s\\S]*?fn effective_target_scaling\\(&self\\) -> Option<f64>",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.font_manager_emoji_color_fallback_and_cached_families",
+      "file": "src/Vello/FerroUI.Vello/font_manager_impl.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.font_manager_impl_clamp_bounds_and_mono",
+      "pattern": "installed_families: Option<Vec<String>>[\\s\\S]*?fn family_is_color_font\\(",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.cpu_sink_bounded_origin_zero_and_lifo_resources_pool",
+      "file": "src/Vello/FerroUI.Vello/scene/vello_cpu_scene_sink.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.SceneFiles.scene_vello_cpu_scene_sink_bounded_clamp_order_safe",
+      "pattern": "fn is_bounded_context\\(&self\\) -> bool[\\s\\S]*?resources: Vec<Resources>",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.gpu_sink_bounded_origin_zero_unbounding_and_pixel_target",
+      "file": "src/Vello/FerroUI.Vello/scene/vello_gpu_scene_sink.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.SceneFiles.scene_vello_gpu_scene_sink_vello_gpu_anti_aliasing_discriminants_valid",
+      "pattern": "pixel_target: Option<\\(wgpu::Texture, u32, u32\\)>[\\s\\S]*?if self\\.bounding_clips > 0 && self\\.open_clip_count\\(\\) < self\\.bounding_clips",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.webgl_sink_unconditional_glyph_paint_transform_and_fill_rect_texture",
+      "file": "src/Vello/FerroUI.Vello/scene/vello_web_gl_scene_sink.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.SceneFiles.scene_vello_web_gl_scene_sink_color_premul8_bounds",
+      "pattern": "self\\.scene\\.set_paint_transform\\(paint\\.transform\\);[\\s\\S]*?fn fill_rect_with_web_gl_texture\\(",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.drawing_context_clip_rect_fast_paths_and_quick_reject",
+      "file": "src/Vello/FerroUI.Vello/drawing_context_impl.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.drawing_context_impl_intermediate_surface_discriminants_valid",
+      "pattern": "fn is_clipped_out\\(&self, local_rect: Rect\\) -> bool[\\s\\S]*?fn try_draw_fast_rect_border\\(",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.box_shadows_hidpi_closed_form_and_cpu_raster_cache",
+      "file": "src/Vello/FerroUI.Vello/drawing_context_impl/box_shadows.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.DrawingContextImpl.vello_box_shadow_closed_form_admissibility_bounds",
+      "pattern": "pub\\(crate\\) fn closed_form_radius_at_scale\\([\\s\\S]*?crate::shadow_gaussian::shadow_raster\\(",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.typeface_batched_and_simulated_glyph_bounds_cache",
+      "file": "src/Vello/FerroUI.Vello/vello_typeface.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart02.vello_typeface_lifecycle_close_fail_closed",
+      "pattern": "pub\\(crate\\) fn glyph_bounds_lookup\\(&self, em_size: f64\\) -> Option<GlyphBoundsLookup<'_>>",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.webgl_zero_is_enabled_state_stalls",
+      "file": "src/Vello/FerroUI.Vello/web_gl/layer_programs.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.WebGlFiles.web_gl_layer_programs_layer_program_discriminants_valid",
+      "pattern": "gl\\.disable\\(Gl::BLEND\\);\\s*gl\\.disable\\(Gl::SCISSOR_TEST\\);\\s*gl\\.disable\\(Gl::DEPTH_TEST\\);\\s*gl\\.disable\\(Gl::STENCIL_TEST\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.device_surface_hybrid_and_gpu_on_device_backdrop_copy",
+      "file": "src/Vello/FerroUI.Vello/gpu/device_surface_render_target.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.GpuFiles.gpu_device_surface_render_target_device_surface_type_contract",
+      "pattern": "if composes_over_target && sink\\.capabilities\\(\\)\\.device_textures",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.wgpu_device_pooled_readback_staging_buffer",
+      "file": "src/Vello/FerroUI.Vello/gpu/vello_wgpu_device.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.GpuFiles.gpu_vello_wgpu_device_buffer_capacity_and_subslice_safe",
+      "pattern": "readback_buffer: Mutex<Option<\\(wgpu::Buffer, u64\\)>>[\\s\\S]*?const MAX_POOLED_READBACK_BYTES: u64 = 64 \\* 1024 \\* 1024;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.vello_extensions_pre_flattened_rounded_rect_tables",
+      "file": "src/Vello/FerroUI.Vello/vello_extensions.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.vello_extensions_color_premul8_bounds",
+      "pattern": "pub\\(crate\\) fn with_flattened_rounded_rect<R>[\\s\\S]*?pub\\(crate\\) fn with_flattened_rounded_rect_ring<R>",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.surface_render_target_recycles_sink_and_retains_pixel_target",
+      "file": "src/Vello/FerroUI.Vello/surface_render_target.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.surface_render_target_surface_change_discriminants_valid",
+      "pattern": "sink: Option<Box<dyn IVelloSceneSink>>[\\s\\S]*?composes_over_target: sink\\.retains_pixel_target\\(\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.hybrid_sink_retains_persistent_gpu_pixel_target",
+      "file": "src/Vello/FerroUI.Vello/scene/vello_hybrid_scene_sink.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.SceneFiles.scene_vello_hybrid_scene_sink_color_premul8_bounds",
+      "pattern": "fn retains_pixel_target\\(&self\\) -> bool[\\s\\S]*?fn draw_retained_backdrop\\(&mut self\\) -> bool",
+      "dotall": true
     }
   ]
 }

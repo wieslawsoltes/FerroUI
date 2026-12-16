@@ -749,3 +749,147 @@ fn threads_that_submit_read_and_wait_at_once_keep_the_device() {
     assert!(!device.is_lost(), "the device is not lost");
     assert_eq!(wrong, 0, "{wrong} read backs held other pixels");
 }
+
+#[cfg(feature = "gpu")]
+#[test]
+fn gpu_bounded_scene_at_origin_zero_unbounds_when_its_clip_ends() {
+    use crate::gpu::{VelloDeviceTexture, VelloGpuTexture, VelloTextureAlpha};
+    use crate::scene::{VelloGpuSceneSink, VelloScenePixelRect};
+
+    let Some(device) = test_device("gpu_bounded_scene_at_origin_zero_unbounds_when_its_clip_ends") else {
+        return;
+    };
+    if !device.supports_compute() {
+        return;
+    }
+
+    let side = 96u16;
+    let target = VelloDeviceTexture::new(&device, u32::from(side), u32::from(side), VelloTextureAlpha::Straight);
+    let mut sink = VelloGpuSceneSink::new(device.clone(), side, side);
+    sink.fill_rect(Rect::new(0.0, 0.0, 96.0, 96.0), Affine::IDENTITY, &solid(200, 30, 0, 255), BlendMode::default(), false);
+    sink.render_to_texture(&VelloGpuTexture { texture: target.texture() }).unwrap();
+
+    sink.reset();
+    let dirty = [VelloScenePixelRect { x0: 0, y0: 0, x1: 40, y1: 40 }];
+    sink.push_clip_rect(Rect::new(0.0, 0.0, 40.0, 40.0), Affine::IDENTITY, false);
+    sink.retain_target(&dirty);
+    sink.fill_rect(Rect::new(4.0, 4.0, 36.0, 36.0), Affine::IDENTITY, &solid(20, 180, 40, 255), BlendMode::default(), false);
+    sink.pop_clip();
+    // Subsequent draw well outside the initial (0, 0)..(40, 40) dirty rect must not be clipped.
+    sink.fill_rect(Rect::new(56.0, 56.0, 90.0, 90.0), Affine::IDENTITY, &solid(30, 80, 240, 255), BlendMode::default(), false);
+    sink.render_to_texture(&VelloGpuTexture { texture: target.texture() }).unwrap();
+
+    let mut pixels = vec![0u8; usize::from(side) * usize::from(side) * 4];
+    assert!(device.read_texture(target.texture(), &mut pixels));
+    let at = |x: usize, y: usize| {
+        let i = (y * usize::from(side) + x) * 4;
+        [pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]]
+    };
+    assert_eq!(at(20, 20), [20, 180, 40, 255]);
+    assert_eq!(at(72, 72), [30, 80, 240, 255]);
+    assert_eq!(at(80, 10), [200, 30, 0, 255]);
+}
+
+#[test]
+fn read_texture_reuses_pooled_staging_buffer_across_varying_sizes() {
+    let Some(device) = test_device("read_texture_reuses_pooled_staging_buffer_across_varying_sizes") else {
+        return;
+    };
+    for (idx, &(w, h)) in [(32u32, 32u32), (16, 16), (64, 48), (16, 64)].iter().enumerate() {
+        let texture = device.create_rgba_texture(w, h, wgpu::TextureUsages::empty());
+        let expected: Vec<u8> = (0..(w * h * 4) as usize).map(|i| ((i + idx * 17) & 0xff) as u8).collect();
+        device.queue().write_texture(
+            texture.as_image_copy(),
+            &expected,
+            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 4), rows_per_image: None },
+            wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+        );
+        device.queue().submit([]);
+        let mut actual = vec![0u8; expected.len()];
+        assert!(device.read_texture(&texture, &mut actual), "read {w}x{h} failed");
+        assert_eq!(actual, expected, "pixel mismatch on {w}x{h} readback");
+    }
+}
+
+#[cfg(feature = "hybrid")]
+#[test]
+fn hybrid_surface_render_target_recycles_sink_and_preserves_retained_pixels() {
+    use crate::i_drawable_bitmap_impl::IDrawableBitmapImpl;
+    use crate::surface_render_target::{SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
+    use ferroui_base::media::immutable::ImmutableSolidColorBrush;
+    use ferroui_base::media::{BoxShadows, Colors};
+    use ferroui_base::platform::IDrawingContextLayerImpl;
+    use ferroui_base::{Rect as FRect, RoundedRect as FRoundedRect, Vector};
+
+    if test_device("hybrid_surface_render_target_recycles_sink_and_preserves_retained_pixels").is_none() {
+        return;
+    }
+
+    let surface = SurfaceRenderTarget::new(SurfaceRenderTargetCreateInfo {
+        width: 80,
+        height: 80,
+        dpi: Vector::new(96.0, 96.0),
+        use_scaled_drawing: false,
+        rendering_modes: vec![VelloRenderingMode::Hybrid],
+    });
+
+    // Frame 1: full opaque red background.
+    {
+        let mut ctx = IDrawingContextLayerImpl::create_drawing_context(&surface);
+        ctx.clear(Colors::RED);
+        ctx.dispose();
+    }
+
+    // Frame 2: clipped transparent clear + blue fill inside (16..56, 16..56)
+    // exercises `retain_target` on the recycled `VelloHybridSceneSink` pixel target.
+    {
+        let mut ctx = IDrawingContextLayerImpl::create_drawing_context(&surface);
+        ctx.push_clip(FRect::new(16.0, 16.0, 40.0, 40.0));
+        ctx.clear(Colors::TRANSPARENT);
+        let blue = ImmutableSolidColorBrush::new(Colors::BLUE);
+        ctx.draw_rectangle(
+            Some(&blue),
+            None,
+            FRoundedRect::from_rect(FRect::new(20.0, 20.0, 32.0, 32.0)),
+            &BoxShadows::default(),
+        );
+        ctx.pop_clip();
+        ctx.dispose();
+    }
+
+    let img1 = surface.image().expect("surface image after frame 2");
+    let px1 = img1.data.as_ref();
+    let at = |x: usize, y: usize| {
+        let i = (y * 80 + x) * 4;
+        [px1[i], px1[i + 1], px1[i + 2], px1[i + 3]]
+    };
+    assert_eq!(at(4, 4), [255, 0, 0, 255], "outside dirty clip must keep retained red");
+    assert_eq!(at(18, 18), [0, 0, 0, 0], "cleared margin inside dirty clip must be transparent");
+    assert_eq!(at(36, 36), [0, 0, 255, 255], "new blue fill inside dirty clip must appear");
+
+    // External `write_pixels` must invalidate the recycled sink's cached GPU target.
+    let green_row = [0u8, 255, 0, 255].repeat(80 * 80);
+    surface.write_pixels(&mut |dst| dst.copy_from_slice(&green_row));
+    {
+        let mut ctx = IDrawingContextLayerImpl::create_drawing_context(&surface);
+        ctx.push_clip(FRect::new(0.0, 0.0, 20.0, 20.0));
+        ctx.clear(Colors::TRANSPARENT);
+        let white = ImmutableSolidColorBrush::new(Colors::WHITE);
+        ctx.draw_rectangle(
+            Some(&white),
+            None,
+            FRoundedRect::from_rect(FRect::new(0.0, 0.0, 20.0, 20.0)),
+            &BoxShadows::default(),
+        );
+        ctx.pop_clip();
+        ctx.dispose();
+    }
+    let img2 = surface.image().expect("surface image after write_pixels redraw");
+    let px2 = img2.data.as_ref();
+    let at2 = |x: usize, y: usize| {
+        let i = (y * 80 + x) * 4;
+        [px2[i], px2[i + 1], px2[i + 2], px2[i + 3]]
+    };
+    assert_eq!(at2(10, 10), [255, 255, 255, 255], "dirty corner must draw white");
+    assert_eq!(at2(60, 60), [0, 255, 0, 255], "outside clip must reflect write_pixels green backdrop");
+}

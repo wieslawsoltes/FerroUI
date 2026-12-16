@@ -145,11 +145,6 @@ impl VelloWebGlSceneSink {
 
         (paint_type, transform * paint.transform)
     }
-
-    /// The rectangle of the whole target.
-    fn target_path(&self) -> BezPath {
-        Rect::new(0.0, 0.0, f64::from(self.scene.width()), f64::from(self.scene.height())).to_path(0.1)
-    }
 }
 
 /// Whether a font has glyphs that are pictures of fixed sizes.
@@ -214,10 +209,10 @@ impl IVelloSceneSink for VelloWebGlSceneSink {
             return false;
         };
         let (w, h) = (self.scene.width(), self.scene.height());
-        let path = Rect::new(0.0, 0.0, f64::from(w), f64::from(h)).to_path(0.1);
+        let rect = Rect::new(0.0, 0.0, f64::from(w), f64::from(h));
         let flip = Affine::new([1.0, 0.0, 0.0, -1.0, 0.0, f64::from(h)]);
-        self.fill_with_web_gl_texture(
-            &path,
+        self.fill_rect_with_web_gl_texture(
+            rect,
             Affine::IDENTITY,
             &texture,
             (u32::from(w), u32::from(h)),
@@ -267,14 +262,14 @@ impl IVelloSceneSink for VelloWebGlSceneSink {
                 self.scene.set_transform(path_transform);
                 self.scene.push_layer(Some(path), Some(blend_mode), None, None, None);
 
-                let target = self.target_path();
+                let target = Rect::new(0.0, 0.0, f64::from(self.scene.width()), f64::from(self.scene.height()));
                 self.scene.set_transform(Affine::IDENTITY);
                 self.scene.set_fill_rule(Fill::NonZero);
                 self.scene.set_paint(paint_type);
                 if !is_solid {
                     self.scene.set_paint_transform(paint_transform);
                 }
-                self.scene.fill_path(&target);
+                self.scene.fill_rect(&target);
                 self.scene.pop_layer();
                 return;
             }
@@ -360,16 +355,13 @@ impl IVelloSceneSink for VelloWebGlSceneSink {
 
         // As the CPU mode draws a run, with the glyph renderer both scenes
         // share (`glifo`); see there for the bold simulation and hinting.
-        let is_solid = matches!(paint.brush, VelloSceneBrush::Solid(_));
         let (paint_type, _) = self.paint(paint, transform);
         self.set_anti_alias(anti_alias);
         self.scene.set_blend_mode(BlendMode::default());
         self.scene.set_transform(transform);
         self.scene.set_fill_rule(Fill::NonZero);
         self.scene.set_paint(paint_type);
-        if !is_solid {
-            self.scene.set_paint_transform(paint.transform);
-        }
+        self.scene.set_paint_transform(paint.transform);
 
         let emboldened = glyph_run.embolden > 0.0;
         let scene = &mut self.scene;
@@ -473,32 +465,44 @@ impl IVelloSceneSink for VelloWebGlSceneSink {
                     // Nothing changed on this frame: re-present the retained GPU snapshot directly.
                     self.gpu.blit_texture_to_canvas(&last_frame, (width, height));
                     Ok(())
-                } else if !unbounded {
+                } else if !unbounded && !cleared.is_empty() {
                     // Dirty-rect fast path: render only the changed region into the canvas,
                     // blit those rectangles into the retained GPU snapshot, and present it.
                     let res = self.gpu.render(&self.scene, &self.images, &self.textures);
                     if res.is_ok() {
-                        self.gpu.blit_dirty_rects_and_present(&last_frame, (width, height), &cleared);
+                        let covers_all = cleared
+                            .iter()
+                            .any(|r| r.x0 == 0 && r.y0 == 0 && r.x1 >= width && r.y1 >= height);
+                        if covers_all {
+                            // Full-canvas dirty clear: the canvas already holds the complete
+                            // new frame, so only snapshot it into `last_frame` (1 blit instead of 2).
+                            self.gpu.blit_canvas_to_texture(&last_frame, (width, height));
+                        } else {
+                            self.gpu.blit_dirty_rects_and_present(&last_frame, (width, height), &cleared);
+                        }
                     }
                     res
                 } else {
-                    // Unbounded draw after popping the retained clip: composite the rendered
-                    // scene over the cleared retained snapshot via a 2-quad scene pass.
+                    // Unbounded draw after popping the retained clip (or drawing without cleared
+                    // rects): composite the rendered scene over the cleared retained snapshot via
+                    // a 2-quad scene pass.
                     let res = self.gpu.render(&self.scene, &self.images, &self.textures);
                     if res.is_ok() {
                         let overlay = self.gpu.acquire_texture(u32::from(width), u32::from(height))?;
                         self.gpu.blit_canvas_to_texture(&overlay, (width, height));
-                        self.gpu.clear_texture_rects(&last_frame, (width, height), &cleared);
+                        if !cleared.is_empty() {
+                            self.gpu.clear_texture_rects(&last_frame, (width, height), &cleared);
+                        }
                         let mut comp = VelloWebGlSceneSink::new(self.gpu.clone(), width, height);
-                        let path = Rect::new(0.0, 0.0, f64::from(width), f64::from(height)).to_path(0.1);
+                        let rect = Rect::new(0.0, 0.0, f64::from(width), f64::from(height));
                         let flip = Affine::new([1.0, 0.0, 0.0, -1.0, 0.0, f64::from(height)]);
                         let size = (u32::from(width), u32::from(height));
-                        comp.fill_with_web_gl_texture(
-                            &path, Affine::IDENTITY, &last_frame, size, flip, 1.0, BlendMode::default(),
+                        comp.fill_rect_with_web_gl_texture(
+                            rect, Affine::IDENTITY, &last_frame, size, flip, 1.0, BlendMode::default(),
                             peniko::ImageQuality::Low,
                         );
-                        comp.fill_with_web_gl_texture(
-                            &path, Affine::IDENTITY, &overlay, size, flip, 1.0, BlendMode::default(),
+                        comp.fill_rect_with_web_gl_texture(
+                            rect, Affine::IDENTITY, &overlay, size, flip, 1.0, BlendMode::default(),
                             peniko::ImageQuality::Low,
                         );
                         let comp_res = self.gpu.render(&comp.scene, &comp.images, &comp.textures);
@@ -547,6 +551,80 @@ impl IVelloSceneSink for VelloWebGlSceneSink {
         Some(self.gpu.clone())
     }
 
+    fn fill_rect_with_web_gl_texture(
+        &mut self,
+        rect: kurbo::Rect,
+        transform: Affine,
+        texture: &Rc<VelloWebGlTexture>,
+        size: (u32, u32),
+        texture_transform: Affine,
+        alpha: f32,
+        blend_mode: BlendMode,
+        quality: peniko::ImageQuality,
+    ) {
+        if blend_mode.is_destructive() {
+            self.fill_with_web_gl_texture(
+                &rect.to_path(0.1),
+                transform,
+                texture,
+                size,
+                texture_transform,
+                alpha,
+                blend_mode,
+                quality,
+            );
+            return;
+        }
+        let Some((rect, rect_transform)) = axis_aligned_rect(rect, transform, false) else {
+            self.fill_with_web_gl_texture(
+                &rect.to_path(0.1),
+                transform,
+                texture,
+                size,
+                texture_transform,
+                alpha,
+                blend_mode,
+                quality,
+            );
+            return;
+        };
+
+        self.note_draw();
+        let limit = u32::from(u16::MAX);
+        let paint_type = PaintType::Image(ImageBrush {
+            image: ImageSource::ExternalTexture {
+                id: texture.id,
+                source_region: RectU16 {
+                    x0: 0,
+                    y0: 0,
+                    x1: size.0.min(texture.width).min(limit) as u16,
+                    y1: size.1.min(texture.height).min(limit) as u16,
+                },
+                may_have_transparency: true,
+            },
+            sampler: ImageSampler {
+                x_extend: peniko::Extend::Pad,
+                y_extend: peniko::Extend::Pad,
+                quality,
+                alpha,
+            },
+        });
+        let relative_paint_transform = match rect_transform == transform {
+            true => texture_transform,
+            false => transform * texture_transform,
+        };
+        self.set_anti_alias(true);
+        self.scene.set_transform(rect_transform);
+        self.scene.set_paint(paint_type);
+        self.scene.set_paint_transform(relative_paint_transform);
+        self.scene.set_blend_mode(blend_mode);
+        self.scene.fill_rect(&rect);
+        self.scene.set_blend_mode(BlendMode::default());
+        if !self.textures.iter().any(|held| Rc::ptr_eq(held, texture)) {
+            self.textures.push(texture.clone());
+        }
+    }
+
     fn fill_with_web_gl_texture(
         &mut self,
         path: &BezPath,
@@ -593,11 +671,11 @@ impl IVelloSceneSink for VelloWebGlSceneSink {
                 // paint everywhere.
                 self.scene.set_transform(path_transform);
                 self.scene.push_layer(Some(path), Some(blend_mode), None, None, None);
-                let target = self.target_path();
+                let target = Rect::new(0.0, 0.0, f64::from(self.scene.width()), f64::from(self.scene.height()));
                 self.scene.set_transform(Affine::IDENTITY);
                 self.scene.set_paint(paint_type);
                 self.scene.set_paint_transform(transform * texture_transform);
-                self.scene.fill_path(&target);
+                self.scene.fill_rect(&target);
                 self.scene.pop_layer();
             } else {
                 self.scene.set_transform(path_transform);
