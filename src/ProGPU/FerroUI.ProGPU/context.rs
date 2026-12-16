@@ -270,7 +270,16 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
     }
 
     fn create_offscreen_render_target(&self, pixel_size: PixelSize, scaling: Vector, _enable_text_antialiasing: bool) -> Rc<dyn IDrawingContextLayerImpl> {
-        Rc::new(ProGpuLayer::new(self.gpu.clone(), pixel_size, Vector::new(96.0 * scaling.x, 96.0 * scaling.y)))
+        let target_scaling = (scaling.x.is_finite()
+            && scaling.x > 0.0
+            && (scaling.x - scaling.y).abs() <= 1e-6 * scaling.x)
+            .then(|| Rc::new(std::cell::Cell::new(scaling.x)));
+        Rc::new(ProGpuLayer::new_with_scaling(
+            self.gpu.clone(),
+            pixel_size,
+            Vector::new(96.0 * scaling.x, 96.0 * scaling.y),
+            target_scaling,
+        ))
     }
 
     fn is_lost(&self) -> bool {
