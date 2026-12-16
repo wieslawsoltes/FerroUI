@@ -4,6 +4,7 @@
 mod binding_entry;
 mod boxed_binding_entry;
 mod boxed_local_value_binding_observer;
+mod compact_store;
 mod effective_value;
 mod frame_priority;
 mod hot_value;

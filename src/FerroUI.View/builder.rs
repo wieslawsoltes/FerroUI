@@ -440,9 +440,8 @@ pub trait ElementBuilder: Sized {
         let value = value.into_prop();
         let props = &mut self.element_mut().props;
         if props.capacity() == 0 {
-            // Room for the values an element usually has, taken once: a list that grows from
-            // nothing asks for room three times on the way to eight values.
-            props.reserve(PROPS_AT_FIRST);
+            // Rent a recycled buffer from the thread-local MountArena pool to avoid malloc churn.
+            *props = crate::mount_arena::rent_prop_vec(PROPS_AT_FIRST);
         }
         props.retain(|entry| !std::ptr::eq(entry.property, property));
         props.push(PropEntry { property, value });
@@ -681,12 +680,18 @@ impl<T> El<T> {
     /// control, `Content` of a content control, `Child` of a decorator, the
     /// text of a `TextBlock`.
     pub fn child(mut self, child: impl IntoChild) -> Self {
+        if self.element.children.capacity() == 0 {
+            self.element.children = crate::mount_arena::rent_child_vec(4);
+        }
         self.element.children.push(child.into_child());
         self
     }
 
     /// Adds children: a vector, an array or a tuple of them.
     pub fn children(mut self, children: impl IntoChildren) -> Self {
+        if self.element.children.capacity() == 0 {
+            self.element.children = crate::mount_arena::rent_child_vec(4);
+        }
         self.element.children.extend(children.into_children());
         self
     }
@@ -711,6 +716,9 @@ impl<T> From<El<T>> for Element {
 
 /// Gives a property of an element a value, in place of one it has.
 fn set_prop(element: &mut ControlElement, property: &'static FerroProperty, value: PropValue) {
+    if element.props.capacity() == 0 {
+        element.props = crate::mount_arena::rent_prop_vec(PROPS_AT_FIRST);
+    }
     element.props.retain(|entry| !std::ptr::eq(entry.property, property));
     element.props.push(PropEntry { property, value });
 }

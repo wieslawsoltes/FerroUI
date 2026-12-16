@@ -83,6 +83,7 @@ mod image;
 pub mod inspect;
 mod model_binding;
 mod mount;
+pub mod mount_arena;
 mod path_data;
 pub mod reactive;
 mod register_types;

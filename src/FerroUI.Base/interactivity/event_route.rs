@@ -7,9 +7,28 @@ use std::rc::Rc;
 /// handler is attached to and the args being routed.
 pub type RouteHandler = Rc<dyn Fn(&Interactive, &dyn IRoutedEventArgs)>;
 
+/// Internal handler representation: zero-capture closures and `fn` items are stored as a bare
+/// function pointer (zero heap allocation, zero `Rc` refcount traffic), while capturing closures
+/// share a single `Rc`.
+#[derive(Clone)]
+pub(crate) enum StoredRouteHandler {
+    FnPtr(fn(&Interactive, &dyn IRoutedEventArgs)),
+    Shared(RouteHandler),
+}
+
+impl StoredRouteHandler {
+    #[inline]
+    pub(crate) fn invoke(&self, sender: &Interactive, args: &dyn IRoutedEventArgs) {
+        match self {
+            Self::FnPtr(f) => f(sender, args),
+            Self::Shared(rc) => rc(sender, args),
+        }
+    }
+}
+
 struct RouteItem {
     target: Ref<Interactive>,
-    handler: Option<RouteHandler>,
+    handler: Option<StoredRouteHandler>,
     routes: RoutingStrategies,
     handled_events_too: bool,
 }
@@ -74,6 +93,16 @@ impl EventRoute {
         routes: RoutingStrategies,
         handled_events_too: bool,
     ) {
+        self.add_stored(target, StoredRouteHandler::Shared(handler), routes, handled_events_too);
+    }
+
+    pub(crate) fn add_stored(
+        &mut self,
+        target: &Ref<Interactive>,
+        handler: StoredRouteHandler,
+        routes: RoutingStrategies,
+        handled_events_too: bool,
+    ) {
         self.route.get_or_insert_with(rent).push(RouteItem {
             target: target.clone(),
             handler: Some(handler),
@@ -133,7 +162,7 @@ impl EventRoute {
             self.event.invoke_raised(source, e);
             for entry in route {
                 if let Some(handler) = &entry.handler {
-                    handler(source, e);
+                    handler.invoke(source, e);
                 }
             }
         }
@@ -171,7 +200,7 @@ impl EventRoute {
             // Raise the event handler.
             if let Some(handler) = &entry.handler {
                 if entry.routes.contains(route_strategy) && (!e.handled() || entry.handled_events_too) {
-                    handler(&entry.target, e);
+                    handler.invoke(&entry.target, e);
                     if e.route() != route_strategy {
                         e.set_route(route_strategy);
                     }

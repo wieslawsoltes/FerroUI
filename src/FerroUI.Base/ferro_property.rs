@@ -911,6 +911,9 @@ pub struct FerroProperty {
     /// Whether the property validates its values (a styled property with a validation callback):
     /// [`is_valid_value`](Self::is_valid_value) asks its routes only then.
     validates: bool,
+    /// Cached 1-based index into the thread-local `PropertyVTable` table for `CompactValueStore`
+    /// inline slots (`0` until first inline store write).
+    inline_vtable_idx: Cell<u16>,
 }
 
 pub(crate) struct FerroPropertyInit {
@@ -962,6 +965,7 @@ impl FerroProperty {
             styled_codec: OnceCell::new(),
             members: None,
             validates: false,
+            inline_vtable_idx: Cell::new(0),
         }
     }
 
@@ -982,6 +986,16 @@ impl FerroProperty {
     #[inline]
     pub(crate) fn members(&self) -> Option<&'static EnumMembers> {
         self.members
+    }
+
+    #[inline]
+    pub(crate) fn inline_vtable_idx(&self) -> u16 {
+        self.inline_vtable_idx.get()
+    }
+
+    #[inline]
+    pub(crate) fn set_inline_vtable_idx(&self, idx: u16) {
+        self.inline_vtable_idx.set(idx);
     }
 
     /// Creates the base of a property that shares its identity with `source`
@@ -1007,6 +1021,7 @@ impl FerroProperty {
             styled_codec: OnceCell::new(),
             members: source.members,
             validates: source.validates,
+            inline_vtable_idx: Cell::new(source.inline_vtable_idx.get()),
         }
     }
 

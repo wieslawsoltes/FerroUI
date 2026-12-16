@@ -12,7 +12,7 @@ use crate::{
     UnsetValueType,
 };
 use std::any::{Any, TypeId};
-use std::cell::{OnceCell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::ops::Deref;
 use std::rc::Rc;
 
@@ -28,6 +28,8 @@ pub struct StyledProperty<T: PropertyValue> {
     /// avoiding a metadata lookup that may walk the class hierarchy.
     single_default_value: RefCell<Option<T>>,
     validate: Option<Box<dyn Fn(&T) -> bool>>,
+    /// Whether any metadata registered for this property carries a coercion callback.
+    has_coercion: Cell<bool>,
 }
 
 impl<T: PropertyValue> Deref for StyledProperty<T> {
@@ -52,6 +54,7 @@ impl<T: PropertyValue> StyledProperty<T> {
         members: Option<&'static crate::EnumMembers>,
     ) -> Self {
         let default_value = metadata.default_value().clone();
+        let has_coercion = metadata.coercion().is_some();
         if let Some(validate) = &validate {
             if !validate(&default_value) {
                 default_not_valid(name);
@@ -70,6 +73,7 @@ impl<T: PropertyValue> StyledProperty<T> {
             metadata: MetadataTable::new(host_type, metadata),
             single_default_value: RefCell::new(Some(default_value)),
             validate,
+            has_coercion: Cell::new(has_coercion),
         }
     }
 
@@ -91,6 +95,12 @@ impl<T: PropertyValue> StyledProperty<T> {
             Some(validate) => validate(value),
             None => true,
         }
+    }
+
+    /// Whether any metadata override on this property defines a coercion callback.
+    #[inline]
+    pub(crate) fn has_any_coercion(&self) -> bool {
+        self.has_coercion.get()
     }
 
     /// Registers the property on another class.
@@ -190,6 +200,9 @@ impl<T: PropertyValue> StyledProperty<T> {
     pub fn override_metadata_for(&self, type_: &'static TypeInfo, metadata: StyledPropertyMetadata<T>) {
         if metadata.has_default_value() && !self.is_valid(metadata.default_value()) {
             default_not_valid(self.name());
+        }
+        if metadata.coercion().is_some() {
+            self.has_coercion.set(true);
         }
         let new_default = metadata.has_default_value().then(|| metadata.default_value().clone());
         self.metadata.override_metadata(self.name(), type_, metadata);
@@ -337,6 +350,8 @@ pub(crate) trait StyledCodec {
     fn coerce_default_value(&'static self, o: &FerroObject);
     /// The default value of the property on `type_`, boxed.
     fn default_value_boxed(&'static self, type_: &'static TypeInfo) -> BoxedValue;
+    /// Writes the property's default value in its `StyledValue::Storage` representation into `out` (`&mut Option<T::Storage>`).
+    fn default_storage_value(&'static self, o: &FerroObject, out: &mut dyn Any) -> bool;
     /// The base metadata of the property on `type_`.
     fn metadata(&'static self, type_: &'static TypeInfo) -> FerroPropertyMetadata;
     /// Removes the metadata of the property for `type_`.
@@ -413,6 +428,16 @@ impl<T: StyledValue> StyledCodec for StyledProperty<T> {
 
     fn default_value_boxed(&'static self, type_: &'static TypeInfo) -> BoxedValue {
         Rc::new(self.get_default_value(type_))
+    }
+
+    fn default_storage_value(&'static self, o: &FerroObject, out: &mut dyn Any) -> bool {
+        match out.downcast_mut::<Option<T::Storage>>() {
+            Some(out) => {
+                *out = Some(self.get_default_value_for(o).into_storage());
+                true
+            }
+            None => false,
+        }
     }
 
     fn metadata(&'static self, type_: &'static TypeInfo) -> FerroPropertyMetadata {
@@ -535,7 +560,7 @@ impl PropertyRoutes for StyledRoutes {
     }
 
     fn route_get_base_value(&'static self, o: &FerroObject) -> BoxedValue {
-        match o.values().get_effective_value(self.property()).and_then(|effective| effective.boxed_base_value()) {
+        match o.values().get_boxed_base_value(self.property()) {
             Some(value) => value,
             None => FerroProperty::unset_value(),
         }
