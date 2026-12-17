@@ -51,7 +51,7 @@ theorem split_once_first (xs ys : List Char) (h : sep ∉ xs) :
   induction xs with
   | nil => simp [splitOnce]
   | cons c cs ih =>
-    have hc : c ≠ sep := fun e => h (e ▸ List.mem_cons_self c cs)
+    have hc : c ≠ sep := fun e => h (e ▸ List.mem_cons_self)
     have hcs : sep ∉ cs := fun m => h (List.mem_cons_of_mem c m)
     simp [splitOnce, hc, ih hcs]
 

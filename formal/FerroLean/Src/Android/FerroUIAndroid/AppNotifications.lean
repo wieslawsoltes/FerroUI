@@ -69,8 +69,8 @@ theorem android_timeout_rounds_up (left : Int) :
     (0 < left → left ≤ timeoutMillis left * 10000 ∧ timeoutMillis left * 10000 < left + 10000) ∧
     timeoutMillis 1 = 1 ∧ timeoutMillis 10000 = 1 ∧ timeoutMillis 10001 = 2 := by
   refine ⟨fun h => by simp [timeoutMillis]; omega, fun h => ?_, by decide, by decide, by decide⟩
-  simp only [timeoutMillis, ticksPerMillisecond, if_pos h]
-  omega
+  simp only [timeoutMillis, ticksPerMillisecond]
+  split <;> omega
 
 /-- The text box a button sends (`input` of `ButtonSpec`): none with an invoke URI, else the box
     its input id names, where one has that id. -/

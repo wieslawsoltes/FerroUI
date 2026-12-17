@@ -58732,7 +58732,7 @@
     {
       "id": "notifications.mac.cargo_system",
       "file": "src/FerroUI.Native/Cargo.toml",
-      "pattern": "ferroui-system\\.workspace = true",
+      "pattern": "app_notification_manager\\.rs",
       "law": "FerroLean.Src.FerroUINative.MacOsAppNotifications.mac_activations_launch_once"
     },
     {

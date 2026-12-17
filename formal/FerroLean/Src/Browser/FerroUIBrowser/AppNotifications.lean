@@ -187,7 +187,7 @@ theorem ts_browser_tag (s : List Char) :
 def clickOf (own : Bool) (argument : String) (buttons : List (String × String)) (action : Option Nat) :
     Option (String × String) :=
   if !own then none
-  else match action.bind (fun i => buttons.get? i) with
+  else match action.bind (fun i => buttons[i]?) with
     | some b => some b
     | none => some (argument, "")
 
@@ -202,6 +202,6 @@ theorem ts_click_of (argument : String) (buttons : List (String × String)) (i :
     clickOf false argument buttons (some i) = none := by
   refine ⟨?_, rfl, ?_, rfl⟩
   · simp [clickOf, List.getElem?_eq_getElem h]
-  · simp [clickOf, List.getElem?_eq_none (Nat.le_refl _)]
+  · simp [clickOf]
 
 end FerroLean.Src.Browser.FerroUIBrowser.AppNotifications
