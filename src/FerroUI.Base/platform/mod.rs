@@ -197,3 +197,16 @@ pub mod jump_list;
 // --- storage contracts ---
 
 pub mod storage;
+
+// --- universal async web resources ---
+
+pub mod web_resources;
+
+pub use web_resources::{
+    decode_data_uri, default_platform_cache_bytes, read_limited, read_limited_cancellable,
+    DataUriResourceProvider, EmbeddedAssetResourceProvider, IWebResourceLoader,
+    IWebResourceProvider, LocalFileResourceProvider, ResourceCacheMode, ResourceCredentials,
+    ResourceDestination, ResourcePriority, StandardWebResourceLoader, WebResourceCacheStats,
+    WebResourceError, WebResourceFuture, WebResourceLease, WebResourceLoader, WebResourcePayload,
+    WebResourcePolicy, WebResourceRequest,
+};

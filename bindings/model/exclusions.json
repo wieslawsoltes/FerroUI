@@ -45,6 +45,10 @@
     {
       "crate": "ferroui_controls_virtual_image",
       "reason": "Viewport-gated async virtual image loader crate added in #2352 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_resources_web",
+      "reason": "Opt-in cross-platform async web-resource transport and disk-cache crate added in #2361 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
     }
   ],
   "rules": [
@@ -423,6 +427,136 @@
       "path": "ferroui_vello::vello_extensions::rounded_rect_path",
       "kind": "function",
       "reason": "Vello internal geometry helper returning a `kurbo::BezPath` for a rounded rectangle (#2370); external kurbo type not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vello::gpu::window_surface::PRIMARY_BACKENDS",
+      "kind": "const",
+      "reason": "Raw `wgpu::Backends` bitmask constant for internal Vello WGPU backend selection (#2355); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_browser::BrowserNavigationHistory::replace",
+      "kind": "method",
+      "reason": "Browser History API wrapper returning `Result<_, JsValue>` (#2353); wasm-bindgen browser-only API not exposed over the desktop C ABI."
+    },
+    {
+      "path": "ferroui_base::media::IImageBrushSource::as_affects_render",
+      "kind": "trait_method",
+      "reason": "Returns a borrowed `&dyn IAffectsRender` view for Rust-side invalidation wiring on async image brush sources (#2361); borrowed non-Clone trait objects cannot escape the C call boundary."
+    },
+    {
+      "path": "ferroui_base::platform::StandardWebResourceLoader::with_clock",
+      "kind": "constructor",
+      "reason": "Testing/DI constructor taking a Rust `Fn() -> Duration` clock closure (#2361); C callers construct `StandardWebResourceLoader` via `ferro_standard_web_resource_loader_new`."
+    },
+    {
+      "path": "ferroui_base::platform::WebResourcePayload::new",
+      "kind": "constructor",
+      "reason": "Rust constructor taking owned `Vec<u8>` (#2361); C callers obtain `WebResourcePayload` handles from loader/cache operations."
+    },
+    {
+      "path": "ferroui_base::platform::IWebResourceProvider::fetch",
+      "kind": "trait_method",
+      "reason": "Async Rust trait method returning `WebResourceFuture<Result<WebResourcePayload, WebResourceError>>` (#2361); awaits model-format-2 async operation lowering."
+    },
+    {
+      "path": "ferroui_base::platform::IWebResourceLoader::load",
+      "kind": "trait_method",
+      "reason": "Async Rust trait method returning `WebResourceFuture<Result<WebResourceLease, WebResourceError>>` (#2361); C callers check caches synchronously via `ferro_i_web_resource_loader_try_get_cached` or drive async image handles."
+    },
+    {
+      "path": "ferroui_base::platform::read_limited",
+      "kind": "function",
+      "reason": "Generic Rust `impl std::io::Read` stream-capping helper (#2361) used by Rust resource providers; not part of the C ABI."
+    },
+    {
+      "path": "ferroui_base::platform::read_limited_cancellable",
+      "kind": "function",
+      "reason": "Generic Rust `impl std::io::Read` cancellable stream-capping helper (#2361) used by Rust resource providers; not part of the C ABI."
+    },
+    {
+      "path": "ferroui_base::platform::AssetLoader::can_load_async",
+      "kind": "static_method",
+      "reason": "Rust convenience helper taking `Option<&url::Url>` (#2361); C callers query `ferro_web_resource_loader_can_load` with a `WebResourceRequest` handle."
+    },
+    {
+      "path": "ferroui_base::platform::AssetLoader::load_bytes_async",
+      "kind": "static_method",
+      "reason": "Async Rust helper taking `Option<&url::Url>` and returning `WebResourceFuture` (#2361); awaits model-format-2 async operation lowering."
+    },
+    {
+      "path": "ferroui_base::platform::AssetLoader::open_async",
+      "kind": "static_method",
+      "reason": "Async Rust helper taking `Option<&url::Url>` and returning a `WebResourceFuture` yielding a `Cursor` stream (#2361); awaits model-format-2 async operation lowering."
+    },
+    {
+      "path": "ferroui_base::platform::WebResourceLoader::load",
+      "kind": "static_method",
+      "reason": "Async Rust static facade returning `WebResourceFuture<Result<WebResourceLease, WebResourceError>>` (#2361); awaits model-format-2 async operation lowering."
+    },
+    {
+      "path": "ferroui_base::platform::WebResourceLoader::load_uri",
+      "kind": "static_method",
+      "reason": "Async Rust static facade taking `Option<url::Url>` and returning `WebResourceFuture` (#2361); awaits model-format-2 async operation lowering."
+    },
+    {
+      "path": "ferroui_base::platform::WebResourceLoader::load_bytes",
+      "kind": "static_method",
+      "reason": "Async Rust static facade returning `WebResourceFuture<Result<Vec<u8>, WebResourceError>>` (#2361); awaits model-format-2 async operation lowering."
+    },
+    {
+      "path": "ferroui_base::platform::WebResourceRequest::with_base_uri",
+      "kind": "method",
+      "reason": "Rust builder taking `Option<url::Url>` (#2361); C callers build requests with string URIs via `ferro_web_resource_request_parse`."
+    },
+    {
+      "path": "ferroui_base::platform::WebResourceRequest::resolved_url",
+      "kind": "method",
+      "reason": "Returns external `url::Url` (#2361); C callers read the resolved URI string via `ferro_web_resource_request_resolved_uri_string`."
+    },
+    {
+      "path": "ferroui_base::media::imaging::AsyncBitmapImage::from_uri",
+      "kind": "constructor",
+      "reason": "Rust convenience constructor taking `Option<url::Url>` (#2361); C callers construct `AsyncBitmapImage` via `ferro_async_bitmap_image_from_request`."
+    },
+    {
+      "path": "ferroui_base::media::imaging::AsyncBitmapImage::from_uri_with_options",
+      "kind": "constructor",
+      "reason": "Rust convenience constructor taking `Option<url::Url>` (#2361); C callers construct `AsyncBitmapImage` via `ferro_async_bitmap_image_from_request`."
+    },
+    {
+      "path": "ferroui_base::media::imaging::AsyncBitmapImage::wait",
+      "kind": "method",
+      "reason": "Async Rust helper returning `WebResourceFuture<Result<(), WebResourceError>>` (#2361); C callers poll status via `ferro_async_bitmap_image_status` and `ferro_async_bitmap_image_bitmap`."
+    },
+    {
+      "path": "ferroui_base::rendering::composition::LoadedImageSurface::start_load_from_uri_async",
+      "kind": "static_method",
+      "reason": "Async Rust composition helper returning `WebResourceFuture<Result<Rc<LoadedImageSurface>, WebResourceError>>` (#2361); awaits model-format-2 async operation lowering."
+    },
+    {
+      "path": "ferroui_animated_visuals::LottieVisualSource::set_request_async",
+      "kind": "method",
+      "reason": "Rust helper taking `self: &Rc<Self>` smart-pointer receiver for async web-resource Lottie loading (#2361); awaits smart-pointer receiver lowering."
+    },
+    {
+      "path": "ferroui_animated_visuals::LottieVisualSource::set_uri_source_async",
+      "kind": "method",
+      "reason": "Rust helper taking `self: &Rc<Self>` smart-pointer receiver for async web-resource Lottie loading (#2361); awaits smart-pointer receiver lowering."
+    },
+    {
+      "path": "ferroui_animated_visuals::LottieVisualSource::create_from_uri_async",
+      "kind": "static_method",
+      "reason": "Async Rust helper returning `WebResourceFuture<Result<Rc<LottieVisualSource>, WebResourceError>>` (#2361); awaits model-format-2 async operation lowering."
+    },
+    {
+      "path": "ferroui_svg::SvgDocument::load_async",
+      "kind": "static_method",
+      "reason": "Async Rust helper returning `WebResourceFuture<Result<SvgDocument, WebResourceError>>` (#2361); C callers use `ferro_async_svg_image_from_request` or `ferro_svg_document_parse`."
+    },
+    {
+      "path": "ferroui_svg::AsyncSvgImage::from_uri",
+      "kind": "constructor",
+      "reason": "Rust convenience constructor taking `Option<url::Url>` (#2361); C callers construct `AsyncSvgImage` via `ferro_async_svg_image_from_request`."
     },
     {
       "path": "ferroui_base::media::imaging::IImageFetcher::fetch",

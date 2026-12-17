@@ -37,6 +37,9 @@ export class FerroDOM {
         canvas.style.width = "100%";
         canvas.style.height = "100%";
         canvas.style.position = "absolute";
+        // Explicit stacking order (#2219): hidden IME inputs (-1) < canvas (0) < accessibility
+        // mirror (1) < native controls (2).
+        canvas.style.zIndex = "0";
 
         return canvas;
     }
@@ -85,6 +88,7 @@ export class FerroDOM {
         nativeHost.style.height = "0px";
         nativeHost.style.overflow = "visible";
         nativeHost.style.position = "absolute";
+        nativeHost.style.zIndex = "2";
 
         // Not in the original: the accessibility host, where the automation tree of the view is
         // mirrored (accessibility.ts). Like the native host it has no size of its own; its elements
@@ -99,6 +103,7 @@ export class FerroDOM {
         accessibilityHost.style.height = "0px";
         accessibilityHost.style.overflow = "visible";
         accessibilityHost.style.position = "absolute";
+        accessibilityHost.style.zIndex = "1";
 
         // IME
         const inputElement = doc.createElement("input");
