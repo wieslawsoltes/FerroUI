@@ -297,11 +297,18 @@ fn bytes(layer: &SurfaceRenderTarget) -> Vec<u8> {
     let bitmap = snapshot.as_any().downcast_ref::<ImmutableBitmap>().unwrap();
     let image = bitmap.image();
     let pixmap = image.peek_pixels().expect("the snapshot is a raster image");
+    let is_bgra = pixmap.color_type() == skia_safe::ColorType::BGRA8888;
     let row_bytes = pixmap.row_bytes();
     let all = pixmap.bytes().expect("the snapshot has pixels");
     let mut rows = Vec::with_capacity((WIDTH * HEIGHT * 4) as usize);
     for row in all.chunks(row_bytes).take(HEIGHT as usize) {
-        rows.extend_from_slice(&row[..(WIDTH * 4) as usize]);
+        if is_bgra {
+            for px in row[..(WIDTH * 4) as usize].chunks_exact(4) {
+                rows.extend_from_slice(&[px[2], px[1], px[0], px[3]]);
+            }
+        } else {
+            rows.extend_from_slice(&row[..(WIDTH * 4) as usize]);
+        }
     }
     rows
 }
