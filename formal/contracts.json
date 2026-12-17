@@ -10,13 +10,6 @@
       "law": "FerroLean.Src.FerroUIBase.DataPart02.animation_is_min"
     },
     {
-      "id": "src.ferro_ui_base.memory_diagnostics_bitmap_accounting",
-      "file": "src/FerroUI.Base/diagnostics/memory_diagnostics.rs",
-      "law": "FerroLean.Src.FerroUIBase.DiagnosticsFiles.diagnostics_memory_diagnostics_unit_and_balance",
-      "pattern": "pub\\(crate\\) fn bitmap_created\\(bytes: u64\\)[\\s\\S]*?pub\\(crate\\) fn bitmap_released\\(bytes: u64\\)",
-      "dotall": true
-    },
-    {
       "id": "src.ferro_ui_base.local_value",
       "file": "src/FerroUI.Base/data/binding_priority.rs",
       "pattern": "LocalValue\\s*=\\s*(-?\\d+)",
@@ -1288,24 +1281,10 @@
       "law": "FerroLean.Src.FerroUIDevTools.Root.devtools_cdp_depth_bounded"
     },
     {
-      "id": "src.ferro_ui_devtools.cdp_performance_get_metrics",
-      "file": "src/FerroUI.DevTools/protocol.rs",
-      "law": "FerroLean.Src.FerroUIDevTools.Root.devtools_cdp_depth_bounded",
-      "pattern": "\"Performance\\.getMetrics\" => \\{[\\s\\S]*?MemoryDiagnostics::snapshot\\(\\)",
-      "dotall": true
-    },
-    {
       "id": "src.ferro_ui_diagnostics.diagnostics_thickness_guard",
       "file": "src/FerroUI.Diagnostics/diagnostics/controls/thickness_editor.rs",
       "pattern": "this\\.is_updating_thickness\\.set\\(true\\);",
       "law": "FerroLean.Src.FerroUIDiagnostics.RootPart01.diagnostics_thickness_reentrancy_no_cycle"
-    },
-    {
-      "id": "src.ferro_ui_diagnostics.memory_page_top_classes",
-      "file": "src/FerroUI.Diagnostics/diagnostics/views/memory_page.rs",
-      "law": "FerroLean.Src.FerroUIDiagnostics.FilesPart03.diagnostics_views_memory_page_top_classes_bound",
-      "pattern": "const TOP_CLASSES: usize = 15;[\\s\\S]*?MemoryDiagnostics::visual_tree_counters\\(visual, TOP_CLASSES\\)",
-      "dotall": true
     },
     {
       "id": "src.ferro_ui_edit.edit_bracket_bitset",
@@ -2547,18 +2526,18 @@
       "note": "Vello image texture cache protects active textures (age < 4) from soft-budget eviction, evicts idle textures with age >= 300, enforces HARD_IMAGE_TEXTURE_BUDGET for non-current frames, and RGBA bytes are 4-aligned."
     },
     {
-      "id": "src.vello.ferro_ui_vello.image_textures_memory_counters",
+      "id": "src.ferro_ui_vello.image_textures_resolve_and_apply_budget",
       "file": "src/Vello/FerroUI.Vello/scene/image_textures.rs",
-      "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_image_texture_active_protection_and_idle_eviction",
-      "pattern": "KEPT_TEXTURES\\.store\\(textures\\.len\\(\\) as u64, Ordering::Relaxed\\);[\\s\\S]*?KEPT_TEXTURE_BYTES\\.store\\(total, Ordering::Relaxed\\);",
+      "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_configurable_gpu_image_budget_defaults_and_burst_cap",
+      "pattern": "pub\\(crate\\) fn resolve_image_texture_budget\\([\\s\\S]*?pub\\(crate\\) fn release_unused_textures_with_budget",
       "dotall": true
     },
     {
       "id": "src.ferro_ui_vello.hard_burst_budget_eviction",
       "file": "src/Vello/FerroUI.Vello/scene/image_textures.rs",
       "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_image_texture_active_protection_and_idle_eviction",
-      "pattern": "if\\s+total\\s*>\\s*HARD_IMAGE_TEXTURE_BUDGET\\s*&&\\s*!recent\\.is_empty\\(\\)\\s*\\{",
-      "note": "Vello image texture cache enforces HARD_IMAGE_TEXTURE_BUDGET by evicting oldest non-current-frame textures during rapid scroll bursts."
+      "pattern": "if\\s+total\\s*>\\s*hard_budget\\s*&&\\s*!recent\\.is_empty\\(\\)\\s*\\{",
+      "note": "Vello image texture cache enforces the configured hard burst cap (hard_image_texture_budget(soft_budget)) by evicting oldest non-current-frame textures during rapid scroll bursts."
     },
     {
       "id": "src.ferro_ui_vello.vello_webgl_pooled_size_bounds_alignment_idempotent",
@@ -6730,7 +6709,7 @@
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_icons_color_premul8_bounds",
       "file": "components/FerroRibbon/src/FerroRibbon.Core/model/ribbon_icons.rs",
       "law": "FerroLean.Components.FerroRibbon.FerroRibbonCore.ModelFiles.model_ribbon_icons_color_premul8_bounds",
-      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\";"
+      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\ue790\";"
     },
     {
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_item_containers_ribbon_button_group_model_type_contract",
@@ -46464,6 +46443,13 @@
       "pattern": "mod\\ effect_uniforms;"
     },
     {
+      "id": "src.ferro_ui_vello.lib_reexport_default_max_gpu_resource_size_bytes",
+      "file": "src/Vello/FerroUI.Vello/lib.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_configurable_gpu_image_budget_defaults_and_burst_cap",
+      "pattern": "pub use vello_options::\\{DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES, VelloOptions, VelloRenderingMode\\};",
+      "dotall": false
+    },
+    {
       "id": "src.ferro_ui_vello.line_geometry_impl_rect_extents_nonneg",
       "file": "src/Vello/FerroUI.Vello/line_geometry_impl.rs",
       "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.line_geometry_impl_rect_extents_nonneg",
@@ -46480,6 +46466,13 @@
       "file": "src/Vello/FerroUI.Vello/platform_render_interface.rs",
       "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.platform_render_interface_stride_align_idempotent",
       "pattern": "stride:\\ i32,"
+    },
+    {
+      "id": "src.ferro_ui_vello.platform_render_interface_apply_gpu_budget",
+      "file": "src/Vello/FerroUI.Vello/platform_render_interface.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_configurable_gpu_image_budget_defaults_and_burst_cap",
+      "pattern": "crate::scene::image_textures::set_image_texture_budget\\(options\\.max_gpu_resource_size_bytes\\);",
+      "dotall": false
     },
     {
       "id": "src.ferro_ui_vello.rectangle_geometry_impl_rect_extents_nonneg",
@@ -46540,6 +46533,13 @@
       "file": "src/Vello/FerroUI.Vello/vello_options.rs",
       "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.vello_options_vello_rendering_mode_discriminants_valid",
       "pattern": "pub\\ enum\\ VelloRenderingMode\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_vello.vello_options_max_gpu_resource_size_bytes",
+      "file": "src/Vello/FerroUI.Vello/vello_options.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_configurable_gpu_image_budget_defaults_and_burst_cap",
+      "pattern": "pub const DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES: i64[\\s\\S]*?pub max_gpu_resource_size_bytes: Option<i64>",
+      "dotall": true
     },
     {
       "id": "src.ferro_ui_vello.vello_platform_vello_platform_type_contract",
@@ -49728,6 +49728,12 @@
       "pattern": "class\\ PlatformRenderTimer\\ :\\ public\\ ComSingleObject<IFrnPlatformRenderTimer,\\ \\&IID_IFrnPlatformRenderTimer>"
     },
     {
+      "id": "native.ferro_ui_native.src_osx_platform_render_timer_asleep_display_fallback",
+      "file": "native/FerroUI.Native/src/OSX/PlatformRenderTimer.mm",
+      "law": "FerroLean.Native.FerroUINative.OSXFilesPart01.src_osx_platform_render_timer_asleep_display_fallback",
+      "pattern": "(?s)TryCreateDisplayLinkLocked\\(\\).*?EnsureFallbackTimerLocked\\(\\).*?CGDisplayRegisterReconfigurationCallback"
+    },
+    {
       "id": "native.ferro_ui_native.src_osx_platform_settings_cocoa_theme_observer_type_contract",
       "file": "native/FerroUI.Native/src/OSX/PlatformSettings.mm",
       "law": "FerroLean.Native.FerroUINative.OSXFilesPart01.src_osx_platform_settings_cocoa_theme_observer_type_contract",
@@ -51748,6 +51754,12 @@
       "file": "src/FerroUI.Native/ferro_native_render_timer.rs",
       "law": "FerroLean.Src.FerroUINative.RootFilesPart01.ferro_native_render_timer_shared_type_contract",
       "pattern": "struct\\ Shared\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_native.ferro_native_render_timer_fallback_no_panic",
+      "file": "src/FerroUI.Native/ferro_native_render_timer.rs",
+      "law": "FerroLean.Src.FerroUINative.RootFilesPart01.ferro_native_render_timer_fallback_no_panic",
+      "pattern": "(?s)register_tick\\(Some\\(&callback\\)\\) != 0.*?return false;"
     },
     {
       "id": "src.ferro_ui_native.ferro_native_text_input_method_rect_extents_nonneg",
@@ -57487,13 +57499,6 @@
       "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip"
     },
     {
-      "id": "src.ferro_ui_c_api_base.memory_counter_unit_conversion",
-      "file": "src/FerroUI.CApi.Base/generated.rs",
-      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip",
-      "pattern": "pub fn memory_counter_unit_from\\(value: i32\\)[\\s\\S]*?pub fn memory_counter_unit_to\\(",
-      "dotall": true
-    },
-    {
       "id": "src.ferro_ui_c_api_base.memory_trim_level_conversion",
       "file": "src/FerroUI.CApi.Base/generated.rs",
       "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected",
@@ -58346,27 +58351,6 @@
       "law": "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_columnar_kind_discriminants_sound"
     },
     {
-      "id": "src.quartz.ferro_ui_quartz.memory_counters_slots",
-      "file": "src/Quartz/FerroUI.Quartz/memory_counters.rs",
-      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.memory_counters_nine_slots_distinct",
-      "pattern": "const NAMES: \\[&str; 9\\] =[\\s\\S]*?fn labelled\\(values: \\[u64; 9\\]\\)",
-      "dotall": true
-    },
-    {
-      "id": "src.skia.ferro_ui_skia.memory_counters_share_drop",
-      "file": "src/Skia/FerroUI.Skia/memory_counters.rs",
-      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.memory_counters_counter_share_conservation",
-      "pattern": "impl<const N: usize> Drop for CounterShare<N> \\{[\\s\\S]*?self\\.report\\(\\[0; N\\]\\);",
-      "dotall": true
-    },
-    {
-      "id": "src.windows.ferro_ui_direct2d.memory_counters_slots",
-      "file": "src/Windows/FerroUI.Direct2D/memory_counters.rs",
-      "law": "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.memory_counters_twelve_slots_distinct",
-      "pattern": "const NAMES: \\[&str; 12\\] =[\\s\\S]*?fn labelled\\(values: \\[u64; 12\\]\\)",
-      "dotall": true
-    },
-    {
       "id": "src.ferro_ui_c_api_controls_extra.capi_controls_extra_header_columnar_kinds_exact",
       "file": "src/FerroUI.CApi.Controls.Extra/include/ferroui_columnar.h",
       "pattern": "#define FERRO_COLUMNAR_KIND_UTF8 4",
@@ -58383,13 +58367,6 @@
       "file": "src/FerroUI.CApi.Frameworks/lib.rs",
       "pattern": "pub mod reactive;",
       "law": "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation"
-    },
-    {
-      "id": "src.ferro_ui_c_api_frameworks.diagnostics_memory_page_capi_shims",
-      "file": "src/FerroUI.CApi.Frameworks/generated/diagnostics.rs",
-      "law": "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation",
-      "pattern": "pub unsafe extern \"C\" fn ferro_main_view_model_memory_tab\\([\\s\\S]*?pub unsafe extern \"C\" fn ferro_main_view_model_memory_page\\(",
-      "dotall": true
     },
     {
       "id": "src.ferro_ui_c_api_frameworks.capi_frameworks_header_reactive_contract",
@@ -58940,6 +58917,69 @@
       "file": "src/FerroUI.CApi.Frameworks/include/ferroui_fonts_web.h",
       "pattern": "ferro_web_resource_font_fetcher_new",
       "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_fonts_web_contract"
+    },
+    {
+      "id": "src.ferro_ui_base.memory_diagnostics_bitmap_accounting",
+      "file": "src/FerroUI.Base/diagnostics/memory_diagnostics.rs",
+      "law": "FerroLean.Src.FerroUIBase.DiagnosticsFiles.diagnostics_memory_diagnostics_unit_and_balance",
+      "pattern": "pub\\(crate\\) fn bitmap_created\\(bytes: u64\\)[\\s\\S]*?pub\\(crate\\) fn bitmap_released\\(bytes: u64\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_devtools.cdp_performance_get_metrics",
+      "file": "src/FerroUI.DevTools/protocol.rs",
+      "law": "FerroLean.Src.FerroUIDevTools.Root.devtools_cdp_depth_bounded",
+      "pattern": "\"Performance\\.getMetrics\" => \\{[\\s\\S]*?MemoryDiagnostics::snapshot\\(\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_diagnostics.memory_page_top_classes",
+      "file": "src/FerroUI.Diagnostics/diagnostics/views/memory_page.rs",
+      "law": "FerroLean.Src.FerroUIDiagnostics.FilesPart03.diagnostics_views_memory_page_top_classes_bound",
+      "pattern": "const TOP_CLASSES: usize = 15;[\\s\\S]*?MemoryDiagnostics::visual_tree_counters\\(visual, TOP_CLASSES\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.vello.ferro_ui_vello.image_textures_memory_counters",
+      "file": "src/Vello/FerroUI.Vello/scene/image_textures.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_image_texture_active_protection_and_idle_eviction",
+      "pattern": "KEPT_TEXTURES\\.store\\(textures\\.len\\(\\) as u64, Ordering::Relaxed\\);[\\s\\S]*?KEPT_TEXTURE_BYTES\\.store\\(total, Ordering::Relaxed\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api_base.memory_counter_unit_conversion",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip",
+      "pattern": "pub fn memory_counter_unit_from\\(value: i32\\)[\\s\\S]*?pub fn memory_counter_unit_to\\(",
+      "dotall": true
+    },
+    {
+      "id": "src.quartz.ferro_ui_quartz.memory_counters_slots",
+      "file": "src/Quartz/FerroUI.Quartz/memory_counters.rs",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.memory_counters_nine_slots_distinct",
+      "pattern": "const NAMES: \\[&str; 9\\] =[\\s\\S]*?fn labelled\\(values: \\[u64; 9\\]\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.skia.ferro_ui_skia.memory_counters_share_drop",
+      "file": "src/Skia/FerroUI.Skia/memory_counters.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.memory_counters_counter_share_conservation",
+      "pattern": "impl<const N: usize> Drop for CounterShare<N> \\{[\\s\\S]*?self\\.report\\(\\[0; N\\]\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.windows.ferro_ui_direct2d.memory_counters_slots",
+      "file": "src/Windows/FerroUI.Direct2D/memory_counters.rs",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.memory_counters_twelve_slots_distinct",
+      "pattern": "const NAMES: \\[&str; 12\\] =[\\s\\S]*?fn labelled\\(values: \\[u64; 12\\]\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api_frameworks.diagnostics_memory_page_capi_shims",
+      "file": "src/FerroUI.CApi.Frameworks/generated/diagnostics.rs",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation",
+      "pattern": "pub unsafe extern \"C\" fn ferro_main_view_model_memory_tab\\([\\s\\S]*?pub unsafe extern \"C\" fn ferro_main_view_model_memory_page\\(",
+      "dotall": true
     }
   ]
 }

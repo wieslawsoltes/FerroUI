@@ -77,7 +77,7 @@ pub use surface_render_target::{SurfaceRenderTarget, SurfaceRenderTargetCreateIn
 pub use transformed_geometry_impl::TransformedGeometryImpl;
 pub use vello_application_extensions::VelloApplicationExtensions;
 pub use vello_backend_context::VelloContext;
-pub use vello_options::{VelloOptions, VelloRenderingMode};
+pub use vello_options::{DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES, VelloOptions, VelloRenderingMode};
 pub use vello_platform::VelloPlatform;
 pub use vello_region_impl::VelloRegionImpl;
 pub use vello_typeface::{bold_simulation_outline_width, typeface_simulator_of, VelloFontFace, VelloTypeface, OBLIQUE_SKEW};

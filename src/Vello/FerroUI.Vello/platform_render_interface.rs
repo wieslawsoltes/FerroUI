@@ -39,6 +39,7 @@ pub struct PlatformRenderInterface {
 impl PlatformRenderInterface {
     /// Creates the render interface of the given options.
     pub fn new(options: VelloOptions) -> Self {
+        crate::scene::image_textures::set_image_texture_budget(options.max_gpu_resource_size_bytes);
         // The textures of images in the memory diagnostics of the developer tools (#1909).
         #[cfg(ferro_memory_diagnostics)]
         ferroui_base::diagnostics::MemoryDiagnostics::register_source(
