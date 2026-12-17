@@ -780,3 +780,107 @@ test("combining refuses sites packaged with brotli", t => {
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /packaged with brotli/);
 });
+
+test("ferroui-loader resolves brotli module, decoder and assets beside the loader or explicit base (#2375)", async t => {
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "ferroui-loader-2375-")));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const assetsDir = path.join(root, "assets", "abc123");
+    fs.mkdirSync(assetsDir, { recursive: true });
+    const loaderPath = path.join(assetsDir, "ferroui-loader.js");
+    fs.copyFileSync(path.join(scripts, "threads", "ferroui-loader.js"), loaderPath);
+
+    // Minimal valid WebAssembly module (magic + version 1).
+    const rawWasm = Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]);
+    const compressedWasm = zlib.brotliCompressSync(rawWasm);
+    const brotliImported = [];
+    fs.writeFileSync(path.join(assetsDir, "ferroui-brotli.js"), `
+        export function hasNativeBrotli() { return false; }
+        export async function loadDecoder() { globalThis.__ferrouiTestBrotliLoaded = import.meta.url; return {}; }
+        export async function decodeStream(body) { return body; }
+        export async function decompress(bytes) { return globalThis.__ferrouiTestDecompress(bytes); }
+    `);
+    fs.writeFileSync(path.join(assetsDir, "app.js"), `
+        export default async function createRuntime(options = {}) {
+            const registered = [];
+            let instantiated = null;
+            if (typeof options.instantiateWasm === "function") {
+                await new Promise((resolve, reject) => {
+                    options.instantiateWasm({}, (instance, module) => { instantiated = { instance, module }; resolve(); });
+                });
+            }
+            return { instantiated, registered, ferrouiRegisterAsset(uri, bytes) { registered.push([uri, bytes.length]); } };
+        }
+    `);
+
+    const fetched = [];
+    const saved = {
+        document: globalThis.document,
+        fetch: globalThis.fetch,
+        DecompressionStream: globalThis.DecompressionStream,
+        caches: globalThis.caches,
+        ferrouiModule: globalThis.ferrouiModule,
+        __ferrouiTestDecompress: globalThis.__ferrouiTestDecompress,
+        __ferrouiTestBrotliLoaded: globalThis.__ferrouiTestBrotliLoaded
+    };
+    t.after(() => {
+        for (const [k, v] of Object.entries(saved)) {
+            if (v === undefined) { delete globalThis[k]; } else { globalThis[k] = v; }
+        }
+    });
+
+    const encodingMeta = JSON.stringify({ encoding: "br", modules: { "app.wasm": { hash: "h1", bytes: rawWasm.length, raw: false } } });
+    const assetsMeta = JSON.stringify([{ assembly: "TestAsm", directory: "assets/TestAsm", files: ["/Assets/Inter.ttf"] }]);
+    globalThis.document = {
+        baseURI: "https://example.test/components/accordion/",
+        querySelector(sel) {
+            if (sel === "meta[name=\"ferroui-wasm-encoding\"]") { return { getAttribute: () => encodingMeta }; }
+            if (sel === "meta[name=\"ferroui-assets\"]") { return { getAttribute: () => assetsMeta }; }
+            return null;
+        }
+    };
+    // Disable native brotli to exercise the `./ferroui-brotli.js` fallback import path.
+    globalThis.DecompressionStream = class { constructor() { throw new Error("no native brotli"); } };
+    globalThis.caches = undefined;
+    globalThis.__ferrouiTestDecompress = (bytes) => new Uint8Array(zlib.brotliDecompressSync(Buffer.from(bytes)));
+    globalThis.fetch = async (url) => {
+        fetched.push(String(url));
+        if (String(url).endsWith("/app.wasm.br")) {
+            return { ok: true, status: 200, statusText: "OK", body: null, arrayBuffer: async () => compressedWasm };
+        }
+        if (String(url).endsWith("/assets/TestAsm/Assets/Inter.ttf")) {
+            return { ok: true, status: 200, statusText: "OK", arrayBuffer: async () => new Uint8Array([1, 2, 3, 4]).buffer };
+        }
+        return { ok: false, status: 404, statusText: "Not Found" };
+    };
+
+    const { pathToFileURL } = await import("node:url");
+    const loaderUrl = pathToFileURL(loaderPath).href;
+    const expectedDir = pathToFileURL(assetsDir + path.sep).href;
+    const { loadModule, withSiteModule } = await import(loaderUrl);
+
+    const loaded = await loadModule({ script: "./app.js" });
+    assert.ok(loaded, "loadModule resolved");
+    const runtime = await loaded.createRuntime();
+    assert.ok(runtime.instantiated?.instance instanceof WebAssembly.Instance, "wasm instantiated from .wasm.br");
+    assert.deepEqual(runtime.registered, [["ferres://TestAsm/Assets/Inter.ttf", 4]]);
+    assert.ok(fetched.includes(`${expectedDir}app.wasm.br`), `expected .wasm.br beside loader, got: ${fetched.join(", ")}`);
+    assert.ok(fetched.includes(`${expectedDir}assets/TestAsm/Assets/Inter.ttf`), `expected asset beside loader, got: ${fetched.join(", ")}`);
+    assert.equal(globalThis.__ferrouiTestBrotliLoaded, `${expectedDir}ferroui-brotli.js`, "expected ferroui-brotli.js beside loader");
+    assert.ok(!fetched.some((u) => u.includes("/components/accordion/")), `must not resolve against page route: ${fetched.join(", ")}`);
+
+    // Explicit `base` option overrides both page route and import.meta.url.
+    fetched.length = 0;
+    const altDir = path.join(root, "cdn", "v2");
+    fs.mkdirSync(altDir, { recursive: true });
+    fs.copyFileSync(path.join(assetsDir, "ferroui-brotli.js"), path.join(altDir, "ferroui-brotli.js"));
+    const altBase = pathToFileURL(altDir + path.sep).href;
+    const wrapped = withSiteModule(async (options) => {
+        let inst = null;
+        await new Promise((r) => options.instantiateWasm({}, (i) => { inst = i; r(); }));
+        return inst;
+    }, "./app.js", { base: altBase });
+    const inst = await wrapped();
+    assert.ok(inst instanceof WebAssembly.Instance);
+    assert.ok(fetched.includes(`${altBase}app.wasm.br`), `expected explicit base .wasm.br, got: ${fetched.join(", ")}`);
+    assert.equal(globalThis.__ferrouiTestBrotliLoaded, `${altBase}ferroui-brotli.js`, "expected ferroui-brotli.js from explicit base");
+});
