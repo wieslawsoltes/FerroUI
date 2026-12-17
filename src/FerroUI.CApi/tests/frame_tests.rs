@@ -698,44 +698,54 @@ fn frame_selected_index_is_applied_after_children_on_create_and_reconcile() {
         assert_eq!(ferro_get_i64_or(combo, selected_index, -99), 2);
         assert_eq!(get_str(combo, "SelectionBoxItem").as_deref(), Ok("Zeta"));
 
-        // reconcile(): initially empty ComboBox with SelectedIndex = 0 (coerced to -1), then
-        // populated on the next commit with identical attrs (node.attrs == attrs).
+        // reconcile(): ComboBox with 1 item and SelectingItemsControl.SelectedIndex = 1 (coerced
+        // to -1), then populated with a 2nd item on the next commit with identical attrs
+        // (node.attrs == attrs).
         assert_eq!(ferro_frame_clear(root), FERRO_OK);
         let qualified_selected_index = property_id("SelectingItemsControl.SelectedIndex");
         assert_eq!(ferro_frame_begin(), FERRO_OK);
         assert_eq!(ferro_frame_open(combo_ty, 40), FERRO_OK);
-        assert_eq!(ferro_frame_i64(qualified_selected_index, 0), FERRO_OK);
+        assert_eq!(ferro_frame_i64(qualified_selected_index, 1), FERRO_OK);
+        assert_eq!(ferro_frame_open(combo_item_ty, 401), FERRO_OK);
+        text("Content", "First");
+        assert_eq!(ferro_frame_close(), FERRO_OK);
         assert_eq!(ferro_frame_close(), FERRO_OK);
         assert_eq!(ferro_frame_commit(root), FERRO_OK, "{}", last_error());
-        let empty_combo = find(root, 40);
-        assert_eq!(ferro_get_i64_or(empty_combo, selected_index, -99), -1);
+        let growing_combo = find(root, 40);
+        assert_eq!(ferro_get_i64_or(growing_combo, selected_index, -99), -1);
 
         assert_eq!(ferro_frame_begin(), FERRO_OK);
         assert_eq!(ferro_frame_open(combo_ty, 40), FERRO_OK);
-        assert_eq!(ferro_frame_i64(qualified_selected_index, 0), FERRO_OK);
-        assert_eq!(ferro_frame_open(combo_item_ty, 401), FERRO_OK);
-        text("Content", "Loaded");
-        assert_eq!(ferro_frame_close(), FERRO_OK);
+        assert_eq!(ferro_frame_i64(qualified_selected_index, 1), FERRO_OK);
+        for (k, label) in [(401, "First"), (402, "Loaded")] {
+            assert_eq!(ferro_frame_open(combo_item_ty, k), FERRO_OK);
+            text("Content", label);
+            assert_eq!(ferro_frame_close(), FERRO_OK);
+        }
         assert_eq!(ferro_frame_close(), FERRO_OK);
         assert_eq!(ferro_frame_commit(root), FERRO_OK, "{}", last_error());
-        assert_eq!(find(root, 40), empty_combo);
-        assert_eq!(ferro_get_i64_or(empty_combo, selected_index, -99), 0);
-        let box_item = unsafe { std::ffi::CStr::from_ptr(ferro_get_cstr_or(empty_combo, selection_box_item, c"".as_ptr())) }
+        assert_eq!(find(root, 40), growing_combo);
+        assert_eq!(ferro_get_i64_or(growing_combo, selected_index, -99), 1);
+        let box_item = unsafe { std::ffi::CStr::from_ptr(ferro_get_cstr_or(growing_combo, selection_box_item, c"".as_ptr())) }
             .to_string_lossy()
             .into_owned();
         assert_eq!(box_item, "Loaded");
 
-        // reconcile(): clearing SelectedIndex attribute resets selection to -1.
+        // reconcile(): setting SelectedIndex = -1 clears selection.
         assert_eq!(ferro_frame_begin(), FERRO_OK);
         assert_eq!(ferro_frame_open(combo_ty, 40), FERRO_OK);
-        assert_eq!(ferro_frame_open(combo_item_ty, 401), FERRO_OK);
-        text("Content", "Loaded");
-        assert_eq!(ferro_frame_close(), FERRO_OK);
+        assert_eq!(ferro_frame_i64(qualified_selected_index, -1), FERRO_OK);
+        for (k, label) in [(401, "First"), (402, "Loaded")] {
+            assert_eq!(ferro_frame_open(combo_item_ty, k), FERRO_OK);
+            text("Content", label);
+            assert_eq!(ferro_frame_close(), FERRO_OK);
+        }
         assert_eq!(ferro_frame_close(), FERRO_OK);
         assert_eq!(ferro_frame_commit(root), FERRO_OK, "{}", last_error());
-        assert_eq!(ferro_get_i64_or(empty_combo, selected_index, -99), -1);
+        assert_eq!(ferro_get_i64_or(growing_combo, selected_index, -99), -1);
 
-        // Signal-bound SelectedIndex: empty -> populated re-applies the slot's index.
+        // Signal-bound SelectedIndex: out-of-range on frame 1 -> populated on frame 2 re-applies
+        // the slot's index even though neither attrs nor the signal slot changed.
         assert_eq!(ferro_frame_clear(root), FERRO_OK);
         assert_eq!(ferro_signals_init(64), FERRO_OK);
         let slot = ferro_signal_new(FERRO_SIGNAL_I64);
@@ -744,6 +754,9 @@ fn frame_selected_index_is_applied_after_children_on_create_and_reconcile() {
         assert_eq!(ferro_frame_begin(), FERRO_OK);
         assert_eq!(ferro_frame_open(combo_ty, 50), FERRO_OK);
         assert_eq!(ferro_frame_bind(selected_index, slot), FERRO_OK);
+        assert_eq!(ferro_frame_open(combo_item_ty, 501), FERRO_OK);
+        text("Content", "First");
+        assert_eq!(ferro_frame_close(), FERRO_OK);
         assert_eq!(ferro_frame_close(), FERRO_OK);
         assert_eq!(ferro_frame_commit(root), FERRO_OK, "{}", last_error());
         let sig_combo = find(root, 50);
