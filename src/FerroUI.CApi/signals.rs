@@ -571,6 +571,49 @@ pub(crate) fn unbind(id: i64) -> Result<()> {
     Ok(())
 }
 
+/// Re-writes the current value of the slot bound by `id` to its target property (used by the
+/// frame reconciler after child items change on a selecting items control, #2362).
+pub(crate) fn reapply(id: i64) -> Result<()> {
+    let Some(shared) = SHARED.get() else {
+        return Ok(());
+    };
+    thread::check()?;
+    let target = STATE.with(|state| {
+        let (_, index) = state.bindings.iter().copied().find(|(binding, _)| *binding == id)?;
+        let slot = &state.slots[index as usize];
+        let binding = slot.binds.iter().find(|binding| binding.id == id)?;
+        let kind = shared.kinds[index as usize].load(Ordering::Relaxed);
+        if kind == 0 {
+            return None;
+        }
+        let word = shared.values[index as usize].load(Ordering::Acquire);
+        let text = if kind as i32 == FERRO_SIGNAL_TEXT { Some(slot.text.clone()) } else { None };
+        Some(Target {
+            index,
+            object: binding.object.clone(),
+            property: binding.resolved,
+            ids: (binding.handle, binding.property),
+            kind,
+            word,
+            text,
+        })
+    })?;
+    if let Some(target) = target {
+        APPLYING.store(target.index, Ordering::Relaxed);
+        let result = write_to(
+            &target.object,
+            target.property,
+            target.ids,
+            target.kind,
+            target.word,
+            target.text.as_deref().unwrap_or_default(),
+        );
+        APPLYING.store(u32::MAX, Ordering::Relaxed);
+        result?;
+    }
+    Ok(())
+}
+
 /// Applies the dirty slots now (see [`ferro_signals_apply`]); the number of slots applied.
 pub(crate) fn apply() -> Result<i64> {
     let Some(shared) = SHARED.get() else {
