@@ -1041,9 +1041,8 @@ mod imp {
         let frame = window
             .capture_rendered_frame()
             .ok_or_else(|| Error::new(crate::FERRO_INVALID_STATE, "the window has rendered no frame"))?;
-        let actual_readable = frame
-            .platform_impl()
-            .item()
+        let platform = frame.platform_impl().item();
+        let actual_readable = platform
             .as_readable_bitmap()
             .ok_or_else(|| Error::new(crate::FERRO_NOT_SUPPORTED, "the headless frame cannot be locked for reading"))?;
         let actual_lock = actual_readable.lock();

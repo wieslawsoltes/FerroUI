@@ -277,8 +277,8 @@ pub(crate) fn insert_fixed(bitmap: Bitmap) -> Result<FerroHandle> {
 
 /// Extracts the underlying [`Bitmap`] from a bitmap handle (`BitmapSource`), for frame comparison
 /// (#2368).
-#[cfg(any(all(feature = "headless", not(target_os = "android")), feature = "capture"))]
-pub(crate) fn bitmap_of(object: &Ref<FerroObject>) -> Option<Bitmap> {
+#[cfg(feature = "capture")]
+pub(crate) fn bitmap_from_object(object: &Ref<FerroObject>) -> Option<Bitmap> {
     let source = object.cast::<BitmapSource>()?;
     Some(Bitmap::from_ref(source.bitmap().platform_impl()))
 }

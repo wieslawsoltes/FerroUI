@@ -252,7 +252,7 @@ fn compare_shown_window(
     tolerance: u8,
     want_diff_image: bool,
 ) -> Result<(i64, i64, [i32; 4], FerroHandle)> {
-    let bitmap = crate::images::bitmap_of(reference).ok_or_else(|| {
+    let bitmap = crate::images::bitmap_from_object(reference).ok_or_else(|| {
         Error::new(FERRO_TYPE_MISMATCH, format!("a {} is not a bitmap", reference.get_type().name()))
     })?;
     let result = crate::capture::compare_shown(window, &bitmap, tolerance, want_diff_image)?;
