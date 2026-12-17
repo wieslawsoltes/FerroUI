@@ -58144,8 +58144,9 @@
     {
       "id": "src.ferro_ui_vello.hybrid_sink_uses_padded_edge_extent",
       "file": "src/Vello/FerroUI.Vello/scene/vello_hybrid_scene_sink.rs",
-      "pattern": "crate::gpu::padded_premultiplied_rgba\\(image,\\s*max_dim\\)",
-      "law": "FerroLean.Src.Vello.FerroUIVello.SceneFiles.scene_vello_hybrid_scene_sink_color_premul8_bounds"
+      "pattern": "device\\.write_atlas_tile_with_halo\\([\\s\\S]*?device\\.create_padded_image_texture\\(",
+      "dotall": true,
+      "law": "FerroLean.Src.Vello.FerroUIVello.ImageMemory.vello_shelf_atlas_pad_extent_halo_safe_and_disjoint"
     },
     {
       "id": "src.ferro_ui_vello.webgl_extend_pad_edge_texel_padding",
@@ -58559,6 +58560,20 @@
       "file": "src/Skia/FerroUI.Skia/immutable_bitmap.rs",
       "law": "FerroLean.Src.Skia.FerroUISkia.ImageMemory.skia_cold_backing_pin_preserves_raw",
       "pattern": "if state\\.disposed \\|\\| !state\\.allow_cold_compact \\|\\| state\\.pin_count > 0 \\{[\\s\\S]*?if state\\.pin_count == 0 \\{[\\s\\S]*?ColdBacking::Disposed",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.image_memory_vt_s3_fifo_and_shelf_atlas_partition",
+      "file": "src/Vello/FerroUI.Vello/image_memory.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.ImageMemory.vello_vt_s3_fifo_inactive_caps_strictly_below_gpui",
+      "pattern": "pub\\(crate\\) const ATLAS_SMALL_PAGE_DIM: u32 = 576;[\\s\\S]*?pub\\(crate\\) const ATLAS_LARGE_PAGE_DIM: u32 = 1088;[\\s\\S]*?pub\\(crate\\) const ATLAS_PAGE_TEXTURE_ID_BASE: u64 = 1u64 << 62;[\\s\\S]*?pub\\(crate\\) const INACTIVE_SMALL_MAX_BYTES: u64 = 8 \\* 1024 \\* 1024;[\\s\\S]*?pub\\(crate\\) const INACTIVE_MAIN_MAX_BYTES: u64 = 24 \\* 1024 \\* 1024;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.mipmap_and_cpu_cache_reduced_caps",
+      "file": "src/Vello/FerroUI.Vello/helpers/mipmap_helper.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.ImageMemory.vello_cpu_and_mip_caches_strictly_reduced",
+      "pattern": "const MIP_CACHE_MAX_BYTES: usize = 6 \\* 1024 \\* 1024;[\\s\\S]*?const MIP_CACHE_MAX_BYTES: usize = 12 \\* 1024 \\* 1024;[\\s\\S]*?pub\\(crate\\) fn try_cached_levels\\(",
       "dotall": true
     }
   ]

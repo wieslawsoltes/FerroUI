@@ -258,7 +258,7 @@ private def fcbChunk12 : List CodebaseUnit := [
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator.Macros", .markupAndReload, 1, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocatorMacros.Root.svl_macros_mapping_requires_exact_pair"⟩,
   ⟨"src/TreeDataGrid/FerroUI.Controls.TreeDataGrid", .dockAndGrid, 147, "FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Primitives.tdg_items_replaced_overlap_captured"⟩,
   ⟨"src/TreeDataGrid/FerroUI.TreeDataGrid.Core", .dockAndGrid, 50, "FerroLean.Src.TreeDataGrid.FerroUITreeDataGridCore.Root.tdg_index_path_inline_roundtrip"⟩,
-  ⟨"src/Vello/FerroUI.Vello", .graphicsAndGpu, 125, "FerroLean.Src.Vello.FerroUIVello.Helpers.vello_premul_le_alpha"⟩,
+  ⟨"src/Vello/FerroUI.Vello", .graphicsAndGpu, 126, "FerroLean.Src.Vello.FerroUIVello.Helpers.vello_premul_le_alpha"⟩,
   ⟨"src/Windows/FerroUI.Direct2D", .graphicsAndGpu, 20, "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"⟩,
   ⟨"src/Windows/FerroUI.Win32", .platformOs, 165, "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"⟩,
   ⟨"src/Windows/FerroUI.WinUI", .platformOs, 37, "FerroLean.Src.Windows.FerroUIWinUI.Root.winui_surrogate_pair_in_astral_range"⟩,

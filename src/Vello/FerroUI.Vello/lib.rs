@@ -39,6 +39,7 @@ mod geometry_group_impl;
 mod geometry_impl;
 mod glyph_run_impl;
 mod i_drawable_bitmap_impl;
+mod image_memory;
 mod immutable_bitmap;
 mod line_geometry_impl;
 mod platform_render_interface;

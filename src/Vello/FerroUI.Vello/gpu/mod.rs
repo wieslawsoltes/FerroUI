@@ -178,46 +178,6 @@ pub(crate) fn hybrid_pad_extent(
     padded.min(u32::from(u16::MAX)) as u16
 }
 
-/// Premultiplied RGBA image pixels with one duplicated right column and one duplicated bottom row
-/// (when within `max_dim` and `u16::MAX`) so `hybrid_pad_extent` can sample the true edge color
-/// under `vello_gpu_shaders 0.3`'s `Extend::Pad` clamp (#2323).
-#[cfg(feature = "hybrid")]
-pub(crate) fn padded_premultiplied_rgba(image: &peniko::ImageData, max_dim: u32) -> (u32, u32, Vec<u8>) {
-    let src = premultiplied_rgba(image);
-    let w = image.width as usize;
-    let h = image.height as usize;
-    let pad_w = if image.width > 0 && image.width < u32::from(u16::MAX) && image.width < max_dim {
-        w + 1
-    } else {
-        w
-    };
-    let pad_h = if image.height > 0 && image.height < u32::from(u16::MAX) && image.height < max_dim {
-        h + 1
-    } else {
-        h
-    };
-    if pad_w == w && pad_h == h {
-        return (image.width, image.height, src.into_owned());
-    }
-    let mut out = vec![0u8; pad_w * pad_h * 4];
-    let src_row_bytes = w * 4;
-    let dst_row_bytes = pad_w * 4;
-    for y in 0..h {
-        let src_row = &src[y * src_row_bytes..(y + 1) * src_row_bytes];
-        let dst_row = &mut out[y * dst_row_bytes..y * dst_row_bytes + dst_row_bytes];
-        dst_row[..src_row_bytes].copy_from_slice(src_row);
-        if pad_w > w && w > 0 {
-            dst_row[src_row_bytes..src_row_bytes + 4].copy_from_slice(&src_row[src_row_bytes - 4..src_row_bytes]);
-        }
-    }
-    if pad_h > h && h > 0 {
-        let prev_start = (h - 1) * dst_row_bytes;
-        let last_start = h * dst_row_bytes;
-        out.copy_within(prev_start..prev_start + dst_row_bytes, last_start);
-    }
-    (pad_w as u32, pad_h as u32, out)
-}
-
 /// Multiplies the color channels of a pixel by its alpha.
 pub(crate) fn premultiply_pixel(pixel: &mut [u8]) {
     let alpha = u32::from(pixel[3]);
