@@ -317,10 +317,10 @@ duplicates them.
 
 | Shape | Primitive | Status |
 | --- | --- | --- |
-| **Shared buffer objects:** pixels, audio, vertex and geometry data, large numeric arrays, with lock, write, unlock with dirty ranges and a generation. | `FerroBuffer`, `ferro_buffer_lock`, `ferro_buffer_release` (#2069). The generator maps a class that provides a buffer to these calls instead of a getter of its bytes. | Waits for #2069. |
-| **Columnar bulk data:** items sources from struct-of-arrays or array-of-records buffers, change notifications as ranges. | The collections of #2071. The columns are the sequence-in forms of section 8.1, one call per column. | Waits for #2071. |
-| **Batched property writes and reads:** many properties of many objects in one call. | `FerroValue` and `ferro_set_values` (#2110). The model gives every property its ID and value kind for the records; `ferro_frame_commit_bytes` already batches the writes of a frame. | Waits for #2110. |
-| **GPU shared textures:** import and export of IOSurface/Metal, DXGI, dmabuf/Vulkan and AHardwareBuffer textures, with no CPU readback where the GPU is used. | The media frame path of the framework (#1750) and its hand-written calls. | Planned with #1750. |
+| **Shared buffer objects:** pixels, audio, vertex and geometry data, large numeric arrays, with lock, write, unlock with dirty ranges and a generation. | `FerroBuffer`, `ferro_buffer_lock`, `ferro_buffer_release` (#2069), plus generated `_buffer` zero-copy forms (`ferro_writeable_bitmap_lock_buffer`, `ferro_i_readable_bitmap_impl_lock_buffer`, `ferro_i_framebuffer_render_target_lock_buffer`) and `ferro_framebuffer_buffer` for opaque `ILockedFramebuffer` handles. | Shipped (#2069, #2097). |
+| **Columnar bulk data:** items sources from struct-of-arrays or array-of-records buffers, change notifications as ranges. | The collections of #2071 and `FerroUI.CApi.Controls.Extra/columnar.rs` (`include/ferroui_columnar.h`, Wave 2 #2100). | Shipped (#2071, #2100). |
+| **Batched property writes and reads:** many properties of many objects in one call. | `FerroValue`, `FerroValueRecord`, `ferro_set_values`, and `ferro_get_values` (#2110); `bindings/model/ferroui-api.json` publishes the `"values"` layout alongside every property ID and value kind, and `ferro_frame_commit_bytes` batches frame writes. | Shipped (#2110). |
+| **GPU shared textures:** import and export of IOSurface/Metal, DXGI, dmabuf/Vulkan and AHardwareBuffer textures, with no CPU readback where the GPU is used. | The media frame path of the framework (#1750) and its hand-written calls. | Planned with #1750 (0.8.0). |
 | **Cross-process shared memory** (optional): a named region for a host in another process. | The headless frame buffers of #2042. | Optional; with #2042. |
 | **The shared signal table:** more value kinds. | `FERRO_SIGNAL_*` (docs/c-abi.md, section 14). | Not needed yet. |
 
@@ -379,10 +379,14 @@ event whose arguments are of another kind.
 
 ### 9.3 Asynchronous calls
 
-An `async fn`, or a function that returns a future, becomes an operation of the completion
-pattern of #2073 (`ferro_operation_*`). The call returns an operation ID; its result, its
-cancellation and its progress are read through that pattern. The generator emits them once the
-pattern is on `main`. Until then the model gives these items that reason.
+An `async fn` with owned/`'static` inputs, or a function that returns a `'static` future, becomes
+an operation of the completion pattern of #2073 (`ferro_operation_*`, via `shim::spawn_operation`).
+The generated function writes a positive operation ID to its `int64_t* operation` out-parameter on
+the UI thread and returns `FERRO_OK`; its status, completion callback, cancellation, error message,
+and result (`ferro_operation_value`, `ferro_operation_str`, `ferro_operation_bytes`) follow the
+standard `ferro_operation_*` lifecycle (`ferro_operation_release` frees it). Async methods whose
+signatures borrow `&mut self`, `&mut [T]`, `&mut dyn FnMut`, or non-`Clone` opaque receivers across
+`.await` remain documented in `bindings/model/exclusions.json`.
 
 ### 9.4 Interfaces and observables
 
