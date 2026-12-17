@@ -20,6 +20,12 @@ pub struct GaneshGrContext {
     /// The flushes so far: what tells a texture a recording not yet submitted reads (the outputs
     /// of the 3D scenes, #608 D8).
     flushes: std::cell::Cell<u64>,
+    /// Last seen global bitmap-retirement generation for deterministic scratch-resource purges.
+    last_retired_generation: std::cell::Cell<u64>,
+    /// Identifier of the last `GlRenderTarget` that drew on this context, so consecutive frames
+    /// on the same cached FBO can perform a narrow GL state reset instead of invalidating all of
+    /// Ganesh's shadow state.
+    last_gl_target_id: std::cell::Cell<u64>,
 }
 impl Drop for GaneshGrContext {
     fn drop(&mut self) {
@@ -36,6 +42,47 @@ impl GaneshGrContext {
             frame_completion: RefCell::new(GpuCompletion::new()),
             frame_completion_handler: RefCell::new(None),
             flushes: std::cell::Cell::new(0),
+            last_retired_generation: std::cell::Cell::new(crate::gpu::retired_image_generation()),
+            last_gl_target_id: std::cell::Cell::new(0),
+        }
+    }
+
+    /// Records the `GlRenderTarget` drawing this frame and returns whether it matches the previous
+    /// GL render target drawn on this context.
+    #[cfg_attr(not(ferro_skia_ganesh_gl), allow(dead_code))]
+    pub(crate) fn note_gl_target_frame(&self, target_id: u64) -> bool {
+        let prev = self.last_gl_target_id.replace(target_id);
+        prev != 0 && prev == target_id
+    }
+
+    /// Resets only the specified `GrGLBackendState` bitmask on Ganesh so unchanged GL pipeline
+    /// state (programs, VAOs, textures, blend/stencil) remains cached across consecutive frames.
+    #[cfg_attr(not(ferro_skia_ganesh_gl), allow(dead_code))]
+    pub(crate) fn reset_gl_state(&self, backend_state: u32) {
+        if let Some(context) = self.context.borrow_mut().as_mut() {
+            context.reset(Some(backend_state));
+        }
+    }
+
+    /// Flushes and submits `surface`, advances the flush counter and frame-completion leases,
+    /// and purges unlocked scratch resources if any bitmaps were disposed since the last flush.
+    #[cfg_attr(not(ferro_skia_ganesh_gl), allow(dead_code))]
+    pub(crate) fn flush_surface(&self, surface: &mut Surface) {
+        if let Some(context) = self.context.borrow_mut().as_mut() {
+            context.flush_and_submit_surface(surface, None);
+            Self::purge_if_images_retired(context, &self.last_retired_generation);
+        }
+        self.note_surface_flush();
+        self.finish_frame_submission();
+    }
+
+    fn purge_if_images_retired(context: &mut DirectContext, last_retired: &std::cell::Cell<u64>) {
+        let current = crate::gpu::retired_image_generation();
+        if current != last_retired.get() {
+            last_retired.set(current);
+            // Scratch-only purge releases disposed raster image upload textures without evicting
+            // live visible cached textures.
+            context.purge_unlocked_resources(gpu::PurgeResourceOptions::ScratchResourcesOnly);
         }
     }
     pub(crate) fn set_frame_completion_handler(&self, handler: Rc<dyn Fn(GpuCompletion)>) {
@@ -61,14 +108,22 @@ impl GaneshGrContext {
         self.flushes.get()
     }
 
-    /// Records a surface flush and periodically reclaims stale browser GPU cache resources.
+    /// Records a surface flush and periodically reclaims stale GPU cache resources across desktop,
+    /// mobile, and browser targets so long-running sessions do not accumulate unused scratch tiles.
     pub(crate) fn note_surface_flush(&self) {
         let count = self.flushes.get().wrapping_add(1);
         self.flushes.set(count);
-        #[cfg(target_os = "emscripten")]
-        if count % 120 == 0 {
+        #[cfg(any(target_os = "emscripten", target_os = "android", target_os = "ios"))]
+        const CLEANUP_INTERVAL: u64 = 120;
+        #[cfg(any(target_os = "emscripten", target_os = "android", target_os = "ios"))]
+        const CLEANUP_AGE_SECS: u64 = 10;
+        #[cfg(not(any(target_os = "emscripten", target_os = "android", target_os = "ios")))]
+        const CLEANUP_INTERVAL: u64 = 240;
+        #[cfg(not(any(target_os = "emscripten", target_os = "android", target_os = "ios")))]
+        const CLEANUP_AGE_SECS: u64 = 15;
+        if count % CLEANUP_INTERVAL == 0 {
             if let Some(context) = self.context.borrow_mut().as_mut() {
-                context.perform_deferred_cleanup(std::time::Duration::from_secs(10), None);
+                context.perform_deferred_cleanup(std::time::Duration::from_secs(CLEANUP_AGE_SECS), None);
             }
         }
     }
@@ -159,6 +214,7 @@ impl ISkiaGrContext for GaneshGrContext {
     fn flush(&self) {
         if let Some(context) = self.context.borrow_mut().as_mut() {
             context.flush_and_submit();
+            Self::purge_if_images_retired(context, &self.last_retired_generation);
         }
         self.note_surface_flush();
         self.finish_frame_submission();
@@ -198,5 +254,23 @@ impl ISkiaGrContext for GaneshGrContext {
 
     fn as_any(&self) -> &dyn Any {
         self
+    }
+
+    fn trim_memory(&self, level: ferroui_base::platform::MemoryTrimLevel) {
+        use ferroui_base::platform::MemoryTrimLevel;
+        if let Some(context) = self.context.borrow_mut().as_mut() {
+            match level {
+                MemoryTrimLevel::Idle => {
+                    context.purge_unlocked_resources(gpu::PurgeResourceOptions::ScratchResourcesOnly);
+                }
+                MemoryTrimLevel::Background => {
+                    context.purge_unlocked_resources(gpu::PurgeResourceOptions::AllResources);
+                }
+                MemoryTrimLevel::Critical => {
+                    context.flush_and_submit();
+                    context.free_gpu_resources();
+                }
+            }
+        }
     }
 }

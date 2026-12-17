@@ -6,8 +6,18 @@ import 'dart:async' show Timer;
 import 'dart:convert' show utf8;
 import 'dart:ffi' as ffi;
 import 'dart:io' show Platform, stderr;
+import 'dart:typed_data' show Float32List, Int64List, Uint8List;
 
 import 'package:ffi/ffi.dart' as pkg;
+
+const int ferroOk = 0;
+const int ferroNotSupported = -12;
+const int ferroCanceled = -17;
+const int ferroPending = 1;
+
+String _notSupportedMessage(String name) =>
+    "symbol '$name' is not exported by the loaded FerroUI library; "
+    'add its area or function to ferroui.json and rebuild the library';
 
 /// A failed call of the C ABI: its status and the message of the library.
 class FerroError implements Exception {
@@ -31,6 +41,16 @@ ffi.DynamicLibrary _open() {
 }
 
 final ffi.DynamicLibrary _lib = _open();
+
+/// Returns true when `name` is exported by the loaded FerroUI library.
+bool hasSymbol(String name) => _lib.providesSymbol(name);
+
+ffi.DynamicLibrary _requireLib(String name) {
+  if (!_lib.providesSymbol(name)) {
+    throw FerroError(ferroNotSupported, _notSupportedMessage(name));
+  }
+  return _lib;
+}
 
 typedef _EventNative = ffi.Int64 Function(ffi.Pointer<ffi.Void>, ffi.Uint64, ffi.Int64);
 typedef _ReleaseNative = ffi.Void Function(ffi.Pointer<ffi.Void>);
@@ -442,8 +462,108 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = -8891123127824795183;
-const int _selectionFingerprint = 6141644428574317895;
+const int _apiFingerprint = -899287299476857910;
+const int _selectionFingerprint = 611614007339757340;
+
+/// An asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21).
+class FerroOperation {
+  FerroOperation(this.id);
+
+  int id;
+
+  static FerroOperation create() {
+    final fn = _requireLib('ferro_operation_new').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_operation_new');
+    final opId = fn();
+    if (opId <= 0) {
+      throw FerroError(opId, _lastError());
+    }
+    return FerroOperation(opId);
+  }
+
+  int get status => _requireLib('ferro_operation_status').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_status')(id);
+
+  double get progress =>
+      _requireLib('ferro_operation_progress').lookupFunction<ffi.Double Function(ffi.Int64), double Function(int)>('ferro_operation_progress')(id);
+
+  set progress(double value) =>
+      _check(_requireLib('ferro_operation_set_progress').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double), int Function(int, double)>('ferro_operation_set_progress')(id, value));
+
+  int get value => _requireLib('ferro_operation_value').lookupFunction<ffi.Int64 Function(ffi.Int64), int Function(int)>('ferro_operation_value')(id);
+
+  set value(int v) =>
+      _check(_requireLib('ferro_operation_set_value').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64), int Function(int, int)>('ferro_operation_set_value')(id, v));
+
+  String? get error {
+    final ptr = _requireLib('ferro_operation_error').lookupFunction<ffi.Pointer<pkg.Utf8> Function(ffi.Int64), ffi.Pointer<pkg.Utf8> Function(int)>(
+      'ferro_operation_error',
+    )(id);
+    return ptr == ffi.nullptr ? null : ptr.toDartString();
+  }
+
+  void complete([int status = ferroOk, String message = '']) {
+    final fn = _requireLib('ferro_operation_complete').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int64),
+        int Function(int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_operation_complete');
+    if (message.isEmpty) {
+      _check(fn(id, status, ffi.nullptr, 0));
+      return;
+    }
+    final bytes = utf8.encode(message);
+    final data = pkg.malloc<ffi.Uint8>(bytes.length);
+    try {
+      data.asTypedList(bytes.length).setAll(0, bytes);
+      _check(fn(id, status, data, bytes.length));
+    } finally {
+      pkg.malloc.free(data);
+    }
+  }
+
+  void cancel() => _check(_requireLib('ferro_operation_cancel').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_cancel')(id));
+
+  void release() {
+    final current = id;
+    id = 0;
+    if (current != 0) {
+      _check(_requireLib('ferro_operation_release').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_release')(current));
+    }
+  }
+}
+
+/// Zero-copy typed-data view over a `FerroSlice` returned by a generated `*_view` function
+/// (docs/c-abi-generator.md, section 8). Valid until [release].
+class SliceView {
+  SliceView(this._data, this.count, this.itemSize, this._token);
+
+  final ffi.Pointer<ffi.Void> _data;
+  final int count;
+  final int itemSize;
+  int _token;
+
+  Uint8List asUint8List() =>
+      _data == ffi.nullptr || count <= 0 ? Uint8List(0) : _data.cast<ffi.Uint8>().asTypedList(count * itemSize);
+
+  Float32List asFloat32List() =>
+      _data == ffi.nullptr || count <= 0 ? Float32List(0) : _data.cast<ffi.Float>().asTypedList(count);
+
+  Int64List asInt64List() =>
+      _data == ffi.nullptr || count <= 0 ? Int64List(0) : _data.cast<ffi.Int64>().asTypedList(count);
+
+  void release() {
+    final current = _token;
+    _token = 0;
+    if (current != 0) {
+      _check(_requireLib('ferro_slice_release').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_slice_release')(current));
+    }
+  }
+}
+
+/// Reference-counted opaque handle returned by generated area functions (#2099).
+extension type OpaqueHandle(int handle) {
+  void retain() =>
+      _check(_requireLib('ferro_opaque_retain').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_opaque_retain')(handle));
+
+  void release() =>
+      _check(_requireLib('ferro_opaque_release').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_opaque_release')(handle));
+}
 
 void _registerTypes() {
   for (final entry in const ['ferro_type_button', 'ferro_type_stack_panel', 'ferro_type_text_block', 'ferro_type_window']) {

@@ -140,7 +140,7 @@ def c_parameter(text: str) -> Parameter:
         return Parameter(name, "user-data", text)
     if base_type in ("char", "uint8_t", "uint16_t"):
         return Parameter(name, "string" if constant else "buffer", text)
-    if not constant and base_type in SCALARS:
+    if not constant and (base_type in SCALARS or (base_type.startswith("Ferro") and name != "this")):
         return Parameter(name, "out", text)
     return Parameter(name, "value", text)
 

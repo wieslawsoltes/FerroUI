@@ -17,7 +17,7 @@
 #     variables of the C and C++ code (Skia, the C++ runtime): one for all of them.
 # Each is counted when the library contains it, whether or not a run reaches it: an upper bound.
 #
-# --max N     fail when the count is above N (default 16)
+# --max N     fail when the count is above N (default 18; wgpu-core adds 1 key for progpu-rust)
 # --callers   also disassemble the library and list the functions that call pthread_key_create,
 #             which have to be the three creators above (slow on a debug library)
 #
@@ -26,7 +26,7 @@
 set -euo pipefail
 
 library=""
-max=16
+max=18
 callers=0
 while [ $# -gt 0 ]; do
     case "$1" in

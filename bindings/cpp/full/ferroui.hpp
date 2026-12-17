@@ -8,12 +8,21 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <exception>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
+#if defined(_WIN32)
+#include <windows.h>
+#else
+#include <dlfcn.h>
+#endif
+#if defined(__cplusplus) && __cplusplus >= 202002L
+#include <span>
+#endif
 
 #include "ferroui.h"
 
@@ -224,7 +233,7 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = -8891123127824795183;
+inline constexpr std::int64_t api_fingerprint = -899287299476857910;
 inline constexpr std::int64_t selection_fingerprint = 0;
 
 /// The event being handled (docs/c-abi.md, section 34): call these from inside a handler. The
@@ -279,6 +288,11 @@ public:
     std::uint8_t* row(std::int32_t y) const noexcept {
         return buffer_.data + static_cast<std::ptrdiff_t>(y) * buffer_.stride;
     }
+#if defined(__cplusplus) && __cplusplus >= 202002L
+    std::span<std::uint8_t> span() const noexcept {
+        return {buffer_.data, static_cast<std::size_t>(buffer_.length > 0 ? buffer_.length : 0)};
+    }
+#endif
     /// Gives the memory back now; the pointers of `buffer()` are no longer valid.
     void release() { detail::check(ferro_buffer_release(std::exchange(lock_, 0))); }
 
@@ -469,6 +483,347 @@ inline std::int64_t compare(const Object& actual, const Object& expected, std::i
 }
 
 }  // namespace headless
+
+namespace detail {
+
+inline void* resolve_raw_symbol(const char* name) noexcept {
+#if defined(_WIN32)
+    static HMODULE module = []() -> HMODULE {
+        if (const char* path = std::getenv("FERROUI_LIBRARY"); path && *path) {
+            return LoadLibraryA(path);
+        }
+        HMODULE loaded = GetModuleHandleA("ferroui_capi.dll");
+        return loaded ? loaded : GetModuleHandleA(nullptr);
+    }();
+    return module ? reinterpret_cast<void*>(GetProcAddress(module, name)) : nullptr;
+#else
+    static void* handle = []() -> void* {
+        if (const char* path = std::getenv("FERROUI_LIBRARY"); path && *path) {
+            return dlopen(path, RTLD_LAZY | RTLD_LOCAL);
+        }
+        return RTLD_DEFAULT;
+    }();
+    void* sym = dlsym(handle, name);
+    if (!sym && handle != RTLD_DEFAULT) {
+        sym = dlsym(RTLD_DEFAULT, name);
+    }
+    return sym;
+#endif
+}
+
+template <class Fn>
+inline Fn require_symbol(const char* name) {
+    void* sym = resolve_raw_symbol(name);
+    if (!sym) {
+        throw Error(
+            FERRO_NOT_SUPPORTED,
+            std::string("symbol '") + name +
+                "' is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library");
+    }
+    return reinterpret_cast<Fn>(sym);
+}
+
+}  // namespace detail
+
+/// Returns true when `name` is exported by the loaded FerroUI library (#2105, #2118).
+inline bool has_symbol(const char* name) noexcept {
+    return detail::resolve_raw_symbol(name) != nullptr;
+}
+
+/// Non-owning typed view matching `std::span<T>` in C++20 and usable under C++17 as well.
+#if defined(__cplusplus) && __cplusplus >= 202002L
+template <class T>
+using MemorySpan = std::span<T>;
+#else
+template <class T>
+class MemorySpan {
+public:
+    constexpr MemorySpan() noexcept = default;
+    constexpr MemorySpan(T* data, std::size_t size) noexcept : data_(data), size_(size) {}
+    constexpr T* data() const noexcept { return data_; }
+    constexpr std::size_t size() const noexcept { return size_; }
+    constexpr bool empty() const noexcept { return size_ == 0; }
+    constexpr T* begin() const noexcept { return data_; }
+    constexpr T* end() const noexcept { return data_ + size_; }
+    constexpr T& operator[](std::size_t index) const noexcept { return data_[index]; }
+private:
+    T* data_ = nullptr;
+    std::size_t size_ = 0;
+};
+#endif
+
+/// Asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21), resolved lazily.
+class Operation {
+public:
+    explicit Operation(std::int64_t id = 0) noexcept : id_(id) {}
+    Operation(const Operation&) = delete;
+    Operation& operator=(const Operation&) = delete;
+    Operation(Operation&& other) noexcept : id_(std::exchange(other.id_, 0)) {}
+    Operation& operator=(Operation&& other) noexcept {
+        if (this != &other) {
+            release_nothrow();
+            id_ = std::exchange(other.id_, 0);
+        }
+        return *this;
+    }
+    ~Operation() { release_nothrow(); }
+
+    static Operation create() {
+        auto fn = detail::require_symbol<std::int64_t (*)()>("ferro_operation_new");
+        std::int64_t op = fn();
+        if (op <= 0) {
+            detail::fail(static_cast<FerroStatus>(op));
+        }
+        return Operation(op);
+    }
+
+    std::int64_t id() const noexcept { return id_; }
+
+    FerroStatus status() const {
+        return detail::require_symbol<FerroStatus (*)(std::int64_t)>("ferro_operation_status")(id_);
+    }
+
+    double progress() const {
+        return detail::require_symbol<double (*)(std::int64_t)>("ferro_operation_progress")(id_);
+    }
+
+    void set_progress(double value) {
+        detail::check(detail::require_symbol<FerroStatus (*)(std::int64_t, double)>("ferro_operation_set_progress")(id_, value));
+    }
+
+    std::int64_t value() const {
+        return detail::require_symbol<std::int64_t (*)(std::int64_t)>("ferro_operation_value")(id_);
+    }
+
+    void set_value(std::int64_t value) {
+        detail::check(detail::require_symbol<FerroStatus (*)(std::int64_t, std::int64_t)>("ferro_operation_set_value")(id_, value));
+    }
+
+    std::string error() const {
+        const char* msg = detail::require_symbol<const char* (*)(std::int64_t)>("ferro_operation_error")(id_);
+        return msg ? std::string(msg) : std::string();
+    }
+
+    void complete(FerroStatus status = FERRO_OK, std::string_view message = {}) {
+        auto fn = detail::require_symbol<FerroStatus (*)(std::int64_t, FerroStatus, const char*, std::int64_t)>("ferro_operation_complete");
+        detail::check(fn(id_, status, message.empty() ? nullptr : message.data(), static_cast<std::int64_t>(message.size())));
+    }
+
+    void cancel() {
+        detail::check(detail::require_symbol<FerroStatus (*)(std::int64_t)>("ferro_operation_cancel")(id_));
+    }
+
+    void release() {
+        if (std::int64_t cur = std::exchange(id_, 0); cur != 0) {
+            detail::check(detail::require_symbol<FerroStatus (*)(std::int64_t)>("ferro_operation_release")(cur));
+        }
+    }
+
+private:
+    void release_nothrow() noexcept {
+        if (std::int64_t cur = std::exchange(id_, 0); cur != 0) {
+            if (auto* raw = detail::resolve_raw_symbol("ferro_operation_release")) {
+                reinterpret_cast<FerroStatus (*)(std::int64_t)>(raw)(cur);
+            }
+        }
+    }
+
+    std::int64_t id_ = 0;
+};
+
+/// Zero-copy RAII view over a `FerroSlice` returned by a generated `*_view` function
+/// (docs/c-abi-generator.md, section 8). Releases its token via lazy `ferro_slice_release`.
+template <class T>
+class SliceView {
+public:
+    SliceView() noexcept = default;
+    SliceView(const void* data, std::int64_t count, std::int64_t item_size, std::int64_t token) noexcept
+        : data_(static_cast<const T*>(data)),
+          count_(count > 0 ? static_cast<std::size_t>(count) : 0),
+          item_size_(item_size),
+          token_(token) {}
+    SliceView(const SliceView&) = delete;
+    SliceView& operator=(const SliceView&) = delete;
+    SliceView(SliceView&& other) noexcept
+        : data_(std::exchange(other.data_, nullptr)),
+          count_(std::exchange(other.count_, 0)),
+          item_size_(std::exchange(other.item_size_, 0)),
+          token_(std::exchange(other.token_, 0)) {}
+    ~SliceView() { release_nothrow(); }
+
+    MemorySpan<const T> span() const noexcept { return MemorySpan<const T>(data_, count_); }
+    std::size_t size() const noexcept { return count_; }
+    std::int64_t item_size() const noexcept { return item_size_; }
+
+    void release() {
+        if (std::int64_t cur = std::exchange(token_, 0); cur != 0) {
+            data_ = nullptr;
+            count_ = 0;
+            detail::check(detail::require_symbol<FerroStatus (*)(std::int64_t)>("ferro_slice_release")(cur));
+        }
+    }
+
+private:
+    void release_nothrow() noexcept {
+        if (std::int64_t cur = std::exchange(token_, 0); cur != 0) {
+            if (auto* raw = detail::resolve_raw_symbol("ferro_slice_release")) {
+                reinterpret_cast<FerroStatus (*)(std::int64_t)>(raw)(cur);
+            }
+        }
+    }
+
+    const T* data_ = nullptr;
+    std::size_t count_ = 0;
+    std::int64_t item_size_ = 0;
+    std::int64_t token_ = 0;
+};
+
+/// Reference-counted opaque handle returned by generated area functions (#2099).
+class OpaqueHandle {
+public:
+    explicit OpaqueHandle(FerroHandle handle = 0) noexcept : handle_(handle) {}
+    FerroHandle handle() const noexcept { return handle_; }
+    void retain() const {
+        detail::check(detail::require_symbol<FerroStatus (*)(FerroHandle)>("ferro_opaque_retain")(handle_));
+    }
+    void release() {
+        if (FerroHandle cur = std::exchange(handle_, 0); cur != 0) {
+            detail::check(detail::require_symbol<FerroStatus (*)(FerroHandle)>("ferro_opaque_release")(cur));
+        }
+    }
+private:
+    FerroHandle handle_ = 0;
+};
+
+// ---- model format 2: generated structs, constants and lazy area functions (#2105) ----
+namespace generated {
+
+inline constexpr std::int32_t FERRO_BASE_COLOR_MATRIX_ALPHA_MODE_PREMULTIPLIED = 0;
+inline constexpr std::int32_t FERRO_BASE_COLOR_MATRIX_ALPHA_MODE_STRAIGHT = 1;
+inline constexpr std::int32_t FERRO_CONTROLS_CLICK_MODE_PRESS = 1;
+inline constexpr std::int32_t FERRO_CONTROLS_CLICK_MODE_RELEASE = 0;
+
+/// `ferroui_base::media::ColorMatrix` as a C struct.
+struct FerroBaseColorMatrix {
+    float rows[5][4];
+};
+
+/// `ferroui_base::CornerRadius` as a C struct.
+struct FerroBaseCornerRadius {
+    double top_left;
+    double top_right;
+    double bottom_right;
+    double bottom_left;
+};
+
+/// `ferroui_base::Point` as a C struct.
+struct FerroBasePoint {
+    double x;
+    double y;
+};
+
+/// `ferroui_base::Rect` as a C struct.
+struct FerroBaseRect {
+    double x;
+    double y;
+    double width;
+    double height;
+};
+
+/// `ferroui_base::media::effects::library::SharpenEffect` as a C struct.
+struct FerroBaseSharpenEffect {
+    double strength;
+};
+
+/// `ferroui_base::Size` as a C struct.
+struct FerroBaseSize {
+    double width;
+    double height;
+};
+
+/// `ferroui_base::Thickness` as a C struct.
+struct FerroBaseThickness {
+    double left;
+    double top;
+    double right;
+    double bottom;
+};
+
+/// A sequence owned by the ABI until ferro_slice_release: the result of a `_view` function, moved
+/// into the view with no copy (docs/c-abi-generator.md, section 8).
+struct FerroSlice {
+    const void* data;
+    int64_t count;
+    int64_t item_size;
+    int64_t token;
+};
+
+inline FerroStatus ferro_slice_release(int64_t token) {
+    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(int64_t)>("ferro_slice_release");
+    return fn(token);
+}
+
+inline FerroStatus ferro_opaque_retain(FerroHandle handle_) {
+    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(FerroHandle)>("ferro_opaque_retain");
+    return fn(handle_);
+}
+
+inline FerroStatus ferro_opaque_release(FerroHandle handle_) {
+    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(FerroHandle)>("ferro_opaque_release");
+    return fn(handle_);
+}
+
+inline FerroStatus ferro_bidi_algorithm_is_left_to_right_text(const uint16_t* text, int64_t text_count, bool* out) {
+    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(const uint16_t*, int64_t, bool*)>("ferro_bidi_algorithm_is_left_to_right_text");
+    return fn(text, text_count, out);
+}
+
+inline FerroStatus ferro_color_matrix_apply_to_rgba8(const FerroBaseColorMatrix* this_, int32_t mode, uint8_t* pixels, int64_t pixels_count) {
+    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(const FerroBaseColorMatrix*, int32_t, uint8_t*, int64_t)>("ferro_color_matrix_apply_to_rgba8");
+    return fn(this_, mode, pixels, pixels_count);
+}
+
+inline FerroStatus ferro_sharpen_effect_kernel(const FerroBaseSharpenEffect* this_, float* buffer, int64_t capacity, int64_t* count) {
+    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(const FerroBaseSharpenEffect*, float*, int64_t, int64_t*)>("ferro_sharpen_effect_kernel");
+    return fn(this_, buffer, capacity, count);
+}
+
+inline FerroStatus ferro_sharpen_effect_kernel_view(const FerroBaseSharpenEffect* this_, FerroSlice* out) {
+    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(const FerroBaseSharpenEffect*, FerroSlice*)>("ferro_sharpen_effect_kernel_view");
+    return fn(this_, out);
+}
+
+inline FerroStatus ferro_border_set_border_thickness(FerroHandle object, FerroBaseThickness value) {
+    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(FerroHandle, FerroBaseThickness)>("ferro_border_set_border_thickness");
+    return fn(object, value);
+}
+
+inline FerroStatus ferro_border_border_thickness(FerroHandle object, FerroBaseThickness* out) {
+    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(FerroHandle, FerroBaseThickness*)>("ferro_border_border_thickness");
+    return fn(object, out);
+}
+
+inline FerroStatus ferro_button_set_click_mode(FerroHandle object, int32_t value) {
+    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(FerroHandle, int32_t)>("ferro_button_set_click_mode");
+    return fn(object, value);
+}
+
+inline FerroStatus ferro_button_click_mode(FerroHandle object, int32_t* out) {
+    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(FerroHandle, int32_t*)>("ferro_button_click_mode");
+    return fn(object, out);
+}
+
+inline FerroStatus ferro_button_subscribe_click(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription) {
+    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(FerroHandle, FerroEventDataFn, void*, FerroReleaseFn, int64_t*)>("ferro_button_subscribe_click");
+    return fn(object, function, user_data, release, subscription);
+}
+
+inline FerroStatus ferro_text_block_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present) {
+    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(FerroHandle, char*, int64_t, int64_t*, bool*)>("ferro_text_block_text");
+    return fn(object, buffer, capacity, length, present);
+}
+
+}  // namespace generated
 
 /// Background sources for acrylic.
 enum class AcrylicBackgroundSource : std::int64_t {

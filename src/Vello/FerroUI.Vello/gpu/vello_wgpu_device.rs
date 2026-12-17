@@ -47,6 +47,90 @@ pub struct VelloWgpuDevice {
     /// queue reads: each is completed by the queue once that work is done
     /// ([`release_frames_after_submitted_work`](Self::release_frames_after_submitted_work)).
     frame_reads: Mutex<Vec<ferroui_base::rendering::composition::frames::GpuCompletion>>,
+    /// Persistent `wgpu::PipelineCache` (Vulkan / DX12) backed by disk storage so repeated
+    /// startups reuse compiled effect/blur/blit shader binaries without driver recompilation.
+    pipeline_cache: Option<wgpu::PipelineCache>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pipeline_cache_path: Option<std::path::PathBuf>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn pipeline_cache_path(info: &wgpu::AdapterInfo) -> Option<std::path::PathBuf> {
+    let root = if let Some(dir) = std::env::var_os("FERROUI_SHADER_CACHE_DIR").filter(|v| !v.is_empty()) {
+        std::path::PathBuf::from(dir)
+    } else if cfg!(target_os = "windows") {
+        std::env::var_os("LOCALAPPDATA")
+            .filter(|v| !v.is_empty())
+            .map(std::path::PathBuf::from)
+            .map(|p| p.join("FerroUI").join("VelloPipelineCache"))?
+    } else if cfg!(target_vendor = "apple") {
+        std::env::var_os("HOME")
+            .filter(|v| !v.is_empty())
+            .map(std::path::PathBuf::from)
+            .map(|p| p.join("Library").join("Caches").join("FerroUI").join("VelloPipelineCache"))?
+    } else if let Some(xdg) = std::env::var_os("XDG_CACHE_HOME").filter(|v| !v.is_empty()) {
+        std::path::PathBuf::from(xdg).join("FerroUI").join("vello-pipeline-cache")
+    } else {
+        std::env::var_os("HOME")
+            .filter(|v| !v.is_empty())
+            .map(std::path::PathBuf::from)
+            .map(|p| p.join(".cache").join("FerroUI").join("vello-pipeline-cache"))?
+    };
+    let sanitize = |s: &str| -> String {
+        s.chars()
+            .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
+            .take(48)
+            .collect()
+    };
+    let filename = format!(
+        "vello_{:?}_{:04x}_{:04x}_{}.bin",
+        info.backend,
+        info.vendor,
+        info.device,
+        sanitize(&info.driver_info)
+    );
+    Some(root.join(filename))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn open_pipeline_cache(
+    device: &wgpu::Device,
+    info: &wgpu::AdapterInfo,
+) -> (Option<wgpu::PipelineCache>, Option<std::path::PathBuf>) {
+    if !device.features().contains(wgpu::Features::PIPELINE_CACHE) {
+        return (None, None);
+    }
+    let path = pipeline_cache_path(info);
+    let data = path.as_ref().and_then(|p| std::fs::read(p).ok());
+    // SAFETY: `wgpu` validates the serialized header/UUID against the current adapter and driver
+    // and ignores corrupt or mismatched cache payloads when `fallback: true`.
+    let cache = unsafe {
+        device.create_pipeline_cache(&wgpu::PipelineCacheDescriptor {
+            label: Some("FerroUI Vello pipeline cache"),
+            data: data.as_deref(),
+            fallback: true,
+        })
+    };
+    (Some(cache), path)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Drop for VelloWgpuDevice {
+    fn drop(&mut self) {
+        if let (Some(cache), Some(path)) = (&self.pipeline_cache, &self.pipeline_cache_path) {
+            if !self.is_lost() {
+                if let Some(bytes) = cache.get_data() {
+                    if let Some(parent) = path.parent() {
+                        let _ = std::fs::create_dir_all(parent);
+                    }
+                    let tmp = path.with_extension("bin.tmp");
+                    if std::fs::write(&tmp, &bytes).is_ok() {
+                        let _ = std::fs::rename(&tmp, path);
+                    }
+                }
+            }
+        }
+    }
 }
 
 const _: fn() = || {
@@ -76,15 +160,23 @@ impl VelloWgpuDevice {
 
         let supports_compute =
             adapter.get_downlevel_capabilities().flags.contains(wgpu::DownlevelFlags::COMPUTE_SHADERS);
+        let adapter_info = adapter.get_info();
+        #[cfg(not(target_arch = "wasm32"))]
+        let (pipeline_cache, pipeline_cache_path) = open_pipeline_cache(&device, &adapter_info);
+        #[cfg(target_arch = "wasm32")]
+        let pipeline_cache = None;
 
         Arc::new(Self {
-            adapter_info: adapter.get_info(),
+            adapter_info,
             device,
             queue,
             supports_compute,
             lost,
             renderer_states: Mutex::new(HashMap::new()),
             frame_reads: Mutex::new(Vec::new()),
+            pipeline_cache,
+            #[cfg(not(target_arch = "wasm32"))]
+            pipeline_cache_path,
         })
     }
 
@@ -150,6 +242,11 @@ impl VelloWgpuDevice {
     /// The device.
     pub fn device(&self) -> &wgpu::Device {
         &self.device
+    }
+
+    /// Persistent pipeline cache of the device, when the adapter supports `PIPELINE_CACHE`.
+    pub(crate) fn pipeline_cache(&self) -> Option<&wgpu::PipelineCache> {
+        self.pipeline_cache.as_ref()
     }
 
     /// The queue of the device.
@@ -241,6 +338,19 @@ impl VelloWgpuDevice {
         crate::gpu::with_autorelease_pool(|| f(self, state))
     }
 
+    /// Runs `f` with an existing renderer state of type `S` on this device,
+    /// returning `None` if that renderer has never been initialized on this device.
+    pub fn try_with_renderer_state<S: Any + Send, R>(
+        &self,
+        f: impl FnOnce(&Self, &mut S) -> R,
+    ) -> Option<R> {
+        let mut states = self.renderer_states.lock().unwrap_or_else(|e| e.into_inner());
+        let state = states.get_mut(&TypeId::of::<S>())?;
+        let state = state.downcast_mut::<S>().unwrap_or_else(|| panic!("A renderer state is of the type it is kept under"));
+
+        Some(crate::gpu::with_autorelease_pool(|| f(self, state)))
+    }
+
     /// Waits until the device has drawn everything that was submitted to
     /// it. Returns `false` when the device is lost.
     ///
@@ -270,23 +380,44 @@ impl VelloWgpuDevice {
     /// Nor is a poll that fails, or a wait that takes long, a lost device: `wgpu` reports a loss
     /// through the callback of [`new`](Self::new) alone.
     fn wait_until(&self, done: impl Fn() -> bool) -> bool {
-        let started = std::time::Instant::now();
-        loop {
-            if self.is_lost() {
-                return false;
+        // On non-Apple native backends (Windows DX12/Vulkan, Linux Vulkan/GL), blocking
+        // `PollType::wait_indefinitely()` wakes immediately when the fence signals without
+        // hitting Windows's 15.625 ms `thread::sleep` timer quantum or spinning the CPU.
+        #[cfg(not(any(target_vendor = "apple", target_arch = "wasm32")))]
+        {
+            loop {
+                if self.is_lost() {
+                    return false;
+                }
+                if done() {
+                    return !self.is_lost();
+                }
+                let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
+                if done() {
+                    return !self.is_lost();
+                }
             }
-            let _ = self.device.poll(wgpu::PollType::Poll);
-            if done() {
-                return !self.is_lost();
-            }
-            let waited = started.elapsed();
-            if cfg!(target_arch = "wasm32") && waited > std::time::Duration::from_secs(5) {
-                return false;
-            }
-            if waited < std::time::Duration::from_millis(2) {
-                std::thread::yield_now();
-            } else {
-                std::thread::sleep(std::time::Duration::from_micros(100));
+        }
+        #[cfg(any(target_vendor = "apple", target_arch = "wasm32"))]
+        {
+            let started = std::time::Instant::now();
+            loop {
+                if self.is_lost() {
+                    return false;
+                }
+                let _ = self.device.poll(wgpu::PollType::Poll);
+                if done() {
+                    return !self.is_lost();
+                }
+                let waited = started.elapsed();
+                if cfg!(target_arch = "wasm32") && waited > std::time::Duration::from_secs(5) {
+                    return false;
+                }
+                if waited < std::time::Duration::from_millis(2) {
+                    std::thread::yield_now();
+                } else {
+                    std::thread::sleep(std::time::Duration::from_micros(100));
+                }
             }
         }
     }
@@ -433,6 +564,29 @@ impl VelloWgpuDevice {
         let source = self.create_image_texture(width, height, rgba);
         let source_view = source.create_view(&wgpu::TextureViewDescriptor::default());
         self.copy_texture_to_texture(&source_view, target, false);
+    }
+
+    /// Copies `source` into `target` using a direct GPU texture-to-texture DMA copy whenever the
+    /// format, dimensions, and `COPY_DST` usage allow it without premultiplication; otherwise falls
+    /// back to the render-pass `TextureBlitter`.
+    pub fn copy_texture_to_target(
+        &self,
+        source: &wgpu::Texture,
+        source_view: &wgpu::TextureView,
+        target: &wgpu::Texture,
+        premultiply: bool,
+    ) {
+        if !premultiply
+            && source.format() == target.format()
+            && source.width() == target.width()
+            && source.height() == target.height()
+            && source.usage().contains(wgpu::TextureUsages::COPY_SRC)
+            && target.usage().contains(wgpu::TextureUsages::COPY_DST)
+        {
+            self.copy_texture_region(source, (0, 0), target, (0, 0), (target.width(), target.height()));
+            return;
+        }
+        self.copy_texture_to_texture(source_view, target, premultiply);
     }
 
     /// Copies a texture into a texture that can be rendered to, pixel on
