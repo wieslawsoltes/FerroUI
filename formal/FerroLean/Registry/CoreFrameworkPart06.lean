@@ -165,7 +165,9 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBase.WebResources.base_web_resources_cache_budget_and_trim_levels" "coreFramework" "src/FerroUI.Base/platform/web_resources/cache.rs" "L1-L320" "WebResourceCache bypasses oversized entries and trims monotonically across Idle, Background, and Critical.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.WebResources.base_web_resources_coalescing_cancels_only_on_last_waiter" "coreFramework" "src/FerroUI.Base/platform/web_resources/loader.rs" "L1-L672" "StandardWebResourceLoader coalesced requests cancel upstream fetches iff the last active waiter drops.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.WebResources.base_web_resources_module_exports_contract" "coreFramework" "src/FerroUI.Base/platform/web_resources/mod.rs" "L1-L40" "Universal web_resources module exports 16 pairwise-distinct public API symbols.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.WebResources.base_async_bitmap_image_dispose_cancels_and_terminal" "coreFramework" "src/FerroUI.Base/media/imaging/async_bitmap_image.rs" "L1-L570" "AsyncBitmapImage rejects stale generation completions and makes dispose() permanently block future commits."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.WebResources.base_async_bitmap_image_dispose_cancels_and_terminal" "coreFramework" "src/FerroUI.Base/media/imaging/async_bitmap_image.rs" "L1-L570" "AsyncBitmapImage rejects stale generation completions and makes dispose() permanently block future commits.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformMenus.menu_kind_and_toggle_codes_roundtrip" "coreFramework" "src/FerroUI.Base/platform/i_platform_menu_impl.rs" "L12-L34" "PlatformMenuKind and PlatformMenuToggleType discriminants 0..2 roundtrip cleanly.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformMenus.default_menu_show_fails_closed" "coreFramework" "src/FerroUI.Base/platform/i_platform_menu_impl.rs" "L140-L147" "Default IPlatformMenuImpl::show fails closed (false) so controls fall back to drawn flyouts."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart06
