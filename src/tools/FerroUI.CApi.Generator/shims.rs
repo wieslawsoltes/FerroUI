@@ -23,7 +23,7 @@ use syn::{Fields, Item};
 /// An area of the generated ABI: the crate of the framework it covers and the crate it is
 /// generated into.
 pub struct AreaSpec {
-    /// The name of the area (`controls`): the feature `area-<name>` of `ferroui-capi-app`.
+    /// The name of the area (`controls`, `treedatagrid`, ...): the feature `area-<name>` of `ferroui-capi-app`.
     pub name: &'static str,
     /// The crate of the framework (`ferroui_controls`).
     pub krate: &'static str,
@@ -31,19 +31,25 @@ pub struct AreaSpec {
     pub framework_package: &'static str,
     /// The package of the generated crate (`ferroui-capi-controls`).
     pub package: &'static str,
+    /// Optional Cargo feature within `package` that enables this area (for multi-area crates).
+    pub crate_feature: Option<&'static str>,
+    /// Optional Rust submodule within `package` (`generated/<mod>.rs`, `generated/<mod>_tests.rs`).
+    pub module: Option<&'static str>,
     /// Its directory.
     pub dir: &'static str,
-    /// The areas whose structs and enumerations its functions use.
+    /// The areas whose structs, enumerations, opaques, classes and interfaces its functions use.
     pub uses: &'static [&'static str],
 }
 
-/// The areas of the first wave (the vertical slice of #2096). The coverage waves add areas.
+/// The areas of the generated C ABI: Wave 1 (`base`, `controls`) and Wave 2 (`#2100`, control crates).
 pub const AREAS: &[AreaSpec] = &[
     AreaSpec {
         name: "base",
         krate: "ferroui_base",
         framework_package: "ferroui-base",
         package: "ferroui-capi-base",
+        crate_feature: None,
+        module: None,
         dir: "src/FerroUI.CApi.Base",
         uses: &[],
     },
@@ -52,10 +58,1546 @@ pub const AREAS: &[AreaSpec] = &[
         krate: "ferroui_controls",
         framework_package: "ferroui-controls",
         package: "ferroui-capi-controls",
+        crate_feature: None,
+        module: None,
         dir: "src/FerroUI.CApi.Controls",
         uses: &["base"],
     },
+    // Wave 2 (#2100): control crates, each behind its own opt-in Cargo feature in `ferroui-capi-controls-extra`.
+    AreaSpec {
+        name: "treedatagrid-core",
+        krate: "ferroui_treedatagrid_core",
+        framework_package: "ferroui-treedatagrid-core",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("treedatagrid-core"),
+        module: Some("treedatagrid_core"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "treedatagrid",
+        krate: "ferroui_controls_treedatagrid",
+        framework_package: "ferroui-controls-treedatagrid",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("treedatagrid"),
+        module: Some("treedatagrid"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls", "treedatagrid-core"],
+    },
+    AreaSpec {
+        name: "repeater",
+        krate: "ferroui_controls_repeater",
+        framework_package: "ferroui-controls-repeater",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("repeater"),
+        module: Some("repeater"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "items-view",
+        krate: "ferroui_controls_items_view",
+        framework_package: "ferroui-controls-items-view",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("items-view"),
+        module: Some("items_view"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls", "repeater"],
+    },
+    AreaSpec {
+        name: "charts",
+        krate: "ferroui_controls_charts",
+        framework_package: "ferroui-controls-charts",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("charts"),
+        module: Some("charts"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "livecharts-core",
+        krate: "ferroui_livecharts",
+        framework_package: "ferroui-livecharts",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("livecharts-core"),
+        module: Some("livecharts_core"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "livecharts",
+        krate: "ferroui_controls_livecharts",
+        framework_package: "ferroui-controls-livecharts",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("livecharts"),
+        module: Some("livecharts"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls", "livecharts-core"],
+    },
+    AreaSpec {
+        name: "edit-core",
+        krate: "ferroui_edit_core",
+        framework_package: "ferroui-edit-core",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("edit-core"),
+        module: Some("edit_core"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "edit",
+        krate: "ferroui_edit",
+        framework_package: "ferroui-edit",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("edit"),
+        module: Some("edit"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls", "edit-core"],
+    },
+    AreaSpec {
+        name: "color-picker",
+        krate: "ferroui_controls_color_picker",
+        framework_package: "ferroui-controls-color-picker",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("color-picker"),
+        module: Some("color_picker"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "context-help",
+        krate: "ferroui_controls_context_help",
+        framework_package: "ferroui-controls-context-help",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("context-help"),
+        module: Some("context_help"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "flip-view",
+        krate: "ferroui_controls_flip_view",
+        framework_package: "ferroui-controls-flip-view",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("flip-view"),
+        module: Some("flip_view"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "icons",
+        krate: "ferroui_controls_icons",
+        framework_package: "ferroui-controls-icons",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("icons"),
+        module: Some("icons"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "inking",
+        krate: "ferroui_controls_inking",
+        framework_package: "ferroui-controls-inking",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("inking"),
+        module: Some("inking"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "keytips",
+        krate: "ferroui_controls_keytips",
+        framework_package: "ferroui-controls-keytips",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("keytips"),
+        module: Some("keytips"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "markdown",
+        krate: "ferroui_controls_markdown",
+        framework_package: "ferroui-controls-markdown",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("markdown"),
+        module: Some("markdown"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "motion-controls",
+        krate: "ferroui_controls_motion",
+        framework_package: "ferroui-controls-motion",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("motion-controls"),
+        module: Some("motion_controls"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "password-box",
+        krate: "ferroui_controls_password_box",
+        framework_package: "ferroui-controls-password-box",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("password-box"),
+        module: Some("password_box"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "pdf",
+        krate: "ferroui_controls_pdf",
+        framework_package: "ferroui-controls-pdf",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("pdf"),
+        module: Some("pdf"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "split-menu",
+        krate: "ferroui_controls_split_menu",
+        framework_package: "ferroui-controls-split-menu",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("split-menu"),
+        module: Some("split_menu"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "teaching-tip",
+        krate: "ferroui_controls_teaching_tip",
+        framework_package: "ferroui-controls-teaching-tip",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("teaching-tip"),
+        module: Some("teaching_tip"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "media-controls",
+        krate: "ferroui_media_controls",
+        framework_package: "ferroui-media-controls",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("media-controls"),
+        module: Some("media_controls"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "media-camera-controls",
+        krate: "ferroui_media_camera_controls",
+        framework_package: "ferroui-media-camera-controls",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("media-camera-controls"),
+        module: Some("media_camera_controls"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls", "media-controls"],
+    },
+    AreaSpec {
+        name: "media-video-controls",
+        krate: "ferroui_media_video_controls",
+        framework_package: "ferroui-media-video-controls",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("media-video-controls"),
+        module: Some("media_video_controls"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls", "media-controls"],
+    },
+    AreaSpec {
+        name: "webview",
+        krate: "ferroui_controls_webview",
+        framework_package: "ferroui-controls-webview",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("webview"),
+        module: Some("webview"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls", "media-controls"],
+    },
+    AreaSpec {
+        name: "wizard",
+        krate: "ferroui_controls_wizard",
+        framework_package: "ferroui-controls-wizard",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("wizard"),
+        module: Some("wizard"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "render3d",
+        krate: "ferroui_render3d",
+        framework_package: "ferroui-render3d",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("render3d"),
+        module: Some("render3d"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "media3d",
+        krate: "ferroui_media3d",
+        framework_package: "ferroui-media3d",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("media3d"),
+        module: Some("media3d"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls", "render3d"],
+    },
+    AreaSpec {
+        name: "ribbon-core",
+        krate: "ferroribbon_core",
+        framework_package: "ferroribbon-core",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("ribbon-core"),
+        module: Some("ribbon_core"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "ribbon-platform",
+        krate: "ferroribbon_platform",
+        framework_package: "ferroribbon-platform",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("ribbon-platform"),
+        module: Some("ribbon_platform"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "ribbon",
+        krate: "ferroribbon",
+        framework_package: "ferroribbon",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("ribbon"),
+        module: Some("ribbon"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls", "icons", "ribbon-core"],
+    },
+    AreaSpec {
+        name: "animated-visuals",
+        krate: "ferroui_animated_visuals",
+        framework_package: "ferroui-animated-visuals",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("animated-visuals"),
+        module: Some("animated_visuals"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "reactiveui-controls",
+        krate: "ferroui_reactiveui_controls",
+        framework_package: "ferroui-reactiveui-controls",
+        package: "ferroui-capi-controls-extra",
+        crate_feature: Some("reactiveui-controls"),
+        module: Some("reactiveui_controls"),
+        dir: "src/FerroUI.CApi.Controls.Extra",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "system-core",
+        krate: "ferroui_system",
+        framework_package: "ferroui-system",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("system-core"),
+        module: Some("system_core"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "splat",
+        krate: "ferroui_splat",
+        framework_package: "ferroui-splat",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("splat"),
+        module: Some("splat"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "system-core"],
+    },
+    AreaSpec {
+        name: "dependency-injection",
+        krate: "ferroui_dependency_injection",
+        framework_package: "ferroui-dependency-injection",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("dependency-injection"),
+        module: Some("dependency_injection"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "system-core", "splat"],
+    },
+    AreaSpec {
+        name: "reactive",
+        krate: "ferroui_reactive",
+        framework_package: "ferroui-reactive",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("reactive"),
+        module: Some("reactive"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "system-core"],
+    },
+    AreaSpec {
+        name: "dynamic-data",
+        krate: "ferroui_dynamic_data",
+        framework_package: "ferroui-dynamic-data",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("dynamic-data"),
+        module: Some("dynamic_data"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "system-core", "reactive"],
+    },
+    AreaSpec {
+        name: "reactiveui",
+        krate: "ferroui_reactiveui",
+        framework_package: "ferroui-reactiveui",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("reactiveui"),
+        module: Some("reactiveui"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "system-core", "splat", "reactive"],
+    },
+    AreaSpec {
+        name: "static-view-locator",
+        krate: "ferroui_static_view_locator",
+        framework_package: "ferroui-static-view-locator",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("static-view-locator"),
+        module: Some("static_view_locator"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "splat", "reactiveui", "reactiveui-controls"],
+    },
+    AreaSpec {
+        name: "markup-syntax",
+        krate: "ferroui_markup_syntax",
+        framework_package: "ferroui-markup-syntax",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("markup-syntax"),
+        module: Some("markup_syntax"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "system-core"],
+    },
+    AreaSpec {
+        name: "markup",
+        krate: "ferroui_markup",
+        framework_package: "ferroui-markup",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("markup"),
+        module: Some("markup"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "markup-syntax"],
+    },
+    AreaSpec {
+        name: "markup-xaml",
+        krate: "ferroui_markup_xaml",
+        framework_package: "ferroui-markup-xaml",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("markup-xaml"),
+        module: Some("markup_xaml"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "markup"],
+    },
+    AreaSpec {
+        name: "reload-protocol",
+        krate: "ferroui_reload_protocol",
+        framework_package: "ferroui-reload-protocol",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("reload-protocol"),
+        module: Some("reload_protocol"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "markup-xaml-loader",
+        krate: "ferroui_markup_xaml_loader",
+        framework_package: "ferroui-markup-xaml-loader",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("markup-xaml-loader"),
+        module: Some("markup_xaml_loader"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "markup", "markup-xaml", "reload-protocol"],
+    },
+    AreaSpec {
+        name: "markup-xaml-winui",
+        krate: "ferroui_markup_xaml_winui",
+        framework_package: "ferroui-markup-xaml-winui",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("markup-xaml-winui"),
+        module: Some("markup_xaml_winui"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "markup-xaml", "markup-xaml-loader"],
+    },
+    AreaSpec {
+        name: "xaml-interactivity",
+        krate: "ferroui_xaml_interactivity",
+        framework_package: "ferroui-xaml-interactivity",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("xaml-interactivity"),
+        module: Some("xaml_interactivity"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "markup-xaml"],
+    },
+    AreaSpec {
+        name: "xaml-behaviors-animations",
+        krate: "ferroui_xaml_behaviors_animations",
+        framework_package: "ferroui-xaml-behaviors-animations",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("xaml-behaviors-animations"),
+        module: Some("xaml_behaviors_animations"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "xaml-interactions",
+        krate: "ferroui_xaml_interactions",
+        framework_package: "ferroui-xaml-interactions",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("xaml-interactions"),
+        module: Some("xaml_interactions"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "xaml-interactivity"],
+    },
+    AreaSpec {
+        name: "xaml-interactions-custom",
+        krate: "ferroui_xaml_interactions_custom",
+        framework_package: "ferroui-xaml-interactions-custom",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("xaml-interactions-custom"),
+        module: Some("xaml_interactions_custom"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "system-core", "xaml-behaviors-animations", "xaml-interactivity"],
+    },
+    AreaSpec {
+        name: "xaml-interactions-draganddrop",
+        krate: "ferroui_xaml_interactions_draganddrop",
+        framework_package: "ferroui-xaml-interactions-draganddrop",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("xaml-interactions-draganddrop"),
+        module: Some("xaml_interactions_draganddrop"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "markup-xaml", "system-core", "xaml-interactivity"],
+    },
+    AreaSpec {
+        name: "xaml-interactions-draggable",
+        krate: "ferroui_xaml_interactions_draggable",
+        framework_package: "ferroui-xaml-interactions-draggable",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("xaml-interactions-draggable"),
+        module: Some("xaml_interactions_draggable"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "markup-xaml", "system-core", "xaml-interactivity"],
+    },
+    AreaSpec {
+        name: "xaml-interactions-events",
+        krate: "ferroui_xaml_interactions_events",
+        framework_package: "ferroui-xaml-interactions-events",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("xaml-interactions-events"),
+        module: Some("xaml_interactions_events"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "xaml-interactivity"],
+    },
+    AreaSpec {
+        name: "xaml-interactions-reactiveui",
+        krate: "ferroui_xaml_interactions_reactiveui",
+        framework_package: "ferroui-xaml-interactions-reactiveui",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("xaml-interactions-reactiveui"),
+        module: Some("xaml_interactions_reactiveui"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "reactive", "reactiveui", "splat", "xaml-interactivity"],
+    },
+    AreaSpec {
+        name: "xaml-interactions-responsive",
+        krate: "ferroui_xaml_interactions_responsive",
+        framework_package: "ferroui-xaml-interactions-responsive",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("xaml-interactions-responsive"),
+        module: Some("xaml_interactions_responsive"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "xaml-interactivity"],
+    },
+    AreaSpec {
+        name: "xaml-behaviors",
+        krate: "ferroui_xaml_behaviors",
+        framework_package: "ferroui-xaml-behaviors",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("xaml-behaviors"),
+        module: Some("xaml_behaviors"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "xaml-interactivity", "xaml-behaviors-animations", "xaml-interactions", "xaml-interactions-custom", "xaml-interactions-draganddrop", "xaml-interactions-draggable", "xaml-interactions-events", "xaml-interactions-reactiveui", "xaml-interactions-responsive"],
+    },
+    AreaSpec {
+        name: "view-syntax",
+        krate: "ferroui_view_syntax",
+        framework_package: "ferroui-view-syntax",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("view-syntax"),
+        module: Some("view_syntax"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "view",
+        krate: "ferroui_view",
+        framework_package: "ferroui-view",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("view"),
+        module: Some("view"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "markup"],
+    },
+    AreaSpec {
+        name: "dialogs",
+        krate: "ferroui_dialogs",
+        framework_package: "ferroui-dialogs",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("dialogs"),
+        module: Some("dialogs"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "markup-xaml", "system-core"],
+    },
+    AreaSpec {
+        name: "themes-simple",
+        krate: "ferroui_themes_simple",
+        framework_package: "ferroui-themes-simple",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("themes-simple"),
+        module: Some("themes_simple"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "dialogs", "markup-xaml"],
+    },
+    AreaSpec {
+        name: "themes-fluent",
+        krate: "ferroui_themes_fluent",
+        framework_package: "ferroui-themes-fluent",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("themes-fluent"),
+        module: Some("themes_fluent"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "dialogs", "markup-xaml"],
+    },
+    AreaSpec {
+        name: "themes-winui",
+        krate: "ferroui_themes_winui",
+        framework_package: "ferroui-themes-winui",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("themes-winui"),
+        module: Some("themes_winui"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "dialogs", "markup-xaml", "media-camera-controls", "media-video-controls"],
+    },
+    AreaSpec {
+        name: "themes-material",
+        krate: "ferroui_themes_material",
+        framework_package: "ferroui-themes-material",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("themes-material"),
+        module: Some("themes_material"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "dialogs", "markup-xaml", "media-camera-controls", "media-video-controls"],
+    },
+    AreaSpec {
+        name: "themes-macos",
+        krate: "ferroui_themes_macos",
+        framework_package: "ferroui-themes-macos",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("themes-macos"),
+        module: Some("themes_macos"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "dialogs", "markup-xaml", "media-camera-controls", "media-video-controls"],
+    },
+    AreaSpec {
+        name: "motion",
+        krate: "ferroui_motion",
+        framework_package: "ferroui-motion",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("motion"),
+        module: Some("motion"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "inspect",
+        krate: "ferroui_inspect",
+        framework_package: "ferroui-inspect",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("inspect"),
+        module: Some("inspect"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "markup", "markup-xaml"],
+    },
+    AreaSpec {
+        name: "diagnostics",
+        krate: "ferroui_diagnostics",
+        framework_package: "ferroui-diagnostics",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("diagnostics"),
+        module: Some("diagnostics"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "markup", "markup-xaml", "themes-winui", "color-picker", "treedatagrid-core", "treedatagrid"],
+    },
+    AreaSpec {
+        name: "devtools",
+        krate: "ferroui_devtools",
+        framework_package: "ferroui-devtools",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("devtools"),
+        module: Some("devtools"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "inspect"],
+    },
+    AreaSpec {
+        name: "svg",
+        krate: "ferroui_svg",
+        framework_package: "ferroui-svg",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("svg"),
+        module: Some("svg"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "markup-xaml"],
+    },
+    AreaSpec {
+        name: "fonts-inter",
+        krate: "ferroui_fonts_inter",
+        framework_package: "ferroui-fonts-inter",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("fonts-inter"),
+        module: Some("fonts_inter"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "fonts-web-core",
+        krate: "ferroui_fonts_web_core",
+        framework_package: "ferroui-fonts-web-core",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("fonts-web-core"),
+        module: Some("fonts_web_core"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "fonts-web",
+        krate: "ferroui_fonts_web",
+        framework_package: "ferroui-fonts-web",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("fonts-web"),
+        module: Some("fonts_web"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "fonts-web-core"],
+    },
+    AreaSpec {
+        name: "hot-patch",
+        krate: "ferroui_hot_patch",
+        framework_package: "ferroui-hot-patch",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("hot-patch"),
+        module: Some("hot_patch"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "system-core"],
+    },
+    AreaSpec {
+        name: "hot-reload",
+        krate: "ferroui_hot_reload",
+        framework_package: "ferroui-hot-reload",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("hot-reload"),
+        module: Some("hot_reload"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "markup-xaml", "markup-xaml-loader", "reload-protocol"],
+    },
+    AreaSpec {
+        name: "textmate-grammars",
+        krate: "ferroui_textmate_grammars",
+        framework_package: "ferroui-textmate-grammars",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("textmate-grammars"),
+        module: Some("textmate_grammars"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "textmate",
+        krate: "ferroui_textmate",
+        framework_package: "ferroui-textmate",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("textmate"),
+        module: Some("textmate"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "system-core", "textmate-grammars"],
+    },
+    AreaSpec {
+        name: "pretext",
+        krate: "ferroui_pretext",
+        framework_package: "ferroui-pretext",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("pretext"),
+        module: Some("pretext"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "protranslate-core",
+        krate: "ferroui_protranslate_core",
+        framework_package: "ferroui-protranslate-core",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("protranslate-core"),
+        module: Some("protranslate_core"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "protranslate-formats",
+        krate: "ferroui_protranslate_formats",
+        framework_package: "ferroui-protranslate-formats",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("protranslate-formats"),
+        module: Some("protranslate_formats"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "protranslate",
+        krate: "ferroui_protranslate",
+        framework_package: "ferroui-protranslate",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("protranslate"),
+        module: Some("protranslate"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "controls", "dependency-injection", "markup-xaml", "protranslate-core"],
+    },
+    AreaSpec {
+        name: "protranslate-studio",
+        krate: "ferroui_protranslate_studio",
+        framework_package: "ferroui-protranslate-studio",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("protranslate-studio"),
+        module: Some("protranslate_studio"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "system-core", "protranslate-core", "protranslate-formats"],
+    },
+    AreaSpec {
+        name: "mcp",
+        krate: "ferroui_mcp",
+        framework_package: "ferroui-mcp",
+        package: "ferroui-capi-frameworks",
+        crate_feature: Some("mcp"),
+        module: Some("mcp"),
+        dir: "src/FerroUI.CApi.Frameworks",
+        uses: &["base", "inspect", "reload-protocol"],
+    },
+    // Wave 4 (#2102): platform services, media, pretext, headless, designer, ferroboard, and target-gated backends.
+    AreaSpec {
+        name: "ferroboard-core",
+        krate: "ferroboard_core",
+        framework_package: "ferroboard-core",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("ferroboard-core"),
+        module: Some("ferroboard_core"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "system-core"],
+    },
+    AreaSpec {
+        name: "ferroboard-core-ferro",
+        krate: "ferroboard_core_ferro",
+        framework_package: "ferroboard-core-ferro",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("ferroboard-core-ferro"),
+        module: Some("ferroboard_core_ferro"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "ferroboard-core", "system-core"],
+    },
+    AreaSpec {
+        name: "harfbuzz",
+        krate: "ferroui_harfbuzz",
+        framework_package: "ferroui-harfbuzz",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("harfbuzz"),
+        module: Some("harfbuzz"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls"],
+    },
+    AreaSpec {
+        name: "opengl",
+        krate: "ferroui_opengl",
+        framework_package: "ferroui-opengl",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("opengl"),
+        module: Some("opengl"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "render3d"],
+    },
+    AreaSpec {
+        name: "metal",
+        krate: "ferroui_metal",
+        framework_package: "ferroui-metal",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("metal"),
+        module: Some("metal"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "render3d"],
+    },
+    AreaSpec {
+        name: "vulkan",
+        krate: "ferroui_vulkan",
+        framework_package: "ferroui-vulkan",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("vulkan"),
+        module: Some("vulkan"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "render3d"],
+    },
+    AreaSpec {
+        name: "skia",
+        krate: "ferroui_skia",
+        framework_package: "ferroui-skia",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("skia"),
+        module: Some("skia"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "opengl", "render3d", "vulkan"],
+    },
+    AreaSpec {
+        name: "android",
+        krate: "ferroui_android",
+        framework_package: "ferroui-android",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("android"),
+        module: Some("android"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "harfbuzz", "mcp", "opengl", "skia", "system-core", "themes-simple", "view", "vulkan"],
+    },
+    AreaSpec {
+        name: "ferroboard-controls",
+        krate: "ferroboard_controls",
+        framework_package: "ferroboard-controls",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("ferroboard-controls"),
+        module: Some("ferroboard_controls"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "ferroboard-core", "ferroboard-core-ferro", "controls", "system-core"],
+    },
+    AreaSpec {
+        name: "vello",
+        krate: "ferroui_vello",
+        framework_package: "ferroui-vello",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("vello"),
+        module: Some("vello"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "opengl", "render3d"],
+    },
+    AreaSpec {
+        name: "browser",
+        krate: "ferroui_browser",
+        framework_package: "ferroui-browser",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("browser"),
+        module: Some("browser"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "harfbuzz", "inspect", "opengl", "skia", "themes-simple", "vello", "view"],
+    },
+    AreaSpec {
+        name: "designer-core",
+        krate: "ferroui_designer_core",
+        framework_package: "ferroui-designer-core",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("designer-core"),
+        module: Some("designer_core"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "designer-tools",
+        krate: "ferroui_designer_tools",
+        framework_package: "ferroui-designer-tools",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("designer-tools"),
+        module: Some("designer_tools"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "designer-core"],
+    },
+    AreaSpec {
+        name: "designer-animation",
+        krate: "ferroui_designer_animation",
+        framework_package: "ferroui-designer-animation",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("designer-animation"),
+        module: Some("designer_animation"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "designer-core", "designer-tools", "markup", "markup-xaml"],
+    },
+    AreaSpec {
+        name: "designer-collaboration",
+        krate: "ferroui_designer_collaboration",
+        framework_package: "ferroui-designer-collaboration",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("designer-collaboration"),
+        module: Some("designer_collaboration"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "designer-core"],
+    },
+    AreaSpec {
+        name: "designer-collaboration-host",
+        krate: "ferroui_designer_collaboration_host",
+        framework_package: "ferroui-designer-collaboration-host",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("designer-collaboration-host"),
+        module: Some("designer_collaboration_host"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "designer-collaboration", "designer-core", "mcp"],
+    },
+    AreaSpec {
+        name: "designer-project",
+        krate: "ferroui_designer_project",
+        framework_package: "ferroui-designer-project",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("designer-project"),
+        module: Some("designer_project"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "designer-core", "reload-protocol"],
+    },
+    AreaSpec {
+        name: "designer-language",
+        krate: "ferroui_designer_language",
+        framework_package: "ferroui-designer-language",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("designer-language"),
+        module: Some("designer_language"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "designer-core", "designer-project", "designer-tools", "markup-syntax"],
+    },
+    AreaSpec {
+        name: "designer-rsx",
+        krate: "ferroui_designer_rsx",
+        framework_package: "ferroui-designer-rsx",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("designer-rsx"),
+        module: Some("designer_rsx"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "designer-animation", "designer-core", "designer-language", "designer-project", "designer-tools", "markup", "view-syntax"],
+    },
+    AreaSpec {
+        name: "motion-editor",
+        krate: "ferroui_motion_editor",
+        framework_package: "ferroui-motion-editor",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("motion-editor"),
+        module: Some("motion_editor"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "harfbuzz", "motion", "themes-winui", "vello"],
+    },
+    AreaSpec {
+        name: "designer",
+        krate: "ferroui_designer",
+        framework_package: "ferroui-designer",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("designer"),
+        module: Some("designer"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "color-picker", "treedatagrid", "designer-animation", "designer-collaboration", "designer-collaboration-host", "designer-core", "designer-language", "designer-project", "designer-rsx", "designer-tools", "harfbuzz", "hot-reload", "inspect", "markup", "markup-xaml", "markup-xaml-loader", "mcp", "motion", "motion-editor", "themes-winui", "treedatagrid-core", "vello", "xaml-interactions", "xaml-interactions-custom", "xaml-interactions-responsive", "xaml-interactivity"],
+    },
+    AreaSpec {
+        name: "remote-protocol",
+        krate: "ferroui_remote_protocol",
+        framework_package: "ferroui-remote-protocol",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("remote-protocol"),
+        module: Some("remote_protocol"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "system-core"],
+    },
+    AreaSpec {
+        name: "win32",
+        krate: "ferroui_win32",
+        framework_package: "ferroui-win32",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("win32"),
+        module: Some("win32"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "opengl", "skia", "vulkan"],
+    },
+    AreaSpec {
+        name: "designer-support",
+        krate: "ferroui_designer_support",
+        framework_package: "ferroui-designer-support",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("designer-support"),
+        module: Some("designer_support"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "designer-animation", "designer-core", "inspect", "markup-xaml", "remote-protocol"],
+    },
+    AreaSpec {
+        name: "media",
+        krate: "ferroui_media",
+        framework_package: "ferroui-media",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media"),
+        module: Some("media"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "direct2d",
+        krate: "ferroui_direct2d",
+        framework_package: "ferroui-direct2d",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("direct2d"),
+        module: Some("direct2d"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "media", "media-controls"],
+    },
+    AreaSpec {
+        name: "freedesktop",
+        krate: "ferroui_freedesktop",
+        framework_package: "ferroui-freedesktop",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("freedesktop"),
+        module: Some("freedesktop"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "system-core"],
+    },
+    AreaSpec {
+        name: "native",
+        krate: "ferroui_native",
+        framework_package: "ferroui-native",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("native"),
+        module: Some("native"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "metal", "opengl"],
+    },
+    AreaSpec {
+        name: "media-opengl",
+        krate: "ferroui_media_opengl",
+        framework_package: "ferroui-media-opengl",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-opengl"),
+        module: Some("media_opengl"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "media", "media-controls", "opengl"],
+    },
+    AreaSpec {
+        name: "media-apple",
+        krate: "ferroui_media_apple",
+        framework_package: "ferroui-media-apple",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-apple"),
+        module: Some("media_apple"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "media", "media-controls", "media-opengl", "opengl"],
+    },
+    AreaSpec {
+        name: "quartz",
+        krate: "ferroui_quartz",
+        framework_package: "ferroui-quartz",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("quartz"),
+        module: Some("quartz"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "media-apple", "metal"],
+    },
+    AreaSpec {
+        name: "x11",
+        krate: "ferroui_x11",
+        framework_package: "ferroui-x11",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("x11"),
+        module: Some("x11"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "dialogs", "freedesktop", "harfbuzz", "opengl", "skia", "system-core", "themes-simple", "vulkan"],
+    },
+    AreaSpec {
+        name: "desktop",
+        krate: "ferroui_desktop",
+        framework_package: "ferroui-desktop",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("desktop"),
+        module: Some("desktop"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "harfbuzz", "skia", "vello"],
+    },
+    AreaSpec {
+        name: "headless",
+        krate: "ferroui_headless",
+        framework_package: "ferroui-headless",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("headless"),
+        module: Some("headless"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "harfbuzz", "system-core"],
+    },
+    AreaSpec {
+        name: "headless-vnc",
+        krate: "ferroui_headless_vnc",
+        framework_package: "ferroui-headless-vnc",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("headless-vnc"),
+        module: Some("headless_vnc"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "headless"],
+    },
+    AreaSpec {
+        name: "ios",
+        krate: "ferroui_ios",
+        framework_package: "ferroui-ios",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("ios"),
+        module: Some("ios"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "harfbuzz", "mcp", "metal", "opengl", "quartz", "skia", "system-core", "themes-simple", "view"],
+    },
+    AreaSpec {
+        name: "linuxframebuffer",
+        krate: "ferroui_linuxframebuffer",
+        framework_package: "ferroui-linuxframebuffer",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("linuxframebuffer"),
+        module: Some("linuxframebuffer"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "harfbuzz", "opengl", "skia", "themes-simple"],
+    },
+    AreaSpec {
+        name: "media-android",
+        krate: "ferroui_media_android",
+        framework_package: "ferroui-media-android",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-android"),
+        module: Some("media_android"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "android", "media", "media-opengl", "opengl"],
+    },
+    AreaSpec {
+        name: "media-qr",
+        krate: "ferroui_media_qr",
+        framework_package: "ferroui-media-qr",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-qr"),
+        module: Some("media_qr"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "media"],
+    },
+    AreaSpec {
+        name: "media-browser",
+        krate: "ferroui_media_browser",
+        framework_package: "ferroui-media-browser",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-browser"),
+        module: Some("media_browser"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "browser", "media", "media-controls", "media-qr", "opengl"],
+    },
+    AreaSpec {
+        name: "media-camera",
+        krate: "ferroui_media_camera",
+        framework_package: "ferroui-media-camera",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-camera"),
+        module: Some("media_camera"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "media"],
+    },
+    AreaSpec {
+        name: "media-camera-android",
+        krate: "ferroui_media_camera_android",
+        framework_package: "ferroui-media-camera-android",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-camera-android"),
+        module: Some("media_camera_android"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "android", "media", "media-android", "media-camera"],
+    },
+    AreaSpec {
+        name: "media-camera-apple",
+        krate: "ferroui_media_camera_apple",
+        framework_package: "ferroui-media-camera-apple",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-camera-apple"),
+        module: Some("media_camera_apple"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "media", "media-apple", "media-camera"],
+    },
+    AreaSpec {
+        name: "media-camera-browser",
+        krate: "ferroui_media_camera_browser",
+        framework_package: "ferroui-media-camera-browser",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-camera-browser"),
+        module: Some("media_camera_browser"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "browser", "media", "media-browser", "media-camera"],
+    },
+    AreaSpec {
+        name: "media-linux",
+        krate: "ferroui_media_linux",
+        framework_package: "ferroui-media-linux",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-linux"),
+        module: Some("media_linux"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "media", "media-controls", "media-opengl", "opengl"],
+    },
+    AreaSpec {
+        name: "media-camera-linux",
+        krate: "ferroui_media_camera_linux",
+        framework_package: "ferroui-media-camera-linux",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-camera-linux"),
+        module: Some("media_camera_linux"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "media", "media-camera", "media-linux", "media-opengl"],
+    },
+    AreaSpec {
+        name: "media-windows",
+        krate: "ferroui_media_windows",
+        framework_package: "ferroui-media-windows",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-windows"),
+        module: Some("media_windows"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "direct2d", "media", "media-controls", "media-opengl", "opengl", "win32"],
+    },
+    AreaSpec {
+        name: "media-camera-windows",
+        krate: "ferroui_media_camera_windows",
+        framework_package: "ferroui-media-camera-windows",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-camera-windows"),
+        module: Some("media_camera_windows"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "media", "media-camera", "media-opengl", "media-windows"],
+    },
+    AreaSpec {
+        name: "media-metal",
+        krate: "ferroui_media_metal",
+        framework_package: "ferroui-media-metal",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-metal"),
+        module: Some("media_metal"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "media", "media-apple", "metal"],
+    },
+    AreaSpec {
+        name: "media-qr-android",
+        krate: "ferroui_media_qr_android",
+        framework_package: "ferroui-media-qr-android",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-qr-android"),
+        module: Some("media_qr_android"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "android", "media", "media-camera", "media-camera-android", "media-qr"],
+    },
+    AreaSpec {
+        name: "media-qr-apple",
+        krate: "ferroui_media_qr_apple",
+        framework_package: "ferroui-media-qr-apple",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-qr-apple"),
+        module: Some("media_qr_apple"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "media", "media-apple", "media-qr"],
+    },
+    AreaSpec {
+        name: "media-video",
+        krate: "ferroui_media_video",
+        framework_package: "ferroui-media-video",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-video"),
+        module: Some("media_video"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "media"],
+    },
+    AreaSpec {
+        name: "media-video-android",
+        krate: "ferroui_media_video_android",
+        framework_package: "ferroui-media-video-android",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-video-android"),
+        module: Some("media_video_android"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "android", "media", "media-android", "media-video"],
+    },
+    AreaSpec {
+        name: "media-video-apple",
+        krate: "ferroui_media_video_apple",
+        framework_package: "ferroui-media-video-apple",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-video-apple"),
+        module: Some("media_video_apple"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "media", "media-apple", "media-video"],
+    },
+    AreaSpec {
+        name: "media-video-browser",
+        krate: "ferroui_media_video_browser",
+        framework_package: "ferroui-media-video-browser",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-video-browser"),
+        module: Some("media_video_browser"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "browser", "media-browser", "media-video"],
+    },
+    AreaSpec {
+        name: "media-video-linux",
+        krate: "ferroui_media_video_linux",
+        framework_package: "ferroui-media-video-linux",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-video-linux"),
+        module: Some("media_video_linux"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "media", "media-linux", "media-opengl", "media-video"],
+    },
+    AreaSpec {
+        name: "media-video-windows",
+        krate: "ferroui_media_video_windows",
+        framework_package: "ferroui-media-video-windows",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("media-video-windows"),
+        module: Some("media_video_windows"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "media", "media-opengl", "media-video", "media-windows"],
+    },
+    AreaSpec {
+        name: "pretext-contracts",
+        krate: "ferroui_pretext_contracts",
+        framework_package: "ferroui-pretext-contracts",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("pretext-contracts"),
+        module: Some("pretext_contracts"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base"],
+    },
+    AreaSpec {
+        name: "pretext-layout",
+        krate: "ferroui_pretext_layout",
+        framework_package: "ferroui-pretext-layout",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("pretext-layout"),
+        module: Some("pretext_layout"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "pretext"],
+    },
+    AreaSpec {
+        name: "pretext-media",
+        krate: "ferroui_pretext_media",
+        framework_package: "ferroui-pretext-media",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("pretext-media"),
+        module: Some("pretext_media"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "pretext"],
+    },
+    AreaSpec {
+        name: "reactive-testing",
+        krate: "ferroui_reactive_testing",
+        framework_package: "ferroui-reactive-testing",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("reactive-testing"),
+        module: Some("reactive_testing"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "reactive"],
+    },
+    AreaSpec {
+        name: "reactiveui-testing",
+        krate: "ferroui_reactiveui_testing",
+        framework_package: "ferroui-reactiveui-testing",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("reactiveui-testing"),
+        module: Some("reactiveui_testing"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "reactive", "reactive-testing", "reactiveui", "splat", "system-core"],
+    },
+    AreaSpec {
+        name: "wayland",
+        krate: "ferroui_wayland",
+        framework_package: "ferroui-wayland",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("wayland"),
+        module: Some("wayland"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "dialogs", "freedesktop", "harfbuzz", "opengl", "skia", "themes-simple", "x11"],
+    },
+    AreaSpec {
+        name: "winui",
+        krate: "ferroui_winui",
+        framework_package: "ferroui-winui",
+        package: "ferroui-capi-platform",
+        crate_feature: Some("winui"),
+        module: Some("winui"),
+        dir: "src/FerroUI.CApi.Platform",
+        uses: &["base", "controls", "system-core", "win32"],
+    },
 ];
+/// Target preprocessor guard for a target-specific area header (`None` for cross-platform areas).
+fn target_c_guard(area_name: &str) -> Option<&'static str> {
+    match area_name {
+        "metal" => Some("defined(__APPLE__)"),
+        "android" => Some("defined(__ANDROID__)"),
+        "browser" => Some("defined(__EMSCRIPTEN__) || defined(__wasm__)"),
+        "win32" => Some("defined(_WIN32)"),
+        "direct2d" => Some("defined(_WIN32)"),
+        "freedesktop" => Some("defined(__linux__) && !defined(__ANDROID__)"),
+        "native" => Some("defined(__APPLE__) && (!defined(TARGET_OS_IPHONE) || !TARGET_OS_IPHONE)"),
+        "media-apple" => Some("defined(__APPLE__)"),
+        "quartz" => Some("defined(__APPLE__) && (!defined(TARGET_OS_IPHONE) || !TARGET_OS_IPHONE)"),
+        "x11" => Some("defined(__linux__) && !defined(__ANDROID__)"),
+        "ios" => Some("defined(__APPLE__) && defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE"),
+        "linuxframebuffer" => Some("defined(__linux__) && !defined(__ANDROID__)"),
+        "media-android" => Some("defined(__ANDROID__)"),
+        "media-browser" => Some("defined(__EMSCRIPTEN__) || defined(__wasm__)"),
+        "media-camera-android" => Some("defined(__ANDROID__)"),
+        "media-camera-apple" => Some("defined(__APPLE__)"),
+        "media-camera-browser" => Some("defined(__EMSCRIPTEN__) || defined(__wasm__)"),
+        "media-linux" => Some("defined(__linux__) && !defined(__ANDROID__)"),
+        "media-camera-linux" => Some("defined(__linux__) && !defined(__ANDROID__)"),
+        "media-windows" => Some("defined(_WIN32)"),
+        "media-camera-windows" => Some("defined(_WIN32)"),
+        "media-metal" => Some("defined(__APPLE__)"),
+        "media-qr-android" => Some("defined(__ANDROID__)"),
+        "media-qr-apple" => Some("defined(__APPLE__)"),
+        "media-video-android" => Some("defined(__ANDROID__)"),
+        "media-video-apple" => Some("defined(__APPLE__)"),
+        "media-video-browser" => Some("defined(__EMSCRIPTEN__) || defined(__wasm__)"),
+        "media-video-linux" => Some("defined(__linux__) && !defined(__ANDROID__)"),
+        "media-video-windows" => Some("defined(_WIN32)"),
+        "wayland" => Some("defined(__linux__) && !defined(__ANDROID__)"),
+        "winui" => Some("defined(_WIN32)"),
+        _ => None,
+    }
+}
+
+
+fn area_spec(name: &str) -> Option<&'static AreaSpec> {
+    AREAS.iter().find(|area| area.name == name)
+}
+
+fn area_c_name(name: &str) -> String {
+    name.replace('-', "_")
+}
+
+fn area_of_crate(krate: &str) -> Option<&'static str> {
+    AREAS.iter().find(|area| area.krate == krate).map(|area| area.name)
+}
+
+fn area_uses_transitively(from: &str, target: &str) -> bool {
+    if from == target || target == "system" {
+        return true;
+    }
+    let mut stack = vec![from];
+    let mut visited = HashSet::new();
+    while let Some(current) = stack.pop() {
+        if !visited.insert(current) {
+            continue;
+        }
+        if let Some(spec) = area_spec(current) {
+            for &used in spec.uses {
+                if used == target {
+                    return true;
+                }
+                stack.push(used);
+            }
+        }
+    }
+    false
+}
 
 /// What the generator wrote: the files, and each generated function with its area.
 #[derive(Default)]
@@ -97,7 +1639,7 @@ fn words(name: &str) -> Vec<String> {
     let mut current = String::new();
     let chars: Vec<char> = name.chars().collect();
     for (index, &ch) in chars.iter().enumerate() {
-        if ch == '_' || ch == '.' {
+        if ch == '_' || ch == '.' || ch == '-' {
             if !current.is_empty() {
                 out.push(std::mem::take(&mut current));
             }
@@ -291,12 +1833,16 @@ fn zero_of(ty: &CType) -> String {
     }
 }
 
-/// The value structs and unit enumerations the areas generate, by path.
+/// The value structs, unit enumerations, opaque handle types and interfaces the areas generate.
 struct Types {
     /// path -> (area, C name of the mirror)
     structs: BTreeMap<String, (String, String)>,
     /// path -> (area, snake name of the conversions, upper-case prefix of the constants)
     enums: BTreeMap<String, (String, String, String)>,
+    /// path -> (owner area or "system", derives Clone): opaque structs and data enumerations (#2099).
+    opaques: BTreeMap<String, (String, bool)>,
+    /// path -> owner area or "system": concrete object-safe public traits (#2099).
+    interfaces: BTreeMap<String, String>,
 }
 
 /// The generator of the areas.
@@ -312,13 +1858,167 @@ struct Generator<'a> {
     /// The argument types of routed events, by path: their members become accessors of the event
     /// being handled.
     event_args: HashSet<String>,
+    /// Short snake-case names owned by a `DefKind::Class` in core ABI v1 areas (`base`, `controls`):
+    /// a non-class type in another area prefixes its functions with its area name so the class
+    /// keeps the unprefixed `ferro_<class>_<member>` ABI name.
+    class_short_names: HashSet<(String, &'static str)>,
 }
 
-/// One planned parameter: its C parameters, the statements before the call and the argument.
+/// One planned parameter: its C parameters, prelude statements, optional scope wrappers (for
+/// borrowed opaque handles), and the Rust argument expression.
 struct ParamPlan {
     params: Vec<CParam>,
     prelude: Vec<String>,
+    wrappers: Vec<(String, String)>,
     argument: String,
+    fails_on_zero: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SharedPtr {
+    Rc,
+    RefRc,
+    Arc,
+    RefArc,
+    Box,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DynPtr {
+    Rc,
+    RefRc,
+    Arc,
+    RefArc,
+    Box,
+    Ref,
+    RefMut,
+}
+
+fn parse_shared_ptr(ty: &str) -> Option<SharedPtr> {
+    let compact: String = ty.chars().filter(|ch| !ch.is_whitespace()).collect();
+    if compact.starts_with("&Rc<") || compact.starts_with("&std::rc::Rc<") {
+        Some(SharedPtr::RefRc)
+    } else if compact.starts_with("Rc<") || compact.starts_with("std::rc::Rc<") {
+        Some(SharedPtr::Rc)
+    } else if compact.starts_with("&Arc<") || compact.starts_with("&std::sync::Arc<") {
+        Some(SharedPtr::RefArc)
+    } else if compact.starts_with("Arc<") || compact.starts_with("std::sync::Arc<") {
+        Some(SharedPtr::Arc)
+    } else if compact.starts_with("Box<") {
+        Some(SharedPtr::Box)
+    } else {
+        None
+    }
+}
+
+fn parse_dyn_ptr(ty: &str) -> Option<(DynPtr, &'static str)> {
+    let compact: String = ty.chars().filter(|ch| !ch.is_whitespace()).collect();
+    if compact.contains('\'') || compact.contains('=') {
+        return None;
+    }
+    match compact.as_str() {
+        "BoxedValue" | "ferroui_base::BoxedValue" | "ResourceValue" | "ferroui_base::ResourceValue" => {
+            return Some((DynPtr::Rc, ""));
+        }
+        "&BoxedValue" | "&ferroui_base::BoxedValue" => {
+            return Some((DynPtr::RefRc, ""));
+        }
+        _ => {}
+    }
+    let (ptr, rest) = if let Some(rest) = compact
+        .strip_prefix("&Rc<dyn")
+        .or_else(|| compact.strip_prefix("&std::rc::Rc<dyn"))
+    {
+        (DynPtr::RefRc, rest.strip_suffix('>')?)
+    } else if let Some(rest) = compact
+        .strip_prefix("Rc<dyn")
+        .or_else(|| compact.strip_prefix("std::rc::Rc<dyn"))
+    {
+        (DynPtr::Rc, rest.strip_suffix('>')?)
+    } else if let Some(rest) = compact
+        .strip_prefix("&Arc<dyn")
+        .or_else(|| compact.strip_prefix("&std::sync::Arc<dyn"))
+    {
+        (DynPtr::RefArc, rest.strip_suffix('>')?)
+    } else if let Some(rest) = compact
+        .strip_prefix("Arc<dyn")
+        .or_else(|| compact.strip_prefix("std::sync::Arc<dyn"))
+    {
+        (DynPtr::Arc, rest.strip_suffix('>')?)
+    } else if let Some(rest) = compact.strip_prefix("Box<dyn") {
+        (DynPtr::Box, rest.strip_suffix('>')?)
+    } else if let Some(rest) = compact.strip_prefix("&mutdyn") {
+        (DynPtr::RefMut, rest)
+    } else if let Some(rest) = compact.strip_prefix("&dyn") {
+        (DynPtr::Ref, rest)
+    } else {
+        return None;
+    };
+    let rest = rest.trim_matches(|ch| ch == '(' || ch == ')');
+    let mut parts = rest.split('+');
+    let _trait_part = parts.next()?;
+    let mut send = false;
+    let mut sync = false;
+    for bound in parts {
+        match bound {
+            "Send" => send = true,
+            "Sync" => sync = true,
+            _ => return None,
+        }
+    }
+    let bounds = match (send, sync) {
+        (true, true) => " + Send + Sync",
+        (true, false) => " + Send",
+        (false, true) => " + Sync",
+        (false, false) => "",
+    };
+    Some((ptr, bounds))
+}
+
+fn split_top_level(text: &str) -> Vec<String> {
+    let mut parts = Vec::new();
+    let mut current = String::new();
+    let mut angle = 0usize;
+    let mut paren = 0usize;
+    let mut bracket = 0usize;
+    for ch in text.chars() {
+        match ch {
+            '<' => angle += 1,
+            '>' => angle = angle.saturating_sub(1),
+            '(' => paren += 1,
+            ')' => paren = paren.saturating_sub(1),
+            '[' => bracket += 1,
+            ']' => bracket = bracket.saturating_sub(1),
+            ',' if angle == 0 && paren == 0 && bracket == 0 => {
+                parts.push(current.trim().to_string());
+                current.clear();
+                continue;
+            }
+            _ => {}
+        }
+        current.push(ch);
+    }
+    if !current.trim().is_empty() {
+        parts.push(current.trim().to_string());
+    }
+    parts
+}
+
+fn tuple_inners(ty: &str) -> Option<Vec<String>> {
+    let trimmed = ty.trim();
+    let inner = trimmed.strip_prefix('(')?.strip_suffix(')')?;
+    let parts = split_top_level(inner);
+    (!parts.is_empty()).then_some(parts)
+}
+
+fn is_static_ref(ty: &str) -> bool {
+    let compact: String = ty.chars().filter(|ch| !ch.is_whitespace()).collect();
+    compact.starts_with("&'static") && !compact.starts_with("&'staticmut")
+}
+
+fn is_static_mut_ref(ty: &str) -> bool {
+    let compact: String = ty.chars().filter(|ch| !ch.is_whitespace()).collect();
+    compact.starts_with("&'staticmut")
 }
 
 /// The plan of the result: the out-parameters, their checks before the call and the writes.
@@ -331,13 +2031,72 @@ struct OutPlan {
 type Plan<T> = Result<T, String>;
 
 impl<'a> Generator<'a> {
-    /// The path of the area crate of `area`, as generated code of `from` names it.
+    /// The path of the area module of `area`, as generated code of `from` names it.
     fn area_path(&self, area: &str, from: &str) -> String {
-        if area == from {
-            "crate".to_string()
-        } else {
-            format!("::ferroui_capi_{area}")
+        let target = area_spec(area);
+        let source = area_spec(from);
+        match (target, source) {
+            (Some(t), Some(s)) if t.package == s.package => match t.module {
+                Some(m) => format!("crate::{m}"),
+                None => "crate".to_string(),
+            },
+            (Some(t), _) => {
+                let pkg = t.package.replace('-', "_");
+                match t.module {
+                    Some(m) => format!("::{pkg}::{m}"),
+                    None => format!("::{pkg}"),
+                }
+            }
+            (None, _) => {
+                if area == from {
+                    "crate".to_string()
+                } else {
+                    format!("::ferroui_capi_{}", area_c_name(area))
+                }
+            }
         }
+    }
+
+    fn opaque_path(&self, from: &str) -> String {
+        format!("{}::opaque", self.area_path("base", from))
+    }
+
+    fn can_use(&self, owner: &str, from: &str) -> bool {
+        area_uses_transitively(from, owner)
+    }
+
+    fn class_reachable(&self, path: &str, from: &str) -> Plan<()> {
+        let krate = path.split("::").next().unwrap_or_default();
+        let owner = area_of_crate(krate)
+            .ok_or_else(|| format!("class {path} belongs to crate `{krate}`, not in any generated area"))?;
+        if !self.can_use(owner, from) {
+            return Err(format!("class {path} belongs to `{owner}`, not reachable from `{from}`"));
+        }
+        Ok(())
+    }
+
+    fn opaque_clone(&self, path: &str, from: &str) -> Plan<bool> {
+        let (owner, is_clone) = self
+            .types
+            .opaques
+            .get(path)
+            .ok_or_else(|| format!("{path} has no C struct or opaque handle yet"))?;
+        if !self.can_use(owner, from) {
+            return Err(format!("{path} belongs to `{owner}`, not reachable from `{from}`"));
+        }
+        Ok(*is_clone)
+    }
+
+    fn interface_reachable(&self, path: &str, from: &str) -> Plan<()> {
+        let owner = self
+            .types
+            .interfaces
+            .get(path)
+            .ok_or_else(|| format!("interface {path} is not available for opaque handles"))?;
+        if !self.can_use(owner, from) {
+            return Err(format!("interface {path} belongs to `{owner}`, not reachable from `{from}`"));
+        }
+        Ok(())
     }
 
     fn enum_conversion(&self, path: &str, from: &str) -> Plan<(String, String)> {
@@ -346,6 +2105,9 @@ impl<'a> Generator<'a> {
             .enums
             .get(path)
             .ok_or_else(|| format!("the enumeration {path} has no conversion yet"))?;
+        if !self.can_use(area, from) {
+            return Err(format!("the enumeration {path} belongs to `{area}`, not reachable from `{from}`"));
+        }
         let module = self.area_path(area, from);
         Ok((
             format!("{module}::enums::{name}_from"),
@@ -359,6 +2121,9 @@ impl<'a> Generator<'a> {
             .structs
             .get(path)
             .ok_or_else(|| format!("{path} has no C struct yet"))?;
+        if !self.can_use(area, from) {
+            return Err(format!("{path} belongs to `{area}`, not reachable from `{from}`"));
+        }
         Ok((
             format!("{}::{name}", self.area_path(area, from)),
             name.clone(),
@@ -369,7 +2134,7 @@ impl<'a> Generator<'a> {
     fn text_argument(ty: &str, name: &str) -> Option<String> {
         let compact: String = ty.chars().filter(|ch| !ch.is_whitespace()).collect();
         Some(match compact.as_str() {
-            "&str" | "&'staticstr" | "implInto<String>" | "implAsRef<str>" => name.to_string(),
+            "&str" | "implInto<String>" | "implAsRef<str>" => name.to_string(),
             "String" => format!("{name}.to_owned()"),
             "&String" => format!("&{name}.to_owned()"),
             "Rc<str>" | "std::rc::Rc<str>" => format!("std::rc::Rc::<str>::from({name})"),
@@ -411,13 +2176,17 @@ impl<'a> Generator<'a> {
                 Ok(ParamPlan {
                     params: vec![plain(ty)],
                     prelude: Vec::new(),
+                    wrappers: Vec::new(),
                     argument,
+                    fails_on_zero: false,
                 })
             }
             Shape::Duration => Ok(ParamPlan {
                 params: vec![plain(ctype("i64", "int64_t"))],
                 prelude: Vec::new(),
+                wrappers: Vec::new(),
                 argument: format!("shim::duration({c})?"),
+                fails_on_zero: false,
             }),
             Shape::Ref {
                 inner,
@@ -429,7 +2198,9 @@ impl<'a> Generator<'a> {
                 Ok(ParamPlan {
                     params: vec![plain(ctype("i32", "int32_t"))],
                     prelude: Vec::new(),
+                    wrappers: Vec::new(),
                     argument: format!("{from}({c})?"),
+                    fails_on_zero: false,
                 })
             }
             Shape::Ref {
@@ -443,17 +2214,24 @@ impl<'a> Generator<'a> {
                 Ok(ParamPlan {
                     params: vec![plain(ctype("i32", "int32_t"))],
                     prelude: vec![format!("let {c} = {from}({c})?;")],
+                    wrappers: Vec::new(),
                     argument: format!("&{c}"),
+                    fails_on_zero: false,
                 })
             }
             Shape::Class {
                 path,
                 by: ClassUse::Ref,
-            } => Ok(ParamPlan {
-                params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
-                prelude: vec![format!("let {c} = shim::object::<::{path}>({c})?;")],
-                argument: c.clone(),
-            }),
+            } => {
+                self.class_reachable(path, area)?;
+                Ok(ParamPlan {
+                    params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                    prelude: vec![format!("let {c} = shim::object::<::{path}>({c})?;")],
+                    wrappers: Vec::new(),
+                    argument: c.clone(),
+                    fails_on_zero: true,
+                })
+            }
             Shape::Ref {
                 inner,
                 mutable: false,
@@ -464,41 +2242,193 @@ impl<'a> Generator<'a> {
                 if *by == ClassUse::Weak {
                     return Err("a weak reference".to_string());
                 }
+                self.class_reachable(path, area)?;
                 Ok(ParamPlan {
                     params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
                     prelude: vec![format!("let {c} = shim::object::<::{path}>({c})?;")],
+                    wrappers: Vec::new(),
                     argument: format!("&{c}"),
+                    fails_on_zero: true,
                 })
             }
             Shape::Struct(path) => {
-                let (mirror, c_name) = self.mirror(path, area)?;
+                if let Ok((mirror, c_name)) = self.mirror(path, area) {
+                    Ok(ParamPlan {
+                        params: vec![plain(CType {
+                            rust: mirror,
+                            c: c_name,
+                        })],
+                        prelude: Vec::new(),
+                        wrappers: Vec::new(),
+                        argument: format!("{c}.into_rust()?"),
+                        fails_on_zero: false,
+                    })
+                } else {
+                    let is_clone = self.opaque_clone(path, area)?;
+                    let opaque = self.opaque_path(area);
+                    let fetch = if is_clone { "clone_value" } else { "take" };
+                    Ok(ParamPlan {
+                        params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                        prelude: vec![format!("let {c} = {opaque}::{fetch}::<::{path}>({c})?;")],
+                        wrappers: Vec::new(),
+                        argument: c.clone(),
+                        fails_on_zero: true,
+                    })
+                }
+            }
+            Shape::DataEnum(path) => {
+                let is_clone = self.opaque_clone(path, area)?;
+                let opaque = self.opaque_path(area);
+                let fetch = if is_clone { "clone_value" } else { "take" };
                 Ok(ParamPlan {
-                    params: vec![plain(CType {
-                        rust: mirror,
-                        c: c_name,
-                    })],
-                    prelude: Vec::new(),
-                    argument: format!("{c}.into_rust()?"),
+                    params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                    prelude: vec![format!("let {c} = {opaque}::{fetch}::<::{path}>({c})?;")],
+                    wrappers: Vec::new(),
+                    argument: c.clone(),
+                    fails_on_zero: true,
                 })
+            }
+            Shape::Ref { inner, mutable }
+                if matches!(**inner, Shape::Struct(_) | Shape::DataEnum(_)) =>
+            {
+                let path = match &**inner {
+                    Shape::Struct(path) | Shape::DataEnum(path) => path,
+                    _ => unreachable!(),
+                };
+                if *mutable && is_static_mut_ref(ty) {
+                    return Err(format!("`&'static mut {path}` is not in this wave"));
+                }
+                if !*mutable && is_static_ref(ty) {
+                    let _ = self.opaque_clone(path, area)?;
+                    let opaque = self.opaque_path(area);
+                    return Ok(ParamPlan {
+                        params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                        prelude: vec![format!("let {c} = {opaque}::get_static::<::{path}>({c})?;")],
+                        wrappers: Vec::new(),
+                        argument: c.clone(),
+                        fails_on_zero: true,
+                    });
+                }
+                if !*mutable && matches!(**inner, Shape::Struct(_)) {
+                    if let Ok((mirror, c_name)) = self.mirror(path, area) {
+                        return Ok(ParamPlan {
+                            params: vec![plain(CType {
+                                rust: format!("*const {mirror}"),
+                                c: format!("const {c_name}*"),
+                            })],
+                            prelude: vec![format!(
+                                "let {c} = unsafe {{ shim::value({c}) }}?.into_rust()?;"
+                            )],
+                            wrappers: Vec::new(),
+                            argument: format!("&{c}"),
+                            fails_on_zero: true,
+                        });
+                    }
+                }
+                let _ = self.opaque_clone(path, area)?;
+                let opaque = self.opaque_path(area);
+                let with_fn = if *mutable { "with_mut" } else { "with" };
+                Ok(ParamPlan {
+                    params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                    prelude: Vec::new(),
+                    wrappers: vec![(
+                        format!("{opaque}::{with_fn}::<::{path}, _>({c}, |{c}| {{"),
+                        "})?;".to_string(),
+                    )],
+                    argument: c.clone(),
+                    fails_on_zero: true,
+                })
+            }
+            Shape::Shared(inner) => match &**inner {
+                Shape::Struct(path) | Shape::DataEnum(path) => {
+                    let _ = self.opaque_clone(path, area)?;
+                    let opaque = self.opaque_path(area);
+                    match parse_shared_ptr(ty) {
+                        Some(SharedPtr::Rc) => Ok(ParamPlan {
+                            params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                            prelude: vec![format!("let {c} = {opaque}::get_rc::<::{path}>({c})?;")],
+                            wrappers: Vec::new(),
+                            argument: c.clone(),
+                            fails_on_zero: true,
+                        }),
+                        Some(SharedPtr::RefRc) => Ok(ParamPlan {
+                            params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                            prelude: vec![format!("let {c} = {opaque}::get_rc::<::{path}>({c})?;")],
+                            wrappers: Vec::new(),
+                            argument: format!("&{c}"),
+                            fails_on_zero: true,
+                        }),
+                        Some(SharedPtr::Arc) => Ok(ParamPlan {
+                            params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                            prelude: vec![format!("let {c} = {opaque}::get_arc::<::{path}>({c})?;")],
+                            wrappers: Vec::new(),
+                            argument: c.clone(),
+                            fails_on_zero: true,
+                        }),
+                        Some(SharedPtr::RefArc) => Ok(ParamPlan {
+                            params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                            prelude: vec![format!("let {c} = {opaque}::get_arc::<::{path}>({c})?;")],
+                            wrappers: Vec::new(),
+                            argument: format!("&{c}"),
+                            fails_on_zero: true,
+                        }),
+                        _ => Err(format!("shared parameter `{ty}` is not in this wave")),
+                    }
+                }
+                _ => Err(format!("shared parameter `{ty}` is not in this wave")),
+            },
+            Shape::Ref {
+                inner,
+                mutable: false,
+            } if matches!(**inner, Shape::Shared(_)) => {
+                let Shape::Shared(target) = &**inner else {
+                    unreachable!()
+                };
+                match &**target {
+                    Shape::Struct(path) | Shape::DataEnum(path) => {
+                        let _ = self.opaque_clone(path, area)?;
+                        let opaque = self.opaque_path(area);
+                        match parse_shared_ptr(ty) {
+                            Some(SharedPtr::RefRc) => Ok(ParamPlan {
+                                params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                                prelude: vec![format!("let {c} = {opaque}::get_rc::<::{path}>({c})?;")],
+                                wrappers: Vec::new(),
+                                argument: format!("&{c}"),
+                                fails_on_zero: true,
+                            }),
+                            Some(SharedPtr::RefArc) => Ok(ParamPlan {
+                                params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                                prelude: vec![format!("let {c} = {opaque}::get_arc::<::{path}>({c})?;")],
+                                wrappers: Vec::new(),
+                                argument: format!("&{c}"),
+                                fails_on_zero: true,
+                            }),
+                            _ => Err(format!("borrowed shared parameter `{ty}` is not in this wave")),
+                        }
+                    }
+                    _ => Err(format!("borrowed shared parameter `{ty}` is not in this wave")),
+                }
+            }
+            Shape::Interface(path) => self.interface_param(&c, ty, path, area, false),
+            Shape::Ref {
+                inner,
+                mutable: _,
+            } if matches!(**inner, Shape::Interface(_)) => {
+                let Shape::Interface(path) = &**inner else {
+                    unreachable!()
+                };
+                self.interface_param(&c, ty, path, area, false)
             }
             Shape::Ref {
                 inner,
                 mutable: false,
-            } if matches!(**inner, Shape::Struct(_)) => {
-                let Shape::Struct(path) = &**inner else {
-                    unreachable!()
-                };
-                let (mirror, c_name) = self.mirror(path, area)?;
-                Ok(ParamPlan {
-                    params: vec![plain(CType {
-                        rust: format!("*const {mirror}"),
-                        c: format!("const {c_name}*"),
-                    })],
-                    prelude: vec![format!(
-                        "let {c} = unsafe {{ shim::value({c}) }}?.into_rust()?;"
-                    )],
-                    argument: format!("&{c}"),
-                })
+            } if matches!(**inner, Shape::Option(_)) => {
+                let inner_ty = ty.trim().strip_prefix('&').unwrap_or(ty).trim();
+                let mut plan = self.param(name, inner_ty, inner, area, used)?;
+                let arg = plan.argument;
+                plan.prelude.push(format!("let {c}_opt = {arg};"));
+                plan.argument = format!("&{c}_opt");
+                Ok(plan)
             }
             Shape::Option(inner) => {
                 let has = safe_name(&format!("has_{name}"), used);
@@ -507,15 +2437,33 @@ impl<'a> Generator<'a> {
                     ty: ctype("bool", "bool"),
                     zero: "false".to_string(),
                 };
+                let inner_ty = option_inner(ty);
                 match &**inner {
-                    Shape::Prim(kind) if !matches!(*kind, "usize" | "isize" | "char") => {
+                    Shape::Prim(kind) => {
                         let ty = prim(kind).ok_or_else(|| format!("a {kind} has no C form"))?;
+                        let expr = match *kind {
+                            "usize" => format!("if {has} {{ Some(shim::index({c})?) }} else {{ None }}"),
+                            "isize" => format!("if {has} {{ Some(shim::signed_index({c})?) }} else {{ None }}"),
+                            "char" => format!("if {has} {{ Some(shim::character({c})?) }} else {{ None }}"),
+                            _ => format!("{has}.then_some({c})"),
+                        };
                         Ok(ParamPlan {
                             params: vec![has_param, plain(ty)],
                             prelude: Vec::new(),
-                            argument: format!("{has}.then_some({c})"),
+                            wrappers: Vec::new(),
+                            argument: expr,
+                            fails_on_zero: false,
                         })
                     }
+                    Shape::Duration => Ok(ParamPlan {
+                        params: vec![has_param, plain(ctype("i64", "int64_t"))],
+                        prelude: vec![format!(
+                            "let {c} = if {has} {{ Some(shim::duration({c})?) }} else {{ None }};"
+                        )],
+                        wrappers: Vec::new(),
+                        argument: c.clone(),
+                        fails_on_zero: false,
+                    }),
                     Shape::Enum(path) => {
                         let (from, _) = self.enum_conversion(path, area)?;
                         Ok(ParamPlan {
@@ -523,19 +2471,26 @@ impl<'a> Generator<'a> {
                             prelude: vec![format!(
                                 "let {c} = if {has} {{ Some({from}({c})?) }} else {{ None }};"
                             )],
+                            wrappers: Vec::new(),
                             argument: c.clone(),
+                            fails_on_zero: false,
                         })
                     }
                     Shape::Class {
                         path,
                         by: ClassUse::Ref,
-                    } => Ok(ParamPlan {
-                        params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
-                        prelude: vec![format!(
-                            "let {c} = shim::optional_object::<::{path}>({c})?;"
-                        )],
-                        argument: c.clone(),
-                    }),
+                    } => {
+                        self.class_reachable(path, area)?;
+                        Ok(ParamPlan {
+                            params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                            prelude: vec![format!(
+                                "let {c} = shim::optional_object::<::{path}>({c})?;"
+                            )],
+                            wrappers: Vec::new(),
+                            argument: c.clone(),
+                            fails_on_zero: false,
+                        })
+                    }
                     Shape::Ref {
                         inner: class,
                         mutable: false,
@@ -550,20 +2505,177 @@ impl<'a> Generator<'a> {
                         let Shape::Class { path, .. } = &**class else {
                             unreachable!()
                         };
+                        self.class_reachable(path, area)?;
                         Ok(ParamPlan {
                             params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
                             prelude: vec![format!(
                                 "let {c} = shim::optional_object::<::{path}>({c})?;"
                             )],
+                            wrappers: Vec::new(),
                             argument: format!("{c}.as_deref()"),
+                            fails_on_zero: false,
                         })
                     }
+                    Shape::Struct(path) => {
+                        if let Ok((mirror, c_name)) = self.mirror(path, area) {
+                            Ok(ParamPlan {
+                                params: vec![
+                                    has_param,
+                                    plain(CType {
+                                        rust: mirror,
+                                        c: c_name,
+                                    }),
+                                ],
+                                prelude: vec![format!(
+                                    "let {c} = if {has} {{ Some({c}.into_rust()?) }} else {{ None }};"
+                                )],
+                                wrappers: Vec::new(),
+                                argument: c.clone(),
+                                fails_on_zero: false,
+                            })
+                        } else {
+                            let is_clone = self.opaque_clone(path, area)?;
+                            let opaque = self.opaque_path(area);
+                            let fetch = if is_clone {
+                                "optional_clone_value"
+                            } else {
+                                "optional_take"
+                            };
+                            Ok(ParamPlan {
+                                params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                                prelude: vec![format!(
+                                    "let {c} = {opaque}::{fetch}::<::{path}>({c})?;"
+                                )],
+                                wrappers: Vec::new(),
+                                argument: c.clone(),
+                                fails_on_zero: false,
+                            })
+                        }
+                    }
+                    Shape::DataEnum(path) => {
+                        let is_clone = self.opaque_clone(path, area)?;
+                        let opaque = self.opaque_path(area);
+                        let fetch = if is_clone {
+                            "optional_clone_value"
+                        } else {
+                            "optional_take"
+                        };
+                        Ok(ParamPlan {
+                            params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                            prelude: vec![format!(
+                                "let {c} = {opaque}::{fetch}::<::{path}>({c})?;"
+                            )],
+                            wrappers: Vec::new(),
+                            argument: c.clone(),
+                            fails_on_zero: false,
+                        })
+                    }
+                    Shape::Ref { inner: target, mutable }
+                        if matches!(**target, Shape::Struct(_) | Shape::DataEnum(_)) =>
+                    {
+                        let path = match &**target {
+                            Shape::Struct(path) | Shape::DataEnum(path) => path,
+                            _ => unreachable!(),
+                        };
+                        if *mutable && is_static_mut_ref(&inner_ty) {
+                            return Err(format!("`Option<&'static mut {path}>` is not in this wave"));
+                        }
+                        if !*mutable && is_static_ref(&inner_ty) {
+                            let _ = self.opaque_clone(path, area)?;
+                            let opaque = self.opaque_path(area);
+                            return Ok(ParamPlan {
+                                params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                                prelude: vec![format!(
+                                    "let {c} = {opaque}::optional_get_static::<::{path}>({c})?;"
+                                )],
+                                wrappers: Vec::new(),
+                                argument: c.clone(),
+                                fails_on_zero: false,
+                            });
+                        }
+                        if !*mutable && matches!(**target, Shape::Struct(_)) {
+                            if let Ok((mirror, c_name)) = self.mirror(path, area) {
+                                return Ok(ParamPlan {
+                                    params: vec![
+                                        has_param,
+                                        plain(CType {
+                                            rust: mirror,
+                                            c: c_name,
+                                        }),
+                                    ],
+                                    prelude: vec![format!(
+                                        "let {c} = if {has} {{ Some({c}.into_rust()?) }} else {{ None }};"
+                                    )],
+                                    wrappers: Vec::new(),
+                                    argument: format!("{c}.as_ref()"),
+                                    fails_on_zero: false,
+                                });
+                            }
+                        }
+                        let _ = self.opaque_clone(path, area)?;
+                        let opaque = self.opaque_path(area);
+                        let with_fn = if *mutable {
+                            "optional_with_mut"
+                        } else {
+                            "optional_with"
+                        };
+                        Ok(ParamPlan {
+                            params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                            prelude: Vec::new(),
+                            wrappers: vec![(
+                                format!("{opaque}::{with_fn}::<::{path}, _>({c}, |{c}| {{"),
+                                "})?;".to_string(),
+                            )],
+                            argument: c.clone(),
+                            fails_on_zero: false,
+                        })
+                    }
+                    Shape::Shared(target)
+                        if matches!(**target, Shape::Struct(_) | Shape::DataEnum(_)) =>
+                    {
+                        let path = match &**target {
+                            Shape::Struct(path) | Shape::DataEnum(path) => path,
+                            _ => unreachable!(),
+                        };
+                        let _ = self.opaque_clone(path, area)?;
+                        let opaque = self.opaque_path(area);
+                        match parse_shared_ptr(&inner_ty) {
+                            Some(SharedPtr::Rc) => Ok(ParamPlan {
+                                params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                                prelude: vec![format!(
+                                    "let {c} = {opaque}::optional_get_rc::<::{path}>({c})?;"
+                                )],
+                                wrappers: Vec::new(),
+                                argument: c.clone(),
+                                fails_on_zero: false,
+                            }),
+                            Some(SharedPtr::Arc) => Ok(ParamPlan {
+                                params: vec![plain(ctype("FerroHandle", "FerroHandle"))],
+                                prelude: vec![format!(
+                                    "let {c} = {opaque}::optional_get_arc::<::{path}>({c})?;"
+                                )],
+                                wrappers: Vec::new(),
+                                argument: c.clone(),
+                                fails_on_zero: false,
+                            }),
+                            _ => Err(format!("an optional {inner_ty} is not in this wave")),
+                        }
+                    }
+                    Shape::Interface(path) => self.interface_param(&c, &inner_ty, path, area, true),
+                    Shape::Ref {
+                        inner: target,
+                        mutable: _,
+                    } if matches!(**target, Shape::Interface(_)) => {
+                        let Shape::Interface(path) = &**target else {
+                            unreachable!()
+                        };
+                        self.interface_param(&c, &inner_ty, path, area, true)
+                    }
                     text if is_text(text) => {
-                        let inner_ty = option_inner(ty);
                         let compact: String =
                             inner_ty.chars().filter(|ch| !ch.is_whitespace()).collect();
                         let convert = match compact.as_str() {
-                            "&str" | "&'staticstr" => "",
+                            "&str" => "",
                             "String" => ".map(str::to_owned)",
                             _ => return Err(format!("optional text written as `{ty}`")),
                         };
@@ -577,7 +2689,9 @@ impl<'a> Generator<'a> {
                             prelude: vec![format!(
                                 "let {c} = if {has} {{ Some(unsafe {{ shim::text({c}, {length}) }}?) }} else {{ None }};"
                             )],
+                            wrappers: Vec::new(),
                             argument: format!("{c}{convert}"),
+                            fails_on_zero: false,
                         })
                     }
                     other => Err(format!("an optional {} is not in this wave", other.text())),
@@ -589,6 +2703,9 @@ impl<'a> Generator<'a> {
                 output,
             } => self.callback_param(&c, ty, kind, inputs, output, area, used),
             Shape::Ref { inner, mutable } if matches!(**inner, Shape::Slice(_)) => {
+                if is_static_ref(ty) || is_static_mut_ref(ty) {
+                    return Err(format!("`{ty}` is not in this wave"));
+                }
                 let Shape::Slice(item) = &**inner else {
                     unreachable!()
                 };
@@ -602,6 +2719,9 @@ impl<'a> Generator<'a> {
                 inner,
                 mutable: false,
             } if matches!(**inner, Shape::Array(..)) => {
+                if is_static_ref(ty) {
+                    return Err(format!("`{ty}` is not in this wave"));
+                }
                 let Shape::Array(item, length) = &**inner else {
                     unreachable!()
                 };
@@ -611,6 +2731,108 @@ impl<'a> Generator<'a> {
                 "a parameter of the shape {} is not in this wave",
                 other.text()
             )),
+        }
+    }
+
+    fn interface_param(
+        &self,
+        c: &str,
+        ty: &str,
+        path: &str,
+        area: &str,
+        optional: bool,
+    ) -> Plan<ParamPlan> {
+        self.interface_reachable(path, area)?;
+        let (ptr, bounds) = parse_dyn_ptr(ty)
+            .ok_or_else(|| format!("interface parameter `{ty}` is not in this wave"))?;
+        let opaque = self.opaque_path(area);
+        let dyn_ty = format!("dyn ::{path}{bounds}");
+        let param = CParam {
+            name: c.to_string(),
+            ty: ctype("FerroHandle", "FerroHandle"),
+            zero: "0".to_string(),
+        };
+        let fails_on_zero = !optional;
+        match ptr {
+            DynPtr::Rc => {
+                let get = if optional { "optional_get_rc_dyn" } else { "get_rc_dyn" };
+                Ok(ParamPlan {
+                    params: vec![param],
+                    prelude: vec![format!("let {c} = {opaque}::{get}::<{dyn_ty}>({c})?;")],
+                    wrappers: Vec::new(),
+                    argument: c.to_string(),
+                    fails_on_zero,
+                })
+            }
+            DynPtr::RefRc => {
+                let get = if optional { "optional_get_rc_dyn" } else { "get_rc_dyn" };
+                Ok(ParamPlan {
+                    params: vec![param],
+                    prelude: vec![format!("let {c} = {opaque}::{get}::<{dyn_ty}>({c})?;")],
+                    wrappers: Vec::new(),
+                    argument: if optional {
+                        format!("{c}.as_ref()")
+                    } else {
+                        format!("&{c}")
+                    },
+                    fails_on_zero,
+                })
+            }
+            DynPtr::Arc => {
+                let get = if optional { "optional_get_arc_dyn" } else { "get_arc_dyn" };
+                Ok(ParamPlan {
+                    params: vec![param],
+                    prelude: vec![format!("let {c} = {opaque}::{get}::<{dyn_ty}>({c})?;")],
+                    wrappers: Vec::new(),
+                    argument: c.to_string(),
+                    fails_on_zero,
+                })
+            }
+            DynPtr::RefArc => {
+                let get = if optional { "optional_get_arc_dyn" } else { "get_arc_dyn" };
+                Ok(ParamPlan {
+                    params: vec![param],
+                    prelude: vec![format!("let {c} = {opaque}::{get}::<{dyn_ty}>({c})?;")],
+                    wrappers: Vec::new(),
+                    argument: if optional {
+                        format!("{c}.as_ref()")
+                    } else {
+                        format!("&{c}")
+                    },
+                    fails_on_zero,
+                })
+            }
+            DynPtr::Ref => {
+                let with_fn = if optional { "optional_with_dyn" } else { "with_dyn" };
+                Ok(ParamPlan {
+                    params: vec![param],
+                    prelude: Vec::new(),
+                    wrappers: vec![(
+                        format!("{opaque}::{with_fn}::<{dyn_ty}, _>({c}, |{c}| {{"),
+                        "})?;".to_string(),
+                    )],
+                    argument: c.to_string(),
+                    fails_on_zero,
+                })
+            }
+            DynPtr::RefMut => {
+                let with_fn = if optional {
+                    "optional_with_mut_dyn"
+                } else {
+                    "with_mut_dyn"
+                };
+                Ok(ParamPlan {
+                    params: vec![param],
+                    prelude: Vec::new(),
+                    wrappers: vec![(
+                        format!("{opaque}::{with_fn}::<{dyn_ty}, _>({c}, |{c}| {{"),
+                        "})?;".to_string(),
+                    )],
+                    argument: c.to_string(),
+                    fails_on_zero,
+                })
+            }
+            DynPtr::Box => Err(format!("owned Box<dyn {path}> parameter is not in this wave")),
         }
     }
 
@@ -634,7 +2856,9 @@ impl<'a> Generator<'a> {
             prelude: vec![format!(
                 "let {c} = unsafe {{ shim::text({c}, {length}) }}?;"
             )],
+            wrappers: Vec::new(),
             argument,
+            fails_on_zero: true,
         })
     }
 
@@ -768,6 +2992,7 @@ impl<'a> Generator<'a> {
                     call_args.join(", ")
                 ),
             ],
+            wrappers: Vec::new(),
             argument: if wrap.is_empty() {
                 c.to_string()
             } else if wrap == "&" {
@@ -775,6 +3000,7 @@ impl<'a> Generator<'a> {
             } else {
                 format!("{wrap}({c})")
             },
+            fails_on_zero: true,
         })
     }
 
@@ -826,28 +3052,94 @@ impl<'a> Generator<'a> {
                     prelude: vec![format!(
                         "let {c} = unsafe {{ shim::{call}({c}, {count}) }}?;"
                     )],
+                    wrappers: Vec::new(),
                     argument: if owned {
                         format!("{c}.to_vec()")
                     } else {
                         c.to_string()
                     },
+                    fails_on_zero: false,
                 })
             }
             Shape::Struct(path) if !mutable => {
-                let (mirror, c_name) = self.mirror(path, area)?;
+                if let Ok((mirror, c_name)) = self.mirror(path, area) {
+                    Ok(ParamPlan {
+                        params: vec![
+                            CParam {
+                                name: c.to_string(),
+                                ty: CType { rust: format!("*const {mirror}"), c: format!("const {c_name}*") },
+                                zero: "std::ptr::null()".to_string(),
+                            },
+                            count_param,
+                        ],
+                        prelude: vec![format!(
+                            "let {c} = unsafe {{ shim::slice({c}, {count}) }}?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;"
+                        )],
+                        wrappers: Vec::new(),
+                        argument: if owned { c.to_string() } else { format!("&{c}") },
+                        fails_on_zero: false,
+                    })
+                } else {
+                    let is_clone = self.opaque_clone(path, area)?;
+                    let opaque = self.opaque_path(area);
+                    let fetch = if is_clone { "clone_value" } else { "take" };
+                    Ok(ParamPlan {
+                        params: vec![
+                            CParam {
+                                name: c.to_string(),
+                                ty: ctype("*const FerroHandle", "const FerroHandle*"),
+                                zero: "std::ptr::null()".to_string(),
+                            },
+                            count_param,
+                        ],
+                        prelude: vec![format!(
+                            "let {c} = unsafe {{ shim::slice({c}, {count}) }}?.iter().map(|&h| {opaque}::{fetch}::<::{path}>(h)).collect::<shim::Outcome<Vec<_>>>()?;"
+                        )],
+                        wrappers: Vec::new(),
+                        argument: if owned { c.to_string() } else { format!("&{c}") },
+                        fails_on_zero: false,
+                    })
+                }
+            }
+            Shape::Enum(path) if !mutable => {
+                let (from, _) = self.enum_conversion(path, area)?;
                 Ok(ParamPlan {
                     params: vec![
                         CParam {
                             name: c.to_string(),
-                            ty: CType { rust: format!("*const {mirror}"), c: format!("const {c_name}*") },
+                            ty: ctype("*const i32", "const int32_t*"),
                             zero: "std::ptr::null()".to_string(),
                         },
                         count_param,
                     ],
                     prelude: vec![format!(
-                        "let {c} = unsafe {{ shim::slice({c}, {count}) }}?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;"
+                        "let {c} = unsafe {{ shim::slice({c}, {count}) }}?.iter().map(|&v| {from}(v)).collect::<shim::Outcome<Vec<_>>>()?;"
                     )],
+                    wrappers: Vec::new(),
                     argument: if owned { c.to_string() } else { format!("&{c}") },
+                    fails_on_zero: false,
+                })
+            }
+            Shape::Class {
+                path,
+                by: ClassUse::Ref,
+            } if !mutable => {
+                self.class_reachable(path, area)?;
+                Ok(ParamPlan {
+                    params: vec![
+                        CParam {
+                            name: c.to_string(),
+                            ty: ctype("*const FerroHandle", "const FerroHandle*"),
+                            zero: "std::ptr::null()".to_string(),
+                        },
+                        count_param,
+                    ],
+                    prelude: vec![format!(
+                        "let {c} = unsafe {{ shim::slice({c}, {count}) }}?.iter().map(|&h| shim::object::<::{path}>(h)).collect::<shim::Outcome<Vec<_>>>()?;"
+                    )],
+                    wrappers: Vec::new(),
+                    argument: if owned { c.to_string() } else { format!("&{c}") },
+                    fails_on_zero: false,
                 })
             }
             other => Err(format!(
@@ -873,6 +3165,40 @@ impl<'a> Generator<'a> {
             .ok_or("an array of values that are not numbers")?;
         let length = crate::items::integer_of(length)
             .ok_or_else(|| format!("an array of {length} items"))?;
+        if matches!(*kind, "u8" | "u16") {
+            let count = format!("{c}_count");
+            return Ok(ParamPlan {
+                params: vec![
+                    CParam {
+                        name: c.to_string(),
+                        ty: CType {
+                            rust: format!("*const {}", ty.rust),
+                            c: format!("const {}*", ty.c),
+                        },
+                        zero: "std::ptr::null()".to_string(),
+                    },
+                    CParam {
+                        name: count.clone(),
+                        ty: CType {
+                            rust: "i64".to_string(),
+                            c: "int64_t".to_string(),
+                        },
+                        zero: "0".to_string(),
+                    },
+                ],
+                prelude: vec![format!(
+                    "let {c}: [{}; {length}] = unsafe {{ shim::slice({c}, {count}) }}?.try_into().map_err(|_| shim::fault(shim::FERRO_INVALID_ARGUMENT, \"the array length does not match\"))?;",
+                    ty.rust
+                )],
+                wrappers: Vec::new(),
+                argument: if by_reference {
+                    format!("&{c}")
+                } else {
+                    c.to_string()
+                },
+                fails_on_zero: length > 0,
+            });
+        }
         Ok(ParamPlan {
             params: vec![CParam {
                 name: c.to_string(),
@@ -883,11 +3209,13 @@ impl<'a> Generator<'a> {
                 zero: "std::ptr::null()".to_string(),
             }],
             prelude: vec![format!("let {c} = *unsafe {{ shim::value({c}) }}?;")],
+            wrappers: Vec::new(),
             argument: if by_reference {
                 format!("&{c}")
             } else {
                 c.to_string()
             },
+            fails_on_zero: true,
         })
     }
 
@@ -900,15 +3228,44 @@ impl<'a> Generator<'a> {
         area: &str,
         used: &mut HashSet<String>,
     ) -> Plan<OutPlan> {
-        let (item_rust, item_c, convert) = match item {
+        enum SeqItem {
+            Plain(String, String),
+            Mirror(String, String),
+            Enum(String),
+            Class,
+            Opaque { is_clone: bool },
+        }
+        let moved = ty.trim_start().starts_with("Vec<");
+        let kind = match item {
             Shape::Prim(kind) if plain_prim(kind) => {
                 let ty = prim(kind).ok_or("no C form")?;
-                (ty.rust, ty.c, None)
+                SeqItem::Plain(ty.rust, ty.c)
             }
             Shape::Struct(path) => {
-                let (mirror, c_name) = self.mirror(path, area)?;
-                (mirror.clone(), c_name, Some(mirror))
+                if let Ok((mirror, c_name)) = self.mirror(path, area) {
+                    SeqItem::Mirror(mirror, c_name)
+                } else {
+                    let is_clone = self.opaque_clone(path, area)?;
+                    if !moved && !is_clone {
+                        return Err(format!("borrowed sequence of non-Clone {path}"));
+                    }
+                    SeqItem::Opaque { is_clone }
+                }
             }
+            Shape::DataEnum(path) => {
+                let is_clone = self.opaque_clone(path, area)?;
+                if !moved && !is_clone {
+                    return Err(format!("borrowed sequence of non-Clone {path}"));
+                }
+                SeqItem::Opaque { is_clone }
+            }
+            Shape::Enum(path) => {
+                let (_, to) = self.enum_conversion(path, area)?;
+                SeqItem::Enum(to)
+            }
+            Shape::Class {
+                by: ClassUse::Ref, ..
+            } => SeqItem::Class,
             other => {
                 return Err(format!(
                     "a sequence of {} is not in this wave",
@@ -916,7 +3273,17 @@ impl<'a> Generator<'a> {
                 ))
             }
         };
+        let (item_rust, item_c) = match &kind {
+            SeqItem::Plain(r, c) | SeqItem::Mirror(r, c) => (r.clone(), c.clone()),
+            SeqItem::Enum(_) => ("i32".to_string(), "int32_t".to_string()),
+            SeqItem::Class | SeqItem::Opaque { .. } => {
+                ("FerroHandle".to_string(), "FerroHandle".to_string())
+            }
+        };
         if self.view_form.get() {
+            if !matches!(kind, SeqItem::Plain(..) | SeqItem::Mirror(..)) {
+                return Err("view form only for plain and C-struct sequences".to_string());
+            }
             let out = out_name("out", used);
             let memory = format!("{}::memory", self.area_path("base", area));
             let slice = if area == "base" {
@@ -924,13 +3291,13 @@ impl<'a> Generator<'a> {
             } else {
                 "::ferroui_capi_base::FerroSlice".to_string()
             };
-            let moved = ty.trim_start().starts_with("Vec<");
-            let items = match &convert {
-                Some(mirror) => {
+            let items = match &kind {
+                SeqItem::Mirror(mirror, _) => {
                     format!("result.iter().map({mirror}::from_rust).collect::<Vec<_>>()")
                 }
-                None if moved => "result".to_string(),
-                None => "result.to_vec()".to_string(),
+                SeqItem::Plain(..) if moved => "result".to_string(),
+                SeqItem::Plain(..) => "result.to_vec()".to_string(),
+                _ => unreachable!(),
             };
             return Ok(OutPlan {
                 params: vec![CParam {
@@ -948,9 +3315,32 @@ impl<'a> Generator<'a> {
         let buffer = out_name("buffer", used);
         let capacity = out_name("capacity", used);
         let count = out_name("count", used);
-        let write = match &convert {
-            Some(mirror) => format!("{buffer}.set(result.iter().map({mirror}::from_rust))?;"),
-            None => format!("{buffer}.copy(&result[..])?;"),
+        let opaque = self.opaque_path(area);
+        let write = match &kind {
+            SeqItem::Mirror(mirror, _) => {
+                format!("{buffer}.set(result.iter().map({mirror}::from_rust))?;")
+            }
+            SeqItem::Plain(..) => {
+                if ty.trim_start().starts_with('&') {
+                    format!("{buffer}.copy(result)?;")
+                } else {
+                    format!("{buffer}.copy(&result)?;")
+                }
+            }
+            SeqItem::Enum(to) => format!("{buffer}.set(result.iter().copied().map({to}))?;"),
+            SeqItem::Class => format!(
+                "let handles: Vec<FerroHandle> = result.iter().map(shim::handle).collect::<shim::Outcome<Vec<_>>>()?; {buffer}.copy(&handles)?;"
+            ),
+            SeqItem::Opaque { is_clone } => {
+                if moved {
+                    format!("{buffer}.set(result.into_iter().map({opaque}::insert))?;")
+                } else {
+                    debug_assert!(*is_clone);
+                    format!(
+                        "{buffer}.set(result.iter().cloned().map({opaque}::insert))?;"
+                    )
+                }
+            }
         };
         Ok(OutPlan {
             params: vec![
@@ -977,6 +3367,86 @@ impl<'a> Generator<'a> {
                 "let {buffer} = unsafe {{ shim::slice_out({buffer}, {capacity}, {count}) }}?;"
             )],
             writes: vec![write],
+        })
+    }
+
+    fn interface_output(
+        &self,
+        ty: &str,
+        path: &str,
+        area: &str,
+        optional: bool,
+        used: &mut HashSet<String>,
+    ) -> Plan<OutPlan> {
+        self.interface_reachable(path, area)?;
+        let (ptr, bounds) = parse_dyn_ptr(ty)
+            .ok_or_else(|| format!("interface result `{ty}` is not in this wave"))?;
+        let opaque = self.opaque_path(area);
+        let dyn_ty = format!("dyn ::{path}{bounds}");
+        let name = out_name("out", used);
+        let param = CParam {
+            name: name.clone(),
+            ty: ctype("*mut FerroHandle", "FerroHandle*"),
+            zero: "std::ptr::null_mut()".to_string(),
+        };
+        let base_dyn_ty = format!("dyn ::{path}");
+        let insert_expr = match (ptr, optional, !bounds.is_empty()) {
+            (DynPtr::Rc, false, false) => format!("{opaque}::insert_rc_dyn::<{dyn_ty}>(result)"),
+            (DynPtr::Rc, false, true) => {
+                format!("{opaque}::insert_rc_dyn_as::<{dyn_ty}, {base_dyn_ty}>(result, |v| v)")
+            }
+            (DynPtr::RefRc, false, false) => {
+                format!("{opaque}::insert_rc_dyn::<{dyn_ty}>(result.clone())")
+            }
+            (DynPtr::RefRc, false, true) => {
+                format!("{opaque}::insert_rc_dyn_as::<{dyn_ty}, {base_dyn_ty}>(result.clone(), |v| v)")
+            }
+            (DynPtr::Arc, false, false) => format!("{opaque}::insert_arc_dyn::<{dyn_ty}>(result)"),
+            (DynPtr::Arc, false, true) => {
+                format!("{opaque}::insert_arc_dyn_as::<{dyn_ty}, {base_dyn_ty}>(result, |v| v)")
+            }
+            (DynPtr::RefArc, false, false) => {
+                format!("{opaque}::insert_arc_dyn::<{dyn_ty}>(result.clone())")
+            }
+            (DynPtr::RefArc, false, true) => {
+                format!("{opaque}::insert_arc_dyn_as::<{dyn_ty}, {base_dyn_ty}>(result.clone(), |v| v)")
+            }
+            (DynPtr::Box, false, _) => format!("{opaque}::insert_box_dyn::<{dyn_ty}>(result)"),
+            (DynPtr::Rc, true, false) => {
+                format!("{opaque}::optional_insert_rc_dyn::<{dyn_ty}>(result)")
+            }
+            (DynPtr::Rc, true, true) => {
+                format!("{opaque}::optional_insert_rc_dyn_as::<{dyn_ty}, {base_dyn_ty}>(result, |v| v)")
+            }
+            (DynPtr::RefRc, true, false) => {
+                format!("{opaque}::optional_insert_rc_dyn::<{dyn_ty}>(result.cloned())")
+            }
+            (DynPtr::RefRc, true, true) => {
+                format!("{opaque}::optional_insert_rc_dyn_as::<{dyn_ty}, {base_dyn_ty}>(result.cloned(), |v| v)")
+            }
+            (DynPtr::Arc, true, false) => {
+                format!("{opaque}::optional_insert_arc_dyn::<{dyn_ty}>(result)")
+            }
+            (DynPtr::Arc, true, true) => {
+                format!("{opaque}::optional_insert_arc_dyn_as::<{dyn_ty}, {base_dyn_ty}>(result, |v| v)")
+            }
+            (DynPtr::RefArc, true, false) => {
+                format!("{opaque}::optional_insert_arc_dyn::<{dyn_ty}>(result.cloned())")
+            }
+            (DynPtr::RefArc, true, true) => {
+                format!("{opaque}::optional_insert_arc_dyn_as::<{dyn_ty}, {base_dyn_ty}>(result.cloned(), |v| v)")
+            }
+            (DynPtr::Box, true, _) => {
+                format!("{opaque}::optional_insert_box_dyn::<{dyn_ty}>(result)")
+            }
+            (DynPtr::Ref | DynPtr::RefMut, _, _) => {
+                return Err(format!("borrowed &dyn {path} result cannot escape its borrow"))
+            }
+        };
+        Ok(OutPlan {
+            params: vec![param],
+            checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+            writes: vec![format!("{name}.set({insert_expr});")],
         })
     }
 
@@ -1100,39 +3570,180 @@ impl<'a> Generator<'a> {
                 })
             }
             Shape::Struct(path) => {
-                let (mirror, c_name) = self.mirror(path, area)?;
-                let (name, param) = out_param(
-                    CType {
-                        rust: mirror.clone(),
-                        c: c_name,
-                    },
-                    used,
-                );
+                if let Ok((mirror, c_name)) = self.mirror(path, area) {
+                    let (name, param) = out_param(
+                        CType {
+                            rust: mirror.clone(),
+                            c: c_name,
+                        },
+                        used,
+                    );
+                    Ok(OutPlan {
+                        params: vec![param],
+                        checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                        writes: vec![format!("{name}.set({mirror}::from_rust(&result));")],
+                    })
+                } else {
+                    let _ = self.opaque_clone(path, area)?;
+                    let opaque = self.opaque_path(area);
+                    let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
+                    Ok(OutPlan {
+                        params: vec![param],
+                        checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                        writes: vec![format!("{name}.set({opaque}::insert::<::{path}>(result));")],
+                    })
+                }
+            }
+            Shape::DataEnum(path) => {
+                let _ = self.opaque_clone(path, area)?;
+                let opaque = self.opaque_path(area);
+                let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
                 Ok(OutPlan {
                     params: vec![param],
                     checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
-                    writes: vec![format!("{name}.set({mirror}::from_rust(&result));")],
+                    writes: vec![format!("{name}.set({opaque}::insert::<::{path}>(result));")],
                 })
             }
             Shape::Ref {
                 inner,
                 mutable: false,
-            } if matches!(**inner, Shape::Struct(_)) => {
-                let Shape::Struct(path) = &**inner else {
-                    unreachable!()
+            } if matches!(**inner, Shape::Struct(_) | Shape::DataEnum(_)) => {
+                let path = match &**inner {
+                    Shape::Struct(path) | Shape::DataEnum(path) => path,
+                    _ => unreachable!(),
                 };
-                let (mirror, c_name) = self.mirror(path, area)?;
-                let (name, param) = out_param(
-                    CType {
-                        rust: mirror.clone(),
-                        c: c_name,
-                    },
-                    used,
-                );
+                if matches!(**inner, Shape::Struct(_)) {
+                    if let Ok((mirror, c_name)) = self.mirror(path, area) {
+                        let (name, param) = out_param(
+                            CType {
+                                rust: mirror.clone(),
+                                c: c_name,
+                            },
+                            used,
+                        );
+                        return Ok(OutPlan {
+                            params: vec![param],
+                            checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                            writes: vec![format!("{name}.set({mirror}::from_rust(result));")],
+                        });
+                    }
+                }
+                let is_clone = self.opaque_clone(path, area)?;
+                let opaque = self.opaque_path(area);
+                let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
+                if is_static_ref(ty) {
+                    return Ok(OutPlan {
+                        params: vec![param],
+                        checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                        writes: vec![format!(
+                            "{name}.set({opaque}::insert_static::<::{path}>(result));"
+                        )],
+                    });
+                }
+                if !is_clone {
+                    return Err(format!("borrowed &{path} result is not Clone"));
+                }
                 Ok(OutPlan {
                     params: vec![param],
                     checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
-                    writes: vec![format!("{name}.set({mirror}::from_rust(result));")],
+                    writes: vec![format!(
+                        "{name}.set({opaque}::insert_cloned::<::{path}>(result));"
+                    )],
+                })
+            }
+            Shape::Shared(inner) => match &**inner {
+                Shape::Struct(path) | Shape::DataEnum(path) => {
+                    let _ = self.opaque_clone(path, area)?;
+                    let opaque = self.opaque_path(area);
+                    let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
+                    let write = match parse_shared_ptr(ty) {
+                        Some(SharedPtr::Rc) => {
+                            format!("{name}.set({opaque}::insert_rc::<::{path}>(result));")
+                        }
+                        Some(SharedPtr::RefRc) => {
+                            format!("{name}.set({opaque}::insert_rc::<::{path}>(result.clone()));")
+                        }
+                        Some(SharedPtr::Arc) => {
+                            format!("{name}.set({opaque}::insert_arc::<::{path}>(result));")
+                        }
+                        Some(SharedPtr::RefArc) => {
+                            format!("{name}.set({opaque}::insert_arc::<::{path}>(result.clone()));")
+                        }
+                        Some(SharedPtr::Box) => {
+                            format!("{name}.set({opaque}::insert::<::{path}>(*result));")
+                        }
+                        None => return Err(format!("shared result `{ty}` is not in this wave")),
+                    };
+                    Ok(OutPlan {
+                        params: vec![param],
+                        checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                        writes: vec![write],
+                    })
+                }
+                _ => Err(format!("shared result `{ty}` is not in this wave")),
+            },
+            Shape::Ref {
+                inner,
+                mutable: false,
+            } if matches!(**inner, Shape::Shared(_)) => {
+                let Shape::Shared(target) = &**inner else {
+                    unreachable!()
+                };
+                match &**target {
+                    Shape::Struct(path) | Shape::DataEnum(path) => {
+                        let _ = self.opaque_clone(path, area)?;
+                        let opaque = self.opaque_path(area);
+                        let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
+                        let write = match parse_shared_ptr(ty) {
+                            Some(SharedPtr::RefRc) => {
+                                format!("{name}.set({opaque}::insert_rc::<::{path}>(result.clone()));")
+                            }
+                            Some(SharedPtr::RefArc) => {
+                                format!("{name}.set({opaque}::insert_arc::<::{path}>(result.clone()));")
+                            }
+                            _ => return Err(format!("borrowed shared result `{ty}` is not in this wave")),
+                        };
+                        Ok(OutPlan {
+                            params: vec![param],
+                            checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                            writes: vec![write],
+                        })
+                    }
+                    _ => Err(format!("borrowed shared result `{ty}` is not in this wave")),
+                }
+            }
+            Shape::Interface(path) => self.interface_output(ty, path, area, false, used),
+            Shape::Ref {
+                inner,
+                mutable: false,
+            } if matches!(**inner, Shape::Interface(_)) => {
+                let Shape::Interface(path) = &**inner else {
+                    unreachable!()
+                };
+                self.interface_output(ty, path, area, false, used)
+            }
+            Shape::Tuple(items) if items.len() >= 2 && items.len() <= 4 => {
+                let inner_tys = tuple_inners(ty)
+                    .filter(|parts| parts.len() == items.len())
+                    .ok_or_else(|| format!("tuple result `{ty}` could not be split"))?;
+                let mut params = Vec::new();
+                let mut checks = Vec::new();
+                let mut writes = vec!["let tuple_result = result;".to_string()];
+                for (index, (item_ty, item_shape)) in
+                    inner_tys.iter().zip(items.iter()).enumerate()
+                {
+                    let sub = self.output(item_ty, item_shape, area, used)?;
+                    params.extend(sub.params);
+                    checks.extend(sub.checks);
+                    writes.push(format!(
+                        "{{ let result = tuple_result.{index}; {} }}",
+                        sub.writes.join(" ")
+                    ));
+                }
+                Ok(OutPlan {
+                    params,
+                    checks,
+                    writes,
                 })
             }
             Shape::Option(inner) => {
@@ -1149,6 +3760,141 @@ impl<'a> Generator<'a> {
                                 "{name}.set(shim::optional_handle(result.as_ref())?);"
                             )],
                         })
+                    }
+                    Shape::Ref {
+                        inner: class,
+                        mutable: false,
+                    } if matches!(
+                        **class,
+                        Shape::Class {
+                            by: ClassUse::Ref,
+                            ..
+                        }
+                    ) =>
+                    {
+                        let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
+                        Ok(OutPlan {
+                            params: vec![param],
+                            checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                            writes: vec![format!(
+                                "{name}.set(shim::optional_handle(result)?);"
+                            )],
+                        })
+                    }
+                    Shape::Struct(path) if self.mirror(path, area).is_err() => {
+                        let _ = self.opaque_clone(path, area)?;
+                        let opaque = self.opaque_path(area);
+                        let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
+                        Ok(OutPlan {
+                            params: vec![param],
+                            checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                            writes: vec![format!(
+                                "{name}.set({opaque}::optional_insert::<::{path}>(result));"
+                            )],
+                        })
+                    }
+                    Shape::DataEnum(path) => {
+                        let _ = self.opaque_clone(path, area)?;
+                        let opaque = self.opaque_path(area);
+                        let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
+                        Ok(OutPlan {
+                            params: vec![param],
+                            checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                            writes: vec![format!(
+                                "{name}.set({opaque}::optional_insert::<::{path}>(result));"
+                            )],
+                        })
+                    }
+                    Shape::Ref {
+                        inner: target,
+                        mutable: false,
+                    } if matches!(**target, Shape::Struct(_) | Shape::DataEnum(_)) => {
+                        let path = match &**target {
+                            Shape::Struct(path) | Shape::DataEnum(path) => path,
+                            _ => unreachable!(),
+                        };
+                        if matches!(**target, Shape::Struct(_)) && self.mirror(path, area).is_ok() {
+                            let plan = self.output(&inner_ty, target, area, used)?;
+                            let present = out_name("present", used);
+                            let mut params = plan.params;
+                            params.push(CParam {
+                                name: present.clone(),
+                                ty: ctype("*mut bool", "bool*"),
+                                zero: "std::ptr::null_mut()".to_string(),
+                            });
+                            let mut checks = plan.checks;
+                            checks.push(format!(
+                                "let {present} = unsafe {{ shim::out({present}) }}?;"
+                            ));
+                            let writes = vec![format!(
+                                "match result {{ Some(result) => {{ {present}.set(true); {} }} None => {present}.set(false), }}",
+                                plan.writes.join(" ")
+                            )];
+                            return Ok(OutPlan {
+                                params,
+                                checks,
+                                writes,
+                            });
+                        }
+                        let is_clone = self.opaque_clone(path, area)?;
+                        let opaque = self.opaque_path(area);
+                        let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
+                        if is_static_ref(&inner_ty) {
+                            return Ok(OutPlan {
+                                params: vec![param],
+                                checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                                writes: vec![format!(
+                                    "{name}.set({opaque}::optional_insert_static::<::{path}>(result));"
+                                )],
+                            });
+                        }
+                        if !is_clone {
+                            return Err(format!("optional borrowed &{path} is not Clone"));
+                        }
+                        Ok(OutPlan {
+                            params: vec![param],
+                            checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                            writes: vec![format!(
+                                "{name}.set({opaque}::optional_insert_cloned::<::{path}>(result));"
+                            )],
+                        })
+                    }
+                    Shape::Shared(target)
+                        if matches!(**target, Shape::Struct(_) | Shape::DataEnum(_)) =>
+                    {
+                        let path = match &**target {
+                            Shape::Struct(path) | Shape::DataEnum(path) => path,
+                            _ => unreachable!(),
+                        };
+                        let _ = self.opaque_clone(path, area)?;
+                        let opaque = self.opaque_path(area);
+                        let (name, param) = out_param(ctype("FerroHandle", "FerroHandle"), used);
+                        let write = match parse_shared_ptr(&inner_ty) {
+                            Some(SharedPtr::Rc) => {
+                                format!("{name}.set({opaque}::optional_insert_rc::<::{path}>(result));")
+                            }
+                            Some(SharedPtr::Arc) => {
+                                format!("{name}.set({opaque}::optional_insert_arc::<::{path}>(result));")
+                            }
+                            _ => return Err(format!("an optional {inner_ty} is not in this wave")),
+                        };
+                        Ok(OutPlan {
+                            params: vec![param],
+                            checks: vec![format!("let {name} = unsafe {{ shim::out({name}) }}?;")],
+                            writes: vec![write],
+                        })
+                    }
+                    Shape::Interface(path) => {
+                        self.interface_output(&inner_ty, path, area, true, used)
+                    }
+                    Shape::Ref {
+                        inner: target,
+                        mutable: false,
+                    } if matches!(**target, Shape::Interface(_)) => {
+                        let Shape::Interface(path) = &**target else {
+                            unreachable!()
+                        };
+                        self.interface_output(&inner_ty, path, area, true, used)
                     }
                     shape if is_text(shape) => {
                         let mut plan = self.output(&inner_ty, shape, area, used)?;
@@ -1364,6 +4110,20 @@ pub fn generate(
             event_args.insert((*path).clone());
         }
     }
+    let mut class_short_names: HashSet<(String, &'static str)> = HashSet::new();
+    for area in AREAS {
+        if !matches!(area.name, "base" | "controls") {
+            continue;
+        }
+        let Some(krate) = workspace.crate_index(area.krate) else {
+            continue;
+        };
+        for def in &workspace.crates[krate].defs {
+            if def.is_public() && def.kind == DefKind::Class {
+                class_short_names.insert((snake(&def.name), area.name));
+            }
+        }
+    }
     let generator = Generator {
         workspace,
         defs,
@@ -1371,6 +4131,7 @@ pub fn generate(
         hand_written,
         view_form: std::cell::Cell::new(false),
         event_args,
+        class_short_names,
     };
     let mut generated = Generated::default();
     let mut used_names: HashSet<String> = hand_written.clone();
@@ -1381,12 +4142,27 @@ pub fn generate(
         let mut shims = Vec::new();
         let mut not_generated = Vec::new();
         for (position, (_, item)) in items[krate].iter().enumerate() {
-            if item.status != Status::Exportable || item.deprecated || !item.cfg.is_empty() {
+            if item.status != Status::Exportable {
+                continue;
+            }
+            if item.deprecated {
+                not_generated.push((position, "deprecated item".to_string()));
+                continue;
+            }
+            if !item.cfg.is_empty() {
+                not_generated.push((position, format!("behind #[cfg({})]", item.cfg.join(", "))));
+                continue;
+            }
+            if matches!(item.kind, "const" | "assoc_const") {
+                match generator.plan_const(item, position, area, &mut used_names) {
+                    Ok(shim) => shims.push(shim),
+                    Err(why) => not_generated.push((position, why)),
+                }
                 continue;
             }
             if !matches!(
                 item.kind,
-                "method" | "constructor" | "static_method" | "function"
+                "method" | "constructor" | "static_method" | "function" | "trait_method"
             ) {
                 continue;
             }
@@ -1494,6 +4270,34 @@ pub fn generate(
                 item.detail.set("c_constants", format!("{prefix}_*"));
                 item.detail.set("area", area.name);
             }
+            if generator
+                .types
+                .opaques
+                .get(&item.path)
+                .is_some_and(|(owner, _)| owner == area.name || (area.krate == "ferroui_system" && owner == "system"))
+            {
+                item.status = Status::Generated;
+                item.reason = String::new();
+                item.detail.set("c_handle", "opaque");
+                item.detail.set("area", area.name);
+            }
+            if generator
+                .types
+                .interfaces
+                .get(&item.path)
+                .is_some_and(|owner| owner == area.name || (area.krate == "ferroui_system" && owner == "system"))
+            {
+                item.status = Status::Generated;
+                item.reason = String::new();
+                item.detail.set("c_handle", "interface");
+                item.detail.set("area", area.name);
+            }
+            if item.kind == "class" && item.status == Status::Exportable {
+                item.status = Status::Generated;
+                item.reason = String::new();
+                item.detail.set("c_handle", "object");
+                item.detail.set("area", area.name);
+            }
         }
         generated.files.extend(generator.area_files(area, &shims));
     }
@@ -1592,13 +4396,20 @@ fn collect_types(
                 _ => {}
             }
         }
+        let type_pascal = |name: &str| {
+            if name.contains('_') || name.starts_with(|ch: char| ch.is_ascii_lowercase()) {
+                pascal(name)
+            } else {
+                name.to_string()
+            }
+        };
         let qualified = |index: usize| -> String {
             let def = &api.defs[index];
             let module = &api.code.modules[def.module].path;
             module
                 .iter()
                 .map(|part| pascal(part))
-                .chain([def.name.clone()])
+                .chain([type_pascal(&def.name)])
                 .collect()
         };
         for index in candidates_structs {
@@ -1606,7 +4417,7 @@ fn collect_types(
             let base = if struct_names[&def.name] > 1 {
                 qualified(index)
             } else {
-                def.name.clone()
+                type_pascal(&def.name)
             };
             let name = format!("Ferro{}{}", pascal(area.name), base);
             if !hand_written.contains(&name) {
@@ -1618,11 +4429,11 @@ fn collect_types(
             let base = if enum_names[&def.name] > 1 {
                 qualified(index)
             } else {
-                def.name.clone()
+                type_pascal(&def.name)
             };
             let prefix = format!(
                 "FERRO_{}_{}",
-                area.name.to_uppercase(),
+                area_c_name(area.name).to_uppercase(),
                 snake(&base).to_uppercase()
             );
             enums.insert(
@@ -1632,33 +4443,199 @@ fn collect_types(
         }
     }
     // A struct whose fields have no C form yet (an enumeration without constants, a struct of
-    // another crate) is left out, and so are the structs that hold it.
+    // another crate not reachable by `uses`) is left out, and so are the structs that hold it.
     loop {
         let before = structs.len();
         let known = structs.clone();
-        structs.retain(|path, _| {
+        structs.retain(|path, (owner, _)| {
             struct_fields(workspace, path).is_some_and(|fields| {
                 fields
                     .iter()
-                    .all(|(_, shape)| field_supported(shape, &known, &enums))
+                    .all(|(_, shape)| field_supported(shape, owner, &known, &enums))
             })
         });
         if structs.len() == before {
             break;
         }
     }
-    Types { structs, enums }
+    // Concrete non-generic opaque structs, data enums, and traits across the areas + ferroui_system (#2099).
+    let mut opaques = BTreeMap::new();
+    let mut interfaces = BTreeMap::new();
+    let mut trait_supers: HashMap<String, Vec<String>> = HashMap::new();
+    let type_sources: Vec<(&str, &str)> = AREAS
+        .iter()
+        .map(|area| (area.krate, area.name))
+        .chain(std::iter::once(("ferroui_system", "system")))
+        .collect();
+    for (krate_ident, owner) in type_sources {
+        let Some(krate) = workspace.crate_index(krate_ident) else {
+            continue;
+        };
+        let api = &workspace.crates[krate];
+        for (index, def) in api.defs.iter().enumerate() {
+            if !def.is_public()
+                || !api.code.modules[def.module].cfg.is_empty()
+                || !def.path_cfg.is_empty()
+                || workspace.has_any_generics(krate, index)
+            {
+                continue;
+            }
+            let item = api.code.modules[def.module].items.get(def.item);
+            match (def.kind, item) {
+                (DefKind::Struct, Some(Item::Struct(declared)))
+                    if !structs.contains_key(def.path())
+                        && !has_cfg(&declared.attrs)
+                        && !has_attribute(&declared.attrs, "deprecated") =>
+                {
+                    opaques.insert(
+                        def.path().to_string(),
+                        (owner.to_string(), derives(&declared.attrs, "Clone")),
+                    );
+                }
+                (DefKind::Enum, Some(Item::Enum(declared)))
+                    if !workspace.unit_only(krate, index)
+                        && !has_cfg(&declared.attrs)
+                        && !has_attribute(&declared.attrs, "deprecated") =>
+                {
+                    opaques.insert(
+                        def.path().to_string(),
+                        (owner.to_string(), derives(&declared.attrs, "Clone")),
+                    );
+                }
+                (DefKind::Trait, Some(Item::Trait(declared)))
+                    if !has_cfg(&declared.attrs)
+                        && !has_attribute(&declared.attrs, "deprecated")
+                        && is_dyn_compatible(declared) =>
+                {
+                    let mut supers = Vec::new();
+                    for bound in &declared.supertraits {
+                        if let syn::TypeParamBound::Trait(trait_bound) = bound {
+                            if let Some(crate::api::Target::Def(sk, sd)) =
+                                workspace.resolve_type_path(krate, def.module, &trait_bound.path)
+                            {
+                                if workspace.def(sk, sd).kind == DefKind::Trait {
+                                    supers.push(workspace.def(sk, sd).path().to_string());
+                                }
+                            }
+                        }
+                    }
+                    trait_supers.insert(def.path().to_string(), supers);
+                    interfaces.insert(def.path().to_string(), owner.to_string());
+                }
+                _ => {}
+            }
+        }
+    }
+    // Drop any trait that inherits from a non-dyn-compatible workspace trait (e.g. `ObjectType`).
+    loop {
+        let before = interfaces.len();
+        let known = interfaces.clone();
+        interfaces.retain(|path, _| {
+            trait_supers
+                .get(path)
+                .is_none_or(|supers| supers.iter().all(|s| known.contains_key(s)))
+        });
+        if interfaces.len() == before {
+            break;
+        }
+    }
+    Types {
+        structs,
+        enums,
+        opaques,
+        interfaces,
+    }
+}
+
+/// Whether `declared` is dyn-compatible (`dyn Trait` is valid in Rust).
+fn is_dyn_compatible(declared: &syn::ItemTrait) -> bool {
+    if !declared.generics.params.is_empty() {
+        return false;
+    }
+    for bound in &declared.supertraits {
+        if let syn::TypeParamBound::Trait(trait_bound) = bound {
+            if let Some(last) = trait_bound.path.segments.last() {
+                if matches!(
+                    last.ident.to_string().as_str(),
+                    "Sized"
+                        | "Clone"
+                        | "Copy"
+                        | "Default"
+                        | "PartialEq"
+                        | "Eq"
+                        | "PartialOrd"
+                        | "Ord"
+                        | "Hash"
+                ) {
+                    return false;
+                }
+            }
+        }
+    }
+    for item in &declared.items {
+        match item {
+            syn::TraitItem::Type(_) | syn::TraitItem::Const(_) => return false,
+            syn::TraitItem::Fn(function) => {
+                if crate::items::has_self_sized_bound(&function.sig.generics) {
+                    continue;
+                }
+                if function.sig.asyncness.is_some() {
+                    return false;
+                }
+                if function
+                    .sig
+                    .generics
+                    .params
+                    .iter()
+                    .any(|p| !matches!(p, syn::GenericParam::Lifetime(_)))
+                {
+                    return false;
+                }
+                let Some(receiver) = function.sig.receiver() else {
+                    return false;
+                };
+                if receiver.reference.is_none() && receiver.colon_token.is_none() {
+                    return false;
+                }
+                let mentions_self_or_impl = |tokens: proc_macro2::TokenStream| {
+                    tokens
+                        .to_string()
+                        .split(|ch: char| !ch.is_alphanumeric() && ch != '_')
+                        .any(|w| w == "Self" || w == "impl")
+                };
+                for input in &function.sig.inputs {
+                    if let syn::FnArg::Typed(typed) = input {
+                        if mentions_self_or_impl(quote::ToTokens::to_token_stream(&typed.ty)) {
+                            return false;
+                        }
+                    }
+                }
+                if let syn::ReturnType::Type(_, ty) = &function.sig.output {
+                    if mentions_self_or_impl(quote::ToTokens::to_token_stream(ty)) {
+                        return false;
+                    }
+                }
+            }
+            _ => return false,
+        }
+    }
+    true
 }
 
 fn field_supported(
     shape: &Shape,
+    owner: &str,
     structs: &BTreeMap<String, (String, String)>,
     enums: &BTreeMap<String, (String, String, String)>,
 ) -> bool {
     match shape {
         Shape::Prim(kind) => prim(kind).is_some(),
-        Shape::Enum(path) => enums.contains_key(path),
-        Shape::Struct(path) => structs.contains_key(path),
+        Shape::Enum(path) => enums
+            .get(path)
+            .is_some_and(|(enum_owner, _, _)| area_uses_transitively(owner, enum_owner)),
+        Shape::Struct(path) => structs
+            .get(path)
+            .is_some_and(|(struct_owner, _)| area_uses_transitively(owner, struct_owner)),
         Shape::Array(..) => array_form(shape).is_some(),
         _ => false,
     }
@@ -1754,6 +4731,96 @@ fn enum_values(declared: &syn::ItemEnum) -> Option<Vec<(String, i64)>> {
 }
 
 impl Generator<'_> {
+    /// A 0-argument C getter for a public `const` or `assoc_const` (#2099).
+    fn plan_const(
+        &self,
+        item: &ApiItem,
+        position: usize,
+        area: &AreaSpec,
+        names: &mut HashSet<String>,
+    ) -> Plan<Shim> {
+        let Some((ty, shape)) = &item.const_type else {
+            return Err("constant has no resolved type".to_string());
+        };
+        if matches!(shape, Shape::Unit) {
+            return Err("unit constant".to_string());
+        }
+        let parent = item.parent.as_deref();
+        let parent_def = parent.and_then(|path| self.defs.get(path).copied());
+        let (parent_name, parent_kind) = if let Some((krate, def)) = parent_def {
+            let found = self.workspace.def(krate, def);
+            if found.kind == DefKind::Trait || self.workspace.has_any_generics(krate, def) {
+                return Err("constant on trait or generic type".to_string());
+            }
+            (Some(found.name.clone()), Some(found.kind))
+        } else if item.kind == "assoc_const" {
+            return Err("associated constant without parent definition".to_string());
+        } else {
+            (None, None)
+        };
+        let mut used = HashSet::new();
+        let out = self.output(ty, shape, area.name, &mut used)?;
+        if out.params.is_empty() {
+            return Err("constant produced no out-parameters".to_string());
+        }
+        let area_c = area_c_name(area.name);
+        let base_name = match (item.kind, &parent_name) {
+            ("const", _) => format!("ferro_{area_c}_{}", snake(&item.name)),
+            (_, Some(name)) => format!("ferro_{}_{}", snake(name), snake(&item.name)),
+            _ => return Err("constant without a name".to_string()),
+        };
+        if self.hand_written.contains(&base_name) {
+            return Err(format!(
+                "the name {base_name} is a hand-written function of the core (bindings/model/hand-written.json)"
+            ));
+        }
+        let reserved_by_other_class = parent_kind != Some(DefKind::Class)
+            && parent_name.as_ref().is_some_and(|name| {
+                let short = snake(name);
+                self.class_short_names
+                    .iter()
+                    .any(|(class_short, class_area)| *class_short == short && *class_area != area.name)
+            });
+        let c_name = if reserved_by_other_class || names.contains(&base_name) {
+            let longer = format!(
+                "ferro_{area_c}_{}",
+                base_name.trim_start_matches("ferro_")
+            );
+            if names.contains(&longer) || self.hand_written.contains(&longer) {
+                return Err(format!("the name {base_name} is taken"));
+            }
+            longer
+        } else {
+            base_name
+        };
+        names.insert(c_name.clone());
+        let mut body = Vec::new();
+        body.extend(out.checks);
+        body.push(format!("let result = ::{};", item.path));
+        body.extend(out.writes);
+        let is_unsafe = out
+            .params
+            .iter()
+            .any(|p| p.ty.rust.starts_with("*const") || p.ty.rust.starts_with("*mut"));
+        let doc = if item.doc.is_empty() {
+            format!("Returns the constant `{}` (generated; see `include/ferroui_{area_c}.h`). Any thread.", item.path)
+        } else {
+            format!("{} Any thread.", item.doc)
+        };
+        Ok(Shim {
+            item: position,
+            c_name,
+            params: out.params,
+            body,
+            doc,
+            rust_path: item.path.clone(),
+            is_unsafe,
+            fails_without_arguments: true,
+            view: false,
+            thread: "Any thread.",
+        })
+    }
+
     /// The generated function of an item, or why there is none.
     fn plan(
         &self,
@@ -1764,6 +4831,9 @@ impl Generator<'_> {
         view: bool,
     ) -> Plan<Shim> {
         self.view_form.set(view);
+        if item.self_sized {
+            return Err("trait method requires `where Self: Sized`".to_string());
+        }
         let signature = item.signature.as_ref().ok_or("no signature")?;
         if view && !returns_sequence(&signature.output.shape) {
             return Err("no sequence to view".to_string());
@@ -1783,6 +4853,7 @@ impl Generator<'_> {
         let mut used = HashSet::new();
         let mut params = Vec::new();
         let mut prelude = Vec::new();
+        let mut wrappers: Vec<(String, String)> = Vec::new();
         let mut arguments = Vec::new();
         let mut writes_back = Vec::new();
         let mut fails = item.thread == "ui";
@@ -1790,6 +4861,9 @@ impl Generator<'_> {
         let event_form = signature.receiver == Receiver::Shared
             && parent.is_some_and(|path| self.event_args.contains(path));
         match (&signature.receiver, parent_kind) {
+            (Receiver::None, Some(DefKind::Trait)) => {
+                return Err("static trait method without receiver cannot be dispatched on dyn Trait".to_string());
+            }
             (Receiver::None, _) => {}
             (Receiver::Shared, _) if event_form => {
                 arguments.push("receiver".to_string());
@@ -1809,39 +4883,121 @@ impl Generator<'_> {
                 arguments.push("&receiver".to_string());
                 fails = true;
             }
-            (Receiver::Shared | Receiver::Value | Receiver::Exclusive, Some(DefKind::Struct)) => {
-                let (mirror, c_name) = self.mirror(parent.unwrap_or_default(), area.name)?;
-                used.insert("this".to_string());
-                let mutable = signature.receiver == Receiver::Exclusive;
-                params.push(CParam {
-                    name: "this".to_string(),
-                    ty: if mutable {
-                        CType {
-                            rust: format!("*mut {mirror}"),
-                            c: format!("{c_name}*"),
-                        }
-                    } else {
-                        CType {
-                            rust: format!("*const {mirror}"),
-                            c: format!("const {c_name}*"),
-                        }
-                    },
-                    zero: if mutable {
-                        "std::ptr::null_mut()"
-                    } else {
-                        "std::ptr::null()"
+            (
+                Receiver::Shared | Receiver::SharedStatic | Receiver::Value | Receiver::Exclusive,
+                Some(DefKind::Struct),
+            ) => {
+                let parent_path = parent.unwrap_or_default();
+                if let Ok((mirror, c_name)) = self.mirror(parent_path, area.name) {
+                    if signature.receiver == Receiver::SharedStatic {
+                        return Err("`&'static self` on a value struct is not in this wave".to_string());
                     }
-                    .to_string(),
-                });
-                if mutable {
-                    prelude.push("let target = unsafe { shim::out(this) }?;".to_string());
-                    prelude.push("let mut receiver = unsafe { shim::value(this.cast_const()) }?.into_rust()?;".to_string());
-                    arguments.push("&mut receiver".to_string());
-                    writes_back.push(format!("target.set({mirror}::from_rust(&receiver));"));
+                    used.insert("this".to_string());
+                    let mutable = signature.receiver == Receiver::Exclusive;
+                    params.push(CParam {
+                        name: "this".to_string(),
+                        ty: if mutable {
+                            CType {
+                                rust: format!("*mut {mirror}"),
+                                c: format!("{c_name}*"),
+                            }
+                        } else {
+                            CType {
+                                rust: format!("*const {mirror}"),
+                                c: format!("const {c_name}*"),
+                            }
+                        },
+                        zero: if mutable {
+                            "std::ptr::null_mut()"
+                        } else {
+                            "std::ptr::null()"
+                        }
+                        .to_string(),
+                    });
+                    if mutable {
+                        prelude.push("let target = unsafe { shim::out(this) }?;".to_string());
+                        prelude.push("let mut receiver = unsafe { shim::value(this.cast_const()) }?.into_rust()?;".to_string());
+                        arguments.push("&mut receiver".to_string());
+                        writes_back.push(format!("target.set({mirror}::from_rust(&receiver));"));
+                    } else {
+                        prelude.push(
+                            "let receiver = unsafe { shim::value(this) }?.into_rust()?;".to_string(),
+                        );
+                        arguments.push(
+                            if signature.receiver == Receiver::Shared {
+                                "&receiver"
+                            } else {
+                                "receiver"
+                            }
+                            .to_string(),
+                        );
+                    }
+                    fails = true;
                 } else {
-                    prelude.push(
-                        "let receiver = unsafe { shim::value(this) }?.into_rust()?;".to_string(),
-                    );
+                    let is_clone = self.opaque_clone(parent_path, area.name)?;
+                    let opaque = self.opaque_path(area.name);
+                    used.insert("this".to_string());
+                    params.push(CParam {
+                        name: "this".to_string(),
+                        ty: ctype("FerroHandle", "FerroHandle"),
+                        zero: "0".to_string(),
+                    });
+                    match signature.receiver {
+                        Receiver::Shared => {
+                            wrappers.push((
+                                format!("{opaque}::with::<::{parent_path}, _>(this, |receiver| {{"),
+                                "})?;".to_string(),
+                            ));
+                            arguments.push("receiver".to_string());
+                        }
+                        Receiver::SharedStatic => {
+                            prelude.push(format!(
+                                "let receiver = {opaque}::get_static::<::{parent_path}>(this)?;"
+                            ));
+                            arguments.push("receiver".to_string());
+                        }
+                        Receiver::Exclusive => {
+                            wrappers.push((
+                                format!(
+                                    "{opaque}::with_mut::<::{parent_path}, _>(this, |receiver| {{"
+                                ),
+                                "})?;".to_string(),
+                            ));
+                            arguments.push("receiver".to_string());
+                        }
+                        Receiver::Value => {
+                            let fetch = if is_clone { "clone_value" } else { "take" };
+                            prelude.push(format!(
+                                "let receiver = {opaque}::{fetch}::<::{parent_path}>(this)?;"
+                            ));
+                            arguments.push("receiver".to_string());
+                        }
+                        _ => unreachable!(),
+                    }
+                    fails = true;
+                }
+            }
+            (
+                Receiver::Shared | Receiver::SharedStatic | Receiver::Value | Receiver::Exclusive,
+                Some(DefKind::Enum),
+            ) => {
+                let parent_path = parent.unwrap_or_default();
+                if let Ok((from, _)) = self.enum_conversion(parent_path, area.name) {
+                    if signature.receiver == Receiver::Exclusive
+                        || signature.receiver == Receiver::SharedStatic
+                    {
+                        return Err(format!(
+                            "`{}` on a unit enum is not in this wave",
+                            signature.receiver.name()
+                        ));
+                    }
+                    used.insert("this".to_string());
+                    params.push(CParam {
+                        name: "this".to_string(),
+                        ty: ctype("i32", "int32_t"),
+                        zero: "-1".to_string(),
+                    });
+                    prelude.push(format!("let receiver = {from}(this)?;"));
                     arguments.push(
                         if signature.receiver == Receiver::Shared {
                             "&receiver"
@@ -1850,26 +5006,93 @@ impl Generator<'_> {
                         }
                         .to_string(),
                     );
+                    fails = true;
+                } else {
+                    let is_clone = self.opaque_clone(parent_path, area.name)?;
+                    let opaque = self.opaque_path(area.name);
+                    used.insert("this".to_string());
+                    params.push(CParam {
+                        name: "this".to_string(),
+                        ty: ctype("FerroHandle", "FerroHandle"),
+                        zero: "0".to_string(),
+                    });
+                    match signature.receiver {
+                        Receiver::Shared => {
+                            wrappers.push((
+                                format!("{opaque}::with::<::{parent_path}, _>(this, |receiver| {{"),
+                                "})?;".to_string(),
+                            ));
+                            arguments.push("receiver".to_string());
+                        }
+                        Receiver::SharedStatic => {
+                            prelude.push(format!(
+                                "let receiver = {opaque}::get_static::<::{parent_path}>(this)?;"
+                            ));
+                            arguments.push("receiver".to_string());
+                        }
+                        Receiver::Exclusive => {
+                            wrappers.push((
+                                format!(
+                                    "{opaque}::with_mut::<::{parent_path}, _>(this, |receiver| {{"
+                                ),
+                                "})?;".to_string(),
+                            ));
+                            arguments.push("receiver".to_string());
+                        }
+                        Receiver::Value => {
+                            let fetch = if is_clone { "clone_value" } else { "take" };
+                            prelude.push(format!(
+                                "let receiver = {opaque}::{fetch}::<::{parent_path}>(this)?;"
+                            ));
+                            arguments.push("receiver".to_string());
+                        }
+                        _ => unreachable!(),
+                    }
+                    fails = true;
                 }
-                fails = true;
             }
-            (Receiver::Shared | Receiver::Value, Some(DefKind::Enum)) => {
-                let (from, _) = self.enum_conversion(parent.unwrap_or_default(), area.name)?;
+            (Receiver::Typed(text), Some(DefKind::Struct | DefKind::Enum)) => {
+                let parent_path = parent.unwrap_or_default();
+                let _ = self.opaque_clone(parent_path, area.name)?;
+                let opaque = self.opaque_path(area.name);
+                let compact: String = text.chars().filter(|ch| !ch.is_whitespace()).collect();
+                let get = match compact.as_str() {
+                    "Rc<Self>" | "std::rc::Rc<Self>" => "get_rc",
+                    "Arc<Self>" | "std::sync::Arc<Self>" => "get_arc",
+                    _ => return Err(format!("the receiver `self: {text}`")),
+                };
                 used.insert("this".to_string());
                 params.push(CParam {
                     name: "this".to_string(),
-                    ty: ctype("i32", "int32_t"),
-                    zero: "-1".to_string(),
+                    ty: ctype("FerroHandle", "FerroHandle"),
+                    zero: "0".to_string(),
                 });
-                prelude.push(format!("let receiver = {from}(this)?;"));
-                arguments.push(
-                    if signature.receiver == Receiver::Shared {
-                        "&receiver"
-                    } else {
-                        "receiver"
-                    }
-                    .to_string(),
-                );
+                prelude.push(format!(
+                    "let receiver = {opaque}::{get}::<::{parent_path}>(this)?;"
+                ));
+                arguments.push("receiver".to_string());
+                fails = true;
+            }
+            (Receiver::Shared | Receiver::Exclusive, Some(DefKind::Trait)) => {
+                let parent_path = parent.unwrap_or_default();
+                self.interface_reachable(parent_path, area.name)?;
+                let opaque = self.opaque_path(area.name);
+                let with_fn = if signature.receiver == Receiver::Exclusive {
+                    "with_mut_dyn"
+                } else {
+                    "with_dyn"
+                };
+                used.insert("this".to_string());
+                params.push(CParam {
+                    name: "this".to_string(),
+                    ty: ctype("FerroHandle", "FerroHandle"),
+                    zero: "0".to_string(),
+                });
+                wrappers.push((
+                    format!("{opaque}::{with_fn}::<dyn ::{parent_path}, _>(this, |receiver| {{"),
+                    "})?;".to_string(),
+                ));
+                arguments.push("receiver".to_string());
                 fails = true;
             }
             (receiver, kind) => {
@@ -1888,7 +5111,11 @@ impl Generator<'_> {
                 params.extend(plan.params);
             }
             prelude.extend(plan.prelude);
+            wrappers.extend(plan.wrappers);
             arguments.push(plan.argument);
+            if plan.fails_on_zero {
+                fails = true;
+            }
         }
         params.extend(in_place);
         // The result: unwrapped from a `Result`, then written to out-parameters.
@@ -1938,8 +5165,9 @@ impl Generator<'_> {
         } else {
             parent_name
         };
+        let area_c = area_c_name(area.name);
         let base_name = match (item.kind, &parent_name) {
-            ("function", _) => format!("ferro_{}_{}{suffix}", area.name, snake(&item.name)),
+            ("function", _) => format!("ferro_{area_c}_{}{suffix}", snake(&item.name)),
             (_, Some(name)) => format!("ferro_{}_{}{suffix}", snake(name), snake(&item.name)),
             _ => return Err("a member without its type".to_string()),
         };
@@ -1948,10 +5176,17 @@ impl Generator<'_> {
                 "the name {base_name} is a hand-written function of the core (bindings/model/hand-written.json)"
             ));
         }
-        let c_name = if names.contains(&base_name) {
+        let reserved_by_other_class = !event_form
+            && parent_kind != Some(DefKind::Class)
+            && parent_name.as_ref().is_some_and(|name| {
+                let short = snake(name);
+                self.class_short_names
+                    .iter()
+                    .any(|(class_short, class_area)| *class_short == short && *class_area != area.name)
+            });
+        let c_name = if reserved_by_other_class || names.contains(&base_name) {
             let longer = format!(
-                "ferro_{}_{}",
-                area.name,
+                "ferro_{area_c}_{}",
                 base_name.trim_start_matches("ferro_")
             );
             if names.contains(&longer) || self.hand_written.contains(&longer) {
@@ -1980,7 +5215,7 @@ impl Generator<'_> {
         body.extend(prelude);
         // The arguments of an accessor of the event being handled are worked out before the
         // closure that reads the event (a failure returns from the function, not the closure).
-        if event_form {
+        if event_form && wrappers.is_empty() {
             for (position, argument) in arguments.iter_mut().enumerate().skip(1) {
                 body.push(format!("let argument{position} = {argument};"));
                 *argument = format!("argument{position}");
@@ -2008,11 +5243,29 @@ impl Generator<'_> {
         tail.extend(out.writes);
         tail.extend(writes_back);
         if event_form {
+            let mut inner = tail;
+            for (open, close) in wrappers.into_iter().rev() {
+                let mut wrapped = vec![open];
+                wrapped.extend(inner.into_iter().map(|line| format!("    {line}")));
+                wrapped.push("    Ok(())".to_string());
+                wrapped.push(close);
+                inner = wrapped;
+            }
             body.push(format!(
                 "shim::event_args(|receiver: &::{}| -> shim::Outcome<()> {{\n            {}\n            Ok(())\n        }})??;",
                 parent.unwrap_or_default(),
-                tail.join("\n            ")
+                inner.join("\n            ")
             ));
+        } else if !wrappers.is_empty() {
+            let mut inner = tail;
+            for (open, close) in wrappers.into_iter().rev() {
+                let mut wrapped = vec![open];
+                wrapped.extend(inner.into_iter().map(|line| format!("    {line}")));
+                wrapped.push("    Ok(())".to_string());
+                wrapped.push(close);
+                inner = wrapped;
+            }
+            body.extend(inner);
         } else {
             body.extend(tail);
         }
@@ -2044,20 +5297,27 @@ impl Generator<'_> {
     fn area_files(&self, area: &AreaSpec, shims: &[Shim]) -> Vec<(String, String)> {
         let mut rust = String::new();
         let mut header = String::new();
-        let guard = format!("FERROUI_{}_H", area.name.to_uppercase());
+        let area_c = area_c_name(area.name);
+        let guard = format!("FERROUI_{}_H", area_c.to_uppercase());
         let _ = writeln!(
             header,
             "/* The generated C ABI of `{}` (docs/c-abi-generator.md, section 7).\n *\n * Generated by ferroui-capi-gen from the API model: do not edit. Write it again with\n * python3 scripts/generate_api_model.py\n */\n\n#ifndef {guard}\n#define {guard}\n\n#include <stdbool.h>\n#include <stdint.h>\n#include \"ferroui.h\"",
             area.krate
         );
         for used in area.uses {
-            let _ = writeln!(header, "#include \"ferroui_{used}.h\"");
+            let _ = writeln!(header, "#include \"ferroui_{}.h\"", area_c_name(used));
         }
         let _ = writeln!(header);
+        if let Some(c_guard) = target_c_guard(area.name) {
+            if c_guard.contains("TARGET_OS_IPHONE") {
+                header.push_str("#ifdef __APPLE__\n#include <TargetConditionals.h>\n#endif\n\n");
+            }
+            let _ = writeln!(header, "#if {c_guard}\n");
+        }
         if area.name == "base" {
-            // The views of sequences, shared by every area (memory.rs, #2097).
+            // The views of sequences (memory.rs, #2097) and opaque handles (opaque.rs, #2099), shared by every area.
             header.push_str(
-                "/* A sequence owned by the ABI until ferro_slice_release: the result of a `_view`\n * function, moved into the view with no copy (docs/c-abi-generator.md, section 8). */\ntypedef struct FerroSlice {\n    const void* data;\n    int64_t count;\n    int64_t item_size;\n    int64_t token;\n} FerroSlice;\n\n#ifdef __cplusplus\nextern \"C\" {\n#endif\n\n// Releases a view: its memory is freed and its token is no longer valid (FERRO_NOT_FOUND for a\n// token that was released or never issued). UI thread only.\nFerroStatus ferro_slice_release(int64_t token);\n\n#ifdef __cplusplus\n}\n#endif\n\n",
+                "/* A sequence owned by the ABI until ferro_slice_release: the result of a `_view`\n * function, moved into the view with no copy (docs/c-abi-generator.md, section 8). */\ntypedef struct FerroSlice {\n    const void* data;\n    int64_t count;\n    int64_t item_size;\n    int64_t token;\n} FerroSlice;\n\n#ifdef __cplusplus\nextern \"C\" {\n#endif\n\n// Releases a view: its memory is freed and its token is no longer valid (FERRO_NOT_FOUND for a\n// token that was released or never issued). UI thread only.\nFerroStatus ferro_slice_release(int64_t token);\n\n// Counts one more reference to an opaque handle issued by a generated area function (FERRO_OK, or\n// a negative status for a released or unknown handle). Any thread.\nFerroStatus ferro_opaque_retain(FerroHandle handle);\n\n// Releases one reference to an opaque handle; frees the underlying value and retires the handle\n// when the reference count reaches zero (FERRO_OK, or a negative status for a released or unknown\n// handle). Any thread.\nFerroStatus ferro_opaque_release(FerroHandle handle);\n\n#ifdef __cplusplus\n}\n#endif\n\n",
             );
         }
         let _ = writeln!(
@@ -2066,7 +5326,17 @@ impl Generator<'_> {
             area.krate
         );
         // The enumerations: constants in the header, conversions in Rust.
-        let _ = writeln!(rust, "/// The conversions of the enumerations of the area between their members and `int32_t`.\npub mod enums {{\n    use ferroui_capi::shim::{{self, Outcome}};\n");
+        let has_enums = self
+            .types
+            .enums
+            .values()
+            .any(|(owner, _, _)| owner == area.name);
+        let enum_allow = if has_enums {
+            ""
+        } else {
+            "    #[allow(unused_imports)]\n"
+        };
+        let _ = writeln!(rust, "/// The conversions of the enumerations of the area between their members and `int32_t`.\npub mod enums {{\n{enum_allow}    use ferroui_capi::shim::{{self, Outcome}};\n");
         for (path, (owner, name, prefix)) in &self.types.enums {
             if owner != area.name {
                 continue;
@@ -2295,8 +5565,8 @@ impl Generator<'_> {
             );
             let _ = writeln!(
                 rust,
-                "/// Calls `{}` (generated; see `include/ferroui_{}.h`). {thread}",
-                shim.rust_path, area.name
+                "/// Calls `{}` (generated; see `include/ferroui_{area_c}.h`). {thread}",
+                shim.rust_path
             );
             let _ = writeln!(rust, "#[no_mangle]");
             let rust_params: Vec<String> = shim
@@ -2316,16 +5586,27 @@ impl Generator<'_> {
             }
             let _ = writeln!(rust, "        Ok(())\n    }})\n}}\n");
         }
-        let _ = writeln!(
-            header,
-            "#ifdef __cplusplus\n}}\n#endif\n\n#endif /* {guard} */"
-        );
+        if let Some(c_guard) = target_c_guard(area.name) {
+            let _ = writeln!(
+                header,
+                "#ifdef __cplusplus\n}}\n#endif\n\n#endif /* {c_guard} */\n\n#endif /* {guard} */"
+            );
+        } else {
+            let _ = writeln!(
+                header,
+                "#ifdef __cplusplus\n}}\n#endif\n\n#endif /* {guard} */"
+            );
+        }
         // The tests: every function, called without valid arguments, fails with a status and
         // never unwinds.
+        let test_use = match area.module {
+            Some(m) => format!("use crate::{m}::*;"),
+            None => "use crate::*;".to_string(),
+        };
         let mut tests = String::new();
         let _ = writeln!(
             tests,
-            "// @generated by ferroui-capi-gen from the API model: do not edit.\n//! Every generated function, called with zeros, NULL and the handle 0, returns a status and\n//! never unwinds: a function that needs a handle, the UI thread or an out-parameter fails.\n\n#[allow(unused_imports)]\nuse crate::*;\n#[allow(unused_imports)]\nuse ferroui_capi::shim::FerroStatus;\n\n/// A C struct with every field zero: a valid value of every C struct the area generates.\n#[allow(dead_code)]\nfn zeroed<T: Copy>() -> T {{\n    // SAFETY: the C structs of the area hold numbers, booleans and C structs of numbers, for\n    // which zero bytes are a value.\n    unsafe {{ std::mem::zeroed() }}\n}}\n"
+            "// @generated by ferroui-capi-gen from the API model: do not edit.\n//! Every generated function, called with zeros, NULL and the handle 0, returns a status and\n//! never unwinds: a function that needs a handle, the UI thread or an out-parameter fails.\n\n#[allow(unused_imports)]\n{test_use}\n#[allow(unused_imports)]\nuse ferroui_capi::shim::FerroStatus;\n\n/// A C struct with every field zero: a valid value of every C struct the area generates.\n#[allow(dead_code)]\nfn zeroed<T: Copy>() -> T {{\n    // SAFETY: the C structs of the area hold numbers, booleans and C structs of numbers, for\n    // which zero bytes are a value.\n    unsafe {{ std::mem::zeroed() }}\n}}\n"
         );
         for (chunk, group) in shims.chunks(64).enumerate() {
             let _ = writeln!(tests, "#[test]\nfn generated_functions_{chunk}() {{");
@@ -2350,11 +5631,21 @@ impl Generator<'_> {
             }
             let _ = writeln!(tests, "}}\n");
         }
+        let (rust_file, tests_file) = match area.module {
+            Some(m) => (
+                format!("{}/generated/{m}.rs", area.dir),
+                format!("{}/generated/{m}_tests.rs", area.dir),
+            ),
+            None => (
+                format!("{}/generated.rs", area.dir),
+                format!("{}/generated_tests.rs", area.dir),
+            ),
+        };
         vec![
-            (format!("{}/generated.rs", area.dir), rust),
-            (format!("{}/generated_tests.rs", area.dir), tests),
+            (rust_file, rust),
+            (tests_file, tests),
             (
-                format!("{}/include/ferroui_{}.h", area.dir, area.name),
+                format!("{}/include/ferroui_{area_c}.h", area.dir),
                 header,
             ),
         ]
@@ -2443,9 +5734,11 @@ pub fn areas_json(generated: &Generated) -> Json {
                 Json::object()
                     .with("name", area.name)
                     .with("crate", area.package)
+                    .with("dir", area.dir)
+                    .with_some("crate_feature", area.crate_feature.map(str::to_string))
                     .with("framework_crate", area.krate)
                     .with("feature", format!("area-{}", area.name))
-                    .with("header", format!("ferroui_{}.h", area.name))
+                    .with("header", format!("ferroui_{}.h", area_c_name(area.name)))
                     .with(
                         "uses",
                         area.uses

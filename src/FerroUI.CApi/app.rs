@@ -305,8 +305,12 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
 
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut result = Ok(());
+    #[cfg(feature = "host-frames")]
+    let mut host_setup = crate::host_frames::begin_platform_setup();
     app_platform!(AppBuilder::configure::<Application>()).start(
         |app, _| {
+            #[cfg(feature = "host-frames")]
+            drop(host_setup.take());
             app.styles().add(theme().as_style());
             let stop = CancellationToken::new();
             APP.with(|state| *state.stop.borrow_mut() = Some(stop.clone()));
@@ -357,13 +361,23 @@ fn headless_requested() -> bool {
 }
 
 /// The headless platform of `FERROUI_HEADLESS=1`: Skia on the CPU, at one pixel per unit, with the embedded
-/// Inter family as the default, so no font or graphics device of the machine reaches the pixels.
+/// Inter family as the default and text drawn as glyph outlines, so no font scaler or graphics device of the
+/// machine reaches the pixels (#2257).
 #[cfg(all(feature = "headless", not(target_os = "android")))]
 fn headless_platform(builder: &ferroui_controls::AppBuilder) -> ferroui_controls::AppBuilder {
-    use ferroui_base::media::FontManagerOptions;
+    use ferroui_base::media::{BaselinePixelAlignment, FontManagerOptions, TextHintingMode, TextRenderingMode};
     use ferroui_fonts_inter::AppBuilderExtension;
     use ferroui_headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
-    use ferroui_skia::SkiaApplicationExtensions;
+    use ferroui_skia::{SkiaApplicationExtensions, TextRenderingOverride};
+
+    ferroui_skia::set_text_as_outlines(true);
+    ferroui_skia::set_text_rendering_override(TextRenderingOverride {
+        text_contrast: Some(0.0),
+        text_gamma: Some(1.0),
+        text_rendering_mode: Some(TextRenderingMode::Antialias),
+        text_hinting_mode: Some(TextHintingMode::None),
+        baseline_pixel_alignment: Some(BaselinePixelAlignment::Aligned),
+    });
 
     builder
         .use_skia()
