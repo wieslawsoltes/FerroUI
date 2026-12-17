@@ -295,14 +295,15 @@ mod uikit {
             /// the way back.
             #[unsafe(method(gestureRecognizerShouldBegin:))]
             fn gesture_recognizer_should_begin(&self, recognizer: &UIGestureRecognizer) -> bool {
-                let (Some(manager), Some(view)) = (self.ivars().manager.upgrade(), self.ivars().view.load()) else {
-                    return false;
-                };
-                let location = recognizer.locationInView(Some(&view));
-                let width = view.bounds().size.width;
-                match leading_edge(location.x, width, view.is_right_to_left()) {
-                    Some(edge) => manager.begin(Point::new(location.x, location.y), edge),
-                    None => false,
+                if let (Some(manager), Some(view)) = (self.ivars().manager.upgrade(), self.ivars().view.load()) {
+                    let location = recognizer.locationInView(Some(&view));
+                    let width = view.bounds().size.width;
+                    match leading_edge(location.x, width, view.is_right_to_left()) {
+                        Some(edge) => manager.begin(Point::new(location.x, location.y), edge),
+                        None => false,
+                    }
+                } else {
+                    false
                 }
             }
         }
