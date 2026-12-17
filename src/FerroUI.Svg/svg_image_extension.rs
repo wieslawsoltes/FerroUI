@@ -1,9 +1,9 @@
 //! `{SvgImage}`: an SVG asset as the source of an image in markup.
 
-use crate::{SvgDocument, SvgLimits};
+use crate::{AsyncSvgImage, SvgDocument, SvgLimits};
 use ferroui_base::media::IImage;
 use ferroui_base::metadata::IServiceProvider;
-use ferroui_base::platform::AssetLoader;
+use ferroui_base::platform::{AssetLoader, ResourceDestination, WebResourceLoader, WebResourceRequest};
 use ferroui_base::utilities::UriRef;
 use ferroui_base::BoxedValue;
 use ferroui_markup_xaml::{IUriContext, MarkupExtension, XamlLoadError};
@@ -57,13 +57,26 @@ impl SvgImageExtension {
     }
 }
 
-/// Reads and decodes an SVG asset of the application.
+/// Reads and decodes an SVG asset of the application synchronously, or returns an
+/// [`AsyncSvgImage`] for web/custom URIs when the application explicitly registered an
+/// [`ferroui_base::platform::IWebResourceLoader`] capable of handling that scheme.
 fn load_image(source: &UriRef, base_uri: Option<&url::Url>) -> Result<Rc<dyn IImage>, XamlLoadError> {
     let scheme = match source {
         UriRef::Absolute(url) => Some(url.scheme()),
         UriRef::Relative(_) => base_uri.map(url::Url::scheme),
     };
     if scheme != Some(ASSET_SCHEME) {
+        // Never allow untrusted markup to read local files (`file:`) directly via `{SvgImage}`.
+        // Allow web/custom schemes only when the application explicitly installed a web resource
+        // loader capable of handling the scheme.
+        if scheme != Some("file") {
+            let request = WebResourceRequest::new(source.clone())
+                .with_base_uri(base_uri.cloned())
+                .with_destination(ResourceDestination::Vector);
+            if WebResourceLoader::try_current().is_some_and(|loader| loader.can_load(&request)) {
+                return Ok(AsyncSvgImage::from_request(request, SvgLimits::default()));
+            }
+        }
         return Err(XamlLoadError::with_message(format!("An SVG image is read from an asset of the application, not '{source:?}'.")));
     }
     let failed = |error: std::io::Error| XamlLoadError::with_message(format!("The SVG image {source:?} was not read: {error}"));
