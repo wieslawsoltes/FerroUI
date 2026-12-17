@@ -165,7 +165,9 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBase.WebResources.base_web_resources_cache_budget_and_trim_levels" "coreFramework" "src/FerroUI.Base/platform/web_resources/cache.rs" "L1-L320" "WebResourceCache bypasses oversized entries and trims monotonically across Idle, Background, and Critical.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.WebResources.base_web_resources_coalescing_cancels_only_on_last_waiter" "coreFramework" "src/FerroUI.Base/platform/web_resources/loader.rs" "L1-L672" "StandardWebResourceLoader coalesced requests cancel upstream fetches iff the last active waiter drops.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.WebResources.base_web_resources_module_exports_contract" "coreFramework" "src/FerroUI.Base/platform/web_resources/mod.rs" "L1-L40" "Universal web_resources module exports 16 pairwise-distinct public API symbols.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.WebResources.base_async_bitmap_image_dispose_cancels_and_terminal" "coreFramework" "src/FerroUI.Base/media/imaging/async_bitmap_image.rs" "L1-L570" "AsyncBitmapImage rejects stale generation completions and makes dispose() permanently block future commits."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.WebResources.base_async_bitmap_image_dispose_cancels_and_terminal" "coreFramework" "src/FerroUI.Base/media/imaging/async_bitmap_image.rs" "L1-L570" "AsyncBitmapImage rejects stale generation completions and makes dispose() permanently block future commits.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformAutofillPasskeys.autofill_ids_injective" "coreFramework" "src/FerroUI.Base/platform/i_autofill_impl.rs" "L13-L21" "AutofillFieldId and AutofillSessionId wrap u64 handles injectively.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformAutofillPasskeys.default_credential_impl_fails_closed" "coreFramework" "src/FerroUI.Base/platform/i_credential_impl.rs" "L207-L260" "Default ICredentialImpl reports unsupported and fails closed with NotSupported."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart06

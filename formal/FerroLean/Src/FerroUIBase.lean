@@ -60,6 +60,7 @@ import FerroLean.Src.FerroUIBase.MetadataFiles
 import FerroLean.Src.FerroUIBase.Numerics
 import FerroLean.Src.FerroUIBase.NumericsFiles
 import FerroLean.Src.FerroUIBase.Platform
+import FerroLean.Src.FerroUIBase.PlatformAutofillPasskeys
 import FerroLean.Src.FerroUIBase.PlatformFilesPart01
 import FerroLean.Src.FerroUIBase.PlatformFilesPart02
 import FerroLean.Src.FerroUIBase.PlatformFilesPart03
