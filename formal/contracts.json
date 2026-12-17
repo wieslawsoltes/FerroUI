@@ -1631,6 +1631,12 @@
       "law": "FerroLean.Src.Browser.FerroUIBrowser.RootPart01.browser_seqlock_write_is_odd_and_commit_is_even"
     },
     {
+      "id": "src.ferro_ui_browser.webapp_modules_ferroui_ferro_exports_heap_refresh_on_growth",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/ferroExports.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_ferro_exports_heap_refresh_on_growth",
+      "pattern": "if \\(heap\\?\\.buffer !== buffer \\|\\| heap\\.byteLength !== buffer\\.byteLength\\)"
+    },
+    {
       "id": "src.ferro_ui_animated_visuals.anim_visuals_min_play",
       "file": "src/FerroUI.AnimatedVisuals/player.rs",
       "pattern": "const MIN_PLAY: Duration = Duration::from_millis\\((20)\\);",
