@@ -49700,6 +49700,12 @@
       "pattern": "class\\ PlatformRenderTimer\\ :\\ public\\ ComSingleObject<IFrnPlatformRenderTimer,\\ \\&IID_IFrnPlatformRenderTimer>"
     },
     {
+      "id": "native.ferro_ui_native.src_osx_platform_render_timer_asleep_display_fallback",
+      "file": "native/FerroUI.Native/src/OSX/PlatformRenderTimer.mm",
+      "law": "FerroLean.Native.FerroUINative.OSXFilesPart01.src_osx_platform_render_timer_asleep_display_fallback",
+      "pattern": "(?s)TryCreateDisplayLinkLocked\\(\\).*?EnsureFallbackTimerLocked\\(\\).*?CGDisplayRegisterReconfigurationCallback"
+    },
+    {
       "id": "native.ferro_ui_native.src_osx_platform_settings_cocoa_theme_observer_type_contract",
       "file": "native/FerroUI.Native/src/OSX/PlatformSettings.mm",
       "law": "FerroLean.Native.FerroUINative.OSXFilesPart01.src_osx_platform_settings_cocoa_theme_observer_type_contract",
@@ -51720,6 +51726,12 @@
       "file": "src/FerroUI.Native/ferro_native_render_timer.rs",
       "law": "FerroLean.Src.FerroUINative.RootFilesPart01.ferro_native_render_timer_shared_type_contract",
       "pattern": "struct\\ Shared\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_native.ferro_native_render_timer_fallback_no_panic",
+      "file": "src/FerroUI.Native/ferro_native_render_timer.rs",
+      "law": "FerroLean.Src.FerroUINative.RootFilesPart01.ferro_native_render_timer_fallback_no_panic",
+      "pattern": "(?s)register_tick\\(Some\\(&callback\\)\\) != 0.*?return false;"
     },
     {
       "id": "src.ferro_ui_native.ferro_native_text_input_method_rect_extents_nonneg",
