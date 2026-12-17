@@ -147,7 +147,7 @@ pub(crate) fn set_text_to(object: &Ref<FerroObject>, property: Property, text: &
             set_untyped(object, property, Some(text_value(type_id, text)?), "the text")
         }
         Property::Plain(property) => {
-            let value = text_value((property.type_)().id(), text)?;
+            let value = text_value_with_markup((property.value_markup)().or_else(|| value_markup((property.type_)().id())), text)?;
             set_plain(object, property, Some(value), "the text")
         }
     }
@@ -156,7 +156,11 @@ pub(crate) fn set_text_to(object: &Ref<FerroObject>, property: Property, text: &
 /// The untyped value text stands for in a property of the value type `type_id`: the member of an
 /// enumeration, the value its type parses from text, or the text.
 pub(crate) fn text_value(type_id: TypeId, text: &str) -> Result<BoxedValue> {
-    if let Some(markup) = value_markup(type_id) {
+    text_value_with_markup(value_markup(type_id), text)
+}
+
+fn text_value_with_markup(markup: Option<&'static MarkupType>, text: &str) -> Result<BoxedValue> {
+    if let Some(markup) = markup {
         if let Some(member) = markup.find_enum_member(text.trim(), true) {
             if let Some(value) = member.get(markup) {
                 return Ok(value);

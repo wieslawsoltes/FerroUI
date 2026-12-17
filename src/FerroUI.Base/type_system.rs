@@ -632,6 +632,19 @@ impl TypeInfo {
         if let Some(handle_registration) = type_.handle_registration {
             crate::data::core::ValueTypes::register_global(handle_registration);
         }
+        // Register the class's markup metadata and its base chain (so in trimmed/by-use mode, the
+        // value types of its plain properties such as `Grid.RowDefinitions` and
+        // `Grid.ColumnDefinitions` become parseable from text, #2374).
+        #[cfg(not(ferroui_no_reflection))]
+        {
+            let mut current = Some(type_);
+            while let Some(info) = current {
+                if let Some(markup) = info.markup {
+                    crate::metadata::MarkupType::register_used(markup);
+                }
+                current = info.base;
+            }
+        }
     }
 
     /// Registers several types; see [`register`](Self::register).

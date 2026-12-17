@@ -151,4 +151,14 @@ theorem values_buffer_capacity_and_subslice_safe (cur req maxCap off len total s
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨FerroLean.Core.Models.FileInvariants.grow_cap_bounds hreq, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
+/-- Plain property text parsing resolves direct `property.value_markup` first and falls back to
+    registry lookup by handle (#2374). -/
+def resolvePlainPropertyMarkup (direct registry : Option Nat) : Option Nat :=
+  direct.orElse (fun _ => registry)
+
+theorem values_plain_property_resolves_value_markup (m : Nat) (registry : Option Nat) :
+    resolvePlainPropertyMarkup (some m) registry = some m ∧
+    resolvePlainPropertyMarkup none registry = registry := by
+  simp [resolvePlainPropertyMarkup]
+
 end FerroLean.Src.FerroUICApi.RootFiles
