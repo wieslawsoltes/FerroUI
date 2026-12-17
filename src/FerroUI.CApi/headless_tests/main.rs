@@ -533,16 +533,15 @@ fn custom_focus_adorner_paints_and_tracks_automation_focus() {
         _data: *mut std::ffi::c_void,
         _object: FerroHandle,
         query: i32,
-        _text: *const std::ffi::c_char,
-        _length: i64,
+        _argument: f64,
     ) -> FerroStatus {
-        if query == FERRO_AUTO_NAME {
+        if query == FERRO_AUTOMATION_NAME {
             let label = "Shipping Trigger";
             let (ptr, len) = text_arg(label);
             // SAFETY: pointer and byte length of a Rust string.
             return unsafe { ferro_automation_result_text(ptr, len) };
         }
-        FERRO_NOT_SUPPORTED
+        0
     }
 
     let name = c"HeadlessCustomFocusControl";
