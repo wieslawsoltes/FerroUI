@@ -39,6 +39,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_browser_main_module_name(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_browser_main_module_name");
     assert!(unsafe { ferro_browser_resolve_service_worker_path(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_browser_resolve_service_worker_path");
     assert!(unsafe { ferro_browser_register_service_worker(std::ptr::null(), 1, false, std::ptr::null(), 0) } < 0, "ferro_browser_register_service_worker");
+    assert!(unsafe { ferro_browser_import_storage(std::ptr::null_mut()) } < 0, "ferro_browser_import_storage");
     assert!(unsafe { ferro_browser_on_key_down(0, false, std::ptr::null(), 0, false, std::ptr::null(), 0, 0, std::ptr::null_mut()) } < 0, "ferro_browser_on_key_down");
     assert!(unsafe { ferro_browser_on_key_up(0, false, std::ptr::null(), 0, false, std::ptr::null(), 0, 0, std::ptr::null_mut()) } < 0, "ferro_browser_on_key_up");
     assert!(unsafe { ferro_browser_on_gamepad_key(0, false, false, std::ptr::null(), 0, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_browser_on_gamepad_key");
@@ -80,11 +81,11 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_browser_host_kind_popup(std::ptr::null_mut()) } < 0, "ferro_browser_host_kind_popup");
     assert!(unsafe { ferro_browser_host_kind_in_page_overlay(std::ptr::null_mut()) } < 0, "ferro_browser_host_kind_in_page_overlay");
     assert!(unsafe { ferro_browser_fallback_in_page_overlay(std::ptr::null_mut()) } < 0, "ferro_browser_fallback_in_page_overlay");
-    assert!(unsafe { ferro_browser_fallback_cancel(std::ptr::null_mut()) } < 0, "ferro_browser_fallback_cancel");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_browser_fallback_cancel(std::ptr::null_mut()) } < 0, "ferro_browser_fallback_cancel");
     assert!(unsafe { ferro_browser_promote_overlay_to_popup(0, std::ptr::null_mut()) } < 0, "ferro_browser_promote_overlay_to_popup");
     assert!(ferro_browser_hide_window(0) < 0, "ferro_browser_hide_window");
     assert!(ferro_browser_close_window(0) < 0, "ferro_browser_close_window");
@@ -148,11 +149,11 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_browser_shared_render_loop_render_loop(std::ptr::null_mut()) } < 0, "ferro_browser_shared_render_loop_render_loop");
     assert!(unsafe { ferro_browser_surface_new_deferred(0, std::ptr::null_mut()) } < 0, "ferro_browser_surface_new_deferred");
     assert!(ferro_browser_surface_detach_js_surface(0) < 0, "ferro_browser_surface_detach_js_surface");
-    assert!(unsafe { ferro_browser_surface_compositor(0, std::ptr::null_mut()) } < 0, "ferro_browser_surface_compositor");
 }
 
 #[test]
 fn generated_functions_2() {
+    assert!(unsafe { ferro_browser_surface_compositor(0, std::ptr::null_mut()) } < 0, "ferro_browser_surface_compositor");
     assert!(unsafe { ferro_browser_surface_scaling(0, std::ptr::null_mut()) } < 0, "ferro_browser_surface_scaling");
     assert!(unsafe { ferro_browser_surface_client_size(0, std::ptr::null_mut()) } < 0, "ferro_browser_surface_client_size");
     assert!(unsafe { ferro_browser_surface_render_size(0, std::ptr::null_mut()) } < 0, "ferro_browser_surface_render_size");
@@ -216,12 +217,13 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_writeable_stream_can_write(0, std::ptr::null_mut()) } < 0, "ferro_writeable_stream_can_write");
     assert!(unsafe { ferro_writeable_stream_length(0, std::ptr::null_mut()) } < 0, "ferro_writeable_stream_length");
     assert!(unsafe { ferro_writeable_stream_position(0, std::ptr::null_mut()) } < 0, "ferro_writeable_stream_position");
-    assert!(unsafe { ferro_browser_accessibility_of(0, std::ptr::null_mut()) } < 0, "ferro_browser_accessibility_of");
-    assert!(unsafe { ferro_browser_accessibility_is_enabled(0, std::ptr::null_mut()) } < 0, "ferro_browser_accessibility_is_enabled");
+    assert!(unsafe { ferro_writeable_stream_close_async(0, std::ptr::null_mut()) } < 0, "ferro_writeable_stream_close_async");
 }
 
 #[test]
 fn generated_functions_3() {
+    assert!(unsafe { ferro_browser_accessibility_of(0, std::ptr::null_mut()) } < 0, "ferro_browser_accessibility_of");
+    assert!(unsafe { ferro_browser_accessibility_is_enabled(0, std::ptr::null_mut()) } < 0, "ferro_browser_accessibility_is_enabled");
     assert!(ferro_browser_accessibility_set_enabled(0, false) < 0, "ferro_browser_accessibility_set_enabled");
     assert!(unsafe { ferro_browser_accessibility_element_count(0, std::ptr::null_mut()) } < 0, "ferro_browser_accessibility_element_count");
     assert!(unsafe { ferro_browser_activatable_lifetime_new(std::ptr::null_mut()) } < 0, "ferro_browser_activatable_lifetime_new");
@@ -286,12 +288,12 @@ fn generated_functions_3() {
     assert!(unsafe { ferro_browser_input_handler_text_input_method(0, std::ptr::null_mut()) } < 0, "ferro_browser_input_handler_text_input_method");
     assert!(unsafe { ferro_browser_input_handler_input_pane(0, std::ptr::null_mut()) } < 0, "ferro_browser_input_handler_input_pane");
     assert!(unsafe { ferro_browser_input_handler_timestamp(0, std::ptr::null_mut()) } < 0, "ferro_browser_input_handler_timestamp");
-    assert!(unsafe { ferro_browser_input_handler_on_pointer_down(0, std::ptr::null(), 1, 0, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0.0, std::ptr::null_mut()) } < 0, "ferro_browser_input_handler_on_pointer_down");
-    assert!(unsafe { ferro_browser_input_handler_on_pointer_down_with_contact(0, std::ptr::null(), 1, 0, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0.0, std::ptr::null_mut()) } < 0, "ferro_browser_input_handler_on_pointer_down_with_contact");
 }
 
 #[test]
 fn generated_functions_4() {
+    assert!(unsafe { ferro_browser_input_handler_on_pointer_down(0, std::ptr::null(), 1, 0, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0.0, std::ptr::null_mut()) } < 0, "ferro_browser_input_handler_on_pointer_down");
+    assert!(unsafe { ferro_browser_input_handler_on_pointer_down_with_contact(0, std::ptr::null(), 1, 0, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0.0, std::ptr::null_mut()) } < 0, "ferro_browser_input_handler_on_pointer_down_with_contact");
     assert!(ferro_browser_input_handler_on_touch_sequence_start(0, 0) < 0, "ferro_browser_input_handler_on_touch_sequence_start");
     assert!(unsafe { ferro_browser_input_handler_on_pointer_up(0, std::ptr::null(), 1, 0, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0.0, std::ptr::null_mut()) } < 0, "ferro_browser_input_handler_on_pointer_up");
     assert!(unsafe { ferro_browser_input_handler_on_pointer_up_with_contact(0, std::ptr::null(), 1, 0, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0.0, std::ptr::null_mut()) } < 0, "ferro_browser_input_handler_on_pointer_up_with_contact");
@@ -355,12 +357,12 @@ fn generated_functions_4() {
     assert!(unsafe { ferro_browser_window_impl_is_popup_open(0, std::ptr::null_mut()) } < 0, "ferro_browser_window_impl_is_popup_open");
     assert!(unsafe { ferro_browser_window_impl_set_window_key(0, std::ptr::null(), 1) } < 0, "ferro_browser_window_impl_set_window_key");
     assert!(unsafe { ferro_browser_window_impl_set_route(0, false, std::ptr::null(), 0) } < 0, "ferro_browser_window_impl_set_route");
-    assert!(unsafe { ferro_browser_window_impl_promote_to_browser_window(0, std::ptr::null_mut()) } < 0, "ferro_browser_window_impl_promote_to_browser_window");
-    assert!(unsafe { ferro_browser_window_impl_element_bridge(0, std::ptr::null_mut()) } < 0, "ferro_browser_window_impl_element_bridge");
 }
 
 #[test]
 fn generated_functions_5() {
+    assert!(unsafe { ferro_browser_window_impl_promote_to_browser_window(0, std::ptr::null_mut()) } < 0, "ferro_browser_window_impl_promote_to_browser_window");
+    assert!(unsafe { ferro_browser_window_impl_element_bridge(0, std::ptr::null_mut()) } < 0, "ferro_browser_window_impl_element_bridge");
     assert!(unsafe { ferro_browser_window_impl_snapshot(0, std::ptr::null_mut()) } < 0, "ferro_browser_window_impl_snapshot");
     assert!(unsafe { ferro_clipboard_impl_new(std::ptr::null_mut()) } < 0, "ferro_clipboard_impl_new");
     assert!(unsafe { ferro_css_cursor_default(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_css_cursor_default");

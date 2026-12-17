@@ -14,10 +14,13 @@
 //! A view belongs to the thread that made it. The views are a part of the `base` area, which every area uses, so one table serves them all;
 //! a library without generated functions has none of this.
 
-use ferroui_capi::shim::{self, FerroStatus, Out, Outcome, FERRO_NOT_FOUND};
+use ferroui_capi::shim::{
+    self, FerroBuffer, FerroHandle, FerroStatus, Out, Outcome, FERRO_NOT_FOUND,
+};
 use std::any::Any;
 use std::cell::RefCell;
 use std::ffi::c_void;
+use std::rc::Rc;
 
 /// A sequence owned by the ABI until [`ferro_slice_release`].
 #[repr(C)]
@@ -106,6 +109,43 @@ pub extern "C" fn ferro_slice_release(token: i64) -> FerroStatus {
                 "the view was released or never issued",
             )),
         }
+    })
+}
+
+/// Inserts a locked framebuffer as an opaque handle and fills `buffer_out` with its zero-copy
+/// [`FerroBuffer`] descriptor (#2069, #2097).
+#[inline]
+pub fn lock_framebuffer_buffer(
+    framebuffer: Rc<dyn ferroui_base::platform::ILockedFramebuffer>,
+    lock_out: Out<FerroHandle>,
+    buffer_out: Out<FerroBuffer>,
+) {
+    let descriptor = shim::framebuffer_descriptor(framebuffer.as_ref(), 1);
+    let handle = crate::opaque::insert_rc_dyn::<dyn ferroui_base::platform::ILockedFramebuffer>(
+        framebuffer,
+    );
+    lock_out.set(handle);
+    buffer_out.set(descriptor);
+}
+
+/// Describes a locked framebuffer opaque handle (`ferro_writeable_bitmap_lock`,
+/// `ferro_i_readable_bitmap_impl_lock`, `ferro_i_framebuffer_render_target_lock`) in a zero-copy
+/// [`FerroBuffer`] descriptor without copying pixels (#2069, #2097). The pointer stays valid until
+/// the framebuffer handle is disposed/released. Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_framebuffer_buffer(
+    framebuffer: FerroHandle,
+    out: *mut FerroBuffer,
+) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with_dyn::<dyn ferroui_base::platform::ILockedFramebuffer, _>(
+            framebuffer,
+            |fb| {
+                out.set(shim::framebuffer_descriptor(fb, 1));
+                Ok(())
+            },
+        )
     })
 }
 
