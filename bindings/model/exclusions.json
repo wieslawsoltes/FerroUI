@@ -420,16 +420,6 @@
       "reason": "Vello internal premultiplied-RGBA sub-rectangle conversion helper taking a `(usize, usize, usize, usize)` tuple (#2370); not part of the cross-platform C ABI."
     },
     {
-      "path": "ferroui_vello::scene::IVelloSceneSink::rendered_rects",
-      "kind": "trait_method",
-      "reason": "Vello scene-sink internal dirty-rect slice query returning `Option<&[VelloScenePixelRect]>` (#2370); internal to Vello backend rendering and not part of the cross-platform C ABI."
-    },
-    {
-      "path": "ferroui_vello::scene::IVelloSceneSink::retained_pixel_target_size",
-      "kind": "trait_method",
-      "reason": "Vello scene-sink internal retained target dimensions query returning `Option<(u32, u32)>` (#2370); internal to Vello backend rendering and not part of the cross-platform C ABI."
-    },
-    {
       "path": "ferroui_vello::vello_extensions::rounded_rect_path",
       "kind": "function",
       "reason": "Vello internal geometry helper returning a `kurbo::BezPath` for a rounded rectangle (#2370); external kurbo type not part of the cross-platform C ABI."
