@@ -19,11 +19,13 @@ fn zeroed<T: Copy>() -> T {
 fn generated_functions_0() {
     assert!(ferro_fonts_web_register_types() < 0, "ferro_fonts_web_register_types");
     assert!(unsafe { ferro_fonts_web_variation_design(0, std::ptr::null_mut()) } < 0, "ferro_fonts_web_variation_design");
+    assert!(unsafe { ferro_web_resource_font_fetcher_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_web_resource_font_fetcher_new");
     assert!(unsafe { ferro_default_font_face_fetcher_new(0, std::ptr::null_mut()) } < 0, "ferro_default_font_face_fetcher_new");
     assert!(unsafe { ferro_font_data_stream_new(std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_font_data_stream_new");
     assert!(unsafe { ferro_web_font_collection_current(std::ptr::null_mut()) } < 0, "ferro_web_font_collection_current");
     assert!(unsafe { ferro_web_font_collection_default_key(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_web_font_collection_default_key");
     assert!(unsafe { ferro_web_font_collection_new(0, std::ptr::null_mut()) } < 0, "ferro_web_font_collection_new");
+    assert!(ferro_web_font_collection_trim_memory(0, 0) < 0, "ferro_web_font_collection_trim_memory");
     assert!(ferro_web_font_collection_set_fetcher(0, 0) < 0, "ferro_web_font_collection_set_fetcher");
     assert!(ferro_web_font_collection_set_memory_budget(0, 0) < 0, "ferro_web_font_collection_set_memory_budget");
     assert!(unsafe { ferro_web_font_collection_add(0, 0, std::ptr::null_mut()) } < 0, "ferro_web_font_collection_add");

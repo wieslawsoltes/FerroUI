@@ -1445,3 +1445,88 @@ fn attached_image_and_brush_loaders_load_and_release_deterministically() {
     assert!(brush.source().is_none());
     assert_eq!(drops.load(Ordering::SeqCst), 2);
 }
+
+#[test]
+fn web_resource_source_provider_and_compositor_trim_reclaims_caches_and_dead_attached_states() {
+    use ferroui_base::platform::{
+        IWebResourceLoader, IWebResourceProvider, StandardWebResourceLoader, WebResourceError,
+        WebResourceFuture, WebResourceLoader, WebResourcePayload, WebResourcePolicy,
+        WebResourceRequest,
+    };
+    use ferroui_base::rendering::composition::Compositor;
+
+    struct TestImgProvider(Arc<[u8]>);
+    impl IWebResourceProvider for TestImgProvider {
+        fn order(&self) -> i32 {
+            10
+        }
+        fn can_handle(&self, request: &WebResourceRequest) -> bool {
+            request.raw_uri().starts_with("webres://")
+        }
+        fn fetch(
+            &self,
+            request: &WebResourceRequest,
+            _cancellation_token: &CancellationToken,
+        ) -> WebResourceFuture<Result<Option<WebResourcePayload>, WebResourceError>> {
+            let bytes = self.0.clone();
+            let uri = request.resolved_uri_string();
+            Box::pin(async move {
+                Ok(Some(WebResourcePayload::new(bytes, uri, Some("image/png".into()), true)))
+            })
+        }
+    }
+
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let loader = Rc::new(StandardWebResourceLoader::new(WebResourcePolicy::default()));
+    loader.register_provider(Rc::new(TestImgProvider(Arc::from(
+        vec![0x89u8, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A],
+    ))));
+    WebResourceLoader::set_current(loader);
+
+    let pipe_drops = Arc::new(AtomicUsize::new(0));
+    let decoder_calls = Rc::new(Cell::new(0usize));
+    let last_target = Rc::new(Cell::new((0, 0)));
+    let pipeline = VirtualImagePipelineBuilder::new()
+        .without_default_raster_decoder()
+        .add_format_decoder(Rc::new(MockFormatDecoder {
+            id: "mock-webres",
+            priority: 10,
+            drops: pipe_drops.clone(),
+            calls: decoder_calls.clone(),
+            bitmap_mode: false,
+            last_target,
+        }))
+        .build();
+
+    // Load via universal WebResourceLoader (WebResourceSourceProvider).
+    let handle = run_local({
+        let pipeline = pipeline.clone();
+        async move {
+            pipeline
+                .load(ImageFetchRequest::new("webres://hero.png"), CancellationToken::new())
+                .await
+                .expect("should load through universal WebResourceLoader")
+                .expect("should produce ImageHandle")
+        }
+    });
+    assert_eq!(decoder_calls.get(), 1);
+    assert!(pipeline.memory_store().count() >= 1);
+    drop(handle);
+
+    // Also attach an ImageBrush whose owner is dropped without calling release() explicitly.
+    let brush_drops = Arc::new(AtomicUsize::new(0));
+    let mock = MockLoaderService::bitmap(brush_drops.clone());
+    {
+        let ephemeral_brush = ImageBrush::new();
+        VirtualImageBrushLoader::set_pipeline(&ephemeral_brush, Some(ImageLoaderRef::new(mock.clone())));
+        VirtualImageBrushLoader::set_source(&ephemeral_brush, Some("img://dropped-brush".into()));
+        drain_ui(20, 1);
+        assert!(ephemeral_brush.source().is_some());
+    }
+    assert_eq!(brush_drops.load(Ordering::SeqCst), 0, "handle still pinned in BRUSH_STATES before trim sweep");
+
+    // Compositor Critical trim automatically evicts pipeline memory cache AND sweeps dead attached states.
+    Compositor::trim_all_on_current_thread(MemoryTrimLevel::Critical);
+    assert_eq!(pipeline.memory_store().count(), 0);
+    assert_eq!(brush_drops.load(Ordering::SeqCst), 1, "dead ImageBrush handle released deterministically on trim");
+}
