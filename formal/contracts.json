@@ -259,6 +259,13 @@
       "law": "FerroLean.Src.FerroUIControls.Utils.realized_stack_items_replaced_fixed_exact"
     },
     {
+      "id": "src.ferro_ui_controls.content_display_name_suppresses_visual_controls",
+      "file": "src/FerroUI.Controls/automation/peers/mod.rs",
+      "law": "FerroLean.Src.FerroUIControls.Automation.content_display_name_suppresses_visual_controls",
+      "pattern": "pub\\(crate\\) fn content_display_name\\(content: &ferroui_base::BoxedValue\\) -> Option<String> \\{\\s*if crate::Control::from_boxed\\(content\\)\\.is_some\\(\\) \\{\\s*None",
+      "dotall": true
+    },
+    {
       "id": "src.ferro_ui_controls.coerce_offset_bounds",
       "file": "src/FerroUI.Controls/scroll_viewer.rs",
       "pattern": "let max_x = \\(extent\\.width - viewport\\.width\\)\\.max\\(0\\.0\\);\\s*let max_y = \\(extent\\.height - viewport\\.height\\)\\.max\\(0\\.0\\);",
