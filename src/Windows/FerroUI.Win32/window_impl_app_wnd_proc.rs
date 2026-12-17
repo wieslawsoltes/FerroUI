@@ -1131,6 +1131,12 @@ mod imp {
                     self.on_show_hide_message(w_param != 0);
                 }
 
+                WindowsMessage::WM_COMPACTING => {
+                    ferroui_base::rendering::composition::Compositor::request_memory_trim(
+                        ferroui_base::platform::MemoryTrimLevel::Critical,
+                    );
+                }
+
                 WindowsMessage::WM_SIZE => {
                     let size = to_int32(w_param as isize);
 
