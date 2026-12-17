@@ -123,6 +123,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_picker_action_base_create_suggested_start_location_directory(0, std::ptr::null_mut()) } < 0, "ferro_picker_action_base_create_suggested_start_location_directory");
     assert!(ferro_picker_action_base_set_create_suggested_start_location_directory(0, false) < 0, "ferro_picker_action_base_set_create_suggested_start_location_directory");
     assert!(unsafe { ferro_picker_action_base_resolve_storage_provider(0, 0, std::ptr::null_mut()) } < 0, "ferro_picker_action_base_resolve_storage_provider");
+    assert!(unsafe { ferro_picker_action_base_resolve_suggested_start_location(0, 0, std::ptr::null_mut()) } < 0, "ferro_picker_action_base_resolve_suggested_start_location");
     assert!(unsafe { ferro_picker_behavior_base_title(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_picker_behavior_base_title");
     assert!(unsafe { ferro_picker_behavior_base_set_title(0, false, std::ptr::null(), 0) } < 0, "ferro_picker_behavior_base_set_title");
     assert!(unsafe { ferro_picker_behavior_base_suggested_start_location_path(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_picker_behavior_base_suggested_start_location_path");
@@ -132,6 +133,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_picker_behavior_base_create_suggested_start_location_directory(0, std::ptr::null_mut()) } < 0, "ferro_picker_behavior_base_create_suggested_start_location_directory");
     assert!(ferro_picker_behavior_base_set_create_suggested_start_location_directory(0, false) < 0, "ferro_picker_behavior_base_set_create_suggested_start_location_directory");
     assert!(unsafe { ferro_picker_behavior_base_resolve_storage_provider(0, 0, std::ptr::null_mut()) } < 0, "ferro_picker_behavior_base_resolve_storage_provider");
+    assert!(unsafe { ferro_picker_behavior_base_resolve_suggested_start_location(0, 0, std::ptr::null_mut()) } < 0, "ferro_picker_behavior_base_resolve_suggested_start_location");
     assert!(unsafe { ferro_save_file_picker_event_args_handled(0, std::ptr::null_mut()) } < 0, "ferro_save_file_picker_event_args_handled");
     assert!(ferro_save_file_picker_event_args_set_handled(0, false) < 0, "ferro_save_file_picker_event_args_set_handled");
     assert!(unsafe { ferro_menu_item_open_file_picker_behavior_new(std::ptr::null_mut()) } < 0, "ferro_menu_item_open_file_picker_behavior_new");
@@ -146,15 +148,17 @@ fn generated_functions_1() {
     assert!(ferro_open_file_picker_behavior_base_set_allow_multiple(0, false) < 0, "ferro_open_file_picker_behavior_base_set_allow_multiple");
     assert!(unsafe { ferro_open_file_picker_behavior_base_file_type_filter(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_open_file_picker_behavior_base_file_type_filter");
     assert!(unsafe { ferro_open_file_picker_behavior_base_set_file_type_filter(0, false, std::ptr::null(), 0) } < 0, "ferro_open_file_picker_behavior_base_set_file_type_filter");
+    assert!(unsafe { ferro_open_file_picker_behavior_base_execute(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_open_file_picker_behavior_base_execute");
     assert!(unsafe { ferro_open_folder_picker_action_new(std::ptr::null_mut()) } < 0, "ferro_open_folder_picker_action_new");
-    assert!(unsafe { ferro_open_folder_picker_action_allow_multiple(0, std::ptr::null_mut()) } < 0, "ferro_open_folder_picker_action_allow_multiple");
-    assert!(ferro_open_folder_picker_action_set_allow_multiple(0, false) < 0, "ferro_open_folder_picker_action_set_allow_multiple");
-    assert!(unsafe { ferro_open_folder_picker_behavior_base_allow_multiple(0, std::ptr::null_mut()) } < 0, "ferro_open_folder_picker_behavior_base_allow_multiple");
 }
 
 #[test]
 fn generated_functions_2() {
+    assert!(unsafe { ferro_open_folder_picker_action_allow_multiple(0, std::ptr::null_mut()) } < 0, "ferro_open_folder_picker_action_allow_multiple");
+    assert!(ferro_open_folder_picker_action_set_allow_multiple(0, false) < 0, "ferro_open_folder_picker_action_set_allow_multiple");
+    assert!(unsafe { ferro_open_folder_picker_behavior_base_allow_multiple(0, std::ptr::null_mut()) } < 0, "ferro_open_folder_picker_behavior_base_allow_multiple");
     assert!(ferro_open_folder_picker_behavior_base_set_allow_multiple(0, false) < 0, "ferro_open_folder_picker_behavior_base_set_allow_multiple");
+    assert!(unsafe { ferro_open_folder_picker_behavior_base_execute(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_open_folder_picker_behavior_base_execute");
     assert!(unsafe { ferro_save_file_picker_action_new(std::ptr::null_mut()) } < 0, "ferro_save_file_picker_action_new");
     assert!(unsafe { ferro_save_file_picker_action_default_extension(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_save_file_picker_action_default_extension");
     assert!(unsafe { ferro_save_file_picker_action_set_default_extension(0, false, std::ptr::null(), 0) } < 0, "ferro_save_file_picker_action_set_default_extension");
@@ -168,5 +172,6 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_save_file_picker_behavior_base_set_file_type_choices(0, false, std::ptr::null(), 0) } < 0, "ferro_save_file_picker_behavior_base_set_file_type_choices");
     assert!(unsafe { ferro_save_file_picker_behavior_base_show_overwrite_prompt(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_save_file_picker_behavior_base_show_overwrite_prompt");
     assert!(ferro_save_file_picker_behavior_base_set_show_overwrite_prompt(0, false, false) < 0, "ferro_save_file_picker_behavior_base_set_show_overwrite_prompt");
+    assert!(unsafe { ferro_save_file_picker_behavior_base_execute(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_save_file_picker_behavior_base_execute");
 }
 
