@@ -180,6 +180,7 @@
     "ferro_frame_reuse",
     "ferro_frame_str",
     "ferro_frame_str16",
+    "ferro_framebuffer_buffer",
     "ferro_geometry_combine",
     "ferro_geometry_contains",
     "ferro_geometry_ellipse",
