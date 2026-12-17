@@ -47,6 +47,25 @@ theorem browser_edit_context_classify_text_update_partition
     unfold classifyTextUpdate
     simp [heq]
 
+/-- The focused element and scroll offsets of the document embedding the browser view. -/
+structure BrowserFocus where
+  active : Nat
+  scrollX : Int
+  scrollY : Int
+
+/-- The contract for DOM focus with a user agent's candidate scroll position. -/
+def requestBrowserFocus (state : BrowserFocus) (target : Nat)
+    (intoViewX intoViewY : Int) (preventScroll : Bool) : BrowserFocus :=
+  if preventScroll then { state with active := target }
+  else ⟨target, intoViewX, intoViewY⟩
+
+/-- The browser bridge still focuses the target, independently of any scroll-to-focus coordinates. -/
+theorem browser_focus_preserves_document_scroll
+    (state : BrowserFocus) (target : Nat) (intoViewX intoViewY : Int) :
+    requestBrowserFocus state target intoViewX intoViewY true =
+      ⟨target, state.scrollX, state.scrollY⟩ := by
+  rfl
+
 /-- Browser accessibility mirror stacking order and click deduplication (#2219):
     `dom.ts` assigns strict z-order `ime(-1) < canvas(0) < a11yHost(1) < nativeHost(2)`,
     and `accessibility.ts` dispatches `OnAction("click")` iff a click did not originate
