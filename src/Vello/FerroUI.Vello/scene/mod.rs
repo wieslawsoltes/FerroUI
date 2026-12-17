@@ -31,11 +31,13 @@ pub(crate) use vello_cpu_scene_sink::cpu_scenes_made;
 #[cfg(feature = "gpu")]
 pub use vello_gpu_scene_sink::{VelloGpuAntiAliasing, VelloGpuSceneSink};
 #[cfg(feature = "gpu")]
-pub(crate) use vello_gpu_scene_sink::trim_gpu_renderer_state;
+pub(crate) use vello_gpu_scene_sink::{gpu_try_pin_cached, trim_gpu_renderer_state};
 #[cfg(feature = "hybrid")]
 pub use vello_hybrid_scene_sink::VelloHybridSceneSink;
 #[cfg(feature = "hybrid")]
-pub(crate) use vello_hybrid_scene_sink::trim_hybrid_renderer_state;
+pub(crate) use vello_hybrid_scene_sink::{hybrid_try_pin_cached, trim_hybrid_renderer_state};
+#[cfg(all(test, feature = "hybrid"))]
+pub(crate) use vello_hybrid_scene_sink::hybrid_image_cache_stats;
 #[cfg(feature = "hybrid-webgl")]
 pub use vello_web_gl_scene_sink::VelloWebGlSceneSink;
 

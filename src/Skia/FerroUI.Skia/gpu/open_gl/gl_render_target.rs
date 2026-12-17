@@ -7,10 +7,8 @@ use ferroui_opengl::gl_consts::GL_RGBA8;
 use ferroui_opengl::surfaces::{
     IGlPlatformSurface, IGlPlatformSurfaceRenderTarget, IGlPlatformSurfaceRenderingSession,
 };
-#[cfg(not(target_os = "emscripten"))]
 use ferroui_opengl::GlProfileType;
 use ferroui_opengl::IGlContext;
-#[cfg(not(target_os = "emscripten"))]
 use skia_safe::gpu::gl::BackendState;
 use skia_safe::gpu::gl::FramebufferInfo;
 use skia_safe::gpu::{backend_render_targets, surfaces, BackendRenderTarget, SurfaceOrigin};
@@ -21,7 +19,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 static NEXT_GL_TARGET_ID: AtomicU64 = AtomicU64::new(1);
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct GlSurfaceKey {
     fboid: u32,
     width: i32,
@@ -31,6 +29,33 @@ struct GlSurfaceKey {
     is_y_flipped: bool,
     pixel_geometry: PixelGeometry,
     surface_flags: SurfacePropsFlags,
+    text_contrast_bits: u32,
+    text_gamma_bits: u32,
+}
+
+impl GlSurfaceKey {
+    fn new(
+        fboid: u32,
+        width: i32,
+        height: i32,
+        samples: usize,
+        stencil: usize,
+        is_y_flipped: bool,
+        surface_props: &SurfaceProps,
+    ) -> Self {
+        Self {
+            fboid,
+            width,
+            height,
+            samples,
+            stencil,
+            is_y_flipped,
+            pixel_geometry: surface_props.pixel_geometry(),
+            surface_flags: surface_props.flags(),
+            text_contrast_bits: surface_props.text_contrast().to_bits(),
+            text_gamma_bits: surface_props.text_gamma().to_bits(),
+        }
+    }
 }
 
 struct CachedGlSurface {
@@ -198,39 +223,26 @@ impl ISkiaGpuRenderTarget for GlRenderTarget {
         let samples = (disp.sample_count().max(0) as usize).min(self.max_samples);
         let stencil = disp.stencil_size().max(0) as usize;
         let is_y_flipped = gl_session.is_y_flipped();
-        let key = GlSurfaceKey {
-            fboid: fb,
-            width: size.width,
-            height: size.height,
-            samples,
-            stencil,
-            is_y_flipped,
-            pixel_geometry: surface_props.pixel_geometry(),
-            surface_flags: surface_props.flags(),
-        };
+        let key = GlSurfaceKey::new(fb, size.width, size.height, samples, stencil, is_y_flipped, surface_props);
 
         let cached = self.cached_surface.borrow_mut().take().filter(|entry| entry.key == key);
         let same_target = self.gr_context.note_gl_target_frame(self.target_id);
 
         // External GL leases and 3D passes call `reset_context` themselves. On a cache hit for the
         // same render target, avoid invalidating all of Ganesh's shadow GL state:
-        // - Browser WebGL2: no platform hook mutates GL bindings between frames.
-        // - Native OpenGL ES (Android EGL, Windows ANGLE): `EglGlPlatformSurfaceBase` only rebinds
-        //   the default framebuffer (`RENDER_TARGET`).
+        // - OpenGL ES (Browser WebGL2, Android EGL, Windows ANGLE): platform begin_draw only
+        //   rebinds the default framebuffer (`RENDER_TARGET`).
         // - Desktop OpenGL (Linux GLX/EGL, Windows WGL): platform begin_draw also sets viewport
         //   and draw/read buffers (`RENDER_TARGET | VIEW`).
         if cached.is_none() || !same_target {
             self.gr_context.reset_context();
         } else {
-            #[cfg(not(target_os = "emscripten"))]
-            {
-                let dirty_bits = if disp.version().type_() == GlProfileType::OpenGLES {
-                    BackendState::RENDER_TARGET.bits()
-                } else {
-                    (BackendState::RENDER_TARGET | BackendState::VIEW).bits()
-                };
-                self.gr_context.reset_gl_state(dirty_bits);
-            }
+            let dirty_bits = if disp.version().type_() == GlProfileType::OpenGLES {
+                BackendState::RENDER_TARGET.bits()
+            } else {
+                (BackendState::RENDER_TARGET | BackendState::VIEW).bits()
+            };
+            self.gr_context.reset_gl_state(dirty_bits);
         }
 
         let (render_target, surface) = if let Some(entry) = cached {
@@ -277,5 +289,29 @@ impl ISkiaGpuRenderTarget for GlRenderTarget {
     fn dispose(&self) {
         self.cached_surface.borrow_mut().take();
         self.surface.dispose();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn surface_key_invalidates_when_text_contrast_or_gamma_changes() {
+        let base_props = SurfaceProps::new_with_text_properties(SurfacePropsFlags::default(), PixelGeometry::RGBH, 0.5, 0.0);
+        let browser_props = SurfaceProps::new_with_text_properties(SurfacePropsFlags::default(), PixelGeometry::RGBH, 0.2, 1.2);
+        let gamma_only = SurfaceProps::new_with_text_properties(SurfacePropsFlags::default(), PixelGeometry::RGBH, 0.5, 1.2);
+        let contrast_only = SurfaceProps::new_with_text_properties(SurfacePropsFlags::default(), PixelGeometry::RGBH, 0.2, 0.0);
+
+        let k_base = GlSurfaceKey::new(0, 800, 600, 0, 8, false, &base_props);
+        let k_same = GlSurfaceKey::new(0, 800, 600, 0, 8, false, &base_props);
+        let k_browser = GlSurfaceKey::new(0, 800, 600, 0, 8, false, &browser_props);
+        let k_gamma = GlSurfaceKey::new(0, 800, 600, 0, 8, false, &gamma_only);
+        let k_contrast = GlSurfaceKey::new(0, 800, 600, 0, 8, false, &contrast_only);
+
+        assert_eq!(k_base, k_same);
+        assert_ne!(k_base, k_browser);
+        assert_ne!(k_base, k_gamma);
+        assert_ne!(k_base, k_contrast);
     }
 }
