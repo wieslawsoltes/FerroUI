@@ -11,17 +11,17 @@ type Message = Clicked
 
 type Model = { clicks: int }
 
-fn update(message: Message, model: Model) -> Model = match message {
+fn update(message, model: Model) -> Model = match message {
     Clicked => Model { clicks: model.clicks + 1 }
 }
 
-fn caption(clicks: int) -> string = match clicks {
+fn caption(clicks) = match clicks {
     0 => "Click me"
     1 => "Clicked once"
     _ => "Clicked ${clicks} times"
 }
 
-fn view(model: Model) -> Element<Message> =
+fn view(model: Model) =
     window([title("Hello from Osprey"), width(400.0), height(240.0)], [
         stackPanel([spacing(12.0), margin("24")], [
             textBlock([text("Hello, World!")]),
@@ -35,12 +35,12 @@ effect Store { put: fn(Model) -> Unit }
 
 mut model = Model { clicks: 0 }
 
-fn keep(next: Model) -> Unit = {
+fn keep(next) = {
     handle Store { put value => { model = value } }
     perform Store.put(next)
 }
 
-fn script() -> Unit = {
+fn script() = {
     let _ = raiseClickAt(1)
     let _ = raiseClickAt(1)
     let shown = textAtContent(1)
@@ -48,17 +48,17 @@ fn script() -> Unit = {
 }
 
 // The content of a button as text.
-fn textAtContent(key: int) -> string = "${ferro_get_cstr_or(object: findKey(key), property: contentPropertyId(), fallback: "")}"
+fn textAtContent(key) = "${ferro_get_cstr_or(object: findKey(key), property: contentPropertyId(), fallback: "")}"
 
-fn dispatch(tag: int, sender: int, arg: int) -> int = {
+fn dispatch(tag, _sender: int, _arg: int) = {
     handle Arith {
-        overflow op lhs rhs wrapped => wrapped
-        divideByZero op lhs => 0.0
-        remainderByZero lhs => 0
+        overflow _op _lhs _rhs wrapped => wrapped
+        divideByZero _op _lhs => 0.0
+        remainderByZero _lhs => 0
     }
     let next = match messageAt(view(model), tag) {
         Success { value } => update(value, model)
-        Error { message } => model
+        Error { message: _ } => model
     }
     keep(next)
     report("render", render(view(next)))

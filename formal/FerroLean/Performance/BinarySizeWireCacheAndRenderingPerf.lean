@@ -14,6 +14,7 @@ import FerroLean.Core.Models.FileInvariants
 -/
 
 namespace FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf
+open FerroLean.Core.Models.FileInvariants
 
 /-- `FerroUISizePass.cpp` additive IR size reduction across a list of disjoint merge groups,
     where each merged group saves `>= 1` instructions. -/
@@ -55,7 +56,6 @@ theorem webgpu_bridge_upload_scratch_bounded_overalloc (cap length : Nat)
   unfold scratchNextCap scratchDoubleThreshold scratchLinearPad at *
   have hnot : ¬(cap < 8 * 1024 * 1024) := by omega
   simp [hnot]
-  omega
 
 /-- `ProGpuDrawingContext` (`PendingRRect4` `MAX_BATCH = 4096` + 32B `NativeUiBatch`, PR #2243):
     batching `n` primitives into chunks of `4096` emits `divCeil n 4096` draw calls

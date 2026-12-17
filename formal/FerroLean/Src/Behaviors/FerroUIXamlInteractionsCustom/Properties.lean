@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Properties
 -/
 
-namespace FerroLean.InteractionsCustom.Properties
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Properties
 
 def forwardedAnimTypes : List String :=
   ["AttentionAnimations", "EntranceAnimations", "ExitAnimations", "FadeAnimation",
@@ -13,4 +13,4 @@ theorem animation_type_forwards_eleven_distinct_bijection :
     forwardedAnimTypes.length = 11 ∧ forwardedAnimTypes.Nodup := by
   decide
 
-end FerroLean.InteractionsCustom.Properties
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Properties

@@ -11,6 +11,7 @@
 
 pub mod gpu;
 pub mod helpers;
+#[cfg(feature = "metal")]
 pub mod metal;
 
 mod combined_geometry_impl;
@@ -27,6 +28,7 @@ mod glyph_run_impl;
 mod graphite_metal_ownership;
 mod i_drawable_bitmap_impl;
 mod i_skia_api_lease_feature;
+mod image_memory;
 mod immutable_bitmap;
 mod line_geometry_impl;
 mod locked_framebuffer;

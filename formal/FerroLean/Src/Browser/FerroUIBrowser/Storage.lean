@@ -2,7 +2,7 @@
   # FerroLean.Src.Browser.FerroUIBrowser.Storage
 -/
 
-namespace FerroLean.Browser.Storage
+namespace FerroLean.Src.Browser.FerroUIBrowser.Storage
 
 def blobRead (pos len buf : Nat) : Nat × Nat :=
   let start := min pos len
@@ -18,4 +18,4 @@ theorem browser_blob_stream_read_bounds_and_nonneg_seek (pos len buf : Nat) (tar
   refine ⟨by omega, by omega, ?_⟩
   intro h; simp [Int.not_le.mpr h]
 
-end FerroLean.Browser.Storage
+end FerroLean.Src.Browser.FerroUIBrowser.Storage
