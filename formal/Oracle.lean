@@ -94,8 +94,87 @@ private def showNatCsv (xs : List Nat) : String :=
   if xs.isEmpty then "-"
   else String.intercalate "," (xs.map toString)
 
+private def parseIntCsv (s : String) : List Int :=
+  if s.isEmpty || s == "-" then []
+  else (s.splitOn ",").filterMap String.toInt?
+
+private def hexNibble (c : Char) : Option Nat :=
+  let n := c.toNat
+  if 48 ≤ n ∧ n ≤ 57 then some (n - 48)
+  else if 65 ≤ n ∧ n ≤ 70 then some (n - 55)
+  else if 97 ≤ n ∧ n ≤ 102 then some (n - 87)
+  else none
+
+private def hexDigitChar (n : Nat) : Char :=
+  let d := n % 16
+  Char.ofNat (if d < 10 then 48 + d else 87 + d)
+
+private def hexToCharsAux : List Char → List Char
+  | a :: b :: rest =>
+    match hexNibble a, hexNibble b with
+    | some hi, some lo => Char.ofNat (hi * 16 + lo) :: hexToCharsAux rest
+    | _, _ => hexToCharsAux rest
+  | _ => []
+
+private def hexToChars (s : String) : List Char :=
+  if s == "-" then [] else hexToCharsAux s.toList
+
+private def charsToHex (cs : List Char) : String :=
+  if cs.isEmpty then "-"
+  else String.ofList (cs.foldr (fun c acc =>
+    let b := c.toNat % 256
+    hexDigitChar (b / 16) :: hexDigitChar (b % 16) :: acc) [])
+
+private def parseXamlTy (s : String) : FerroLean.External.XamlX.XamlX.TypeSystem.XamlTy :=
+  match s with
+  | "object" => .object
+  | "valuetype" => .valueType
+  | "int32" => .int32
+  | "nullable_int32" => .nullableInt32
+  | "string" => .string
+  | "base" => .baseClass
+  | "derived" => .derivedClass
+  | "ibase" => .iBase
+  | "iderived" => .iDerived
+  | "null" => .nullTy
+  | _ => .unknownTy
+
+private def parseSelTyOpt (s : String) : Option FerroLean.Src.Markup.FerroUIMarkupXamlLoader.SelectorsAndBindings.SelTy :=
+  match s with
+  | "object" => some .object
+  | "control" => some .control
+  | "button" => some .button
+  | "textbox" => some .textBox
+  | "ifoo" => some .iFoo
+  | _ => none
+
+private def showSelTy : FerroLean.Src.Markup.FerroUIMarkupXamlLoader.SelectorsAndBindings.SelTy → String
+  | .object => "object"
+  | .control => "control"
+  | .button => "button"
+  | .textBox => "textbox"
+  | .iFoo => "ifoo"
+
+private def parseCollAction (s : String) : FerroLean.Src.Markup.FerroUIMarkupXaml.XBindAndReload.CollAction :=
+  match s with
+  | "add" => .add
+  | "remove" => .remove
+  | "replace" => .replace
+  | "move" => .move
+  | _ => .reset
+
+private def parseSpanEdits (s : String) : List FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.Migration.SpanEdit :=
+  if s.isEmpty || s == "-" then []
+  else (s.splitOn ";").filterMap (fun part =>
+    match part.splitOn ":" with
+    | [a, b, c] =>
+      match a.toNat?, b.toNat?, c.toNat? with
+      | some st, some en, some rl => some ⟨st, en, rl⟩
+      | _, _, _ => none
+    | _ => none)
+
 private def handleLine (line : String) : String :=
-  let parts := (line.trim.splitOn " ").filter (fun s => !s.isEmpty)
+  let parts := (line.trimAscii.toString.splitOn " ").filter (fun s => !s.isEmpty)
   match parts with
   | ["ping"] => "pong"
   | ["frame_priority", pStr, tStr] =>
@@ -209,6 +288,12 @@ private def handleLine (line : String) : String :=
     toString (sfntHeadAdjustment (sum.toNat?.getD 0))
   | ["codebase_unit_count"] =>
     toString FerroLean.Catalogs.CodebaseCatalog.allFerroCodebaseUnits.length
+  | ["web_res_scheme", scheme, allow] =>
+    if FerroLean.Src.FerroUIResourcesWeb.Transport.isAllowedHttpScheme scheme (allow == "1") then "1" else "0"
+  | ["web_res_trim_budget", budget, level] =>
+    toString (FerroLean.Src.FerroUIBase.WebResources.cacheTrimTargetBytes (budget.toNat?.getD 0) (level.toNat?.getD 0))
+  | ["web_res_cancel_upstream", waiters] =>
+    if FerroLean.Src.FerroUIBase.WebResources.shouldCancelUpstreamOnWaiterDrop (waiters.toNat?.getD 0) then "1" else "0"
   | ["dock_resize", t, n, d, tMin, tMax, nMin, nMax] =>
     let (t', n') := FerroLean.Src.Dock.FerroDockControlsProportionalStackPanel.Root.dockResizeStep (t.toInt?.getD 0) (n.toInt?.getD 0) (d.toInt?.getD 0)
       (tMin.toInt?.getD 0) (tMax.toInt?.getD 10000) (nMin.toInt?.getD 0) (nMax.toInt?.getD 10000)
@@ -474,7 +559,125 @@ private def handleLine (line : String) : String :=
     s!"{st'.items} {if ok then 1 else 0} {if wake then 1 else 0}"
   | ["vulkan_next_slot", cur, cnt] =>
     toString (FerroLean.Src.FerroUIVulkan.SwapchainFence.nextFrameSlot (cur.toNat?.getD 0) (cnt.toNat?.getD 0))
-  | _ => s!"ERR unknown_command:{line.trim}"
+  | ["xaml_ws_norm", hex, ts, te] =>
+    charsToHex (FerroLean.External.XamlX.XamlX.Transform.normalizeWhitespace
+      (hexToChars hex) (ts == "1") (te == "1"))
+  | ["xaml_split_cond_ns", hex] =>
+    match FerroLean.External.XamlX.XamlX.Parsers.splitConditionalNamespace (String.ofList (hexToChars hex)) with
+    | none => "none"
+    | some c => s!"{c.base}|{c.prefixOpt.getD "-"}|{c.name}|{c.arg}"
+  | ["xaml_paren_check", maxD, hex] =>
+    match FerroLean.External.XamlX.XamlX.Parsers.parenRunStrict (maxD.toNat?.getD 64) (hexToChars hex) with
+    | .ok () => "ok"
+    | .error .unmatchedClose => "unmatched_close"
+    | .error .invalidAfterClose => "invalid_after_close"
+    | .error .depthExceeded => "depth_exceeded"
+    | .error .unclosedOpen => "unclosed_open"
+  | ["xaml_me_unescape", hex] =>
+    charsToHex (FerroLean.External.XamlX.XamlX.MarkupExtensionParser.unescapeChars (hexToChars hex))
+  | ["xaml_bracket_balanced", hex] =>
+    if FerroLean.External.XamlX.XamlX.MarkupExtensionParser.bracketBalanced (hexToChars hex) then "1" else "0"
+  | ["xaml_diag_agg", csv] =>
+    match FerroLean.External.XamlX.XamlX.Diagnostics.classifyErrors (parseNatCsv csv) with
+    | .ok => "ok"
+    | .single => "single"
+    | .aggregate n => s!"aggregate:{n}"
+  | ["xaml_ty_assign", dst, src] =>
+    let d := parseXamlTy dst
+    let s := parseXamlTy src
+    s!"{if d.isAssignableFrom s then 1 else 0} {if d.isDirectlyAssignableFrom s then 1 else 0}"
+  | ["xaml_xmlns_kind", hex] =>
+    match FerroLean.External.XamlX.XamlX.TypeSystem.classifyXmlnsChars (hexToChars hex) with
+    | .clrNamespace ns none => s!"clr:{String.ofList ns}:-"
+    | .clrNamespace ns (some a) => s!"clr:{String.ofList ns}:{String.ofList a}"
+    | .usingNs ns => s!"using:{String.ofList ns}"
+    | .mapped u => s!"mapped:{String.ofList u}"
+  | ["xaml_pipeline_check", fill] =>
+    let (t, e) := FerroLean.External.XamlX.XamlX.Compiler.xamlPassCounts (fill == "1")
+    let ok := (FerroLean.External.XamlX.XamlX.Compiler.runPipeline
+      FerroLean.External.XamlX.XamlX.Compiler.defaultImperativePipeline).isSome
+    s!"{t} {e} {if ok then 1 else 0}"
+  | ["xaml_emit_type_check", ret, exp] =>
+    let r := if ret == "void" then none else ret.toNat?
+    let e := if exp == "void" then none else exp.toNat?
+    match FerroLean.External.XamlX.XamlX.Emit.emitCoreTypeCheck r e with
+    | .okVoid => "ok_void"
+    | .okExact => "ok_exact"
+    | .okConvert a b => s!"ok_convert:{a}:{b}"
+    | .errVoidMismatch => "err_void_mismatch"
+  | ["xaml_emit_wrapped", prior, fb] =>
+    let (em, ranFb) := FerroLean.External.XamlX.XamlX.Emit.emitWrappedMethodWithLocals (prior == "1") (fb == "1")
+    s!"{if em then 1 else 0} {if ranFb then 1 else 0}"
+  | ["xaml_cond_contract", rmaj, rmin, cmaj, cmin] =>
+    if FerroLean.Src.Markup.FerroUIMarkupXamlLoader.ParseIntrinsicsAndConditions.apiContractAtLeast
+      (rmaj.toNat?.getD 0) (rmin.toNat?.getD 0) (cmaj.toNat?.getD 0) (cmin.toNat?.getD 0)
+    then "1" else "0"
+  | ["xaml_or_lca", csv] =>
+    let items := if csv == "-" then [] else (csv.splitOn ",").map parseSelTyOpt
+    match FerroLean.Src.Markup.FerroUIMarkupXamlLoader.SelectorsAndBindings.commonTargetType items with
+    | none => "none"
+    | some t => showSelTy t
+  | ["xaml_binding_sources", e, s, r] =>
+    let c := FerroLean.Src.Markup.FerroUIMarkupXamlLoader.SelectorsAndBindings.bindingSourceCount (e == "1") (s == "1") (r == "1")
+    let v := FerroLean.Src.Markup.FerroUIMarkupXamlLoader.SelectorsAndBindings.bindingSourcesValid (e == "1") (s == "1") (r == "1")
+    s!"{c} {if v then 1 else 0}"
+  | ["xaml_brace_balance", hex] =>
+    toString (FerroLean.Src.Markup.FerroUIMarkupXamlLoader.RustEmitter.braceBalance (hexToChars hex))
+  | ["xaml_bracket_depth", hex] =>
+    toString (FerroLean.Src.Markup.FerroUIMarkupXamlLoader.RustEmitter.bracketDepthRun 0 (hexToChars hex))
+  | ["uleb128_encode", n] =>
+    showNatCsv (FerroLean.Src.Markup.FerroUIMarkup.WireCodecs.uleb128Encode (n.toNat?.getD 0))
+  | ["uleb128_decode_prefix", csv] =>
+    match FerroLean.Src.Markup.FerroUIMarkup.WireCodecs.uleb128DecodePrefix (parseNatCsv csv) 0 0 with
+    | none => "none"
+    | some (v, rem) => s!"{v} {rem.length}"
+  | ["packed_argb16", c] =>
+    let (lo, hi) := FerroLean.Src.Markup.FerroUIMarkupXaml.PackedRowsAndVm.packArgb16 (c.toNat?.getD 0)
+    let rt := FerroLean.Src.Markup.FerroUIMarkupXaml.PackedRowsAndVm.unpackArgb16 lo hi
+    s!"{lo} {hi} {rt}"
+  | ["packed_row_bounds", rlen, w, idx] =>
+    match FerroLean.Src.Markup.FerroUIMarkupXaml.PackedRowsAndVm.packedRowBounds
+      (rlen.toNat?.getD 0) (w.toNat?.getD 0) (idx.toNat?.getD 0) with
+    | none => "none"
+    | some (s, e) => s!"{s} {e}"
+  | ["constr_reg_codec", loc, idx] =>
+    let enc := FerroLean.Src.Markup.FerroUIMarkupXamlLoader.RustEmitter.regEncode (loc == "1") (idx.toNat?.getD 0)
+    let (dl, di) := FerroLean.Src.Markup.FerroUIMarkupXamlLoader.RustEmitter.regDecode enc
+    s!"{enc} {if dl then 1 else 0} {di}"
+  | ["xbind_validate", mode, phase, conv, param, lang, endsFn, ust] =>
+    if FerroLean.Src.Markup.FerroUIMarkupXaml.XBindAndReload.xbindValidate
+      (mode.toInt?.getD 0) (phase.toInt?.getD 0) (conv == "1") (param == "1") (lang == "1") (endsFn == "1") (ust.toNat?.getD 0)
+    then "1" else "0"
+  | ["xbind_next_phase", csv, cur] =>
+    toString (FerroLean.Src.Markup.FerroUIMarkupXaml.XBindAndReload.nextPhase (parseIntCsv csv) (cur.toInt?.getD 0))
+  | ["indexer_notify", act, idx, os, oc, ns, nc] =>
+    if FerroLean.Src.Markup.FerroUIMarkupXaml.XBindAndReload.indexerShouldNotify
+      (parseCollAction act) (idx.toInt?.getD 0) (os.toInt?.getD 0) (oc.toInt?.getD 0) (ns.toInt?.getD 0) (nc.toInt?.getD 0)
+    then "1" else "0"
+  | ["winui_edits_check", srcLen, edits] =>
+    match FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.Migration.applyEdits (srcLen.toNat?.getD 0) (parseSpanEdits edits) with
+    | none => "none"
+    | some (o, r, i) => s!"{o} {r} {i}"
+  | ["winui_ns_class", hex] =>
+    let cs := hexToChars hex
+    let w := FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.Migration.isWinuiNamespace cs
+    let c := FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.Migration.isControlNamespace cs
+    s!"{if w then 1 else 0} {if c then 1 else 0}"
+  | ["build_diag_cap", maxD, csv] =>
+    let (cnt, cap) := FerroLean.Src.FerroUIBuildTasks.BuildSoundness.reportDocFixed (maxD.toNat?.getD 0) (parseNatCsv csv)
+    s!"{cnt} {if cap then 1 else 0}"
+  | ["build_det_id_i32", k] =>
+    toString (FerroLean.Src.FerroUIBuildTasks.BuildSoundness.detIdI32 (k.toNat?.getD 0))
+  | ["vi_quantize", raw, step] =>
+    toString (FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.quantizePixels
+      (raw.toNat?.getD 0) (step.toNat?.getD 1))
+  | ["vi_decode_mode", iw, ih, tw, th] =>
+    match FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.selectRasterDecodeMode
+      (iw.toNat?.getD 0) (ih.toNat?.getD 0) (tw.toNat?.getD 0) (th.toNat?.getD 0) with
+    | .full => "full"
+    | .toWidth w => s!"width {w}"
+    | .toHeight h => s!"height {h}"
+  | _ => s!"ERR unknown_command:{line.trimAscii.toString}"
 
 def main : IO Unit := do
   let stdin ← IO.getStdin
@@ -482,7 +685,7 @@ def main : IO Unit := do
   repeat do
     let line ← stdin.getLine
     if line.isEmpty then break
-    let trimmed := line.trim
+    let trimmed := line.trimAscii.toString
     if !trimmed.isEmpty then
       stdout.putStrLn (handleLine trimmed)
       stdout.flush

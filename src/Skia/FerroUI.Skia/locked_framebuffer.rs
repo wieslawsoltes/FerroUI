@@ -74,3 +74,9 @@ impl ILockedFramebuffer for LockedFramebuffer {
         }
     }
 }
+
+impl Drop for LockedFramebuffer {
+    fn drop(&mut self) {
+        self.dispose();
+    }
+}

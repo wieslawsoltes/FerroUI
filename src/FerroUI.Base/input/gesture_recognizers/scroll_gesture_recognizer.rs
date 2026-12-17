@@ -580,42 +580,48 @@ impl ScrollGestureRecognizer {
         let from = self.last_time.get().saturating_sub(start);
         let elapsed = time_span.saturating_sub(start);
         let frame = elapsed.saturating_sub(from);
-        self.last_time.set(time_span);
+        // Wait for the clock to advance before raising an inertia step: a
+        // zero-duration tick (e.g. a coarsened browser timer) produces a
+        // zero scroll delta that ScrollContentPresenter leaves unhandled,
+        // ending the fling immediately (#2197).
+        if !frame.is_zero() {
+            self.last_time.set(time_span);
 
-        // The physics of the fling (#1840), without one the standard inertia. A frame moves by
-        // what the fling covers between the ends of the frame (#2038), so the distance does not
-        // depend on how the frames fall.
-        let physics = self.fling_physics.borrow().clone();
-        let physics: &dyn ScrollPhysics = physics.as_deref().unwrap_or(&StandardScrollPhysics);
-        let speed = Vector::new(physics.fling_velocity(inertia.x, elapsed), physics.fling_velocity(inertia.y, elapsed));
-        let distance = Vector::new(
-            physics.fling_step(inertia.x, elapsed, frame),
-            physics.fling_step(inertia.y, elapsed, frame),
-        );
-        let id = self.gesture_id.get();
-        let scroll_gesture_event_args = ScrollGestureEventArgs::new_inertial(id, distance, speed);
-        if let Some(target) = self.target() {
-            target.raise_event(&scroll_gesture_event_args);
-        }
+            // The physics of the fling (#1840), without one the standard inertia. A frame moves by
+            // what the fling covers between the ends of the frame (#2038), so the distance does not
+            // depend on how the frames fall.
+            let physics = self.fling_physics.borrow().clone();
+            let physics: &dyn ScrollPhysics = physics.as_deref().unwrap_or(&StandardScrollPhysics);
+            let speed = Vector::new(physics.fling_velocity(inertia.x, elapsed), physics.fling_velocity(inertia.y, elapsed));
+            let distance = Vector::new(
+                physics.fling_step(inertia.x, elapsed, frame),
+                physics.fling_step(inertia.y, elapsed, frame),
+            );
+            let id = self.gesture_id.get();
+            let scroll_gesture_event_args = ScrollGestureEventArgs::new_inertial(id, distance, speed);
+            if let Some(target) = self.target() {
+                target.raise_event(&scroll_gesture_event_args);
+            }
 
-        if self.gesture_id.get() != id || !self.scrolling.get() {
-            return;
-        }
+            if self.gesture_id.get() != id || !self.scrolling.get() {
+                return;
+            }
 
-        if !scroll_gesture_event_args.handled() || scroll_gesture_event_args.should_end_scroll_gesture() {
-            self.end_gesture();
-            return;
-        }
+            if !scroll_gesture_event_args.handled() || scroll_gesture_event_args.should_end_scroll_gesture() {
+                self.end_gesture();
+                return;
+            }
 
-        // Every enabled axis must have slowed down before ending. Testing
-        // enabled axes independently ends a vertical flick immediately when
-        // horizontal scrolling is also enabled (its horizontal speed is zero).
-        let (vertical, horizontal) = (self.can_vertically_scroll(), self.can_horizontally_scroll());
-        let horizontal_finished = !horizontal || physics.is_fling_finished(inertia.x, elapsed);
-        let vertical_finished = !vertical || physics.is_fling_finished(inertia.y, elapsed);
-        if horizontal_finished && vertical_finished {
-            self.end_gesture();
-            return;
+            // Every enabled axis must have slowed down before ending. Testing
+            // enabled axes independently ends a vertical flick immediately when
+            // horizontal scrolling is also enabled (its horizontal speed is zero).
+            let (vertical, horizontal) = (self.can_vertically_scroll(), self.can_horizontally_scroll());
+            let horizontal_finished = !horizontal || physics.is_fling_finished(inertia.x, elapsed);
+            let vertical_finished = !vertical || physics.is_fling_finished(inertia.y, elapsed);
+            if horizontal_finished && vertical_finished {
+                self.end_gesture();
+                return;
+            }
         }
 
         // Reschedule on the next animation frame.
@@ -713,5 +719,28 @@ mod inertia_tests {
             recognizer.inertia_tick();
             assert_eq!(ended.get(), 1, "A queued stale tick must not end a gesture twice");
         }
+    }
+
+    #[test]
+    fn scroll_inertia_zero_elapsed_frame_keeps_fling_alive() {
+        let _scope = Dispatcher::unit_test_scope();
+        let (recognizer, target, ended) = running_inertia(false, true, Vector::new(0.0, 1500.0));
+        // Mirror ScrollContentPresenter: leave a zero-delta inertial event unhandled.
+        target.scroll_gesture(|_, event| {
+            event.set_handled(event.delta() != Vector::default());
+        });
+        let now = Instant::now();
+        let elapsed = Duration::from_millis(10);
+        recognizer.stop_watch.set(Some(now));
+        recognizer.inertia_start_time.set(elapsed);
+        recognizer.last_time.set(elapsed);
+
+        recognizer.inertia_tick();
+        assert_eq!(ended.get(), 0, "A zero-elapsed inertia tick must reschedule instead of ending the fling");
+        assert!(recognizer.scrolling.get());
+        assert!(MediaContext::instance().media_context_clock().has_subscriptions());
+
+        recognizer.end_gesture();
+        Dispatcher::current_dispatcher().run_jobs(None);
     }
 }

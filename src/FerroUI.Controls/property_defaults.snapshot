@@ -469,6 +469,7 @@ FerroUI.Controls.InfoBar.Severity: InfoBarSeverity = Informational; OneWay
 FerroUI.Controls.InfoBar.Title: String = ""; OneWay
 FerroUI.Controls.InputPaneAwareDecorator.CurrentInputPanePadding: f64 = 0; OneWay
 FerroUI.Controls.ItemsControl.AppliedItemContainerTheme: Option<Ref<ControlTheme>> = (null); OneWay; attached
+FerroUI.Controls.ItemsControl.AppliedItemDataContext: bool = False; OneWay; attached
 FerroUI.Controls.ItemsControl.DisplayMemberBinding: Option<AssignedBinding> = (null); OneWay
 FerroUI.Controls.ItemsControl.ItemContainerTheme: Option<Ref<ControlTheme>> = (null); OneWay
 FerroUI.Controls.ItemsControl.ItemTemplate: Option<Rc<dyn IDataTemplate>> = (null); OneWay

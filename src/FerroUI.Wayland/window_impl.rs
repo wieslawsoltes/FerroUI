@@ -57,6 +57,7 @@ pub struct WindowImpl {
     surfaces: SharedSurfaces,
     surface_proxy: RefCell<Option<WXdgTopLevelProxy>>,
     is_activated: Cell<bool>,
+    is_suspended: Cell<bool>,
     max_auto_size_hint: Cell<Size>,
     window_state: Cell<WindowState>,
     can_resize: Cell<bool>,
@@ -199,6 +200,7 @@ impl WindowImpl {
             surfaces: Arc::new(Mutex::new(Vec::new())),
             surface_proxy: RefCell::new(None),
             is_activated: Cell::new(false),
+            is_suspended: Cell::new(false),
             max_auto_size_hint: Cell::new(Size::default()),
             window_state: Cell::new(WindowState::Normal),
             can_resize: Cell::new(true),
@@ -305,6 +307,12 @@ impl WindowImpl {
             if let Some(deactivated) = get(&self.base.deactivated) {
                 deactivated();
             }
+        }
+
+        let is_suspended = batch.states.contains(XdgToplevelStates::SUSPENDED);
+        let was_suspended = self.is_suspended.replace(is_suspended);
+        if is_suspended && !was_suspended {
+            Compositor::request_memory_trim(ferroui_base::platform::MemoryTrimLevel::Background);
         }
 
         if let Some(new_client_size) = outcome.client_size {
@@ -812,7 +820,12 @@ impl IWindowImpl for WindowImpl {
                 }
                 proxy.set_fullscreen();
             }
-            WindowState::Minimized => proxy.set_minimized(),
+            WindowState::Minimized => {
+                proxy.set_minimized();
+                ferroui_base::rendering::composition::Compositor::request_memory_trim(
+                    ferroui_base::platform::MemoryTrimLevel::Background,
+                );
+            }
         }
     }
 
