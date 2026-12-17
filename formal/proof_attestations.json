@@ -49,6 +49,16 @@
         "FerroLean.Src.FerroUIControls.ChromeFiles.chrome_drawn_decorations_targets_module_exports_contract"
       ],
       "reason": "Test-only update inside #[cfg(test)] mod tests adding Browser/FerroUI.Browser/browser_window_impl.rs (target_arch = wasm32) to the backend table check; zero shipped runtime behavior change."
+    },
+    {
+      "unit": "src/FerroUI.View",
+      "files": [
+        "src/FerroUI.View/generated/builders.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIView.AsyncDataStaleImmunity.use_future_stale_completion_immune_and_empty_ready_distinct"
+      ],
+      "reason": "#1906: regenerated mechanical view builder accessors for BitmapImage properties; zero change to reactive runtime semantics."
     }
   ]
 }
