@@ -31,6 +31,30 @@ extern "C" {
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_svg_register_types(void);
 
+// Calls `ferroui_svg::AsyncSvgImage::from_request`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_svg_image_from_request(FerroHandle request, FerroSvgSvgLimits limits, FerroHandle* out);
+
+// Calls `ferroui_svg::AsyncSvgImage::from_request_with_loader`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_svg_image_from_request_with_loader(FerroHandle request, FerroSvgSvgLimits limits, FerroHandle loader, FerroHandle* out);
+
+// Calls `ferroui_svg::AsyncSvgImage::status`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_svg_image_status(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_svg::AsyncSvgImage::error`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_svg_image_error(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_svg::AsyncSvgImage::cancel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_svg_image_cancel(FerroHandle this);
+
+// Calls `ferroui_svg::AsyncSvgImage::dispose`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_svg_image_dispose(FerroHandle this);
+
 // Calls `ferroui_svg::SvgDocument::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_svg_document_parse(const uint8_t* bytes, int64_t bytes_count, FerroHandle* out);
