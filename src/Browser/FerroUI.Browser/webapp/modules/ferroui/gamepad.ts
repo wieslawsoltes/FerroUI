@@ -1,3 +1,5 @@
+import { ownerWindowOf } from "./realm";
+
 // Browser Gamepad API polling and mapping to FerroUI gamepad key events.
 //
 // Translates standard gamepad buttons and the left analog stick into
@@ -151,8 +153,9 @@ export function subscribeGamepadEvents(
     element: HTMLElement,
     dispatch: (isDown: boolean, code: string, key: string) => void
 ): () => void {
-    const nav = globalThis.navigator as { getGamepads?: () => ReadonlyArray<GamepadLike | null> } | undefined;
-    const win = globalThis as unknown as {
+    const ownerWin = ownerWindowOf(element);
+    const nav = (ownerWin.navigator ?? globalThis.navigator) as { getGamepads?: () => ReadonlyArray<GamepadLike | null> } | undefined;
+    const win = ownerWin as unknown as {
         addEventListener?: (type: string, listener: () => void) => void;
         removeEventListener?: (type: string, listener: () => void) => void;
         requestAnimationFrame?: (cb: (now: number) => void) => number;
@@ -183,7 +186,11 @@ export function subscribeGamepadEvents(
 
     const stopPolling = () => {
         if (rafId !== undefined) {
-            win.cancelAnimationFrame?.(rafId);
+            try {
+                win.cancelAnimationFrame?.(rafId);
+            } catch {
+                // Ignore Firefox dead-object errors when a child popup window has closed.
+            }
             rafId = undefined;
         }
     };
@@ -258,8 +265,12 @@ export function subscribeGamepadEvents(
     return () => {
         disposed = true;
         stopPolling();
-        win.removeEventListener?.("gamepadconnected", onConnected);
-        win.removeEventListener?.("gamepaddisconnected", onDisconnected);
+        try {
+            win.removeEventListener?.("gamepadconnected", onConnected);
+            win.removeEventListener?.("gamepaddisconnected", onDisconnected);
+        } catch {
+            // Ignore Firefox dead-object errors when a child popup window has closed.
+        }
         poller.releaseAll();
     };
 }

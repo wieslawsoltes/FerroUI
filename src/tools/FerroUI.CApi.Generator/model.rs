@@ -8,7 +8,7 @@ use crate::api::Workspace;
 use crate::facts::Facts;
 use crate::ids::{item_id, IdTable};
 use crate::items::HAND_WRITTEN_CRATE;
-use crate::items::{crate_items, value_structs, ApiItem, Status};
+use crate::items::{crate_items, opaque_types, value_structs, ApiItem, Status};
 use crate::json::Json;
 use crate::shims::{areas_json, generate, Generated};
 use crate::workspace::{discover, CrateInfo};
@@ -52,12 +52,13 @@ pub fn extract(root: &Path) -> Result<Extraction, String> {
     let members = discover(root)?;
     let workspace = Workspace::load(&members);
     let values = value_structs(&workspace);
+    let opaques = opaque_types(&workspace, &values);
     let ids_dir = root.join("bindings/model/ids");
     let mut notes = Vec::new();
     let mut items: Vec<Vec<(i64, ApiItem)>> = Vec::new();
     for (index, api) in workspace.crates.iter().enumerate() {
         items.push(
-            crate_items(&workspace, index, &values)
+            crate_items(&workspace, index, &values, &opaques)
                 .into_iter()
                 .map(|item| (0, item))
                 .collect(),

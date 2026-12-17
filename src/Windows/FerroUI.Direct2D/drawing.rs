@@ -312,11 +312,20 @@ struct CachedRoundedPath {
     path: Arc<NativePath>,
 }
 
+ferroui_base::ferro_thread_local! {
+    static ROUNDED_PATHS: RefCell<Box<[Option<CachedRoundedPath>]>> =
+        RefCell::new(std::iter::repeat_with(|| None).take(2048).collect());
+}
+
+pub(crate) fn trim_path_cache() {
+    ROUNDED_PATHS.with_borrow_mut(|paths| {
+        for slot in paths.iter_mut() {
+            *slot = None;
+        }
+    });
+}
+
 fn rounded_native(r: RoundedRect) -> Arc<NativePath> {
-    ferroui_base::ferro_thread_local! {
-        static PATHS: RefCell<Box<[Option<CachedRoundedPath>]>> =
-            RefCell::new(std::iter::repeat_with(|| None).take(2048).collect());
-    }
     let key = [
         r.rect.x, r.rect.y, r.rect.width, r.rect.height,
         r.radii_top_left.x, r.radii_top_left.y,
@@ -326,7 +335,7 @@ fn rounded_native(r: RoundedRect) -> Arc<NativePath> {
     ].map(f64::to_bits);
     let mut hash = DefaultHasher::new();
     key.hash(&mut hash);
-    PATHS.with_borrow_mut(|paths| {
+    ROUNDED_PATHS.with_borrow_mut(|paths| {
         let index = hash.finish() as usize % paths.len();
         let slot = &mut paths[index];
         if let Some(cached) = slot.as_ref().filter(|cached| cached.key == key) {
