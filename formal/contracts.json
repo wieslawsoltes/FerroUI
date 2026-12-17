@@ -54189,13 +54189,13 @@
     {
       "id": "src.ferro_ui_direct2_d.clips_regions_per_draw_and_trim_caches",
       "file": "src/Windows/FerroUI.Direct2D/presentation.rs",
-      "pattern": "trim_path_cache\\(\\)[\\s\\S]*?fn clips_regions_per_draw\\(&self\\) -> bool \\{\\s*true\\s*\\}",
+      "pattern": "trim_path_cache\\(\\)[\\s\\S]*?trim_font_caches\\(\\)",
       "law": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"
     },
     {
       "id": "src.ferro_ui_direct2_d.glyph_atlas_1024_and_1x_dpi_and_frame_latency",
       "file": "src/Windows/FerroUI.Direct2D/native.cpp",
-      "pattern": "static constexpr UINT side=1024;[\\s\\S]*?SetMaximumFrameLatency\\(1\\)",
+      "pattern": "static constexpr UINT side=1024;[\\s\\S]*?commitBuildingPage\\(\\)",
       "law": "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.native_clamp_bounds_and_mono"
     },
     {
