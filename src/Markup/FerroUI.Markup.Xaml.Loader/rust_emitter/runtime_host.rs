@@ -14,7 +14,10 @@ use xamlx::type_system::IXamlTypeSystem;
 use crate::FerroXamlIlRuntimeCompiler;
 
 use super::compiled::{CLASS_GROUP_NOT_TRANSFORMED, GROUP_NOT_TRANSFORMED};
-use super::compiled::{compile_documents_with, file_of, generate_class_file_with, ClassConstructor, ClassFile, ClassGroup, CompiledDocument, EmitterHost, GeneratedFile};
+use super::compiled::{
+    compile_documents_with_auxiliary, file_of, generate_class_file_with, AuxiliaryDocument, ClassConstructor,
+    ClassFile, ClassGroup, CompiledDocument, EmitterHost, GeneratedFile,
+};
 use super::compiled_resources::CompiledMarkupTypeSystem;
 use super::runtime_types::RuntimeEmitTypes;
 use ferroui_build_scan::compiled_names::function_name_of;
@@ -94,17 +97,18 @@ pub fn compile_documents(
     configuration: &RuntimeXamlLoaderConfiguration,
     dependencies: &[XamlMetadata],
 ) -> Vec<CompiledDocument> {
-    compile_with_options(documents, root_uri, &TransformOptions::of(configuration), dependencies)
+    compile_with_options(documents, &[], root_uri, &TransformOptions::of(configuration), dependencies)
 }
 
 fn compile_with_options(
     documents: &[(&str, &str)],
+    auxiliary: &[AuxiliaryDocument<'_>],
     root_uri: Option<&str>,
     options: &TransformOptions,
     dependencies: &[XamlMetadata],
 ) -> Vec<CompiledDocument> {
     match EmitterHost::runtime(dependencies) {
-        Ok(host) => compile_documents_with(&host, documents, root_uri, options),
+        Ok(host) => compile_documents_with_auxiliary(&host, documents, auxiliary, root_uri, options),
         Err(error) => documents
             .iter()
             .map(|(name, _)| CompiledDocument {
@@ -151,7 +155,20 @@ pub fn generate_file_with_runtime_types(
     options: &TransformOptions,
     dependencies: &[XamlMetadata],
 ) -> GeneratedFile {
-    file_of(assembly_name, root_uri, compile_with_options(documents, Some(root_uri), options, dependencies))
+    generate_file_with_runtime_types_auxiliary(assembly_name, root_uri, documents, &[], options, dependencies)
+}
+
+/// [`generate_file_with_runtime_types`] with auxiliary documents from other groups of the same
+/// crate supplied for compile-time `MergeResourceInclude` resolution (#2310).
+pub fn generate_file_with_runtime_types_auxiliary(
+    assembly_name: &str,
+    root_uri: &str,
+    documents: &[(&str, &str)],
+    auxiliary: &[AuxiliaryDocument<'_>],
+    options: &TransformOptions,
+    dependencies: &[XamlMetadata],
+) -> GeneratedFile {
+    file_of(assembly_name, root_uri, compile_with_options(documents, auxiliary, Some(root_uri), options, dependencies))
 }
 
 /// A group of documents with owned texts as the borrowed form
