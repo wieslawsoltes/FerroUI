@@ -1,5 +1,5 @@
 use crate::media::ref_adapter::RefAdapter;
-use crate::media::{Brush, ITileBrush, ImageBrush};
+use crate::media::{Brush, IAffectsRender, ITileBrush, ImageBrush};
 use crate::utilities::RefCounted;
 use crate::{ObjectType, Upcast};
 use std::rc::Rc;
@@ -15,9 +15,24 @@ pub trait IImageBrushSource: 'static {
     /// The counted reference to the platform bitmap, while it is alive.
     fn bitmap(&self) -> Option<&RefCounted<crate::platform::SharedBitmapImpl>>;
 
+    /// Clones a counted reference to the platform bitmap, while it is alive.
+    ///
+    /// Asynchronous image sources (such as [`crate::media::imaging::AsyncBitmapImage`]) whose
+    /// bitmap arrives after construction override this method so [`ImageBrush`] and renderers can
+    /// obtain the decoded bitmap without borrowing across interior mutability.
+    fn clone_bitmap_ref(&self) -> Option<RefCounted<crate::platform::SharedBitmapImpl>> {
+        self.bitmap().map(|bitmap| bitmap.clone_ref())
+    }
+
     /// The platform bitmap, while it is alive.
     fn get_bitmap(&self) -> Option<std::sync::Arc<crate::platform::SharedBitmapImpl>> {
-        self.bitmap().map(|bitmap| bitmap.item())
+        self.clone_bitmap_ref().map(|bitmap| bitmap.item())
+    }
+
+    /// The source viewed as [`IAffectsRender`], when its bitmap can arrive or change after
+    /// construction (for example [`crate::media::imaging::AsyncBitmapImage`]).
+    fn as_affects_render(&self) -> Option<&dyn IAffectsRender> {
+        None
     }
 
     /// The identity of the source, used for reference equality.

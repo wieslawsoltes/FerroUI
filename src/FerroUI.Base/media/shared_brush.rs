@@ -110,7 +110,7 @@ impl SharedBrush {
                 },
                 bitmap: image
                     .source()
-                    .and_then(|source| source.bitmap().filter(|bitmap| bitmap.is_alive()).map(RefCounted::clone_ref)),
+                    .and_then(|source| source.clone_bitmap_ref().filter(|bitmap| bitmap.is_alive())),
             }
         } else {
             return None;
