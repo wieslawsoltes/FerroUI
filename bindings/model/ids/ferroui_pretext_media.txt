@@ -1,0 +1,10 @@
+# The stable IDs of the generated items of `ferroui_pretext_media` (append-only; written by ferroui-capi-gen).
+1	struct ferroui_pretext_media::FerroShapedText
+2	struct ferroui_pretext_media::FerroTextMeasurerFactory
+3	function ferroui_pretext_media::create_layout
+4	struct ferroui_pretext_media::FerroTextService
+5	method ferroui_pretext_media::FerroShapedText::draw
+6	constructor ferroui_pretext_media::FerroTextMeasurerFactory::try_current
+7	method ferroui_pretext_media::FerroTextMeasurerFactory::create_layout
+8	method ferroui_pretext_media::FerroTextMeasurerFactory::create_text_service
+9	method ferroui_pretext_media::FerroTextService::try_measure_text
