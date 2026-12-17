@@ -262,6 +262,122 @@ impl PathData {
         result
     }
 
+    /// Flattens the filled figures into device space under `transform` (`<= tolerance` px error)
+    /// and clips each closed contour against `clip` via Sutherland-Hodgman. Preserves exact
+    /// NonZero and EvenOdd winding for every point inside `clip`, allowing oversized zoomed paths
+    /// and vector clip masks (> 4092 px) to render at full 1:1 resolution with zero atlas failure.
+    pub(crate) fn clip_to_device_rect(
+        &self,
+        transform: &Matrix,
+        clip: Rect,
+        tolerance: f64,
+    ) -> Option<(Vec<progpu_native_path_segment>, Rect)> {
+        if !(clip.width.is_finite() && clip.height.is_finite() && clip.width > 0.0 && clip.height > 0.0) {
+            return None;
+        }
+        let tol = tolerance.max(0.125);
+        let tol_sq = tol * tol;
+        let mut segments = Vec::new();
+        let mut expanded = Vec::new();
+        let mut contour = Vec::new();
+        let mut buf_a = Vec::new();
+        let mut buf_b = Vec::new();
+        let (mut min_x, mut min_y, mut max_x, mut max_y) = (f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
+
+        for figure in self.figures.iter().filter(|figure| figure.flags & FIGURE_FILLED != 0) {
+            let first = figure.first_segment as usize;
+            let count = figure.segment_count as usize;
+            if count == 0 {
+                continue;
+            }
+            contour.clear();
+            let start = transform_f64(transform, figure.start);
+            if !(start.0.is_finite() && start.1.is_finite()) {
+                continue;
+            }
+            contour.push(start);
+            for raw in &self.segments[first..first + count] {
+                expanded.clear();
+                if raw.kind == PROGPU_NATIVE_PATH_SEGMENT_ARC {
+                    arc_to_cubics(raw, &mut expanded);
+                } else {
+                    expanded.push(*raw);
+                }
+                for seg in &expanded {
+                    let p0 = transform_f64(transform, seg.p0);
+                    match seg.kind {
+                        k if k == PROGPU_NATIVE_PATH_SEGMENT_LINE => {
+                            contour.push(transform_f64(transform, seg.p1));
+                        }
+                        k if k == PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC => {
+                            let p1 = transform_f64(transform, seg.p1);
+                            let p2 = transform_f64(transform, seg.p2);
+                            flatten_quad_clipped(p0, p1, p2, clip, tol_sq, 0, &mut contour);
+                        }
+                        k if k == PROGPU_NATIVE_PATH_SEGMENT_CUBIC => {
+                            let p1 = transform_f64(transform, seg.p1);
+                            let p2 = transform_f64(transform, seg.p2);
+                            let p3 = transform_f64(transform, seg.p3);
+                            flatten_cubic_clipped(p0, p1, p2, p3, clip, tol_sq, 0, &mut contour);
+                        }
+                        k if k == PROGPU_NATIVE_PATH_SEGMENT_RATIONAL_QUADRATIC => {
+                            let p1 = transform_f64(transform, seg.p1);
+                            let p2 = transform_f64(transform, seg.p2);
+                            let w1 = f64::from(f32::from_bits(seg.pad0));
+                            flatten_rational_quad_clipped(p0, p1, p2, w1, clip, tol, &mut contour);
+                        }
+                        k if k == PROGPU_NATIVE_PATH_SEGMENT_RATIONAL_CUBIC => {
+                            let p1 = transform_f64(transform, seg.p1);
+                            let p2 = transform_f64(transform, seg.p2);
+                            let p3 = transform_f64(transform, seg.p3);
+                            let w1 = f64::from(f32::from_bits(seg.pad0));
+                            let w2 = f64::from(f32::from_bits(seg.pad1));
+                            flatten_rational_cubic_clipped(p0, p1, p2, p3, w1, w2, clip, tol, &mut contour);
+                        }
+                        _ => {
+                            contour.push(transform_f64(transform, end_point(seg)));
+                        }
+                    }
+                }
+            }
+            if contour.len() < 3 {
+                continue;
+            }
+            clip_polygon_to_rect(&contour, clip, &mut buf_a, &mut buf_b);
+            if buf_a.len() < 3 {
+                continue;
+            }
+            let (mut c_min_x, mut c_min_y, mut c_max_x, mut c_max_y) = (f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
+            for &(x, y) in &buf_a {
+                c_min_x = c_min_x.min(x);
+                c_min_y = c_min_y.min(y);
+                c_max_x = c_max_x.max(x);
+                c_max_y = c_max_y.max(y);
+            }
+            if (c_max_x - c_min_x) <= 1e-5 || (c_max_y - c_min_y) <= 1e-5 {
+                continue;
+            }
+            min_x = min_x.min(c_min_x);
+            min_y = min_y.min(c_min_y);
+            max_x = max_x.max(c_max_x);
+            max_y = max_y.max(c_max_y);
+            let n = buf_a.len();
+            for i in 0..n {
+                let a = buf_a[i];
+                let b = buf_a[(i + 1) % n];
+                let pa = progpu_native_point { x: a.0 as f32, y: a.1 as f32 };
+                let pb = progpu_native_point { x: b.0 as f32, y: b.1 as f32 };
+                if pa.x != pb.x || pa.y != pb.y {
+                    segments.push(segment(PROGPU_NATIVE_PATH_SEGMENT_LINE, pa, pb));
+                }
+            }
+        }
+        if segments.is_empty() || !(min_x.is_finite() && min_y.is_finite() && max_x > min_x && max_y > min_y) {
+            return None;
+        }
+        Some((segments, Rect::new(min_x, min_y, max_x - min_x, max_y - min_y)))
+    }
+
     /// The data of a rectangle (one closed, filled figure).
     pub fn rectangle(rect: Rect) -> Self {
         let mut builder = PathBuilder::default();
@@ -1333,6 +1449,212 @@ fn flatten(control: &[progpu_native_point], tolerance: f64, points: &mut Vec<pro
         };
         points.push(progpu_native_point { x: x as f32, y: y as f32 });
     }
+}
+
+#[inline]
+fn transform_f64(m: &Matrix, p: progpu_native_point) -> (f64, f64) {
+    let x = f64::from(p.x);
+    let y = f64::from(p.y);
+    (x * m.m11 + y * m.m21 + m.m31, x * m.m12 + y * m.m22 + m.m32)
+}
+
+#[inline]
+fn hull_outside_one_side(pts: &[(f64, f64)], clip: Rect) -> bool {
+    let (l, t, r, b) = (clip.x, clip.y, clip.x + clip.width, clip.y + clip.height);
+    pts.iter().all(|&(x, _)| x <= l)
+        || pts.iter().all(|&(x, _)| x >= r)
+        || pts.iter().all(|&(_, y)| y <= t)
+        || pts.iter().all(|&(_, y)| y >= b)
+}
+
+fn flatten_quad_clipped(
+    p0: (f64, f64),
+    p1: (f64, f64),
+    p2: (f64, f64),
+    clip: Rect,
+    tol_sq: f64,
+    depth: u8,
+    out: &mut Vec<(f64, f64)>,
+) {
+    if depth >= 12 || hull_outside_one_side(&[p0, p1, p2], clip) {
+        out.push(p2);
+        return;
+    }
+    let dx = p0.0 - 2.0 * p1.0 + p2.0;
+    let dy = p0.1 - 2.0 * p1.1 + p2.1;
+    if dx * dx + dy * dy <= 16.0 * tol_sq {
+        out.push(p2);
+        return;
+    }
+    let q0 = ((p0.0 + p1.0) * 0.5, (p0.1 + p1.1) * 0.5);
+    let q1 = ((p1.0 + p2.0) * 0.5, (p1.1 + p2.1) * 0.5);
+    let mid = ((q0.0 + q1.0) * 0.5, (q0.1 + q1.1) * 0.5);
+    flatten_quad_clipped(p0, q0, mid, clip, tol_sq, depth + 1, out);
+    flatten_quad_clipped(mid, q1, p2, clip, tol_sq, depth + 1, out);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn flatten_cubic_clipped(
+    p0: (f64, f64),
+    p1: (f64, f64),
+    p2: (f64, f64),
+    p3: (f64, f64),
+    clip: Rect,
+    tol_sq: f64,
+    depth: u8,
+    out: &mut Vec<(f64, f64)>,
+) {
+    if depth >= 12 || hull_outside_one_side(&[p0, p1, p2, p3], clip) {
+        out.push(p3);
+        return;
+    }
+    let ux = 3.0 * p1.0 - 2.0 * p0.0 - p3.0;
+    let uy = 3.0 * p1.1 - 2.0 * p0.1 - p3.1;
+    let vx = 3.0 * p2.0 - p0.0 - 2.0 * p3.0;
+    let vy = 3.0 * p2.1 - p0.1 - 2.0 * p3.1;
+    if (ux * ux + uy * uy).max(vx * vx + vy * vy) <= 16.0 * tol_sq {
+        out.push(p3);
+        return;
+    }
+    let m01 = ((p0.0 + p1.0) * 0.5, (p0.1 + p1.1) * 0.5);
+    let m12 = ((p1.0 + p2.0) * 0.5, (p1.1 + p2.1) * 0.5);
+    let m23 = ((p2.0 + p3.0) * 0.5, (p2.1 + p3.1) * 0.5);
+    let m012 = ((m01.0 + m12.0) * 0.5, (m01.1 + m12.1) * 0.5);
+    let m123 = ((m12.0 + m23.0) * 0.5, (m12.1 + m23.1) * 0.5);
+    let mid = ((m012.0 + m123.0) * 0.5, (m012.1 + m123.1) * 0.5);
+    flatten_cubic_clipped(p0, m01, m012, mid, clip, tol_sq, depth + 1, out);
+    flatten_cubic_clipped(mid, m123, m23, p3, clip, tol_sq, depth + 1, out);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn flatten_rational_quad_clipped(
+    p0: (f64, f64),
+    p1: (f64, f64),
+    p2: (f64, f64),
+    w1: f64,
+    clip: Rect,
+    tol: f64,
+    out: &mut Vec<(f64, f64)>,
+) {
+    if !(w1.is_finite() && w1 > 0.0) || hull_outside_one_side(&[p0, p1, p2], clip) {
+        out.push(p2);
+        return;
+    }
+    let span = ((p0.0 - p1.0).hypot(p0.1 - p1.1) + (p1.0 - p2.0).hypot(p1.1 - p2.1)).min(clip.width.hypot(clip.height) * 4.0);
+    let pieces = ((span / (tol * 2.0)).sqrt().ceil() as usize).clamp(4, 256);
+    for i in 1..=pieces {
+        let t = i as f64 / pieces as f64;
+        let u = 1.0 - t;
+        let a = u * u;
+        let b = 2.0 * u * t * w1;
+        let c = t * t;
+        let denom = a + b + c;
+        out.push(((a * p0.0 + b * p1.0 + c * p2.0) / denom, (a * p0.1 + b * p1.1 + c * p2.1) / denom));
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn flatten_rational_cubic_clipped(
+    p0: (f64, f64),
+    p1: (f64, f64),
+    p2: (f64, f64),
+    p3: (f64, f64),
+    w1: f64,
+    w2: f64,
+    clip: Rect,
+    tol: f64,
+    out: &mut Vec<(f64, f64)>,
+) {
+    if !(w1.is_finite() && w1 > 0.0 && w2.is_finite() && w2 > 0.0) || hull_outside_one_side(&[p0, p1, p2, p3], clip) {
+        out.push(p3);
+        return;
+    }
+    let span = ((p0.0 - p1.0).hypot(p0.1 - p1.1) + (p1.0 - p2.0).hypot(p1.1 - p2.1) + (p2.0 - p3.0).hypot(p2.1 - p3.1))
+        .min(clip.width.hypot(clip.height) * 4.0);
+    let pieces = ((span / (tol * 2.0)).sqrt().ceil() as usize).clamp(4, 256);
+    for i in 1..=pieces {
+        let t = i as f64 / pieces as f64;
+        let u = 1.0 - t;
+        let a = u * u * u;
+        let b = 3.0 * u * u * t * w1;
+        let c = 3.0 * u * t * t * w2;
+        let d = t * t * t;
+        let denom = a + b + c + d;
+        out.push((
+            (a * p0.0 + b * p1.0 + c * p2.0 + d * p3.0) / denom,
+            (a * p0.1 + b * p1.1 + c * p2.1 + d * p3.1) / denom,
+        ));
+    }
+}
+
+/// Sutherland-Hodgman clip of a closed polygon against an axis-aligned rectangle `clip`.
+/// Output vertices are placed in `buf_a`.
+fn clip_polygon_to_rect(poly: &[(f64, f64)], clip: Rect, buf_a: &mut Vec<(f64, f64)>, buf_b: &mut Vec<(f64, f64)>) {
+    let (l, t, r, b) = (clip.x, clip.y, clip.x + clip.width, clip.y + clip.height);
+    buf_a.clear();
+    buf_a.extend_from_slice(poly);
+
+    let clip_edge = |src: &[(f64, f64)], dst: &mut Vec<(f64, f64)>, inside: fn((f64, f64), f64) -> bool, intersect: fn((f64, f64), (f64, f64), f64) -> (f64, f64), edge: f64| {
+        dst.clear();
+        if src.is_empty() {
+            return;
+        }
+        let mut prev = src[src.len() - 1];
+        let mut prev_in = inside(prev, edge);
+        for &curr in src {
+            let curr_in = inside(curr, edge);
+            if curr_in {
+                if !prev_in {
+                    dst.push(intersect(prev, curr, edge));
+                }
+                dst.push(curr);
+            } else if prev_in {
+                dst.push(intersect(prev, curr, edge));
+            }
+            prev = curr;
+            prev_in = curr_in;
+        }
+    };
+
+    let ix_x = |a: (f64, f64), c: (f64, f64), x: f64| -> (f64, f64) {
+        let dx = c.0 - a.0;
+        let y = if dx.abs() > 1e-12 { a.1 + (x - a.0) * (c.1 - a.1) / dx } else { a.1 };
+        (x, y)
+    };
+    let ix_y = |a: (f64, f64), c: (f64, f64), y: f64| -> (f64, f64) {
+        let dy = c.1 - a.1;
+        let x = if dy.abs() > 1e-12 { a.0 + (y - a.1) * (c.0 - a.0) / dy } else { a.0 };
+        (x, y)
+    };
+
+    clip_edge(buf_a, buf_b, |p, e| p.0 >= e, ix_x, l);
+    clip_edge(buf_b, buf_a, |p, e| p.0 <= e, ix_x, r);
+    clip_edge(buf_a, buf_b, |p, e| p.1 >= e, ix_y, t);
+    clip_edge(buf_b, buf_a, |p, e| p.1 <= e, ix_y, b);
+
+    // Deduplicate consecutive near-identical vertices (and wrap-around duplicate).
+    buf_b.clear();
+    for &p in buf_a.iter() {
+        if !(p.0.is_finite() && p.1.is_finite()) {
+            continue;
+        }
+        if let Some(&last) = buf_b.last() {
+            if (p.0 - last.0).abs() <= 1e-6 && (p.1 - last.1).abs() <= 1e-6 {
+                continue;
+            }
+        }
+        buf_b.push(p);
+    }
+    while buf_b.len() > 1 {
+        let first = buf_b[0];
+        let last = buf_b[buf_b.len() - 1];
+        if (first.0 - last.0).abs() <= 1e-6 && (first.1 - last.1).abs() <= 1e-6 {
+            buf_b.pop();
+        } else {
+            break;
+        }
+    }
+    std::mem::swap(buf_a, buf_b);
 }
 
 /// The pen of the engine's stroke batch: thickness, miter limit, caps, join, and the dashes in

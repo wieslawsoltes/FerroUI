@@ -16,6 +16,14 @@ ferroui_base::ferro_thread_local! {
     static BOX_SHADOWS: std::cell::RefCell<ShadowCache> = Default::default();
 }
 
+pub(crate) fn trim_caches() {
+    let _ = BOX_SHADOWS.try_with(|cache| {
+        let mut cache = cache.borrow_mut();
+        cache.entries.clear();
+        cache.bytes = 0;
+    });
+}
+
 pub(super) enum Filter {
     None,
     Graph {
@@ -851,16 +859,26 @@ impl IDrawingContextWithAcrylicLikeSupport for DrawingContext {
         if rect.rect.width <= 0. || rect.rect.height <= 0. || !self.prepare() {
             return;
         }
-        static NOISE: std::sync::OnceLock<Bitmap> = std::sync::OnceLock::new();
-        // Shared theme asset, not a dependency on the Skia renderer. ImageIO decodes it once.
-        let noise = NOISE.get_or_init(|| {
-            Bitmap::decode(&mut std::io::Cursor::new(include_bytes!(
-                "assets/noise_asset_256x256_png.png"
-            )))
-            // Image decoding can fail because GPU storage is unavailable. Keep
-            // material drawing recoverable rather than panicking on allocation.
-            .unwrap_or_else(|_| Bitmap::new(PixelSize::new(1, 1), Vector::new(96., 96.)))
-        });
+        static NOISE: std::sync::Mutex<Option<(u64, Bitmap)>> = std::sync::Mutex::new(None);
+        // Shared theme asset, not a dependency on the Skia renderer. Re-decodes cleanly after a
+        // Metal device generation reset.
+        let generation = unsafe { ffi::qm_generation() };
+        let noise = {
+            let mut guard = NOISE
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let valid = guard
+                .as_ref()
+                .is_some_and(|(gen, bmp)| *gen == generation && !bmp.is_corrupted());
+            if !valid {
+                let bmp = Bitmap::decode(&mut std::io::Cursor::new(include_bytes!(
+                    "assets/noise_asset_256x256_png.png"
+                )))
+                .unwrap_or_else(|_| Bitmap::new(PixelSize::new(1, 1), Vector::new(96., 96.)));
+                *guard = Some((generation, bmp));
+            }
+            guard.as_ref().unwrap().1.clone()
+        };
         self.push_clip_rounded(rect);
         let base = color(material.material_color(), 1.);
         let tint = color(material.tint_color(), 1.);
