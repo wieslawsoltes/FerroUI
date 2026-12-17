@@ -6496,3 +6496,16 @@
 6495	method ferroui_controls::TableViewColumn::set_header_tool_tip
 6496	method ferroui_controls::TableViewGroupInfo::key
 6497	constructor ferroui_controls::TableViewGroupInfo::from_item
+6498	method ferroui_controls::presenters::ContentPresenter::is_text_scale_factor_enabled
+6499	method ferroui_controls::presenters::ContentPresenter::set_is_text_scale_factor_enabled
+6500	method ferroui_controls::primitives::TemplatedControl::is_text_scale_factor_enabled
+6501	method ferroui_controls::primitives::TemplatedControl::set_is_text_scale_factor_enabled
+6502	method ferroui_controls::FontIconSource::is_text_scale_factor_enabled
+6503	method ferroui_controls::FontIconSource::set_is_text_scale_factor_enabled
+6504	method ferroui_controls::AppBuilder::with_controls_text_scaling
+6505	method ferroui_controls::documents::TextElement::is_text_scale_factor_enabled
+6506	method ferroui_controls::documents::TextElement::set_is_text_scale_factor_enabled
+6507	method ferroui_controls::TextBlock::is_text_scale_factor_enabled
+6508	method ferroui_controls::TextBlock::set_is_text_scale_factor_enabled
+6509	method ferroui_controls::RichTextBlock::is_text_scale_factor_enabled
+6510	method ferroui_controls::RichTextBlock::set_is_text_scale_factor_enabled

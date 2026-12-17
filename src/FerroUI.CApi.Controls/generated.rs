@@ -22628,6 +22628,28 @@ pub extern "C" fn ferro_content_presenter_set_letter_spacing(object: FerroHandle
     })
 }
 
+/// Calls `ferroui_controls::presenters::ContentPresenter::is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_content_presenter_is_text_scale_factor_enabled(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::presenters::ContentPresenter>(object)?;
+        let result = ::ferroui_controls::presenters::ContentPresenter::is_text_scale_factor_enabled(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::presenters::ContentPresenter::set_is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_content_presenter_set_is_text_scale_factor_enabled(object: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::presenters::ContentPresenter>(object)?;
+        ::ferroui_controls::presenters::ContentPresenter::set_is_text_scale_factor_enabled(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::presenters::ContentPresenter::max_lines` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_content_presenter_max_lines(object: FerroHandle, out: *mut i32) -> FerroStatus {
@@ -25581,6 +25603,28 @@ pub extern "C" fn ferro_templated_control_set_letter_spacing(object: FerroHandle
     shim::run(|| {
         let receiver = shim::object::<::ferroui_controls::primitives::TemplatedControl>(object)?;
         ::ferroui_controls::primitives::TemplatedControl::set_letter_spacing(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::primitives::TemplatedControl::is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_templated_control_is_text_scale_factor_enabled(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::primitives::TemplatedControl>(object)?;
+        let result = ::ferroui_controls::primitives::TemplatedControl::is_text_scale_factor_enabled(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::primitives::TemplatedControl::set_is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_templated_control_set_is_text_scale_factor_enabled(object: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::primitives::TemplatedControl>(object)?;
+        ::ferroui_controls::primitives::TemplatedControl::set_is_text_scale_factor_enabled(&receiver, value);
         Ok(())
     })
 }
@@ -40512,6 +40556,28 @@ pub extern "C" fn ferro_font_icon_source_set_mirrored_when_right_to_left(object:
     })
 }
 
+/// Calls `ferroui_controls::FontIconSource::is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_font_icon_source_is_text_scale_factor_enabled(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::FontIconSource>(object)?;
+        let result = ::ferroui_controls::FontIconSource::is_text_scale_factor_enabled(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::FontIconSource::set_is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_font_icon_source_set_is_text_scale_factor_enabled(object: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::FontIconSource>(object)?;
+        ::ferroui_controls::FontIconSource::set_is_text_scale_factor_enabled(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::SymbolIconSource::new` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_symbol_icon_source_new(out: *mut FerroHandle) -> FerroStatus {
@@ -48102,6 +48168,20 @@ pub unsafe extern "C" fn ferro_app_builder_use_standard_runtime_platform_subsyst
     })
 }
 
+/// Calls `ferroui_controls::AppBuilder::with_controls_text_scaling` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_builder_with_controls_text_scaling(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::AppBuilder, _>(this, |receiver| {
+            let result = ::ferroui_controls::AppBuilder::with_controls_text_scaling(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::Application::new` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_application_new(out: *mut FerroHandle) -> FerroStatus {
@@ -51417,6 +51497,28 @@ pub extern "C" fn ferro_text_element_set_letter_spacing(object: FerroHandle, val
     })
 }
 
+/// Calls `ferroui_controls::documents::TextElement::is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_element_is_text_scale_factor_enabled(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::documents::TextElement>(object)?;
+        let result = ::ferroui_controls::documents::TextElement::is_text_scale_factor_enabled(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::TextElement::set_is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_text_element_set_is_text_scale_factor_enabled(object: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::documents::TextElement>(object)?;
+        ::ferroui_controls::documents::TextElement::set_is_text_scale_factor_enabled(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::documents::TextElement::get_font_family` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_element_get_font_family(control: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -54026,6 +54128,28 @@ pub extern "C" fn ferro_text_block_set_letter_spacing(object: FerroHandle, value
     })
 }
 
+/// Calls `ferroui_controls::TextBlock::is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_block_is_text_scale_factor_enabled(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::TextBlock>(object)?;
+        let result = ::ferroui_controls::TextBlock::is_text_scale_factor_enabled(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TextBlock::set_is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_text_block_set_is_text_scale_factor_enabled(object: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::TextBlock>(object)?;
+        ::ferroui_controls::TextBlock::set_is_text_scale_factor_enabled(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::TextBlock::max_lines` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_block_max_lines(object: FerroHandle, out: *mut i32) -> FerroStatus {
@@ -55262,6 +55386,28 @@ pub extern "C" fn ferro_rich_text_block_set_letter_spacing(object: FerroHandle, 
     shim::run(|| {
         let receiver = shim::object::<::ferroui_controls::RichTextBlock>(object)?;
         ::ferroui_controls::RichTextBlock::set_letter_spacing(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::RichTextBlock::is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_text_block_is_text_scale_factor_enabled(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::RichTextBlock>(object)?;
+        let result = ::ferroui_controls::RichTextBlock::is_text_scale_factor_enabled(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::RichTextBlock::set_is_text_scale_factor_enabled` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_rich_text_block_set_is_text_scale_factor_enabled(object: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::RichTextBlock>(object)?;
+        ::ferroui_controls::RichTextBlock::set_is_text_scale_factor_enabled(&receiver, value);
         Ok(())
     })
 }

@@ -412,3 +412,7 @@
 411	method ferroui_browser::BrowserWindowImpl::snapshot
 412	constructor ferroui_browser::BrowserWindowIcon::from_bytes
 413	method ferroui_browser::BrowserWindowIcon::to_data_url
+414	function ferroui_browser::interop::dom_helper::contrast_changed
+415	trait_method ferroui_browser::BrowserAppBuilder::with_accessibility_settings
+416	trait_method ferroui_browser::BrowserAppBuilder::with_text_scaling
+417	method ferroui_browser::BrowserPlatformSettings::on_media_changed

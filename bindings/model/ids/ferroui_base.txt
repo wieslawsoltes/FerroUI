@@ -11239,3 +11239,11 @@
 11238	method ferroui_base::platform::WebResourcePayload::is_cacheable
 11239	method ferroui_base::platform::WebResourcePayload::to_stream
 11240	static_method ferroui_base::rendering::composition::Compositor::register_memory_trim_callback
+11241	trait ferroui_base::platform::IPlatformAccessibilitySettings
+11242	trait_method ferroui_base::platform::IPlatformAccessibilitySettings::get_accessibility_values
+11243	trait_method ferroui_base::platform::IPlatformAccessibilitySettings::text_scale
+11244	struct ferroui_base::platform::PlatformAccessibilityValues
+11245	function ferroui_base::platform::scaled_font_size
+11246	enum ferroui_base::platform::PlatformContrast
+11247	assoc_const ferroui_base::platform::PlatformAccessibilityValues::DEFAULT
+11248	assoc_const ferroui_base::TypeInfo::LOOKUP_BY_NAME

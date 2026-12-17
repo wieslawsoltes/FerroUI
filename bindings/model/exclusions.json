@@ -557,6 +557,61 @@
       "path": "ferroui_svg::AsyncSvgImage::from_uri",
       "kind": "constructor",
       "reason": "Rust convenience constructor taking `Option<url::Url>` (#2361); C callers construct `AsyncSvgImage` via `ferro_async_svg_image_from_request`."
+    },
+    {
+      "path": "ferroui_view::prelude::ContentPresenterProps::is_text_scale_factor_enabled",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder extension method consuming `self` (#1920); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::FontIconSourceProps::is_text_scale_factor_enabled",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder extension method consuming `self` (#1920); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::RichTextBlockProps::is_text_scale_factor_enabled",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder extension method consuming `self` (#1920); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::TemplatedControlProps::is_text_scale_factor_enabled",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder extension method consuming `self` (#1920); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::TextBlockProps::is_text_scale_factor_enabled",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder extension method consuming `self` (#1920); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::TextElementProps::is_text_scale_factor_enabled",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder extension method consuming `self` (#1920); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::AttachedProps::text_element_is_text_scale_factor_enabled",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder attached-property method consuming `self` (#1920); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_native::register_accessibility_settings",
+      "kind": "function",
+      "reason": "macOS-only `#[cfg(target_os = \"macos\")]` platform accessibility settings registration helper (#1931); wired via desktop app builder."
+    },
+    {
+      "path": "ferroui_win32::register_accessibility_settings",
+      "kind": "function",
+      "reason": "Windows-only `#[cfg(windows)]` platform accessibility settings registration helper (#1930); wired via desktop app builder."
+    },
+    {
+      "path": "ferroui_ios::platform_settings::ISystemSettings::text_style_sizes",
+      "kind": "trait_method",
+      "reason": "iOS Dynamic Type text-style table returning a non-plain sequence of style/size pairs (#1927); internal iOS scaling table."
+    },
+    {
+      "path": "ferroui_ios::platform_settings::TextScaleCurve::new",
+      "kind": "constructor",
+      "reason": "iOS Dynamic Type curve constructor taking `iter<(f64, f64)>` (#1927); internal iOS scaling helper."
     }
   ]
 }
