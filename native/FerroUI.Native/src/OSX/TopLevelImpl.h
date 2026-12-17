@@ -16,11 +16,15 @@
 
 @class FrnAlerts;
 
-// IFrnAlerts with the `alerts` feature of ferroui-native (FRN_ALERTS) only.
+// IFrnAlerts with the `alerts` feature of ferroui-native (FRN_ALERTS) only, IFrnPickerPanels with
+// its `system-pickers` feature (FRN_SYSTEM_PICKERS) only.
 class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTopLevel,
 #if FRN_ALERTS
                      public virtual IFrnAlerts,
+#endif
+#if FRN_SYSTEM_PICKERS
+                     public virtual IFrnPickerPanels,
 #endif
                      public INSViewHolder{
     
@@ -30,6 +34,9 @@ public:
     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
 #if FRN_ALERTS
     INTERFACE_MAP_ENTRY(IFrnAlerts, IID_IFrnAlerts)
+#endif
+#if FRN_SYSTEM_PICKERS
+    INTERFACE_MAP_ENTRY(IFrnPickerPanels, IID_IFrnPickerPanels)
 #endif
     END_INTERFACE_MAP()
     
@@ -82,6 +89,12 @@ public:
     virtual HRESULT AddAlertButton(const char* text, int flags) override;
     virtual HRESULT ShowAlert(IFrnAlertEvents* events) override;
     virtual void DismissAlert() override;
+#endif
+#if FRN_SYSTEM_PICKERS
+    // IFrnPickerPanels: the color and font panels as pickers (FrnPickerPanels.mm, #1855).
+    virtual HRESULT ShowColorPanel(unsigned int argb, bool showsAlpha, IFrnPickerPanelEvents* events) override;
+    virtual HRESULT ShowFontPanel(const char* familyName, double size, IFrnPickerPanelEvents* events) override;
+    virtual void ClosePickerPanel() override;
 #endif
 
 protected:

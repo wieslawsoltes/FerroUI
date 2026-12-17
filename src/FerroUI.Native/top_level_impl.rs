@@ -14,6 +14,8 @@ use crate::ferro_native_text_input_method::FerroNativeTextInputMethod;
 use crate::mac_os_scroll_phase::TrackpadScroll;
 #[cfg(feature = "alerts")]
 use crate::mac_os_platform_dialog::MacPlatformDialogs;
+#[cfg(feature = "system-pickers")]
+use crate::mac_os_platform_pickers::MacPlatformPickers;
 use crate::frn_automation_peer::FrnAutomationPeer;
 use crate::helpers::*;
 use crate::interop::*;
@@ -178,6 +180,10 @@ pub struct TopLevelImpl {
     /// `alerts` feature.
     #[cfg(feature = "alerts")]
     dialogs: RefCell<Option<Rc<MacPlatformDialogs>>>,
+    /// The color and font panels as pickers (#1855), made when a control first asks for them;
+    /// the `system-pickers` feature.
+    #[cfg(feature = "system-pickers")]
+    pickers: RefCell<Option<Rc<MacPlatformPickers>>>,
 
     mouse: Rc<MouseDevice>,
     pen: Rc<PenDevice>,
@@ -223,6 +229,8 @@ impl TopLevelImpl {
             trackpad_scroll: TrackpadScroll::new(),
             #[cfg(feature = "alerts")]
             dialogs: RefCell::new(None),
+            #[cfg(feature = "system-pickers")]
+            pickers: RefCell::new(None),
             mouse: MouseDevice::primary(),
             pen: PenDevice::new(false),
             keyboard: locator.get_service::<dyn IKeyboardDevice>(),
@@ -848,6 +856,14 @@ impl TopLevelImpl {
             return Some(Rc::new(dialogs));
         }
 
+        // The panels with the `system-pickers` feature only: this arm names them, so an
+        // application built without the feature links none of them.
+        #[cfg(feature = "system-pickers")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformPickerImpl>() {
+            let pickers: Rc<dyn ferroui_base::platform::IPlatformPickerImpl> = self.pickers()?;
+            return Some(Rc::new(pickers));
+        }
+
         None
     }
 
@@ -862,6 +878,19 @@ impl TopLevelImpl {
         let dialogs = MacPlatformDialogs::for_native(native);
         *self.dialogs.borrow_mut() = Some(dialogs.clone());
         Some(dialogs)
+    }
+
+    /// The color and font panels as the pickers of the controls of the top-level (#1855);
+    /// `None` once it is disposed or for a native library without them.
+    #[cfg(feature = "system-pickers")]
+    fn pickers(&self) -> Option<Rc<MacPlatformPickers>> {
+        if let Some(pickers) = self.pickers.borrow().clone() {
+            return Some(pickers);
+        }
+        let native = self.native()?.cast::<IFrnPickerPanels>().ok()?;
+        let pickers = MacPlatformPickers::for_native(native);
+        *self.pickers.borrow_mut() = Some(pickers.clone());
+        Some(pickers)
     }
 
     /// The screens service, as the top-level feature.
@@ -902,6 +931,16 @@ impl TopLevelImpl {
             let dialogs = self.dialogs.borrow_mut().take();
             if let Some(dialogs) = dialogs {
                 dialogs.dismiss();
+            }
+        }
+
+        // The pickers hold the native top-level; an open panel is dismissed.
+        #[cfg(feature = "system-pickers")]
+        {
+            use ferroui_base::platform::IPlatformPickerImpl as _;
+            let pickers = self.pickers.borrow_mut().take();
+            if let Some(pickers) = pickers {
+                pickers.dismiss();
             }
         }
     }

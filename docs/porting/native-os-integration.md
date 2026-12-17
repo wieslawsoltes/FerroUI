@@ -230,6 +230,32 @@ On a phone users expect the system date and time pickers, the system color picke
   does not grow (docs/binary-size.md, section 10, rule 10).
 - **Tests.** `src/FerroUI.Controls/platform_picker_tests.rs`, against a fake platform.
 
+#### macOS (#1855)
+
+The top level of the macOS backend answers `IPlatformPickerImpl` with `MacPlatformPickers`
+(`src/FerroUI.Native/mac_os_platform_pickers.rs`), made at the first request, for `Color` and
+`Font` only, and `is_default` is `false` for both: the macOS theme draws pickers that look like
+the system's, so a control opens the shared `NSColorPanel` only with
+`PlatformPicker.UseSystemPicker="True"`, and an application opens the font panel with
+`PlatformPicker::get_system_picker(element, PlatformPickerKind::Font)`. Through the optional
+native interface `IFrnPickerPanels` of the top level (`FrnPickerPanels.mm`, patch `0015`):
+
+- **Color.** The panel shows the color of the request (sRGB) and its alpha slider when alpha can
+  change; it reports continuous changes to its target. When the user closes it, `completed` gets
+  the last color, or `None` when nothing was changed.
+- **Font.** The font manager selects the family and size of the request (the system font when the
+  family is unknown, the system size when none is given) and opens the font panel, which sends
+  `changeFont:` to the target of the font manager. When the user closes it, `completed` gets the
+  family and the size of the last font (points are device-independent pixels on macOS), or `None`.
+- **One at a time.** The panels belong to the application: a picker that opens a panel dismisses
+  the one before (it gets its last value), and `dismiss` closes the panel and completes with
+  `None`. The panels position themselves; the anchor is not used.
+- **Linking.** All of it, the Rust part and the Objective-C part (`FRN_SYSTEM_PICKERS`: the panels
+  class, the interface of the top level and its methods), is the `system-pickers` feature of
+  `ferroui-native`, off by default: an application that uses the panels turns it on through
+  `ferroui-desktop/system-pickers` (or `ferroui/system-pickers`). Without it the top level has no
+  pickers and `get_system_picker` gives `None`.
+
 #### iOS (#1854)
 
 `IosPlatformPicker` (`ferroui-ios`, `ios_platform_picker.rs`) is created the first time a control
