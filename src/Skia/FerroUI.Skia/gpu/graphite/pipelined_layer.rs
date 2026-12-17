@@ -1298,9 +1298,9 @@ impl BandPool {
         }
 
         #[cfg(any(target_os = "ios", target_os = "android"))]
-        const BAND_RECORDER_BUDGET: usize = 32 * 1024 * 1024;
+        const BAND_RECORDER_BUDGET: usize = 8 * 1024 * 1024;
         #[cfg(not(any(target_os = "ios", target_os = "android")))]
-        const BAND_RECORDER_BUDGET: usize = 64 * 1024 * 1024;
+        const BAND_RECORDER_BUDGET: usize = 16 * 1024 * 1024;
 
         let (results_sender, results) = band_queue::channel();
         let insert_mode = self
