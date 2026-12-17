@@ -44,9 +44,14 @@ import os
 import re
 import sys
 
+from pathlib import Path
+
 from ferroui_selection import AppSelection, GROUPS
 from generate_cpp_bindings import kinds_of, ordered
 from generate_osprey_bindings import Selection
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "capi"))
+import c_model_v2 as _cm2  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
@@ -120,6 +125,41 @@ namespace FerroUI.Bindings
     internal static unsafe partial class Native
     {
         internal const string Library = "ferroui_capi";
+        internal const int FerroOk = 0;
+        internal const int FerroNotSupported = -12;
+        internal const int FerroCanceled = -17;
+        internal const int FerroPending = 1;
+
+        private static global::System.IntPtr _libraryHandle;
+
+        internal static global::System.IntPtr LibraryHandle =>
+            _libraryHandle != global::System.IntPtr.Zero ? _libraryHandle : ResolveLibraryHandle();
+
+        private static global::System.IntPtr ResolveLibraryHandle()
+        {
+            var file = global::System.Environment.GetEnvironmentVariable("FERROUI_LIBRARY");
+            var handle = !string.IsNullOrEmpty(file)
+                ? global::System.Runtime.InteropServices.NativeLibrary.Load(file)
+                : global::System.Runtime.InteropServices.NativeLibrary.Load(Library, typeof(Native).Assembly, null);
+            _libraryHandle = handle;
+            return handle;
+        }
+
+        internal static bool HasExport(string symbol) =>
+            global::System.Runtime.InteropServices.NativeLibrary.TryGetExport(LibraryHandle, symbol, out var address)
+            && address != global::System.IntPtr.Zero;
+
+        internal static global::System.IntPtr RequireExport(string symbol)
+        {
+            if (global::System.Runtime.InteropServices.NativeLibrary.TryGetExport(LibraryHandle, symbol, out var address)
+                && address != global::System.IntPtr.Zero)
+            {
+                return address;
+            }
+            throw new FerroException(
+                FerroNotSupported,
+                $"symbol '{symbol}' is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library");
+        }
 
         [global::System.Runtime.CompilerServices.ModuleInitializer]
         internal static void Initialize()
@@ -1851,6 +1891,237 @@ IMAGES = r"""
     }
 """
 
+MODEL_V2_RUNTIME = r"""
+    /// <summary>Asynchronous C ABI operation (<c>ferro_operation_*</c>, docs/c-abi.md, section 21).</summary>
+    public sealed unsafe class FerroOperation : global::System.IDisposable
+    {
+        public const int Ok = 0;
+        public const int NotSupported = -12;
+        public const int Canceled = -17;
+        public const int Pending = 1;
+
+        private long _id;
+
+        public FerroOperation(long id) { _id = id; }
+
+        public long Id => _id;
+
+        public static bool HasSymbol(string symbol) => Native.HasExport(symbol);
+
+        public static FerroOperation Create()
+        {
+            var fn = (delegate* unmanaged[Cdecl]<long>)Native.RequireExport("ferro_operation_new");
+            var id = fn();
+            if (id <= 0)
+            {
+                throw new FerroException((int)id, Native.LastError());
+            }
+            return new FerroOperation(id);
+        }
+
+        public int Status =>
+            ((delegate* unmanaged[Cdecl]<long, int>)Native.RequireExport("ferro_operation_status"))(_id);
+
+        public double Progress
+        {
+            get => ((delegate* unmanaged[Cdecl]<long, double>)Native.RequireExport("ferro_operation_progress"))(_id);
+            set => Native.Check(((delegate* unmanaged[Cdecl]<long, double, int>)Native.RequireExport("ferro_operation_set_progress"))(_id, value));
+        }
+
+        public long Value
+        {
+            get => ((delegate* unmanaged[Cdecl]<long, long>)Native.RequireExport("ferro_operation_value"))(_id);
+            set => Native.Check(((delegate* unmanaged[Cdecl]<long, long, int>)Native.RequireExport("ferro_operation_set_value"))(_id, value));
+        }
+
+        public string Error
+        {
+            get
+            {
+                var ptr = ((delegate* unmanaged[Cdecl]<long, byte*>)Native.RequireExport("ferro_operation_error"))(_id);
+                return ptr == null ? null : global::System.Runtime.InteropServices.Marshal.PtrToStringUTF8((global::System.IntPtr)ptr);
+            }
+        }
+
+        public void Complete(int status = 0, string message = "")
+        {
+            var fn = (delegate* unmanaged[Cdecl]<long, int, byte*, long, int>)Native.RequireExport("ferro_operation_complete");
+            if (string.IsNullOrEmpty(message))
+            {
+                Native.Check(fn(_id, status, null, 0));
+                return;
+            }
+            var bytes = global::System.Text.Encoding.UTF8.GetBytes(message);
+            fixed (byte* ptr = bytes)
+            {
+                Native.Check(fn(_id, status, ptr, bytes.Length));
+            }
+        }
+
+        public void Cancel() =>
+            Native.Check(((delegate* unmanaged[Cdecl]<long, int>)Native.RequireExport("ferro_operation_cancel"))(_id));
+
+        public void Dispose()
+        {
+            var current = _id;
+            _id = 0;
+            if (current != 0)
+            {
+                Native.Check(((delegate* unmanaged[Cdecl]<long, int>)Native.RequireExport("ferro_operation_release"))(current));
+            }
+        }
+    }
+
+    /// <summary>Zero-copy <see cref="global::System.ReadOnlySpan{T}"/> view over a <c>FerroSlice</c>
+    /// returned by a generated <c>*_view</c> function (docs/c-abi-generator.md, section 8).</summary>
+    public sealed unsafe class SliceView<T> : global::System.IDisposable where T : unmanaged
+    {
+        private readonly void* _data;
+        private readonly int _count;
+        private long _token;
+
+        public SliceView(void* data, long count, long itemSize, long token)
+        {
+            _data = data;
+            _count = count > 0 ? checked((int)count) : 0;
+            ItemSize = itemSize;
+            _token = token;
+        }
+
+        public long ItemSize { get; }
+        public int Count => _count;
+
+        public global::System.ReadOnlySpan<T> AsSpan() =>
+            _data == null || _count <= 0 ? global::System.ReadOnlySpan<T>.Empty : new global::System.ReadOnlySpan<T>(_data, _count);
+
+        public void Dispose()
+        {
+            var current = _token;
+            _token = 0;
+            if (current != 0)
+            {
+                Native.Check(((delegate* unmanaged[Cdecl]<long, int>)Native.RequireExport("ferro_slice_release"))(current));
+            }
+        }
+    }
+
+    /// <summary>Reference-counted opaque handle returned by generated area functions (#2099).</summary>
+    public unsafe readonly struct OpaqueHandle
+    {
+        public OpaqueHandle(ulong handle) { Handle = handle; }
+        public ulong Handle { get; }
+
+        public void Retain() =>
+            Native.Check(((delegate* unmanaged[Cdecl]<ulong, int>)Native.RequireExport("ferro_opaque_retain"))(Handle));
+
+        public void Release() =>
+            Native.Check(((delegate* unmanaged[Cdecl]<ulong, int>)Native.RequireExport("ferro_opaque_release"))(Handle));
+    }
+"""
+
+_CS_TYPES = {
+    "void": "void",
+    "bool": "byte",
+    "char": "byte",
+    "int8_t": "sbyte",
+    "uint8_t": "byte",
+    "int16_t": "short",
+    "uint16_t": "ushort",
+    "int32_t": "int",
+    "uint32_t": "uint",
+    "int64_t": "long",
+    "uint64_t": "ulong",
+    "float": "float",
+    "double": "double",
+    "size_t": "nuint",
+    "FerroStatus": "int",
+    "FerroHandle": "ulong",
+    "FerroEventDataFn": "void*",
+    "FerroReleaseFn": "void*",
+}
+
+_CS_KEYWORDS = {
+    "abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked", "class",
+    "const", "continue", "decimal", "default", "delegate", "do", "double", "else", "enum", "event",
+    "explicit", "extern", "false", "finally", "fixed", "float", "for", "foreach", "goto", "if",
+    "implicit", "in", "int", "interface", "internal", "is", "lock", "long", "namespace", "new",
+    "null", "object", "operator", "out", "override", "params", "private", "protected", "public",
+    "readonly", "ref", "return", "sbyte", "sealed", "short", "sizeof", "stackalloc", "static",
+    "string", "struct", "switch", "this", "throw", "true", "try", "typeof", "uint", "ulong",
+    "unchecked", "unsafe", "ushort", "using", "virtual", "void", "volatile", "while",
+}
+
+
+def _cs_type(base_type, is_ptr=False, struct_names=()):
+    inner = _CS_TYPES.get(base_type) or (base_type if base_type in struct_names else "void*")
+    if is_ptr:
+        return "void*" if inner == "void*" else f"{inner}*"
+    return inner
+
+
+def _cs_ident(name):
+    return f"@{name}" if name in _CS_KEYWORDS else name
+
+
+def _emit_model_v2_csharp(model, manifest):
+    functions = manifest.get("functions", []) if manifest else []
+    areas = manifest.get("generated_areas", []) if manifest else []
+    include_showcase = manifest is None
+    if not include_showcase and not functions and not areas:
+        return []
+    structs, defines, fns = _cm2.select_generated(
+        Path(ROOT), model, functions=functions, areas=areas, include_showcase=include_showcase
+    )
+    struct_names = {st.name for st in structs}
+    lines = ["    // ---- model format 2: generated structs, constants and lazy area functions (#2105) ----", ""]
+    for st in structs:
+        if st.doc:
+            lines += summary(st.doc, "    ")
+        lines.append("    [global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Sequential)]")
+        lines.append(f"    public unsafe struct {st.name}")
+        lines.append("    {")
+        for fld in st.fields:
+            ft = _cs_type(fld.base_type, fld.is_ptr, struct_names)
+            fname = _cs_ident(fld.name)
+            if fld.array_dims:
+                total = 1
+                for dim in fld.array_dims:
+                    total *= dim
+                lines.append(f"        public fixed {ft} {fname}[{total}];")
+            else:
+                lines.append(f"        public {ft} {fname};")
+        lines.append("    }")
+        lines.append("")
+    lines.append("    /// <summary>Lazily resolved model-format-2 generated C ABI functions (#2105, #2118).</summary>")
+    lines.append("    public static unsafe class GeneratedApi")
+    lines.append("    {")
+    for df in defines:
+        lines.append(f"        public const int {df.name} = {df.value};")
+    if defines:
+        lines.append("")
+    for fn in fns:
+        ret_t = _cs_type(fn.ret_type, False, struct_names)
+        param_types = []
+        sig_params = []
+        call_args = []
+        for idx, p in enumerate(fn.params):
+            pname = _cs_ident(p.name or f"arg{idx}")
+            pt = "void*" if p.is_fn_ptr else _cs_type(p.base_type, p.is_ptr, struct_names)
+            param_types.append(pt)
+            sig_params.append(f"{pt} {pname}")
+            call_args.append(pname)
+        delegate_args = ", ".join(param_types + [ret_t])
+        lines.append(f"        public static {ret_t} {fn.name}({', '.join(sig_params)})")
+        lines.append("        {")
+        lines.append(f'            var fn = (delegate* unmanaged[Cdecl]<{delegate_args}>)Native.RequireExport("{fn.name}");')
+        prefix = "" if ret_t == "void" else "return "
+        lines.append(f"            {prefix}fn({', '.join(call_args)});")
+        lines.append("        }")
+        lines.append("")
+    lines.append("    }")
+    lines.append("")
+    return lines
+
 # A function of the C ABI declared in the generated `Native` (`LibraryImport`).
 DECLARED = re.compile(r"internal static (?:unsafe )?partial [\w*<>\[\]]+ (ferro_\w+)\(")
 
@@ -1898,6 +2169,8 @@ def generate(model, manifest=None):
         lines += area_block(IMAGES, lines)
     if "animations" in selection.groups:
         lines += area_block(ANIMATIONS, lines)
+    lines += MODEL_V2_RUNTIME.strip("\n").split("\n") + [""]
+    lines += _emit_model_v2_csharp(model, manifest)
     used = set()
     for cls in classes:
         for prop_name in cls["properties"]:

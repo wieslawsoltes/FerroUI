@@ -18,13 +18,13 @@ theorem hosted_relay_keyboard_payload_exclusive_and_bounded (inp : KbIn) (k t : 
   | key n =>
     unfold routeKb
     by_cases hc : 1 ≤ n ∧ n ≤ 64
-    · simp only [hc, ↓reduceIte, Option.some.injEq, Prod.mk.injEq]
+    · simp only [hc]
       rintro ⟨rfl, rfl⟩; simp
     · simp [hc]
   | text n =>
     unfold routeKb
     by_cases hc : 1 ≤ n ∧ n ≤ 8192
-    · simp only [hc, ↓reduceIte, Option.some.injEq, Prod.mk.injEq]
+    · simp only [hc]
       rintro ⟨rfl, rfl⟩; simp
     · simp [hc]
 

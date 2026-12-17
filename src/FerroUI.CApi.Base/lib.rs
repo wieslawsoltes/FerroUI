@@ -18,6 +18,10 @@ pub use generated::*;
 pub mod memory;
 pub use memory::{ferro_slice_release, FerroSlice};
 
+// Opaque generational handles for non-class structs, shared pointers and trait objects (#2099).
+pub mod opaque;
+pub use opaque::{ferro_opaque_release, ferro_opaque_retain};
+
 #[cfg(test)]
 mod generated_tests;
 

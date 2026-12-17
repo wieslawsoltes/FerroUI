@@ -603,16 +603,10 @@ and D4 the first GPU route. The bounds of the operation are the viewport (a scen
 there); the 2D hit test does not hit a scene (D10 hits its models).
 
 **XML namespace.** `FerroUI.Media.Media3D` and `FerroUI.Controls` are mapped into the framework's
-XML namespace by the assembly of the crate (`markup_types.rs`), so markup names
-`<Viewport3D>`, `<PerspectiveCamera>` or `<MeshGeometry3D>` without a prefix, as WPF's default
-namespace does. The name both namespaces of the mapping have, `Vector3D` (the 3D vector here, the
-composition vector of the base library in `FerroUI`), is settled by how markup resolves names: a
-property declares its type, so `LookDirection="0,0,-1"` or `Axis="0,1,0"` reads the 3D vector
-whatever the mapping, and only a type named in markup by its name (an element `<Vector3D>`,
-`x:Type`, `x:DataType`) is looked up in the XML namespace, where the first mapped namespace with the
-name wins: the base library's, registered first, so existing markup keeps its meaning. The 3D
-vector is named there through its namespace (`xmlns:media3d="using:FerroUI.Media.Media3D"`,
-`<media3d:Vector3D>`). Neither type is renamed and nothing in the base library changes.
+default XML namespace by the assembly of the crate (`markup_types.rs`), so markup names
+`<Viewport3D>`, `<PerspectiveCamera>`, `<MeshGeometry3D>` and `<Vector3D>` without a prefix, as
+WPF's default namespace does. The 3D scene model and the composition API share `ferroui_base::Vector3D`
+(PR 1762), so `<Vector3D>` resolves consistently without a prefix in 3D documents as well.
 
 **Facade.** The feature `media3d` of the crate `ferroui` (off by default) re-exports the crate as
 `ferroui::media3d`, the naming rule of the facade (docs/release.md, section 2.1).

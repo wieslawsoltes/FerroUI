@@ -51,6 +51,6 @@ theorem resource_dict_theme_beats_merged (v : Int) (tl : ThemeVariant → Option
 theorem resource_dict_last_merged_wins (tl : ThemeVariant → Option Int) (t : ThemeVariant)
     (ht : lookupThemeChain tl t = none) (earlier : List (Option Int)) (v : Int) :
     lookupResourceDict none tl t (earlier ++ [some v]) = some v := by
-  simp [lookupResourceDict, ht, List.reverse_append, List.findSome?]
+  simp [lookupResourceDict, ht, List.reverse_append]
 
 end FerroLean.Src.FerroUIBase.Controls
