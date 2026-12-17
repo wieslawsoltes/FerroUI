@@ -96,7 +96,12 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("css_mirror_style 1 1", "1"),
     ("css_mirror_style 0 14", "-14"),
     ("sfnt_checksum 0", "2981146554"),
-    ("codebase_unit_count", "196"),
+    ("codebase_unit_count", "200"),
+    ("vi_quantize 0 32", "0"),
+    ("vi_quantize 150 32", "160"),
+    ("vi_decode_mode 64 64 256 256", "full"),
+    ("vi_decode_mode 4000 2000 256 256", "width 256"),
+    ("vi_decode_mode 2000 4000 256 256", "height 256"),
     ("dock_resize 5000 5000 4500 1000 9000 2000 9000", "8000 2000"),
     ("tdg_cell_end 3 -5 6", "0"),
     ("tdg_move_index 1 1 4 2", "4"),
@@ -186,9 +191,10 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("capture_shown 1 0 1", "-12"),
     ("capture_shown 1 1 0", "-12"),
     ("capture_shown 1 1 1", "wait"),
-    ("uses_edit_context 1 0 0", "1"),
-    ("uses_edit_context 1 1 0", "0"),
-    ("uses_edit_context 1 0 1", "0"),
+    ("uses_edit_context 1 0 0 0", "1"),
+    ("uses_edit_context 1 1 0 0", "0"),
+    ("uses_edit_context 1 0 1 0", "0"),
+    ("uses_edit_context 1 0 0 1", "0"),
     ("mipmap_total_pixels 1048576 10", "1398101"),
     ("section_total_bytes 100000 24000 4096", "128096"),
     ("round_up_grid 25 10", "30"),
@@ -236,6 +242,78 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("band_queue_send 0 1 1 1", "1 1 1"),
     ("band_queue_send 0 1 0 0", "0 0 0"),
     ("vulkan_next_slot 2 3", "0"),
+    # XamlX & XAML standard formal verification oracle vectors
+    ("xaml_ws_norm " + "  a\t\n  b  ".encode().hex() + " 1 1", "a b".encode().hex()),
+    ("xaml_ws_norm " + "  a\t\n  b  ".encode().hex() + " 0 0", " a b ".encode().hex()),
+    ("xaml_ws_norm " + "   \r\n\t  ".encode().hex() + " 1 1", "-"),
+    ("xaml_split_cond_ns " + "using:App?IsApiContractPresent(Foo,5)".encode().hex(), "using:App|-|IsApiContractPresent|Foo,5"),
+    ("xaml_split_cond_ns " + "clr-namespace:A?p:Custom(1,2)".encode().hex(), "clr-namespace:A|p|Custom|1,2"),
+    ("xaml_split_cond_ns " + "http://example.com".encode().hex(), "none"),
+    ("xaml_paren_check 64 " + "A(B,C(D))".encode().hex(), "ok"),
+    ("xaml_paren_check 64 " + "A(B".encode().hex(), "unclosed_open"),
+    ("xaml_paren_check 64 " + "A)B".encode().hex(), "unmatched_close"),
+    ("xaml_paren_check 64 " + "A(B)C".encode().hex(), "invalid_after_close"),
+    ("xaml_paren_check 2 " + "A((B))".encode().hex(), "depth_exceeded"),
+    ("xaml_me_unescape " + r"a\,b\\c".encode().hex(), r"a,b\c".encode().hex()),
+    ("xaml_bracket_balanced " + "[a(b{c})]".encode().hex(), "1"),
+    ("xaml_bracket_balanced " + "[a(b]c)".encode().hex(), "0"),
+    ("xaml_diag_agg 0,1", "ok"),
+    ("xaml_diag_agg 0,2,1", "single"),
+    ("xaml_diag_agg 2,3,2", "aggregate:3"),
+    ("xaml_ty_assign object int32", "1 0"),
+    ("xaml_ty_assign nullable_int32 int32", "1 0"),
+    ("xaml_ty_assign int32 null", "0 0"),
+    ("xaml_ty_assign nullable_int32 null", "1 0"),
+    ("xaml_ty_assign base derived", "1 1"),
+    ("xaml_xmlns_kind " + "clr-namespace:My.App;assembly=MyAsm".encode().hex(), "clr:My.App:MyAsm"),
+    ("xaml_xmlns_kind " + "using:FerroUI.Controls".encode().hex(), "using:FerroUI.Controls"),
+    ("xaml_xmlns_kind " + "https://ferroui.dev".encode().hex(), "mapped:https://ferroui.dev"),
+    ("xaml_pipeline_check 1", "16 1 1"),
+    ("xaml_pipeline_check 0", "0 0 1"),
+    ("xaml_emit_type_check void void", "ok_void"),
+    ("xaml_emit_type_check 5 5", "ok_exact"),
+    ("xaml_emit_type_check 5 7", "ok_convert:5:7"),
+    ("xaml_emit_type_check 5 void", "err_void_mismatch"),
+    ("xaml_emit_wrapped 0 1", "1 1"),
+    ("xaml_emit_wrapped 1 1", "1 1"),
+    ("xaml_emit_wrapped 0 0", "0 0"),
+    ("xaml_cond_contract 5 2 5 2", "1"),
+    ("xaml_cond_contract 5 3 5 2", "0"),
+    ("xaml_cond_contract 5 9 6 0", "1"),
+    ("xaml_or_lca button,textbox", "control"),
+    ("xaml_or_lca ifoo,button,textbox", "none"),
+    ("xaml_or_lca ifoo,button", "ifoo"),
+    ("xaml_binding_sources 0 1 0", "1 1"),
+    ("xaml_binding_sources 0 1 1", "2 0"),
+    ("xaml_brace_balance " + "let c: char = '{'; fn f() {}".encode().hex(), "0"),
+    ("xaml_brace_balance " + "fn f<'a>() { let q = '\"'; }".encode().hex(), "0"),
+    ("xaml_bracket_depth " + "a[0]]".encode().hex(), "0"),
+    ("uleb128_encode 0", "0"),
+    ("uleb128_encode 300", "172,2"),
+    ("uleb128_decode_prefix 172,2,99", "300 1"),
+    ("packed_argb16 4278221015", "30935 65280 4278221015"),
+    ("packed_row_bounds 12 4 2", "8 12"),
+    ("packed_row_bounds 12 4 3", "none"),
+    ("constr_reg_codec 1 7", "15 1 7"),
+    ("constr_reg_codec 0 7", "14 0 7"),
+    ("xbind_validate 1 0 1 1 1 0 0", "1"),
+    ("xbind_validate 1 25 0 0 0 0 0", "0"),
+    ("xbind_validate 2 0 1 0 0 1 0", "0"),
+    ("xbind_validate 1 0 0 0 0 0 1", "0"),
+    ("xbind_next_phase 5,1,3,1 1", "3"),
+    ("xbind_next_phase 5,1,3 5", "-1"),
+    ("indexer_notify move 2 0 1 4 1", "1"),
+    ("indexer_notify move 5 0 1 4 1", "0"),
+    ("winui_edits_check 10 2:4:5;6:8:1", "12 4 6"),
+    ("winui_edits_check 10 2:6:1;4:8:1", "none"),
+    ("winui_ns_class " + "http://schemas.microsoft.com/winfx/2006/xaml/presentation?IsApiContractPresent(A,5)".encode().hex(), "1 1"),
+    ("winui_ns_class " + "using:Microsoft.UI.Xaml.Controls?IsTypePresent(Foo)".encode().hex(), "1 1"),
+    ("winui_ns_class " + "using:Microsoft.UI.Xaml.Media?IsTypePresent(Foo)".encode().hex(), "1 0"),
+    ("build_diag_cap 2 0,0,0,2,2", "2 1"),
+    ("build_diag_cap 2 0,0,0,1", "0 0"),
+    ("build_diag_cap 2 0,2,2,2", "2 1"),
+    ("build_det_id_i32 0", "1"),
+    ("build_det_id_i32 2147483647", "-2147483648"),
 ]
 
 
@@ -273,10 +351,36 @@ def run_oracle_tests(formal_dir: Path) -> float:
     return dt
 
 
+def run_conformance_check(formal_dir: Path) -> float:
+    t0 = time.monotonic()
+    run_step("build export_conformance", ["lake", "build", "--wfail", "export_conformance"], formal_dir)
+    proc = subprocess.run(
+        ["lake", "exe", "export_conformance"],
+        text=True,
+        capture_output=True,
+        cwd=str(formal_dir),
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"export_conformance exited with {proc.returncode}: {proc.stderr}")
+    committed = formal_dir / "conformance_vectors.json"
+    if not committed.is_file():
+        raise RuntimeError(f"Missing committed conformance fixture: {committed}")
+    expected = committed.read_text(encoding="utf-8")
+    if proc.stdout != expected:
+        raise RuntimeError(
+            "conformance_vectors.json drift detected! Re-run: lake exe export_conformance --write conformance_vectors.json"
+        )
+    dt = time.monotonic() - t0
+    print(f"[ferroui-verify] OK conformance-vectors (zero drift vs {committed.name} in {dt:.2f}s)")
+    return dt
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="FerroLean formal verification runner")
     parser.add_argument("--build", action="store_true", help="Build Lean 4 proofs (--wfail)")
     parser.add_argument("--audit", action="store_true", help="Run kernel axiom audit (0 sorry, 0 custom axioms)")
+    parser.add_argument("--kernel-check", action="store_true", help="Run independent kernel replay (`lake env leanchecker --fresh FerroLean`)")
+    parser.add_argument("--conformance", action="store_true", help="Run `lake exe export_conformance` and assert zero drift vs conformance_vectors.json")
     parser.add_argument("--write-laws", action="store_true", help="Write generated manifests/reports into formal/build/")
     parser.add_argument("--contracts", action="store_true", help="Run source-contract drift check")
     parser.add_argument("--shader-coverage", action="store_true", help="Run 100%% shader coverage & drift gate")
@@ -297,16 +401,27 @@ def main() -> int:
 
     formal_dir = Path(__file__).resolve().parent.parent
 
-    if not any([args.build, args.audit, args.write_laws, args.contracts, args.shader_coverage, args.text_coverage, args.codebase_coverage, args.proof_coverage, args.api_coverage, args.change_gate, args.naming, args.oracle_test, args.ast_constants, args.cross_lang_oracle, args.clean, args.all]):
+    if not any([args.build, args.audit, args.kernel_check, args.conformance, args.write_laws, args.contracts, args.shader_coverage, args.text_coverage, args.codebase_coverage, args.proof_coverage, args.api_coverage, args.change_gate, args.naming, args.oracle_test, args.ast_constants, args.cross_lang_oracle, args.clean, args.all]):
         args.all = True
 
     timings: list[tuple[str, float]] = []
     try:
         if args.all or args.build:
             timings.append(("lake build --wfail", run_step("lake build --wfail", ["lake", "build", "--wfail"], formal_dir)))
+        if args.kernel_check:
+            try:
+                import resource
+                soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+                if soft < 8192:
+                    resource.setrlimit(resource.RLIMIT_NOFILE, (min(8192, hard), hard))
+            except Exception:
+                pass
+            timings.append(("leanchecker replay", run_step("leanchecker replay", ["lake", "env", "leanchecker", "--fresh", "FerroLean"], formal_dir)))
         if args.all or args.audit or args.write_laws:
             cmd = ["lake", "env", "lean", "--run", "Audit.lean", "write"]
             timings.append(("kernel axiom audit", run_step("kernel axiom audit", cmd, formal_dir)))
+        if args.all or args.conformance:
+            timings.append(("conformance export", run_conformance_check(formal_dir)))
         if args.all or args.contracts:
             timings.append((
                 "source contracts",

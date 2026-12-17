@@ -23,6 +23,18 @@ public final class FerroErrors: @unchecked Sendable {
     public var handler: (FerroError) -> Void = { error in fatalError("ferroui: \(error)") }
 }
 
+public let ferroOk: Int64 = 0
+public let ferroNotSupported: Int64 = -12
+public let ferroCanceled: Int64 = -17
+public let ferroPending: Int64 = 1
+
+private func ferroNotSupportedError(_ name: String) -> FerroError {
+    FerroError(
+        status: ferroNotSupported,
+        message: "symbol '\(name)' is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library"
+    )
+}
+
 private enum Library {
     static let handle: UnsafeMutableRawPointer = {
         let name: String
@@ -47,10 +59,29 @@ private enum Library {
         }
         return unsafeBitCast(address, to: type)
     }
+
+    static func optional<T>(_ name: String, _ type: T.Type) -> T? {
+        guard let address = dlsym(handle, name) else {
+            return nil
+        }
+        return unsafeBitCast(address, to: type)
+    }
+
+    static func require<T>(_ name: String, _ type: T.Type) throws -> T {
+        guard let fn = optional(name, type) else {
+            throw ferroNotSupportedError(name)
+        }
+        return fn
+    }
 }
 
-typealias EventFunction = @convention(c) (UnsafeMutableRawPointer?, UInt64, Int64) -> Int64
-typealias ReleaseFunction = @convention(c) (UnsafeMutableRawPointer?) -> Void
+/// Returns true when `name` is exported by the loaded FerroUI library.
+public func hasSymbol(_ name: String) -> Bool {
+    dlsym(Library.handle, name) != nil
+}
+
+public typealias EventFunction = @convention(c) (UnsafeMutableRawPointer?, UInt64, Int64) -> Int64
+public typealias ReleaseFunction = @convention(c) (UnsafeMutableRawPointer?) -> Void
 typealias StartFunction = @convention(c) (Int64) -> Int64
 
 private let ferroLastError = Library.function("ferro_last_error", (@convention(c) () -> UnsafePointer<CChar>?).self)
@@ -89,10 +120,12 @@ private let ferroSubscribeData = Library.function(
 private let ferroUnsubscribe = Library.function("ferro_unsubscribe", (@convention(c) (Int64) -> Int32).self)
 private let ferroAppRun = Library.function(
     "ferro_app_run", (@convention(c) (UnsafeRawPointer?, StartFunction?, Int64) -> Int32).self)
-private let ferroMarkupLoad = Library.function(
-    "ferro_markup_load", (@convention(c) (UnsafePointer<CChar>?, Int64) -> UInt64).self)
-private let ferroMarkupFind = Library.function(
-    "ferro_markup_find", (@convention(c) (UInt64, UnsafePointer<CChar>?, Int64) -> UInt64).self)
+private func requireMarkupLoad() throws -> (@convention(c) (UnsafePointer<CChar>?, Int64) -> UInt64) {
+    try Library.require("ferro_markup_load", (@convention(c) (UnsafePointer<CChar>?, Int64) -> UInt64).self)
+}
+private func requireMarkupFind() throws -> (@convention(c) (UInt64, UnsafePointer<CChar>?, Int64) -> UInt64) {
+    try Library.require("ferro_markup_find", (@convention(c) (UInt64, UnsafePointer<CChar>?, Int64) -> UInt64).self)
+}
 
 private func lastError() -> String {
     guard let message = ferroLastError() else { return "the call failed" }
@@ -216,7 +249,8 @@ extension FerroObjectProtocol {
     public func close() throws { try ferroCheck(ferroClose(handle)) }
     /// The element named `name` in the markup this object was loaded from (`loadMarkup`).
     public func find(_ name: String) throws -> FerroObject {
-        let found = ferroMarkupFind(handle, name, Int64(name.utf8.count))
+        let fn = try requireMarkupFind()
+        let found = fn(handle, name, Int64(name.utf8.count))
         if found == 0 { throw FerroError(status: -1, message: lastError()) }
         return FerroObject(handle: found)
     }
@@ -244,7 +278,8 @@ public func raiseEvent(_ object: some FerroObjectProtocol, _ event: Int64) throw
 
 /// Loads XAML and returns its root object (needs a library with the feature `markup`).
 public func loadMarkup(_ text: String) throws -> FerroObject {
-    let handle = ferroMarkupLoad(text, Int64(text.utf8.count))
+    let fn = try requireMarkupLoad()
+    let handle = fn(text, Int64(text.utf8.count))
     if handle == 0 { throw FerroError(status: -1, message: lastError()) }
     return FerroObject(handle: handle)
 }
@@ -289,7 +324,7 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = -961623115018096359
+let ferroApiFingerprintOfBindings: Int64 = -899287299476857910
 let ferroSelectionFingerprintOfBindings: Int64 = 0
 
 private let ferroEventValue = Library.function("ferro_event_value", (@convention(c) (Int32) -> Double).self)
@@ -402,7 +437,8 @@ public struct Bitmap: FerroObjectProtocol, Hashable {
 
     /// A writeable bitmap, transparent.
     public static func create(width: Int32, height: Int32, format: Int32 = bgra8888, alpha: Int32 = premul) throws -> Bitmap {
-        Bitmap(handle: try ferroIssued(ferroBitmapCreate(width, height, format, alpha)))
+        let fn = try Library.require("ferro_bitmap_create", (@convention(c) (Int32, Int32, Int32, Int32) -> UInt64).self)
+        return Bitmap(handle: try ferroIssued(fn(width, height, format, alpha)))
     }
 
     /// A bitmap with a copy of `pixels`, rows `stride` bytes apart.
@@ -464,9 +500,10 @@ public final class BufferLock {
 
     public init(_ object: some FerroObjectProtocol, _ access: Int32 = BufferLock.write) throws {
         // The FerroBuffer of the C ABI: 48 bytes, read at the offsets of its fields.
+        let lockFn = try Library.require("ferro_buffer_lock", (@convention(c) (UInt64, Int32, UnsafeMutableRawPointer?) -> Int64).self)
         let buffer = UnsafeMutableRawPointer.allocate(byteCount: 48, alignment: 8)
         defer { buffer.deallocate() }
-        id = try ferroValue(ferroBufferLock(object.handle, access, buffer))
+        id = try ferroValue(lockFn(object.handle, access, buffer))
         format = buffer.load(fromByteOffset: 4, as: Int32.self)
         alpha = buffer.load(fromByteOffset: 8, as: Int32.self)
         width = buffer.load(fromByteOffset: 12, as: Int32.self)
@@ -548,6 +585,320 @@ public struct KeyFrameAnimation: FerroObjectProtocol, Hashable {
     public static func clockManual(_ enabled: Bool) throws { try ferroCheck(ferroAnimationClockManual(enabled)) }
 
     public static func clockAdvance(_ seconds: Double) throws { try ferroCheck(ferroAnimationClockAdvance(seconds)) }
+}
+
+typealias CompletionDataFunction = @convention(c) (UnsafeMutableRawPointer?, Int64, Int32) -> Int64
+
+private final class OpCallbacks: @unchecked Sendable {
+    static let shared = OpCallbacks()
+    var table: [Int: (Int64, Int32) -> Void] = [:]
+    var next = 1
+}
+
+private let dispatchOpComplete: CompletionDataFunction = { data, opId, status in
+    OpCallbacks.shared.table[Int(bitPattern: data)]?(opId, status)
+    return 0
+}
+
+private let releaseOpCallback: ReleaseFunction = { data in
+    OpCallbacks.shared.table[Int(bitPattern: data)] = nil
+}
+
+/// An asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21).
+public final class FerroOperation {
+    public private(set) var id: Int64
+
+    public init(id: Int64) { self.id = id }
+
+    public static func create() throws -> FerroOperation {
+        let fn = try Library.require("ferro_operation_new", (@convention(c) () -> Int64).self)
+        let opId = fn()
+        if opId <= 0 { throw FerroError(status: opId, message: lastError()) }
+        return FerroOperation(id: opId)
+    }
+
+    public func status() throws -> Int32 {
+        let fn = try Library.require("ferro_operation_status", (@convention(c) (Int64) -> Int32).self)
+        return fn(id)
+    }
+
+    public func progress() throws -> Double {
+        let fn = try Library.require("ferro_operation_progress", (@convention(c) (Int64) -> Double).self)
+        return fn(id)
+    }
+
+    public func setProgress(_ value: Double) throws {
+        let fn = try Library.require("ferro_operation_set_progress", (@convention(c) (Int64, Double) -> Int32).self)
+        try ferroCheck(fn(id, value))
+    }
+
+    public func value() throws -> Int64 {
+        let fn = try Library.require("ferro_operation_value", (@convention(c) (Int64) -> Int64).self)
+        return fn(id)
+    }
+
+    public func setValue(_ value: Int64) throws {
+        let fn = try Library.require("ferro_operation_set_value", (@convention(c) (Int64, Int64) -> Int32).self)
+        try ferroCheck(fn(id, value))
+    }
+
+    public func error() throws -> String? {
+        let fn = try Library.require("ferro_operation_error", (@convention(c) (Int64) -> UnsafePointer<CChar>?).self)
+        return fn(id).map { String(cString: $0) }
+    }
+
+    public func onComplete(_ callback: @escaping (Int64, Int32) -> Void) throws {
+        let fn = try Library.require(
+            "ferro_operation_on_complete_data",
+            (@convention(c) (Int64, CompletionDataFunction?, UnsafeMutableRawPointer?, ReleaseFunction?) -> Int32).self
+        )
+        let table = OpCallbacks.shared
+        let key = table.next
+        table.next += 1
+        table.table[key] = callback
+        try ferroCheck(fn(id, dispatchOpComplete, UnsafeMutableRawPointer(bitPattern: key), releaseOpCallback))
+    }
+
+    public func complete(status: Int32 = 0, message: String = "") throws {
+        let fn = try Library.require(
+            "ferro_operation_complete",
+            (@convention(c) (Int64, Int32, UnsafePointer<CChar>?, Int64) -> Int32).self
+        )
+        if message.isEmpty {
+            try ferroCheck(fn(id, status, nil, 0))
+        } else {
+            try ferroCheck(fn(id, status, message, Int64(message.utf8.count)))
+        }
+    }
+
+    public func cancel() throws {
+        let fn = try Library.require("ferro_operation_cancel", (@convention(c) (Int64) -> Int32).self)
+        try ferroCheck(fn(id))
+    }
+
+    public func release() throws {
+        let current = id
+        id = 0
+        if current != 0 {
+            let fn = try Library.require("ferro_operation_release", (@convention(c) (Int64) -> Int32).self)
+            try ferroCheck(fn(current))
+        }
+    }
+
+    deinit {
+        if id != 0, let fn = Library.optional("ferro_operation_release", (@convention(c) (Int64) -> Int32).self) {
+            _ = fn(id)
+        }
+    }
+}
+
+/// Zero-copy typed buffer view over a `FerroSlice` returned by a generated `*_view` function
+/// (docs/c-abi-generator.md, section 8). Valid until `release()`.
+public final class SliceView<Element> {
+    private var token: Int64
+    public let itemSize: Int64
+    public let elements: UnsafeBufferPointer<Element>
+
+    public init(data: UnsafeRawPointer?, count: Int64, itemSize: Int64, token: Int64) {
+        self.token = token
+        self.itemSize = itemSize
+        if let ptr = data, count > 0 {
+            self.elements = UnsafeBufferPointer(start: ptr.assumingMemoryBound(to: Element.self), count: Int(count))
+        } else {
+            self.elements = UnsafeBufferPointer(start: nil, count: 0)
+        }
+    }
+
+    public func release() throws {
+        let current = token
+        token = 0
+        if current != 0 {
+            let fn = try Library.require("ferro_slice_release", (@convention(c) (Int64) -> Int32).self)
+            try ferroCheck(fn(current))
+        }
+    }
+
+    deinit {
+        if token != 0, let fn = Library.optional("ferro_slice_release", (@convention(c) (Int64) -> Int32).self) {
+            _ = fn(token)
+        }
+    }
+}
+
+/// Reference-counted opaque handle returned by generated area functions (#2099).
+public struct OpaqueHandle: Hashable {
+    public let handle: UInt64
+    public init(handle: UInt64) { self.handle = handle }
+
+    public func retain() throws {
+        let fn = try Library.require("ferro_opaque_retain", (@convention(c) (UInt64) -> Int32).self)
+        try ferroCheck(fn(handle))
+    }
+
+    public func release() throws {
+        let fn = try Library.require("ferro_opaque_release", (@convention(c) (UInt64) -> Int32).self)
+        try ferroCheck(fn(handle))
+    }
+}
+
+// ---- model format 2: generated structs, constants and lazy area functions (#2105) ----
+
+public let FERRO_BASE_COLOR_MATRIX_ALPHA_MODE_PREMULTIPLIED: Int32 = 0
+public let FERRO_BASE_COLOR_MATRIX_ALPHA_MODE_STRAIGHT: Int32 = 1
+public let FERRO_CONTROLS_CLICK_MODE_PRESS: Int32 = 1
+public let FERRO_CONTROLS_CLICK_MODE_RELEASE: Int32 = 0
+
+/// `ferroui_base::media::ColorMatrix` as a C struct.
+public struct FerroBaseColorMatrix {
+    public var rows: ((Float, Float, Float, Float), (Float, Float, Float, Float), (Float, Float, Float, Float), (Float, Float, Float, Float), (Float, Float, Float, Float))
+    public init(rows: ((Float, Float, Float, Float), (Float, Float, Float, Float), (Float, Float, Float, Float), (Float, Float, Float, Float), (Float, Float, Float, Float))) {
+        self.rows = rows
+    }
+}
+
+/// `ferroui_base::CornerRadius` as a C struct.
+public struct FerroBaseCornerRadius {
+    public var top_left: Double
+    public var top_right: Double
+    public var bottom_right: Double
+    public var bottom_left: Double
+    public init(top_left: Double, top_right: Double, bottom_right: Double, bottom_left: Double) {
+        self.top_left = top_left
+        self.top_right = top_right
+        self.bottom_right = bottom_right
+        self.bottom_left = bottom_left
+    }
+}
+
+/// `ferroui_base::Point` as a C struct.
+public struct FerroBasePoint {
+    public var x: Double
+    public var y: Double
+    public init(x: Double, y: Double) {
+        self.x = x
+        self.y = y
+    }
+}
+
+/// `ferroui_base::Rect` as a C struct.
+public struct FerroBaseRect {
+    public var x: Double
+    public var y: Double
+    public var width: Double
+    public var height: Double
+    public init(x: Double, y: Double, width: Double, height: Double) {
+        self.x = x
+        self.y = y
+        self.width = width
+        self.height = height
+    }
+}
+
+/// `ferroui_base::media::effects::library::SharpenEffect` as a C struct.
+public struct FerroBaseSharpenEffect {
+    public var strength: Double
+    public init(strength: Double) {
+        self.strength = strength
+    }
+}
+
+/// `ferroui_base::Size` as a C struct.
+public struct FerroBaseSize {
+    public var width: Double
+    public var height: Double
+    public init(width: Double, height: Double) {
+        self.width = width
+        self.height = height
+    }
+}
+
+/// `ferroui_base::Thickness` as a C struct.
+public struct FerroBaseThickness {
+    public var left: Double
+    public var top: Double
+    public var right: Double
+    public var bottom: Double
+    public init(left: Double, top: Double, right: Double, bottom: Double) {
+        self.left = left
+        self.top = top
+        self.right = right
+        self.bottom = bottom
+    }
+}
+
+/// A sequence owned by the ABI until ferro_slice_release: the result of a `_view` function, moved
+/// into the view with no copy (docs/c-abi-generator.md, section 8).
+public struct FerroSlice {
+    public var data: UnsafeRawPointer?
+    public var count: Int64
+    public var item_size: Int64
+    public var token: Int64
+    public init(data: UnsafeRawPointer?, count: Int64, item_size: Int64, token: Int64) {
+        self.data = data
+        self.count = count
+        self.item_size = item_size
+        self.token = token
+    }
+}
+
+public func ferro_slice_release(_ token: Int64) throws -> Int32 {
+    let fn = try Library.require("ferro_slice_release", (@convention(c) (Int64) -> Int32).self)
+    return fn(token)
+}
+
+public func ferro_opaque_retain(_ `handle`: UInt64) throws -> Int32 {
+    let fn = try Library.require("ferro_opaque_retain", (@convention(c) (UInt64) -> Int32).self)
+    return fn(`handle`)
+}
+
+public func ferro_opaque_release(_ `handle`: UInt64) throws -> Int32 {
+    let fn = try Library.require("ferro_opaque_release", (@convention(c) (UInt64) -> Int32).self)
+    return fn(`handle`)
+}
+
+public func ferro_bidi_algorithm_is_left_to_right_text(_ text: UnsafePointer<UInt16>?, _ text_count: Int64, _ out: UnsafeMutablePointer<Bool>?) throws -> Int32 {
+    let fn = try Library.require("ferro_bidi_algorithm_is_left_to_right_text", (@convention(c) (UnsafePointer<UInt16>?, Int64, UnsafeMutablePointer<Bool>?) -> Int32).self)
+    return fn(text, text_count, out)
+}
+
+public func ferro_color_matrix_apply_to_rgba8(_ this: UnsafePointer<FerroBaseColorMatrix>?, _ mode: Int32, _ pixels: UnsafeMutablePointer<UInt8>?, _ pixels_count: Int64) throws -> Int32 {
+    let fn = try Library.require("ferro_color_matrix_apply_to_rgba8", (@convention(c) (UnsafeRawPointer?, Int32, UnsafeMutablePointer<UInt8>?, Int64) -> Int32).self)
+    return fn(this.map { UnsafeRawPointer($0) }, mode, pixels, pixels_count)
+}
+
+public func ferro_sharpen_effect_kernel(_ this: UnsafePointer<FerroBaseSharpenEffect>?, _ buffer: UnsafeMutablePointer<Float>?, _ capacity: Int64, _ count: UnsafeMutablePointer<Int64>?) throws -> Int32 {
+    let fn = try Library.require("ferro_sharpen_effect_kernel", (@convention(c) (UnsafeRawPointer?, UnsafeMutablePointer<Float>?, Int64, UnsafeMutablePointer<Int64>?) -> Int32).self)
+    return fn(this.map { UnsafeRawPointer($0) }, buffer, capacity, count)
+}
+
+public func ferro_sharpen_effect_kernel_view(_ this: UnsafePointer<FerroBaseSharpenEffect>?, _ out: UnsafeMutablePointer<FerroSlice>?) throws -> Int32 {
+    let fn = try Library.require("ferro_sharpen_effect_kernel_view", (@convention(c) (UnsafeRawPointer?, UnsafeMutableRawPointer?) -> Int32).self)
+    return fn(this.map { UnsafeRawPointer($0) }, out.map { UnsafeMutableRawPointer($0) })
+}
+
+public func ferro_border_border_thickness(_ object: UInt64, _ out: UnsafeMutablePointer<FerroBaseThickness>?) throws -> Int32 {
+    let fn = try Library.require("ferro_border_border_thickness", (@convention(c) (UInt64, UnsafeMutableRawPointer?) -> Int32).self)
+    return fn(object, out.map { UnsafeMutableRawPointer($0) })
+}
+
+public func ferro_button_set_click_mode(_ object: UInt64, _ value: Int32) throws -> Int32 {
+    let fn = try Library.require("ferro_button_set_click_mode", (@convention(c) (UInt64, Int32) -> Int32).self)
+    return fn(object, value)
+}
+
+public func ferro_button_click_mode(_ object: UInt64, _ out: UnsafeMutablePointer<Int32>?) throws -> Int32 {
+    let fn = try Library.require("ferro_button_click_mode", (@convention(c) (UInt64, UnsafeMutablePointer<Int32>?) -> Int32).self)
+    return fn(object, out)
+}
+
+public func ferro_button_subscribe_click(_ object: UInt64, _ function: EventFunction?, _ user_data: UnsafeMutableRawPointer?, _ `release`: ReleaseFunction?, _ subscription: UnsafeMutablePointer<Int64>?) throws -> Int32 {
+    let fn = try Library.require("ferro_button_subscribe_click", (@convention(c) (UInt64, EventFunction?, UnsafeMutableRawPointer?, ReleaseFunction?, UnsafeMutablePointer<Int64>?) -> Int32).self)
+    return fn(object, function, user_data, `release`, subscription)
+}
+
+public func ferro_text_block_text(_ object: UInt64, _ buffer: UnsafeMutablePointer<CChar>?, _ capacity: Int64, _ length: UnsafeMutablePointer<Int64>?, _ present: UnsafeMutablePointer<Bool>?) throws -> Int32 {
+    let fn = try Library.require("ferro_text_block_text", (@convention(c) (UInt64, UnsafeMutablePointer<CChar>?, Int64, UnsafeMutablePointer<Int64>?, UnsafeMutablePointer<Bool>?) -> Int32).self)
+    return fn(object, buffer, capacity, length, present)
 }
 
 func ferroRegisterTypes() {
@@ -2975,15 +3326,6 @@ extension TextBlockProtocol {
         get { ferroGetStringValue(handle, 415) }
         nonmutating set { ferroSetStringValue(handle, 415, newValue) }
     }
-    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
-    /// follows the text size and bold text settings of the system (WinUI's
-    /// `TextBlock.IsTextScaleFactorEnabled`,
-    /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
-    /// with the class where the build looks properties up by name.
-    public var isTextScaleFactorEnabled: Bool {
-        get { ferroGetBoolValue(handle, 1160) }
-        nonmutating set { ferroSetBoolValue(handle, 1160, newValue) }
-    }
     /// IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the text,
     /// read only.
     public var isTextTrimmed: Bool { ferroGetBoolValue(handle, 503) }
@@ -3328,14 +3670,6 @@ extension TemplatedControlProtocol {
     public var foreground: String {
         get { ferroGetStringValue(handle, 333) }
         nonmutating set { ferroSetStringValue(handle, 333, newValue) }
-    }
-    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
-    /// follows the text size and bold text settings of the system (WinUI's
-    /// `Control.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]).
-    /// Registered on its first use, and with the class where the build looks properties up by name.
-    public var isTextScaleFactorEnabled: Bool {
-        get { ferroGetBoolValue(handle, 1160) }
-        nonmutating set { ferroSetBoolValue(handle, 1160, newValue) }
     }
     /// LetterSpacing. Defines the `LetterSpacing` property.
     public var letterSpacing: Double {
@@ -4174,21 +4508,6 @@ public struct TextElement: TextElementProtocol, Hashable {
     /// TextElement.Foreground (attached). Defines the `Foreground` property.
     public static func getForeground(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 966) }
     public static func setForeground(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 966, newValue) }
-    /// TextElement.IsTextScaleFactorEnabled (attached). Defines the `IsTextScaleFactorEnabled`
-    /// property (WinUI's `TextElement.IsTextScaleFactorEnabled`,
-    /// `Control.IsTextScaleFactorEnabled`, ...): whether text follows the text size of the system
-    /// ([`IPlatformAccessibilitySettings::text_scale`]) and its bold text setting
-    /// ([`PlatformAccessibilityValues::bold_text_enabled`]). `true` by default and inherited, as
-    /// WinUI's (it inherits through `TextFormatting`), so `False` on a page or a control keeps the
-    /// text under it at the sizes and weights it sets (#1829). Registered on the first use of an
-    /// accessor of the property, and with the properties of the class where the build looks
-    /// properties up by name (`TypeInfo::LOOKUP_BY_NAME`), so that an application without text
-    /// scaling links none of it. [`IPlatformAccessibilitySettings::text_scale`]:
-    /// ferroui_base::platform::IPlatformAccessibilitySettings::text_scale
-    /// [`PlatformAccessibilityValues::bold_text_enabled`]:
-    /// ferroui_base::platform::PlatformAccessibilityValues::bold_text_enabled
-    public static func getIsTextScaleFactorEnabled(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 1161) }
-    public static func setIsTextScaleFactorEnabled(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 1161, newValue) }
     /// TextElement.Language (attached). The inherited text language, a locale. Markup accepts a
     /// BCP-47 language tag (an IETF tag, as for a culture), and an empty tag (the invariant
     /// culture, the unknown locale `und`) resolves to the preferred application language when text
@@ -6278,15 +6597,6 @@ extension ContentPresenterProtocol {
         get { HorizontalAlignment(rawValue: ferroGetI64Value(handle, 381)) }
         nonmutating set { ferroSetI64Value(handle, 381, newValue.rawValue) }
     }
-    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
-    /// follows the text size and bold text settings of the system (WinUI's
-    /// `ContentPresenter.IsTextScaleFactorEnabled`,
-    /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
-    /// with the class where the build looks properties up by name.
-    public var isTextScaleFactorEnabled: Bool {
-        get { ferroGetBoolValue(handle, 1160) }
-        nonmutating set { ferroSetBoolValue(handle, 1160, newValue) }
-    }
     /// LetterSpacing. Defines the `LetterSpacing` property.
     public var letterSpacing: Double {
         get { ferroGetF64Value(handle, 568) }
@@ -7777,10 +8087,8 @@ public struct IconElement: IconElementProtocol, Hashable {
 /// set by the theme, where WinUI takes it from the default font of a font icon. The font is not
 /// bundled: off Windows an application supplies a symbol font and sets `SymbolThemeFontFamily` or
 /// the icon's `FontFamily` (docs/porting/winui-controls.md, section 5.2). The WinUI theme has the
-/// template; the Fluent and Simple themes have none. `IsTextScaleFactorEnabled` is the property of
-/// the control ([`TemplatedControl::is_text_scale_factor_enabled_property`]); as in WinUI, the
-/// glyph keeps its size and weight with the text size and bold text settings of the system: the
-/// text part of the template has text scaling off (`CFontIcon::ApplyTemplate`, #1829).
+/// template; the Fluent and Simple themes have none. Missing (docs/porting/winui-controls.md,
+/// FontIcon): `IsTextScaleFactorEnabled` (FerroUI has no text scale factor).
 public protocol FontIconProtocol: IconElementProtocol {}
 
 public struct FontIcon: FontIconProtocol, Hashable {
@@ -7828,7 +8136,8 @@ extension IconSourceProtocol {
     }
 }
 
-/// The description of a [`FontIcon`] (WinUI's `FontIconSource`).
+/// The description of a [`FontIcon`] (WinUI's `FontIconSource`). Missing
+/// (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled`.
 public protocol FontIconSourceProtocol: IconSourceProtocol {}
 
 public struct FontIconSource: FontIconSourceProtocol, Hashable {
@@ -7864,13 +8173,6 @@ extension FontIconSourceProtocol {
     public var glyph: String {
         get { ferroGetStringValue(handle, 346) }
         nonmutating set { ferroSetStringValue(handle, 346, newValue) }
-    }
-    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: the value of the
-    /// property of the icons the source makes (WinUI's `FontIconSource.IsTextScaleFactorEnabled`).
-    /// `true` by default.
-    public var isTextScaleFactorEnabled: Bool {
-        get { ferroGetBoolValue(handle, 1160) }
-        nonmutating set { ferroSetBoolValue(handle, 1160, newValue) }
     }
     /// MirroredWhenRightToLeft. Defines the `MirroredWhenRightToLeft` property.
     public var mirroredWhenRightToLeft: Bool {
@@ -13799,15 +14101,6 @@ extension RichTextBlockProtocol {
     }
     /// HasOverflowContent.
     public var hasOverflowContent: Bool { ferroGetBoolValue(handle, 362) }
-    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
-    /// follows the text size and bold text settings of the system (WinUI's
-    /// `RichTextBlock.IsTextScaleFactorEnabled`,
-    /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
-    /// with the class where the build looks properties up by name.
-    public var isTextScaleFactorEnabled: Bool {
-        get { ferroGetBoolValue(handle, 1160) }
-        nonmutating set { ferroSetBoolValue(handle, 1160, newValue) }
-    }
     /// IsTextSelectionEnabled.
     public var isTextSelectionEnabled: Bool {
         get { ferroGetBoolValue(handle, 502) }

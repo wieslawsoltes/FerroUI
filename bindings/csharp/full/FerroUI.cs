@@ -57,6 +57,41 @@ namespace FerroUI.Bindings
     internal static unsafe partial class Native
     {
         internal const string Library = "ferroui_capi";
+        internal const int FerroOk = 0;
+        internal const int FerroNotSupported = -12;
+        internal const int FerroCanceled = -17;
+        internal const int FerroPending = 1;
+
+        private static global::System.IntPtr _libraryHandle;
+
+        internal static global::System.IntPtr LibraryHandle =>
+            _libraryHandle != global::System.IntPtr.Zero ? _libraryHandle : ResolveLibraryHandle();
+
+        private static global::System.IntPtr ResolveLibraryHandle()
+        {
+            var file = global::System.Environment.GetEnvironmentVariable("FERROUI_LIBRARY");
+            var handle = !string.IsNullOrEmpty(file)
+                ? global::System.Runtime.InteropServices.NativeLibrary.Load(file)
+                : global::System.Runtime.InteropServices.NativeLibrary.Load(Library, typeof(Native).Assembly, null);
+            _libraryHandle = handle;
+            return handle;
+        }
+
+        internal static bool HasExport(string symbol) =>
+            global::System.Runtime.InteropServices.NativeLibrary.TryGetExport(LibraryHandle, symbol, out var address)
+            && address != global::System.IntPtr.Zero;
+
+        internal static global::System.IntPtr RequireExport(string symbol)
+        {
+            if (global::System.Runtime.InteropServices.NativeLibrary.TryGetExport(LibraryHandle, symbol, out var address)
+                && address != global::System.IntPtr.Zero)
+            {
+                return address;
+            }
+            throw new FerroException(
+                FerroNotSupported,
+                $"symbol '{symbol}' is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library");
+        }
 
         [global::System.Runtime.CompilerServices.ModuleInitializer]
         internal static void Initialize()
@@ -1360,7 +1395,7 @@ namespace FerroUI.Bindings
     {
         internal const int AbiVersion = 1;
         internal const int BufferTooSmall = -14;
-        internal const long ApiFingerprint = -961623115018096359L;
+        internal const long ApiFingerprint = -899287299476857910L;
         internal const long SelectionFingerprint = 0L;
 
         internal static void RegisterTypes()
@@ -1665,6 +1700,292 @@ namespace FerroUI.Bindings
         public static void ClockManual(bool enabled) => Native.Check(Native.ferro_animation_clock_manual(enabled ? (byte)1 : (byte)0));
 
         public static void ClockAdvance(double seconds) => Native.Check(Native.ferro_animation_clock_advance(seconds));
+    }
+
+    /// <summary>Asynchronous C ABI operation (<c>ferro_operation_*</c>, docs/c-abi.md, section 21).</summary>
+    public sealed unsafe class FerroOperation : global::System.IDisposable
+    {
+        public const int Ok = 0;
+        public const int NotSupported = -12;
+        public const int Canceled = -17;
+        public const int Pending = 1;
+
+        private long _id;
+
+        public FerroOperation(long id) { _id = id; }
+
+        public long Id => _id;
+
+        public static bool HasSymbol(string symbol) => Native.HasExport(symbol);
+
+        public static FerroOperation Create()
+        {
+            var fn = (delegate* unmanaged[Cdecl]<long>)Native.RequireExport("ferro_operation_new");
+            var id = fn();
+            if (id <= 0)
+            {
+                throw new FerroException((int)id, Native.LastError());
+            }
+            return new FerroOperation(id);
+        }
+
+        public int Status =>
+            ((delegate* unmanaged[Cdecl]<long, int>)Native.RequireExport("ferro_operation_status"))(_id);
+
+        public double Progress
+        {
+            get => ((delegate* unmanaged[Cdecl]<long, double>)Native.RequireExport("ferro_operation_progress"))(_id);
+            set => Native.Check(((delegate* unmanaged[Cdecl]<long, double, int>)Native.RequireExport("ferro_operation_set_progress"))(_id, value));
+        }
+
+        public long Value
+        {
+            get => ((delegate* unmanaged[Cdecl]<long, long>)Native.RequireExport("ferro_operation_value"))(_id);
+            set => Native.Check(((delegate* unmanaged[Cdecl]<long, long, int>)Native.RequireExport("ferro_operation_set_value"))(_id, value));
+        }
+
+        public string Error
+        {
+            get
+            {
+                var ptr = ((delegate* unmanaged[Cdecl]<long, byte*>)Native.RequireExport("ferro_operation_error"))(_id);
+                return ptr == null ? null : global::System.Runtime.InteropServices.Marshal.PtrToStringUTF8((global::System.IntPtr)ptr);
+            }
+        }
+
+        public void Complete(int status = 0, string message = "")
+        {
+            var fn = (delegate* unmanaged[Cdecl]<long, int, byte*, long, int>)Native.RequireExport("ferro_operation_complete");
+            if (string.IsNullOrEmpty(message))
+            {
+                Native.Check(fn(_id, status, null, 0));
+                return;
+            }
+            var bytes = global::System.Text.Encoding.UTF8.GetBytes(message);
+            fixed (byte* ptr = bytes)
+            {
+                Native.Check(fn(_id, status, ptr, bytes.Length));
+            }
+        }
+
+        public void Cancel() =>
+            Native.Check(((delegate* unmanaged[Cdecl]<long, int>)Native.RequireExport("ferro_operation_cancel"))(_id));
+
+        public void Dispose()
+        {
+            var current = _id;
+            _id = 0;
+            if (current != 0)
+            {
+                Native.Check(((delegate* unmanaged[Cdecl]<long, int>)Native.RequireExport("ferro_operation_release"))(current));
+            }
+        }
+    }
+
+    /// <summary>Zero-copy <see cref="global::System.ReadOnlySpan{T}"/> view over a <c>FerroSlice</c>
+    /// returned by a generated <c>*_view</c> function (docs/c-abi-generator.md, section 8).</summary>
+    public sealed unsafe class SliceView<T> : global::System.IDisposable where T : unmanaged
+    {
+        private readonly void* _data;
+        private readonly int _count;
+        private long _token;
+
+        public SliceView(void* data, long count, long itemSize, long token)
+        {
+            _data = data;
+            _count = count > 0 ? checked((int)count) : 0;
+            ItemSize = itemSize;
+            _token = token;
+        }
+
+        public long ItemSize { get; }
+        public int Count => _count;
+
+        public global::System.ReadOnlySpan<T> AsSpan() =>
+            _data == null || _count <= 0 ? global::System.ReadOnlySpan<T>.Empty : new global::System.ReadOnlySpan<T>(_data, _count);
+
+        public void Dispose()
+        {
+            var current = _token;
+            _token = 0;
+            if (current != 0)
+            {
+                Native.Check(((delegate* unmanaged[Cdecl]<long, int>)Native.RequireExport("ferro_slice_release"))(current));
+            }
+        }
+    }
+
+    /// <summary>Reference-counted opaque handle returned by generated area functions (#2099).</summary>
+    public unsafe readonly struct OpaqueHandle
+    {
+        public OpaqueHandle(ulong handle) { Handle = handle; }
+        public ulong Handle { get; }
+
+        public void Retain() =>
+            Native.Check(((delegate* unmanaged[Cdecl]<ulong, int>)Native.RequireExport("ferro_opaque_retain"))(Handle));
+
+        public void Release() =>
+            Native.Check(((delegate* unmanaged[Cdecl]<ulong, int>)Native.RequireExport("ferro_opaque_release"))(Handle));
+    }
+
+    // ---- model format 2: generated structs, constants and lazy area functions (#2105) ----
+
+    /// <summary>`ferroui_base::media::ColorMatrix` as a C struct.</summary>
+    [global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Sequential)]
+    public unsafe struct FerroBaseColorMatrix
+    {
+        public fixed float rows[20];
+    }
+
+    /// <summary>`ferroui_base::CornerRadius` as a C struct.</summary>
+    [global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Sequential)]
+    public unsafe struct FerroBaseCornerRadius
+    {
+        public double top_left;
+        public double top_right;
+        public double bottom_right;
+        public double bottom_left;
+    }
+
+    /// <summary>`ferroui_base::Point` as a C struct.</summary>
+    [global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Sequential)]
+    public unsafe struct FerroBasePoint
+    {
+        public double x;
+        public double y;
+    }
+
+    /// <summary>`ferroui_base::Rect` as a C struct.</summary>
+    [global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Sequential)]
+    public unsafe struct FerroBaseRect
+    {
+        public double x;
+        public double y;
+        public double width;
+        public double height;
+    }
+
+    /// <summary>`ferroui_base::media::effects::library::SharpenEffect` as a C struct.</summary>
+    [global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Sequential)]
+    public unsafe struct FerroBaseSharpenEffect
+    {
+        public double strength;
+    }
+
+    /// <summary>`ferroui_base::Size` as a C struct.</summary>
+    [global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Sequential)]
+    public unsafe struct FerroBaseSize
+    {
+        public double width;
+        public double height;
+    }
+
+    /// <summary>`ferroui_base::Thickness` as a C struct.</summary>
+    [global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Sequential)]
+    public unsafe struct FerroBaseThickness
+    {
+        public double left;
+        public double top;
+        public double right;
+        public double bottom;
+    }
+
+    /// <summary>A sequence owned by the ABI until ferro_slice_release: the result of a `_view` function, moved into the view with no copy (docs/c-abi-generator.md, section 8).</summary>
+    [global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Sequential)]
+    public unsafe struct FerroSlice
+    {
+        public void* data;
+        public long count;
+        public long item_size;
+        public long token;
+    }
+
+    /// <summary>Lazily resolved model-format-2 generated C ABI functions (#2105, #2118).</summary>
+    public static unsafe class GeneratedApi
+    {
+        public const int FERRO_BASE_COLOR_MATRIX_ALPHA_MODE_PREMULTIPLIED = 0;
+        public const int FERRO_BASE_COLOR_MATRIX_ALPHA_MODE_STRAIGHT = 1;
+        public const int FERRO_CONTROLS_CLICK_MODE_PRESS = 1;
+        public const int FERRO_CONTROLS_CLICK_MODE_RELEASE = 0;
+
+        public static int ferro_slice_release(long token)
+        {
+            var fn = (delegate* unmanaged[Cdecl]<long, int>)Native.RequireExport("ferro_slice_release");
+            return fn(token);
+        }
+
+        public static int ferro_opaque_retain(ulong handle)
+        {
+            var fn = (delegate* unmanaged[Cdecl]<ulong, int>)Native.RequireExport("ferro_opaque_retain");
+            return fn(handle);
+        }
+
+        public static int ferro_opaque_release(ulong handle)
+        {
+            var fn = (delegate* unmanaged[Cdecl]<ulong, int>)Native.RequireExport("ferro_opaque_release");
+            return fn(handle);
+        }
+
+        public static int ferro_bidi_algorithm_is_left_to_right_text(ushort* text, long text_count, byte* @out)
+        {
+            var fn = (delegate* unmanaged[Cdecl]<ushort*, long, byte*, int>)Native.RequireExport("ferro_bidi_algorithm_is_left_to_right_text");
+            return fn(text, text_count, @out);
+        }
+
+        public static int ferro_color_matrix_apply_to_rgba8(FerroBaseColorMatrix* @this, int mode, byte* pixels, long pixels_count)
+        {
+            var fn = (delegate* unmanaged[Cdecl]<FerroBaseColorMatrix*, int, byte*, long, int>)Native.RequireExport("ferro_color_matrix_apply_to_rgba8");
+            return fn(@this, mode, pixels, pixels_count);
+        }
+
+        public static int ferro_sharpen_effect_kernel(FerroBaseSharpenEffect* @this, float* buffer, long capacity, long* count)
+        {
+            var fn = (delegate* unmanaged[Cdecl]<FerroBaseSharpenEffect*, float*, long, long*, int>)Native.RequireExport("ferro_sharpen_effect_kernel");
+            return fn(@this, buffer, capacity, count);
+        }
+
+        public static int ferro_sharpen_effect_kernel_view(FerroBaseSharpenEffect* @this, FerroSlice* @out)
+        {
+            var fn = (delegate* unmanaged[Cdecl]<FerroBaseSharpenEffect*, FerroSlice*, int>)Native.RequireExport("ferro_sharpen_effect_kernel_view");
+            return fn(@this, @out);
+        }
+
+        public static int ferro_border_set_border_thickness(ulong @object, FerroBaseThickness value)
+        {
+            var fn = (delegate* unmanaged[Cdecl]<ulong, FerroBaseThickness, int>)Native.RequireExport("ferro_border_set_border_thickness");
+            return fn(@object, value);
+        }
+
+        public static int ferro_border_border_thickness(ulong @object, FerroBaseThickness* @out)
+        {
+            var fn = (delegate* unmanaged[Cdecl]<ulong, FerroBaseThickness*, int>)Native.RequireExport("ferro_border_border_thickness");
+            return fn(@object, @out);
+        }
+
+        public static int ferro_button_set_click_mode(ulong @object, int value)
+        {
+            var fn = (delegate* unmanaged[Cdecl]<ulong, int, int>)Native.RequireExport("ferro_button_set_click_mode");
+            return fn(@object, value);
+        }
+
+        public static int ferro_button_click_mode(ulong @object, int* @out)
+        {
+            var fn = (delegate* unmanaged[Cdecl]<ulong, int*, int>)Native.RequireExport("ferro_button_click_mode");
+            return fn(@object, @out);
+        }
+
+        public static int ferro_button_subscribe_click(ulong @object, void* function, void* user_data, void* release, long* subscription)
+        {
+            var fn = (delegate* unmanaged[Cdecl]<ulong, void*, void*, void*, long*, int>)Native.RequireExport("ferro_button_subscribe_click");
+            return fn(@object, function, user_data, release, subscription);
+        }
+
+        public static int ferro_text_block_text(ulong @object, byte* buffer, long capacity, long* length, byte* present)
+        {
+            var fn = (delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, byte*, int>)Native.RequireExport("ferro_text_block_text");
+            return fn(@object, buffer, capacity, length, present);
+        }
+
     }
 
     /// <summary>Background sources for acrylic.</summary>
@@ -3909,11 +4230,6 @@ namespace FerroUI.Bindings
         public static string Inlines<T>(this T self) where T : struct, ITextBlock => Native.GetString(self.Handle, 415);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Inlines<T>(this T self, string value) where T : struct, ITextBlock { Native.SetString(self.Handle, 415, value); return self; }
-        /// <summary>Reads IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text settings of the system (WinUI's `TextBlock.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and with the class where the build looks properties up by name.</summary>
-        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        public static bool IsTextScaleFactorEnabled<T>(this T self) where T : struct, ITextBlock => Native.GetBool(self.Handle, 1160);
-        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        public static T IsTextScaleFactorEnabled<T>(this T self, bool value) where T : struct, ITextBlock { Native.SetBool(self.Handle, 1160, value); return self; }
         /// <summary>Reads IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the text, read only.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static bool IsTextTrimmed<T>(this T self) where T : struct, ITextBlock => Native.GetBool(self.Handle, 503);
@@ -4302,11 +4618,6 @@ namespace FerroUI.Bindings
         public static string Foreground<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 333);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Foreground<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 333, value); return self; }
-        /// <summary>Reads IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text settings of the system (WinUI's `Control.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and with the class where the build looks properties up by name.</summary>
-        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        public static bool IsTextScaleFactorEnabled<T>(this T self) where T : struct, ITemplatedControl => Native.GetBool(self.Handle, 1160);
-        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        public static T IsTextScaleFactorEnabled<T>(this T self, bool value) where T : struct, ITemplatedControl { Native.SetBool(self.Handle, 1160, value); return self; }
         /// <summary>Reads LetterSpacing. Defines the `LetterSpacing` property.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static double LetterSpacing<T>(this T self) where T : struct, ITemplatedControl => Native.GetF64(self.Handle, 568);
@@ -5271,11 +5582,6 @@ namespace FerroUI.Bindings
         public static string GetForeground(FerroObject self) => Native.GetString(self.Handle, 966);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static void SetForeground(FerroObject target, string value) { Native.SetString(target.Handle, 966, value); }
-        /// <summary>The attached property TextElement.IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property (WinUI's `TextElement.IsTextScaleFactorEnabled`, `Control.IsTextScaleFactorEnabled`, ...): whether text follows the text size of the system ([`IPlatformAccessibilitySettings::text_scale`]) and its bold text setting ([`PlatformAccessibilityValues::bold_text_enabled`]). `true` by default and inherited, as WinUI's (it inherits through `TextFormatting`), so `False` on a page or a control keeps the text under it at the sizes and weights it sets (#1829). Registered on the first use of an accessor of the property, and with the properties of the class where the build looks properties up by name (`TypeInfo::LOOKUP_BY_NAME`), so that an application without text scaling links none of it. [`IPlatformAccessibilitySettings::text_scale`]: ferroui_base::platform::IPlatformAccessibilitySettings::text_scale [`PlatformAccessibilityValues::bold_text_enabled`]: ferroui_base::platform::PlatformAccessibilityValues::bold_text_enabled</summary>
-        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        public static bool GetIsTextScaleFactorEnabled(FerroObject self) => Native.GetBool(self.Handle, 1161);
-        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        public static void SetIsTextScaleFactorEnabled(FerroObject target, bool value) { Native.SetBool(target.Handle, 1161, value); }
         /// <summary>The attached property TextElement.Language. The inherited text language, a locale. Markup accepts a BCP-47 language tag (an IETF tag, as for a culture), and an empty tag (the invariant culture, the unknown locale `und`) resolves to the preferred application language when text is shaped. A locale is always a valid XML language tag.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string GetLanguage(FerroObject self) => Native.GetString(self.Handle, 967);
@@ -7766,11 +8072,6 @@ namespace FerroUI.Bindings
         public static global::FerroUI.Bindings.HorizontalAlignment HorizontalContentAlignment<T>(this T self) where T : struct, IContentPresenter => (global::FerroUI.Bindings.HorizontalAlignment)Native.GetI64(self.Handle, 381);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T HorizontalContentAlignment<T>(this T self, global::FerroUI.Bindings.HorizontalAlignment value) where T : struct, IContentPresenter { Native.SetI64(self.Handle, 381, (long)value); return self; }
-        /// <summary>Reads IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text settings of the system (WinUI's `ContentPresenter.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and with the class where the build looks properties up by name.</summary>
-        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        public static bool IsTextScaleFactorEnabled<T>(this T self) where T : struct, IContentPresenter => Native.GetBool(self.Handle, 1160);
-        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        public static T IsTextScaleFactorEnabled<T>(this T self, bool value) where T : struct, IContentPresenter { Native.SetBool(self.Handle, 1160, value); return self; }
         /// <summary>Reads LetterSpacing. Defines the `LetterSpacing` property.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static double LetterSpacing<T>(this T self) where T : struct, IContentPresenter => Native.GetF64(self.Handle, 568);
@@ -9608,10 +9909,10 @@ namespace FerroUI.Bindings
         public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
     }
 
-    /// <summary>Represents an icon that uses a glyph of a font as its content (WinUI's `FontIcon`). The template of the theme draws [`glyph`](Self::glyph) in its text part `PART_Text` with the font family, size, style, weight and foreground of the icon. The size is 20 by default, as in WinUI; the font family is the theme resource `SymbolThemeFontFamily` (Segoe Fluent Icons in the WinUI theme), set by the theme, where WinUI takes it from the default font of a font icon. The font is not bundled: off Windows an application supplies a symbol font and sets `SymbolThemeFontFamily` or the icon's `FontFamily` (docs/porting/winui-controls.md, section 5.2). The WinUI theme has the template; the Fluent and Simple themes have none. `IsTextScaleFactorEnabled` is the property of the control ([`TemplatedControl::is_text_scale_factor_enabled_property`]); as in WinUI, the glyph keeps its size and weight with the text size and bold text settings of the system: the text part of the template has text scaling off (`CFontIcon::ApplyTemplate`, #1829).</summary>
+    /// <summary>Represents an icon that uses a glyph of a font as its content (WinUI's `FontIcon`). The template of the theme draws [`glyph`](Self::glyph) in its text part `PART_Text` with the font family, size, style, weight and foreground of the icon. The size is 20 by default, as in WinUI; the font family is the theme resource `SymbolThemeFontFamily` (Segoe Fluent Icons in the WinUI theme), set by the theme, where WinUI takes it from the default font of a font icon. The font is not bundled: off Windows an application supplies a symbol font and sets `SymbolThemeFontFamily` or the icon's `FontFamily` (docs/porting/winui-controls.md, section 5.2). The WinUI theme has the template; the Fluent and Simple themes have none. Missing (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled` (FerroUI has no text scale factor).</summary>
     public interface IFontIcon : IIconElement { }
 
-    /// <summary>Represents an icon that uses a glyph of a font as its content (WinUI's `FontIcon`). The template of the theme draws [`glyph`](Self::glyph) in its text part `PART_Text` with the font family, size, style, weight and foreground of the icon. The size is 20 by default, as in WinUI; the font family is the theme resource `SymbolThemeFontFamily` (Segoe Fluent Icons in the WinUI theme), set by the theme, where WinUI takes it from the default font of a font icon. The font is not bundled: off Windows an application supplies a symbol font and sets `SymbolThemeFontFamily` or the icon's `FontFamily` (docs/porting/winui-controls.md, section 5.2). The WinUI theme has the template; the Fluent and Simple themes have none. `IsTextScaleFactorEnabled` is the property of the control ([`TemplatedControl::is_text_scale_factor_enabled_property`]); as in WinUI, the glyph keeps its size and weight with the text size and bold text settings of the system: the text part of the template has text scaling off (`CFontIcon::ApplyTemplate`, #1829).</summary>
+    /// <summary>Represents an icon that uses a glyph of a font as its content (WinUI's `FontIcon`). The template of the theme draws [`glyph`](Self::glyph) in its text part `PART_Text` with the font family, size, style, weight and foreground of the icon. The size is 20 by default, as in WinUI; the font family is the theme resource `SymbolThemeFontFamily` (Segoe Fluent Icons in the WinUI theme), set by the theme, where WinUI takes it from the default font of a font icon. The font is not bundled: off Windows an application supplies a symbol font and sets `SymbolThemeFontFamily` or the icon's `FontFamily` (docs/porting/winui-controls.md, section 5.2). The WinUI theme has the template; the Fluent and Simple themes have none. Missing (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled` (FerroUI has no text scale factor).</summary>
     public readonly struct FontIcon : IFontIcon
     {
         public const long TypeId = 134;
@@ -9663,10 +9964,10 @@ namespace FerroUI.Bindings
         public static T Foreground<T>(this T self, string value) where T : struct, IIconSource { Native.SetString(self.Handle, 333, value); return self; }
     }
 
-    /// <summary>The description of a [`FontIcon`] (WinUI's `FontIconSource`).</summary>
+    /// <summary>The description of a [`FontIcon`] (WinUI's `FontIconSource`). Missing (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled`.</summary>
     public interface IFontIconSource : IIconSource { }
 
-    /// <summary>The description of a [`FontIcon`] (WinUI's `FontIconSource`).</summary>
+    /// <summary>The description of a [`FontIcon`] (WinUI's `FontIconSource`). Missing (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled`.</summary>
     public readonly struct FontIconSource : IFontIconSource
     {
         public const long TypeId = 135;
@@ -9707,11 +10008,6 @@ namespace FerroUI.Bindings
         public static string Glyph<T>(this T self) where T : struct, IFontIconSource => Native.GetString(self.Handle, 346);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Glyph<T>(this T self, string value) where T : struct, IFontIconSource { Native.SetString(self.Handle, 346, value); return self; }
-        /// <summary>Reads IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: the value of the property of the icons the source makes (WinUI's `FontIconSource.IsTextScaleFactorEnabled`). `true` by default.</summary>
-        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        public static bool IsTextScaleFactorEnabled<T>(this T self) where T : struct, IFontIconSource => Native.GetBool(self.Handle, 1160);
-        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        public static T IsTextScaleFactorEnabled<T>(this T self, bool value) where T : struct, IFontIconSource { Native.SetBool(self.Handle, 1160, value); return self; }
         /// <summary>Reads MirroredWhenRightToLeft. Defines the `MirroredWhenRightToLeft` property.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static bool MirroredWhenRightToLeft<T>(this T self) where T : struct, IFontIconSource => Native.GetBool(self.Handle, 624);
@@ -16618,11 +16914,6 @@ namespace FerroUI.Bindings
         /// <summary>Reads HasOverflowContent.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static bool HasOverflowContent<T>(this T self) where T : struct, IRichTextBlock => Native.GetBool(self.Handle, 362);
-        /// <summary>Reads IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text settings of the system (WinUI's `RichTextBlock.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and with the class where the build looks properties up by name.</summary>
-        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        public static bool IsTextScaleFactorEnabled<T>(this T self) where T : struct, IRichTextBlock => Native.GetBool(self.Handle, 1160);
-        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        public static T IsTextScaleFactorEnabled<T>(this T self, bool value) where T : struct, IRichTextBlock { Native.SetBool(self.Handle, 1160, value); return self; }
         /// <summary>Reads IsTextSelectionEnabled.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static bool IsTextSelectionEnabled<T>(this T self) where T : struct, IRichTextBlock => Native.GetBool(self.Handle, 502);

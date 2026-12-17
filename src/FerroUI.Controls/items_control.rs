@@ -434,6 +434,12 @@ ferroui_base::ferro_properties! { impl ItemsControl {
             FerroProperty::register_attached::<ItemsControl, Control, _>("AppliedItemContainerTheme", None)
         }
     );
+
+    ferro_property!(
+        fn applied_item_data_context_property() -> AttachedProperty<bool> {
+            FerroProperty::register_attached::<ItemsControl, Control, _>("AppliedItemDataContext", false)
+        }
+    );
 } }
 
 impl ItemsControl {
@@ -841,6 +847,10 @@ impl ItemsControl {
 
         if item.as_ref().and_then(Control::from_boxed).is_none() {
             container.set_data_context(item.clone());
+            container.set_value(Self::applied_item_data_context_property(), true);
+        } else if container.get_value(Self::applied_item_data_context_property()) {
+            container.clear_value(Self::applied_item_data_context_property());
+            container.clear_value(StyledElement::data_context_property());
         }
 
         self.prepare_container_for_item_override(container, item, index);
@@ -879,6 +889,10 @@ impl ItemsControl {
             for (_, handler) in self.extras.container_clearing.snapshot().iter() {
                 handler(&e);
             }
+        }
+        if container.get_value(Self::applied_item_data_context_property()) {
+            container.clear_value(Self::applied_item_data_context_property());
+            container.set_data_context(None);
         }
     }
 
