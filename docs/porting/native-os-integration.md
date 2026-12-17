@@ -151,6 +151,20 @@ that sets `IsEnabled`. The initialisation states that `perform_feedback`, which 
 rule 10); until then that path is upstream's and names nothing of `HapticFeedback`, so a window
 application without such controls links none of it. The long press a hold adds to an element
 without a feedback type of its own plays once `HapticFeedback` is in use.
+macOS (#1837). The top level of the macOS backend answers `IPlatformFeedback` with
+`MacPlatformFeedback` (`src/FerroUI.Native/mac_os_platform_feedback.rs`), made at the first
+request, which plays the patterns of the default performer of `NSHapticFeedbackManager` through
+the optional native interface `IFrnHapticFeedback` of the top level (`TopLevelImpl.mm`, patch
+`0011`): `SelectionChanged` and `Alignment` play `alignment`, `LevelChanged` plays `levelChange`,
+at the default performance time. macOS has no click sound, and the kinds of a phone (`Click`,
+`LongPress`, `ToggleOn`, `ToggleOff`, `Confirm`, `Reject`, `ThresholdReached`,
+`TextHandleMove`) perform nothing and answer `false`. The system plays a pattern only on a Force
+Touch trackpad that the user is touching. All of it, the Rust part (`MacPlatformFeedback` and the
+feature arm of the top level) and the Objective-C part (`FRN_HAPTICS`: `IFrnHapticFeedback` and
+`PerformHapticFeedback` of the top level), is the `haptics` feature of `ferroui-native`, off by
+default: an application turns it on through `ferroui-desktop/haptics` (or `ferroui/haptics`).
+Without it the controls of a macOS application play no haptic feedback.
+
 iOS (#1837). `IosPlatformFeedback` keeps one UIKit generator per kind, created the first time the
 kind plays (nothing at start-up), from the view on iOS 17.5 and later
 (`feedbackGeneratorForView:`) and from the application before:
