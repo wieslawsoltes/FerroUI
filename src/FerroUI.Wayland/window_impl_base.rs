@@ -218,6 +218,19 @@ impl WindowBaseImpl {
     pub(crate) fn set_cursor(&self, cursor: Option<Rc<dyn ICursorImpl>>, proxy: Option<&WXdgShellSurfaceProxy>) {
         // `cursor as WaylandCursorImpl`: a cursor of another backend is no cursor.
         let cursor = cursor.filter(|cursor| cursor.as_any().is::<WaylandCursorImpl>());
+        let new_id = cursor
+            .as_ref()
+            .and_then(|cursor| cursor.as_any().downcast_ref::<WaylandCursorImpl>())
+            .map(|cursor| cursor.cursor().id());
+        let prev_id = self
+            .current_cursor
+            .borrow()
+            .as_ref()
+            .and_then(|cursor| cursor.as_any().downcast_ref::<WaylandCursorImpl>())
+            .map(|cursor| cursor.cursor().id());
+        if new_id == prev_id {
+            return;
+        }
         *self.current_cursor.borrow_mut() = cursor;
         self.apply_current_cursor(proxy);
     }

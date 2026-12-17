@@ -42,8 +42,13 @@ import json
 import os
 import sys
 
+from pathlib import Path
+
 from generate_cpp_bindings import kinds_of, ordered
 from generate_osprey_bindings import Selection
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "capi"))
+import c_model_v2 as _cm2  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
@@ -75,8 +80,18 @@ import 'dart:async' show Timer;
 import 'dart:convert' show utf8;
 import 'dart:ffi' as ffi;
 import 'dart:io' show Platform, stderr;
+import 'dart:typed_data' show Float32List, Int64List, Uint8List;
 
 import 'package:ffi/ffi.dart' as pkg;
+
+const int ferroOk = 0;
+const int ferroNotSupported = -12;
+const int ferroCanceled = -17;
+const int ferroPending = 1;
+
+String _notSupportedMessage(String name) =>
+    "symbol '$name' is not exported by the loaded FerroUI library; "
+    'add its area or function to ferroui.json and rebuild the library';
 
 /// A failed call of the C ABI: its status and the message of the library.
 class FerroError implements Exception {
@@ -100,6 +115,16 @@ ffi.DynamicLibrary _open() {
 }
 
 final ffi.DynamicLibrary _lib = _open();
+
+/// Returns true when `name` is exported by the loaded FerroUI library.
+bool hasSymbol(String name) => _lib.providesSymbol(name);
+
+ffi.DynamicLibrary _requireLib(String name) {
+  if (!_lib.providesSymbol(name)) {
+    throw FerroError(ferroNotSupported, _notSupportedMessage(name));
+  }
+  return _lib;
+}
 
 typedef _EventNative = ffi.Int64 Function(ffi.Pointer<ffi.Void>, ffi.Uint64, ffi.Int64);
 typedef _ReleaseNative = ffi.Void Function(ffi.Pointer<ffi.Void>);
@@ -619,16 +644,16 @@ def _word_count(prop):
 # The data of the event being handled (docs/c-abi.md, section 34): read from inside a handler.
 INPUT = r"""
 final _ferroEventValue =
-    _lib.lookupFunction<ffi.Double Function(ffi.Int32), double Function(int)>('ferro_event_value', isLeaf: true);
+    _requireLib('ferro_event_value').lookupFunction<ffi.Double Function(ffi.Int32), double Function(int)>('ferro_event_value', isLeaf: true);
 final _ferroEventText =
-    _lib.lookupFunction<ffi.Pointer<pkg.Utf8> Function(), ffi.Pointer<pkg.Utf8> Function()>('ferro_event_text');
+    _requireLib('ferro_event_text').lookupFunction<ffi.Pointer<pkg.Utf8> Function(), ffi.Pointer<pkg.Utf8> Function()>('ferro_event_text');
 final _ferroEventSetHandled =
-    _lib.lookupFunction<ffi.Int32 Function(ffi.Bool), int Function(bool)>('ferro_event_set_handled');
-final _ferroEventSource = _lib.lookupFunction<ffi.Uint64 Function(), int Function()>('ferro_event_source');
+    _requireLib('ferro_event_set_handled').lookupFunction<ffi.Int32 Function(ffi.Bool), int Function(bool)>('ferro_event_set_handled');
+final _ferroEventSource = _requireLib('ferro_event_source').lookupFunction<ffi.Uint64 Function(), int Function()>('ferro_event_source');
 final _ferroEventCapture =
-    _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_event_capture');
+    _requireLib('ferro_event_capture').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_event_capture');
 final _ferroFocusMove =
-    _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int32), int Function(int, int)>('ferro_focus_move');
+    _requireLib('ferro_focus_move').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int32), int Function(int, int)>('ferro_focus_move');
 
 /// The event being handled (docs/c-abi.md, section 34): call these from inside a handler.
 abstract final class Event {
@@ -690,24 +715,24 @@ void focusMove(FerroObject element, int direction) => _check(_ferroFocusMove(ele
 # Animations (docs/c-abi.md, section 36): the wrappers of the group of calls `animations`.
 ANIMATIONS = r"""
 final _ferroAnimationCreate =
-    _lib.lookupFunction<ffi.Uint64 Function(ffi.Double), int Function(double)>('ferro_animation_create');
-final _ferroAnimationKeyFrame = _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Double, ffi.Int64, ffi.Double),
+    _requireLib('ferro_animation_create').lookupFunction<ffi.Uint64 Function(ffi.Double), int Function(double)>('ferro_animation_create');
+final _ferroAnimationKeyFrame = _requireLib('ferro_animation_key_frame').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Double, ffi.Int64, ffi.Double),
     int Function(int, double, int, double)>('ferro_animation_key_frame');
-final _ferroAnimationSetEasing = _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64),
+final _ferroAnimationSetEasing = _requireLib('ferro_animation_set_easing').lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64),
     int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_animation_set_easing');
-final _ferroAnimationStart = _lib.lookupFunction<
+final _ferroAnimationStart = _requireLib('ferro_animation_start').lookupFunction<
     ffi.Int64 Function(ffi.Uint64, ffi.Uint64, ffi.Pointer<ffi.Void>, ffi.Int64),
     int Function(int, int, ffi.Pointer<ffi.Void>, int)>('ferro_animation_start');
-final _ferroAnimationStop = _lib.lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_animation_stop');
-final _ferroAnimationPause = _lib.lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_animation_pause');
+final _ferroAnimationStop = _requireLib('ferro_animation_stop').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_animation_stop');
+final _ferroAnimationPause = _requireLib('ferro_animation_pause').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_animation_pause');
 final _ferroAnimationResume =
-    _lib.lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_animation_resume');
+    _requireLib('ferro_animation_resume').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_animation_resume');
 final _ferroAnimationSeek =
-    _lib.lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double), int Function(int, double)>('ferro_animation_seek');
+    _requireLib('ferro_animation_seek').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double), int Function(int, double)>('ferro_animation_seek');
 final _ferroAnimationClockManual =
-    _lib.lookupFunction<ffi.Int32 Function(ffi.Bool), int Function(bool)>('ferro_animation_clock_manual');
+    _requireLib('ferro_animation_clock_manual').lookupFunction<ffi.Int32 Function(ffi.Bool), int Function(bool)>('ferro_animation_clock_manual');
 final _ferroAnimationClockAdvance =
-    _lib.lookupFunction<ffi.Int32 Function(ffi.Double), int Function(double)>('ferro_animation_clock_advance');
+    _requireLib('ferro_animation_clock_advance').lookupFunction<ffi.Int32 Function(ffi.Double), int Function(double)>('ferro_animation_clock_advance');
 
 /// A run of an animation on an element.
 extension type AnimationRun(int id) {
@@ -787,30 +812,30 @@ final class _Buffer extends ffi.Struct {
   external int generation;
 }
 
-final _ferroLastErrorCode = _lib.lookupFunction<ffi.Int32 Function(), int Function()>('ferro_last_error_code');
-final _ferroBitmapCreate = _lib.lookupFunction<ffi.Uint64 Function(ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32),
+final _ferroLastErrorCode = _requireLib('ferro_last_error_code').lookupFunction<ffi.Int32 Function(), int Function()>('ferro_last_error_code');
+final _ferroBitmapCreate = _requireLib('ferro_bitmap_create').lookupFunction<ffi.Uint64 Function(ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32),
     int Function(int, int, int, int)>('ferro_bitmap_create');
-final _ferroBitmapFromPixels = _lib.lookupFunction<
+final _ferroBitmapFromPixels = _requireLib('ferro_bitmap_from_pixels').lookupFunction<
     ffi.Uint64 Function(ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int64),
     int Function(int, int, int, int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_bitmap_from_pixels');
-final _ferroBitmapDecode = _lib.lookupFunction<ffi.Uint64 Function(ffi.Pointer<ffi.Uint8>, ffi.Int64, ffi.Int32),
+final _ferroBitmapDecode = _requireLib('ferro_bitmap_decode').lookupFunction<ffi.Uint64 Function(ffi.Pointer<ffi.Uint8>, ffi.Int64, ffi.Int32),
     int Function(ffi.Pointer<ffi.Uint8>, int, int)>('ferro_bitmap_decode');
 final _ferroBitmapPixelWidth =
-    _lib.lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_bitmap_pixel_width');
+    _requireLib('ferro_bitmap_pixel_width').lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_bitmap_pixel_width');
 final _ferroBitmapPixelHeight =
-    _lib.lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_bitmap_pixel_height');
+    _requireLib('ferro_bitmap_pixel_height').lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_bitmap_pixel_height');
 final _ferroBitmapNativeFormat =
-    _lib.lookupFunction<ffi.Int64 Function(), int Function()>('ferro_bitmap_native_format');
-final _ferroBufferLock = _lib.lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Int32, ffi.Pointer<_Buffer>),
+    _requireLib('ferro_bitmap_native_format').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_bitmap_native_format');
+final _ferroBufferLock = _requireLib('ferro_buffer_lock').lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Int32, ffi.Pointer<_Buffer>),
     int Function(int, int, ffi.Pointer<_Buffer>)>('ferro_buffer_lock');
 final _ferroBufferRelease =
-    _lib.lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_buffer_release');
+    _requireLib('ferro_buffer_release').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_buffer_release');
 final _ferroBufferGeneration =
-    _lib.lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_buffer_generation');
-final _ferroBufferRead = _lib.lookupFunction<
+    _requireLib('ferro_buffer_generation').lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_buffer_generation');
+final _ferroBufferRead = _requireLib('ferro_buffer_read').lookupFunction<
     ffi.Int32 Function(ffi.Uint64, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int64),
     int Function(int, int, int, int, int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_buffer_read');
-final _ferroBufferWrite = _lib.lookupFunction<
+final _ferroBufferWrite = _requireLib('ferro_buffer_write').lookupFunction<
     ffi.Int32 Function(ffi.Uint64, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int64),
     int Function(int, int, int, int, int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_buffer_write');
 
@@ -919,6 +944,214 @@ class BufferLock {
 }
 """
 
+MODEL_V2_RUNTIME = r"""
+/// An asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21).
+class FerroOperation {
+  FerroOperation(this.id);
+
+  int id;
+
+  static FerroOperation create() {
+    final fn = _requireLib('ferro_operation_new').lookupFunction<ffi.Int64 Function(), int Function()>('ferro_operation_new');
+    final opId = fn();
+    if (opId <= 0) {
+      throw FerroError(opId, _lastError());
+    }
+    return FerroOperation(opId);
+  }
+
+  int get status => _requireLib('ferro_operation_status').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_status')(id);
+
+  double get progress =>
+      _requireLib('ferro_operation_progress').lookupFunction<ffi.Double Function(ffi.Int64), double Function(int)>('ferro_operation_progress')(id);
+
+  set progress(double value) =>
+      _check(_requireLib('ferro_operation_set_progress').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double), int Function(int, double)>('ferro_operation_set_progress')(id, value));
+
+  int get value => _requireLib('ferro_operation_value').lookupFunction<ffi.Int64 Function(ffi.Int64), int Function(int)>('ferro_operation_value')(id);
+
+  set value(int v) =>
+      _check(_requireLib('ferro_operation_set_value').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int64), int Function(int, int)>('ferro_operation_set_value')(id, v));
+
+  String? get error {
+    final ptr = _requireLib('ferro_operation_error').lookupFunction<ffi.Pointer<pkg.Utf8> Function(ffi.Int64), ffi.Pointer<pkg.Utf8> Function(int)>(
+      'ferro_operation_error',
+    )(id);
+    return ptr == ffi.nullptr ? null : ptr.toDartString();
+  }
+
+  void complete([int status = ferroOk, String message = '']) {
+    final fn = _requireLib('ferro_operation_complete').lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int64),
+        int Function(int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_operation_complete');
+    if (message.isEmpty) {
+      _check(fn(id, status, ffi.nullptr, 0));
+      return;
+    }
+    final bytes = utf8.encode(message);
+    final data = pkg.malloc<ffi.Uint8>(bytes.length);
+    try {
+      data.asTypedList(bytes.length).setAll(0, bytes);
+      _check(fn(id, status, data, bytes.length));
+    } finally {
+      pkg.malloc.free(data);
+    }
+  }
+
+  void cancel() => _check(_requireLib('ferro_operation_cancel').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_cancel')(id));
+
+  void release() {
+    final current = id;
+    id = 0;
+    if (current != 0) {
+      _check(_requireLib('ferro_operation_release').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_operation_release')(current));
+    }
+  }
+}
+
+/// Zero-copy typed-data view over a `FerroSlice` returned by a generated `*_view` function
+/// (docs/c-abi-generator.md, section 8). Valid until [release].
+class SliceView {
+  SliceView(this._data, this.count, this.itemSize, this._token);
+
+  final ffi.Pointer<ffi.Void> _data;
+  final int count;
+  final int itemSize;
+  int _token;
+
+  Uint8List asUint8List() =>
+      _data == ffi.nullptr || count <= 0 ? Uint8List(0) : _data.cast<ffi.Uint8>().asTypedList(count * itemSize);
+
+  Float32List asFloat32List() =>
+      _data == ffi.nullptr || count <= 0 ? Float32List(0) : _data.cast<ffi.Float>().asTypedList(count);
+
+  Int64List asInt64List() =>
+      _data == ffi.nullptr || count <= 0 ? Int64List(0) : _data.cast<ffi.Int64>().asTypedList(count);
+
+  void release() {
+    final current = _token;
+    _token = 0;
+    if (current != 0) {
+      _check(_requireLib('ferro_slice_release').lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_slice_release')(current));
+    }
+  }
+}
+
+/// Reference-counted opaque handle returned by generated area functions (#2099).
+extension type OpaqueHandle(int handle) {
+  void retain() =>
+      _check(_requireLib('ferro_opaque_retain').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_opaque_retain')(handle));
+
+  void release() =>
+      _check(_requireLib('ferro_opaque_release').lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_opaque_release')(handle));
+}
+"""
+
+_DART_NATIVE_TYPES = {
+    "void": ("ffi.Void", "void"),
+    "bool": ("ffi.Bool", "bool"),
+    "char": ("ffi.Uint8", "int"),
+    "int8_t": ("ffi.Int8", "int"),
+    "uint8_t": ("ffi.Uint8", "int"),
+    "int16_t": ("ffi.Int16", "int"),
+    "uint16_t": ("ffi.Uint16", "int"),
+    "int32_t": ("ffi.Int32", "int"),
+    "uint32_t": ("ffi.Uint32", "int"),
+    "int64_t": ("ffi.Int64", "int"),
+    "uint64_t": ("ffi.Uint64", "int"),
+    "float": ("ffi.Float", "double"),
+    "double": ("ffi.Double", "double"),
+    "size_t": ("ffi.Size", "int"),
+    "FerroStatus": ("ffi.Int32", "int"),
+    "FerroHandle": ("ffi.Uint64", "int"),
+    "FerroEventDataFn": ("ffi.Pointer<ffi.NativeFunction<_EventNative>>", "ffi.Pointer<ffi.NativeFunction<_EventNative>>"),
+    "FerroReleaseFn": ("ffi.Pointer<ffi.NativeFunction<_ReleaseNative>>", "ffi.Pointer<ffi.NativeFunction<_ReleaseNative>>"),
+}
+
+
+def _dart_type(base_type, is_ptr=False, struct_names=()):
+    if is_ptr:
+        if base_type == "void":
+            return ("ffi.Pointer<ffi.Void>", "ffi.Pointer<ffi.Void>")
+        if base_type in struct_names:
+            t = f"ffi.Pointer<{base_type}>"
+            return (t, t)
+        nt = _DART_NATIVE_TYPES.get(base_type, ("ffi.Void", "ffi.Void"))[0]
+        t = f"ffi.Pointer<{nt}>"
+        return (t, t)
+    if base_type in struct_names:
+        return (base_type, base_type)
+    return _DART_NATIVE_TYPES.get(base_type, ("ffi.Pointer<ffi.Void>", "ffi.Pointer<ffi.Void>"))
+
+
+def _dart_ident(name):
+    return f"{name}Value" if name in RESERVED else name
+
+
+def _emit_model_v2_dart(model, manifest):
+    functions = manifest.get("functions", []) if manifest else []
+    areas = manifest.get("generated_areas", []) if manifest else []
+    include_showcase = manifest is None
+    if not include_showcase and not functions and not areas:
+        return []
+    structs, defines, fns = _cm2.select_generated(
+        Path(ROOT), model, functions=functions, areas=areas, include_showcase=include_showcase
+    )
+    struct_names = {st.name for st in structs}
+    lines = ["// ---- model format 2: generated structs, constants and lazy area functions (#2105) ----", ""]
+    for df in defines:
+        lines.append(f"const int {df.name} = {df.value};")
+    if defines:
+        lines.append("")
+    for st in structs:
+        if st.doc:
+            lines += comment(st.doc, "")
+        lines.append(f"final class {st.name} extends ffi.Struct {{")
+        for fld in st.fields:
+            nt, dt = _dart_type(fld.base_type, fld.is_ptr, struct_names)
+            fname = _dart_ident(fld.name)
+            if fld.array_dims:
+                if len(fld.array_dims) == 1:
+                    lines.append(f"  @ffi.Array({fld.array_dims[0]})")
+                    lines.append(f"  external ffi.Array<{nt}> {fname};")
+                else:
+                    dims_str = ", ".join(str(d) for d in fld.array_dims)
+                    arr_t = nt
+                    for _ in fld.array_dims:
+                        arr_t = f"ffi.Array<{arr_t}>"
+                    lines.append(f"  @ffi.Array.multi([{dims_str}])")
+                    lines.append(f"  external {arr_t} {fname};")
+            elif fld.is_ptr or fld.base_type in struct_names:
+                lines.append(f"  external {dt} {fname};")
+            else:
+                lines.append(f"  @{nt}()")
+                lines.append(f"  external {dt} {fname};")
+        lines.append("}")
+        lines.append("")
+    for fn in fns:
+        ret_nt, ret_dt = _dart_type(fn.ret_type, False, struct_names)
+        n_params = []
+        d_params = []
+        sig_params = []
+        call_args = []
+        for idx, p in enumerate(fn.params):
+            pname = _dart_ident(p.name or f"arg{idx}")
+            if p.is_fn_ptr:
+                nt, dt = ("ffi.Pointer<ffi.Void>", "ffi.Pointer<ffi.Void>")
+            else:
+                nt, dt = _dart_type(p.base_type, p.is_ptr, struct_names)
+            n_params.append(nt)
+            d_params.append(dt)
+            sig_params.append(f"{dt} {pname}")
+            call_args.append(pname)
+        lines.append(f"{ret_dt} {fn.name}({', '.join(sig_params)}) {{")
+        lines.append(
+            f"  final fn = _requireLib('{fn.name}').lookupFunction<{ret_nt} Function({', '.join(n_params)}), {ret_dt} Function({', '.join(d_params)})>('{fn.name}');"
+        )
+        lines.append(f"  return fn({', '.join(call_args)});")
+        lines.append("}")
+        lines.append("")
+    return lines
+
 def generate(model, manifest=None):
     selection = Selection(model, manifest)
     properties = {prop["name"]: prop for prop in model["properties"]}
@@ -937,6 +1170,8 @@ def generate(model, manifest=None):
         lines += IMAGES.strip("\n").split("\n") + [""]
     if "animations" in selection.groups:
         lines += ANIMATIONS.strip("\n").split("\n") + [""]
+    lines += MODEL_V2_RUNTIME.strip("\n").split("\n") + [""]
+    lines += _emit_model_v2_dart(model, manifest)
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]
     lines.append("void _registerTypes() {")
     if entries:
