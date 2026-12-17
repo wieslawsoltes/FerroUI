@@ -308,8 +308,7 @@ impl GlyphRunImpl {
                     canvas.draw_glyphs_at(&self.glyph_indices, &self.glyph_positions[..], origin, &font, paint);
                     return;
                 }
-                // Missed above: stored without a second lookup.
-                None => cache.add(text_options, self.make_text_blob(text_options)),
+                None => cache.get_or_add(text_options, |text_options| self.make_text_blob(*text_options)),
             }
         };
         if let Some(text_blob) = text_blob {
