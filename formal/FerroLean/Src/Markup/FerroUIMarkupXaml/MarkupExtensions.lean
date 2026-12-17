@@ -2,7 +2,7 @@
   # FerroLean.Src.Markup.FerroUIMarkupXaml.MarkupExtensions
 -/
 
-namespace FerroLean.Tooling
+namespace FerroLean.Src.Markup.FerroUIMarkupXaml.MarkupExtensions
 
 /-- `{x:Bind}` validation (`x_bind/extension.rs`):
     `phase ∈ 0..25`, `mode ∈ {0=OneTime, 1=OneWay, 2=TwoWay}`, `trigger ≠ 0 → mode = 2`,
@@ -26,4 +26,4 @@ theorem xaml_xbind_trigger_requires_twoway (mode phase trigger : Nat)
   · exact absurd h0 hTrig
   · exact h2
 
-end FerroLean.Tooling
+end FerroLean.Src.Markup.FerroUIMarkupXaml.MarkupExtensions

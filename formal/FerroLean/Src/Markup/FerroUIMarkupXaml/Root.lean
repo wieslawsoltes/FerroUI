@@ -2,7 +2,7 @@
   # FerroLean.Src.Markup.FerroUIMarkupXaml.Root
 -/
 
-namespace FerroLean.MarkupXaml.Root
+namespace FerroLean.Src.Markup.FerroUIMarkupXaml.Root
 
 def popStackIdx (idx : Nat) : Option Nat :=
   if idx > 0 then some (idx - 1) else none
@@ -17,4 +17,4 @@ theorem eager_parent_stack_enumerator_in_bounds_and_exhausts (idx len : Nat) (hl
   · cases h; omega
   · cases h
 
-end FerroLean.MarkupXaml.Root
+end FerroLean.Src.Markup.FerroUIMarkupXaml.Root

@@ -950,6 +950,10 @@ impl Deref for CompositionSurfaceBrush {
 }
 
 impl CompositionSurfaceBrush {
+    pub(crate) fn from_brush_rc(brush: Rc<CompositionBrush>) -> CompositionSurfaceBrush {
+        CompositionSurfaceBrush(brush)
+    }
+
     pub(crate) fn new(compositor: &Rc<Compositor>) -> CompositionSurfaceBrush {
         let brush = CompositionBrush::create(
             compositor,

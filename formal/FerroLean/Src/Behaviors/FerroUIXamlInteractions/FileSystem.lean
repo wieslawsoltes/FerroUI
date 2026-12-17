@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractions.FileSystem
 -/
 
-namespace FerroLean.Interactions.FileSystem
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractions.FileSystem
 
 inductive FsChange | created | deleted | changed deriving DecidableEq
 
@@ -24,4 +24,4 @@ theorem fs_watcher_diff_noop_and_dirs_never_changed (e : Option FsEntry) (p : Fs
   | none => exact ⟨rfl, rfl⟩
   | some x => simp [classifyFs]
 
-end FerroLean.Interactions.FileSystem
+end FerroLean.Src.Behaviors.FerroUIXamlInteractions.FileSystem

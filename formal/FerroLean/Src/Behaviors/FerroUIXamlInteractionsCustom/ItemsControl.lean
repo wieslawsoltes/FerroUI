@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ItemsControl
 -/
 
-namespace FerroLean.InteractionsCustom.ItemsControl
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ItemsControl
 
 def normTarget (count toIdx : Int) : Int :=
   if toIdx < 0 then count - 1 else toIdx
@@ -22,4 +22,4 @@ theorem move_item_target_normalization_and_empty_guard (count fromIdx toIdx : In
   · simp only [Bool.and_eq_true, decide_eq_true_eq]
     intro h; omega
 
-end FerroLean.InteractionsCustom.ItemsControl
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.ItemsControl

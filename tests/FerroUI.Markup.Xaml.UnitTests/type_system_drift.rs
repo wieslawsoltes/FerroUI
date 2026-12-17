@@ -512,9 +512,14 @@ fn model_type_system_agrees_with_the_runtime_type_system() {
     let runtime_system = RuntimeTypeSystem::new();
 
     // The types of the crates, on each side, by the name they are compared by.
+    // Run every registered class's static constructor before collecting `MarkupType::registered_types()`
+    // so classes that lazily register companion markup types (such as `CollectionViewSource` ->
+    // `CollectionViewGroup` and `SemanticZoom` -> `SemanticZoomLocation`/`SemanticZoomViewChangedEventArgs`)
+    // are always present regardless of test execution order (#2213).
     let mut runtime_types: BTreeMap<String, Rc<dyn IXamlType>> = BTreeMap::new();
     for type_info in TypeInfo::registered_types() {
         if CRATES.contains(&crate_of(type_info.module_path())) {
+            type_info.ensure_class_init();
             let type_ = runtime_system.type_of_class(type_info);
             runtime_types.entry(canonical_name(&type_)).or_insert(type_);
         }

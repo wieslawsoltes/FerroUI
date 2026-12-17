@@ -366,10 +366,18 @@ impl Workspace {
     }
 
     fn walk(&self, mut current: Target, rest: &[String], depth: usize) -> Option<Target> {
-        for segment in rest {
+        for (index, segment) in rest.iter().enumerate() {
+            let last = index + 1 == rest.len();
             current = match current {
                 Target::Module(k, m) => match self.crates[k].code.child(m, segment) {
-                    Some(child) => Target::Module(k, child),
+                    Some(child)
+                        if !last || self.crates[k].code.modules[child].declared_pub =>
+                    {
+                        Target::Module(k, child)
+                    }
+                    Some(child) => self
+                        .resolve_public_item(k, m, segment, depth + 1)
+                        .unwrap_or(Target::Module(k, child)),
                     None => self.resolve_name(k, m, segment, depth + 1)?,
                 },
                 Target::Std(base) => Target::Std(format!("{base}::{segment}")),
@@ -378,6 +386,39 @@ impl Workspace {
             };
         }
         Some(current)
+    }
+
+    /// Resolves a `pub` item or `pub use` in `module` named `name`, preferring it over a private
+    /// submodule that happens to share the same name (for example `mod foo; pub use foo::foo;`).
+    fn resolve_public_item(
+        &self,
+        krate: usize,
+        module: usize,
+        name: &str,
+        depth: usize,
+    ) -> Option<Target> {
+        if depth > DEPTH {
+            return None;
+        }
+        let bindings = self.crates[krate]
+            .scopes
+            .get(module)?
+            .names
+            .get(name)?;
+        for binding in bindings {
+            match binding {
+                Binding::Def(def) if self.crates[krate].defs[*def].declared_pub => {
+                    return Some(Target::Def(krate, *def));
+                }
+                Binding::Use(path, true, _) => {
+                    if let Some(target) = self.resolve_use(krate, module, path, depth + 1) {
+                        return Some(target);
+                    }
+                }
+                _ => {}
+            }
+        }
+        None
     }
 
     /// The target of a type path written in a module.
@@ -991,6 +1032,24 @@ impl Workspace {
             .iter()
             .any(|param| !matches!(param, GenericParam::Lifetime(_)))
     }
+
+    /// Whether a definition has any generic parameter at all, including lifetimes (a type stored
+    /// in an opaque handle must be concrete and `'static`).
+    pub fn has_any_generics(&self, krate: usize, def: usize) -> bool {
+        let found = &self.crates[krate].defs[def];
+        let generics = match self.crates[krate].code.modules[found.module]
+            .items
+            .get(found.item)
+        {
+            Some(Item::Struct(item)) => &item.generics,
+            Some(Item::Enum(item)) => &item.generics,
+            Some(Item::Union(item)) => &item.generics,
+            Some(Item::Trait(item)) => &item.generics,
+            Some(Item::Type(item)) => &item.generics,
+            _ => return false,
+        };
+        !generics.params.is_empty()
+    }
 }
 
 /// Where a type is written: its crate and module, the type `Self` stands for, and the generic
@@ -1309,6 +1368,8 @@ pub enum Receiver {
     None,
     /// `&self`
     Shared,
+    /// `&'static self`
+    SharedStatic,
     /// `&mut self`
     Exclusive,
     /// `self`
@@ -1322,6 +1383,7 @@ impl Receiver {
         match self {
             Receiver::None => String::new(),
             Receiver::Shared => "&self".to_string(),
+            Receiver::SharedStatic => "&'static self".to_string(),
             Receiver::Exclusive => "&mut self".to_string(),
             Receiver::Value => "self".to_string(),
             Receiver::Typed(text) => format!("self: {text}"),
@@ -1388,6 +1450,9 @@ impl Workspace {
             }
             Some(receiver) => match (&receiver.reference, &receiver.mutability) {
                 (Some(_), Some(_)) => Receiver::Exclusive,
+                (Some((_, Some(lifetime))), None) if lifetime.ident == "static" => {
+                    Receiver::SharedStatic
+                }
                 (Some(_), None) => Receiver::Shared,
                 (None, _) => Receiver::Value,
             },

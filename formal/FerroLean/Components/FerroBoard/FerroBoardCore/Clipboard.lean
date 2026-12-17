@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroBoard.FerroBoardCore.Clipboard
 -/
 
-namespace FerroLean.Controls
+namespace FerroLean.Components.FerroBoard.FerroBoardCore.Clipboard
 
 -- ============================================================================
 -- 1. `FerroBoard.Core`: ClipboardHistory pinned-first partition & limit guard
@@ -51,4 +51,4 @@ theorem clipboard_limit_nonneg_guard (maxItems : Int) :
   unfold clipboardValidateLimit
   simp
 
-end FerroLean.Controls
+end FerroLean.Components.FerroBoard.FerroBoardCore.Clipboard
