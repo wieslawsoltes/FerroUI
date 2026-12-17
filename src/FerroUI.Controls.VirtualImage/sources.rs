@@ -372,10 +372,12 @@ impl Default for HttpImageOptions {
     }
 }
 
-/// Downloads images over `https:` (and opt-in `http:`) on desktop/mobile using `ureq` off the UI thread.
+/// Downloads images over `https:` (and opt-in `http:`) on desktop/mobile using a shared pooled
+/// `ureq::Agent` off the UI thread with cooperative cancellation.
 #[cfg(all(feature = "http", not(target_family = "wasm")))]
 pub struct HttpSourceProvider {
     options: HttpImageOptions,
+    agent: std::sync::Arc<std::sync::Mutex<Option<ureq::Agent>>>,
 }
 
 #[cfg(all(feature = "http", not(target_family = "wasm")))]
@@ -389,7 +391,7 @@ impl Default for HttpSourceProvider {
 impl HttpSourceProvider {
     /// Creates an HTTP/HTTPS source provider with the given options.
     pub fn new(options: HttpImageOptions) -> Self {
-        Self { options }
+        Self { options, agent: std::sync::Arc::new(std::sync::Mutex::new(None)) }
     }
 }
 
@@ -406,6 +408,7 @@ impl IImageSourceProvider for HttpSourceProvider {
     ) -> Pin<Box<dyn Future<Output = Result<Option<ImageSourcePayload>, ImageLoadError>>>> {
         let source = request.source.trim().to_owned();
         let opts = self.options.clone();
+        let agent_slot = std::sync::Arc::clone(&self.agent);
         let token = cancellation_token.clone();
         Box::pin(async move {
             if token.is_cancelled() {
@@ -431,10 +434,18 @@ impl IImageSourceProvider for HttpSourceProvider {
                     if work_token.is_cancelled() {
                         return Err(ImageLoadError::Canceled);
                     }
-                    let agent = ureq::AgentBuilder::new()
-                        .timeout(opts.timeout)
-                        .redirects(opts.max_redirects)
-                        .build();
+                    let agent = {
+                        let mut guard = agent_slot.lock().unwrap_or_else(|e| e.into_inner());
+                        guard
+                            .get_or_insert_with(|| {
+                                ureq::AgentBuilder::new()
+                                    .https_only(!opts.allow_insecure_http)
+                                    .timeout(opts.timeout)
+                                    .redirects(opts.max_redirects)
+                                    .build()
+                            })
+                            .clone()
+                    };
                     let mut req = agent.get(&source);
                     for (name, value) in &opts.headers {
                         req = req.set(name, value);
@@ -456,7 +467,18 @@ impl IImageSourceProvider for HttpSourceProvider {
                             return Err(ImageLoadError::SizeLimitExceeded { limit: opts.max_size });
                         }
                     }
-                    let bytes = read_limited(response.into_reader(), opts.max_size)?;
+                    let bytes = ferroui_base::platform::read_limited_cancellable(
+                        response.into_reader(),
+                        opts.max_size,
+                        &work_token,
+                    )
+                    .map_err(|err| match err {
+                        ferroui_base::platform::WebResourceError::Canceled => ImageLoadError::Canceled,
+                        ferroui_base::platform::WebResourceError::SizeLimitExceeded { limit } => {
+                            ImageLoadError::SizeLimitExceeded { limit }
+                        }
+                        other => ImageLoadError::Io(other.to_string()),
+                    })?;
                     Ok((bytes, content_type))
                 },
                 &token,
@@ -464,6 +486,94 @@ impl IImageSourceProvider for HttpSourceProvider {
             .await?;
 
             Ok(Some(ImageSourcePayload::new(bytes, content_type, ext, true)))
+        })
+    }
+}
+
+/// Bridges the shared universal [`ferroui_base::platform::IWebResourceLoader`] into
+/// [`IImageSourceProvider`] (order `900`).
+///
+/// When an application installs a universal web resource loader (for example via
+/// `ferroui-resources-web`'s `AppBuilder::with_web_resources(...)`), `VirtualImagePipeline`
+/// automatically reuses its HTTP connection pool, browser `fetch()` bridge, custom auth headers,
+/// custom URI schemes, and cache/memory-trim policy.
+pub struct WebResourceSourceProvider {
+    loader: Option<std::rc::Rc<dyn ferroui_base::platform::IWebResourceLoader>>,
+    max_size: usize,
+}
+
+impl Default for WebResourceSourceProvider {
+    fn default() -> Self {
+        Self::new(None, DEFAULT_MAX_SOURCE_BYTES)
+    }
+}
+
+impl WebResourceSourceProvider {
+    /// Creates a provider delegating to `loader` (or [`ferroui_base::platform::WebResourceLoader::try_current`]
+    /// when `None`).
+    pub fn new(
+        loader: Option<std::rc::Rc<dyn ferroui_base::platform::IWebResourceLoader>>,
+        max_size: usize,
+    ) -> Self {
+        Self { loader, max_size: max_size.max(1) }
+    }
+}
+
+impl IImageSourceProvider for WebResourceSourceProvider {
+    fn order(&self) -> i32 {
+        900
+    }
+
+    fn fetch(
+        &self,
+        request: &ImageFetchRequest,
+        cancellation_token: &CancellationToken,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<ImageSourcePayload>, ImageLoadError>>>> {
+        let source = request.source.trim().to_owned();
+        let base_uri = request.base_uri.clone();
+        let loader = self
+            .loader
+            .clone()
+            .or_else(ferroui_base::platform::WebResourceLoader::try_current);
+        let max_size = self.max_size;
+        let token = cancellation_token.clone();
+        Box::pin(async move {
+            if token.is_cancelled() {
+                return Err(ImageLoadError::Canceled);
+            }
+            let Some(loader) = loader else {
+                return Ok(None);
+            };
+            let Ok(uri_ref) = UriRef::parse(&source) else {
+                return Ok(None);
+            };
+            let base_url = base_uri.as_ref().and_then(|u| url::Url::try_from(u).ok());
+            let web_req = ferroui_base::platform::WebResourceRequest::new(uri_ref)
+                .with_base_uri(base_url)
+                .with_destination(ferroui_base::platform::ResourceDestination::Image)
+                .with_max_size(max_size);
+            if !loader.can_load(&web_req) {
+                return Ok(None);
+            }
+            let lease = loader.load(web_req, &token).await.map_err(|err| match err {
+                ferroui_base::platform::WebResourceError::Canceled => ImageLoadError::Canceled,
+                ferroui_base::platform::WebResourceError::NotFound(m) => ImageLoadError::NotFound(m),
+                ferroui_base::platform::WebResourceError::SizeLimitExceeded { limit } => {
+                    ImageLoadError::SizeLimitExceeded { limit }
+                }
+                ferroui_base::platform::WebResourceError::Network(m)
+                | ferroui_base::platform::WebResourceError::Forbidden(m) => ImageLoadError::Network(m),
+                ferroui_base::platform::WebResourceError::Timeout => {
+                    ImageLoadError::Network("resource request timed out".into())
+                }
+                other => ImageLoadError::Io(other.to_string()),
+            })?;
+            let bytes = lease.as_bytes().to_vec();
+            let content_type = lease.content_type().map(str::to_owned);
+            let cacheable = lease.payload().is_cacheable() && is_network_uri(&source);
+            drop(lease);
+            let ext = extract_extension(&source);
+            Ok(Some(ImageSourcePayload::new(bytes, content_type, ext, cacheable)))
         })
     }
 }
