@@ -6092,6 +6092,10 @@ FerroStatus ferro_i_render_target_dispose(FerroHandle this);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_surface_orientation_orientation(FerroHandle this, int32_t* out);
 
+// Calls `ferroui_base::platform::IShareImpl::is_supported`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_share_impl_is_supported(FerroHandle this, bool* out);
+
 // Calls `ferroui_base::platform::IGeometryContext::arc_to`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_geometry_context_arc_to(FerroHandle this, FerroBasePoint point, FerroBaseSize size, double rotation_angle, bool is_large_arc, int32_t sweep_direction, bool is_stroked);
@@ -14599,6 +14603,66 @@ FerroStatus ferro_data_format_to_system_name(FerroHandle this, const char* appli
 // Calls `ferroui_base::input::DataFormatKind::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_data_format_kind_name(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::input::DataPackagePropertySet::title`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_package_property_set_title(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::input::DataPackagePropertySet::set_title`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_package_property_set_set_title(FerroHandle this, const char* value, int64_t value_length_);
+
+// Calls `ferroui_base::input::DataPackagePropertySet::description`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_package_property_set_description(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::input::DataPackagePropertySet::set_description`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_package_property_set_set_description(FerroHandle this, const char* value, int64_t value_length_);
+
+// Calls `ferroui_base::input::DataPackagePropertySet::application_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_package_property_set_application_name(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::input::DataPackagePropertySet::set_application_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_package_property_set_set_application_name(FerroHandle this, const char* value, int64_t value_length_);
+
+// Calls `ferroui_base::input::DataPackage::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_package_new(FerroHandle* out);
+
+// Calls `ferroui_base::input::DataPackage::set_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_package_set_text(FerroHandle this, const char* value, int64_t value_length_);
+
+// Calls `ferroui_base::input::DataPackage::text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_package_text(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_base::input::DataPackage::set_bitmap`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_package_set_bitmap(FerroHandle this, FerroHandle value);
+
+// Calls `ferroui_base::input::DataPackage::bitmap`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_package_bitmap(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::input::DataPackage::available_formats`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_package_available_formats(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::input::DataPackage::contains`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_package_contains(FerroHandle this, FerroHandle format, bool* out);
+
+// Calls `ferroui_base::input::DataPackage::is_empty`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_package_is_empty(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::input::DataPackage::to_data_transfer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_package_to_data_transfer(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_base::input::DataTransfer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -26834,6 +26898,14 @@ FerroStatus ferro_retained_framebuffer_alpha_format(FerroHandle this, int32_t* o
 // Calls `ferroui_base::platform::RetainedFramebuffer::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_retained_framebuffer_dispose(FerroHandle this);
+
+// Calls `ferroui_base::platform::ShareUIOptions::with_selection_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_share_ui_options_with_selection_rect(FerroHandle this, FerroBaseRect rect, FerroHandle* out);
+
+// Calls `ferroui_base::platform::ShareUIOptions::with_theme`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_share_ui_options_with_theme(FerroHandle this, int32_t theme, FerroHandle* out);
 
 // Calls `ferroui_base::platform::PathGeometryContext::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

@@ -19407,6 +19407,21 @@ pub unsafe extern "C" fn ferro_i_surface_orientation_orientation(this: FerroHand
     })
 }
 
+/// Calls `ferroui_base::platform::IShareImpl::is_supported` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_share_impl_is_supported(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IShareImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IShareImpl::is_supported(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::IGeometryContext::arc_to` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_geometry_context_arc_to(this: FerroHandle, point: crate::FerroBasePoint, size: crate::FerroBaseSize, rotation_angle: f64, is_large_arc: bool, sweep_direction: i32, is_stroked: bool) -> FerroStatus {
@@ -47160,6 +47175,212 @@ pub unsafe extern "C" fn ferro_data_format_kind_name(this: i32, buffer: *mut c_c
         let receiver = crate::enums::data_format_kind_from(this)?;
         let result = ::ferroui_base::input::DataFormatKind::name(receiver);
         buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackagePropertySet::title` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_property_set_title(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackagePropertySet, _>(this, |receiver| {
+            let result = ::ferroui_base::input::DataPackagePropertySet::title(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackagePropertySet::set_title` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_property_set_set_title(this: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let value = unsafe { shim::text(value, value_length_) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackagePropertySet, _>(this, |receiver| {
+            ::ferroui_base::input::DataPackagePropertySet::set_title(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackagePropertySet::description` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_property_set_description(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackagePropertySet, _>(this, |receiver| {
+            let result = ::ferroui_base::input::DataPackagePropertySet::description(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackagePropertySet::set_description` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_property_set_set_description(this: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let value = unsafe { shim::text(value, value_length_) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackagePropertySet, _>(this, |receiver| {
+            ::ferroui_base::input::DataPackagePropertySet::set_description(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackagePropertySet::application_name` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_property_set_application_name(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackagePropertySet, _>(this, |receiver| {
+            let result = ::ferroui_base::input::DataPackagePropertySet::application_name(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackagePropertySet::set_application_name` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_property_set_set_application_name(this: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let value = unsafe { shim::text(value, value_length_) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackagePropertySet, _>(this, |receiver| {
+            ::ferroui_base::input::DataPackagePropertySet::set_application_name(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackage::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::input::DataPackage::new();
+        out.set(crate::opaque::insert_rc::<::ferroui_base::input::DataPackage>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackage::set_text` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_set_text(this: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let value = unsafe { shim::text(value, value_length_) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackage, _>(this, |receiver| {
+            ::ferroui_base::input::DataPackage::set_text(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackage::text` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_text(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::input::DataPackage, _>(this, |receiver| {
+            let result = ::ferroui_base::input::DataPackage::text(receiver);
+            buffer.set_optional(result.as_deref(), present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackage::set_bitmap` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_data_package_set_bitmap(this: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let value = crate::opaque::get_rc::<::ferroui_base::media::imaging::Bitmap>(value)?;
+        crate::opaque::with::<::ferroui_base::input::DataPackage, _>(this, |receiver| {
+            ::ferroui_base::input::DataPackage::set_bitmap(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackage::bitmap` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_bitmap(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackage, _>(this, |receiver| {
+            let result = ::ferroui_base::input::DataPackage::bitmap(receiver);
+            out.set(crate::opaque::optional_insert_rc::<::ferroui_base::media::imaging::Bitmap>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackage::available_formats` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_available_formats(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackage, _>(this, |receiver| {
+            let result = ::ferroui_base::input::DataPackage::available_formats(receiver);
+            buffer.set(result.into_iter().map(crate::opaque::insert))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackage::contains` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_contains(this: FerroHandle, format: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackage, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::input::DataFormat, _>(format, |format| {
+                let result = ::ferroui_base::input::DataPackage::contains(receiver, format);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackage::is_empty` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_is_empty(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackage, _>(this, |receiver| {
+            let result = ::ferroui_base::input::DataPackage::is_empty(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackage::to_data_transfer` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_to_data_transfer(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackage, _>(this, |receiver| {
+            let result = ::ferroui_base::input::DataPackage::to_data_transfer(receiver);
+            out.set(crate::opaque::insert_rc::<::ferroui_base::input::DataTransfer>(result));
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -80019,6 +80240,30 @@ pub extern "C" fn ferro_retained_framebuffer_dispose(this: FerroHandle) -> Ferro
             ::ferroui_base::platform::RetainedFramebuffer::dispose(receiver);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::ShareUIOptions::with_selection_rect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_share_ui_options_with_selection_rect(this: FerroHandle, rect: crate::FerroBaseRect, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::ShareUIOptions>(this)?;
+        let result = ::ferroui_base::platform::ShareUIOptions::with_selection_rect(receiver, rect.into_rust()?);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::ShareUIOptions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::ShareUIOptions::with_theme` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_share_ui_options_with_theme(this: FerroHandle, theme: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::ShareUIOptions>(this)?;
+        let result = ::ferroui_base::platform::ShareUIOptions::with_theme(receiver, crate::enums::share_ui_theme_from(theme)?);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::ShareUIOptions>(result));
         Ok(())
     })
 }
