@@ -21,7 +21,15 @@ const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 4] = [
     ("Helvetica", &["/System/Library/Fonts/Helvetica.ttc"]),
     ("SF Pro", &["/System/Library/Fonts/SFNS.ttf"]),
     ("Menlo", &["/System/Library/Fonts/Menlo.ttc"]),
-    ("Arial", &["/System/Library/Fonts/Supplemental/Arial.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf"]),
+    (
+        "Arial",
+        &[
+            "/System/Library/Fonts/Supplemental/Arial.ttf",
+            "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+            "/System/Library/Fonts/Supplemental/Arial Italic.ttf",
+            "/System/Library/Fonts/Supplemental/Arial Bold Italic.ttf",
+        ],
+    ),
 ];
 #[cfg(target_os = "ios")]
 const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 4] = [
@@ -44,8 +52,24 @@ const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 3] = [
             "C:\\Windows\\Fonts\\segoeuiz.ttf",
         ],
     ),
-    ("Consolas", &["C:\\Windows\\Fonts\\consola.ttf", "C:\\Windows\\Fonts\\consolab.ttf"]),
-    ("Arial", &["C:\\Windows\\Fonts\\arial.ttf", "C:\\Windows\\Fonts\\arialbd.ttf"]),
+    (
+        "Consolas",
+        &[
+            "C:\\Windows\\Fonts\\consola.ttf",
+            "C:\\Windows\\Fonts\\consolab.ttf",
+            "C:\\Windows\\Fonts\\consolai.ttf",
+            "C:\\Windows\\Fonts\\consolaz.ttf",
+        ],
+    ),
+    (
+        "Arial",
+        &[
+            "C:\\Windows\\Fonts\\arial.ttf",
+            "C:\\Windows\\Fonts\\arialbd.ttf",
+            "C:\\Windows\\Fonts\\ariali.ttf",
+            "C:\\Windows\\Fonts\\arialbi.ttf",
+        ],
+    ),
 ];
 #[cfg(target_os = "android")]
 const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 3] = [
@@ -75,11 +99,20 @@ const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 3] = [
         &[
             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-BoldOblique.ttf",
             "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf",
             "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Oblique.ttf",
+            "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-BoldOblique.ttf",
             "/usr/share/fonts/TTF/DejaVuSans.ttf",
             "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/TTF/DejaVuSans-Oblique.ttf",
+            "/usr/share/fonts/TTF/DejaVuSans-BoldOblique.ttf",
             "/usr/share/fonts/truetype/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/truetype/DejaVuSans-Oblique.ttf",
+            "/usr/share/fonts/truetype/DejaVuSans-BoldOblique.ttf",
         ],
     ),
     (
@@ -87,10 +120,16 @@ const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 3] = [
         &[
             "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
             "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Italic.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-BoldItalic.ttf",
             "/usr/share/fonts/liberation-sans-fonts/LiberationSans-Regular.ttf",
             "/usr/share/fonts/liberation-sans-fonts/LiberationSans-Bold.ttf",
+            "/usr/share/fonts/liberation-sans-fonts/LiberationSans-Italic.ttf",
+            "/usr/share/fonts/liberation-sans-fonts/LiberationSans-BoldItalic.ttf",
             "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
             "/usr/share/fonts/liberation/LiberationSans-Bold.ttf",
+            "/usr/share/fonts/liberation/LiberationSans-Italic.ttf",
+            "/usr/share/fonts/liberation/LiberationSans-BoldItalic.ttf",
         ],
     ),
     (
@@ -98,10 +137,16 @@ const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 3] = [
         &[
             "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
             "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-Italic.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-BoldItalic.ttf",
             "/usr/share/fonts/google-noto/NotoSans-Regular.ttf",
             "/usr/share/fonts/google-noto/NotoSans-Bold.ttf",
+            "/usr/share/fonts/google-noto/NotoSans-Italic.ttf",
+            "/usr/share/fonts/google-noto/NotoSans-BoldItalic.ttf",
             "/usr/share/fonts/noto/NotoSans-Regular.ttf",
             "/usr/share/fonts/noto/NotoSans-Bold.ttf",
+            "/usr/share/fonts/noto/NotoSans-Italic.ttf",
+            "/usr/share/fonts/noto/NotoSans-BoldItalic.ttf",
         ],
     ),
 ];
@@ -191,6 +236,9 @@ struct SystemFonts {
     /// The family that has a character, by the character and the language
     /// it was asked for: the search of every installed family is done once.
     fallbacks: HashMap<(u32, String), Option<FamilyId>>,
+    /// Cached sorted, deduplicated names of installed families that resolve
+    /// to at least one parseable SFNT face.
+    installed_families: Option<Vec<String>>,
 }
 
 impl SystemFonts {
@@ -199,6 +247,7 @@ impl SystemFonts {
             collection: enumerated_collection(refresh),
             source_cache: SourceCache::new(SourceCacheOptions::default()),
             fallbacks: HashMap::new(),
+            installed_families: None,
         }
     }
 
@@ -234,6 +283,22 @@ impl SystemFonts {
 
         self.match_font(&family, style, weight, stretch).is_some_and(|matched| matched.has_character(codepoint))
     }
+
+    /// Whether the matched font of `family` contains color emoji tables
+    /// (`COLR`, `CBDT`, `sbix`, or `SVG `).
+    fn family_is_color_font(
+        &mut self,
+        family: FamilyId,
+        style: FontStyle,
+        weight: FontWeight,
+        stretch: FontStretch,
+    ) -> bool {
+        let Some(family) = self.collection.family(family) else {
+            return false;
+        };
+
+        self.match_font(&family, style, weight, stretch).is_some_and(|matched| matched.is_color_font())
+    }
 }
 
 /// A font of the system that was matched.
@@ -250,6 +315,13 @@ impl MatchedFont {
             .charmap(self.data.data())
             .and_then(|charmap| charmap.map(codepoint))
             .is_some_and(|glyph| glyph != 0)
+    }
+
+    fn is_color_font(&self) -> bool {
+        use skrifa::raw::TableProvider;
+        skrifa::FontRef::from_index(self.data.data(), self.font.index()).is_ok_and(|font| {
+            font.colr().is_ok() || font.cbdt().is_ok() || font.sbix().is_ok() || font.svg().is_ok()
+        })
     }
 
     /// The typeface of the font, at the position in the variation space
@@ -391,9 +463,18 @@ impl FontManagerImpl {
         let emoji: Vec<FamilyId> = system_fonts.collection.generic_families(GenericFamily::Emoji).collect();
         let mut candidates: Vec<FamilyId> = Vec::new();
 
-        // The default family first: a fallback of the system starts from
-        // the font plain text is set in, and stays in it when it has the
-        // character.
+        // A character that is an emoji unless a text says otherwise is
+        // looked for in the emoji font before the fonts of text, so that
+        // monochrome outline glyphs in text fonts (e.g. DejaVu Sans on Linux)
+        // do not shadow the system color emoji font; any other character is
+        // checked in text fonts first so a text symbol is not drawn as a picture.
+        if character.has_emoji_presentation() {
+            candidates.extend(emoji.iter().copied());
+        }
+
+        // The default family first for non-emoji text: a fallback of the
+        // system starts from the font plain text is set in, and stays in it
+        // when it has the character.
         candidates.extend(system_fonts.collection.generic_families(GenericFamily::SansSerif).take(1));
 
         // What the system falls back to for the script of the character in
@@ -403,14 +484,6 @@ impl FontManagerImpl {
             let fallback_key = FallbackKey::new(fontique::Script::from_bytes(script_tag(script)), language.as_ref());
 
             candidates.extend(system_fonts.collection.fallback_families(fallback_key));
-        }
-
-        // A character that is an emoji unless a text says otherwise is
-        // looked for in the emoji font before the fonts of text; any other
-        // character after every one of them, so that a symbol a text font
-        // has is not drawn as a picture.
-        if character.has_emoji_presentation() {
-            candidates.extend(emoji.iter().copied());
         }
 
         for generic in PREFERRED_FALLBACKS {
@@ -497,17 +570,29 @@ impl IFontManagerImpl for FontManagerImpl {
         // by the names it has in other languages, by which it is matched. A
         // family of which the name begins with a dot is one the system
         // keeps for itself: it is matched by name, and not listed, as the
-        // system does not list it.
+        // system does not list it. Families whose files cannot be parsed as
+        // OpenType/TrueType (e.g. X11 Type1 `.pfb` fonts listed by fontconfig)
+        // are omitted so every advertised family resolves to a valid typeface.
         let mut system_fonts = self.system_fonts();
+        if let Some(cached) = &system_fonts.installed_families {
+            return cached.clone();
+        }
         let ids: Vec<FamilyId> = system_fonts.collection.family_ids().collect();
         let mut names: Vec<String> = ids
             .into_iter()
-            .filter_map(|family| system_fonts.collection.family_name(family).map(str::to_owned))
-            .filter(|name| !name.starts_with('.'))
+            .filter_map(|family_id| {
+                let name = system_fonts.collection.family_name(family_id)?.to_owned();
+                if name.starts_with('.') {
+                    return None;
+                }
+                let family = system_fonts.collection.family(family_id)?;
+                (!family.fonts().is_empty()).then_some(name)
+            })
             .collect();
 
         names.sort();
         names.dedup();
+        system_fonts.installed_families = Some(names.clone());
         names
     }
 
@@ -534,6 +619,8 @@ impl IFontManagerImpl for FontManagerImpl {
         let mut system_fonts = self.system_fonts();
         let system_fonts = &mut *system_fonts;
 
+        let is_emoji_presentation = Codepoint::new(codepoint).has_emoji_presentation();
+
         // The family that was asked for, when it has the character.
         let named = family_name
             .filter(|name| !name.is_empty())
@@ -542,16 +629,26 @@ impl IFontManagerImpl for FontManagerImpl {
                 system_fonts.family_has_character(*family, codepoint, font_style, font_weight, font_stretch)
             });
 
-        let family = match named {
-            Some(family) => family,
-            None => Self::find_fallback_family(
+        // For characters with default emoji presentation (e.g. U+1F600), a
+        // monochrome text font (such as DejaVu Sans on Linux) should not shadow
+        // a system color emoji font during fallback matching.
+        let prefer_named = named.is_some_and(|family| {
+            !is_emoji_presentation
+                || system_fonts.family_is_color_font(family, font_style, font_weight, font_stretch)
+        });
+
+        let family = if prefer_named {
+            named?
+        } else {
+            Self::find_fallback_family(
                 system_fonts,
                 codepoint,
                 font_style,
                 font_weight,
                 font_stretch,
                 culture,
-            )?,
+            )
+            .or(named)?
         };
 
         let family = system_fonts.collection.family(family)?;
@@ -567,7 +664,7 @@ impl IFontManagerImpl for FontManagerImpl {
         weight: FontWeight,
         stretch: FontStretch,
     ) -> Option<Rc<dyn IPlatformTypeface>> {
-        if self.system_fonts.borrow().is_none() {
+        if self.system_fonts.borrow().is_none() && stretch == FontStretch::Normal {
             if let Some((canonical, paths)) = fast_candidate_by_name(family_name) {
                 if let Some(entries) = load_fast_candidate_entries(canonical, paths) {
                     let want_italic = style != FontStyle::Normal;
@@ -575,15 +672,20 @@ impl IFontManagerImpl for FontManagerImpl {
                         let slant_penalty = if entry.italic == want_italic { 0 } else { 10_000 };
                         slant_penalty + (entry.weight - weight.0).abs()
                     }) {
-                        let mut simulations = FontSimulations::None;
-                        if weight.0 >= 600 && best.weight < 600 {
-                            simulations |= FontSimulations::Bold;
-                        }
-                        if style == FontStyle::Italic && !best.italic {
-                            simulations |= FontSimulations::Oblique;
-                        }
-                        if let Some(tf) = VelloTypeface::new(best.blob.clone(), best.index, simulations, &[]) {
-                            return Some(tf as Rc<dyn IPlatformTypeface>);
+                        // Only take the fast path when slant and weight match closely
+                        // without requiring synthetic fallbacks that the full system
+                        // collection might satisfy with a dedicated installed face.
+                        if best.italic == want_italic && (best.weight - weight.0).abs() <= 100 {
+                            let mut simulations = FontSimulations::None;
+                            if weight.0 >= 600 && best.weight < 600 {
+                                simulations |= FontSimulations::Bold;
+                            }
+                            if style == FontStyle::Italic && !best.italic {
+                                simulations |= FontSimulations::Oblique;
+                            }
+                            if let Some(tf) = VelloTypeface::new(best.blob.clone(), best.index, simulations, &[]) {
+                                return Some(tf as Rc<dyn IPlatformTypeface>);
+                            }
                         }
                     }
                 }

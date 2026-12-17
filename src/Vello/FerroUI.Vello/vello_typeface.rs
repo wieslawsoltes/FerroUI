@@ -134,8 +134,7 @@ impl VelloFontFace {
 
     /// The outline of a glyph in the units of the font, y pointing up,
     /// without simulations.
-    fn unscaled_glyph_path(&self, glyph_index: u16) -> Option<BezPath> {
-        let font = self.font_ref();
+    fn unscaled_glyph_path_from_font(&self, font: &FontRef<'_>, glyph_index: u16) -> Option<BezPath> {
         let glyph = font.outline_glyphs().get(GlyphId::new(glyph_index as u32))?;
 
         let mut pen = PathPen(BezPath::new());
@@ -145,52 +144,54 @@ impl VelloFontFace {
         Some(pen.0)
     }
 
+    /// Acquires the glyph-bounds cache once for a batch of lookups at `em_size`
+    /// (such as all glyphs of a `GlyphRunImpl`), parsing `FontRef` lazily only on
+    /// cache misses. Both plain and simulated (bold/oblique) faces are cached:
+    /// plain faces in unscaled font units (y-up) and simulated faces at
+    /// `CANONICAL_PATH_EM_SIZE` (64.0, y-down), linearly scaled to `em_size`.
+    pub(crate) fn glyph_bounds_lookup(&self, em_size: f64) -> Option<GlyphBoundsLookup<'_>> {
+        if !(em_size.is_finite() && em_size > 0.0) {
+            return None;
+        }
+        let simulated = !self.font_simulations.is_empty();
+        let scale = if simulated {
+            em_size / CANONICAL_PATH_EM_SIZE
+        } else {
+            em_size / self.units_per_em.max(1) as f64
+        };
+        Some(GlyphBoundsLookup {
+            face: self,
+            cache: self.glyph_bounds.lock().unwrap_or_else(|e| e.into_inner()),
+            font: None,
+            scale,
+            simulated,
+        })
+    }
+
     /// The bounds of the outline of a glyph at an em size, in the space of
     /// [`glyph_path`](Self::glyph_path), with the simulations of the face.
     ///
     /// Returns `None` for a glyph without an outline and `Some(None)` for
     /// one without contours.
     pub fn glyph_path_bounds(&self, glyph_index: u16, em_size: f64) -> Option<Option<kurbo::Rect>> {
-        if !(em_size.is_finite() && em_size > 0.0) {
-            return None;
-        }
-
-        // A simulated outline is measured as it is made; a plain one is the
-        // outline of the font at a scale, and so are its bounds.
-        if !self.font_simulations.is_empty() {
-            let path = self.glyph_path(glyph_index, em_size)?;
-
-            return Some((!path.elements().is_empty()).then(|| path.bounding_box()));
-        }
-
-        let bounds = *self
-            .glyph_bounds
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .entry(glyph_index)
-            .or_insert_with(|| {
-                // `None` for no outline, an empty rectangle marked by a
-                // negative width for no contours.
-                let path = self.unscaled_glyph_path(glyph_index)?;
-
-                Some(if path.elements().is_empty() { kurbo::Rect::new(0.0, 0.0, -1.0, 0.0) } else { path.bounding_box() })
-            });
-
-        let bounds = bounds?;
-        if bounds.x1 < bounds.x0 {
-            return Some(None);
-        }
-
-        let scale = em_size / self.units_per_em.max(1) as f64;
-
-        Some(Some(kurbo::Rect::new(bounds.x0 * scale, -bounds.y1 * scale, bounds.x1 * scale, -bounds.y0 * scale)))
+        self.glyph_bounds_lookup(em_size)?.get(glyph_index)
     }
 
     fn glyph_path_with(&self, glyph_index: u16, em_size: f64, font_simulations: FontSimulations) -> Option<BezPath> {
         if !(em_size.is_finite() && em_size > 0.0) {
             return None;
         }
+        let font = self.font_ref();
+        self.glyph_path_from_font(&font, glyph_index, em_size, font_simulations)
+    }
 
+    fn glyph_path_from_font(
+        &self,
+        font: &FontRef<'_>,
+        glyph_index: u16,
+        em_size: f64,
+        font_simulations: FontSimulations,
+    ) -> Option<BezPath> {
         // SkFont::getPaths calls setupForAsPaths before obtaining an outline:
         // the font is set to SkFontPriv::kCanonicalTextSizeForPaths (64), so
         // useStrokeForFakeBold expands it at that size, then getPaths scales
@@ -198,14 +199,13 @@ impl VelloFontFace {
         // glyph rasterizer's size-dependent expansion here instead makes
         // small public outlines too heavy and changes their scalable shape.
         // https://github.com/google/skia/blob/main/src/core/SkFont.cpp
-        const CANONICAL_PATH_EM_SIZE: f64 = 64.0;
         let bold = font_simulations.contains(FontSimulations::Bold);
         let path_em_size = if bold { CANONICAL_PATH_EM_SIZE } else { em_size };
 
         // Scale the font's outline in f64, without first rounding the size to
         // the single precision of the font scaler.
         let scale = path_em_size / self.units_per_em.max(1) as f64;
-        let mut path = Affine::scale_non_uniform(scale, -scale) * self.unscaled_glyph_path(glyph_index)?;
+        let mut path = Affine::scale_non_uniform(scale, -scale) * self.unscaled_glyph_path_from_font(font, glyph_index)?;
 
         if bold && !path.elements().is_empty() {
             let amount = bold_simulation_outline_width(path_em_size) / 2.0;
@@ -216,11 +216,54 @@ impl VelloFontFace {
             path = Affine::skew(OBLIQUE_SKEW, 0.0) * path;
         }
 
-        if bold {
+        if bold && em_size != path_em_size {
             path = Affine::scale(em_size / path_em_size) * path;
         }
 
         Some(path)
+    }
+}
+
+/// Canonical em size used when expanding simulated bold outlines and caching
+/// simulated glyph bounds (`SkFontPriv::kCanonicalTextSizeForPaths`).
+const CANONICAL_PATH_EM_SIZE: f64 = 64.0;
+
+/// Single-lock batched glyph-bounds lookup handle returned by
+/// [`VelloFontFace::glyph_bounds_lookup`].
+pub(crate) struct GlyphBoundsLookup<'a> {
+    face: &'a VelloFontFace,
+    cache: std::sync::MutexGuard<'a, HashMap<u16, Option<kurbo::Rect>>>,
+    font: Option<FontRef<'a>>,
+    scale: f64,
+    simulated: bool,
+}
+
+impl GlyphBoundsLookup<'_> {
+    pub(crate) fn get(&mut self, glyph_index: u16) -> Option<Option<kurbo::Rect>> {
+        let bounds = *self.cache.entry(glyph_index).or_insert_with(|| {
+            // `None` for no outline, an empty rectangle marked by a
+            // negative width for no contours.
+            let font = self.font.get_or_insert_with(|| self.face.font_ref());
+            let path = if self.simulated {
+                self.face.glyph_path_from_font(font, glyph_index, CANONICAL_PATH_EM_SIZE, self.face.font_simulations)?
+            } else {
+                self.face.unscaled_glyph_path_from_font(font, glyph_index)?
+            };
+
+            Some(if path.elements().is_empty() { kurbo::Rect::new(0.0, 0.0, -1.0, 0.0) } else { path.bounding_box() })
+        });
+
+        let bounds = bounds?;
+        if bounds.x1 < bounds.x0 {
+            return Some(None);
+        }
+
+        let scale = self.scale;
+        if self.simulated {
+            Some(Some(kurbo::Rect::new(bounds.x0 * scale, bounds.y0 * scale, bounds.x1 * scale, bounds.y1 * scale)))
+        } else {
+            Some(Some(kurbo::Rect::new(bounds.x0 * scale, -bounds.y1 * scale, bounds.x1 * scale, -bounds.y0 * scale)))
+        }
     }
 }
 
@@ -663,5 +706,30 @@ mod font_data_tests {
         let upright = source.face.glyph_path(36, 16.0).expect("an outline").bounding_box();
         let slanted = variant.face.glyph_path(36, 16.0).expect("an outline").bounding_box();
         assert_ne!(upright, slanted, "the variant draws with its own simulations");
+    }
+
+    #[test]
+    fn simulated_bold_and_oblique_glyph_path_bounds_match_outline_and_hit_cache() {
+        let bytes = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf").to_vec();
+        for sims in [
+            FontSimulations::Bold,
+            FontSimulations::Oblique,
+            FontSimulations::Bold | FontSimulations::Oblique,
+        ] {
+            let typeface = VelloTypeface::from_bytes(bytes.clone(), sims).expect("a typeface");
+            let face = typeface.face();
+            for em_size in [12.0, 24.0, 64.0] {
+                let mut lookup = face.glyph_bounds_lookup(em_size).expect("valid em size");
+                for glyph_id in [36u16, 40, 44, 50] {
+                    let cached = lookup.get(glyph_id).expect("glyph exists").expect("has contours");
+                    let direct = face.glyph_path(glyph_id, em_size).expect("outline").bounding_box();
+                    assert!((cached.x0 - direct.x0).abs() < 1e-9, "{sims:?}@{em_size} g{glyph_id} x0");
+                    assert!((cached.y0 - direct.y0).abs() < 1e-9, "{sims:?}@{em_size} g{glyph_id} y0");
+                    assert!((cached.x1 - direct.x1).abs() < 1e-9, "{sims:?}@{em_size} g{glyph_id} x1");
+                    assert!((cached.y1 - direct.y1).abs() < 1e-9, "{sims:?}@{em_size} g{glyph_id} y1");
+                }
+            }
+            assert_eq!(face.glyph_bounds.lock().unwrap().len(), 4);
+        }
     }
 }

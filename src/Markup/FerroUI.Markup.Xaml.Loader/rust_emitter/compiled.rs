@@ -131,12 +131,41 @@ pub struct EmitterHost<'a> {
     pub parsers: Vec<Rc<dyn IXamlCompileTimeValueParser>>,
 }
 
+/// A document compiled in another group of the same crate, supplied only so compile-time
+/// resource merges (`MergeResourceInclude`) can inline its entries without emitting a duplicate
+/// copy of the document in the consuming group (#2310).
+pub struct AuxiliaryDocument<'a> {
+    /// The name of the document (its path below the root URI of the assembly).
+    pub name: &'a str,
+    pub xaml: &'a str,
+    /// The URI the document is loaded by.
+    pub uri: Option<String>,
+    /// The Rust path of the document's build function in its owning group
+    /// (`crate::<module>::<fn>`), used if the consuming group also references the document
+    /// through `ResourceInclude` or `StyleInclude`.
+    pub build_path: Option<&'a str>,
+}
+
 /// [`compile_documents`] against the type system of `host`: the documents are
 /// transformed against it ([`transform_group`]) and emitted from what it states for the
 /// emitter. The compiled markup of other crates is part of the type system of the host.
 pub fn compile_documents_with(
     host: &EmitterHost<'_>,
     documents: &[(&str, &str)],
+    root_uri: Option<&str>,
+    options: &TransformOptions,
+) -> Vec<CompiledDocument> {
+    compile_documents_with_auxiliary(host, documents, &[], root_uri, options)
+}
+
+/// [`compile_documents_with`] with auxiliary documents from other groups of the same crate
+/// supplied for compile-time `MergeResourceInclude` resolution (#2310). Only `documents` are
+/// emitted; `auxiliary` documents are transformed alongside them and never emitted into this
+/// module.
+pub fn compile_documents_with_auxiliary(
+    host: &EmitterHost<'_>,
+    documents: &[(&str, &str)],
+    auxiliary: &[AuxiliaryDocument<'_>],
     root_uri: Option<&str>,
     options: &TransformOptions,
 ) -> Vec<CompiledDocument> {
@@ -190,23 +219,47 @@ pub fn compile_documents_with(
             public,
         });
     }
-    let sources: Vec<DocumentSource<'_>> =
-        group.iter().map(|(_, name, xaml, base_uri)| DocumentSource { name, xaml, base_uri: base_uri.clone(), root_type: None }).collect();
-    if sources.is_empty() {
+    let aux_count = auxiliary.len();
+    let owned_count = group.len();
+    if owned_count == 0 {
         return compiled;
     }
+    let mut sources: Vec<DocumentSource<'_>> = Vec::with_capacity(aux_count + owned_count);
+    // Transform auxiliary merge targets BEFORE owned documents so chained `MergeResourceInclude`
+    // dictionaries have already inlined their own merged entries before an owned document merges
+    // them (#2310).
+    sources.extend(auxiliary.iter().map(|document| DocumentSource {
+        name: document.name,
+        xaml: document.xaml,
+        base_uri: document.uri.clone().or_else(|| root_uri.map(|root| format!("{root}{}", document.name))),
+        root_type: None,
+    }));
+    sources.extend(group.iter().map(|(_, name, xaml, base_uri)| DocumentSource {
+        name,
+        xaml,
+        base_uri: base_uri.clone(),
+        root_type: None,
+    }));
     let types = host.types;
     match transform_group(host.type_system.clone(), &sources, options, &host.parsers) {
         Ok(transformed) => {
+            let (aux_transformed, owned_transformed) = transformed.split_at(aux_count);
             // The build methods of the documents of the group, by their functions: what
             // an include the group transformers linked calls.
             let names: Vec<String> = group.iter().map(|(index, _, _, _)| compiled[*index].function_name.clone()).collect();
             let functions_of_group = || {
                 let mut functions = DocumentFunctions::default();
                 (functions.backend, functions.bytecode_image) = super::transform::selected_xaml_backend();
-                for (name, transformed) in names.iter().zip(&transformed) {
+                for (name, transformed) in names.iter().zip(owned_transformed) {
                     if let (Some(build), Some(root_class)) = (&transformed.build, root_value_handle_of(types, &transformed.root)) {
                         functions.insert_value(build, name, root_class);
+                    }
+                }
+                for (aux, transformed) in auxiliary.iter().zip(aux_transformed) {
+                    if let (Some(build_path), Some(build), Some(root_class)) =
+                        (aux.build_path, &transformed.build, root_value_handle_of(types, &transformed.root))
+                    {
+                        functions.insert_value(build, build_path, root_class);
                     }
                 }
                 functions
@@ -215,7 +268,7 @@ pub fn compile_documents_with(
             let mut calls: Vec<(usize, Vec<String>)> = Vec::with_capacity(group.len());
             // The namespace information of the documents, one constant per distinct table.
             let mut tables: Vec<String> = Vec::new();
-            for ((index, name, _, _), transformed) in group.iter().zip(&transformed) {
+            for ((index, name, _, _), transformed) in group.iter().zip(owned_transformed) {
                 let functions = functions_of_group();
                 let document = &mut compiled[*index];
                 let Some(namespaces) = &transformed.namespaces else {
@@ -293,7 +346,20 @@ pub fn generate_file_with(
     documents: &[(&str, &str)],
     options: &TransformOptions,
 ) -> GeneratedFile {
-    file_of(assembly_name, root_uri, compile_documents_with(host, documents, Some(root_uri), options))
+    generate_file_with_auxiliary(host, assembly_name, root_uri, documents, &[], options)
+}
+
+/// [`generate_file_with`] with auxiliary documents from other groups of the same crate
+/// supplied for compile-time `MergeResourceInclude` resolution (#2310).
+pub fn generate_file_with_auxiliary(
+    host: &EmitterHost<'_>,
+    assembly_name: &str,
+    root_uri: &str,
+    documents: &[(&str, &str)],
+    auxiliary: &[AuxiliaryDocument<'_>],
+    options: &TransformOptions,
+) -> GeneratedFile {
+    file_of(assembly_name, root_uri, compile_documents_with_auxiliary(host, documents, auxiliary, Some(root_uri), options))
 }
 
 /// The generated file of the compiled documents of an assembly.
@@ -721,6 +787,18 @@ pub struct ClassGroup<'a> {
 /// ones the type system of the host states for that type. A question the type system
 /// cannot answer for a document makes the class not eligible, with the question.
 pub fn generate_class_file_with(host: &EmitterHost<'_>, group: &ClassGroup<'_>, options: &TransformOptions) -> Result<ClassFile, String> {
+    generate_class_file_with_auxiliary(host, group, &[], options)
+}
+
+/// [`generate_class_file_with`] with auxiliary documents from other groups of the same crate
+/// supplied for compile-time `MergeResourceInclude` resolution (#2310). Only `group.documents`
+/// are emitted into the class file and its loader table.
+pub fn generate_class_file_with_auxiliary(
+    host: &EmitterHost<'_>,
+    group: &ClassGroup<'_>,
+    auxiliary: &[AuxiliaryDocument<'_>],
+    options: &TransformOptions,
+) -> Result<ClassFile, String> {
     let types = host.types;
     let (documents, module_path) = (group.documents, group.module_path);
     if documents.is_empty() {
@@ -729,18 +807,27 @@ pub fn generate_class_file_with(host: &EmitterHost<'_>, group: &ClassGroup<'_>, 
     let class = types
         .class_of(&*group.class)
         .ok_or_else(|| format!("{} is not a class of the object model", group.class.full_name()))?;
-    let sources: Vec<DocumentSource<'_>> = documents
-        .iter()
-        .enumerate()
-        .map(|(index, (name, xaml, base_uri))| DocumentSource {
-            name,
-            xaml,
-            base_uri: base_uri.clone(),
-            root_type: (index == 0).then(|| group.class.clone()),
-        })
-        .collect();
-    let transformed = transform_group(host.type_system.clone(), &sources, options, &host.parsers)
+    let aux_count = auxiliary.len();
+    let owned_count = documents.len();
+    let mut sources: Vec<DocumentSource<'_>> = Vec::with_capacity(aux_count + owned_count);
+    // Transform auxiliary merge targets BEFORE owned documents so chained `MergeResourceInclude`
+    // dictionaries have already inlined their own merged entries before the class document merges
+    // them (#2310).
+    sources.extend(auxiliary.iter().map(|document| DocumentSource {
+        name: document.name,
+        xaml: document.xaml,
+        base_uri: document.uri.clone(),
+        root_type: None,
+    }));
+    sources.extend(documents.iter().enumerate().map(|(index, (name, xaml, base_uri))| DocumentSource {
+        name,
+        xaml,
+        base_uri: base_uri.clone(),
+        root_type: (index == 0).then(|| group.class.clone()),
+    }));
+    let all_transformed = transform_group(host.type_system.clone(), &sources, options, &host.parsers)
         .map_err(|error| format!("{CLASS_GROUP_NOT_TRANSFORMED}{}", error.message()))?;
+    let (aux_transformed, transformed) = all_transformed.split_at(aux_count);
     let constructor = match group.constructor {
         Some(constructor) => Some(Constructor::from(constructor)),
         None => Constructor::of(types, &group.class, class, &transformed[0].configuration)?,
@@ -787,13 +874,31 @@ pub fn generate_class_file_with(host: &EmitterHost<'_>, group: &ClassGroup<'_>, 
         }
         names.push(function_name);
     }
+    for (aux, document) in auxiliary.iter().zip(aux_transformed) {
+        if let (Some(build_path), Some(build), Some(root_class)) =
+            (aux.build_path, &document.build, root_value_handle_of(types, &document.root))
+        {
+            functions.insert_value(build, build_path, root_class);
+        }
+    }
 
     // The units the compiled markup is partitioned into (#568, step 2 of
     // docs/porting/theme-trimming.md): every document a merge inlined into another one is a unit
     // of its own unless it is ambient. Planned from the documents and from where the merges took
     // the entries from.
     let origins = transformed[0].configuration.get_extra::<MergedEntryOrigins>().ok();
-    let plan = origins.as_ref().and_then(|origins| theme_unit_graph::plan(documents, &origins.documents()));
+    let plan = origins.as_ref().and_then(|origins| {
+        if auxiliary.is_empty() {
+            theme_unit_graph::plan(documents, &origins.documents())
+        } else {
+            let mut all_documents = Vec::with_capacity(owned_count + auxiliary.len());
+            all_documents.extend_from_slice(documents);
+            all_documents.extend(auxiliary.iter().map(|document| {
+                (document.name.to_string(), document.xaml.to_string(), document.uri.clone())
+            }));
+            theme_unit_graph::plan(&all_documents, &origins.documents())
+        }
+    });
     if let (Some(origins), Some(plan)) = (&origins, &plan) {
         let unit_names = plan.units.iter().map(|unit| unit.name.clone()).collect();
         functions.set_units(UnitEmission::new(origins.clone(), plan.unit_of_uri.clone(), unit_names));
