@@ -58812,6 +58812,24 @@
       "file": "src/FerroUI.Controls/back_navigation.rs",
       "law": "FerroLean.Src.FerroUIControls.RootPart03.back_navigation_dispatch_priority_and_enable_guard",
       "pattern": "pub fn get_is_back_gesture_enabled\\(element: &Control\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_android.predictive_back_edge_mapping",
+      "file": "src/Android/FerroUI.Android/platform/android_system_navigation_manager.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootPart02.android_predictive_back_callback_and_edge_mapping",
+      "pattern": "pub\\(crate\\) fn back_gesture_event_args\\(event: &AndroidBackEvent\\) -> BackGestureEventArgs"
+    },
+    {
+      "id": "src.ferro_ui_base.needs_can_go_back_default_false",
+      "file": "src/FerroUI.Base/platform/system_navigation_manager_impl.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootPart02.android_predictive_back_callback_and_edge_mapping",
+      "pattern": "fn needs_can_go_back\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_controls.can_take_back_dedup",
+      "file": "src/FerroUI.Controls/back_navigation.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootPart02.android_predictive_back_callback_and_edge_mapping",
+      "pattern": "pub\\(crate\\) fn can_take_back\\(&self\\) -> bool"
     }
   ]
 }
