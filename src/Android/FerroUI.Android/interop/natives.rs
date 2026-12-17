@@ -212,6 +212,16 @@ fn register_all() {
                 ),
                 native!(c"nativeOnStart", c"(J)V", activity_on_start as unsafe extern "system" fn(_, _, _)),
                 native!(c"nativeOnStop", c"(J)V", activity_on_stop as unsafe extern "system" fn(_, _, _)),
+                native!(
+                    c"nativeOnTrimMemory",
+                    c"(JI)V",
+                    activity_on_trim_memory as unsafe extern "system" fn(_, _, _, _)
+                ),
+                native!(
+                    c"nativeOnLowMemory",
+                    c"(J)V",
+                    activity_on_low_memory as unsafe extern "system" fn(_, _, _)
+                ),
                 native!(c"nativeOnResume", c"(J)V", activity_on_resume as unsafe extern "system" fn(_, _, _)),
                 native!(c"nativeOnDestroy", c"(J)V", activity_on_destroy as unsafe extern "system" fn(_, _, _)),
             ],
@@ -582,6 +592,22 @@ unsafe extern "system" fn activity_on_stop(_env: *mut JNIEnv, _class: jobject, h
     guard((), || {
         if let Some(activity) = FerroActivity::from_handle(handle) {
             activity.on_stop();
+        }
+    });
+}
+
+unsafe extern "system" fn activity_on_trim_memory(_env: *mut JNIEnv, _class: jobject, handle: jlong, level: jint) {
+    guard((), || {
+        if let Some(activity) = FerroActivity::from_handle(handle) {
+            activity.on_trim_memory(level);
+        }
+    });
+}
+
+unsafe extern "system" fn activity_on_low_memory(_env: *mut JNIEnv, _class: jobject, handle: jlong) {
+    guard((), || {
+        if let Some(activity) = FerroActivity::from_handle(handle) {
+            activity.on_low_memory();
         }
     });
 }

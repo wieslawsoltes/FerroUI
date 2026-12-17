@@ -4,7 +4,8 @@ import FerroLean.Core.Models.GeometryAndTransforms
   # FerroLean.Core.Models.Types
 -/
 
-namespace FerroLean
+namespace FerroLean.Core.Models.Types
+open FerroLean.Core.Models.GeometryAndTransforms
 
 /-- Exact mirror of `ferroui_base::data::BindingPriority` (`#[repr(i32)]`).
     Lower numeric rank means strictly higher precedence. -/
@@ -18,9 +19,8 @@ inductive BindingPriority where
   | unset        -- i32::MAX (2147483647)
   deriving Repr, DecidableEq, Inhabited
 
-end FerroLean
 
-namespace FerroLean.BindingPriority
+namespace BindingPriority
 
 /-- Exact Rust `#[repr(i32)]` discriminant from `src/FerroUI.Base/data/binding_priority.rs`. -/
 def toI32 : BindingPriority → Int
@@ -63,9 +63,8 @@ theorem le_refl (a : BindingPriority) : a ≤ a := Nat.le_refl _
 theorem le_trans {a b c : BindingPriority} (h1 : a ≤ b) (h2 : b ≤ c) : a ≤ c :=
   Nat.le_trans h1 h2
 
-end FerroLean.BindingPriority
+end BindingPriority
 
-namespace FerroLean
 
 /-- Exact mirror of `ferroui_base::property_store::FrameType` (`frame_priority.rs`). -/
 inductive FrameType where
@@ -74,9 +73,8 @@ inductive FrameType where
   | theme                -- 2
   deriving Repr, DecidableEq, Inhabited
 
-end FerroLean
 
-namespace FerroLean.FrameType
+namespace FrameType
 
 def toNat : FrameType → Nat
   | .style                => 0
@@ -89,9 +87,8 @@ def ofNat? : Nat → Option FrameType
   | 2 => some .theme
   | _ => none
 
-end FerroLean.FrameType
+end FrameType
 
-namespace FerroLean
 
 /-- Exact mirror of `FramePriority::new` (`src/FerroUI.Base/property_store/frame_priority.rs`):
     `p = if prio > 0 { prio } else { prio + 1 }; (p * 3 + type_) as i8`. -/
@@ -109,9 +106,8 @@ inductive FVal where
   | fin (v : Int)
   deriving Repr, DecidableEq, Inhabited
 
-end FerroLean
 
-namespace FerroLean.FVal
+namespace FVal
 
 def isNaN : FVal → Bool
   | .nan => true
@@ -136,4 +132,39 @@ def lt (a b : FVal) : Bool :=
   | .fin _, .posInf => true
   | _, _ => false
 
-end FerroLean.FVal
+def isFinite : FVal → Bool
+  | .fin _ => true
+  | _      => false
+
+def minF (a b : FVal) : FVal :=
+  match a, b with
+  | .nan, _ | _, .nan => .nan
+  | .posInf, x | x, .posInf => x
+  | .fin x, .fin y => .fin (if x ≤ y then x else y)
+
+def maxF (a b : FVal) : FVal :=
+  match a, b with
+  | .nan, _ | _, .nan => .nan
+  | .posInf, _ | _, .posInf => .posInf
+  | .fin x, .fin y => .fin (if x ≥ y then x else y)
+
+def addF (a b : FVal) : FVal :=
+  match a, b with
+  | .nan, _ | _, .nan => .nan
+  | .posInf, _ | _, .posInf => .posInf
+  | .fin x, .fin y => .fin (x + y)
+
+def subFin (a : FVal) (m : Int) : FVal :=
+  match a with
+  | .nan    => .nan
+  | .posInf => .posInf
+  | .fin x  => .fin (x - m)
+
+def clampNonNeg : FVal → FVal
+  | .nan    => .nan
+  | .posInf => .posInf
+  | .fin x  => .fin (if x < 0 then 0 else x)
+
+end FVal
+
+end FerroLean.Core.Models.Types

@@ -1,34 +1,26 @@
-import FerroLean.Core.Models.Types
-
-/-!
-  # FerroLean.Src.Behaviors.FerroUIXamlInteractivity
--/
-
-namespace FerroLean.FVal
-
-def gt (a b : FVal) : Bool := lt b a
-
-end FerroLean.FVal
-
-namespace FerroLean.DirectDockBehaviors
-
--- 7. src/Behaviors/FerroUI.Xaml.Interactivity (`comparison_condition_type_helper.rs:L87-111`)
-inductive CmpCond | eq | neq | lt | lte | gt | gte
-  deriving Repr, DecidableEq
-
-def evalCmpCond (op : CmpCond) (c : Ordering) : Bool :=
-  match op with
-  | .eq  => c == .eq
-  | .neq => c != .eq
-  | .lt  => c == .lt
-  | .lte => c != .gt
-  | .gt  => c == .gt
-  | .gte => c != .lt
-
-theorem behaviors_interactivity_cmp_duality (c : Ordering) :
-    evalCmpCond .eq c = !evalCmpCond .neq c ∧
-    evalCmpCond .lt c = !evalCmpCond .gte c ∧
-    evalCmpCond .gt c = !evalCmpCond .lte c := by
-  cases c <;> decide
-
-end FerroLean.DirectDockBehaviors
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Actions
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.ActionsFiles
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Behaviors
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.BehaviorsFiles
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Collections
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.CollectionsFiles
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Contract
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.ContractFiles
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Core
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.CoreFiles
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Events
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.EventsFiles
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.FerroObject
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.FerroObjectFiles
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.HelpersFiles
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.MarkupTypes
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.MarkupTypesFiles
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.RootFiles
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.RootPart01
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.RootPart02
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.StyledElement
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.StyledElementFiles
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Templates
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.TemplatesFiles
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.Triggers
+import FerroLean.Src.Behaviors.FerroUIXamlInteractivity.TriggersFiles

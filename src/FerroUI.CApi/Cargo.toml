@@ -142,9 +142,9 @@ lifetimes = []
 # Assets served by the host (#2113, docs/c-abi.md, section 30): loaders of URI schemes of the host,
 # synchronous and asynchronous, with fetched assets kept. With the group `assets` of a manifest.
 assets = ["dep:url"]
-# Frames paced by the host and its clock (#2113, section 30): `ferro_app_frames_from_host`,
+# Frames paced by the host and its clock (#2113, #2260, section 30): `ferro_app_frames_from_host`,
 # `ferro_app_frame`, `ferro_app_set_clock`. With the group `host` of a manifest.
-host-frames = ["ferroui-base/host-frames"]
+host-frames = []
 # Compiled markup through the ABI (#2114, docs/c-abi.md, section 31): `ferro_compiled_load`
 # creates a document compiled into a library for one application (`scripts/capi/app_library.py`,
 # the `markup` of its manifest) with its named elements. With the group `compiled` of a manifest.

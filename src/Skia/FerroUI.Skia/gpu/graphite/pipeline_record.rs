@@ -211,6 +211,7 @@ pub(crate) fn precompile(
     std::thread::Builder::new()
         .name("ferroui-graphite-precompile".to_owned())
         .spawn(move || {
+            let _pool = super::AutoReleasePool::new();
             let precompile = precompile;
             let mut taken = 0;
             for record in &records {

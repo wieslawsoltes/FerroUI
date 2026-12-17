@@ -2,7 +2,7 @@
   # FerroLean.Src.Markup.FerroUIMarkupXamlLoader.Parsers
 -/
 
-namespace FerroLean.MarkupXamlLoader.Parsers
+namespace FerroLean.Src.Markup.FerroUIMarkupXamlLoader.Parsers
 
 def propRefSyntaxValid (colons dots nameLen : Nat) : Bool :=
   decide (colons ≤ 1) && decide (dots ≤ 1) && decide (0 < nameLen)
@@ -17,4 +17,4 @@ theorem property_reference_unique_colon_dot_and_nonempty_name (c d n : Nat) :
   simp only [Bool.and_eq_true, decide_eq_true_eq]
   omega
 
-end FerroLean.MarkupXamlLoader.Parsers
+end FerroLean.Src.Markup.FerroUIMarkupXamlLoader.Parsers
