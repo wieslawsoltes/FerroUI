@@ -4725,7 +4725,14 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn prefers_primitive_batches(&self) -> bool {
-        self.groups.is_none()
+        #[cfg(any(not(target_os = "emscripten"), test))]
+        {
+            self.groups.is_none()
+        }
+        #[cfg(not(any(not(target_os = "emscripten"), test)))]
+        {
+            true
+        }
     }
 
     fn draw_primitive_batches(&mut self, batches: &[ferroui_base::rendering::UiPrimitiveBatch<'_>]) {
