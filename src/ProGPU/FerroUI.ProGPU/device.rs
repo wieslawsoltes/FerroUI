@@ -1138,6 +1138,20 @@ impl ProGpuDevice {
     /// pixels of a texture of `RGBA8Unorm` made by [`create_target`](Self::create_target). The
     /// queue copies them before the work submitted after the call.
     pub fn write_rgba8(&self, texture: WGPUTexture, width: u32, height: u32, pixels: &[u8]) {
+        self.write_rgba8_region(texture, 0, 0, width, height, pixels);
+    }
+
+    /// Writes `pixels` (`RGBA`, rows of `width * 4` bytes) into a sub-rectangle at
+    /// `(origin_x, origin_y)` of a `RGBA8Unorm` texture on the device queue.
+    pub(crate) fn write_rgba8_region(
+        &self,
+        texture: WGPUTexture,
+        origin_x: u32,
+        origin_y: u32,
+        width: u32,
+        height: u32,
+        pixels: &[u8],
+    ) {
         self.enter();
         let bytes = width as usize * height as usize * 4;
         if width == 0 || height == 0 || pixels.len() < bytes {
@@ -1148,7 +1162,12 @@ impl ProGpuDevice {
         unsafe {
             wgpuQueueWriteTexture(
                 self.queue,
-                &WGPUTexelCopyTextureInfo { texture, mipLevel: 0, origin: WGPUOrigin3D { x: 0, y: 0, z: 0 }, aspect: WGPUTextureAspect_All },
+                &WGPUTexelCopyTextureInfo {
+                    texture,
+                    mipLevel: 0,
+                    origin: WGPUOrigin3D { x: origin_x, y: origin_y, z: 0 },
+                    aspect: WGPUTextureAspect_All,
+                },
                 pixels.as_ptr() as *const c_void,
                 bytes,
                 &WGPUTexelCopyBufferLayout { offset: 0, bytesPerRow: width * 4, rowsPerImage: height },
@@ -1464,6 +1483,9 @@ impl ProGpuEngine {
     /// before the first frame (#480, #481, #1586).
     #[cfg(not(target_os = "emscripten"))]
     fn maybe_prewarm_from_env(&self) {
+        if !self.should_auto_prewarm() {
+            return;
+        }
         let Some(path) = self.pipeline_record_path.as_ref() else {
             return;
         };
@@ -1828,6 +1850,15 @@ impl ProGpuEngine {
         // until the immediately following render_scene call returns.
         unsafe {
             progpu_native_engine_set_present_copy(self.enter(), src as usize, dst as usize);
+        }
+    }
+
+    /// Clears any pending present copy scheduled via [`set_present_copy`](Self::set_present_copy)
+    /// (for example when a layer render fails before submission).
+    pub(crate) fn clear_present_copy(&self) {
+        // SAFETY: passing (0, 0) clears `pending_present_copy_source/destination` in the engine.
+        unsafe {
+            progpu_native_engine_set_present_copy(self.enter(), 0, 0);
         }
     }
 

@@ -375,7 +375,8 @@ pub(crate) fn lighting_texture(
         return many_lights_pass(device, None, (width, height), &lights);
     }
     let floats = blocks::lighting(lighting, output, origin, to_local);
-    let bytes: Vec<u8> = floats.iter().flat_map(|value| value.to_ne_bytes()).collect();
+    let mut byte_buf = [0u8; blocks::LIGHTING_FLOATS * 4];
+    let bytes = copy_floats_to_bytes(&floats, &mut byte_buf);
     with_pipeline(device, |pipeline| {
         POOL.with(|pool| {
             let mut pool = pool.borrow_mut();
@@ -1223,6 +1224,14 @@ pub(crate) fn pooled_texture(device: &Arc<VelloWgpuDevice>, width: u32, height: 
     })
 }
 
+fn copy_floats_to_bytes<'a>(floats: &[f32], buf: &'a mut [u8]) -> &'a [u8] {
+    let len = floats.len() * 4;
+    for (slot, &value) in buf[..len].chunks_exact_mut(4).zip(floats.iter()) {
+        slot.copy_from_slice(&value.to_ne_bytes());
+    }
+    &buf[..len]
+}
+
 /// Runs `program` with `uniforms` over `inputs` (textures of the pool of
 /// one size) into a texture of the pool of that size, and returns it. The
 /// pass is submitted: it reads what was submitted into the inputs before,
@@ -1242,7 +1251,8 @@ fn run_layer_pass(
         return None;
     }
     let output = pooled_texture(device, first.width(), first.height());
-    let bytes: Vec<u8> = uniforms.iter().flat_map(|value| value.to_ne_bytes()).collect();
+    let mut byte_buf = [0u8; blocks::LIGHTING_FLOATS * 4];
+    let bytes = copy_floats_to_bytes(uniforms, &mut byte_buf);
     with_layer_pipeline(device, program, |pipeline| {
         let ids = [first.id(), inputs.get(1).map_or(0, |input| input.id())];
         let index = match pipeline.bind_groups.iter().position(|(key, _)| *key == ids) {
@@ -1420,6 +1430,8 @@ struct ManyLightsPipeline {
     buffer: wgpu::Buffer,
     /// The image of the lights and the rows it holds; it grows and is written each pass.
     rows: Option<(wgpu::Texture, wgpu::TextureView, u32)>,
+    /// Scratch buffer reused across passes when uploading light rows.
+    row_bytes: Vec<u8>,
     /// By the id of the content (0 for none).
     bind_groups: Vec<(u64, wgpu::BindGroup)>,
 }
@@ -1481,6 +1493,7 @@ fn many_lights_pass(
                 layout,
                 buffer,
                 rows: None,
+                row_bytes: Vec::new(),
                 bind_groups: Vec::new(),
             });
             pipelines.len() - 1
@@ -1503,8 +1516,12 @@ fn many_lights_pass(
             pipeline.bind_groups.clear();
             ALLOCATIONS.with(|count| count.set(count.get() + 1));
         }
+        pipeline.row_bytes.clear();
+        pipeline.row_bytes.reserve(lights.rows.len() * 4);
+        for &value in &lights.rows {
+            pipeline.row_bytes.extend_from_slice(&value.to_ne_bytes());
+        }
         let (texture, view, _) = pipeline.rows.as_ref()?;
-        let row_bytes: Vec<u8> = lights.rows.iter().flat_map(|value| value.to_ne_bytes()).collect();
         device.queue().write_texture(
             wgpu::TexelCopyTextureInfo {
                 texture,
@@ -1512,7 +1529,7 @@ fn many_lights_pass(
                 origin: wgpu::Origin3d::ZERO,
                 aspect: wgpu::TextureAspect::All,
             },
-            &row_bytes,
+            &pipeline.row_bytes,
             wgpu::TexelCopyBufferLayout {
                 offset: 0,
                 bytes_per_row: Some(LIGHT_ROW_TEXELS * 16),
@@ -1548,8 +1565,9 @@ fn many_lights_pass(
                 pipeline.bind_groups.len() - 1
             }
         };
-        let head: Vec<u8> = lights.head.iter().flat_map(|value| value.to_ne_bytes()).collect();
-        device.queue().write_buffer(&pipeline.buffer, 0, &head);
+        let mut head_buf = [0u8; blocks::HEAD_FLOATS * 4];
+        let head = copy_floats_to_bytes(&lights.head, &mut head_buf);
+        device.queue().write_buffer(&pipeline.buffer, 0, head);
         let mut encoder = device
             .device()
             .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("FerroUI many lights") });
