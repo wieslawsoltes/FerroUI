@@ -2,10 +2,15 @@
 //! feature `http`, `https:`. Applications with another source implement `IFontFaceFetcher`.
 
 use crate::web_font_collection::{FontFetchError, FontFetchResult, IFontFaceFetcher};
-use ferroui_base::platform::IAssetLoader;
+use ferroui_base::platform::{
+    IAssetLoader, IWebResourceLoader, ResourceDestination, WebResourceError, WebResourceLoader,
+    WebResourceRequest,
+};
+use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::utilities::UriRef;
 use ferroui_base::{FerroLocator, LocatorExtensions};
 use std::io::Read;
+use std::rc::Rc;
 use std::time::Duration;
 
 /// The limits of fetching a font.
@@ -149,7 +154,92 @@ pub(crate) fn fetch_http(url: &str, options: &FontFetchOptions) -> FontFetchResu
     }
 }
 
-/// Fetches fonts from `data:`, `ferres:`, `resm:`, `file:` and, with the feature `http`, `https:`.
+fn map_web_resource_error(error: WebResourceError) -> FontFetchError {
+    match error {
+        WebResourceError::NotFound(_) => FontFetchError::NotFound,
+        WebResourceError::Forbidden(msg) | WebResourceError::UnsupportedScheme(msg) => {
+            FontFetchError::Forbidden(msg)
+        }
+        WebResourceError::SizeLimitExceeded { limit } => {
+            FontFetchError::Forbidden(format!("the font is over the size limit ({limit} bytes)"))
+        }
+        WebResourceError::InvalidUri(msg)
+        | WebResourceError::Network(msg)
+        | WebResourceError::Io(msg) => FontFetchError::Network(msg),
+        WebResourceError::Timeout => FontFetchError::Network("font fetch timed out".into()),
+        WebResourceError::Canceled => FontFetchError::Network("font fetch canceled".into()),
+    }
+}
+
+/// Bridges the shared universal [`IWebResourceLoader`] contract into [`IFontFaceFetcher`].
+///
+/// Allows `WebFontCollection` to reuse the application's configured HTTP connection pool,
+/// authentication headers, browser `fetch()` bridge, custom URI schemes, disk cache, and
+/// `MemoryTrimLevel` budget with zero duplicate transport setup.
+pub struct WebResourceFontFetcher {
+    loader: Option<Rc<dyn IWebResourceLoader>>,
+    options: FontFetchOptions,
+}
+
+impl Default for WebResourceFontFetcher {
+    fn default() -> Self {
+        Self::new(None, FontFetchOptions::default())
+    }
+}
+
+impl WebResourceFontFetcher {
+    /// Creates a font fetcher backed by `loader` (or [`WebResourceLoader::current`] when `None`).
+    pub fn new(loader: Option<Rc<dyn IWebResourceLoader>>, options: FontFetchOptions) -> Self {
+        Self { loader, options }
+    }
+
+    fn dispatch_with_loader(
+        loader: Rc<dyn IWebResourceLoader>,
+        url: &str,
+        options: FontFetchOptions,
+        completion: Box<dyn FnOnce(FontFetchResult)>,
+    ) {
+        if let Ok(parsed) = url::Url::parse(url) {
+            if parsed.scheme().eq_ignore_ascii_case("http") && !options.allow_insecure_http {
+                completion(Err(FontFetchError::Forbidden("plain HTTP is not allowed".into())));
+                return;
+            }
+        }
+        let request = match WebResourceRequest::parse(url) {
+            Ok(req) => req
+                .with_destination(ResourceDestination::Font)
+                .with_max_size(options.max_size)
+                .with_timeout(options.timeout),
+            Err(err) => {
+                completion(Err(map_web_resource_error(err)));
+                return;
+            }
+        };
+        let fut = async move {
+            let outcome = match loader.load(request, &CancellationToken::none()).await {
+                Ok(lease) => {
+                    let bytes = lease.as_bytes().to_vec();
+                    drop(lease);
+                    Ok(bytes)
+                }
+                Err(err) => Err(map_web_resource_error(err)),
+            };
+            completion(outcome);
+        };
+        let _ = Dispatcher::ui_thread().spawn_local(fut);
+    }
+}
+
+impl IFontFaceFetcher for WebResourceFontFetcher {
+    fn fetch(&self, url: &str, completion: Box<dyn FnOnce(FontFetchResult)>) {
+        let loader = self.loader.clone().unwrap_or_else(WebResourceLoader::current);
+        Self::dispatch_with_loader(loader, url, self.options, completion);
+    }
+}
+
+/// Fetches fonts from `data:`, `ferres:`, `resm:`, `file:` and, when a shared
+/// [`IWebResourceLoader`] is registered (e.g. via `ferroui-resources-web`) or the `http` /
+/// `browser` features are enabled, from `https:` and custom schemes.
 /// What takes time runs on another thread, and the result comes back on the UI thread.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct DefaultFontFaceFetcher {
@@ -169,7 +259,24 @@ impl IFontFaceFetcher for DefaultFontFaceFetcher {
             completion(decode_data_url(url, options.max_size));
             return;
         }
-        let Ok(parsed) = url::Url::parse(url) else {
+        let parsed = url::Url::parse(url).ok();
+        // Delegate network, relative, or custom schemes to an explicitly installed universal
+        // `IWebResourceLoader` (for example configured via `ferroui-resources-web`) whenever it
+        // supports the request, so fonts share connection pools, headers, and caches with images
+        // and other assets.
+        let is_local_builtin = parsed
+            .as_ref()
+            .is_some_and(|u| matches!(u.scheme(), "ferres" | "resm" | "file"));
+        if !is_local_builtin {
+            if let (Some(loader), Ok(req)) = (WebResourceLoader::try_current(), WebResourceRequest::parse(url)) {
+                let req = req.with_destination(ResourceDestination::Font);
+                if loader.can_load(&req) {
+                    WebResourceFontFetcher::dispatch_with_loader(loader, url, options, completion);
+                    return;
+                }
+            }
+        }
+        let Some(parsed) = parsed else {
             // A relative URL: the page resolves it against its own address.
             #[cfg(all(feature = "browser", target_family = "wasm"))]
             crate::browser_fetcher::fetch(url, options.max_size, completion);
