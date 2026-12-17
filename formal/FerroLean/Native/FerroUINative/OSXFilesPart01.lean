@@ -220,4 +220,31 @@ theorem src_osx_top_level_impl_top_level_impl_type_contract (s : FerroLean.Core.
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
+/-- Timer backing mode for `PlatformRenderTimer` on macOS (#2369). -/
+inductive RenderTimerMode where
+  | displayLink
+  | fallback
+  deriving DecidableEq
+
+/-- Selects the macOS render timer backing mode based on whether any active display is available. -/
+def selectRenderTimerMode (hasActiveDisplay : Bool) : RenderTimerMode :=
+  if hasActiveDisplay then .displayLink else .fallback
+
+/-- Promotes a fallback timer to a display link once a display wakes. -/
+def promoteOnDisplayWake (mode : RenderTimerMode) (hasActiveDisplay : Bool) : RenderTimerMode :=
+  match mode with
+  | .displayLink => .displayLink
+  | .fallback => if hasActiveDisplay then .displayLink else .fallback
+
+/-- `native/FerroUI.Native/src/OSX/PlatformRenderTimer.mm` (L145-L215): When every display is asleep
+    (`CVDisplayLinkCreateWithActiveCGDisplays` fails with `-6661`), `PlatformRenderTimer` falls back
+    to a 60 Hz dispatch timer instead of failing, and promotes to `CVDisplayLink` when a display wakes (#2369). -/
+theorem src_osx_platform_render_timer_asleep_display_fallback :
+    selectRenderTimerMode false = .fallback ∧
+    selectRenderTimerMode true = .displayLink ∧
+    promoteOnDisplayWake .fallback true = .displayLink ∧
+    promoteOnDisplayWake .fallback false = .fallback ∧
+    promoteOnDisplayWake .displayLink true = .displayLink := by
+  decide
+
 end FerroLean.Native.FerroUINative.OSXFilesPart01
