@@ -11,6 +11,7 @@ import FerroLean.Src.FerroUIEditCore.HighlightingFiles
 import FerroLean.Src.FerroUIEditCore.RegexSyntax
 import FerroLean.Src.FerroUIEditCore.Root
 import FerroLean.Src.FerroUIEditCore.RootFiles
+import FerroLean.Src.FerroUIEditCore.RopeCrlfAndArenaAnchors
 import FerroLean.Src.FerroUIEditCore.Search
 import FerroLean.Src.FerroUIEditCore.SearchFiles
 import FerroLean.Src.FerroUIEditCore.Snippets

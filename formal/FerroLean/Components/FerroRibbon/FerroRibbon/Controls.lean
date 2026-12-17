@@ -16,7 +16,6 @@ theorem ribbon_dialog_deferral_oneshot_and_generation_fence (out g : Nat) (c : B
     canCommitClose 0 false g g = true ∧
     canCommitClose (out + 1) c g g = false := by
   unfold completeDeferral canCommitClose
-  have hne : g ≠ g + 1 := by omega
-  cases c <;> simp [hne]
+  cases c <;> simp
 
 end FerroLean.Components.FerroRibbon.FerroRibbon.Controls

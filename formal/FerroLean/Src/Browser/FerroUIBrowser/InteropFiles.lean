@@ -109,4 +109,11 @@ theorem interop_timer_helper_module_exports_contract (off len total subOff subLe
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
+/-- `src/Browser/FerroUI.Browser/interop/window_helper.rs` (L9-L15): window_helper.rs (`HOST_KIND_*`): 4 host-kind discriminants are pairwise distinct and clamping raw tags into [0, 3] is bounded & idempotent. -/
+theorem interop_window_helper_host_kind_discriminants_valid (raw : Nat) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3] = true ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ≤ 3) ∧
+    FerroLean.Core.Models.FileInvariants.clampNat 0 3 (FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw :=
+  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
+
 end FerroLean.Src.Browser.FerroUIBrowser.InteropFiles
