@@ -33,4 +33,20 @@ theorem callback_token_alloc_fresh_and_wf (r : TokenRegistry) (hwf : r.wellForme
     · have hlt := hwf t hmem
       omega
 
+def defaultXmlNamespace : String := "https://github.com/ferroui"
+
+def controlsXmlnsMappings : List (String × String) :=
+  [ (defaultXmlNamespace, "FerroBoard.Controls")
+  , (defaultXmlNamespace, "FerroBoard.Controls.Icons")
+  , (defaultXmlNamespace, "FerroBoard.Controls.Primitives")
+  , (defaultXmlNamespace, "FerroBoard.Controls.Themes")
+  , (defaultXmlNamespace, "FerroBoard.Controls.Views")
+  ]
+
+theorem ferroboard_controls_default_xmlns_complete_and_distinct :
+    controlsXmlnsMappings.length = 5 ∧
+    (∀ entry ∈ controlsXmlnsMappings, entry.1 = defaultXmlNamespace) ∧
+    (controlsXmlnsMappings.map Prod.snd).Nodup := by
+  decide
+
 end FerroLean.Components.FerroBoard.FerroBoardControls.Root
