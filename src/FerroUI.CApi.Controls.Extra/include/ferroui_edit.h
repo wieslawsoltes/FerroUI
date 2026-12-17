@@ -1716,6 +1716,14 @@ FerroStatus ferro_text_editor_write_bom(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_editor_set_write_bom(FerroHandle object, bool write_bom);
 
+// Calls `ferroui_edit::TextEditor::load_file`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_editor_load_file(FerroHandle object, FerroHandle file, int64_t* operation);
+
+// Calls `ferroui_edit::TextEditor::save_file`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_editor_save_file(FerroHandle object, FerroHandle file, int64_t* operation);
+
 // Calls `ferroui_edit::TextEditor::text_area`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_editor_text_area(FerroHandle object, FerroHandle* out);

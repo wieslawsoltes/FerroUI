@@ -294,6 +294,7 @@ pub(crate) fn spawn(work: impl Future<Output = Result<Outcome>> + 'static) -> Re
 /// An operation that has ended already, with `result`: for a call that knows its answer at once (a
 /// service the platform does not have). The completion is still delivered from the dispatcher.
 /// UI thread only.
+#[cfg_attr(not(any(feature = "services", test)), allow(dead_code))]
 pub(crate) fn completed(result: Result<Outcome>) -> Result<i64> {
     thread::check()?;
     let id = insert(None, false);
