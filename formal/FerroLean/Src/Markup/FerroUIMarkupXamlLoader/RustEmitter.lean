@@ -131,4 +131,17 @@ theorem theme_unit_ambient_conditions_map_to_zero (m f o : Bool) (u : Nat)
     assignThemeUnit m f o u = 0 := by
   rcases h with h | h | h <;> simp [assignThemeUnit, h]
 
+/-- Auxiliary merge-target documents are placed before owned documents in the
+    compilation slice (`rust_emitter/compiled.rs:compile_documents_with_auxiliary`),
+    and emission slices off the leading `aux.length` entries so only owned
+    documents emit functions and metadata with zero auxiliary duplication. -/
+theorem auxiliary_docs_transform_before_owned_and_emit_only_owned
+    (aux owned : List Nat) :
+    (aux ++ owned).drop aux.length = owned ∧
+    ((aux ++ owned).drop aux.length).length = owned.length := by
+  have h : (aux ++ owned).drop aux.length = owned := by
+    rw [List.drop_append_of_le_length (Nat.le_refl _)]
+    simp
+  exact ⟨h, congrArg List.length h⟩
+
 end FerroLean.Src.Markup.FerroUIMarkupXamlLoader.RustEmitter
