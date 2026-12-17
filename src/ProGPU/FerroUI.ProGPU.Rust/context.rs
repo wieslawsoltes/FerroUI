@@ -171,6 +171,10 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
         }
     }
 
+    fn poll_pending_gpu_work(&self) -> bool {
+        self.gpu.as_ref().is_some_and(|gpu| gpu.poll_pending_reclaim())
+    }
+
     fn dispose(&self) {
         self.disposed.set(true);
         if let Some(gpu) = self.gpu.as_ref() {

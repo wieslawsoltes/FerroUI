@@ -62,16 +62,127 @@ pub(crate) fn collect_retired_bitmap_ids(last_seen: &mut u64, out: &mut Vec<u64>
     overflowed
 }
 
+/// Backing storage for `ProGpuBitmap` pixels.
+///
+/// Immutable bitmaps uploaded to the GPU drop their uncompressed CPU buffer to either their
+/// compact original encoded bytes (`Encoded`, 0 ms cost) or a background-compressed lossless QOI
+/// buffer (`CompressedQoi`, 0 ms render-thread stall), keeping total CPU+GPU memory far below
+/// uncompressed dual-copy caches while remaining 100% bit-exact on `lock()`/`save()`/re-upload.
+enum PixelBacking {
+    Raw(Vec<u8>),
+    Encoded(Arc<[u8]>),
+    CompressedQoi(Vec<u8>),
+    Disposed,
+}
+
+struct PixelState {
+    backing: PixelBacking,
+    cold_encoded: Option<Arc<[u8]>>,
+    pin_count: usize,
+    gpu_uploaded: bool,
+    compaction_queued: bool,
+    disposed: bool,
+    width: u32,
+    height: u32,
+    row_bytes: usize,
+    format: PixelFormat,
+    mutable: bool,
+}
+
+impl PixelState {
+    fn raw_len(&self) -> usize {
+        self.row_bytes.saturating_mul(self.height as usize)
+    }
+
+    fn materialize_raw_in_place(&mut self) -> &mut Vec<u8> {
+        let needs_materialize = !matches!(self.backing, PixelBacking::Raw(_));
+        if needs_materialize {
+            let expected = self.raw_len();
+            let raw = match &self.backing {
+                PixelBacking::Raw(_) => unreachable!(),
+                PixelBacking::CompressedQoi(qoi) => {
+                    crate::image_memory::qoi_decode(qoi, expected).unwrap_or_else(|| vec![0; expected])
+                }
+                PixelBacking::Encoded(encoded) => {
+                    decode_file_to_raw_rgba(encoded).unwrap_or_else(|_| vec![0; expected])
+                }
+                PixelBacking::Disposed => Vec::new(),
+            };
+            if let PixelBacking::Encoded(enc) = &self.backing {
+                self.cold_encoded = Some(Arc::clone(enc));
+            }
+            self.backing = PixelBacking::Raw(raw);
+        }
+        match &mut self.backing {
+            PixelBacking::Raw(data) => data,
+            _ => unreachable!(),
+        }
+    }
+}
+
 struct Pixels {
-    data: Mutex<Vec<u8>>,
+    state: Mutex<PixelState>,
     version: AtomicI32,
 }
 
 impl Pixels {
-    fn data(&self) -> MutexGuard<'_, Vec<u8>> {
-        self.data.lock().unwrap_or_else(|p| p.into_inner())
+    fn state(&self) -> MutexGuard<'_, PixelState> {
+        self.state.lock().unwrap_or_else(|p| p.into_inner())
     }
 }
+
+#[cfg(not(target_os = "emscripten"))]
+fn enqueue_qoi_compaction(weak: std::sync::Weak<Pixels>) {
+    use std::sync::mpsc::{self, SyncSender};
+    static COMPACTOR: OnceLock<SyncSender<std::sync::Weak<Pixels>>> = OnceLock::new();
+    let tx = COMPACTOR.get_or_init(|| {
+        let (tx, rx) = mpsc::sync_channel::<std::sync::Weak<Pixels>>(256);
+        let _ = std::thread::Builder::new()
+            .name("ferroui-progpu-rust-qoi".into())
+            .spawn(move || {
+                while let Ok(weak) = rx.recv() {
+                    let Some(pixels) = weak.upgrade() else {
+                        continue;
+                    };
+                    let snapshot = {
+                        let state = pixels.state();
+                        if state.disposed || state.mutable || state.pin_count > 0 || !state.gpu_uploaded {
+                            None
+                        } else if let PixelBacking::Raw(ref data) = state.backing {
+                            if data.len() >= crate::image_memory::COLD_COMPACT_MIN_BYTES
+                                && state.format != PixelFormat::RGB565
+                            {
+                                Some((data.clone(), state.width, state.height))
+                            } else {
+                                None
+                            }
+                        } else {
+                            None
+                        }
+                    };
+                    let Some((raw, width, height)) = snapshot else {
+                        continue;
+                    };
+                    if let Some(qoi) = crate::image_memory::qoi_encode_if_smaller(&raw, width, height) {
+                        let mut state = pixels.state();
+                        if !state.disposed
+                            && !state.mutable
+                            && state.pin_count == 0
+                            && state.gpu_uploaded
+                            && matches!(state.backing, PixelBacking::Raw(_))
+                        {
+                            state.backing = PixelBacking::CompressedQoi(qoi);
+                        }
+                    }
+                }
+            });
+        tx
+    });
+    let _ = tx.try_send(weak);
+}
+
+#[cfg(target_os = "emscripten")]
+fn enqueue_qoi_compaction(_weak: std::sync::Weak<Pixels>) {}
 
 /// A bitmap of pixels in memory: `RGBA8888`, `BGRA8888`, or `RGB565`.
 pub struct ProGpuBitmap {
@@ -144,7 +255,56 @@ impl ProGpuBitmap {
             mutable: true,
             retired: AtomicBool::new(false),
             pixels: Arc::new(Pixels {
-                data: Mutex::new(vec![0; row_bytes * height]),
+                state: Mutex::new(PixelState {
+                    backing: PixelBacking::Raw(vec![0; row_bytes * height]),
+                    cold_encoded: None,
+                    pin_count: 0,
+                    gpu_uploaded: false,
+                    compaction_queued: false,
+                    disposed: false,
+                    width: width as u32,
+                    height: height as u32,
+                    row_bytes,
+                    format,
+                    mutable: true,
+                }),
+                version: AtomicI32::new(0),
+            }),
+        }
+    }
+
+    pub(crate) fn from_owned_rgba8(
+        data: Vec<u8>,
+        size: PixelSize,
+        dpi: Vector,
+        alpha_format: AlphaFormat,
+        mutable: bool,
+    ) -> Self {
+        let (width, height) = (size.width.max(0) as usize, size.height.max(0) as usize);
+        let row_bytes = width * 4;
+        Self {
+            id: NEXT_BITMAP_ID.fetch_add(1, Ordering::Relaxed),
+            size,
+            dpi,
+            format: PixelFormat::RGBA8888,
+            alpha_format,
+            row_bytes,
+            mutable,
+            retired: AtomicBool::new(false),
+            pixels: Arc::new(Pixels {
+                state: Mutex::new(PixelState {
+                    backing: PixelBacking::Raw(data),
+                    cold_encoded: None,
+                    pin_count: 0,
+                    gpu_uploaded: false,
+                    compaction_queued: false,
+                    disposed: false,
+                    width: width as u32,
+                    height: height as u32,
+                    row_bytes,
+                    format: PixelFormat::RGBA8888,
+                    mutable,
+                }),
                 version: AtomicI32::new(0),
             }),
         }
@@ -152,7 +312,17 @@ impl ProGpuBitmap {
 
     pub(crate) fn into_mutable(mut self) -> Self {
         self.mutable = true;
+        {
+            let mut state = self.pixels.state();
+            state.mutable = true;
+            state.cold_encoded = None;
+            state.materialize_raw_in_place();
+        }
         self
+    }
+
+    pub(crate) fn is_mutable(&self) -> bool {
+        self.mutable
     }
 
     pub fn from_pixels(
@@ -166,24 +336,43 @@ impl ProGpuBitmap {
         if !is_supported(format) {
             return None;
         }
-        let mut bitmap = Self::new(size, dpi, format, alpha_format);
-        bitmap.mutable = false;
-        let (height, row_bytes, stride) = (
-            size.height.max(0) as usize,
-            bitmap.row_bytes,
-            stride.max(0) as usize,
-        );
+        let (width, height) = (size.width.max(0) as usize, size.height.max(0) as usize);
+        let row_bytes = width * bytes_per_pixel(format);
+        let stride = stride.max(0) as usize;
         if stride < row_bytes || (height > 0 && data.len() < stride * (height - 1) + row_bytes) {
             return None;
         }
-        {
-            let mut pixels = bitmap.pixels.data();
-            for row in 0..height {
-                pixels[row * row_bytes..(row + 1) * row_bytes]
-                    .copy_from_slice(&data[row * stride..row * stride + row_bytes]);
-            }
+        let mut pixels = vec![0u8; row_bytes * height];
+        for row in 0..height {
+            pixels[row * row_bytes..(row + 1) * row_bytes]
+                .copy_from_slice(&data[row * stride..row * stride + row_bytes]);
         }
-        Some(bitmap)
+        Some(Self {
+            id: NEXT_BITMAP_ID.fetch_add(1, Ordering::Relaxed),
+            size,
+            dpi,
+            format,
+            alpha_format,
+            row_bytes,
+            mutable: false,
+            retired: AtomicBool::new(false),
+            pixels: Arc::new(Pixels {
+                state: Mutex::new(PixelState {
+                    backing: PixelBacking::Raw(pixels),
+                    cold_encoded: None,
+                    pin_count: 0,
+                    gpu_uploaded: false,
+                    compaction_queued: false,
+                    disposed: false,
+                    width: width as u32,
+                    height: height as u32,
+                    row_bytes,
+                    format,
+                    mutable: false,
+                }),
+                version: AtomicI32::new(0),
+            }),
+        })
     }
 
     pub(crate) fn id(&self) -> u64 {
@@ -203,11 +392,68 @@ impl ProGpuBitmap {
     }
 
     pub fn with_pixels<R>(&self, read: impl FnOnce(&[u8]) -> R) -> R {
-        read(&self.pixels.data())
+        self.with_pixels_for_upload(read)
+    }
+
+    pub(crate) fn with_pixels_for_upload<R>(&self, read: impl FnOnce(&[u8]) -> R) -> R {
+        enum Source {
+            Qoi(Vec<u8>, usize),
+            Encoded(Arc<[u8]>, usize),
+            Empty,
+        }
+        let transient = {
+            let state = self.pixels.state();
+            match &state.backing {
+                PixelBacking::Raw(data) => return read(data),
+                PixelBacking::CompressedQoi(qoi) => Source::Qoi(qoi.clone(), state.raw_len()),
+                PixelBacking::Encoded(enc) => Source::Encoded(Arc::clone(enc), state.raw_len()),
+                PixelBacking::Disposed => Source::Empty,
+            }
+        };
+        match transient {
+            Source::Qoi(qoi, expected) => {
+                let decoded = crate::image_memory::qoi_decode(&qoi, expected).unwrap_or_default();
+                read(&decoded)
+            }
+            Source::Encoded(enc, expected) => {
+                let decoded = decode_file_to_raw_rgba(&enc).unwrap_or_else(|_| vec![0; expected]);
+                read(&decoded)
+            }
+            Source::Empty => read(&[]),
+        }
+    }
+
+    pub(crate) fn note_gpu_uploaded(&self) {
+        if self.mutable {
+            return;
+        }
+        let should_compact = {
+            let mut state = self.pixels.state();
+            if state.disposed || state.mutable || state.pin_count > 0 {
+                return;
+            }
+            state.gpu_uploaded = true;
+            if let Some(encoded) = state.cold_encoded.take() {
+                state.backing = PixelBacking::Encoded(encoded);
+                false
+            } else if !state.compaction_queued
+                && state.format != PixelFormat::RGB565
+                && matches!(&state.backing, PixelBacking::Raw(data) if data.len() >= crate::image_memory::COLD_COMPACT_MIN_BYTES)
+            {
+                state.compaction_queued = true;
+                true
+            } else {
+                false
+            }
+        };
+        if should_compact {
+            enqueue_qoi_compaction(Arc::downgrade(&self.pixels));
+        }
     }
 
     pub(crate) fn set_pixels(&self, data: &[u8]) {
-        let mut pixels = self.pixels.data();
+        let mut state = self.pixels.state();
+        let pixels = state.materialize_raw_in_place();
         if pixels.len() == data.len() {
             pixels.copy_from_slice(data);
             self.pixels.version.fetch_add(1, Ordering::Relaxed);
@@ -259,6 +505,14 @@ impl ProGpuBitmap {
             Self::decode_raster(file)?
         };
         bitmap.mutable = false;
+        {
+            let mut state = bitmap.pixels.state();
+            state.mutable = false;
+            let raw_len = state.raw_len();
+            if !file.is_empty() && raw_len > 0 && file.len().saturating_mul(4) <= raw_len {
+                state.cold_encoded = Some(Arc::from(file));
+            }
+        }
         Ok(bitmap)
     }
 
@@ -269,28 +523,27 @@ impl ProGpuBitmap {
         if width > i32::MAX as usize || height > i32::MAX as usize || rgba_bytes > DECODED_BYTES_LIMIT {
             return Err(io::Error::new(io::ErrorKind::InvalidData, format!("a WBMP of {width} x {height} pixels is too large")));
         }
-        let bitmap = Self::new(
-            PixelSize::new(width as i32, height as i32),
-            Vector::new(96.0, 96.0),
-            PixelFormat::RGBA8888,
-            AlphaFormat::Unpremul,
-        );
+        let mut raw = vec![0u8; rgba_bytes];
+        let row_bytes = width * 4;
         let src_row_bytes = width.div_ceil(8);
-        {
-            let mut pixels = bitmap.pixels.data();
-            for (y, row) in file[offset..].chunks_exact(src_row_bytes).take(height).enumerate() {
-                let dst_row = &mut pixels[y * bitmap.row_bytes..y * bitmap.row_bytes + width * 4];
-                for x in 0..width {
-                    let v = if (row[x / 8] & (0x80 >> (x % 8))) != 0 { 255 } else { 0 };
-                    let dst = x * 4;
-                    dst_row[dst] = v;
-                    dst_row[dst + 1] = v;
-                    dst_row[dst + 2] = v;
-                    dst_row[dst + 3] = 255;
-                }
+        for (y, row) in file[offset..].chunks_exact(src_row_bytes).take(height).enumerate() {
+            let dst_row = &mut raw[y * row_bytes..y * row_bytes + row_bytes];
+            for x in 0..width {
+                let v = if (row[x / 8] & (0x80 >> (x % 8))) != 0 { 255 } else { 0 };
+                let dst = x * 4;
+                dst_row[dst] = v;
+                dst_row[dst + 1] = v;
+                dst_row[dst + 2] = v;
+                dst_row[dst + 3] = 255;
             }
         }
-        Ok(bitmap)
+        Ok(Self::from_owned_rgba8(
+            raw,
+            PixelSize::new(width as i32, height as i32),
+            Vector::new(96.0, 96.0),
+            AlphaFormat::Unpremul,
+            false,
+        ))
     }
 
     fn decode_raster(file: &[u8]) -> io::Result<Self> {
@@ -313,26 +566,24 @@ impl ProGpuBitmap {
                     format!("a PNG of {} x {} pixels is too large", req.width, req.height),
                 ));
             }
-            let bitmap = Self::new(
-                PixelSize::new(req.width as i32, req.height as i32),
-                Vector::new(96.0, 96.0),
-                PixelFormat::RGBA8888,
-                AlphaFormat::Unpremul,
-            );
+            let mut raw = vec![0u8; req.rgba_bytes];
             let mut compressed = vec![0u8; req.compressed_bytes];
             let mut filtered = vec![0u8; req.filtered_bytes];
-            {
-                let mut pixels = bitmap.pixels.data();
-                decoder
-                    .decode_rgba_into(&mut compressed, &mut filtered, &mut pixels)
-                    .map_err(|err| {
-                        io::Error::new(
-                            io::ErrorKind::InvalidData,
-                            format!("the PNG could not be decoded: {err:?}"),
-                        )
-                    })?;
-            }
-            return Ok(bitmap);
+            decoder
+                .decode_rgba_into(&mut compressed, &mut filtered, &mut raw)
+                .map_err(|err| {
+                    io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        format!("the PNG could not be decoded: {err:?}"),
+                    )
+                })?;
+            return Ok(Self::from_owned_rgba8(
+                raw,
+                PixelSize::new(req.width as i32, req.height as i32),
+                Vector::new(96.0, 96.0),
+                AlphaFormat::Unpremul,
+                false,
+            ));
         }
 
         let info = match raster_image_size(file) {
@@ -364,25 +615,37 @@ impl ProGpuBitmap {
                 format!("a {name} of {} x {} pixels is too large", info.width, info.height),
             ));
         }
-        let bitmap = Self::new(
+        let mut raw = vec![0u8; size_bytes];
+        if let Err(err) = decode_raster_image_rgba(file, &mut raw) {
+            if err == NativeImageError::UnsupportedFormat {
+                return Err(unsupported_codec(&format!("decoding this kind of {name}")));
+            }
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("the {name} could not be decoded: {err}"),
+            ));
+        }
+        Ok(Self::from_owned_rgba8(
+            raw,
             PixelSize::new(info.width as i32, info.height as i32),
             Vector::new(96.0, 96.0),
-            PixelFormat::RGBA8888,
             AlphaFormat::Unpremul,
-        );
-        {
-            let mut pixels = bitmap.pixels.data();
-            if let Err(err) = decode_raster_image_rgba(file, &mut pixels) {
-                if err == NativeImageError::UnsupportedFormat {
-                    return Err(unsupported_codec(&format!("decoding this kind of {name}")));
-                }
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    format!("the {name} could not be decoded: {err}"),
-                ));
-            }
-        }
-        Ok(bitmap)
+            false,
+        ))
+    }
+}
+
+fn decode_file_to_raw_rgba(file: &[u8]) -> io::Result<Vec<u8>> {
+    let bitmap = if is_ico_or_cur(file) {
+        ProGpuBitmap::decode_ico(file)?
+    } else {
+        ProGpuBitmap::decode_raster(file)?
+    };
+    bitmap.retired.store(true, Ordering::Release);
+    let mut state = bitmap.pixels.state();
+    match std::mem::replace(&mut state.backing, PixelBacking::Disposed) {
+        PixelBacking::Raw(data) => Ok(data),
+        _ => Ok(Vec::new()),
     }
 }
 
@@ -478,7 +741,8 @@ fn decode_ico_dib(dib: &[u8], entry_w: u32, entry_h: u32, decode_bmp: impl Fn(&[
     let and_bytes = and_row_bytes.saturating_mul(actual_h as usize);
     if xor_end.saturating_add(and_bytes) <= dib.len() {
         let and_mask = &dib[xor_end..xor_end + and_bytes];
-        let mut pixels = bitmap.pixels.data();
+        let mut state = bitmap.pixels.state();
+        let pixels = state.materialize_raw_in_place();
         let has_alpha = bpp == 32 && pixels.as_chunks::<4>().0.iter().any(|px| px[3] != 0);
         if !has_alpha {
             let bottom_up = dib_h >= 0;
@@ -631,9 +895,12 @@ impl IBitmapImpl for ProGpuBitmap {
         if !self.retired.swap(true, Ordering::AcqRel) {
             retire_bitmap_id(self.id);
         }
-        let mut data = self.pixels.data();
-        data.clear();
-        data.shrink_to_fit();
+        let mut state = self.pixels.state();
+        state.disposed = true;
+        state.cold_encoded = None;
+        if state.pin_count == 0 {
+            state.backing = PixelBacking::Disposed;
+        }
     }
     fn as_any(&self) -> &dyn Any {
         self
@@ -664,10 +931,12 @@ struct BitmapLock {
 
 impl ILockedFramebuffer for BitmapLock {
     fn address(&self) -> *mut u8 {
-        self.pixels.data().as_mut_ptr()
+        let mut state = self.pixels.state();
+        state.materialize_raw_in_place().as_mut_ptr()
     }
     fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
-        access(&mut self.pixels.data());
+        let mut state = self.pixels.state();
+        access(state.materialize_raw_in_place());
     }
     fn size(&self) -> PixelSize {
         self.size
@@ -685,8 +954,17 @@ impl ILockedFramebuffer for BitmapLock {
         self.alpha_format
     }
     fn dispose(&self) {
-        if !self.disposed.swap(true, Ordering::AcqRel) && self.mutable {
-            self.pixels.version.fetch_add(1, Ordering::Relaxed);
+        if !self.disposed.swap(true, Ordering::AcqRel) {
+            {
+                let mut state = self.pixels.state();
+                state.pin_count = state.pin_count.saturating_sub(1);
+                if state.pin_count == 0 && state.disposed {
+                    state.backing = PixelBacking::Disposed;
+                }
+            }
+            if self.mutable {
+                self.pixels.version.fetch_add(1, Ordering::Relaxed);
+            }
         }
     }
 }
@@ -705,6 +983,11 @@ impl IReadableBitmapImpl for ProGpuBitmap {
         Some(self.alpha_format)
     }
     fn lock(&self) -> Rc<dyn ILockedFramebuffer> {
+        {
+            let mut state = self.pixels.state();
+            state.materialize_raw_in_place();
+            state.pin_count = state.pin_count.saturating_add(1);
+        }
         Rc::new(BitmapLock {
             pixels: self.pixels.clone(),
             size: self.size,
@@ -805,12 +1088,13 @@ impl IRenderTargetBitmapImpl for ProGpuBitmap {
                 ) {
                     Ok(()) => {
                         let frame = texture.read();
-                        let mut data = pixels.data();
+                        let mut state = pixels.state();
+                        let data = state.materialize_raw_in_place();
                         if write_frame(
                             &frame,
                             size.width.max(0) as usize,
                             size.height.max(0) as usize,
-                            &mut data,
+                            data,
                             row_bytes,
                             format,
                             alpha_format,

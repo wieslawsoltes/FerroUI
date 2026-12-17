@@ -58443,6 +58443,34 @@
       "dotall": true
     },
     {
+      "id": "src.ferro_ui_pro_gpu.image_memory_vt_s3_fifo_caps_and_shelf_atlas",
+      "file": "src/ProGPU/FerroUI.ProGPU/image_memory.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.ImageMemory.vt_s3_fifo_inactive_caps_strictly_below_gpui",
+      "pattern": "pub\\(crate\\) const ATLAS_HALO: u32 = 1;[\\s\\S]*?pub\\(crate\\) const ATLAS_SMALL_PAGE_DIM: u32 = 576;[\\s\\S]*?pub\\(crate\\) const ATLAS_LARGE_PAGE_DIM: u32 = 1088;[\\s\\S]*?pub\\(crate\\) const INACTIVE_SMALL_MAX_BYTES: u64 = 8 \\* 1024 \\* 1024;[\\s\\S]*?pub\\(crate\\) const INACTIVE_MAIN_MAX_BYTES: u64 = 24 \\* 1024 \\* 1024;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.bitmap_cold_backing_pin_sound",
+      "file": "src/ProGPU/FerroUI.ProGPU/bitmap.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.ImageMemory.cold_backing_pin_preserves_raw",
+      "pattern": "if state\\.disposed \\|\\| state\\.mutable \\|\\| state\\.pin_count > 0 \\{[\\s\\S]*?if state\\.pin_count == 0 \\{[\\s\\S]*?state\\.backing = PixelBacking::Disposed;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.image_memory_vt_s3_fifo_caps_and_shelf_atlas",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/image_memory.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.ImageMemory.progpu_rust_vt_s3_fifo_caps_below_gpui",
+      "pattern": "pub\\(crate\\) const ATLAS_HALO: u32 = 1;[\\s\\S]*?pub\\(crate\\) const ATLAS_SMALL_PAGE_DIM: u32 = 576;[\\s\\S]*?pub\\(crate\\) const ATLAS_LARGE_PAGE_DIM: u32 = 1088;[\\s\\S]*?pub\\(crate\\) const INACTIVE_SMALL_MAX_BYTES: u64 = 8 \\* 1024 \\* 1024;[\\s\\S]*?pub\\(crate\\) const INACTIVE_MAIN_MAX_BYTES: u64 = 24 \\* 1024 \\* 1024;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.bitmap_cold_backing_pin_sound",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/bitmap.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.ImageMemory.progpu_rust_cold_backing_pin_sound",
+      "pattern": "if state\\.disposed \\|\\| state\\.mutable \\|\\| state\\.pin_count > 0 \\{[\\s\\S]*?if state\\.pin_count == 0 \\{[\\s\\S]*?state\\.backing = PixelBacking::Disposed;",
+      "dotall": true
+    },
+    {
       "id": "src.ferro_ui_pro_gpu.non_macos_text_calibration_and_canvas_zoom_snapping",
       "file": "src/ProGPU/FerroUI.ProGPU/drawing_context.rs",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.drawing_context_region_hits_discriminants_valid",

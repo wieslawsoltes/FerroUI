@@ -424,15 +424,37 @@ struct Current {
     mask: u32,
 }
 
-/// The image a scene draws: its resource and the measures its draws repeat.
+/// The image a scene draws: its resource, logical dimensions, backing texture dimensions, and
+/// optional atlas sub-rectangle origin `(atlas_x, atlas_y)`.
 #[derive(Clone, Copy)]
 pub(super) struct SceneImage {
     index: u32,
     width: u32,
     height: u32,
+    tex_width: u32,
+    tex_height: u32,
+    atlas_x: u32,
+    atlas_y: u32,
     row_bytes: u32,
     premultiplied: bool,
     opaque: bool,
+}
+
+impl SceneImage {
+    fn full(index: u32, width: u32, height: u32, row_bytes: u32, premultiplied: bool, opaque: bool) -> Self {
+        Self {
+            index,
+            width,
+            height,
+            tex_width: width,
+            tex_height: height,
+            atlas_x: 0,
+            atlas_y: 0,
+            row_bytes,
+            premultiplied,
+            opaque,
+        }
+    }
 }
 
 /// A drawing context recording into a scene of the engine. The owner takes the scene back with
@@ -441,8 +463,11 @@ pub struct ProGpuDrawingContext {
     scene: Option<SceneBuilder>,
     /// The device the scene is rendered on: what its layers are made on.
     gpu: Option<Rc<Gpu>>,
-    /// The textures the scene samples, with their image resources.
-    textures: Vec<(SampledTexture, SceneImage)>,
+    /// Whether `gpu.end_frame()` has already been called for this drawing context.
+    frame_ended: bool,
+    /// The textures the scene samples, paired with each texture's scene resource index so multiple
+    /// atlas-packed bitmaps share one `ExternalImage` binding.
+    textures: Vec<(SampledTexture, u32)>,
     /// The image resources of the bitmaps of pixels the scene draws, by `(bitmap_id, version)`.
     bitmaps: FastMap<(u64, i32), SceneImage>,
     current: Current,
@@ -703,7 +728,7 @@ struct OpenFragment {
     /// How many clips were pushed when it started.
     depth: usize,
     scene: SceneBuilder,
-    textures: Vec<(SampledTexture, SceneImage)>,
+    textures: Vec<(SampledTexture, u32)>,
     bitmaps: FastMap<(u64, i32), SceneImage>,
     state: Option<u32>,
     glyph_state: Option<u32>,
@@ -738,13 +763,14 @@ impl ProGpuDrawingContext {
     /// `complete` receives what was recorded at `dispose`.
     pub(crate) fn with_gpu(mut scene: SceneBuilder, gpu: Option<Rc<Gpu>>, complete: Option<Box<dyn FnOnce(Recording)>>) -> Self {
         if let Some(gpu) = &gpu {
-            gpu.reclaim_retired_bitmaps();
+            gpu.begin_frame();
         }
         crate::shared_frame::release_retired();
         let error = scene.begin_generation().err();
         ProGpuDrawingContext {
             scene: Some(scene),
             gpu,
+            frame_ended: false,
             textures: Vec::new(),
             bitmaps: FastMap::default(),
             current: Current { transform: Matrix::IDENTITY, clip_rect: None, mask: NO_INDEX },
@@ -1030,22 +1056,34 @@ impl ProGpuDrawingContext {
         self.flush_analytic();
     }
 
-    /// Registers `texture` as an external image sampled by the current scene.
-    pub(super) fn sampled_texture(&mut self, texture: &Rc<GpuTexture>, opaque: bool) -> Option<SceneImage> {
-        if let Some((_, image)) = self.textures.iter().find(|(own, _)| Rc::ptr_eq(&own.texture, texture)) {
-            return Some(*image);
+    /// Registers `texture` once per scene and optionally attaches an atlas-tile pin token so
+    /// retained `GroupContent` fragments keep sampled atlas slots alive.
+    fn register_external_texture(&mut self, texture: Rc<GpuTexture>, pin: Option<Rc<()>>) -> Option<u32> {
+        if let Some((own, index)) = self.textures.iter_mut().find(|(own, _)| Rc::ptr_eq(&own.texture, &texture)) {
+            if let Some(pin) = pin {
+                own.tile_pins.push(pin);
+            }
+            return Some(*index);
         }
         let (width, height) = (texture.width(), texture.height());
-        let result = self.scene().add_external_image_with_identity(
+        let result = self.scene_raw().add_external_image_with_identity(
             width,
             height,
             texture.id() | (1u64 << 62),
             texture.version().max(1),
         );
         let (index, resource_id, generation) = self.record(result)?;
-        let image = SceneImage { index, width, height, row_bytes: width * 4, premultiplied: true, opaque };
-        self.textures.push((SampledTexture { texture: texture.clone(), resource_id, generation }, image));
-        Some(image)
+        let tile_pins = pin.into_iter().collect();
+        self.textures
+            .push((SampledTexture { texture, resource_id, generation, tile_pins }, index));
+        Some(index)
+    }
+
+    /// Registers `texture` as an external image sampled by the current scene.
+    pub(super) fn sampled_texture(&mut self, texture: &Rc<GpuTexture>, opaque: bool) -> Option<SceneImage> {
+        let index = self.register_external_texture(texture.clone(), None)?;
+        let (width, height) = (texture.width(), texture.height());
+        Some(SceneImage::full(index, width, height, width * 4, true, opaque))
     }
 
     /// Pushes an isolated offscreen layer bounded to `bounds` in device pixels.
@@ -3231,55 +3269,26 @@ impl ProGpuDrawingContext {
     }
 
     /// The image resource of the scene for a bitmap: a layer of the same device (sampled from
-    /// its texture) or a bitmap of pixels (copied into the stream), added once per scene. None
-    /// (with a note) for what the backend cannot sample.
+    /// its texture) or a bitmap of pixels (uploaded into a 2D shelf atlas or dedicated texture),
+    /// added once per scene. None (with a note) for what the backend cannot sample.
     fn image(&mut self, source: &dyn IBitmapImpl) -> Option<SceneImage> {
         let any = source.as_any();
         if let Some(layer) = any.downcast_ref::<ProGpuLayer>() {
             let texture = layer.texture()?;
-            if let Some((_, image)) = self.textures.iter().find(|(own, _)| Rc::ptr_eq(&own.texture, texture)) {
-                return Some(*image);
-            }
             if !self.gpu.as_ref().is_some_and(|gpu| Rc::ptr_eq(gpu.device(), texture.device())) {
                 notes::note_once("layer-device", "a layer of another device is not drawn by the ProGPU backend");
                 return None;
             }
             let (width, height) = (texture.width(), texture.height());
-            let result = self.scene_raw().add_external_image_with_identity(
-                width,
-                height,
-                texture.id() | (1u64 << 62),
-                texture.version().max(1),
-            );
-            let (index, resource_id, generation) = self.record(result)?;
-            let image = SceneImage { index, width, height, row_bytes: width * 4, premultiplied: true, opaque: false };
-            self.textures.push((SampledTexture { texture: texture.clone(), resource_id, generation }, image));
-            return Some(image);
+            let index = self.register_external_texture(texture.clone(), None)?;
+            return Some(SceneImage::full(index, width, height, width * 4, true, false));
         }
         if let Some(frame) = any.downcast_ref::<crate::shared_frame::ProGpuSharedFrameBitmap>() {
             let gpu = self.gpu.as_ref()?;
             let texture = frame.texture(gpu)?;
-            if let Some((_, image)) = self.textures.iter().find(|(own, _)| Rc::ptr_eq(&own.texture, &texture)) {
-                return Some(*image);
-            }
             let (width, height) = (texture.width(), texture.height());
-            let result = self.scene_raw().add_external_image_with_identity(
-                width,
-                height,
-                texture.id() | (1u64 << 62),
-                texture.version().max(1),
-            );
-            let (index, resource_id, generation) = self.record(result)?;
-            let image = SceneImage {
-                index,
-                width,
-                height,
-                row_bytes: width * 4,
-                premultiplied: true,
-                opaque: frame.is_opaque(),
-            };
-            self.textures.push((SampledTexture { texture, resource_id, generation }, image));
-            return Some(image);
+            let index = self.register_external_texture(texture, None)?;
+            return Some(SceneImage::full(index, width, height, width * 4, true, frame.is_opaque()));
         }
         if let Some(bitmap) = any.downcast_ref::<ProGpuBitmap>() {
             let key = (bitmap.id(), bitmap.version());
@@ -3296,60 +3305,66 @@ impl ProGpuDrawingContext {
             let bgra = bitmap.pixel_format() == PixelFormat::BGRA8888;
             let alpha = bitmap.pixel_alpha_format();
             // When a GPU device is available and the bitmap is tightly packed, upload it once to a
-            // cached external GPU texture so subsequent frames avoid copying pixels into the stream.
+            // cached 2D shelf atlas tile (<= 512x512 immutable) or dedicated GPU texture so
+            // subsequent frames avoid copying pixels into the stream and share atlas bindings.
             if let Some(gpu) = self.gpu.clone() {
                 if row_bytes == width * 4 {
-                    let texture = gpu.cached_bitmap_texture(bitmap.id(), bitmap.version(), width, height, bgra, |write| {
-                        if is_rgb565 {
-                            let rgba = bitmap.with_pixels(|pixels| {
-                                crate::bitmap::rgb565_to_rgba8888(pixels, width as usize, height as usize, bitmap.row_bytes())
-                            });
-                            write(&rgba);
-                        } else {
-                            bitmap.with_pixels(write);
-                        }
-                    });
-                    if let Some((_, image)) = self.textures.iter().find(|(own, _)| Rc::ptr_eq(&own.texture, &texture)) {
-                        self.bitmaps.insert(key, *image);
-                        return Some(*image);
-                    }
-                    let result = self.scene_raw().add_external_image_with_identity(
+                    let cached = gpu.cached_bitmap_texture(
+                        bitmap.id(),
+                        bitmap.version(),
                         width,
                         height,
-                        texture.id() | (1u64 << 62),
-                        texture.version().max(1),
+                        bgra,
+                        bitmap.is_mutable(),
+                        |write| {
+                            if is_rgb565 {
+                                let rgba = bitmap.with_pixels_for_upload(|pixels| {
+                                    crate::bitmap::rgb565_to_rgba8888(pixels, width as usize, height as usize, bitmap.row_bytes())
+                                });
+                                write(&rgba);
+                            } else {
+                                bitmap.with_pixels_for_upload(write);
+                            }
+                        },
                     );
-                    let (index, resource_id, generation) = self.record(result)?;
+                    if cached.freshly_uploaded {
+                        bitmap.note_gpu_uploaded();
+                    }
+                    let (tex_width, tex_height) = (cached.texture.width(), cached.texture.height());
+                    let index = self.register_external_texture(cached.texture, cached.pin)?;
                     let image = SceneImage {
                         index,
                         width,
                         height,
-                        row_bytes: width * 4,
+                        tex_width,
+                        tex_height,
+                        atlas_x: cached.atlas_x,
+                        atlas_y: cached.atlas_y,
+                        row_bytes: tex_width * 4,
                         premultiplied: !is_rgb565 && alpha == AlphaFormat::Premul,
                         opaque: is_rgb565 || alpha == AlphaFormat::Opaque,
                     };
-                    self.textures.push((SampledTexture { texture, resource_id, generation }, image));
                     self.bitmaps.insert(key, image);
                     return Some(image);
                 }
             }
             let result = if is_rgb565 {
-                let rgba = bitmap.with_pixels(|pixels| {
+                let rgba = bitmap.with_pixels_for_upload(|pixels| {
                     crate::bitmap::rgb565_to_rgba8888(pixels, width as usize, height as usize, bitmap.row_bytes())
                 });
                 self.scene_raw().add_pixel_image(width, height, row_bytes, &rgba, false)
             } else {
-                bitmap.with_pixels(|pixels| self.scene_raw().add_pixel_image(width, height, row_bytes, pixels, bgra))
+                bitmap.with_pixels_for_upload(|pixels| self.scene_raw().add_pixel_image(width, height, row_bytes, pixels, bgra))
             };
             let index = self.record(result)?;
-            let image = SceneImage {
+            let image = SceneImage::full(
                 index,
                 width,
                 height,
                 row_bytes,
-                premultiplied: !is_rgb565 && alpha == AlphaFormat::Premul,
-                opaque: is_rgb565 || alpha == AlphaFormat::Opaque,
-            };
+                !is_rgb565 && alpha == AlphaFormat::Premul,
+                is_rgb565 || alpha == AlphaFormat::Opaque,
+            );
             self.bitmaps.insert(key, image);
             return Some(image);
         }
@@ -3898,11 +3913,14 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         if opacity <= 0.0 || source_rect.width <= 0.0 || source_rect.height <= 0.0 || dest_rect.width <= 0.0 || dest_rect.height <= 0.0 {
             return;
         }
-        let Some(image) = self.image(source) else { return };
-        // The part of the source outside the image is not drawn, nor the part of the destination
-        // it maps to (as Skia draws an image rectangle); the engine takes sources inside the image.
+        // Clip-cull against the bitmap's logical dimensions BEFORE calling `self.image(source)` so
+        // off-screen / scrolled-out virtualized bitmaps never trigger GPU uploads or atlas churn.
+        let pixel_size = source.pixel_size();
+        if pixel_size.width <= 0 || pixel_size.height <= 0 {
+            return;
+        }
         let (source_rect, dest_rect) = {
-            let inside = intersect(source_rect, Rect::new(0.0, 0.0, image.width as f64, image.height as f64));
+            let inside = intersect(source_rect, Rect::new(0.0, 0.0, pixel_size.width as f64, pixel_size.height as f64));
             if !has_area(inside) {
                 return;
             }
@@ -3915,6 +3933,33 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             );
             (inside, dest)
         };
+        let bounds = transform_bounds(dest_rect, &self.current.transform);
+        if self.clipped_out(bounds) {
+            return;
+        }
+        let Some(image) = self.image(source) else { return };
+        // Re-clamp against the actual GPU image dimensions in case a layer/external frame size
+        // differs from `source.pixel_size()`.
+        let (source_rect, dest_rect, bounds) = if image.width as i32 == pixel_size.width && image.height as i32 == pixel_size.height {
+            (source_rect, dest_rect, bounds)
+        } else {
+            let inside = intersect(source_rect, Rect::new(0.0, 0.0, image.width as f64, image.height as f64));
+            if !has_area(inside) {
+                return;
+            }
+            let (scale_x, scale_y) = (dest_rect.width / source_rect.width, dest_rect.height / source_rect.height);
+            let dest = Rect::new(
+                dest_rect.x + (inside.x - source_rect.x) * scale_x,
+                dest_rect.y + (inside.y - source_rect.y) * scale_y,
+                inside.width * scale_x,
+                inside.height * scale_y,
+            );
+            let bounds = transform_bounds(dest, &self.current.transform);
+            if self.clipped_out(bounds) {
+                return;
+            }
+            (inside, dest, bounds)
+        };
         let mut flags = 0u32;
         if image.premultiplied {
             flags |= PROGPU_NATIVE_SCENE_IMAGE_SOURCE_PREMULTIPLIED;
@@ -3926,23 +3971,25 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             Some(BitmapInterpolationMode::None) => PROGPU_NATIVE_IMAGE_SAMPLING_NEAREST,
             _ => PROGPU_NATIVE_IMAGE_SAMPLING_LINEAR,
         };
+        let atlas_source = Rect::new(
+            source_rect.x + image.atlas_x as f64,
+            source_rect.y + image.atlas_y as f64,
+            source_rect.width,
+            source_rect.height,
+        );
         let draw = progpu_native_scene_image_draw {
             struct_size: std::mem::size_of::<progpu_native_scene_image_draw>() as u32,
             flags,
-            image_width: image.width,
-            image_height: image.height,
+            image_width: image.tex_width,
+            image_height: image.tex_height,
             row_bytes: image.row_bytes,
             sampling,
-            source_rect: image_rect(source_rect),
+            source_rect: image_rect(atlas_source),
             destination_rect: image_rect(dest_rect),
             transform: identity(),
             opacity: opacity.min(1.0) as f32,
             max_anisotropy: 1,
         };
-        let bounds = transform_bounds(dest_rect, &self.current.transform);
-        if self.clipped_out(bounds) {
-            return;
-        }
         let blend = self
             .render_options
             .last()
@@ -4723,6 +4770,24 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 browser_present_copy: self.browser_present_copy.take(),
             });
         }
+        if !self.frame_ended {
+            self.frame_ended = true;
+            if let Some(gpu) = &self.gpu {
+                gpu.end_frame();
+            }
+        }
+    }
+}
+
+impl Drop for ProGpuDrawingContext {
+    fn drop(&mut self) {
+        if !self.frame_ended {
+            self.frame_ended = true;
+            self.textures.clear();
+            if let Some(gpu) = &self.gpu {
+                gpu.end_frame();
+            }
+        }
     }
 }
 
@@ -4890,7 +4955,7 @@ enum FramePass {
 /// What the recording of the parent of an effect frame was: restored when the frame is left.
 struct SavedRecording {
     scene: Option<SceneBuilder>,
-    textures: Vec<(SampledTexture, SceneImage)>,
+    textures: Vec<(SampledTexture, u32)>,
     bitmaps: FastMap<(u64, i32), SceneImage>,
     current: Current,
     state: Option<u32>,
@@ -5749,20 +5814,7 @@ impl ProGpuDrawingContext {
     /// over `area` of the recording, under its active clips and masks.
     fn draw_scaled_effect_texture(&mut self, texture: Rc<GpuTexture>, src_width: u32, src_height: u32, area: Area, linear: bool) {
         let (width, height) = (texture.width(), texture.height());
-        let index = if let Some((_, existing)) = self.textures.iter().find(|(own, _)| Rc::ptr_eq(&own.texture, &texture)) {
-            existing.index
-        } else {
-            let result = self.scene().add_external_image_with_identity(
-                width,
-                height,
-                texture.id() | (1u64 << 62),
-                texture.version().max(1),
-            );
-            let Some((index, resource_id, generation)) = self.record(result) else { return };
-            let image = SceneImage { index, width, height, row_bytes: width * 4, premultiplied: true, opaque: false };
-            self.textures.push((SampledTexture { texture, resource_id, generation }, image));
-            index
-        };
+        let Some(index) = self.register_external_texture(texture, None) else { return };
         let destination = Rect::new(area.x as f64, area.y as f64, area.width as f64, area.height as f64);
         let draw = progpu_native_scene_image_draw {
             struct_size: std::mem::size_of::<progpu_native_scene_image_draw>() as u32,
@@ -5884,7 +5936,7 @@ impl ProGpuDrawingContext {
             let mut recording = Recording {
                 scene,
                 error: None,
-                images: vec![SampledTexture { texture: src.clone(), resource_id, generation }],
+                images: vec![SampledTexture { texture: src.clone(), resource_id, generation, tile_pins: Vec::new() }],
                 #[cfg(any(not(target_os = "emscripten"), test))]
                 groups: None,
                 frame_clear: None,
