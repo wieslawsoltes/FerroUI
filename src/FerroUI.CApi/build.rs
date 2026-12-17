@@ -19,6 +19,81 @@ fn main() {
     println!("cargo::rustc-env=FERROUI_CAPI_XAMLMETA={}", joined.to_string_lossy());
     println!("cargo::rerun-if-changed=build.rs");
     table_selection();
+    event_selection();
+    cdylib_linker_strip();
+}
+
+/// Writes `api_event_selection.rs`: `SELECTED_EVENTS`, the `(ids, packed_names)` of the events a
+/// library for one application selects (`FERROUI_CAPI_EVENTS`, #2242), or `None` when not set.
+fn event_selection() {
+    println!("cargo::rerun-if-env-changed=FERROUI_CAPI_EVENTS");
+    let mut code = String::from("// Written by build.rs: the selected events of the library (#2242).\n\n");
+    match std::env::var_os("FERROUI_CAPI_EVENTS") {
+        Some(path) => {
+            println!("cargo::rerun-if-changed={}", std::path::Path::new(&path).display());
+            let text = std::fs::read_to_string(&path).expect("the file FERROUI_CAPI_EVENTS names is read");
+            let mut ids = Vec::new();
+            let mut names = Vec::new();
+            for line in text.lines() {
+                let line = line.trim();
+                if line.is_empty() {
+                    continue;
+                }
+                let mut parts = line.split_whitespace();
+                let id: u16 = parts.next().expect("event id").parse().expect("event id is u16");
+                assert!(id > 0, "event id must be positive");
+                let name = parts.next().expect("event name");
+                assert!(!name.contains('\n'), "event name must not contain newline");
+                ids.push(id.to_string());
+                names.push(name.to_owned());
+            }
+            let packed = names.join("\n");
+            code.push_str(&format!(
+                "#[allow(dead_code)]\npub(crate) const SELECTED_EVENTS: Option<(&[u16], &str)> = Some((&[{}], {packed:?}));\n",
+                ids.join(", ")
+            ));
+        }
+        None => {
+            code.push_str("#[allow(dead_code)]\npub(crate) const SELECTED_EVENTS: Option<(&[u16], &str)> = None;\n");
+        }
+    }
+    let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR"));
+    std::fs::write(out.join("api_event_selection.rs"), code).expect("api_event_selection.rs is written");
+}
+
+/// Hands cdylib stripping to the linker instead of rustc's post-link `rust-objcopy` (#2258).
+///
+/// On Apple targets `rust-objcopy` drops the 8-byte alignment padding before the Mach-O
+/// `__LINKEDIT` string table when the indirect symbol count is odd, which macOS 27's `ld` and
+/// `dyld` refuse. Passing `-Wl,-x -Wl,-S` to the Apple linker keeps the stripped size with an
+/// aligned string table. On Linux ELF, pass `--strip-all` in `dist*` profiles and `--strip-debug`
+/// in `release*` profiles so the workspace `strip = "none"` override preserves Linux stripping.
+fn cdylib_linker_strip() {
+    if std::env::var("PROFILE").as_deref() != Ok("release") {
+        return;
+    }
+    let vendor = std::env::var("CARGO_CFG_TARGET_VENDOR").unwrap_or_default();
+    let os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    if vendor == "apple" {
+        println!("cargo::rustc-cdylib-link-arg=-Wl,-x");
+        println!("cargo::rustc-cdylib-link-arg=-Wl,-S");
+    } else if os == "linux" {
+        let is_dist = std::env::var_os("OUT_DIR")
+            .and_then(|out| {
+                std::path::Path::new(&out)
+                    .ancestors()
+                    .nth(3)
+                    .and_then(|p| p.file_name())
+                    .and_then(|n| n.to_str())
+                    .map(|name| name == "dist" || name.starts_with("dist-"))
+            })
+            .unwrap_or(false);
+        if is_dist {
+            println!("cargo::rustc-cdylib-link-arg=-Wl,--strip-all");
+        } else {
+            println!("cargo::rustc-cdylib-link-arg=-Wl,--strip-debug");
+        }
+    }
 }
 
 /// Writes `api_table_selection.rs`: `selected(name)`, whether a call is an entry of the function

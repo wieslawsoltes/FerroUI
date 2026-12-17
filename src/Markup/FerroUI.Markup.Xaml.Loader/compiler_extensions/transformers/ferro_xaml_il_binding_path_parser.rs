@@ -284,7 +284,7 @@ impl FerroXamlIlBindingPathParser {
             context,
             relative_source_property.as_ref(),
         )? {
-            if converted_node.is_some() {
+            if converted_node.is_some() || source_property.is_some() {
                 return Err(XamlError::bindings_transform(
                     "Only one of ElementName, Source, or RelativeSource specified as a binding source. Only one property is allowed.",
                     &**binding,
@@ -312,7 +312,7 @@ impl FerroXamlIlBindingPathParser {
                 Some("FindAncestor") => {
                     let ancestor_level = match Self::find_property_value(
                         &relative_source_object,
-                        "FindAncestor",
+                        "AncestorLevel",
                     )?
                     .and_then(|x| x.values.borrow().first().cloned())
                     .and_then(|v| v.cast::<XamlAstTextNode>())
