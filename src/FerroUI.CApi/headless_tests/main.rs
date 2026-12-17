@@ -508,7 +508,7 @@ fn count_magenta_pixels(window: FerroHandle) -> usize {
     let bytes = unsafe { std::slice::from_raw_parts(buffer.data, height * stride) };
     for y in 0..height {
         let row = &bytes[y * stride..y * stride + width * 4];
-        for px in row.chunks_exact(4) {
+        for px in row.as_chunks::<4>().0 {
             // Magenta (#FFFF00FF) has R=255, G=0, B=255 in both BGRA8888 and RGBA8888.
             if px[0] > 200 && px[1] < 60 && px[2] > 200 && px[3] > 200 {
                 count += 1;
