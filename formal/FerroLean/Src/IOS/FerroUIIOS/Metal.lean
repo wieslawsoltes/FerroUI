@@ -2,7 +2,7 @@
   # FerroLean.Src.IOS.FerroUIIOS.Metal
 -/
 
-namespace FerroLean.IOS.Metal
+namespace FerroLean.Src.IOS.FerroUIIOS.Metal
 
 inductive IosPixFmt | bgra | rgba deriving DecidableEq
 
@@ -18,4 +18,4 @@ theorem ios_metal_iosurface_fourcc_bijection_and_dispose (f : IosPixFmt) :
     toFourCC .bgra ≠ toFourCC .rgba := by
   cases f <;> decide
 
-end FerroLean.IOS.Metal
+end FerroLean.Src.IOS.FerroUIIOS.Metal

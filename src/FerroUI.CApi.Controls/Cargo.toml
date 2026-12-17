@@ -26,5 +26,6 @@ harness = false
 ferroui-capi = { path = "../FerroUI.CApi", default-features = false, features = ["shim"] }
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
+ferroui-system = { workspace = true }
 # The C structs and enumerations of the base crate its functions use.
 ferroui-capi-base = { path = "../FerroUI.CApi.Base" }

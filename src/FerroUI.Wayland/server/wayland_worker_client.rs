@@ -65,6 +65,11 @@ impl WaylandWorkerClient {
             None,
         );
         worker.set_server_compositor(compositor.locked_server());
+        if ferroui_base::rendering::FirstFramePipelines::current()
+            == ferroui_base::rendering::FirstFramePipelines::Prewarm
+        {
+            compositor.prepare_render_interface();
+        }
 
         let after_commit = {
             let worker = worker.clone();

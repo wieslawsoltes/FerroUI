@@ -2,7 +2,7 @@
   # FerroLean.Src.Markup.FerroUIMarkupSyntax.Root
 -/
 
-namespace FerroLean.Tooling
+namespace FerroLean.Src.Markup.FerroUIMarkupSyntax.Root
 
 /-- Computes UTF-8 byte offset after `count` scalar char lengths (`1..4` bytes each). -/
 def readerByteOffset : List Nat → Nat → Option Nat
@@ -33,7 +33,7 @@ theorem markup_syntax_reader_byte_offset_sound (widths : List Nat) (count : Nat)
       · unfold readerByteOffset
         cases hr : readerByteOffset ws k <;> simp [hr] at hsome ⊢ <;> omega
       · intro off hoff
-        simp only [readerByteOffset, Option.map_eq_some'] at hoff
+        simp only [readerByteOffset, Option.map_eq_some_iff] at hoff
         rcases hoff with ⟨off0, h0, rfl⟩
         have hle0 := hle off0 h0
         unfold totalUtf8Bytes
@@ -62,4 +62,4 @@ theorem markup_syntax_selector_not_depth_bound (rem : Nat) (h5 : 5 ≤ rem) :
     rem - 5 < rem ∧ (rem - 5) / 5 + 1 = rem / 5 := by
   omega
 
-end FerroLean.Tooling
+end FerroLean.Src.Markup.FerroUIMarkupSyntax.Root
