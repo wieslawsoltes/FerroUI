@@ -1,12 +1,16 @@
 //! Original panel tests and native lifecycle/transition boundary checks.
 use super::*;
-use ferroui_base::threading::{CancellationToken, Dispatcher};
+use ferroui_base::threading::{
+    CancellationToken, Dispatcher, DispatcherImplEvent, IDispatcherImpl, IDispatcherSignal,
+};
 use ferroui_controls::{AppBuilder, Application, Border, Control, Dock, Window};
 use ferroui_headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };
-use std::time::{Duration, Instant};
+use std::sync::{Arc, Mutex};
+use std::thread::{self, ThreadId};
+use std::time::Duration;
 fn build() -> AppBuilder {
     AppBuilder::configure::<Application>().use_headless(FerroHeadlessPlatformOptions::default())
 }
@@ -27,47 +31,100 @@ fn run(test: impl FnOnce() + Send + 'static) {
         .wait()
         .unwrap();
 }
-fn run_task<F, Future>(test: F)
-where
-    F: FnOnce() -> Future + Send + 'static,
-    Future: std::future::Future<Output = ()> + 'static,
-{
-    HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
-        .dispatch_task(
-            move || async move {
-                crate::register_types();
-                test().await;
-            },
-            CancellationToken::none(),
-        )
-        .wait()
-        .unwrap();
+
+#[derive(Default)]
+struct TestClockState {
+    now_ms: i64,
+    next_timer: Option<i64>,
 }
-async fn dispatcher_delay(duration: Duration) {
-    let ready = Rc::new(Cell::new(false));
-    let waker = Rc::new(RefCell::new(None::<std::task::Waker>));
-    let completed = ready.clone();
-    let wake = waker.clone();
-    DispatcherTimer::run_once(
-        move || {
-            completed.set(true);
-            if let Some(waker) = wake.borrow_mut().take() {
-                waker.wake();
+
+struct TestClockSignal;
+
+impl IDispatcherSignal for TestClockSignal {
+    fn signal(&self) {}
+}
+
+struct TestClockDispatcher {
+    thread_id: ThreadId,
+    state: Arc<Mutex<TestClockState>>,
+    signaled: DispatcherImplEvent,
+    timer: DispatcherImplEvent,
+}
+
+impl TestClockDispatcher {
+    fn new() -> Rc<Self> {
+        Rc::new(Self {
+            thread_id: thread::current().id(),
+            state: Arc::new(Mutex::new(TestClockState::default())),
+            signaled: DispatcherImplEvent::new(),
+            timer: DispatcherImplEvent::new(),
+        })
+    }
+
+    fn advance(&self, by: Duration) {
+        let delta = i64::try_from(by.as_millis()).expect("test duration fits i64 ms");
+        let target = {
+            let state = self.state.lock().unwrap();
+            state.now_ms + delta
+        };
+        loop {
+            let due = {
+                let mut state = self.state.lock().unwrap();
+                match state.next_timer {
+                    Some(due) if due <= target => {
+                        state.now_ms = state.now_ms.max(due);
+                        Some(due)
+                    }
+                    _ => {
+                        state.now_ms = target;
+                        None
+                    }
+                }
+            };
+            if due.is_none() {
+                Dispatcher::ui_thread().run_jobs(None);
+                break;
             }
-        },
-        duration,
-        ferroui_base::threading::DispatcherPriority::BACKGROUND,
-    )
-    .detach();
-    std::future::poll_fn(move |cx| {
-        if ready.get() {
-            std::task::Poll::Ready(())
-        } else {
-            *waker.borrow_mut() = Some(cx.waker().clone());
-            std::task::Poll::Pending
+            self.timer.raise();
+            Dispatcher::ui_thread().run_jobs(None);
         }
-    })
-    .await;
+    }
+}
+
+impl IDispatcherImpl for TestClockDispatcher {
+    fn current_thread_is_loop_thread(&self) -> bool {
+        thread::current().id() == self.thread_id
+    }
+
+    fn signal(&self) {}
+
+    fn signal_handle(&self) -> Arc<dyn IDispatcherSignal> {
+        Arc::new(TestClockSignal)
+    }
+
+    fn signaled(&self) -> &DispatcherImplEvent {
+        &self.signaled
+    }
+
+    fn timer(&self) -> &DispatcherImplEvent {
+        &self.timer
+    }
+
+    fn now(&self) -> i64 {
+        self.state.lock().unwrap().now_ms
+    }
+
+    fn update_timer(&self, due_time_in_ms: Option<i64>) {
+        self.state.lock().unwrap().next_timer = due_time_in_ms;
+    }
+}
+
+fn run_with_clock(test: impl FnOnce(&TestClockDispatcher)) {
+    let _scope = Dispatcher::unit_test_scope();
+    let clock = TestClockDispatcher::new();
+    Dispatcher::initialize_ui_thread_dispatcher(clock.clone());
+    crate::register_types();
+    test(&clock);
 }
 fn panel(count: usize) -> Ref<DelayedUniformTabPanel> {
     let p = DelayedUniformTabPanel::new();
@@ -92,19 +149,6 @@ fn widths(p: &DelayedUniformTabPanel, expected: f64) {
         }
     }
 }
-async fn wait(p: &DelayedUniformTabPanel, expected: f64, width: f64) -> Duration {
-    let start = Instant::now();
-    while start.elapsed() < Duration::from_millis(800) {
-        Dispatcher::ui_thread().run_jobs(None);
-        layout(p, width);
-        if (p.children().get(0).bounds().width - expected).abs() <= 1.1 {
-            return start.elapsed();
-        }
-        dispatcher_delay(Duration::from_millis(5)).await;
-    }
-    widths(p, expected);
-    start.elapsed()
-}
 #[test]
 fn original_maximum_immediate_shrink_and_viewport_only_expansion() {
     run(|| {
@@ -127,7 +171,7 @@ fn original_maximum_immediate_shrink_and_viewport_only_expansion() {
 }
 #[test]
 fn original_close_expands_only_after_the_configured_dispatcher_delay() {
-    run_task(|| async {
+    run_with_clock(|clock| {
         let p = panel(4);
         p.set_expansion_delay(Duration::from_millis(40));
         layout(&p, 500.0);
@@ -135,13 +179,20 @@ fn original_close_expands_only_after_the_configured_dispatcher_delay() {
         p.children().remove_at(3);
         layout(&p, 500.0);
         widths(&p, 122.0);
-        assert!(wait(&p, 164.0, 500.0).await >= Duration::from_millis(20));
+        assert!(p.expansion_timer.is_enabled());
+        clock.advance(Duration::from_millis(39));
+        layout(&p, 500.0);
+        widths(&p, 122.0);
+        assert!(p.expansion_timer.is_enabled());
+        clock.advance(Duration::from_millis(1));
+        layout(&p, 500.0);
+        widths(&p, 164.0);
         assert!(!p.expansion_timer.is_enabled());
     });
 }
 #[test]
 fn original_repeated_closes_restart_the_delay_and_defer_viewport_expansion() {
-    run_task(|| async {
+    run_with_clock(|clock| {
         let p = panel(6);
         p.set_expansion_delay(Duration::from_millis(80));
         layout(&p, 1000.0);
@@ -149,11 +200,22 @@ fn original_repeated_closes_restart_the_delay_and_defer_viewport_expansion() {
         p.children().remove_at(5);
         layout(&p, 1000.0);
         widths(&p, compact);
-        std::thread::sleep(Duration::from_millis(25));
+        clock.advance(Duration::from_millis(25));
+        layout(&p, 1000.0);
+        widths(&p, compact);
         p.children().remove_at(4);
         layout(&p, 1000.0);
         widths(&p, compact);
-        assert!(wait(&p, 220.0, 1000.0).await >= Duration::from_millis(60));
+        // 79 ms after the second close (104 ms after the first): timer was restarted, still compact.
+        clock.advance(Duration::from_millis(79));
+        layout(&p, 1000.0);
+        widths(&p, compact);
+        assert!(p.expansion_timer.is_enabled());
+        clock.advance(Duration::from_millis(1));
+        layout(&p, 1000.0);
+        widths(&p, 220.0);
+        assert!(!p.expansion_timer.is_enabled());
+
         let p = panel(4);
         p.set_expansion_delay(Duration::from_millis(50));
         layout(&p, 500.0);
@@ -161,12 +223,18 @@ fn original_repeated_closes_restart_the_delay_and_defer_viewport_expansion() {
         layout(&p, 500.0);
         layout(&p, 600.0);
         widths(&p, 122.0);
-        assert!(wait(&p, 197.0, 600.0).await >= Duration::from_millis(30));
+        clock.advance(Duration::from_millis(49));
+        layout(&p, 600.0);
+        widths(&p, 122.0);
+        clock.advance(Duration::from_millis(1));
+        layout(&p, 600.0);
+        widths(&p, 197.0);
+        assert!(!p.expansion_timer.is_enabled());
     });
 }
 #[test]
 fn source_delay_change_restarts_pending_timer_and_signed_nonpositive_delay_is_immediate() {
-    run_task(|| async {
+    run_with_clock(|clock| {
         let p = panel(4);
         p.set_expansion_delay(Duration::from_millis(100));
         layout(&p, 500.0);
@@ -174,7 +242,13 @@ fn source_delay_change_restarts_pending_timer_and_signed_nonpositive_delay_is_im
         layout(&p, 500.0);
         p.set_expansion_delay(Duration::from_millis(40));
         widths(&p, 122.0);
-        assert!(wait(&p, 164.0, 500.0).await >= Duration::from_millis(20));
+        clock.advance(Duration::from_millis(39));
+        layout(&p, 500.0);
+        widths(&p, 122.0);
+        clock.advance(Duration::from_millis(1));
+        layout(&p, 500.0);
+        widths(&p, 164.0);
+        assert!(!p.expansion_timer.is_enabled());
         // Without a delay the panel expands at once (the negative delay of the reference, which
         // also expands at once, is not a value of `Duration`).
         let p = panel(4);
@@ -396,7 +470,7 @@ ferroui_base::ferro_class_info!(DerivedPanel {});
 ferroui_base::ferro_impl_classes!(DerivedPanel:FerroObjectImpl,StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,PanelImpl);
 #[test]
 fn source_constructor_timer_subscription_is_inherited_by_native_derived_panels() {
-    run_task(|| async {
+    run_with_clock(|clock| {
         let p = ferroui_base::instantiate(DerivedPanel {
             base: DelayedUniformTabPanel::construct(),
         });
@@ -409,6 +483,14 @@ fn source_constructor_timer_subscription_is_inherited_by_native_derived_panels()
         p.children().remove_at(3);
         layout(&p, 500.0);
         widths(&p, 122.0);
-        assert!(wait(&p, 164.0, 500.0).await >= Duration::from_millis(10));
+        assert!(p.expansion_timer.is_enabled());
+        clock.advance(Duration::from_millis(29));
+        layout(&p, 500.0);
+        widths(&p, 122.0);
+        assert!(p.expansion_timer.is_enabled());
+        clock.advance(Duration::from_millis(1));
+        layout(&p, 500.0);
+        widths(&p, 164.0);
+        assert!(!p.expansion_timer.is_enabled());
     });
 }
