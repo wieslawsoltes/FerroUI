@@ -58541,6 +58541,12 @@
       "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_reactive_contract"
     },
     {
+      "id": "src.ferro_ui_c_api_frameworks.diagnostics_application_closed_subscription",
+      "file": "src/FerroUI.CApi.Frameworks/generated/diagnostics.rs",
+      "pattern": "opaque::insert::<::ferroui_system::Subscription>\\(result\\)",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation"
+    },
+    {
       "id": "src.ferro_ui_c_api_app.capi_app_frameworks_areas_pay_for_use",
       "file": "src/FerroUI.CApi.App/lib.rs",
       "pattern": "pub use ferroui_capi_frameworks as frameworks;",
