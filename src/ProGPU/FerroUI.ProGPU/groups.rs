@@ -38,10 +38,10 @@ impl std::hash::Hasher for IdHasher {
     }
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios", test))]
+#[cfg(any(not(target_os = "emscripten"), test))]
 pub(crate) use retained::*;
 
-#[cfg(any(target_os = "macos", target_os = "ios", test))]
+#[cfg(any(not(target_os = "emscripten"), test))]
 mod retained {
 use super::IdHasher;
 use crate::device::ProGpuEngine;

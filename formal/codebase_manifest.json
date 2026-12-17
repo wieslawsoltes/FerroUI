@@ -117,7 +117,7 @@
     {
       "path": "src/Browser/FerroUI.Browser",
       "domain": "platformOs",
-      "fileCount": 135,
+      "fileCount": 140,
       "primaryLaw": "FerroLean.Src.Browser.FerroUIBrowser.RootPart01.browser_seqlock_write_is_odd_and_commit_is_even"
     },
     {
@@ -319,9 +319,27 @@
       "primaryLaw": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"
     },
     {
+      "path": "src/FerroUI.CApi.Controls.Extra",
+      "domain": "dataReactiveDi",
+      "fileCount": 103,
+      "primaryLaw": "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_columnar_kind_discriminants_sound"
+    },
+    {
+      "path": "src/FerroUI.CApi.Frameworks",
+      "domain": "dataReactiveDi",
+      "fileCount": 149,
+      "primaryLaw": "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation"
+    },
+    {
+      "path": "src/FerroUI.CApi.Platform",
+      "domain": "dataReactiveDi",
+      "fileCount": 194,
+      "primaryLaw": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
+    },
+    {
       "path": "src/FerroUI.Controls",
       "domain": "controlsAndThemes",
-      "fileCount": 1224,
+      "fileCount": 1225,
       "primaryLaw": "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"
     },
     {
@@ -419,6 +437,12 @@
       "domain": "controlsAndThemes",
       "fileCount": 8,
       "primaryLaw": "FerroLean.Src.FerroUIControlsTeachingTip.Root.controls_teaching_tip_tail_opposite_involution"
+    },
+    {
+      "path": "src/FerroUI.Controls.VirtualImage",
+      "domain": "controlsAndThemes",
+      "fileCount": 18,
+      "primaryLaw": "FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.virtual_image_quantize_aligned_and_ge"
     },
     {
       "path": "src/FerroUI.Controls.WebView",
@@ -1041,13 +1065,13 @@
     {
       "path": "src/ProGPU/FerroUI.ProGPU",
       "domain": "graphicsAndGpu",
-      "fileCount": 52,
+      "fileCount": 53,
       "primaryLaw": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_band_count_valid"
     },
     {
       "path": "src/ProGPU/FerroUI.ProGPU.Rust",
       "domain": "graphicsAndGpu",
-      "fileCount": 44,
+      "fileCount": 45,
       "primaryLaw": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_bitmap_row_copy_in_bounds"
     },
     {
@@ -1089,7 +1113,7 @@
     {
       "path": "src/Skia/FerroUI.Skia",
       "domain": "graphicsAndGpu",
-      "fileCount": 153,
+      "fileCount": 154,
       "primaryLaw": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"
     },
     {
@@ -1125,7 +1149,7 @@
     {
       "path": "src/Vello/FerroUI.Vello",
       "domain": "graphicsAndGpu",
-      "fileCount": 125,
+      "fileCount": 126,
       "primaryLaw": "FerroLean.Src.Vello.FerroUIVello.Helpers.vello_premul_le_alpha"
     },
     {

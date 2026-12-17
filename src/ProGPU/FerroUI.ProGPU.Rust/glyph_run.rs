@@ -32,21 +32,29 @@ ferroui_base::ferro_thread_local! {
 /// The widening of a simulated bold, in ems.
 pub(crate) const BOLD_EM_FRACTION: f32 = 1.0 / 24.0;
 
-/// The weight of antialiased text over the outlines of its font. The text the Skia backend
-/// draws on macOS is heavier than the outlines: measured on stems, bars, diagonals and rounds
-/// from 8 to 96 pixels an em, every edge lies this part of the em further out sideways, an
-/// edge that faces up lies twice as far up, and an edge that faces down is where the outline
-/// has it (docs/porting/progpu-backend.md, the text quality check).
+/// The weight of antialiased text over the outlines of its font.
+///
+/// On macOS, Skia's CoreText rasterizer applies font-smoothing dilation measured at `0.0054 em`
+/// sideways (twice that upwards, levelling off at `0.29 px`; docs/porting/progpu-backend.md).
+/// On browser (`emscripten`), Linux, Windows, and Android, neither FreeType nor DirectWrite nor
+/// native Chrome DOM emboldens glyph outlines; applying macOS dilation there stacks on top of
+/// coverage gamma and makes Regular 400 text look SemiBold with colliding adjacent glyphs.
+#[cfg(target_os = "macos")]
 const TEXT_WEIGHT_EM: f32 = 0.0054;
+#[cfg(not(target_os = "macos"))]
+const TEXT_WEIGHT_EM: f32 = 0.0;
 /// The most an edge moves sideways, in device pixels: what the measured weight levels off at
 /// from about fifty pixels an em.
+#[cfg(target_os = "macos")]
 const TEXT_WEIGHT_PIXELS: f32 = 0.29;
+#[cfg(not(target_os = "macos"))]
+const TEXT_WEIGHT_PIXELS: f32 = 0.0;
 
 /// The weight of antialiased text at `pixels_per_em`, in the steps of the outlines of a face.
 /// One weight for every size below the size the weight levels off at, so a glyph has one
 /// weighted outline there.
 fn text_weight(pixels_per_em: f32) -> u8 {
-    if !(pixels_per_em.is_finite() && pixels_per_em > 0.0) {
+    if TEXT_WEIGHT_EM <= 0.0 || !(pixels_per_em.is_finite() && pixels_per_em > 0.0) {
         return 0;
     }
     let weight = TEXT_WEIGHT_EM.min(TEXT_WEIGHT_PIXELS / pixels_per_em);
