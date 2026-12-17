@@ -1452,6 +1452,73 @@ fn apply_props(
     }
 }
 
+/// Reconciles event and signal bindings for `handle` against `attrs`.
+#[inline(never)]
+fn sync_bindings(
+    commit: &mut Commit<'_>,
+    handle: FerroHandle,
+    bindings: &mut Vec<Binding>,
+    signals: &mut Vec<(i64, i64, i64)>,
+    attrs: &[u8],
+    attrs_changed: bool,
+    children_changed: bool,
+) {
+    if attrs_changed {
+        if !bindings.is_empty() {
+            let bound = |event: i64| {
+                effective(attrs).find_map(|attr| match attr {
+                    Attr::On(id, tag, value_property) if id == event => Some((tag, value_property)),
+                    _ => None,
+                })
+            };
+            bindings.retain(|binding| match bound(binding.event) {
+                Some((tag, value_property)) => {
+                    binding.target.tag.set(tag);
+                    binding.target.value_property.set(value_property);
+                    true
+                }
+                None => {
+                    let _ = ferro_unsubscribe(binding.subscription);
+                    false
+                }
+            });
+        }
+        for attr in effective(attrs) {
+            if let Attr::On(event, tag, value_property) = attr {
+                if !bindings.iter().any(|binding| binding.event == event) {
+                    bindings.extend(bind(handle, event, tag, value_property, &mut commit.failures));
+                }
+            }
+        }
+        for binding in bindings.iter() {
+            binding.target.set_frame_value(attrs);
+        }
+    }
+    if !signals.is_empty() {
+        let bound_to = |property: i64| {
+            effective(attrs).find_map(|attr| match attr {
+                Attr::Bind(id, slot) if id == property => Some(slot),
+                _ => None,
+            })
+        };
+        signals.retain(|&(property, slot, id)| {
+            let keep = (!attrs_changed || bound_to(property) == Some(slot))
+                && !(children_changed && is_post_children_property(property));
+            if !keep {
+                let _ = crate::signals::unbind(id);
+            }
+            keep
+        });
+    }
+    for attr in effective(attrs) {
+        if let Attr::Bind(property, slot) = attr {
+            if !signals.iter().any(|&(bound, _, _)| bound == property) {
+                signals.extend(bind_signal(handle, property, slot, &mut commit.failures));
+            }
+        }
+    }
+}
+
 fn create(commit: &mut Commit<'_>, frame: &Frame<'_>, index: u32) -> Option<Node> {
     let entry = frame.entry(index);
     if entry.reuse {
@@ -1468,20 +1535,8 @@ fn create(commit: &mut Commit<'_>, frame: &Frame<'_>, index: u32) -> Option<Node
     let _ = reconcile_children(commit, handle, &mut children, frame, entry.first_child);
     apply_props(commit, handle, None, attrs, true, true);
     let mut bindings = Vec::new();
-    for attr in effective(attrs) {
-        if let Attr::On(event, tag, value_property) = attr {
-            bindings.extend(bind(handle, event, tag, value_property, &mut commit.failures));
-        }
-    }
-    for binding in &bindings {
-        binding.target.set_frame_value(attrs);
-    }
     let mut signals = Vec::new();
-    for attr in effective(attrs) {
-        if let Attr::Bind(property, slot) = attr {
-            signals.extend(bind_signal(handle, property, slot, &mut commit.failures));
-        }
-    }
+    sync_bindings(commit, handle, &mut bindings, &mut signals, attrs, true, false);
     let node = Node {
         type_id: entry.type_id,
         key: frame.owned_key(entry),
@@ -1513,59 +1568,7 @@ fn update_after_children(commit: &mut Commit<'_>, node: &mut Node, attrs: &[u8],
     }
     let handle = node.handle;
     apply_props(commit, handle, if attrs_changed { Some(&node.attrs) } else { None }, attrs, true, children_changed);
-    if attrs_changed {
-        // Events: the bindings of the same events take the new tags; the others come and go.
-        let bound = |event: i64| {
-            effective(attrs).find_map(|attr| match attr {
-                Attr::On(id, tag, value_property) if id == event => Some((tag, value_property)),
-                _ => None,
-            })
-        };
-        node.bindings.retain(|binding| match bound(binding.event) {
-            Some((tag, value_property)) => {
-                binding.target.tag.set(tag);
-                binding.target.value_property.set(value_property);
-                true
-            }
-            None => {
-                let _ = ferro_unsubscribe(binding.subscription);
-                false
-            }
-        });
-        for attr in effective(attrs) {
-            if let Attr::On(event, tag, value_property) = attr {
-                if !node.bindings.iter().any(|binding| binding.event == event) {
-                    node.bindings.extend(bind(handle, event, tag, value_property, &mut commit.failures));
-                }
-            }
-        }
-        for binding in &node.bindings {
-            binding.target.set_frame_value(attrs);
-        }
-    }
-    // Signal bindings: the same property and slot stays bound unless its child-dependent value
-    // needs to be re-applied after children changed; the others come and go.
-    let bound_to = |property: i64| {
-        effective(attrs).find_map(|attr| match attr {
-            Attr::Bind(id, slot) if id == property => Some(slot),
-            _ => None,
-        })
-    };
-    node.signals.retain(|&(property, slot, id)| {
-        let keep = (!attrs_changed || bound_to(property) == Some(slot))
-            && !(children_changed && is_post_children_property(property));
-        if !keep {
-            let _ = crate::signals::unbind(id);
-        }
-        keep
-    });
-    for attr in effective(attrs) {
-        if let Attr::Bind(property, slot) = attr {
-            if !node.signals.iter().any(|&(bound, _, _)| bound == property) {
-                node.signals.extend(bind_signal(handle, property, slot, &mut commit.failures));
-            }
-        }
-    }
+    sync_bindings(commit, handle, &mut node.bindings, &mut node.signals, attrs, attrs_changed, children_changed);
     if attrs_changed {
         node.attrs.clear();
         node.attrs.extend_from_slice(attrs);
