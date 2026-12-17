@@ -86,7 +86,9 @@ impl Bitmap {
     /// ([`IPlatformRenderInterface::bitmap_decoder`](crate::platform::IPlatformRenderInterface::bitmap_decoder):
     /// Skia and Vello), the bytes are decoded on a worker thread straight into a bitmap of the
     /// backend, and the UI thread only takes the result. Otherwise (a backend that does not, or a
-    /// target without threads) the image is decoded on the UI thread when the future is polled.
+    /// target without threads) the [`IAsyncBitmapDecoder`](crate::platform::IAsyncBitmapDecoder)
+    /// of the platform decodes when there is one (the browser), and the image is decoded on the UI
+    /// thread when the future is polled when there is none or it fails.
     /// Dropping the future before the worker starts skips the decoding.
     pub fn decode_async(
         bytes: Vec<u8>,
@@ -95,6 +97,7 @@ impl Bitmap {
         interpolation_mode: BitmapInterpolationMode,
     ) -> impl std::future::Future<Output = std::io::Result<Bitmap>> + 'static {
         let decoder = platform::render_interface().bitmap_decoder();
+        let platform_decoder = platform::current_async_bitmap_decoder();
         let bytes = std::sync::Arc::new(bytes);
         async move {
             if let Some(decoder) = decoder {
@@ -112,6 +115,12 @@ impl Bitmap {
                         Ok(result) => result.map(Bitmap::from_impl),
                         Err(_) => Err(std::io::Error::other("the decoder stopped without a result")),
                     };
+                }
+            }
+            if let Some(platform_decoder) = platform_decoder {
+                // A format or a size the platform cannot decode is tried again here.
+                if let Ok(image) = platform_decoder.decode(&bytes, width, height, interpolation_mode).await {
+                    return Ok(Bitmap::from_decoded(image));
                 }
             }
             Bitmap::decode_to_size(&bytes, width, height, interpolation_mode)

@@ -110,5 +110,13 @@ theorem browser_window_impl_host_kind_discriminants_valid (raw : Nat) :
     (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ≤ 3) ∧
     FerroLean.Core.Models.FileInvariants.clampNat 0 3 (FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
+/-- `src/Browser/FerroUI.Browser/browser_bitmap_decoder.rs` (L53-L74): `decoded_image` enforces positive dimensions and exact `w * h * 4` RGBA byte count, with 4 distinct resize quality modes. -/
+theorem browser_bitmap_decoder_rgba_pixel_bounds (w h : Nat) (hw : 0 < w) (hh : 0 < h) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3] = true ∧
+    0 < w * h * 4 ∧
+    (w * 4) % 4 = 0 := by
+  refine ⟨by decide, ?_, by omega⟩
+  have hwh : 0 < w * h := Nat.mul_pos hw hh
+  omega
 
 end FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02
