@@ -61,7 +61,7 @@ theorem curve_points_valid (sizes : List (Int × Int)) :
   suffices ∀ acc, ((∀ q ∈ acc, valid q.1 = true ∧ valid q.2 = true) ∧ distinctSizes acc = true) →
       (∀ q ∈ sizes.foldl take acc, valid q.1 = true ∧ valid q.2 = true) ∧
       distinctSizes (sizes.foldl take acc) = true from
-    this [] ⟨fun _ h => absurd h (List.not_mem_nil _), rfl⟩
+    this [] ⟨(fun _ h => by cases h), rfl⟩
   induction sizes with
   | nil => intro acc h; exact h
   | cons p ps ih => intro acc h; exact ih (take acc p) (take_keeps acc p h)
