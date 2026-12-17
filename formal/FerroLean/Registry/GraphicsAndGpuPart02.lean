@@ -277,7 +277,9 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Vello.FerroUIVello.ImageMemory.vello_cpu_and_mip_caches_strictly_reduced" "Graphics/Vello" "src/Vello/FerroUI.Vello/helpers/mipmap_helper.rs" "L230-L240" "Vello mipmap (12/6 MiB) and CPU (16/8/6 MiB) image caches plus cold Encoded/QOI backing strictly reduce CPU RAM vs legacy 32 MiB ceilings.",
   LawEntry.mk "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.memory_counters_nine_slots_distinct" "graphicsAndGpu" "src/Quartz/FerroUI.Quartz/memory_counters.rs" "L13-L35" "Quartz Metal memory counters define 9 pairwise-distinct labelled statistic slots.",
   LawEntry.mk "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.memory_counters_counter_share_conservation" "graphicsAndGpu" "src/Skia/FerroUI.Skia/memory_counters.rs" "L49-L77" "Skia CounterShare preserves exact per-context sum across reports and releases to zero on drop.",
-  LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.memory_counters_twelve_slots_distinct" "graphicsAndGpu" "src/Windows/FerroUI.Direct2D/memory_counters.rs" "L10-L32" "Direct2D memory counters define 12 pairwise-distinct labelled statistic slots."
+  LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.memory_counters_twelve_slots_distinct" "graphicsAndGpu" "src/Windows/FerroUI.Direct2D/memory_counters.rs" "L10-L32" "Direct2D memory counters define 12 pairwise-distinct labelled statistic slots.",
+  LawEntry.mk "FerroLean.Src.FerroUISvg.AsyncSvg.svg_async_image_dispose_and_generation_gate_sound" "graphicsAndGpu" "src/FerroUI.Svg/async_svg_image.rs" "L1-L390" "AsyncSvgImage rejects stale decode completions on generation advance and blocks future commits after dispose().",
+  LawEntry.mk "FerroLean.Src.FerroUISvg.AsyncSvg.svg_image_extension_blocks_file_and_unregistered_web" "graphicsAndGpu" "src/FerroUI.Svg/svg_image_extension.rs" "L1-L150" "{SvgImage} unconditionally blocks file: URIs and requires explicit IWebResourceLoader registration for remote URIs."
 ]
 
 end FerroLean.Registry.GraphicsAndGpuPart02

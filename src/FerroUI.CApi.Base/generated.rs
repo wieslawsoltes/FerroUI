@@ -3114,6 +3114,31 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::media::imaging::AsyncImageLoadStatus` with the value `value`.
+    pub fn async_image_load_status_from(value: i32) -> Outcome<::ferroui_base::media::imaging::AsyncImageLoadStatus> {
+        match value {
+            0 => Ok(::ferroui_base::media::imaging::AsyncImageLoadStatus::Unloaded),
+            1 => Ok(::ferroui_base::media::imaging::AsyncImageLoadStatus::Loading),
+            2 => Ok(::ferroui_base::media::imaging::AsyncImageLoadStatus::Loaded),
+            3 => Ok(::ferroui_base::media::imaging::AsyncImageLoadStatus::Failed),
+            4 => Ok(::ferroui_base::media::imaging::AsyncImageLoadStatus::Canceled),
+            5 => Ok(::ferroui_base::media::imaging::AsyncImageLoadStatus::Disposed),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::media::imaging::AsyncImageLoadStatus`.
+    pub fn async_image_load_status_to(value: ::ferroui_base::media::imaging::AsyncImageLoadStatus) -> i32 {
+        match value {
+            ::ferroui_base::media::imaging::AsyncImageLoadStatus::Unloaded => 0,
+            ::ferroui_base::media::imaging::AsyncImageLoadStatus::Loading => 1,
+            ::ferroui_base::media::imaging::AsyncImageLoadStatus::Loaded => 2,
+            ::ferroui_base::media::imaging::AsyncImageLoadStatus::Failed => 3,
+            ::ferroui_base::media::imaging::AsyncImageLoadStatus::Canceled => 4,
+            ::ferroui_base::media::imaging::AsyncImageLoadStatus::Disposed => 5,
+        }
+    }
+
     /// The member of `ferroui_base::media::imaging::BitmapBlendingMode` with the value `value`.
     pub fn bitmap_blending_mode_from(value: i32) -> Outcome<::ferroui_base::media::imaging::BitmapBlendingMode> {
         match value {
@@ -4300,6 +4325,100 @@ pub mod enums {
         match value {
             ::ferroui_base::platform::PlatformThemeVariant::Light => 0,
             ::ferroui_base::platform::PlatformThemeVariant::Dark => 1,
+        }
+    }
+
+    /// The member of `ferroui_base::platform::ResourceCacheMode` with the value `value`.
+    pub fn resource_cache_mode_from(value: i32) -> Outcome<::ferroui_base::platform::ResourceCacheMode> {
+        match value {
+            0 => Ok(::ferroui_base::platform::ResourceCacheMode::Default),
+            1 => Ok(::ferroui_base::platform::ResourceCacheMode::NoStore),
+            2 => Ok(::ferroui_base::platform::ResourceCacheMode::Reload),
+            3 => Ok(::ferroui_base::platform::ResourceCacheMode::OnlyIfCached),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::ResourceCacheMode`.
+    pub fn resource_cache_mode_to(value: ::ferroui_base::platform::ResourceCacheMode) -> i32 {
+        match value {
+            ::ferroui_base::platform::ResourceCacheMode::Default => 0,
+            ::ferroui_base::platform::ResourceCacheMode::NoStore => 1,
+            ::ferroui_base::platform::ResourceCacheMode::Reload => 2,
+            ::ferroui_base::platform::ResourceCacheMode::OnlyIfCached => 3,
+        }
+    }
+
+    /// The member of `ferroui_base::platform::ResourceCredentials` with the value `value`.
+    pub fn resource_credentials_from(value: i32) -> Outcome<::ferroui_base::platform::ResourceCredentials> {
+        match value {
+            0 => Ok(::ferroui_base::platform::ResourceCredentials::Omit),
+            1 => Ok(::ferroui_base::platform::ResourceCredentials::SameOrigin),
+            2 => Ok(::ferroui_base::platform::ResourceCredentials::Include),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::ResourceCredentials`.
+    pub fn resource_credentials_to(value: ::ferroui_base::platform::ResourceCredentials) -> i32 {
+        match value {
+            ::ferroui_base::platform::ResourceCredentials::Omit => 0,
+            ::ferroui_base::platform::ResourceCredentials::SameOrigin => 1,
+            ::ferroui_base::platform::ResourceCredentials::Include => 2,
+        }
+    }
+
+    /// The member of `ferroui_base::platform::ResourceDestination` with the value `value`.
+    pub fn resource_destination_from(value: i32) -> Outcome<::ferroui_base::platform::ResourceDestination> {
+        match value {
+            0 => Ok(::ferroui_base::platform::ResourceDestination::Generic),
+            1 => Ok(::ferroui_base::platform::ResourceDestination::Image),
+            2 => Ok(::ferroui_base::platform::ResourceDestination::Font),
+            3 => Ok(::ferroui_base::platform::ResourceDestination::Style),
+            4 => Ok(::ferroui_base::platform::ResourceDestination::Markup),
+            5 => Ok(::ferroui_base::platform::ResourceDestination::Vector),
+            6 => Ok(::ferroui_base::platform::ResourceDestination::Document),
+            7 => Ok(::ferroui_base::platform::ResourceDestination::Audio),
+            8 => Ok(::ferroui_base::platform::ResourceDestination::Video),
+            9 => Ok(::ferroui_base::platform::ResourceDestination::Binary),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::ResourceDestination`.
+    pub fn resource_destination_to(value: ::ferroui_base::platform::ResourceDestination) -> i32 {
+        match value {
+            ::ferroui_base::platform::ResourceDestination::Generic => 0,
+            ::ferroui_base::platform::ResourceDestination::Image => 1,
+            ::ferroui_base::platform::ResourceDestination::Font => 2,
+            ::ferroui_base::platform::ResourceDestination::Style => 3,
+            ::ferroui_base::platform::ResourceDestination::Markup => 4,
+            ::ferroui_base::platform::ResourceDestination::Vector => 5,
+            ::ferroui_base::platform::ResourceDestination::Document => 6,
+            ::ferroui_base::platform::ResourceDestination::Audio => 7,
+            ::ferroui_base::platform::ResourceDestination::Video => 8,
+            ::ferroui_base::platform::ResourceDestination::Binary => 9,
+        }
+    }
+
+    /// The member of `ferroui_base::platform::ResourcePriority` with the value `value`.
+    pub fn resource_priority_from(value: i32) -> Outcome<::ferroui_base::platform::ResourcePriority> {
+        match value {
+            0 => Ok(::ferroui_base::platform::ResourcePriority::Low),
+            1 => Ok(::ferroui_base::platform::ResourcePriority::Normal),
+            2 => Ok(::ferroui_base::platform::ResourcePriority::High),
+            3 => Ok(::ferroui_base::platform::ResourcePriority::Immediate),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::ResourcePriority`.
+    pub fn resource_priority_to(value: ::ferroui_base::platform::ResourcePriority) -> i32 {
+        match value {
+            ::ferroui_base::platform::ResourcePriority::Low => 0,
+            ::ferroui_base::platform::ResourcePriority::Normal => 1,
+            ::ferroui_base::platform::ResourcePriority::High => 2,
+            ::ferroui_base::platform::ResourcePriority::Immediate => 3,
         }
     }
 
@@ -8613,6 +8732,32 @@ impl FerroBaseSpellingError {
     /// The C struct of a struct of the framework.
     pub fn from_rust(value: &::ferroui_base::platform::SpellingError) -> Self {
         Self { start: shim::count(value.start), length: shim::count(value.length) }
+    }
+}
+
+/// `ferroui_base::platform::WebResourceCacheStats` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroBaseWebResourceCacheStats {
+    pub entries: i64,
+    pub bytes: i64,
+    pub active_leases: i64,
+    pub in_flight: i64,
+    pub hits: u64,
+    pub misses: u64,
+    pub evictions: u64,
+    pub coalesced_hits: u64,
+}
+
+impl FerroBaseWebResourceCacheStats {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_base::platform::WebResourceCacheStats> {
+        Ok(::ferroui_base::platform::WebResourceCacheStats { entries: shim::index(self.entries)?, bytes: shim::index(self.bytes)?, active_leases: shim::index(self.active_leases)?, in_flight: shim::index(self.in_flight)?, hits: self.hits, misses: self.misses, evictions: self.evictions, coalesced_hits: self.coalesced_hits })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_base::platform::WebResourceCacheStats) -> Self {
+        Self { entries: shim::count(value.entries), bytes: shim::count(value.bytes), active_leases: shim::count(value.active_leases), in_flight: shim::count(value.in_flight), hits: value.hits, misses: value.misses, evictions: value.evictions, coalesced_hits: value.coalesced_hits }
     }
 }
 
@@ -21134,6 +21279,295 @@ pub unsafe extern "C" fn ferro_i_storage_provider_is_file_system_backed(this: Fe
             out.set(result);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IWebResourceProvider::order` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_web_resource_provider_order(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IWebResourceProvider, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IWebResourceProvider::order(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IWebResourceProvider::can_handle` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_web_resource_provider_can_handle(this: FerroHandle, request: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IWebResourceProvider, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::platform::WebResourceRequest, _>(request, |request| {
+                let result = ::ferroui_base::platform::IWebResourceProvider::can_handle(receiver, request);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IWebResourceProvider::trim_memory` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_web_resource_provider_trim_memory(this: FerroHandle, level: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IWebResourceProvider, _>(this, |receiver| {
+            ::ferroui_base::platform::IWebResourceProvider::trim_memory(receiver, crate::enums::memory_trim_level_from(level)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IWebResourceLoader::can_load` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_web_resource_loader_can_load(this: FerroHandle, request: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IWebResourceLoader, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::platform::WebResourceRequest, _>(request, |request| {
+                let result = ::ferroui_base::platform::IWebResourceLoader::can_load(receiver, request);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IWebResourceLoader::try_get_cached` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_web_resource_loader_try_get_cached(this: FerroHandle, request: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IWebResourceLoader, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::platform::WebResourceRequest, _>(request, |request| {
+                let result = ::ferroui_base::platform::IWebResourceLoader::try_get_cached(receiver, request);
+                out.set(crate::opaque::optional_insert::<::ferroui_base::platform::WebResourceLease>(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IWebResourceLoader::register_provider` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_web_resource_loader_register_provider(this: FerroHandle, provider: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let provider = crate::opaque::get_rc_dyn::<dyn ::ferroui_base::platform::IWebResourceProvider>(provider)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IWebResourceLoader, _>(this, |receiver| {
+            ::ferroui_base::platform::IWebResourceLoader::register_provider(receiver, provider);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IWebResourceLoader::policy` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_web_resource_loader_policy(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IWebResourceLoader, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IWebResourceLoader::policy(receiver);
+            out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourcePolicy>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IWebResourceLoader::set_policy` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_web_resource_loader_set_policy(this: FerroHandle, policy: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let policy = crate::opaque::clone_value::<::ferroui_base::platform::WebResourcePolicy>(policy)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IWebResourceLoader, _>(this, |receiver| {
+            ::ferroui_base::platform::IWebResourceLoader::set_policy(receiver, policy);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IWebResourceLoader::invalidate` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_web_resource_loader_invalidate(this: FerroHandle, uri: *const c_char, uri_length: i64) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IWebResourceLoader, _>(this, |receiver| {
+            ::ferroui_base::platform::IWebResourceLoader::invalidate(receiver, uri);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IWebResourceLoader::trim_memory` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_web_resource_loader_trim_memory(this: FerroHandle, level: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IWebResourceLoader, _>(this, |receiver| {
+            ::ferroui_base::platform::IWebResourceLoader::trim_memory(receiver, crate::enums::memory_trim_level_from(level)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IWebResourceLoader::clear_cache` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_web_resource_loader_clear_cache(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IWebResourceLoader, _>(this, |receiver| {
+            ::ferroui_base::platform::IWebResourceLoader::clear_cache(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IWebResourceLoader::stats` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_web_resource_loader_stats(this: FerroHandle, out: *mut crate::FerroBaseWebResourceCacheStats) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IWebResourceLoader, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IWebResourceLoader::stats(receiver);
+            out.set(crate::FerroBaseWebResourceCacheStats::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::decode_data_uri` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_decode_data_uri(uri: *const c_char, uri_length: i64, max_size: i64, buffer: *mut u8, capacity: i64, count: *mut i64, buffer_: *mut c_char, capacity_: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let buffer_ = unsafe { shim::text_out(buffer_, capacity_, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        shim::ui()?;
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        let result = match ::ferroui_base::platform::decode_data_uri(uri, shim::index(max_size)?) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        let tuple_result = result;
+        { let result = tuple_result.0; buffer.copy(&result)?; }
+        { let result = tuple_result.1; buffer_.set_optional(result.as_deref(), present)?; }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::web_resources::DEFAULT_MAX_RESOURCE_BYTES` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_default_max_resource_bytes(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::web_resources::DEFAULT_MAX_RESOURCE_BYTES;
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::web_resources::DEFAULT_MAX_CACHE_ENTRY_BYTES` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_default_max_cache_entry_bytes(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::web_resources::DEFAULT_MAX_CACHE_ENTRY_BYTES;
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::web_resources::DEFAULT_MAX_CACHE_ENTRIES` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_default_max_cache_entries(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::web_resources::DEFAULT_MAX_CACHE_ENTRIES;
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::web_resources::DEFAULT_MAX_CONCURRENT_LOADS` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_default_max_concurrent_loads(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::web_resources::DEFAULT_MAX_CONCURRENT_LOADS;
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::web_resources::DEFAULT_RESOURCE_TIMEOUT` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_default_resource_timeout(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::web_resources::DEFAULT_RESOURCE_TIMEOUT;
+        out.set(shim::microseconds(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::web_resources::DEFAULT_SLIDING_EXPIRATION` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_default_sliding_expiration(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::web_resources::DEFAULT_SLIDING_EXPIRATION;
+        out.set(shim::microseconds(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::web_resources::DEFAULT_MAX_REDIRECTS` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_default_max_redirects(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::web_resources::DEFAULT_MAX_REDIRECTS;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::default_platform_cache_bytes` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_default_platform_cache_bytes(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_base::platform::default_platform_cache_bytes();
+        out.set(shim::count(result));
         Ok(())
     })
 }
@@ -58488,6 +58922,199 @@ pub unsafe extern "C" fn ferro_grid_shader_effect_line_width(out: *mut f32) -> F
     })
 }
 
+/// Calls `ferroui_base::media::imaging::AsyncImageOptions::with_decode_width` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_async_image_options_with_decode_width(this: FerroHandle, width: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::imaging::AsyncImageOptions>(this)?;
+        let result = ::ferroui_base::media::imaging::AsyncImageOptions::with_decode_width(receiver, width);
+        out.set(crate::opaque::insert::<::ferroui_base::media::imaging::AsyncImageOptions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::AsyncImageOptions::with_decode_height` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_async_image_options_with_decode_height(this: FerroHandle, height: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::imaging::AsyncImageOptions>(this)?;
+        let result = ::ferroui_base::media::imaging::AsyncImageOptions::with_decode_height(receiver, height);
+        out.set(crate::opaque::insert::<::ferroui_base::media::imaging::AsyncImageOptions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::AsyncImageOptions::with_cache_mode` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_async_image_options_with_cache_mode(this: FerroHandle, mode: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::imaging::AsyncImageOptions>(this)?;
+        let result = ::ferroui_base::media::imaging::AsyncImageOptions::with_cache_mode(receiver, crate::enums::resource_cache_mode_from(mode)?);
+        out.set(crate::opaque::insert::<::ferroui_base::media::imaging::AsyncImageOptions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::AsyncImageOptions::with_credentials` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_async_image_options_with_credentials(this: FerroHandle, credentials: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::imaging::AsyncImageOptions>(this)?;
+        let result = ::ferroui_base::media::imaging::AsyncImageOptions::with_credentials(receiver, crate::enums::resource_credentials_from(credentials)?);
+        out.set(crate::opaque::insert::<::ferroui_base::media::imaging::AsyncImageOptions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::AsyncImageOptions::with_priority` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_async_image_options_with_priority(this: FerroHandle, priority: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::imaging::AsyncImageOptions>(this)?;
+        let result = ::ferroui_base::media::imaging::AsyncImageOptions::with_priority(receiver, crate::enums::resource_priority_from(priority)?);
+        out.set(crate::opaque::insert::<::ferroui_base::media::imaging::AsyncImageOptions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::AsyncImageOptions::with_header` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_async_image_options_with_header(this: FerroHandle, name: *const c_char, name_length: i64, value: *const c_char, value_length_: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::imaging::AsyncImageOptions>(this)?;
+        let name = unsafe { shim::text(name, name_length) }?;
+        let value = unsafe { shim::text(value, value_length_) }?;
+        let result = ::ferroui_base::media::imaging::AsyncImageOptions::with_header(receiver, name, value);
+        out.set(crate::opaque::insert::<::ferroui_base::media::imaging::AsyncImageOptions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::AsyncBitmapImage::from_request` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_async_bitmap_image_from_request(request: FerroHandle, options: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let request = crate::opaque::clone_value::<::ferroui_base::platform::WebResourceRequest>(request)?;
+        let options = crate::opaque::clone_value::<::ferroui_base::media::imaging::AsyncImageOptions>(options)?;
+        let result = ::ferroui_base::media::imaging::AsyncBitmapImage::from_request(request, options);
+        out.set(crate::opaque::insert_rc::<::ferroui_base::media::imaging::AsyncBitmapImage>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::AsyncBitmapImage::from_request_with_loader` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_async_bitmap_image_from_request_with_loader(request: FerroHandle, options: FerroHandle, loader: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let request = crate::opaque::clone_value::<::ferroui_base::platform::WebResourceRequest>(request)?;
+        let options = crate::opaque::clone_value::<::ferroui_base::media::imaging::AsyncImageOptions>(options)?;
+        let loader = crate::opaque::get_rc_dyn::<dyn ::ferroui_base::platform::IWebResourceLoader>(loader)?;
+        let result = ::ferroui_base::media::imaging::AsyncBitmapImage::from_request_with_loader(request, options, loader);
+        out.set(crate::opaque::insert_rc::<::ferroui_base::media::imaging::AsyncBitmapImage>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::AsyncBitmapImage::status` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_async_bitmap_image_status(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::imaging::AsyncBitmapImage, _>(this, |receiver| {
+            let result = ::ferroui_base::media::imaging::AsyncBitmapImage::status(receiver);
+            out.set(crate::enums::async_image_load_status_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::AsyncBitmapImage::error` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_async_bitmap_image_error(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::imaging::AsyncBitmapImage, _>(this, |receiver| {
+            let result = ::ferroui_base::media::imaging::AsyncBitmapImage::error(receiver);
+            out.set(crate::opaque::optional_insert::<::ferroui_base::platform::WebResourceError>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::AsyncBitmapImage::bitmap` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_async_bitmap_image_bitmap(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::imaging::AsyncBitmapImage, _>(this, |receiver| {
+            let result = ::ferroui_base::media::imaging::AsyncBitmapImage::bitmap(receiver);
+            out.set(crate::opaque::optional_insert_rc::<::ferroui_base::media::imaging::Bitmap>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::AsyncBitmapImage::uri` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_async_bitmap_image_uri(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::imaging::AsyncBitmapImage, _>(this, |receiver| {
+            let result = ::ferroui_base::media::imaging::AsyncBitmapImage::uri(receiver);
+            out.set(crate::opaque::insert_cloned::<::ferroui_base::utilities::UriRef>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::AsyncBitmapImage::cancel` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_async_bitmap_image_cancel(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::media::imaging::AsyncBitmapImage, _>(this, |receiver| {
+            ::ferroui_base::media::imaging::AsyncBitmapImage::cancel(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::AsyncBitmapImage::reload` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_async_bitmap_image_reload(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::media::imaging::AsyncBitmapImage, _>(this, |receiver| {
+            ::ferroui_base::media::imaging::AsyncBitmapImage::reload(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::AsyncBitmapImage::dispose` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_async_bitmap_image_dispose(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::media::imaging::AsyncBitmapImage, _>(this, |receiver| {
+            ::ferroui_base::media::imaging::AsyncBitmapImage::dispose(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::imaging::Bitmap::create_scaled_bitmap` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_bitmap_create_scaled_bitmap(this: FerroHandle, destination_size: crate::FerroBasePixelSize, interpolation_mode: i32, out: *mut FerroHandle) -> FerroStatus {
@@ -82921,6 +83548,686 @@ pub unsafe extern "C" fn ferro_storage_item_properties_size(this: FerroHandle, o
         crate::opaque::with::<::ferroui_base::platform::storage::StorageItemProperties, _>(this, |receiver| {
             let result = ::ferroui_base::platform::storage::StorageItemProperties::size(receiver);
             match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLease::standalone` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_lease_standalone(payload: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let payload = crate::opaque::clone_value::<::ferroui_base::platform::WebResourcePayload>(payload)?;
+        let result = ::ferroui_base::platform::WebResourceLease::standalone(payload);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourceLease>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLease::payload` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_lease_payload(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourceLease, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourceLease::payload(receiver);
+            out.set(crate::opaque::insert_cloned::<::ferroui_base::platform::WebResourcePayload>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLease::as_bytes` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_lease_as_bytes(this: FerroHandle, buffer: *mut u8, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourceLease, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourceLease::as_bytes(receiver);
+            buffer.copy(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLease::as_bytes` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_lease_as_bytes_view(this: FerroHandle, out: *mut crate::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourceLease, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourceLease::as_bytes(receiver);
+            crate::memory::view(result.to_vec(), out)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLease::bytes_arc` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_lease_bytes_arc(this: FerroHandle, buffer: *mut u8, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourceLease, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourceLease::bytes_arc(receiver);
+            buffer.copy(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLease::bytes_arc` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_lease_bytes_arc_view(this: FerroHandle, out: *mut crate::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourceLease, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourceLease::bytes_arc(receiver);
+            crate::memory::view(result.to_vec(), out)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLease::len` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_lease_len(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourceLease, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourceLease::len(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLease::is_empty` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_lease_is_empty(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourceLease, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourceLease::is_empty(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLease::resolved_uri` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_lease_resolved_uri(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourceLease, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourceLease::resolved_uri(receiver);
+            buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLease::content_type` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_lease_content_type(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::platform::WebResourceLease, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourceLease::content_type(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLease::to_stream` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_lease_to_stream(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourceLease, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourceLease::to_stream(receiver);
+            out.set(crate::opaque::insert_box_dyn::<dyn ::ferroui_base::platform::AssetStream>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLease::dispose` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_web_resource_lease_dispose(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = crate::opaque::take::<::ferroui_base::platform::WebResourceLease>(this)?;
+        ::ferroui_base::platform::WebResourceLease::dispose(receiver);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::StandardWebResourceLoader::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_standard_web_resource_loader_new(policy: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let policy = crate::opaque::clone_value::<::ferroui_base::platform::WebResourcePolicy>(policy)?;
+        let result = ::ferroui_base::platform::StandardWebResourceLoader::new(policy);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::StandardWebResourceLoader>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLoader::try_current` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_loader_try_current(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::WebResourceLoader::try_current();
+        out.set(crate::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::IWebResourceLoader>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLoader::current` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_loader_current(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::WebResourceLoader::current();
+        out.set(crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::IWebResourceLoader>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLoader::set_current` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_web_resource_loader_set_current(loader: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let loader = crate::opaque::get_rc_dyn::<dyn ::ferroui_base::platform::IWebResourceLoader>(loader)?;
+        ::ferroui_base::platform::WebResourceLoader::set_current(loader);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLoader::register_provider` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_web_resource_loader_register_provider(provider: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let provider = crate::opaque::get_rc_dyn::<dyn ::ferroui_base::platform::IWebResourceProvider>(provider)?;
+        ::ferroui_base::platform::WebResourceLoader::register_provider(provider);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLoader::can_load` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_loader_can_load(request: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourceRequest, _>(request, |request| {
+            let result = ::ferroui_base::platform::WebResourceLoader::can_load(request);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLoader::try_get_cached` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_loader_try_get_cached(request: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourceRequest, _>(request, |request| {
+            let result = ::ferroui_base::platform::WebResourceLoader::try_get_cached(request);
+            out.set(crate::opaque::optional_insert::<::ferroui_base::platform::WebResourceLease>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLoader::set_policy` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_web_resource_loader_set_policy(policy: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let policy = crate::opaque::clone_value::<::ferroui_base::platform::WebResourcePolicy>(policy)?;
+        ::ferroui_base::platform::WebResourceLoader::set_policy(policy);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLoader::invalidate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_loader_invalidate(uri: *const c_char, uri_length: i64) -> FerroStatus {
+    shim::run(|| {
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        ::ferroui_base::platform::WebResourceLoader::invalidate(uri);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLoader::trim_memory` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_web_resource_loader_trim_memory(level: i32) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_base::platform::WebResourceLoader::trim_memory(crate::enums::memory_trim_level_from(level)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLoader::clear_cache` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_web_resource_loader_clear_cache() -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_base::platform::WebResourceLoader::clear_cache();
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceLoader::stats` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_loader_stats(out: *mut crate::FerroBaseWebResourceCacheStats) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::WebResourceLoader::stats();
+        out.set(crate::FerroBaseWebResourceCacheStats::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::DataUriResourceProvider::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_uri_resource_provider_new(default_max_size: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::DataUriResourceProvider::new(shim::index(default_max_size)?);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::DataUriResourceProvider>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::EmbeddedAssetResourceProvider::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_embedded_asset_resource_provider_new(default_max_size: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::EmbeddedAssetResourceProvider::new(shim::index(default_max_size)?);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::EmbeddedAssetResourceProvider>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::LocalFileResourceProvider::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_local_file_resource_provider_new(default_max_size: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::LocalFileResourceProvider::new(shim::index(default_max_size)?);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::LocalFileResourceProvider>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceRequest::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_request_new(uri: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let uri = crate::opaque::clone_value::<::ferroui_base::utilities::UriRef>(uri)?;
+        let result = ::ferroui_base::platform::WebResourceRequest::new(uri);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourceRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceRequest::parse` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_request_parse(uri: *const c_char, uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        let result = match ::ferroui_base::platform::WebResourceRequest::parse(uri) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourceRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceRequest::with_destination` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_request_with_destination(this: FerroHandle, destination: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::WebResourceRequest>(this)?;
+        let result = ::ferroui_base::platform::WebResourceRequest::with_destination(receiver, crate::enums::resource_destination_from(destination)?);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourceRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceRequest::with_credentials` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_request_with_credentials(this: FerroHandle, credentials: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::WebResourceRequest>(this)?;
+        let result = ::ferroui_base::platform::WebResourceRequest::with_credentials(receiver, crate::enums::resource_credentials_from(credentials)?);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourceRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceRequest::with_cache_mode` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_request_with_cache_mode(this: FerroHandle, cache_mode: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::WebResourceRequest>(this)?;
+        let result = ::ferroui_base::platform::WebResourceRequest::with_cache_mode(receiver, crate::enums::resource_cache_mode_from(cache_mode)?);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourceRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceRequest::with_priority` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_request_with_priority(this: FerroHandle, priority: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::WebResourceRequest>(this)?;
+        let result = ::ferroui_base::platform::WebResourceRequest::with_priority(receiver, crate::enums::resource_priority_from(priority)?);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourceRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceRequest::with_max_size` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_request_with_max_size(this: FerroHandle, max_size: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::WebResourceRequest>(this)?;
+        let result = ::ferroui_base::platform::WebResourceRequest::with_max_size(receiver, shim::index(max_size)?);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourceRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceRequest::with_timeout` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_request_with_timeout(this: FerroHandle, timeout: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::WebResourceRequest>(this)?;
+        let result = ::ferroui_base::platform::WebResourceRequest::with_timeout(receiver, shim::duration(timeout)?);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourceRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceRequest::with_header` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_request_with_header(this: FerroHandle, name: *const c_char, name_length: i64, value: *const c_char, value_length_: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::WebResourceRequest>(this)?;
+        let name = unsafe { shim::text(name, name_length) }?;
+        let value = unsafe { shim::text(value, value_length_) }?;
+        let result = ::ferroui_base::platform::WebResourceRequest::with_header(receiver, name, value);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourceRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceRequest::raw_uri` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_request_raw_uri(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourceRequest, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourceRequest::raw_uri(receiver);
+            buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceRequest::resolved_uri_string` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_request_resolved_uri_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourceRequest, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourceRequest::resolved_uri_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourceRequest::scheme` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_request_scheme(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::platform::WebResourceRequest, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourceRequest::scheme(receiver);
+            buffer.set_optional(result.as_deref(), present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourcePayload::with_etag` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_payload_with_etag(this: FerroHandle, has_etag: bool, etag: *const c_char, etag_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::WebResourcePayload>(this)?;
+        let etag = if has_etag { Some(unsafe { shim::text(etag, etag_length) }?) } else { None };
+        let result = ::ferroui_base::platform::WebResourcePayload::with_etag(receiver, etag.map(str::to_owned));
+        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourcePayload>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourcePayload::with_last_modified` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_payload_with_last_modified(this: FerroHandle, has_last_modified: bool, last_modified: *const c_char, last_modified_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::WebResourcePayload>(this)?;
+        let last_modified = if has_last_modified { Some(unsafe { shim::text(last_modified, last_modified_length) }?) } else { None };
+        let result = ::ferroui_base::platform::WebResourcePayload::with_last_modified(receiver, last_modified.map(str::to_owned));
+        out.set(crate::opaque::insert::<::ferroui_base::platform::WebResourcePayload>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourcePayload::as_bytes` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_payload_as_bytes(this: FerroHandle, buffer: *mut u8, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourcePayload, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourcePayload::as_bytes(receiver);
+            buffer.copy(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourcePayload::as_bytes` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_payload_as_bytes_view(this: FerroHandle, out: *mut crate::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourcePayload, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourcePayload::as_bytes(receiver);
+            crate::memory::view(result.to_vec(), out)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourcePayload::bytes_arc` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_payload_bytes_arc(this: FerroHandle, buffer: *mut u8, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourcePayload, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourcePayload::bytes_arc(receiver);
+            buffer.copy(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourcePayload::bytes_arc` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_payload_bytes_arc_view(this: FerroHandle, out: *mut crate::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourcePayload, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourcePayload::bytes_arc(receiver);
+            crate::memory::view(result.to_vec(), out)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourcePayload::len` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_payload_len(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourcePayload, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourcePayload::len(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourcePayload::is_empty` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_payload_is_empty(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourcePayload, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourcePayload::is_empty(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourcePayload::resolved_uri` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_payload_resolved_uri(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourcePayload, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourcePayload::resolved_uri(receiver);
+            buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourcePayload::content_type` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_payload_content_type(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::platform::WebResourcePayload, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourcePayload::content_type(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourcePayload::etag` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_payload_etag(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::platform::WebResourcePayload, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourcePayload::etag(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourcePayload::last_modified` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_payload_last_modified(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::platform::WebResourcePayload, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourcePayload::last_modified(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourcePayload::is_cacheable` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_payload_is_cacheable(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourcePayload, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourcePayload::is_cacheable(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::WebResourcePayload::to_stream` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_payload_to_stream(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::WebResourcePayload, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::WebResourcePayload::to_stream(receiver);
+            out.set(crate::opaque::insert_box_dyn::<dyn ::ferroui_base::platform::AssetStream>(result));
             Ok(())
         })?;
         Ok(())
@@ -118271,6 +119578,22 @@ pub extern "C" fn ferro_compositor_trim_memory(this: FerroHandle, level: i32) ->
             ::ferroui_base::rendering::composition::Compositor::trim_memory(receiver, crate::enums::memory_trim_level_from(level)?);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::Compositor::register_memory_trim_callback` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_compositor_register_memory_trim_callback(callback: Option<unsafe extern "C" fn(*mut std::ffi::c_void, i32)>, callback_data: *mut std::ffi::c_void, callback_release: shim::FerroReleaseFn, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let callback = unsafe { shim::callback(callback, callback_data, callback_release) }?;
+        let out = unsafe { shim::out(out) }?;
+        let callback = move |a0: ::ferroui_base::platform::MemoryTrimLevel| {
+            let function = callback.function();
+            unsafe { function(callback.user_data(), crate::enums::memory_trim_level_to(a0)) }
+        };
+        let result = ::ferroui_base::rendering::composition::Compositor::register_memory_trim_callback(callback);
+        out.set(crate::opaque::insert::<::ferroui_system::Subscription>(result));
         Ok(())
     })
 }

@@ -70,20 +70,73 @@ fn image_key(image: &Image) -> usize {
     image as *const Image as usize
 }
 
-fn prune_dead_image_states(map: &mut FxHashMap<usize, Rc<RefCell<AttachedImageState>>>) {
-    map.retain(|_, st| st.borrow().owner.upgrade().is_some());
+fn prune_dead_image_states(map: &mut FxHashMap<usize, Rc<RefCell<AttachedImageState>>>) -> Vec<Rc<RefCell<AttachedImageState>>> {
+    let mut dead = Vec::new();
+    map.retain(|_, st| {
+        let alive = st.borrow().owner.upgrade().is_some();
+        if !alive {
+            dead.push(st.clone());
+        }
+        alive
+    });
+    dead
+}
+
+fn dispose_dead_image_states(dead: Vec<Rc<RefCell<AttachedImageState>>>) {
+    for st in dead {
+        st.borrow().gate.dispose();
+    }
+}
+
+fn prune_dead_brush_states(map: &mut FxHashMap<usize, Rc<RefCell<BrushState>>>) -> Vec<Rc<RefCell<BrushState>>> {
+    let mut dead = Vec::new();
+    map.retain(|_, st| {
+        let alive = st.borrow().owner.upgrade().is_some();
+        if !alive {
+            dead.push(st.clone());
+        }
+        alive
+    });
+    dead
+}
+
+fn dispose_dead_brush_states(dead: Vec<Rc<RefCell<BrushState>>>) {
+    for st in dead {
+        st.borrow().gate.dispose();
+    }
+}
+
+/// Reclaims attached-loader entries whose owning `Image` or `ImageBrush` has been dropped,
+/// cancelling any pending requests and releasing pinned [`crate::ImageHandle`] leases.
+pub(crate) fn sweep_dead_attached_states() {
+    let mut dead_images = Vec::new();
+    let _ = IMAGE_STATES.try_with(|table| {
+        if let Ok(mut map) = table.try_borrow_mut() {
+            dead_images = prune_dead_image_states(&mut map);
+        }
+    });
+    dispose_dead_image_states(dead_images);
+
+    let mut dead_brushes = Vec::new();
+    let _ = BRUSH_STATES.try_with(|table| {
+        if let Ok(mut map) = table.try_borrow_mut() {
+            dead_brushes = prune_dead_brush_states(&mut map);
+        }
+    });
+    dispose_dead_brush_states(dead_brushes);
 }
 
 fn get_or_init_image_state(image: &Image) -> Rc<RefCell<AttachedImageState>> {
     let key = image_key(image);
-    IMAGE_STATES.with(|table| {
+    let mut dead = Vec::new();
+    let entry = IMAGE_STATES.with(|table| {
         let mut map = table.borrow_mut();
         if let Some(existing) = map.get(&key) {
             if existing.borrow().owner.upgrade().is_some() {
                 return existing.clone();
             }
         }
-        prune_dead_image_states(&mut map);
+        dead = prune_dead_image_states(&mut map);
         let weak_attach: WeakRef<Image> = image.to_ref().downgrade();
         let attached_sub = image.attached_to_visual_tree(move |_| {
             if let Some(img) = weak_attach.upgrade() {
@@ -105,7 +158,9 @@ fn get_or_init_image_state(image: &Image) -> Rc<RefCell<AttachedImageState>> {
         }));
         map.insert(key, entry.clone());
         entry
-    })
+    });
+    dispose_dead_image_states(dead);
+    entry
 }
 
 ferro_properties! { impl VirtualImageLoader, also [
@@ -434,21 +489,24 @@ fn brush_key(brush: &ImageBrush) -> usize {
 
 fn get_or_init_brush_state(brush: &ImageBrush) -> Rc<RefCell<BrushState>> {
     let key = brush_key(brush);
-    BRUSH_STATES.with(|table| {
+    let mut dead = Vec::new();
+    let entry = BRUSH_STATES.with(|table| {
         let mut map = table.borrow_mut();
         if let Some(existing) = map.get(&key) {
             if existing.borrow().owner.upgrade().is_some() {
                 return existing.clone();
             }
         }
-        map.retain(|_, st| st.borrow().owner.upgrade().is_some());
+        dead = prune_dead_brush_states(&mut map);
         let entry = Rc::new(RefCell::new(BrushState {
             owner: brush.to_ref().downgrade(),
             gate: RequestGenerationGate::new(),
         }));
         map.insert(key, entry.clone());
         entry
-    })
+    });
+    dispose_dead_brush_states(dead);
+    entry
 }
 
 ferro_properties! { impl VirtualImageBrushLoader, also [
