@@ -18,9 +18,10 @@
 //   scripts/build-browser.sh storage_view --threads
 //   node scripts/browser/tests/storage_view.test.mjs target/browser-threads/storage_view
 //
-// Three things differ there: the memory of the module is fixed, so the large write does not grow it;
-// the service worker is registered as `ferroui-sw.js?coi=1`; and one more check opens the page
-// without the headers, where that one worker has to isolate the page and stream the download.
+// Three things differ there: the shared memory grows on demand up to its maximum;
+// the service worker is registered as `ferroui-sw.js?coi=1`; and additional checks cover
+// cross-thread memory growth (invalidating views by buffer identity while keeping WebGL2 happy)
+// and one service worker isolating the page while streaming the download.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -70,8 +71,8 @@ const waitForStorage = (page) => page.waitFor("globalThis.storageView?.storageVi
 
 // `isolated`: whether the server sends the headers of cross-origin isolation (default: to a threaded
 // site, which cannot start without them unless its service worker adds them).
-async function start({ query = "", stubs = true, isolated = threaded } = {}) {
-    const page = await open(site, { query, width: 1180, height: 800, isolated });
+async function start({ query = "", stubs = true, isolated = threaded, initScript } = {}) {
+    const page = await open(site, { query, width: 1180, height: 800, isolated, ...(initScript ? { initScript } : {}) });
     await waitForStorage(page);
     if (stubs) { await page.evaluate(STUBS); }
     // Runs a scenario and resolves to its outcome as an object of name/value pairs.
@@ -141,7 +142,7 @@ check("the save picker suggests the name with its extension and the written stre
 // the current buffer whichever thread grew the memory.
 const MEMORY = "storageView.wasmMemory.buffer.byteLength";
 check(threaded
-    ? "a large file written through the fixed, shared memory of a threaded module reads back unchanged"
+    ? "a large file written while the shared memory of a threaded module grows reads back unchanged"
     : "a large file written while the module memory grows reads back unchanged", async (page) => {
     const length = 3000000;
     expect(await page.evaluate("storageView.wasmMemory instanceof WebAssembly.Memory"), true, "the module exports its memory");
@@ -150,12 +151,7 @@ check(threaded
     const memoryBefore = await page.evaluate(MEMORY);
     expect((await page.scenario("large", String(length), { timeout: 60000 })).written, String(length), "written");
     const memoryAfter = await page.evaluate(MEMORY);
-    if (threaded) {
-        // scripts/build-browser.sh links a threaded module with a memory that does not grow.
-        expect(memoryAfter, memoryBefore, "size of the fixed memory after the write");
-    } else {
-        assert(memoryAfter > memoryBefore, `the module memory did not grow (${memoryBefore} bytes)`);
-    }
+    assert(memoryAfter > memoryBefore, `the module memory did not grow (${memoryBefore} bytes -> ${memoryAfter} bytes)`);
     await page.evaluate("(async () => { pickerResult.open = [await opfsHandle('saved.txt')]; })()");
     const result = await page.scenario("read_large", String(length), { timeout: 60000 });
     expect(result.length, String(length), "length read back"); expect(result.equal, "true", "content read back");
@@ -344,6 +340,26 @@ check("the service worker is registered at the root of the site and streams the 
 // address. One worker has to do both jobs, or the second registration would take the isolation,
 // and with it the shared memory of the module, away.
 if (threaded) {
+    // Cross-thread shared memory growth (#2221): a worker thread grows WebAssembly.Memory (replacing
+    // the non-resizable SharedArrayBuffer with a larger one so WebGL2 accepts views over it), then
+    // the main thread immediately reads JsValue arrays, Option<f64> (HEAP_DATA_VIEW), strings and
+    // streams, and the view remains hit-testable (WebGL2 render thread drew without errors).
+    check("shared memory grown by a worker thread refreshes wasm-bindgen views, streams and WebGL2 rendering", async (page) => {
+        await page.waitFor("storageView.storageViewIsHit(100, 100)", 30000);
+        await page.evaluate("globalThis.__bufBefore = storageView.wasmMemory.buffer;");
+        await page.evaluate("(async () => { pickerResult.open = [await opfsHandle('input.txt'), await opfsHandle('second.txt')]; })()");
+        const before = await page.evaluate(MEMORY);
+        const result = await page.scenario("worker_grow", "64", { timeout: 60000 });
+        const after = await page.evaluate(MEMORY);
+        assert(after > before, `worker thread did not grow shared memory (${before} -> ${after} bytes)`);
+        expect(await page.evaluate("storageView.wasmMemory.buffer !== globalThis.__bufBefore"), true, "buffer identity changed on growth");
+        expect(await page.evaluate("Boolean(storageView.wasmMemory.buffer.growable)"), false, "non-resizable SharedArrayBuffer for WebGL2 compatibility");
+        expect(result.count, "2", "files after worker growth");
+        expect(result.sizes, "Some(10)/true,Some(11)/true", "Option<f64> properties (HEAP_DATA_VIEW) after worker growth");
+        expect(result.content, "first file|second file", "stream + TextDecoder content after worker growth");
+        expect(page.errors.length, 0, `unexpected page errors: ${page.errors.join(" | ")}`);
+    });
+
     check("without the headers one service worker isolates the page and streams the polyfill's download", async (page) => {
         expect(await page.evaluate("self.crossOriginIsolated"), true, "the page is cross-origin isolated");
         expect(page.navigations.length, 2, `loads of the page (${page.navigations.join(", ")})`);

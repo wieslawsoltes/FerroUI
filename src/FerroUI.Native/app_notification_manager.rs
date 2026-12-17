@@ -444,20 +444,66 @@ mod appkit {
         AppNotificationError, AppNotificationManager, IAppNotificationManagerImpl,
     };
     use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-    use ferroui_system::task::oneshot;
+    use objc2::encode::{Encode, Encoding};
     use objc2::rc::Retained;
     use objc2::runtime::{AnyClass, AnyObject, Bool, NSObject};
     use objc2::{define_class, msg_send, sel, AnyThread};
     use objc2_foundation::{
-        NSArray, NSBundle, NSDictionary, NSError, NSObjectProtocol, NSOperatingSystemVersion, NSProcessInfo, NSSet,
-        NSString, NSURL, NSUUID, NSUserDefaults,
+        NSArray, NSBundle, NSDictionary, NSError, NSObjectProtocol, NSSet, NSString,
     };
     use std::cell::RefCell;
     use std::future::Future;
     use std::pin::Pin;
     use std::rc::Rc;
-    use std::sync::atomic::{AtomicIsize, Ordering};
+    use std::sync::atomic::{AtomicIsize, AtomicU64, Ordering};
     use std::sync::{Arc, Mutex, OnceLock};
+    use std::task::{Context, Poll, Waker};
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct OsVersion {
+        major: isize,
+        minor: isize,
+        patch: isize,
+    }
+
+    // SAFETY: matches Apple's `NSOperatingSystemVersion` (`struct { NSInteger majorVersion, minorVersion, patchVersion; }`).
+    unsafe impl Encode for OsVersion {
+        const ENCODING: Encoding = Encoding::Struct("?", &[isize::ENCODING, isize::ENCODING, isize::ENCODING]);
+    }
+
+    struct PermissionState {
+        result: Option<bool>,
+        waker: Option<Waker>,
+    }
+
+    struct PermissionFuture(Arc<Mutex<PermissionState>>);
+
+    impl Future for PermissionFuture {
+        type Output = bool;
+
+        fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<bool> {
+            let Ok(mut state) = self.0.lock() else {
+                return Poll::Ready(false);
+            };
+            if let Some(granted) = state.result {
+                Poll::Ready(granted)
+            } else {
+                state.waker = Some(cx.waker().clone());
+                Poll::Pending
+            }
+        }
+    }
+
+    fn next_unique_id() -> String {
+        static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+        format!("{}-{}", std::process::id(), NEXT_ID.fetch_add(1, Ordering::Relaxed))
+    }
+
+    fn standard_user_defaults() -> Retained<AnyObject> {
+        // SAFETY: `NSUserDefaults.standardUserDefaults` is always present in Foundation.
+        unsafe { msg_send![class(c"NSUserDefaults"), standardUserDefaults] }
+    }
 
     extern "C" {
         fn dlopen(path: *const std::ffi::c_char, mode: std::ffi::c_int) -> *mut std::ffi::c_void;
@@ -552,8 +598,12 @@ mod appkit {
     fn lists() -> bool {
         static LISTS: OnceLock<bool> = OnceLock::new();
         *LISTS.get_or_init(|| {
-            let version = NSOperatingSystemVersion { majorVersion: 11, minorVersion: 0, patchVersion: 0 };
-            NSProcessInfo::processInfo().isOperatingSystemAtLeastVersion(version)
+            let version = OsVersion { major: 11, minor: 0, patch: 0 };
+            // SAFETY: `NSProcessInfo.processInfo` and `isOperatingSystemAtLeastVersion:` take `NSOperatingSystemVersion`.
+            unsafe {
+                let info: Retained<AnyObject> = msg_send![class(c"NSProcessInfo"), processInfo];
+                msg_send![&info, isOperatingSystemAtLeastVersion: version]
+            }
         })
     }
 
@@ -613,7 +663,12 @@ mod appkit {
 
     /// Opens the invoke URI of a button with the application the system has for it.
     fn open_uri(uri: &str) {
-        let Some(url) = NSURL::URLWithString(&NSString::from_str(uri)) else { return };
+        let Some(ns_url) = AnyClass::get(c"NSURL") else { return };
+        let uri = NSString::from_str(uri);
+        // SAFETY: `NSURL.URLWithString:` returns an optional `NSURL`.
+        let Some(url): Option<Retained<AnyObject>> = (unsafe { msg_send![ns_url, URLWithString: &*uri] }) else {
+            return;
+        };
         let Some(workspace) = AnyClass::get(c"NSWorkspace") else { return };
         // SAFETY: `sharedWorkspace` of `NSWorkspace` (AppKit, which the platform links) and its
         // `openURL:`, with a URL.
@@ -666,7 +721,11 @@ mod appkit {
     /// registered reads the flag only.
     fn set_delegate_at_launch() {
         let unset = STATE.with(|state| state.borrow().delegate.is_none());
-        let registered = || NSUserDefaults::standardUserDefaults().boolForKey(&NSString::from_str(REGISTERED_KEY));
+        let registered = || {
+            let key = NSString::from_str(REGISTERED_KEY);
+            // SAFETY: `boolForKey:` takes an `NSString`.
+            unsafe { msg_send![&standard_user_defaults(), boolForKey: &*key] }
+        };
         if unset && registered() && supported() {
             set_delegate();
         }
@@ -733,13 +792,15 @@ mod appkit {
             if !attachable {
                 continue;
             }
-            let unique = NSUUID::UUID().UUIDString().to_string();
+            let unique = next_unique_id();
             let copy = attachment_copy(&std::env::temp_dir(), &unique, &file);
             if std::fs::copy(&file, &copy).is_err() {
                 let _ = std::fs::remove_file(&copy);
                 continue;
             }
-            let url = NSURL::fileURLWithPath(&NSString::from_str(&copy.to_string_lossy()));
+            let path = NSString::from_str(&copy.to_string_lossy());
+            // SAFETY: `NSURL.fileURLWithPath:` returns an `NSURL`.
+            let url: Retained<AnyObject> = unsafe { msg_send![class(c"NSURL"), fileURLWithPath: &*path] };
             // An empty identifier: the center gives the attachment one.
             let identifier = NSString::from_str("");
             // SAFETY: the class is in the framework; its constructor takes the identifier, the URL
@@ -781,8 +842,7 @@ mod appkit {
         /// registered in an earlier run, it sets the delegate of the center, so that the response
         /// to the notification that launched the application reaches the service.
         pub fn new() -> Self {
-            let service =
-                Self { session: NSUUID::UUID().UUIDString().to_string(), categories: RefCell::new(Vec::new()) };
+            let service = Self { session: next_unique_id(), categories: RefCell::new(Vec::new()) };
             set_delegate_at_launch();
             service
         }
@@ -901,10 +961,14 @@ mod appkit {
             }
             set_delegate();
             STATE.with(|state| state.borrow_mut().activations.register());
-            let defaults = NSUserDefaults::standardUserDefaults();
+            let defaults = standard_user_defaults();
             let key = NSString::from_str(REGISTERED_KEY);
-            if !defaults.boolForKey(&key) {
-                defaults.setBool_forKey(true, &key);
+            // SAFETY: `boolForKey:` and `setBool:forKey:` take an `NSString`.
+            unsafe {
+                let already: bool = msg_send![&defaults, boolForKey: &*key];
+                if !already {
+                    let _: () = msg_send![&defaults, setBool: true, forKey: &*key];
+                }
             }
             let completion =
                 RcBlock::new(|granted: Bool, _error: *mut NSError| authorization_answered(granted.as_bool()));
@@ -935,7 +999,11 @@ mod appkit {
 
         fn unregister_all(&self) {
             self.unregister();
-            NSUserDefaults::standardUserDefaults().removeObjectForKey(&NSString::from_str(REGISTERED_KEY));
+            let key = NSString::from_str(REGISTERED_KEY);
+            // SAFETY: `removeObjectForKey:` takes an `NSString`.
+            unsafe {
+                let _: () = msg_send![&standard_user_defaults(), removeObjectForKey: &*key];
+            }
             self.categories.borrow_mut().clear();
             if self.is_supported() {
                 let categories = NSSet::<AnyObject>::new();
@@ -958,12 +1026,16 @@ mod appkit {
             if !self.is_supported() {
                 return Box::pin(std::future::ready(false));
             }
-            let (sender, receiver) = oneshot::channel::<bool>();
-            let sender = Arc::new(Mutex::new(Some(sender)));
+            let state = Arc::new(Mutex::new(PermissionState { result: None, waker: None }));
+            let shared = Arc::clone(&state);
             let completion = RcBlock::new(move |granted: Bool, _error: *mut NSError| {
-                authorization_answered(granted.as_bool());
-                if let Some(sender) = sender.lock().ok().and_then(|mut sender| sender.take()) {
-                    let _ = sender.send(granted.as_bool());
+                let granted = granted.as_bool();
+                authorization_answered(granted);
+                if let Ok(mut guard) = shared.lock() {
+                    guard.result = Some(granted);
+                    if let Some(waker) = guard.waker.take() {
+                        waker.wake();
+                    }
                 }
             });
             // SAFETY: the options and a completion handler of the type the method takes; the
@@ -975,7 +1047,7 @@ mod appkit {
                     completionHandler: &*completion
                 ];
             }
-            Box::pin(async move { receiver.await.unwrap_or(false) })
+            Box::pin(PermissionFuture(state))
         }
 
         fn take_launch_activation(&self) -> Option<AppNotificationActivatedEventArgs> {
