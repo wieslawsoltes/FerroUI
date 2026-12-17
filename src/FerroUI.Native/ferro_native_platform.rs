@@ -20,6 +20,7 @@ use crate::helpers::ComResultExt;
 use crate::icon_loader::IconLoader;
 use crate::interop::*;
 use crate::mac_os_activatable_lifetime::MacOSActivatableLifetime;
+use crate::mac_os_image_fetcher::MacImageFetcher;
 use crate::mac_os_mounted_volume_info_provider::MacOSMountedVolumeInfoProvider;
 use crate::mac_os_native_menu_commands::MacOSNativeMenuCommands;
 use crate::metal::MetalPlatformGraphics;
@@ -32,6 +33,7 @@ use ferroui_base::input::platform::{
     Clipboard, IClipboard, IClipboardImpl, IPlatformDragSource, KeyGestureFormatInfo, PlatformHotkeyConfiguration,
 };
 use ferroui_base::input::{IKeyboardDevice, Key, KeyboardDevice};
+use ferroui_base::media::imaging::{set_platform_image_fetcher, IImageFetcher};
 use ferroui_base::platform::{
     render_interface_supports_open_gl, ICursorFactory, IPlatformGraphics, IPlatformSettings,
 };
@@ -286,6 +288,10 @@ impl FerroNativePlatform {
             // With its concrete type, for the application events of the
             // native side: they only go to the lifetime of this backend.
             .bind_to_self(activatable_lifetime);
+        // The URL session of the `http:` and `https:` images, made by the first one (#1906): a hook
+        // only the loading of a bitmap image reads, so that an application that loads none keeps
+        // neither the fetcher nor its native session (docs/binary-size.md, section 4.36).
+        set_platform_image_fetcher(|| Some(Rc::new(MacImageFetcher) as Rc<dyn IImageFetcher>));
 
         let storage_provider_api = StorageProviderApi::new(
             factory.create_storage_provider().check().expect("the native storage provider"),
