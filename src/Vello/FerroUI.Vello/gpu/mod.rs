@@ -154,6 +154,30 @@ pub(crate) fn premultiplied_rgba(image: &peniko::ImageData) -> std::borrow::Cow<
     Cow::Owned(rgba)
 }
 
+/// Computes the `source_region` extent along one axis for a `vello_gpu` (`vello_gpu_shaders 0.3`)
+/// external texture.
+///
+/// `vello_gpu_shaders 0.3`'s `EXTEND_PAD` clamps sample coordinates to `max - 1.0` before the
+/// bilinear/bicubic `- 0.5` texel-center shift, stopping `0.5` texels short of the far edge texel
+/// (e.g. a 2x1 red->green bitmap stops at olive midpoint). Extending `source_region` by `+1` into a
+/// duplicated edge texel lets bilinear/bicubic `Extend::Pad` reach the true far-edge color without
+/// affecting `Nearest` (`ImageQuality::Low`), `Repeat`, or `Reflect` (#2323).
+#[cfg(feature = "hybrid")]
+pub(crate) fn hybrid_pad_extent(
+    len: u32,
+    max_dim: u32,
+    extend: peniko::Extend,
+    quality: peniko::ImageQuality,
+) -> u16 {
+    let can_pad = len > 0 && len < u32::from(u16::MAX) && len < max_dim;
+    let padded = if can_pad && extend == peniko::Extend::Pad && quality != peniko::ImageQuality::Low {
+        len + 1
+    } else {
+        len
+    };
+    padded.min(u32::from(u16::MAX)) as u16
+}
+
 /// Multiplies the color channels of a pixel by its alpha.
 pub(crate) fn premultiply_pixel(pixel: &mut [u8]) {
     let alpha = u32::from(pixel[3]);

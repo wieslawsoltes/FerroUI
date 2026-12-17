@@ -117,4 +117,24 @@ theorem tab_navigation_focused_element_dead_branch (isScopeFlag isRoot : Bool) :
     (isScopeFlag && !(isScopeFlag || isRoot)) = false := by
   cases isScopeFlag <;> cases isRoot <;> rfl
 
+/-- Scroll inertia frame dispatch (`input/gesture_recognizers/scroll_gesture_recognizer.rs`):
+    when a coarsened timer fires with zero elapsed time (`frame.is_zero()`),
+    inertia reschedules another animation frame rather than producing a
+    zero-delta unhandled event that would terminate the fling early (#2197). -/
+inductive ScrollInertiaAction
+  | reschedule
+  | step
+  | complete
+  deriving Repr, DecidableEq
+
+def scrollInertiaTickAction (elapsedNs remainingNs : Nat) : ScrollInertiaAction :=
+  if elapsedNs == 0 then .reschedule
+  else if remainingNs == 0 then .complete
+  else .step
+
+theorem scroll_inertia_zero_elapsed_frame_keeps_fling_alive (remainingNs : Nat) :
+    scrollInertiaTickAction 0 remainingNs = .reschedule ∧
+    scrollInertiaTickAction 0 remainingNs ≠ .complete := by
+  simp [scrollInertiaTickAction]
+
 end FerroLean.Src.FerroUIBase.Input

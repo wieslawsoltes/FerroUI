@@ -16,13 +16,22 @@ use std::sync::{Arc, Mutex, OnceLock};
 const DEFAULT_FAMILIES: [&str; 6] = ["Helvetica", "Arial", "Segoe UI", "DejaVu Sans", "Liberation Sans", "Noto Sans"];
 
 /// Known fast-path OS default font locations checked before waiting on full-disk catalog scans.
-#[cfg(target_vendor = "apple")]
+#[cfg(target_os = "macos")]
 const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 5] = [
     ("Helvetica", &["/System/Library/Fonts/Helvetica.ttc"]),
     ("SF Pro", &["/System/Library/Fonts/SFNS.ttf"]),
     ("Menlo", &["/System/Library/Fonts/Menlo.ttc"]),
     ("Arial", &["/System/Library/Fonts/Supplemental/Arial.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf"]),
     ("Apple Color Emoji", &["/System/Library/Fonts/Apple Color Emoji.ttc"]),
+];
+
+#[cfg(target_os = "ios")]
+const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 5] = [
+    ("SF Pro", &["/System/Library/Fonts/CoreUI/SFUI.ttf", "/System/Library/Fonts/Core/SFUI.ttf"]),
+    ("Helvetica", &["/System/Library/Fonts/Core/Helvetica.ttc"]),
+    ("Helvetica Neue", &["/System/Library/Fonts/Core/HelveticaNeue.ttc"]),
+    ("Menlo", &["/System/Library/Fonts/Core/Courier.ttc"]),
+    ("Apple Color Emoji", &["/System/Library/Fonts/CoreAddition/AppleColorEmoji-160px.ttc", "/System/Library/Fonts/Core/AppleColorEmoji@2x.ttc"]),
 ];
 
 #[cfg(target_os = "windows")]
@@ -60,18 +69,32 @@ const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 4] = [
 ];
 
 #[cfg(target_os = "android")]
-const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 1] = [(
-    "Roboto",
-    &[
-        "/system/fonts/Roboto-Regular.ttf",
-        "/system/fonts/Roboto-Bold.ttf",
-        "/system/fonts/Roboto-Italic.ttf",
-        "/system/fonts/Roboto-BoldItalic.ttf",
-    ],
-)];
+const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 4] = [
+    (
+        "Roboto",
+        &[
+            "/system/fonts/Roboto-Regular.ttf",
+            "/system/fonts/Roboto-Bold.ttf",
+            "/system/fonts/Roboto-Italic.ttf",
+            "/system/fonts/Roboto-BoldItalic.ttf",
+            "/system/fonts/RobotoStatic-Regular.ttf",
+        ],
+    ),
+    (
+        "sans-serif",
+        &[
+            "/system/fonts/Roboto-Regular.ttf",
+            "/system/fonts/Roboto-Bold.ttf",
+            "/system/fonts/Roboto-Italic.ttf",
+            "/system/fonts/Roboto-BoldItalic.ttf",
+        ],
+    ),
+    ("Droid Sans Mono", &["/system/fonts/DroidSansMono.ttf", "/system/fonts/RobotoMono-Regular.ttf"]),
+    ("Noto Color Emoji", &["/system/fonts/NotoColorEmoji.ttf"]),
+];
 
 #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
-const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 3] = [
+const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 9] = [
     (
         "DejaVu Sans",
         &[
@@ -79,6 +102,24 @@ const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 3] = [
             "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans-BoldOblique.ttf",
+        ],
+    ),
+    (
+        "DejaVu Sans",
+        &[
+            "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf",
+            "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Oblique.ttf",
+            "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-BoldOblique.ttf",
+        ],
+    ),
+    (
+        "DejaVu Sans",
+        &[
+            "/usr/share/fonts/TTF/DejaVuSans.ttf",
+            "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/TTF/DejaVuSans-Oblique.ttf",
+            "/usr/share/fonts/TTF/DejaVuSans-BoldOblique.ttf",
         ],
     ),
     (
@@ -91,12 +132,48 @@ const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 3] = [
         ],
     ),
     (
+        "Liberation Sans",
+        &[
+            "/usr/share/fonts/liberation-sans/LiberationSans-Regular.ttf",
+            "/usr/share/fonts/liberation-sans/LiberationSans-Bold.ttf",
+            "/usr/share/fonts/liberation-sans/LiberationSans-Italic.ttf",
+            "/usr/share/fonts/liberation-sans/LiberationSans-BoldItalic.ttf",
+        ],
+    ),
+    (
+        "Liberation Sans",
+        &[
+            "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
+            "/usr/share/fonts/liberation/LiberationSans-Bold.ttf",
+            "/usr/share/fonts/liberation/LiberationSans-Italic.ttf",
+            "/usr/share/fonts/liberation/LiberationSans-BoldItalic.ttf",
+        ],
+    ),
+    (
         "Noto Sans",
         &[
             "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
             "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
             "/usr/share/fonts/truetype/noto/NotoSans-Italic.ttf",
             "/usr/share/fonts/truetype/noto/NotoSans-BoldItalic.ttf",
+        ],
+    ),
+    (
+        "Noto Sans",
+        &[
+            "/usr/share/fonts/google-noto/NotoSans-Regular.ttf",
+            "/usr/share/fonts/google-noto/NotoSans-Bold.ttf",
+            "/usr/share/fonts/google-noto/NotoSans-Italic.ttf",
+            "/usr/share/fonts/google-noto/NotoSans-BoldItalic.ttf",
+        ],
+    ),
+    (
+        "Noto Sans",
+        &[
+            "/usr/share/fonts/noto/NotoSans-Regular.ttf",
+            "/usr/share/fonts/noto/NotoSans-Bold.ttf",
+            "/usr/share/fonts/noto/NotoSans-Italic.ttf",
+            "/usr/share/fonts/noto/NotoSans-BoldItalic.ttf",
         ],
     ),
 ];
@@ -110,7 +187,7 @@ fn fast_default_candidate() -> Option<(&'static str, &'static [&'static str])> {
         FAST_DEFAULT_CANDIDATES
             .iter()
             .copied()
-            .find(|(_, paths)| paths.first().is_some_and(|p| std::path::Path::new(p).is_file()))
+            .find(|(_, paths)| paths.iter().any(|p| std::path::Path::new(p).is_file()))
     })
 }
 
