@@ -26746,6 +26746,12 @@
       "pattern": "pub\\ enum\\ TypeSystem\\ \\{"
     },
     {
+      "id": "src.ferro_ui_build_tasks.standalone_group_schedule_exported_isolation_and_order",
+      "file": "src/FerroUI.Build.Tasks/lib.rs",
+      "law": "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.standalone_group_schedule_exported_isolation_and_order",
+      "pattern": "fn group_compile_order"
+    },
+    {
       "id": "src.ferro_ui_build_tasks.shader_effects_shader_effect_glsl_error_discriminants_valid",
       "file": "src/FerroUI.Build.Tasks/shader_effects.rs",
       "law": "FerroLean.Src.FerroUIBuildTasks.RootFiles.shader_effects_shader_effect_glsl_error_discriminants_valid",
@@ -48704,6 +48710,12 @@
       "file": "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/compiled.rs",
       "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.RustEmitterFiles.rust_emitter_compiled_class_constructor_discriminants_valid",
       "pattern": "pub\\ enum\\ ClassConstructor\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml_loader.auxiliary_docs_transform_before_owned_and_emit_only_owned",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/compiled.rs",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.RustEmitter.auxiliary_docs_transform_before_owned_and_emit_only_owned",
+      "pattern": "pub fn compile_documents_with_auxiliary"
     },
     {
       "id": "src.ferro_ui_markup_xaml_loader.rust_emitter_compiled_resources_buffer_capacity_and_subslice_safe",
