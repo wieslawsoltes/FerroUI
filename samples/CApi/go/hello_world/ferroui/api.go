@@ -2,8 +2,8 @@
 
 package ferroui
 
-const apiFingerprint int64 = -899287299476857910
-const selectionFingerprint int64 = 611614007339757340
+const apiFingerprint int64 = 7249692577245814477
+const selectionFingerprint int64 = -3027650590922936915
 
 // BackgroundSizing: Defines how a background is drawn relative to its border.
 type BackgroundSizing int64
@@ -769,6 +769,15 @@ func (o TemplatedControl) Foreground() string { return getString(o.h, 333) }
 // SetForeground writes Foreground.
 func (o TemplatedControl) SetForeground(value string) error { return setString(o.h, 333, value) }
 
+// IsTextScaleFactorEnabled reads IsTextScaleFactorEnabled. Defines the
+// `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text
+// settings of the system (WinUI's `Control.IsTextScaleFactorEnabled`,
+// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+// with the class where the build looks properties up by name.
+func (o TemplatedControl) IsTextScaleFactorEnabled() bool { return getBool(o.h, 1160) }
+// SetIsTextScaleFactorEnabled writes IsTextScaleFactorEnabled.
+func (o TemplatedControl) SetIsTextScaleFactorEnabled(value bool) error { return setBool(o.h, 1160, value) }
+
 // LetterSpacing reads LetterSpacing. Defines the `LetterSpacing` property.
 func (o TemplatedControl) LetterSpacing() float64 { return getF64(o.h, 568) }
 // SetLetterSpacing writes LetterSpacing.
@@ -986,6 +995,15 @@ func (o TextBlock) SetForeground(value string) error { return setString(o.h, 333
 func (o TextBlock) Inlines() string { return getString(o.h, 415) }
 // SetInlines writes Inlines.
 func (o TextBlock) SetInlines(value string) error { return setString(o.h, 415, value) }
+
+// IsTextScaleFactorEnabled reads IsTextScaleFactorEnabled. Defines the
+// `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text
+// settings of the system (WinUI's `TextBlock.IsTextScaleFactorEnabled`,
+// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+// with the class where the build looks properties up by name.
+func (o TextBlock) IsTextScaleFactorEnabled() bool { return getBool(o.h, 1160) }
+// SetIsTextScaleFactorEnabled writes IsTextScaleFactorEnabled.
+func (o TextBlock) SetIsTextScaleFactorEnabled(value bool) error { return setBool(o.h, 1160, value) }
 
 // IsTextTrimmed reads IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout
 // trimmed the text, read only.

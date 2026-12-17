@@ -275,9 +275,11 @@ fn flyoutPresenter(attrs, children) = Element { elementType: 133, elementAttrs: 
 // theme), set by the theme, where WinUI takes it from the default font of a font icon. The
 // font is not bundled: off Windows an application supplies a symbol font and sets
 // `SymbolThemeFontFamily` or the icon's `FontFamily` (docs/porting/winui-controls.md, section
-// 5.2). The WinUI theme has the template; the Fluent and Simple themes have none. Missing
-// (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled` (FerroUI has no text
-// scale factor).
+// 5.2). The WinUI theme has the template; the Fluent and Simple themes have none.
+// `IsTextScaleFactorEnabled` is the property of the control
+// ([`TemplatedControl::is_text_scale_factor_enabled_property`]); as in WinUI, the glyph keeps
+// its size and weight with the text size and bold text settings of the system: the text part
+// of the template has text scaling off (`CFontIcon::ApplyTemplate`, #1829).
 fn fontIcon(attrs) = Element { elementType: 134, elementAttrs: attrs, elementChildren: [] }
 // frame(attrs: List<Attr<M>>, children: List<Element<M>>) -> Element<M>: an element of the
 // class Frame. A content control that navigates between pages of the WinUI model (WinUI's
@@ -3519,6 +3521,12 @@ fn scrollViewerOverscrollEffect(value) = AttrText { attrTextProperty: 1158, attr
 // scrollViewerScrollPhysics(value: ScrollPhysicsKind) -> Attr<M>: sets
 // ScrollViewer.ScrollPhysics (ScrollViewer).
 fn scrollViewerScrollPhysics(value) = AttrText { attrTextProperty: 1159, attrTextValue: scrollPhysicsKindName(value: value) }
+// isTextScaleFactorEnabled(value: bool) -> Attr<M>: sets IsTextScaleFactorEnabled
+// (ContentPresenter, FontIconSource, RichTextBlock, TemplatedControl, TextBlock).
+fn isTextScaleFactorEnabled(value) = AttrBool { attrBoolProperty: 1160, attrBoolValue: value }
+// textElementIsTextScaleFactorEnabled(value: bool) -> Attr<M>: sets
+// TextElement.IsTextScaleFactorEnabled (TextElement).
+fn textElementIsTextScaleFactorEnabled(value) = AttrBool { attrBoolProperty: 1161, attrBoolValue: value }
 
 // ---- attributes of events ------------------------------------------------------------------
 

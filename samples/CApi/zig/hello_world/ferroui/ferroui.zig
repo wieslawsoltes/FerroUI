@@ -289,8 +289,8 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = -899287299476857910;
-const selection_fingerprint: i64 = 611614007339757340;
+const api_fingerprint: i64 = 7249692577245814477;
+const selection_fingerprint: i64 = -3027650590922936915;
 
 const builtin = @import("builtin");
 
@@ -854,6 +854,11 @@ pub const props = struct {
     pub const window_state = Property(WindowState, .enumeration, 1138, &.{"Window"}, false, false);
     /// ZIndex. Defines the `ZIndex` property.
     pub const z_index = Property(i64, .integer, 1151, &.{"Visual"}, false, false);
+    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
+    /// follows the text size and bold text settings of the system (WinUI's
+    /// `Control.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]).
+    /// Registered on its first use, and with the class where the build looks properties up by name.
+    pub const is_text_scale_factor_enabled = Property(bool, .boolean, 1160, &.{"TemplatedControl", "TextBlock"}, false, false);
 };
 
 /// The events of the selection, by name.

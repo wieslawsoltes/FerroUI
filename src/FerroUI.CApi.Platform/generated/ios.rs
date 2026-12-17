@@ -189,6 +189,28 @@ pub mod enums {
 
 }
 
+/// `ferroui_ios::platform_settings::SystemAccessibility` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroIosSystemAccessibility {
+    pub bold_text: bool,
+    pub darker_system_colors: bool,
+    pub reduce_motion: bool,
+    pub reduce_transparency: bool,
+}
+
+impl FerroIosSystemAccessibility {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_ios::platform_settings::SystemAccessibility> {
+        Ok(::ferroui_ios::platform_settings::SystemAccessibility { bold_text: self.bold_text, darker_system_colors: self.darker_system_colors, reduce_motion: self.reduce_motion, reduce_transparency: self.reduce_transparency })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_ios::platform_settings::SystemAccessibility) -> Self {
+        Self { bold_text: value.bold_text, darker_system_colors: value.darker_system_colors, reduce_motion: value.reduce_motion, reduce_transparency: value.reduce_transparency }
+    }
+}
+
 /// `ferroui_ios::text_input_responder::TextRangeIndices` as a C struct.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -995,6 +1017,32 @@ pub unsafe extern "C" fn ferro_i_system_settings_colors(this: FerroHandle, out: 
     })
 }
 
+/// Calls `ferroui_ios::platform_settings::ISystemSettings::accessibility` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_system_settings_accessibility(this: FerroHandle, out: *mut crate::ios::FerroIosSystemAccessibility) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_ios::platform_settings::ISystemSettings, _>(this, |receiver| {
+            let result = ::ferroui_ios::platform_settings::ISystemSettings::accessibility(receiver);
+            out.set(crate::ios::FerroIosSystemAccessibility::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::platform_settings::BODY_TEXT_SIZE` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_body_text_size(out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_ios::platform_settings::BODY_TEXT_SIZE;
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_ios::platform_settings::color_values` (generated; see `include/ferroui_ios.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ios_color_values(colors: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -1796,6 +1844,84 @@ pub unsafe extern "C" fn ferro_insets_manager_display_edge_to_edge_changed(this:
         ::ferroui_capi_base::opaque::with::<::ferroui_ios::insets_manager::InsetsManager, _>(this, |receiver| {
             let result = ::ferroui_ios::insets_manager::InsetsManager::display_edge_to_edge_changed(receiver, std::rc::Rc::new(handler));
             out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::platform_settings::TextScaleCurve::is_identity` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_scale_curve_is_identity(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::platform_settings::TextScaleCurve, _>(this, |receiver| {
+            let result = ::ferroui_ios::platform_settings::TextScaleCurve::is_identity(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::platform_settings::TextScaleCurve::scale` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_scale_curve_scale(this: FerroHandle, font_size: f64, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::platform_settings::TextScaleCurve, _>(this, |receiver| {
+            let result = ::ferroui_ios::platform_settings::TextScaleCurve::scale(receiver, font_size);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::platform_settings::TextScaleCurve::factor` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_scale_curve_factor(this: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::platform_settings::TextScaleCurve, _>(this, |receiver| {
+            let result = ::ferroui_ios::platform_settings::TextScaleCurve::factor(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::platform_settings::PlatformSettings::content_size_category_did_change` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_platform_settings_content_size_category_did_change(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::platform_settings::PlatformSettings, _>(this, |receiver| {
+            ::ferroui_ios::platform_settings::PlatformSettings::content_size_category_did_change(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::platform_settings::PlatformSettings::bold_text_status_did_change` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_platform_settings_bold_text_status_did_change(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::platform_settings::PlatformSettings, _>(this, |receiver| {
+            ::ferroui_ios::platform_settings::PlatformSettings::bold_text_status_did_change(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::platform_settings::PlatformSettings::accessibility_status_did_change` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_platform_settings_accessibility_status_did_change(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::platform_settings::PlatformSettings, _>(this, |receiver| {
+            ::ferroui_ios::platform_settings::PlatformSettings::accessibility_status_did_change(receiver);
             Ok(())
         })?;
         Ok(())
