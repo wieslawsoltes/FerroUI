@@ -208,6 +208,25 @@ pub struct BrowserPlatformOptions {
     ///
     /// Not in the original (#1871).
     pub use_edit_context: bool,
+
+    /// Whether real multi-window browser support (`Window::new()` opening separate browser popup
+    /// windows via `window.open("about:blank", ...)`, with automatic cross-realm rendering across
+    /// ProGPU WebGPU, Skia WebGL2/WebGL1/Software2D, Vello, and RenderWorker) is enabled.
+    ///
+    /// Enabled (`true`) by default. Set to `false` to restore the legacy single-view-only panic
+    /// when calling `IWindowingPlatform::create_window()`.
+    pub enable_browser_windows: bool,
+
+    /// Policy when a browser popup blocker prevents `window.open()` for a secondary window.
+    /// Defaults to [`BrowserWindowFallbackPolicy::InPageOverlay`], which hosts the window in a
+    /// draggable in-page overlay with a one-click button to promote it into a real browser window.
+    pub browser_window_fallback: crate::BrowserWindowFallbackPolicy,
+
+    /// Optional DOM element ID (such as `"out"`) claimed by the first primary window shown under
+    /// [`ClassicDesktopStyleApplicationLifetime`](ferroui_controls::application_lifetimes::ClassicDesktopStyleApplicationLifetime).
+    /// Left `None` for single-view (`start_browser_app`) apps so every `Window::new()` opens as
+    /// a real browser popup window without disturbing `#out`.
+    pub main_window_element_id: Option<String>,
 }
 
 impl Default for BrowserPlatformOptions {
@@ -231,6 +250,9 @@ impl Default for BrowserPlatformOptions {
             accessibility: BrowserAccessibilityMode::default(),
             fail_if_major_performance_caveat: true,
             use_edit_context: true,
+            enable_browser_windows: true,
+            browser_window_fallback: crate::BrowserWindowFallbackPolicy::default(),
+            main_window_element_id: None,
         }
     }
 }
@@ -243,7 +265,47 @@ pub trait BrowserAppBuilder {
     /// `main_div_id` is the ID of the html element where the content should
     /// be rendered. The function returns once the application is set up;
     /// the page drives it from then on.
+    ///
+    /// Secondary [`Window`](ferroui_controls::Window) instances created while
+    /// running under this lifetime open as real separate browser popup windows
+    /// when [`BrowserPlatformOptions::enable_browser_windows`] is `true` (the default).
     fn start_browser_app(&self, main_div_id: &str, options: Option<BrowserPlatformOptions>);
+
+    /// Configures the browser backend and starts the application with a
+    /// [`ClassicDesktopStyleApplicationLifetime`](ferroui_controls::application_lifetimes::ClassicDesktopStyleApplicationLifetime).
+    ///
+    /// The application's `MainWindow` is hosted inside the DOM element `main_div_id`,
+    /// while every additional `Window` (tool windows, floating dock host windows, dialogs)
+    /// opens as a real separate browser popup window (enabled by default). Returns
+    /// immediately once the main window is shown; the browser event loop drives the app.
+    fn start_browser_app_with_classic_desktop_lifetime(
+        &self,
+        main_div_id: &str,
+        args: &[String],
+        options: Option<BrowserPlatformOptions>,
+    ) -> i32;
+
+    /// Same as [`start_browser_app_with_classic_desktop_lifetime`](Self::start_browser_app_with_classic_desktop_lifetime)
+    /// with an explicit [`ShutdownMode`](ferroui_controls::ShutdownMode).
+    fn start_browser_app_with_classic_desktop_lifetime_and_shutdown_mode(
+        &self,
+        main_div_id: &str,
+        args: &[String],
+        shutdown_mode: ferroui_controls::ShutdownMode,
+        options: Option<BrowserPlatformOptions>,
+    ) -> i32;
+
+    /// Configures the browser backend with a
+    /// [`ClassicDesktopStyleApplicationLifetime`](ferroui_controls::application_lifetimes::ClassicDesktopStyleApplicationLifetime)
+    /// without starting it yet, returning the lifetime so the caller can attach
+    /// `AutoSuspendHelper`, `BrowserAppState`, or navigation handlers before calling
+    /// `lifetime.start(args)`.
+    fn setup_browser_app_with_classic_desktop_lifetime(
+        &self,
+        main_div_id: &str,
+        args: &[String],
+        options: Option<BrowserPlatformOptions>,
+    ) -> Rc<ferroui_controls::application_lifetimes::ClassicDesktopStyleApplicationLifetime>;
 
     /// Configures browser backend.
     ///
@@ -364,6 +426,14 @@ fn use_vello_renderer(_builder: &AppBuilder) -> AppBuilder {
     );
 }
 
+fn options_for_classic_desktop(main_div_id: &str, options: Option<BrowserPlatformOptions>) -> BrowserPlatformOptions {
+    let mut opts = options.unwrap_or_default();
+    if opts.main_window_element_id.is_none() {
+        opts.main_window_element_id = Some(main_div_id.to_string());
+    }
+    opts
+}
+
 impl BrowserAppBuilder for AppBuilder {
     fn start_browser_app(&self, main_div_id: &str, options: Option<BrowserPlatformOptions>) {
         let builder = pre_setup_browser(self, options);
@@ -379,6 +449,41 @@ impl BrowserAppBuilder for AppBuilder {
 
         let lifetime: Rc<dyn IApplicationLifetime> = lifetime;
         builder.setup_with_lifetime(lifetime);
+    }
+
+    fn start_browser_app_with_classic_desktop_lifetime(
+        &self,
+        main_div_id: &str,
+        args: &[String],
+        options: Option<BrowserPlatformOptions>,
+    ) -> i32 {
+        let builder = pre_setup_browser(self, Some(options_for_classic_desktop(main_div_id, options)));
+        builder.start_with_classic_desktop_lifetime(args)
+    }
+
+    fn start_browser_app_with_classic_desktop_lifetime_and_shutdown_mode(
+        &self,
+        main_div_id: &str,
+        args: &[String],
+        shutdown_mode: ferroui_controls::ShutdownMode,
+        options: Option<BrowserPlatformOptions>,
+    ) -> i32 {
+        let builder = pre_setup_browser(self, Some(options_for_classic_desktop(main_div_id, options)));
+        builder.start_with_classic_desktop_lifetime_and_shutdown_mode(args, shutdown_mode)
+    }
+
+    fn setup_browser_app_with_classic_desktop_lifetime(
+        &self,
+        main_div_id: &str,
+        args: &[String],
+        options: Option<BrowserPlatformOptions>,
+    ) -> Rc<ferroui_controls::application_lifetimes::ClassicDesktopStyleApplicationLifetime> {
+        let builder = pre_setup_browser(self, Some(options_for_classic_desktop(main_div_id, options)));
+        let lifetime = ferroui_controls::application_lifetimes::ClassicDesktopStyleApplicationLifetime::new();
+        lifetime.set_args(Some(args.to_vec()));
+        let lifetime_trait: Rc<dyn IApplicationLifetime> = lifetime.clone();
+        builder.setup_with_lifetime(lifetime_trait);
+        lifetime
     }
 
     fn setup_browser_app(&self, options: Option<BrowserPlatformOptions>) {
