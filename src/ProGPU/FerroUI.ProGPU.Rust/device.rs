@@ -789,12 +789,36 @@ impl ProGpuDevice {
 
     /// Uploads tightly-packed `RGBA8` pixels to `texture`.
     pub fn write_rgba8(&self, texture: &wgpu::Texture, width: u32, height: u32, pixels: &[u8]) {
-        if width == 0 || height == 0 || pixels.len() < (width as usize) * (height as usize) * 4 {
+        self.write_rgba8_region(texture, 0, 0, width, height, pixels);
+    }
+
+    /// Uploads tightly-packed `RGBA8` pixels into a sub-rectangle at `(origin_x, origin_y)` of
+    /// `texture`.
+    pub(crate) fn write_rgba8_region(
+        &self,
+        texture: &wgpu::Texture,
+        origin_x: u32,
+        origin_y: u32,
+        width: u32,
+        height: u32,
+        pixels: &[u8],
+    ) {
+        let byte_len = (width as usize).saturating_mul(height as usize).saturating_mul(4);
+        if width == 0 || height == 0 || pixels.len() < byte_len {
             return;
         }
         self.queue.write_texture(
-            texture.as_image_copy(),
-            &pixels[..(width as usize) * (height as usize) * 4],
+            wgpu::TexelCopyTextureInfo {
+                texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d {
+                    x: origin_x,
+                    y: origin_y,
+                    z: 0,
+                },
+                aspect: wgpu::TextureAspect::All,
+            },
+            &pixels[..byte_len],
             wgpu::TexelCopyBufferLayout {
                 offset: 0,
                 bytes_per_row: Some(width * 4),
@@ -806,6 +830,34 @@ impl ProGpuDevice {
                 depth_or_array_layers: 1,
             },
         );
+    }
+
+    /// Polls `wgpu::Device` non-blockingly and, if the GPU queue still has work referencing
+    /// destroyed textures, spawns a single debounced background poller until `QueueEmpty` so
+    /// VRAM returns to the OS even when the UI becomes idle immediately after scrolling.
+    pub(crate) fn poll_reclaim(&self) {
+        let status = self.device.poll(wgpu::PollType::Poll);
+        #[cfg(not(target_os = "emscripten"))]
+        if matches!(status, Ok(wgpu::PollStatus::Poll)) {
+            use std::sync::atomic::{AtomicBool, Ordering};
+            static RECLAIM_ACTIVE: AtomicBool = AtomicBool::new(false);
+            if !RECLAIM_ACTIVE.swap(true, Ordering::AcqRel) {
+                let device = self.device.clone();
+                let _ = std::thread::Builder::new()
+                    .name("ferroui-progpu-rust-reclaim".into())
+                    .spawn(move || {
+                        for _ in 0..8 {
+                            std::thread::sleep(std::time::Duration::from_millis(16));
+                            if !matches!(device.poll(wgpu::PollType::Poll), Ok(wgpu::PollStatus::Poll)) {
+                                break;
+                            }
+                        }
+                        RECLAIM_ACTIVE.store(false, Ordering::Release);
+                    });
+            }
+        }
+        #[cfg(target_os = "emscripten")]
+        let _ = status;
     }
 
     /// Reads back tightly-packed `RGBA8` pixels from `texture`.
@@ -957,6 +1009,9 @@ impl ProGpuEngine {
     /// after Frame 1 has been presented so startup never contends with shader compilation.
     #[cfg(not(target_os = "emscripten"))]
     fn maybe_prewarm_from_env(&self) {
+        if !self.should_auto_prewarm() {
+            return;
+        }
         let Some(path) = self.pipeline_record_path.as_ref() else {
             return;
         };

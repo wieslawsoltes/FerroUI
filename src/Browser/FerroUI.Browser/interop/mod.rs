@@ -28,6 +28,7 @@ pub mod storage_helper;
 pub mod stream_helper;
 pub mod thread_proxy;
 pub mod timer_helper;
+pub mod window_helper;
 
 /// An object of the web page, held by the framework without looking inside.
 pub type JsObject = wasm_bindgen::JsValue;
