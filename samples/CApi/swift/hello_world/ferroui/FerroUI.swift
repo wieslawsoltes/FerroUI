@@ -23,6 +23,18 @@ public final class FerroErrors: @unchecked Sendable {
     public var handler: (FerroError) -> Void = { error in fatalError("ferroui: \(error)") }
 }
 
+public let ferroOk: Int64 = 0
+public let ferroNotSupported: Int64 = -12
+public let ferroCanceled: Int64 = -17
+public let ferroPending: Int64 = 1
+
+private func ferroNotSupportedError(_ name: String) -> FerroError {
+    FerroError(
+        status: ferroNotSupported,
+        message: "symbol '\(name)' is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library"
+    )
+}
+
 private enum Library {
     static let handle: UnsafeMutableRawPointer = {
         let name: String
@@ -47,10 +59,29 @@ private enum Library {
         }
         return unsafeBitCast(address, to: type)
     }
+
+    static func optional<T>(_ name: String, _ type: T.Type) -> T? {
+        guard let address = dlsym(handle, name) else {
+            return nil
+        }
+        return unsafeBitCast(address, to: type)
+    }
+
+    static func require<T>(_ name: String, _ type: T.Type) throws -> T {
+        guard let fn = optional(name, type) else {
+            throw ferroNotSupportedError(name)
+        }
+        return fn
+    }
 }
 
-typealias EventFunction = @convention(c) (UnsafeMutableRawPointer?, UInt64, Int64) -> Int64
-typealias ReleaseFunction = @convention(c) (UnsafeMutableRawPointer?) -> Void
+/// Returns true when `name` is exported by the loaded FerroUI library.
+public func hasSymbol(_ name: String) -> Bool {
+    dlsym(Library.handle, name) != nil
+}
+
+public typealias EventFunction = @convention(c) (UnsafeMutableRawPointer?, UInt64, Int64) -> Int64
+public typealias ReleaseFunction = @convention(c) (UnsafeMutableRawPointer?) -> Void
 typealias StartFunction = @convention(c) (Int64) -> Int64
 
 private let ferroLastError = Library.function("ferro_last_error", (@convention(c) () -> UnsafePointer<CChar>?).self)
@@ -89,10 +120,12 @@ private let ferroSubscribeData = Library.function(
 private let ferroUnsubscribe = Library.function("ferro_unsubscribe", (@convention(c) (Int64) -> Int32).self)
 private let ferroAppRun = Library.function(
     "ferro_app_run", (@convention(c) (UnsafeRawPointer?, StartFunction?, Int64) -> Int32).self)
-private let ferroMarkupLoad = Library.function(
-    "ferro_markup_load", (@convention(c) (UnsafePointer<CChar>?, Int64) -> UInt64).self)
-private let ferroMarkupFind = Library.function(
-    "ferro_markup_find", (@convention(c) (UInt64, UnsafePointer<CChar>?, Int64) -> UInt64).self)
+private func requireMarkupLoad() throws -> (@convention(c) (UnsafePointer<CChar>?, Int64) -> UInt64) {
+    try Library.require("ferro_markup_load", (@convention(c) (UnsafePointer<CChar>?, Int64) -> UInt64).self)
+}
+private func requireMarkupFind() throws -> (@convention(c) (UInt64, UnsafePointer<CChar>?, Int64) -> UInt64) {
+    try Library.require("ferro_markup_find", (@convention(c) (UInt64, UnsafePointer<CChar>?, Int64) -> UInt64).self)
+}
 
 private func lastError() -> String {
     guard let message = ferroLastError() else { return "the call failed" }
@@ -216,7 +249,8 @@ extension FerroObjectProtocol {
     public func close() throws { try ferroCheck(ferroClose(handle)) }
     /// The element named `name` in the markup this object was loaded from (`loadMarkup`).
     public func find(_ name: String) throws -> FerroObject {
-        let found = ferroMarkupFind(handle, name, Int64(name.utf8.count))
+        let fn = try requireMarkupFind()
+        let found = fn(handle, name, Int64(name.utf8.count))
         if found == 0 { throw FerroError(status: -1, message: lastError()) }
         return FerroObject(handle: found)
     }
@@ -244,7 +278,8 @@ public func raiseEvent(_ object: some FerroObjectProtocol, _ event: Int64) throw
 
 /// Loads XAML and returns its root object (needs a library with the feature `markup`).
 public func loadMarkup(_ text: String) throws -> FerroObject {
-    let handle = ferroMarkupLoad(text, Int64(text.utf8.count))
+    let fn = try requireMarkupLoad()
+    let handle = fn(text, Int64(text.utf8.count))
     if handle == 0 { throw FerroError(status: -1, message: lastError()) }
     return FerroObject(handle: handle)
 }
@@ -289,8 +324,162 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = 6091406696983564896
-let ferroSelectionFingerprintOfBindings: Int64 = -2767845498408040810
+let ferroApiFingerprintOfBindings: Int64 = 3365203769622610616
+let ferroSelectionFingerprintOfBindings: Int64 = 6983747569902770777
+
+typealias CompletionDataFunction = @convention(c) (UnsafeMutableRawPointer?, Int64, Int32) -> Int64
+
+private final class OpCallbacks: @unchecked Sendable {
+    static let shared = OpCallbacks()
+    var table: [Int: (Int64, Int32) -> Void] = [:]
+    var next = 1
+}
+
+private let dispatchOpComplete: CompletionDataFunction = { data, opId, status in
+    OpCallbacks.shared.table[Int(bitPattern: data)]?(opId, status)
+    return 0
+}
+
+private let releaseOpCallback: ReleaseFunction = { data in
+    OpCallbacks.shared.table[Int(bitPattern: data)] = nil
+}
+
+/// An asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21).
+public final class FerroOperation {
+    public private(set) var id: Int64
+
+    public init(id: Int64) { self.id = id }
+
+    public static func create() throws -> FerroOperation {
+        let fn = try Library.require("ferro_operation_new", (@convention(c) () -> Int64).self)
+        let opId = fn()
+        if opId <= 0 { throw FerroError(status: opId, message: lastError()) }
+        return FerroOperation(id: opId)
+    }
+
+    public func status() throws -> Int32 {
+        let fn = try Library.require("ferro_operation_status", (@convention(c) (Int64) -> Int32).self)
+        return fn(id)
+    }
+
+    public func progress() throws -> Double {
+        let fn = try Library.require("ferro_operation_progress", (@convention(c) (Int64) -> Double).self)
+        return fn(id)
+    }
+
+    public func setProgress(_ value: Double) throws {
+        let fn = try Library.require("ferro_operation_set_progress", (@convention(c) (Int64, Double) -> Int32).self)
+        try ferroCheck(fn(id, value))
+    }
+
+    public func value() throws -> Int64 {
+        let fn = try Library.require("ferro_operation_value", (@convention(c) (Int64) -> Int64).self)
+        return fn(id)
+    }
+
+    public func setValue(_ value: Int64) throws {
+        let fn = try Library.require("ferro_operation_set_value", (@convention(c) (Int64, Int64) -> Int32).self)
+        try ferroCheck(fn(id, value))
+    }
+
+    public func error() throws -> String? {
+        let fn = try Library.require("ferro_operation_error", (@convention(c) (Int64) -> UnsafePointer<CChar>?).self)
+        return fn(id).map { String(cString: $0) }
+    }
+
+    public func onComplete(_ callback: @escaping (Int64, Int32) -> Void) throws {
+        let fn = try Library.require(
+            "ferro_operation_on_complete_data",
+            (@convention(c) (Int64, CompletionDataFunction?, UnsafeMutableRawPointer?, ReleaseFunction?) -> Int32).self
+        )
+        let table = OpCallbacks.shared
+        let key = table.next
+        table.next += 1
+        table.table[key] = callback
+        try ferroCheck(fn(id, dispatchOpComplete, UnsafeMutableRawPointer(bitPattern: key), releaseOpCallback))
+    }
+
+    public func complete(status: Int32 = 0, message: String = "") throws {
+        let fn = try Library.require(
+            "ferro_operation_complete",
+            (@convention(c) (Int64, Int32, UnsafePointer<CChar>?, Int64) -> Int32).self
+        )
+        if message.isEmpty {
+            try ferroCheck(fn(id, status, nil, 0))
+        } else {
+            try ferroCheck(fn(id, status, message, Int64(message.utf8.count)))
+        }
+    }
+
+    public func cancel() throws {
+        let fn = try Library.require("ferro_operation_cancel", (@convention(c) (Int64) -> Int32).self)
+        try ferroCheck(fn(id))
+    }
+
+    public func release() throws {
+        let current = id
+        id = 0
+        if current != 0 {
+            let fn = try Library.require("ferro_operation_release", (@convention(c) (Int64) -> Int32).self)
+            try ferroCheck(fn(current))
+        }
+    }
+
+    deinit {
+        if id != 0, let fn = Library.optional("ferro_operation_release", (@convention(c) (Int64) -> Int32).self) {
+            _ = fn(id)
+        }
+    }
+}
+
+/// Zero-copy typed buffer view over a `FerroSlice` returned by a generated `*_view` function
+/// (docs/c-abi-generator.md, section 8). Valid until `release()`.
+public final class SliceView<Element> {
+    private var token: Int64
+    public let itemSize: Int64
+    public let elements: UnsafeBufferPointer<Element>
+
+    public init(data: UnsafeRawPointer?, count: Int64, itemSize: Int64, token: Int64) {
+        self.token = token
+        self.itemSize = itemSize
+        if let ptr = data, count > 0 {
+            self.elements = UnsafeBufferPointer(start: ptr.assumingMemoryBound(to: Element.self), count: Int(count))
+        } else {
+            self.elements = UnsafeBufferPointer(start: nil, count: 0)
+        }
+    }
+
+    public func release() throws {
+        let current = token
+        token = 0
+        if current != 0 {
+            let fn = try Library.require("ferro_slice_release", (@convention(c) (Int64) -> Int32).self)
+            try ferroCheck(fn(current))
+        }
+    }
+
+    deinit {
+        if token != 0, let fn = Library.optional("ferro_slice_release", (@convention(c) (Int64) -> Int32).self) {
+            _ = fn(token)
+        }
+    }
+}
+
+/// Reference-counted opaque handle returned by generated area functions (#2099).
+public struct OpaqueHandle: Hashable {
+    public let handle: UInt64
+    public init(handle: UInt64) { self.handle = handle }
+
+    public func retain() throws {
+        let fn = try Library.require("ferro_opaque_retain", (@convention(c) (UInt64) -> Int32).self)
+        try ferroCheck(fn(handle))
+    }
+
+    public func release() throws {
+        let fn = try Library.require("ferro_opaque_release", (@convention(c) (UInt64) -> Int32).self)
+        try ferroCheck(fn(handle))
+    }
+}
 
 func ferroRegisterTypes() {
     _ = Library.function("ferro_type_button", (@convention(c) () -> Int64).self)()

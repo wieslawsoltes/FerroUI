@@ -23,14 +23,14 @@ termination_by id => id
 /-- Law 5: `macro_path_start` always terminates with `res ≤ id` and exact `(id - res) % 3 ∈ {0, 2}`
     (0 for relative paths `a::b::rsx`, 2 for rooted paths `::a::b::rsx`). -/
 theorem view_syntax_macro_path_bounds_and_mod3 (hasSep isIdent : Nat → Bool) (id : Nat) :
-    let res := macroPathStart hasSep isIdent id
-    res ≤ id ∧ ((id - res) % 3 = 0 ∨ (id - res) % 3 = 2) := by
-  dsimp only
+    macroPathStart hasSep isIdent id ≤ id ∧
+    ((id - macroPathStart hasSep isIdent id) % 3 = 0 ∨ (id - macroPathStart hasSep isIdent id) % 3 = 2) := by
   rw [macroPathStart]
   split
   · rename_i h3
     split
-    · have _ : id - 3 < id := by omega
+    · dsimp only
+      have _ : id - 3 < id := by omega
       have ⟨hle, hmod⟩ := view_syntax_macro_path_bounds_and_mod3 hasSep isIdent (id - 3)
       refine ⟨by omega, ?_⟩
       rcases hmod with h0 | h2

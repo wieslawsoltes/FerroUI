@@ -57,6 +57,41 @@ namespace FerroUI.Bindings
     internal static unsafe partial class Native
     {
         internal const string Library = "ferroui_capi";
+        internal const int FerroOk = 0;
+        internal const int FerroNotSupported = -12;
+        internal const int FerroCanceled = -17;
+        internal const int FerroPending = 1;
+
+        private static global::System.IntPtr _libraryHandle;
+
+        internal static global::System.IntPtr LibraryHandle =>
+            _libraryHandle != global::System.IntPtr.Zero ? _libraryHandle : ResolveLibraryHandle();
+
+        private static global::System.IntPtr ResolveLibraryHandle()
+        {
+            var file = global::System.Environment.GetEnvironmentVariable("FERROUI_LIBRARY");
+            var handle = !string.IsNullOrEmpty(file)
+                ? global::System.Runtime.InteropServices.NativeLibrary.Load(file)
+                : global::System.Runtime.InteropServices.NativeLibrary.Load(Library, typeof(Native).Assembly, null);
+            _libraryHandle = handle;
+            return handle;
+        }
+
+        internal static bool HasExport(string symbol) =>
+            global::System.Runtime.InteropServices.NativeLibrary.TryGetExport(LibraryHandle, symbol, out var address)
+            && address != global::System.IntPtr.Zero;
+
+        internal static global::System.IntPtr RequireExport(string symbol)
+        {
+            if (global::System.Runtime.InteropServices.NativeLibrary.TryGetExport(LibraryHandle, symbol, out var address)
+                && address != global::System.IntPtr.Zero)
+            {
+                return address;
+            }
+            throw new FerroException(
+                FerroNotSupported,
+                $"symbol '{symbol}' is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library");
+        }
 
         [global::System.Runtime.CompilerServices.ModuleInitializer]
         internal static void Initialize()
@@ -1360,8 +1395,8 @@ namespace FerroUI.Bindings
     {
         internal const int AbiVersion = 1;
         internal const int BufferTooSmall = -14;
-        internal const long ApiFingerprint = 6091406696983564896L;
-        internal const long SelectionFingerprint = -2767845498408040810L;
+        internal const long ApiFingerprint = 3365203769622610616L;
+        internal const long SelectionFingerprint = 6983747569902770777L;
 
         [global::System.Runtime.InteropServices.LibraryImport(Library)] private static partial long ferro_type_button();
         [global::System.Runtime.InteropServices.LibraryImport(Library)] private static partial long ferro_type_stack_panel();
@@ -1374,6 +1409,132 @@ namespace FerroUI.Bindings
             ferro_type_text_block();
             ferro_type_window();
         }
+    }
+
+    /// <summary>Asynchronous C ABI operation (<c>ferro_operation_*</c>, docs/c-abi.md, section 21).</summary>
+    public sealed unsafe class FerroOperation : global::System.IDisposable
+    {
+        public const int Ok = 0;
+        public const int NotSupported = -12;
+        public const int Canceled = -17;
+        public const int Pending = 1;
+
+        private long _id;
+
+        public FerroOperation(long id) { _id = id; }
+
+        public long Id => _id;
+
+        public static bool HasSymbol(string symbol) => Native.HasExport(symbol);
+
+        public static FerroOperation Create()
+        {
+            var fn = (delegate* unmanaged[Cdecl]<long>)Native.RequireExport("ferro_operation_new");
+            var id = fn();
+            if (id <= 0)
+            {
+                throw new FerroException((int)id, Native.LastError());
+            }
+            return new FerroOperation(id);
+        }
+
+        public int Status =>
+            ((delegate* unmanaged[Cdecl]<long, int>)Native.RequireExport("ferro_operation_status"))(_id);
+
+        public double Progress
+        {
+            get => ((delegate* unmanaged[Cdecl]<long, double>)Native.RequireExport("ferro_operation_progress"))(_id);
+            set => Native.Check(((delegate* unmanaged[Cdecl]<long, double, int>)Native.RequireExport("ferro_operation_set_progress"))(_id, value));
+        }
+
+        public long Value
+        {
+            get => ((delegate* unmanaged[Cdecl]<long, long>)Native.RequireExport("ferro_operation_value"))(_id);
+            set => Native.Check(((delegate* unmanaged[Cdecl]<long, long, int>)Native.RequireExport("ferro_operation_set_value"))(_id, value));
+        }
+
+        public string Error
+        {
+            get
+            {
+                var ptr = ((delegate* unmanaged[Cdecl]<long, byte*>)Native.RequireExport("ferro_operation_error"))(_id);
+                return ptr == null ? null : global::System.Runtime.InteropServices.Marshal.PtrToStringUTF8((global::System.IntPtr)ptr);
+            }
+        }
+
+        public void Complete(int status = 0, string message = "")
+        {
+            var fn = (delegate* unmanaged[Cdecl]<long, int, byte*, long, int>)Native.RequireExport("ferro_operation_complete");
+            if (string.IsNullOrEmpty(message))
+            {
+                Native.Check(fn(_id, status, null, 0));
+                return;
+            }
+            var bytes = global::System.Text.Encoding.UTF8.GetBytes(message);
+            fixed (byte* ptr = bytes)
+            {
+                Native.Check(fn(_id, status, ptr, bytes.Length));
+            }
+        }
+
+        public void Cancel() =>
+            Native.Check(((delegate* unmanaged[Cdecl]<long, int>)Native.RequireExport("ferro_operation_cancel"))(_id));
+
+        public void Dispose()
+        {
+            var current = _id;
+            _id = 0;
+            if (current != 0)
+            {
+                Native.Check(((delegate* unmanaged[Cdecl]<long, int>)Native.RequireExport("ferro_operation_release"))(current));
+            }
+        }
+    }
+
+    /// <summary>Zero-copy <see cref="global::System.ReadOnlySpan{T}"/> view over a <c>FerroSlice</c>
+    /// returned by a generated <c>*_view</c> function (docs/c-abi-generator.md, section 8).</summary>
+    public sealed unsafe class SliceView<T> : global::System.IDisposable where T : unmanaged
+    {
+        private readonly void* _data;
+        private readonly int _count;
+        private long _token;
+
+        public SliceView(void* data, long count, long itemSize, long token)
+        {
+            _data = data;
+            _count = count > 0 ? checked((int)count) : 0;
+            ItemSize = itemSize;
+            _token = token;
+        }
+
+        public long ItemSize { get; }
+        public int Count => _count;
+
+        public global::System.ReadOnlySpan<T> AsSpan() =>
+            _data == null || _count <= 0 ? global::System.ReadOnlySpan<T>.Empty : new global::System.ReadOnlySpan<T>(_data, _count);
+
+        public void Dispose()
+        {
+            var current = _token;
+            _token = 0;
+            if (current != 0)
+            {
+                Native.Check(((delegate* unmanaged[Cdecl]<long, int>)Native.RequireExport("ferro_slice_release"))(current));
+            }
+        }
+    }
+
+    /// <summary>Reference-counted opaque handle returned by generated area functions (#2099).</summary>
+    public unsafe readonly struct OpaqueHandle
+    {
+        public OpaqueHandle(ulong handle) { Handle = handle; }
+        public ulong Handle { get; }
+
+        public void Retain() =>
+            Native.Check(((delegate* unmanaged[Cdecl]<ulong, int>)Native.RequireExport("ferro_opaque_retain"))(Handle));
+
+        public void Release() =>
+            Native.Check(((delegate* unmanaged[Cdecl]<ulong, int>)Native.RequireExport("ferro_opaque_release"))(Handle));
     }
 
     /// <summary>Defines how a background is drawn relative to its border.</summary>

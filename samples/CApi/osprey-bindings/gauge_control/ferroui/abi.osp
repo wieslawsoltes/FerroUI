@@ -10,10 +10,10 @@
 namespace ferroui;
 
 // apiFingerprint() -> int: the fingerprint of the API model (ferro_api_fingerprint), format 2.
-fn apiFingerprint() = 6091406696983564896
+fn apiFingerprint() = 3365203769622610616
 // selectionFingerprint() -> int: the fingerprint of the selection of these bindings, which a
 // library built for the same manifest returns (ferro_selection_fingerprint); 0 for every class.
-fn selectionFingerprint() = -927854044741350230
+fn selectionFingerprint() = -8940585961950126733
 // abiVersion() -> int: the version of the ABI the bindings were generated for.
 fn abiVersion() = 1
 
@@ -816,6 +816,153 @@ fn registerTypes() = {
     let _ = ferro_type_text_block()
     let _ = ferro_type_window()
     0
+}
+
+// Whether `symbol` is part of this selection's exported ABI (#2105, #2118).
+// hasSelectedSymbol(symbol: string) -> bool
+fn hasSelectedSymbol(symbol) = match symbol {
+    "ferro_abi_version" => true
+    "ferro_add_child" => true
+    "ferro_api_fingerprint" => true
+    "ferro_app_init_hosted" => true
+    "ferro_app_loop_kind" => true
+    "ferro_app_next_wake" => true
+    "ferro_app_pump" => true
+    "ferro_app_run" => true
+    "ferro_app_set_wake" => true
+    "ferro_app_wait_handle" => true
+    "ferro_class_on_apply_template" => true
+    "ferro_class_on_arrange" => true
+    "ferro_class_on_attached" => true
+    "ferro_class_on_create" => true
+    "ferro_class_on_detached" => true
+    "ferro_class_on_key" => true
+    "ferro_class_on_measure" => true
+    "ferro_class_on_pointer" => true
+    "ferro_class_on_property_changed" => true
+    "ferro_class_on_render" => true
+    "ferro_class_register" => true
+    "ferro_class_set_data" => true
+    "ferro_clear" => true
+    "ferro_clear_error" => true
+    "ferro_close" => true
+    "ferro_create" => true
+    "ferro_draw_brush" => true
+    "ferro_draw_ellipse" => true
+    "ferro_draw_line" => true
+    "ferro_draw_path" => true
+    "ferro_draw_pen" => true
+    "ferro_draw_pop" => true
+    "ferro_draw_push_clip" => true
+    "ferro_draw_push_opacity" => true
+    "ferro_draw_push_transform" => true
+    "ferro_draw_rect" => true
+    "ferro_draw_text" => true
+    "ferro_event_button" => true
+    "ferro_event_id" => true
+    "ferro_event_key" => true
+    "ferro_event_x" => true
+    "ferro_event_y" => true
+    "ferro_focus" => true
+    "ferro_frame_begin" => true
+    "ferro_frame_bind" => true
+    "ferro_frame_bool" => true
+    "ferro_frame_clear" => true
+    "ferro_frame_close" => true
+    "ferro_frame_commit" => true
+    "ferro_frame_commit_bytes" => true
+    "ferro_frame_dispatch" => true
+    "ferro_frame_dispatcher" => true
+    "ferro_frame_event_f64" => true
+    "ferro_frame_event_text" => true
+    "ferro_frame_f64" => true
+    "ferro_frame_find" => true
+    "ferro_frame_i64" => true
+    "ferro_frame_key_str" => true
+    "ferro_frame_memo" => true
+    "ferro_frame_on" => true
+    "ferro_frame_open" => true
+    "ferro_frame_reuse" => true
+    "ferro_frame_str" => true
+    "ferro_frame_str16" => true
+    "ferro_get_bool" => true
+    "ferro_get_bool_or" => true
+    "ferro_get_cstr" => true
+    "ferro_get_cstr_or" => true
+    "ferro_get_f64" => true
+    "ferro_get_f64_or" => true
+    "ferro_get_handle" => true
+    "ferro_get_i64" => true
+    "ferro_get_i64_or" => true
+    "ferro_get_str" => true
+    "ferro_init" => true
+    "ferro_is_ui_thread" => true
+    "ferro_last_error" => true
+    "ferro_last_error_code" => true
+    "ferro_layout_arrange" => true
+    "ferro_layout_bounds_height" => true
+    "ferro_layout_bounds_width" => true
+    "ferro_layout_desired_height" => true
+    "ferro_layout_desired_width" => true
+    "ferro_layout_measure" => true
+    "ferro_layout_result" => true
+    "ferro_markup_find" => true
+    "ferro_markup_load" => true
+    "ferro_object_data" => true
+    "ferro_object_set_data" => true
+    "ferro_panel_child" => true
+    "ferro_panel_child_count" => true
+    "ferro_post" => true
+    "ferro_post_data" => true
+    "ferro_property_id" => true
+    "ferro_property_register" => true
+    "ferro_quit" => true
+    "ferro_raise" => true
+    "ferro_release" => true
+    "ferro_remove_child" => true
+    "ferro_retain" => true
+    "ferro_run_jobs" => true
+    "ferro_selection_fingerprint" => true
+    "ferro_set_bool" => true
+    "ferro_set_f64" => true
+    "ferro_set_handle" => true
+    "ferro_set_i64" => true
+    "ferro_set_str" => true
+    "ferro_set_str16" => true
+    "ferro_show" => true
+    "ferro_signal_bind" => true
+    "ferro_signal_free" => true
+    "ferro_signal_get_bool" => true
+    "ferro_signal_get_cstr" => true
+    "ferro_signal_get_f64" => true
+    "ferro_signal_get_i64" => true
+    "ferro_signal_new" => true
+    "ferro_signal_set_bool" => true
+    "ferro_signal_set_f64" => true
+    "ferro_signal_set_handle" => true
+    "ferro_signal_set_i64" => true
+    "ferro_signal_set_str" => true
+    "ferro_signal_table" => true
+    "ferro_signal_take_changed" => true
+    "ferro_signal_unbind" => true
+    "ferro_signal_version" => true
+    "ferro_signal_watch" => true
+    "ferro_signals_apply" => true
+    "ferro_signals_init" => true
+    "ferro_subscribe" => true
+    "ferro_subscribe_data" => true
+    "ferro_subscribe_dispatch" => true
+    "ferro_template_part" => true
+    "ferro_timer_start" => true
+    "ferro_timer_stop" => true
+    "ferro_type_id" => true
+    "ferro_type_of" => true
+    "ferro_unsubscribe" => true
+    "ferro_view_close" => true
+    "ferro_view_create" => true
+    "ferro_view_native_handle" => true
+    "ferro_view_set_bounds" => true
+    _ => false
 }
 
 // A null pointer, for the reserved options of ferro_app_run (from the runtime of Osprey).

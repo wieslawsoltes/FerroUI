@@ -11,7 +11,7 @@ def ospreyEffectiveScale (wholeFit zoom : Nat) : Nat :=
 theorem osprey_placement_respects_zoom_cap (wholeFit zoom : Nat) (hZ : zoom > 0) :
     ospreyEffectiveScale wholeFit zoom ≤ zoom ∧ ospreyEffectiveScale wholeFit zoom ≤ wholeFit := by
   unfold ospreyEffectiveScale
-  rw [if_pos hZ]
+  simp only [hZ, ↓reduceIte]
   omega
 
 end FerroLean.Src.FerroUIOspreyNative.Root
