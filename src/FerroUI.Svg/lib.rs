@@ -23,6 +23,7 @@
 //! filters, patterns and markers. What a document asks for and is not drawn is listed by
 //! [`SvgDocument::unsupported_features`] and logged once.
 
+mod async_svg_image;
 mod color;
 mod css;
 mod decoder;
@@ -40,6 +41,7 @@ mod render_tests;
 #[cfg(test)]
 mod tests;
 
+pub use async_svg_image::AsyncSvgImage;
 pub use document::{SvgDocument, SvgError, SvgLimits};
 pub use register_types::{register_types, ASSEMBLY};
 pub use svg_image_extension::SvgImageExtension;
