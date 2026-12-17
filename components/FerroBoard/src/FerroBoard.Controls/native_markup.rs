@@ -31,11 +31,26 @@ pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
     name: "FerroBoard.Controls",
     crate_name: "ferroboard_controls",
     xmlns_definitions: &[
-        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroBoard.Controls" },
-        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroBoard.Controls.Icons" },
-        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroBoard.Controls.Primitives" },
-        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroBoard.Controls.Themes" },
-        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroBoard.Controls.Views" },
+        XmlnsDefinition {
+            xml_namespace: FERRO_XML_NAMESPACE,
+            namespace: "FerroBoard.Controls",
+        },
+        XmlnsDefinition {
+            xml_namespace: FERRO_XML_NAMESPACE,
+            namespace: "FerroBoard.Controls.Icons",
+        },
+        XmlnsDefinition {
+            xml_namespace: FERRO_XML_NAMESPACE,
+            namespace: "FerroBoard.Controls.Primitives",
+        },
+        XmlnsDefinition {
+            xml_namespace: FERRO_XML_NAMESPACE,
+            namespace: "FerroBoard.Controls.Themes",
+        },
+        XmlnsDefinition {
+            xml_namespace: FERRO_XML_NAMESPACE,
+            namespace: "FerroBoard.Controls.Views",
+        },
     ],
     xmlns_prefixes: &[],
     metadata: &[],
