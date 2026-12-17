@@ -148,6 +148,8 @@ impl BrowserTopLevelImpl {
                 compositor,
                 acrylic_compensation_levels: AcrylicPlatformCompensationLevels::new(1.0, 1.0, 1.0),
                 element_bridge: RefCell::new(None),
+                #[cfg(feature = "system-pickers")]
+                platform_picker: std::cell::OnceCell::new(),
                 input: RefCell::new(None),
                 paint: RefCell::new(None),
                 resized: RefCell::new(None),
