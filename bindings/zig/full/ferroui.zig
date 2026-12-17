@@ -289,7 +289,7 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = -899287299476857910;
+const api_fingerprint: i64 = 2179395295635467954;
 const selection_fingerprint: i64 = 0;
 
 /// The fields of the event being handled (docs/c-abi.md, section 34).
@@ -1069,6 +1069,15 @@ pub const DayOfWeek = enum(i64) {
     thursday = 4,
     friday = 5,
     saturday = 6,
+    _,
+};
+
+/// How [`BitmapImage::decode_pixel_width`](super::BitmapImage::decode_pixel_width) and
+/// [`decode_pixel_height`](super::BitmapImage::decode_pixel_height) are read (WinUI's
+/// `DecodePixelType`).
+pub const DecodePixelType = enum(i64) {
+    physical = 0,
+    logical = 1,
     _,
 };
 
@@ -4816,6 +4825,16 @@ pub const props = struct {
     /// overscroll physics of the touch scrolling of a scroll viewer (not upstream, #1840).
     /// Inherited.
     pub const scroll_viewer_scroll_physics = Property(ScrollPhysicsKind, .enumeration, 1159, &.{"ScrollViewer"}, true, false);
+    /// CreateOptions. Defines the `CreateOptions` property.
+    pub const create_options = Property([]const u8, .text, 1160, &.{"BitmapImage"}, false, false);
+    /// DecodePixelHeight. Defines the `DecodePixelHeight` property.
+    pub const decode_pixel_height = Property(i64, .integer, 1161, &.{"BitmapImage"}, false, false);
+    /// DecodePixelType. Defines the `DecodePixelType` property.
+    pub const decode_pixel_type = Property(DecodePixelType, .enumeration, 1162, &.{"BitmapImage"}, false, false);
+    /// DecodePixelWidth. Defines the `DecodePixelWidth` property.
+    pub const decode_pixel_width = Property(i64, .integer, 1163, &.{"BitmapImage"}, false, false);
+    /// UriSource. Defines the `UriSource` property.
+    pub const uri_source = Property([]const u8, .text, 1164, &.{"BitmapImage"}, false, false);
 };
 
 /// The events of the selection, by name.
@@ -7016,3 +7035,24 @@ pub const WindowNotificationManager = Class(.{ .name = "WindowNotificationManage
 /// ambient composition light of its [`color`](Self::color) that lights the targets of its id; the
 /// attached [`is_target`](Self::is_target_property) makes an element or a brush a target.
 pub const XamlAmbientLight = Class(.{ .name = "XamlAmbientLight", .id = 540, .creatable = true, .chain = &.{"XamlAmbientLight", "XamlLight"} });
+/// An image loaded from a URI (WinUI's `BitmapImage`): an application asset, a file, or an
+/// `http:`/`https:` URL. The load is asynchronous and starts when something asks for the image: an
+/// `Image` that shows it, or a handler of [`image_opened`](Self::image_opened),
+/// [`image_failed`](Self::image_failed) or [`download_progress`](Self::download_progress). Files
+/// are read on a worker thread, URLs are fetched by the [`IImageFetcher`](super::IImageFetcher) an
+/// application binds in the locator, else by the platform's
+/// ([`set_platform_image_fetcher`](super::set_platform_image_fetcher); the framework crates have no
+/// HTTP client), and the bitmap is published on the UI thread. A load is cancelled when the URI or
+/// the decode size changes, and when the last subscription goes away (the last `Image` showing the
+/// image unloads); a later subscription loads it again. Neither the image nor the load keeps an
+/// `Image` alive. Unless [`create_options`](Self::create_options) has
+/// [`IGNORE_IMAGE_CACHE`](BitmapCreateOptions::IGNORE_IMAGE_CACHE), the bitmap comes from the
+/// shared [`ImageCache`](super::ImageCache): images with the same URI and decode size share one
+/// bitmap, and their loads that run at the same time share one download and one decode.
+/// [`decode_pixel_width`](Self::decode_pixel_width) and
+/// [`decode_pixel_height`](Self::decode_pixel_height) decode the image to a smaller size: with one
+/// of them the aspect ratio is kept, with both the image is decoded to exactly that size. With
+/// [`DecodePixelType::Logical`] they are device-independent pixels, multiplied by the render
+/// scaling of the `Image` that shows the bitmap. In XAML, `<Image Source="https://..."/>` makes a
+/// `BitmapImage`, and a binding of text or of a `Uri` to an image source converts it to one.
+pub const BitmapImage = Class(.{ .name = "BitmapImage", .id = 544, .creatable = true, .chain = &.{"BitmapImage"} });

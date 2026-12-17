@@ -423,6 +423,161 @@
       "path": "ferroui_vello::vello_extensions::rounded_rect_path",
       "kind": "function",
       "reason": "Vello internal geometry helper returning a `kurbo::BezPath` for a rounded rectangle (#2370); external kurbo type not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_base::media::imaging::IImageFetcher::fetch",
+      "kind": "trait_method",
+      "reason": "Platform image fetcher trait taking external `url::Url` (#1943); C callers load images via `BitmapImage` URI properties."
+    },
+    {
+      "path": "ferroui_base::media::imaging::set_platform_image_fetcher",
+      "kind": "function",
+      "reason": "Registers a Rust factory closure (`PlatformImageFetcherFactory`) for the platform image fetcher (#1943); internal platform wiring."
+    },
+    {
+      "path": "ferroui_base::platform::IBitmapDecoder::decode",
+      "kind": "trait_method",
+      "reason": "Platform bitmap decoder trait returning crate-internal `Result<DecodedImage, Box<dyn Error>>` (#1943); internal decoding bridge."
+    },
+    {
+      "path": "ferroui_base::platform::IAsyncBitmapDecoder::decode",
+      "kind": "trait_method",
+      "reason": "Async platform bitmap decoder trait returning a Rust future (#1943); internal decoding bridge."
+    },
+    {
+      "path": "ferroui_base::platform::set_platform_bitmap_decoder",
+      "kind": "function",
+      "reason": "Registers a Rust factory closure (`PlatformBitmapDecoderFactory`) for the platform bitmap decoder (#1943); internal platform wiring."
+    },
+    {
+      "path": "ferroui_base::media::imaging::Bitmap::decode_to_size",
+      "kind": "constructor",
+      "reason": "Rust bitmap decoder constructor returning crate-internal error shape (#1943); C callers load bitmaps via `ferro_image_*` and `BitmapImage`."
+    },
+    {
+      "path": "ferroui_base::media::imaging::Bitmap::decode_async",
+      "kind": "static_method",
+      "reason": "Async Rust bitmap decode returning a Rust future (#1943); internal async helper."
+    },
+    {
+      "path": "ferroui_base::media::imaging::BitmapImage::construct",
+      "kind": "constructor",
+      "reason": "Internal Rust class constructor returning `Rc<BitmapImage>` (#1943); C callers use `ferro_bitmap_image_new`."
+    },
+    {
+      "path": "ferroui_base::media::imaging::BitmapImage::create_options",
+      "kind": "method",
+      "reason": "Returns `BitmapCreateOptions` bitflags alias (#1943) without a direct syn-expanded C shape."
+    },
+    {
+      "path": "ferroui_base::media::imaging::BitmapImage::set_create_options",
+      "kind": "method",
+      "reason": "Takes `BitmapCreateOptions` bitflags alias (#1943) without a direct syn-expanded C shape."
+    },
+    {
+      "path": "ferroui_base::media::imaging::BitmapImage::base_uri",
+      "kind": "method",
+      "reason": "Returns external `url::Url` (#1943); C callers inspect `ferro_bitmap_image_uri_source`."
+    },
+    {
+      "path": "ferroui_base::media::imaging::BitmapImage::set_base_uri",
+      "kind": "method",
+      "reason": "Takes external `url::Url` (#1943); C callers configure URIs via `ferro_bitmap_image_set_uri_source`."
+    },
+    {
+      "path": "ferroui_base::media::imaging::BitmapImage::error",
+      "kind": "method",
+      "reason": "Returns `Option<Rc<dyn std::error::Error>>` (#1943); external trait object has no direct C shape."
+    },
+    {
+      "path": "ferroui_base::media::imaging::BitmapImage::image_failed",
+      "kind": "method",
+      "reason": "Event handler taking `&dyn std::error::Error` (#1943); external trait object callback has no direct C shape."
+    },
+    {
+      "path": "ferroui_base::media::imaging::BitmapImage::download_progress",
+      "kind": "method",
+      "reason": "Event subscription taking a Rust closure over `&DownloadProgressEventArgs` (#1943); closure signature not lowered directly."
+    },
+    {
+      "path": "ferroui_base::media::imaging::BitmapImage::draw",
+      "kind": "method",
+      "reason": "Takes internal `DrawingContext` opaque renderer parameter (#1943); internal rendering method."
+    },
+    {
+      "path": "ferroui_base::media::imaging::ImageFetchSink::complete",
+      "kind": "method",
+      "reason": "Takes `Result<Vec<u8>, ImageFetchError>` data-enum result (#1943); internal fetcher callback sink."
+    },
+    {
+      "path": "ferroui_base::media::imaging::ImageFetchSink::on_cancelled",
+      "kind": "method",
+      "reason": "Takes `impl FnOnce() + Send + 'static` Rust cancellation closure (#1943); internal fetcher cancellation hook."
+    },
+    {
+      "path": "ferroui_base::platform::BitmapDecoder::decode",
+      "kind": "method",
+      "reason": "Rust bitmap decoder method returning crate-internal error shape (#1943); internal decoding helper."
+    },
+    {
+      "path": "ferroui_view::prelude::BitmapImageProps",
+      "kind": "trait",
+      "reason": "Rust MVU builder extension trait (`ferroui_view` DSL) (#1943); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::BitmapImageProps::uri_source",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder method consuming `self` (#1943); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::BitmapImageProps::decode_pixel_width",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder method consuming `self` (#1943); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::BitmapImageProps::decode_pixel_height",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder method consuming `self` (#1943); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::BitmapImageProps::decode_pixel_type",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder method consuming `self` (#1943); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::BitmapImageProps::create_options",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder method consuming `self` (#1943); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_ios::image_fetcher::IosImageFetcher",
+      "kind": "struct",
+      "reason": "iOS-only `#[cfg(target_os = \"ios\")]` opaque NSURLSession image fetcher (#1943); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::image_fetcher::IosImageFetcher::new",
+      "kind": "constructor",
+      "reason": "iOS-only `#[cfg(target_os = \"ios\")]` constructor for `IosImageFetcher` (#1943); internal platform bridge."
+    },
+    {
+      "path": "ferroui_browser::interop::image_fetcher_helper::wait",
+      "kind": "function",
+      "reason": "Browser wasm-bindgen interop helper taking `JsValue` (#1985); browser JS bridge not part of desktop C ABI."
+    },
+    {
+      "path": "ferroui_browser::interop::image_fetcher_helper::take_body",
+      "kind": "function",
+      "reason": "Browser wasm-bindgen interop helper taking `JsValue` (#1985); browser JS bridge not part of desktop C ABI."
+    },
+    {
+      "path": "ferroui_browser::interop::image_decoding_helper::decode",
+      "kind": "function",
+      "reason": "Browser wasm-bindgen interop helper returning `PromiseFuture` (#1985); browser JS bridge not part of desktop C ABI."
+    },
+    {
+      "path": "ferroui_browser::interop::image_decoding_helper::take_pixels",
+      "kind": "function",
+      "reason": "Browser wasm-bindgen interop helper taking `JsValue` (#1985); browser JS bridge not part of desktop C ABI."
     }
   ]
 }
