@@ -53,6 +53,7 @@ FULL = (
 # ci.yml builds, and the scripts no job runs.
 NOTHING = (
     "docs/**",
+    "formal/**",
     "*.md",
     "**/*.md",
     "LICENSE",

@@ -79,37 +79,119 @@ pub fn to_premul_rgba(
 
     let (width, height) = (size.width.max(0) as usize, size.height.max(0) as usize);
     let mut rgba = vec![0u8; width * height * 4];
+    if width == 0 || height == 0 {
+        return rgba;
+    }
 
-    for (y, target_row) in rgba.chunks_exact_mut(width.max(1) * 4).enumerate() {
-        let Some(source_row) = data.get(y * row_bytes..y * row_bytes + width * pixel_bytes) else {
-            break;
-        };
+    let src_row_bytes = width * pixel_bytes;
+    let dst_row_bytes = width * 4;
 
-        for (target, source) in target_row.chunks_exact_mut(4).zip(source_row.chunks_exact(pixel_bytes)) {
-            let pixel = if format == PixelFormat::RGB565 {
+    if format == PixelFormat::RGBA8888 && alpha_format == AlphaFormat::Premul {
+        let len = rgba.len();
+        if row_bytes == src_row_bytes && data.len() >= len {
+            rgba.copy_from_slice(&data[..len]);
+            return rgba;
+        }
+        for (y, target_row) in rgba.chunks_exact_mut(dst_row_bytes).enumerate() {
+            let Some(source_row) = data.get(y * row_bytes..y * row_bytes + src_row_bytes) else {
+                break;
+            };
+            target_row.copy_from_slice(source_row);
+        }
+        return rgba;
+    }
+
+    if format == PixelFormat::RGB565 {
+        for (y, target_row) in rgba.chunks_exact_mut(dst_row_bytes).enumerate() {
+            let Some(source_row) = data.get(y * row_bytes..y * row_bytes + src_row_bytes) else {
+                break;
+            };
+            for (target, source) in target_row.chunks_exact_mut(4).zip(source_row.chunks_exact(2)) {
                 let value = u16::from_le_bytes([source[0], source[1]]);
                 let (r, g, b) = ((value >> 11) as u8 & 0x1f, (value >> 5) as u8 & 0x3f, value as u8 & 0x1f);
                 // The high bits again in the low ones: the darkest value
                 // is 0 and the lightest 255.
-                [(r << 3) | (r >> 2), (g << 2) | (g >> 4), (b << 3) | (b >> 2), 255]
-            } else if format == PixelFormat::RGB32 {
-                [source[0], source[1], source[2], 255]
-            } else {
-                let (mut r, mut g, mut b, mut a) = (source[0], source[1], source[2], source[3]);
-                if format == PixelFormat::BGRA8888 {
-                    std::mem::swap(&mut r, &mut b);
-                }
+                target[0] = (r << 3) | (r >> 2);
+                target[1] = (g << 2) | (g >> 4);
+                target[2] = (b << 3) | (b >> 2);
+                target[3] = 255;
+            }
+        }
+        return rgba;
+    }
 
-                match alpha_format {
-                    AlphaFormat::Premul => {}
-                    AlphaFormat::Opaque => a = 255,
-                    AlphaFormat::Unpremul => (r, g, b) = (premultiply(r, a), premultiply(g, a), premultiply(b, a)),
-                }
-
-                [r, g, b, a]
+    if format == PixelFormat::RGB32 || (format == PixelFormat::RGBA8888 && alpha_format == AlphaFormat::Opaque) {
+        for (y, target_row) in rgba.chunks_exact_mut(dst_row_bytes).enumerate() {
+            let Some(source_row) = data.get(y * row_bytes..y * row_bytes + src_row_bytes) else {
+                break;
             };
+            for (target, source) in target_row.chunks_exact_mut(4).zip(source_row.chunks_exact(4)) {
+                target[0] = source[0];
+                target[1] = source[1];
+                target[2] = source[2];
+                target[3] = 255;
+            }
+        }
+        return rgba;
+    }
 
-            target.copy_from_slice(&pixel);
+    if format == PixelFormat::BGRA8888 {
+        match alpha_format {
+            AlphaFormat::Premul => {
+                for (y, target_row) in rgba.chunks_exact_mut(dst_row_bytes).enumerate() {
+                    let Some(source_row) = data.get(y * row_bytes..y * row_bytes + src_row_bytes) else {
+                        break;
+                    };
+                    for (target, source) in target_row.chunks_exact_mut(4).zip(source_row.chunks_exact(4)) {
+                        target[0] = source[2];
+                        target[1] = source[1];
+                        target[2] = source[0];
+                        target[3] = source[3];
+                    }
+                }
+            }
+            AlphaFormat::Opaque => {
+                for (y, target_row) in rgba.chunks_exact_mut(dst_row_bytes).enumerate() {
+                    let Some(source_row) = data.get(y * row_bytes..y * row_bytes + src_row_bytes) else {
+                        break;
+                    };
+                    for (target, source) in target_row.chunks_exact_mut(4).zip(source_row.chunks_exact(4)) {
+                        target[0] = source[2];
+                        target[1] = source[1];
+                        target[2] = source[0];
+                        target[3] = 255;
+                    }
+                }
+            }
+            AlphaFormat::Unpremul => {
+                for (y, target_row) in rgba.chunks_exact_mut(dst_row_bytes).enumerate() {
+                    let Some(source_row) = data.get(y * row_bytes..y * row_bytes + src_row_bytes) else {
+                        break;
+                    };
+                    for (target, source) in target_row.chunks_exact_mut(4).zip(source_row.chunks_exact(4)) {
+                        let a = source[3];
+                        target[0] = premultiply(source[2], a);
+                        target[1] = premultiply(source[1], a);
+                        target[2] = premultiply(source[0], a);
+                        target[3] = a;
+                    }
+                }
+            }
+        }
+        return rgba;
+    }
+
+    // Remaining case: RGBA8888 + Unpremul.
+    for (y, target_row) in rgba.chunks_exact_mut(dst_row_bytes).enumerate() {
+        let Some(source_row) = data.get(y * row_bytes..y * row_bytes + src_row_bytes) else {
+            break;
+        };
+        for (target, source) in target_row.chunks_exact_mut(4).zip(source_row.chunks_exact(4)) {
+            let a = source[3];
+            target[0] = premultiply(source[0], a);
+            target[1] = premultiply(source[1], a);
+            target[2] = premultiply(source[2], a);
+            target[3] = a;
         }
     }
 
@@ -163,9 +245,9 @@ pub fn from_premul_rgba_rect(
     let fast = matches!(format, PixelFormat::RGBA8888 | PixelFormat::BGRA8888)
         && matches!(alpha_format, AlphaFormat::Premul | AlphaFormat::Opaque);
     if !fast {
+        let pixel_bytes = bytes_per_pixel(format);
         for y in y0..y1 {
             let source = &rgba[(y * width + x0) * 4..(y * width + x1) * 4];
-            let pixel_bytes = bytes_per_pixel(format);
             let Some(target) = data.get_mut(y * row_bytes + x0 * pixel_bytes..y * row_bytes + x1 * pixel_bytes) else {
                 break;
             };
@@ -177,23 +259,74 @@ pub fn from_premul_rgba_rect(
 
     let opaque = alpha_format == AlphaFormat::Opaque;
     let swap = format == PixelFormat::BGRA8888;
-    for y in y0..y1 {
-        let source = &rgba[(y * width + x0) * 4..(y * width + x1) * 4];
-        let Some(target) = data.get_mut(y * row_bytes + x0 * 4..y * row_bytes + x1 * 4) else {
-            break;
-        };
-        if !swap && !opaque {
-            target.copy_from_slice(source);
-            continue;
+    let span = (x1 - x0) * 4;
+
+    match (swap, opaque) {
+        (false, false) => {
+            if x0 == 0 && x1 == width && row_bytes == width * 4 {
+                let start = y0 * row_bytes;
+                let end = y1 * row_bytes;
+                if let Some(target) = data.get_mut(start..end) {
+                    target.copy_from_slice(&rgba[start..end]);
+                    return;
+                }
+            }
+            for y in y0..y1 {
+                let src_start = (y * width + x0) * 4;
+                let dst_start = y * row_bytes + x0 * 4;
+                let Some(target) = data.get_mut(dst_start..dst_start + span) else {
+                    break;
+                };
+                target.copy_from_slice(&rgba[src_start..src_start + span]);
+            }
         }
-        let alpha = if opaque { 0xFF00_0000u32 } else { 0 };
-        for (target, source) in target.chunks_exact_mut(4).zip(source.chunks_exact(4)) {
-            let value = u32::from_le_bytes([source[0], source[1], source[2], source[3]]);
-            let value = match swap {
-                true => (value & 0xFF00_FF00) | ((value >> 16) & 0xFF) | ((value & 0xFF) << 16),
-                false => value,
-            };
-            target.copy_from_slice(&(value | alpha).to_le_bytes());
+        (true, false) => {
+            for y in y0..y1 {
+                let src_start = (y * width + x0) * 4;
+                let dst_start = y * row_bytes + x0 * 4;
+                let Some(target) = data.get_mut(dst_start..dst_start + span) else {
+                    break;
+                };
+                let source = &rgba[src_start..src_start + span];
+                for (dst, src) in target.chunks_exact_mut(4).zip(source.chunks_exact(4)) {
+                    dst[0] = src[2];
+                    dst[1] = src[1];
+                    dst[2] = src[0];
+                    dst[3] = src[3];
+                }
+            }
+        }
+        (true, true) => {
+            for y in y0..y1 {
+                let src_start = (y * width + x0) * 4;
+                let dst_start = y * row_bytes + x0 * 4;
+                let Some(target) = data.get_mut(dst_start..dst_start + span) else {
+                    break;
+                };
+                let source = &rgba[src_start..src_start + span];
+                for (dst, src) in target.chunks_exact_mut(4).zip(source.chunks_exact(4)) {
+                    dst[0] = src[2];
+                    dst[1] = src[1];
+                    dst[2] = src[0];
+                    dst[3] = 255;
+                }
+            }
+        }
+        (false, true) => {
+            for y in y0..y1 {
+                let src_start = (y * width + x0) * 4;
+                let dst_start = y * row_bytes + x0 * 4;
+                let Some(target) = data.get_mut(dst_start..dst_start + span) else {
+                    break;
+                };
+                let source = &rgba[src_start..src_start + span];
+                for (dst, src) in target.chunks_exact_mut(4).zip(source.chunks_exact(4)) {
+                    dst[0] = src[0];
+                    dst[1] = src[1];
+                    dst[2] = src[2];
+                    dst[3] = 255;
+                }
+            }
         }
     }
 }

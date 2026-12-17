@@ -574,6 +574,14 @@ impl Scene3DMetalExecutor {
         self.textures.len()
     }
 
+    /// Drops cached brush textures, mesh buffers, and MSAA/depth render targets.
+    pub fn trim_caches(&mut self) {
+        self.textures.clear();
+        self.refused_textures.clear();
+        self.meshes.clear();
+        self.targets.clear();
+    }
+
     /// A texture of the device of `width` by `height` pixels to draw scenes into, or `None` when
     /// the device cannot make it.
     pub fn create_output_texture(&self, width: u32, height: u32) -> Option<Scene3DMetalTexture> {
@@ -1018,6 +1026,16 @@ impl Scene3DMetalExecutor {
                         && !texture.on_device
                 })
                 .map(|(other, _)| *other),
+            BrushTextureKey::Content { id, .. } => self
+                .textures
+                .iter()
+                .find(|(other, texture)| {
+                    matches!(other, BrushTextureKey::Content { id: other, .. } if *other == id)
+                        && texture.last_used != renders
+                        && texture.size == size
+                        && !texture.on_device
+                })
+                .map(|(other, _)| *other),
             _ => None,
         };
         let texture = match replaced_key.and_then(|other| self.textures.remove(&other)) {
@@ -1030,6 +1048,18 @@ impl Scene3DMetalExecutor {
                 None => return refuse(self),
             },
         };
+        if matches!(key, BrushTextureKey::Image { .. } | BrushTextureKey::Content { .. }) {
+            self.textures.retain(|other, texture| {
+                texture.last_used == renders
+                    || !match (other, key) {
+                        (BrushTextureKey::Image { identity: a, .. }, BrushTextureKey::Image { identity: b, .. }) => {
+                            *a == b
+                        }
+                        (BrushTextureKey::Content { id: a, .. }, BrushTextureKey::Content { id: b, .. }) => *a == b,
+                        _ => false,
+                    }
+            });
+        }
         let Some(staging) = self.buffer(&texels.rgba, 0) else { return refuse(self) };
         self.uploads.push(Upload { staging, texture: texture.clone(), size });
         report.textures_uploaded += 1;

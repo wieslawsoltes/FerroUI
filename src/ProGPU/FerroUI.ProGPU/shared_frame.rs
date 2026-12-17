@@ -23,11 +23,12 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::io::{self, Write};
 use std::rc::Rc;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
+use std::thread::ThreadId;
 
 static NEXT_FRAME_BITMAP_ID: AtomicU64 = AtomicU64::new(1);
-static RETIRED_FRAME_BITMAPS: Mutex<Vec<u64>> = Mutex::new(Vec::new());
+static RETIRED_FRAME_BITMAPS: Mutex<Vec<(ThreadId, u64)>> = Mutex::new(Vec::new());
 
 struct FrameGpuSlot {
     /// External source texture (RGBA/BGRA or NV12 luma plane) until converted.
@@ -44,16 +45,29 @@ ferroui_base::ferro_thread_local! {
     static FRAME_SLOTS: RefCell<HashMap<u64, FrameGpuSlot>> = RefCell::new(HashMap::new());
 }
 
-/// Drops render-thread GPU slots for any [`ProGpuSharedFrameBitmap`] instances retired from any
-/// thread. Must be called on the render thread.
+/// Drops render-thread GPU slots for any [`ProGpuSharedFrameBitmap`] instances belonging to the
+/// calling thread that were retired from any thread. Must be called on the render thread.
 pub(crate) fn release_retired() {
-    let retired = std::mem::take(&mut *RETIRED_FRAME_BITMAPS.lock().unwrap_or_else(|e| e.into_inner()));
-    if retired.is_empty() {
+    let current = std::thread::current().id();
+    let mine: Vec<u64> = {
+        let mut queue = RETIRED_FRAME_BITMAPS.lock().unwrap_or_else(|e| e.into_inner());
+        let mut mine = Vec::new();
+        queue.retain(|&(owner, id)| {
+            if owner == current {
+                mine.push(id);
+                false
+            } else {
+                true
+            }
+        });
+        mine
+    };
+    if mine.is_empty() {
         return;
     }
     let _ = FRAME_SLOTS.try_with(|slots| {
         let mut slots = slots.borrow_mut();
-        for id in retired {
+        for id in mine {
             slots.remove(&id);
         }
     });
@@ -62,6 +76,8 @@ pub(crate) fn release_retired() {
 /// A shared GPU media frame (or timeline-semaphore snapshot) rendered natively by ProGPU.
 pub struct ProGpuSharedFrameBitmap {
     id: u64,
+    owner_thread: ThreadId,
+    retired: AtomicBool,
     device_id: u64,
     pixel_size: PixelSize,
     rec709: bool,
@@ -110,6 +126,8 @@ impl ProGpuSharedFrameBitmap {
         });
         Self {
             id,
+            owner_thread: std::thread::current().id(),
+            retired: AtomicBool::new(false),
             device_id,
             pixel_size,
             rec709,
@@ -150,6 +168,8 @@ impl ProGpuSharedFrameBitmap {
         });
         Self {
             id,
+            owner_thread: std::thread::current().id(),
+            retired: AtomicBool::new(false),
             device_id,
             pixel_size,
             rec709: true,
@@ -163,6 +183,7 @@ impl ProGpuSharedFrameBitmap {
 
     /// Creates a frame bitmap backed by an already-converted premultiplied `RGBA8Unorm` texture
     /// (for timeline-semaphore snapshots or browser `copyExternalImageToTexture` uploads).
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "emscripten", test))]
     pub(crate) fn new_converted(texture: Rc<GpuTexture>, pixel_size: PixelSize, opaque: bool) -> Self {
         release_retired();
         let id = NEXT_FRAME_BITMAP_ID.fetch_add(1, Ordering::Relaxed);
@@ -180,6 +201,8 @@ impl ProGpuSharedFrameBitmap {
         });
         Self {
             id,
+            owner_thread: std::thread::current().id(),
+            retired: AtomicBool::new(false),
             device_id,
             pixel_size,
             rec709: false,
@@ -241,7 +264,12 @@ impl ProGpuSharedFrameBitmap {
 
     fn retire(&self) {
         *self.frame.lock().unwrap_or_else(|e| e.into_inner()) = None;
-        RETIRED_FRAME_BITMAPS.lock().unwrap_or_else(|e| e.into_inner()).push(self.id);
+        if !self.retired.swap(true, Ordering::AcqRel) {
+            RETIRED_FRAME_BITMAPS
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .push((self.owner_thread, self.id));
+        }
     }
 }
 
