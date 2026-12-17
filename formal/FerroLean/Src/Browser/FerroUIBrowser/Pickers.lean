@@ -60,10 +60,11 @@ theorem time_value_roundtrip (t : Int) :
   have len2 : l2.length = 2 := by rw [← hd2]; rfl
   match l1, l2, len1, len2 with
   | [a, b], [c, d], _, _ =>
-    simp only [formatTime, hd1, hd2, List.cons_append, List.nil_append, List.singleton_append]
+    simp only [formatTime, hd1, hd2, List.cons_append, List.nil_append]
     simp only [parseTime, e1, e2]
-    rw [if_pos (by omega)]
-    congr 1; omega
+    have hlt : (t % 1440).toNat / 60 < 24 ∧ (t % 1440).toNat % 60 < 60 := by omega
+    simp [hlt]
+    omega
 
 /-- `format_date` of a year below 10000: `{:04}` is two pairs of digits. -/
 def formatDate (y m d : Nat) : List Char := dec2 (y / 100) ++ dec2 (y % 100) ++ ['-'] ++ dec2 m ++
@@ -111,8 +112,8 @@ theorem date_value_roundtrip (y m d : Nat) (hv : validDate y m d = true) :
   have hv' : validDate (y / 100 * 100 + y % 100) m d = true := by
     have : y / 100 * 100 + y % 100 = y := by omega
     rw [this]; simp [validDate]; omega
-  rw [if_pos hv']
-  congr 2; omega
+  simp [hv']
+  omega
 
 /-- The digits of `{:02x}`. -/
 def hexDigits : List Char := "0123456789abcdef".toList
@@ -121,9 +122,9 @@ def hex2 (b : Nat) : List Char := [hexDigits.getD (b / 16) '0', hexDigits.getD (
 
 /-- A digit of `u8::from_str_radix(_, 16)`, either case. -/
 def hexValue (c : Char) : Option Nat :=
-  match hexDigits.indexOf? c with
+  match hexDigits.idxOf? c with
   | some i => some i
-  | none => "0123456789ABCDEF".toList.indexOf? c
+  | none => "0123456789ABCDEF".toList.idxOf? c
 
 def parseHex2 : List Char → Option Nat
   | [h, l] => do let a ← hexValue h; let b ← hexValue l; pure (a * 16 + b)

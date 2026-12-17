@@ -48,9 +48,10 @@ theorem shared_panels_tell_each_picker_once (os : List Nat) (o : Nat) :
   · have := shows_tell_in_order os none []
     simpa [userClosed] using this
   · rw [List.foldl_append]
-    simp only [List.foldl_cons, List.foldl_nil, close, open_]
-    have := shows_tell_in_order os none []
-    simpa using this
+    simp only [List.foldl_cons, List.foldl_nil]
+    change (os.foldl (fun s x => open_ x s) ⟨none, []⟩).told ++
+      (os.foldl (fun s x => open_ x s) ⟨none, []⟩).owner.toList = os
+    simpa using shows_tell_in_order os none []
 
 /-- A channel of `ToArgb`: `lround(clamp(v, 0, 1) * 255)`, on the rounded value. -/
 def channel (x : Int) : Int := max 0 (min x 255)
@@ -108,7 +109,7 @@ theorem font_change_ignored (as : List Action) (hs : ∀ x ∈ as, x = .changeFo
   induction as with
   | nil => rfl
   | cons x xs ih =>
-    rw [hs x (List.mem_cons_self _ _)]
+    rw [hs x List.mem_cons_self]
     simp only [List.foldl_cons, act]
     exact ih (fun y hy => hs y (List.mem_cons_of_mem _ hy))
 

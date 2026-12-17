@@ -36,10 +36,14 @@ theorem mac_picked_font_needs_change_and_family (n : List Char) (s : Int) (hn : 
     panelSize (some s) = s ∧ panelSize (some (-s)) = 0 ∧ panelSize none = 0 := by
   have he : n.isEmpty = false := by cases n <;> simp_all
   refine ⟨rfl, rfl, rfl, by simp [pickedFont, he, hs], ?_, by simp [panelSize, hs], ?_, rfl⟩
-  · have : ¬ (0 < -s) := by omega
-    simp [pickedFont, he, this]
-  · have : ¬ (0 < -s) := by omega
-    simp [panelSize, this]
+  · simp only [pickedFont, he, Bool.not_false, Bool.and_self, ↓reduceIte]
+    split
+    · omega
+    · rfl
+  · simp only [panelSize]
+    split
+    · omega
+    · rfl
 
 inductive Kind | color | font
   deriving DecidableEq, Repr

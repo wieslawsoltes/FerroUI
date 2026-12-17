@@ -61,7 +61,7 @@ theorem divisors_of_60 : ∀ d ∈ divisors, 60 % d = 0 ∧ d ≤ 30 := by decid
 
 theorem minute_interval_large (i : Nat) (h : 30 ≤ i) : minuteInterval i = 30 := by
   have : 30 ≤ max i 1 := by omega
-  simp [minuteInterval, divisors, List.find?, this]
+  simp [minuteInterval, divisors, this]
 
 theorem minute_interval_small :
     (List.range 30).all (fun i => divisors.all (fun d => !(d ≤ max i 1) || d ≤ minuteInterval i))
@@ -130,7 +130,7 @@ theorem calendars_locales_weekdays (name : List Char) (c : Char) (hn : name ≠ 
     localeIdentifier [] none = "en_US_POSIX".toList ∧
     (List.range 7).map firstWeekday = [1, 2, 3, 4, 5, 6, 7] := by
   refine ⟨by decide, rfl, ?_, by decide, rfl, rfl⟩
-  simp only [localeIdentifier, hn, if_false, List.append_nil, List.mem_map] at hc
+  simp only [localeIdentifier, hn, ite_false, List.append_nil, List.mem_map] at hc
   obtain ⟨x, _, hx⟩ := hc
   intro hd; subst hd
   split at hx <;> simp_all

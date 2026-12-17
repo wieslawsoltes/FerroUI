@@ -51,7 +51,7 @@ theorem snap (x k : Int) (hx : 0 ≤ x) (hk : 0 < k) :
     (x - x % k) % k = 0 ∧ 0 ≤ x - x % k ∧ x - x % k ≤ x ∧ x - (x - x % k) < k := by
   have h1 := Int.emod_nonneg x (Int.ne_of_gt hk)
   have h2 := Int.emod_lt_of_pos x hk
-  have h3 := Int.emod_add_ediv x k
+  have h3 := Int.emod_add_mul_ediv x k
   have h4 := Int.ediv_nonneg hx (Int.le_of_lt hk)
   have h5 := Int.mul_nonneg (Int.le_of_lt hk) h4
   refine ⟨?_, by omega, by omega, by omega⟩
@@ -72,7 +72,8 @@ theorem picked_time_snapped (t : Int) (i : Nat) (h0 : 0 ≤ t) (h1 : t < 1440) :
     hs.1, hs.2.1, hs.2.2.1, hs.2.2.2, by simp [pickedTime], by simp [pickedTime], by decide,
     by decide⟩
   simp only [pickedTime]
-  rw [if_neg (by omega)]
+  simp
+  exact ⟨h0, h1⟩
 
 /-- `date_dialog` on dates as day numbers: an empty range shows its minimum only, and the shown
     date is clamped into the range. `none` stands for a calendar other than the Gregorian one. -/
@@ -214,7 +215,7 @@ theorem generations_drop_stale_results (p : Pickers) (r v w : Nat) :
   · have : p.generation ≤ (dismiss p).generation := by
       unfold dismiss; split <;> simp
     simp only [finish, showPicker, ↓reduceIte]
-    rw [if_pos (by omega)]
+    simp [show p.generation ≠ (dismiss p).generation + 1 by omega]
 
 /-- `is_supported` and `is_default`: date, time and item (values 0, 1, 4), by default. -/
 def supported (kind : Nat) : Bool := kind == 0 || kind == 1 || kind == 4
