@@ -34,8 +34,13 @@ import json
 import os
 import sys
 
+from pathlib import Path
+
 from generate_cpp_bindings import kinds_of, ordered
 from generate_osprey_bindings import Selection
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "capi"))
+import c_model_v2 as _cm2  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
@@ -856,13 +861,284 @@ def generate_entries(model, selection):
 
 
 # The files written for a group of calls when the selection has it.
-GROUP_FILES = {"images.go", "input.go", "animations.go"}
+GROUP_FILES = {"images.go", "input.go", "animations.go", "model_v2.go"}
+
+
+def generate_model_v2(model, manifest):
+    functions = manifest.get("functions", []) if manifest else []
+    areas = manifest.get("generated_areas", []) if manifest else []
+    include_showcase = manifest is None
+    structs, defines, fns = _cm2.select_generated(
+        Path(ROOT), model, functions=functions, areas=areas, include_showcase=include_showcase
+    ) if (include_showcase or functions or areas) else ([], [], [])
+
+    c_preamble = [
+        "#include <stdbool.h>",
+        "#include <stdint.h>",
+        "#include <stdlib.h>",
+        "#if defined(_WIN32)",
+        "#include <windows.h>",
+        "#else",
+        "#include <dlfcn.h>",
+        "#endif",
+        '#include "ferroui.h"',
+        "",
+        "static void* ferroui_go_resolve(const char* name) {",
+        "#if defined(_WIN32)",
+        "    static HMODULE mod = NULL;",
+        "    if (!mod) {",
+        '        const char* p = getenv("FERROUI_LIBRARY");',
+        "        mod = (p && *p) ? LoadLibraryA(p) : GetModuleHandleA(NULL);",
+        "    }",
+        "    return mod ? (void*)GetProcAddress(mod, name) : NULL;",
+        "#else",
+        "    static void* handle = NULL;",
+        "    static int init = 0;",
+        "    if (!init) {",
+        "        init = 1;",
+        '        const char* p = getenv("FERROUI_LIBRARY");',
+        "        handle = (p && *p) ? dlopen(p, RTLD_LAZY | RTLD_LOCAL) : RTLD_DEFAULT;",
+        "    }",
+        "    void* sym = dlsym(handle, name);",
+        "    if (!sym && handle != RTLD_DEFAULT) sym = dlsym(RTLD_DEFAULT, name);",
+        "    return sym;",
+        "#endif",
+        "}",
+        "",
+        "static int64_t ferroui_go_call_op_new(int* missing) {",
+        '    typedef int64_t (*fn_t)(void); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_new");',
+        "    if (!f) { *missing = 1; return -12; } *missing = 0; return f();",
+        "}",
+        "static int32_t ferroui_go_call_op_i64_s(const char* name, int64_t op, int* missing) {",
+        "    typedef int32_t (*fn_t)(int64_t); fn_t f = (fn_t)ferroui_go_resolve(name);",
+        "    if (!f) { *missing = 1; return -12; } *missing = 0; return f(op);",
+        "}",
+        "static double ferroui_go_call_op_progress(int64_t op, int* missing) {",
+        '    typedef double (*fn_t)(int64_t); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_progress");',
+        "    if (!f) { *missing = 1; return 0.0; } *missing = 0; return f(op);",
+        "}",
+        "static int32_t ferroui_go_call_op_set_progress(int64_t op, double v, int* missing) {",
+        '    typedef int32_t (*fn_t)(int64_t, double); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_set_progress");',
+        "    if (!f) { *missing = 1; return -12; } *missing = 0; return f(op, v);",
+        "}",
+        "static int64_t ferroui_go_call_op_value(int64_t op, int* missing) {",
+        '    typedef int64_t (*fn_t)(int64_t); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_value");',
+        "    if (!f) { *missing = 1; return -12; } *missing = 0; return f(op);",
+        "}",
+        "static int32_t ferroui_go_call_op_set_value(int64_t op, int64_t v, int* missing) {",
+        '    typedef int32_t (*fn_t)(int64_t, int64_t); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_set_value");',
+        "    if (!f) { *missing = 1; return -12; } *missing = 0; return f(op, v);",
+        "}",
+        "static const char* ferroui_go_call_op_error(int64_t op, int* missing) {",
+        '    typedef const char* (*fn_t)(int64_t); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_error");',
+        "    if (!f) { *missing = 1; return NULL; } *missing = 0; return f(op);",
+        "}",
+        "static int32_t ferroui_go_call_op_complete(int64_t op, int32_t st, const char* msg, int64_t len, int* missing) {",
+        '    typedef int32_t (*fn_t)(int64_t, int32_t, const char*, int64_t); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_complete");',
+        "    if (!f) { *missing = 1; return -12; } *missing = 0; return f(op, st, msg, len);",
+        "}",
+        "static int32_t ferroui_go_call_u64_s(const char* name, uint64_t h, int* missing) {",
+        "    typedef int32_t (*fn_t)(uint64_t); fn_t f = (fn_t)ferroui_go_resolve(name);",
+        "    if (!f) { *missing = 1; return -12; } *missing = 0; return f(h);",
+        "}",
+    ]
+    for st in structs:
+        c_preamble.append(f"typedef struct {st.name} {{")
+        for fld in st.fields:
+            dims = "".join(f"[{d}]" for d in fld.array_dims)
+            c_preamble.append(f"    {fld.c_type} {fld.name}{dims};")
+        c_preamble.append(f"}} {st.name};")
+
+    lines = [
+        HEADER,
+        "",
+        "package ferroui",
+        "",
+        "/*",
+        *c_preamble,
+        "*/",
+        'import "C"',
+        'import (',
+        '\t"fmt"',
+        '\t"unsafe"',
+        ")",
+        "",
+        "// Model-format-2 status constants (#2105, #2118).",
+        "const (",
+        "\tStatusOk           int32 = 0",
+        "\tStatusNotSupported int32 = -12",
+        "\tStatusCanceled     int32 = -17",
+        "\tStatusPending      int32 = 1",
+        ")",
+        "",
+    ]
+    if defines:
+        lines.append("const (")
+        for df in defines:
+            lines.append(f"\t{df.name} int32 = {df.value}")
+        lines.append(")")
+        lines.append("")
+    lines += [
+        "func notSupportedError(symbol string) error {",
+        '\treturn &Error{Status: StatusNotSupported, Message: fmt.Sprintf("symbol \'%s\' is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library", symbol)}',
+        "}",
+        "",
+        "// HasSymbol reports whether the loaded FerroUI library exports `name`.",
+        "func HasSymbol(name string) bool {",
+        "\tcs := C.CString(name)",
+        "\tdefer C.free(unsafe.Pointer(cs))",
+        "\treturn C.ferroui_go_resolve(cs) != nil",
+        "}",
+        "",
+        "// Operation wraps an asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21).",
+        "type Operation struct { id int64 }",
+        "",
+        "func NewOperation() (Operation, error) {",
+        "\tvar missing C.int",
+        "\tid := int64(C.ferroui_go_call_op_new(&missing))",
+        "\tif missing != 0 { return Operation{}, notSupportedError(\"ferro_operation_new\") }",
+        "\tif id <= 0 { return Operation{}, &Error{Status: int32(id), Message: C.GoString(C.ferro_last_error())} }",
+        "\treturn Operation{id: id}, nil",
+        "}",
+        "",
+        "func (o Operation) ID() int64 { return o.id }",
+        "",
+        "func (o Operation) Status() (int32, error) {",
+        '\tvar missing C.int; cs := C.CString("ferro_operation_status"); defer C.free(unsafe.Pointer(cs))',
+        "\tst := int32(C.ferroui_go_call_op_i64_s(cs, C.int64_t(o.id), &missing))",
+        '\tif missing != 0 { return StatusNotSupported, notSupportedError("ferro_operation_status") }',
+        "\treturn st, nil",
+        "}",
+        "",
+        "func (o Operation) Progress() (float64, error) {",
+        "\tvar missing C.int",
+        "\tp := float64(C.ferroui_go_call_op_progress(C.int64_t(o.id), &missing))",
+        '\tif missing != 0 { return 0, notSupportedError("ferro_operation_progress") }',
+        "\treturn p, nil",
+        "}",
+        "",
+        "func (o Operation) SetProgress(v float64) error {",
+        "\tvar missing C.int",
+        "\tst := C.ferroui_go_call_op_set_progress(C.int64_t(o.id), C.double(v), &missing)",
+        '\tif missing != 0 { return notSupportedError("ferro_operation_set_progress") }',
+        "\treturn check(st)",
+        "}",
+        "",
+        "func (o Operation) Value() (int64, error) {",
+        "\tvar missing C.int",
+        "\tv := int64(C.ferroui_go_call_op_value(C.int64_t(o.id), &missing))",
+        '\tif missing != 0 { return 0, notSupportedError("ferro_operation_value") }',
+        "\treturn v, nil",
+        "}",
+        "",
+        "func (o Operation) SetValue(v int64) error {",
+        "\tvar missing C.int",
+        "\tst := C.ferroui_go_call_op_set_value(C.int64_t(o.id), C.int64_t(v), &missing)",
+        '\tif missing != 0 { return notSupportedError("ferro_operation_set_value") }',
+        "\treturn check(st)",
+        "}",
+        "",
+        "func (o Operation) ErrorMessage() (string, error) {",
+        "\tvar missing C.int",
+        "\tp := C.ferroui_go_call_op_error(C.int64_t(o.id), &missing)",
+        '\tif missing != 0 { return "", notSupportedError("ferro_operation_error") }',
+        '\tif p == nil { return "", nil }',
+        "\treturn C.GoString(p), nil",
+        "}",
+        "",
+        "func (o Operation) Complete(status int32, message string) error {",
+        "\tvar missing C.int",
+        "\tvar cmsg *C.char",
+        "\tif len(message) > 0 { cmsg = C.CString(message); defer C.free(unsafe.Pointer(cmsg)) }",
+        "\tst := C.ferroui_go_call_op_complete(C.int64_t(o.id), C.int32_t(status), cmsg, C.int64_t(len(message)), &missing)",
+        '\tif missing != 0 { return notSupportedError("ferro_operation_complete") }',
+        "\treturn check(st)",
+        "}",
+        "",
+        "func (o Operation) Cancel() error {",
+        '\tvar missing C.int; cs := C.CString("ferro_operation_cancel"); defer C.free(unsafe.Pointer(cs))',
+        "\tst := C.ferroui_go_call_op_i64_s(cs, C.int64_t(o.id), &missing)",
+        '\tif missing != 0 { return notSupportedError("ferro_operation_cancel") }',
+        "\treturn check(st)",
+        "}",
+        "",
+        "func (o *Operation) Release() error {",
+        "\tif o.id == 0 { return nil }",
+        "\tid := o.id; o.id = 0",
+        '\tvar missing C.int; cs := C.CString("ferro_operation_release"); defer C.free(unsafe.Pointer(cs))',
+        "\tst := C.ferroui_go_call_op_i64_s(cs, C.int64_t(id), &missing)",
+        '\tif missing != 0 { return notSupportedError("ferro_operation_release") }',
+        "\treturn check(st)",
+        "}",
+        "",
+        "// SliceView exposes a zero-copy Go slice over C memory returned by a generated `*_view` function.",
+        "type SliceView[T any] struct {",
+        "\tdata     unsafe.Pointer",
+        "\tcount    int64",
+        "\titemSize int64",
+        "\ttoken    int64",
+        "}",
+        "",
+        "func NewSliceView[T any](data unsafe.Pointer, count, itemSize, token int64) SliceView[T] {",
+        "\treturn SliceView[T]{data: data, count: count, itemSize: itemSize, token: token}",
+        "}",
+        "",
+        "func (s SliceView[T]) Slice() []T {",
+        "\tif s.data == nil || s.count <= 0 { return nil }",
+        "\treturn unsafe.Slice((*T)(s.data), int(s.count))",
+        "}",
+        "",
+        "func (s *SliceView[T]) Release() error {",
+        "\tif s.token == 0 { return nil }",
+        "\ttok := s.token; s.token = 0; s.data = nil; s.count = 0",
+        '\tvar missing C.int; cs := C.CString("ferro_slice_release"); defer C.free(unsafe.Pointer(cs))',
+        "\tst := C.ferroui_go_call_op_i64_s(cs, C.int64_t(tok), &missing)",
+        '\tif missing != 0 { return notSupportedError("ferro_slice_release") }',
+        "\treturn check(st)",
+        "}",
+        "",
+        "// OpaqueHandle is a reference-counted opaque handle from generated area functions (#2099).",
+        "type OpaqueHandle uint64",
+        "",
+        "func (h OpaqueHandle) Retain() error {",
+        '\tvar missing C.int; cs := C.CString("ferro_opaque_retain"); defer C.free(unsafe.Pointer(cs))',
+        "\tst := C.ferroui_go_call_u64_s(cs, C.uint64_t(h), &missing)",
+        '\tif missing != 0 { return notSupportedError("ferro_opaque_retain") }',
+        "\treturn check(st)",
+        "}",
+        "",
+        "func (h OpaqueHandle) Release() error {",
+        '\tvar missing C.int; cs := C.CString("ferro_opaque_release"); defer C.free(unsafe.Pointer(cs))',
+        "\tst := C.ferroui_go_call_u64_s(cs, C.uint64_t(h), &missing)",
+        '\tif missing != 0 { return notSupportedError("ferro_opaque_release") }',
+        "\treturn check(st)",
+        "}",
+        "",
+        "// RequireGeneratedSymbol resolves a generated C ABI symbol lazily or returns FERRO_NOT_SUPPORTED naming ferroui.json.",
+        "func RequireGeneratedSymbol(name string) (unsafe.Pointer, error) {",
+        "\tcs := C.CString(name)",
+        "\tdefer C.free(unsafe.Pointer(cs))",
+        "\tsym := C.ferroui_go_resolve(cs)",
+        "\tif sym == nil { return nil, notSupportedError(name) }",
+        "\treturn sym, nil",
+        "}",
+        "",
+    ]
+    if fns:
+        lines.append("// GeneratedModelV2Functions lists the model-format-2 functions bound for this selection.")
+        lines.append("var GeneratedModelV2Functions = []string{")
+        for fn in fns:
+            lines.append(f'\t"{fn.name}",')
+        lines.append("}")
+        lines.append("")
+    return "\n".join(lines)
 
 
 def generate(model, manifest=None):
     selection = Selection(model, manifest)
     files = [("runtime.go", RUNTIME), ("api.go", generate_api(model, selection)),
-             ("entries.go", generate_entries(model, selection))]
+             ("entries.go", generate_entries(model, selection)),
+             ("model_v2.go", generate_model_v2(model, manifest))]
     if "input" in selection.groups:
         files.append(("input.go", INPUT))
     if "images" in selection.groups:
