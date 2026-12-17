@@ -195,6 +195,9 @@ pub struct ServerCompositionVisual {
     /// What the drawing items of the content are to the passes (`HAS_DRAW_ITEMS`,
     /// `DRAW_ITEMS_DIRTY`): one byte, so that a visual is not larger for them.
     draw_item_flags: Cell<u8>,
+    /// 8-bit horizontal Y-strip band visibility bitmask computed during banded rendering (#1364):
+    /// packs into existing padding next to `draw_item_flags` with zero struct size growth.
+    band_mask: Cell<u8>,
     /// Where the visual is among the children of its parent, for the table the parent's
     /// collection keeps of many children (section 9.48); what it says is checked where it is used.
     index_in_parent: Cell<u32>,
@@ -256,6 +259,7 @@ impl ServerCompositionVisual {
                 combined_transform_matrix: Cell::new(Matrix::IDENTITY),
                 enqueued_for_own_properties_recompute: Cell::new(false),
                 draw_item_flags: Cell::new(0),
+                band_mask: Cell::new(0xFF),
                 index_in_parent: Cell::new(0),
                 readback,
                 readback_enqueued_pass: Cell::new(0),
@@ -263,6 +267,18 @@ impl ServerCompositionVisual {
                 readback_snapshot: Cell::new(false),
             }
         })
+    }
+
+    /// Last computed 8-bit Y-strip band visibility bitmask (`#1364`).
+    #[inline]
+    pub fn band_mask(&self) -> u8 {
+        self.band_mask.get()
+    }
+
+    /// Updates the 8-bit Y-strip band visibility bitmask (`#1364`).
+    #[inline]
+    pub(crate) fn set_band_mask(&self, mask: u8) {
+        self.band_mask.set(mask);
     }
 
     /// A weak handle of the visual.

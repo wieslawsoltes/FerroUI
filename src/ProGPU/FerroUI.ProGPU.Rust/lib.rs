@@ -10,6 +10,7 @@ pub use progpu::ray_tracing;
 mod aat_morx;
 mod app;
 mod bitmap;
+mod cache_budget;
 mod color_glyph;
 mod context;
 mod device;

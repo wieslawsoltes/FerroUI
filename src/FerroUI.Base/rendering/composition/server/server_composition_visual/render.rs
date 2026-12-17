@@ -48,6 +48,11 @@ pub(super) struct RenderContext<'a> {
     /// Pooled spatial batch accumulator rented when `canvas.prefers_primitive_batches()` is true
     /// (Modernization Track 4).
     batch_accumulator: Option<crate::rendering::composition::server::PrimitiveBatchAccumulator>,
+    /// Horizontal Y-strip pixel bands when the canvas records per-band streams (#1364).
+    band_y_bounds: SmallVec<[(i32, i32); 8]>,
+    /// Stack of active 8-bit band masks saved/restored across visual subgraphs (#1364).
+    band_mask_stack: SmallVec<[u8; 16]>,
+    active_band_mask: u8,
 }
 
 impl<'a> RenderContext<'a> {
@@ -81,6 +86,15 @@ impl<'a> RenderContext<'a> {
 
         let lights_registered = root_visual.compositor().is_some_and(|compositor| compositor.has_registered_lights());
         let batch_accumulator = canvas.prefers_primitive_batches().then(|| pools.rent_batch_accumulator());
+        let mut band_y_bounds: SmallVec<[(i32, i32); 8]> = SmallVec::new();
+        if let Some(bands) = canvas.band_y_bounds() {
+            band_y_bounds.extend_from_slice(&bands[..bands.len().min(8)]);
+        }
+        let all_bands_mask = if band_y_bounds.is_empty() {
+            0xFF
+        } else {
+            ((1u16 << band_y_bounds.len()) - 1) as u8
+        };
 
         Self {
             canvas,
@@ -97,6 +111,9 @@ impl<'a> RenderContext<'a> {
             root_visual,
             lights_registered,
             batch_accumulator,
+            band_y_bounds,
+            band_mask_stack: SmallVec::new(),
+            active_band_mask: all_bands_mask,
             walk_context: TreeWalkContext::new(pools, matrix, clip),
             opacity: 1.0,
             opacity_stack: pools.double_stack_pool.rent(),
@@ -142,6 +159,21 @@ impl<'a> RenderContext<'a> {
             || self.dirty_rects.as_ref().is_some_and(|d| !d.intersects(world_bounds))
         {
             return false;
+        }
+
+        if !self.band_y_bounds.is_empty() {
+            let clipped_world = world_bounds.intersect_or_empty(effective_clip);
+            let mask = crate::rendering::composition::server::compute_band_mask(clipped_world, &self.band_y_bounds)
+                & self.active_band_mask;
+            visual.set_band_mask(mask);
+            if mask == 0 {
+                return false;
+            }
+            self.band_mask_stack.push(self.active_band_mask);
+            if mask != self.active_band_mask {
+                self.active_band_mask = mask;
+                self.canvas.set_active_band_mask(mask);
+            }
         }
 
         self.rendered_visuals += 1;
@@ -520,6 +552,15 @@ impl IServerTreeVisitor for RenderContext<'_> {
             if visual.opacity() != 1.0 {
                 self.canvas.pop_opacity();
                 self.opacity = self.opacity_stack.pop().expect("an opacity was pushed");
+            }
+
+            if !self.band_y_bounds.is_empty() {
+                if let Some(prev_mask) = self.band_mask_stack.pop() {
+                    if prev_mask != self.active_band_mask {
+                        self.active_band_mask = prev_mask;
+                        self.canvas.set_active_band_mask(prev_mask);
+                    }
+                }
             }
         }
     }

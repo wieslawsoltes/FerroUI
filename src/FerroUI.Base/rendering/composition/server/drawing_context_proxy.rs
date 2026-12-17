@@ -433,6 +433,16 @@ impl IDrawingContextImpl for CompositorDrawingContextProxy {
         self.post_transform.is_none() && self.inner.prefers_primitive_batches()
     }
 
+    fn band_y_bounds(&self) -> Option<&[(i32, i32)]> {
+        if self.post_transform.is_none() { self.inner.band_y_bounds() } else { None }
+    }
+
+    fn set_active_band_mask(&mut self, mask: u8) {
+        if self.post_transform.is_none() {
+            self.inner.set_active_band_mask(mask);
+        }
+    }
+
     fn dispose(&mut self) {
         self.flush();
         debug_assert!(self.transform_stack.is_empty());

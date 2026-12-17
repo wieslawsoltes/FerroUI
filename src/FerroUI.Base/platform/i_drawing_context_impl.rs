@@ -215,6 +215,17 @@ pub trait IDrawingContextImpl {
         false
     }
 
+    /// Horizontal Y-strip pixel row ranges `[top, bottom)` when the drawing context records into
+    /// per-band partitioned streams (e.g., Skia Graphite pipelined layers, #1364).
+    /// Returns `None` for non-banded contexts.
+    fn band_y_bounds(&self) -> Option<&[(i32, i32)]> {
+        None
+    }
+
+    /// Sets the active 8-bit band visibility bitmask (bit `k` set if the current visual's
+    /// screen-space Y-bounds intersect band `k`) so banded recorders skip out-of-band draws (#1364).
+    fn set_active_band_mask(&mut self, _mask: u8) {}
+
     /// Lets the backend recover its concrete type.
     fn as_any_mut(&mut self) -> &mut dyn Any;
 

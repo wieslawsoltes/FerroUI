@@ -253,16 +253,14 @@ const POOLED_TEXTURES: usize = 32;
 const POOLED_TEXTURE_MAX_BYTES: u64 = 48 * 1024 * 1024;
 const POOLED_SCENES: usize = 16;
 
-#[cfg(any(target_os = "ios", target_os = "android"))]
-const BITMAP_CACHE_MAX_BYTES: u64 = 64 * 1024 * 1024;
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
-const BITMAP_CACHE_MAX_BYTES: u64 = 128 * 1024 * 1024;
+const BITMAP_CACHE_MAX_BYTES: u64 = crate::cache_budget::MAX_INACTIVE_IMAGE_ATLAS_BYTES;
 
 struct CachedBitmap {
     version: i32,
     texture: Rc<GpuTexture>,
     bytes: u64,
     last_used_tick: u64,
+    standalone: bool,
 }
 
 /// Device, shared engines, texture pool, bitmap texture cache, layer effects, and 3D passes.
@@ -368,6 +366,32 @@ impl Gpu {
         self.reclaim_retired_bitmaps();
         match level {
             MemoryTrimLevel::Idle => {
+                let now_tick = self.bitmap_cache_tick.get();
+                {
+                    let mut cache = self.bitmap_textures.borrow_mut();
+                    cache.retain(|_, entry| {
+                        let inactive = Rc::strong_count(&entry.texture) == 1;
+                        let evict_standalone = entry.standalone
+                            && inactive
+                            && now_tick.saturating_sub(entry.last_used_tick)
+                                >= crate::cache_budget::IDLE_STANDALONE_AGE_TICKS;
+                        if evict_standalone {
+                            self.bitmap_cache_bytes
+                                .set(self.bitmap_cache_bytes.get().saturating_sub(entry.bytes));
+                            false
+                        } else {
+                            true
+                        }
+                    });
+                }
+                self.evict_bitmap_cache_over_budget(0);
+                {
+                    let mut scenes = self.scenes.borrow_mut();
+                    if scenes.len() > crate::cache_budget::IDLE_KEPT_SCENES {
+                        scenes.truncate(crate::cache_budget::IDLE_KEPT_SCENES);
+                        scenes.shrink_to_fit();
+                    }
+                }
                 if let Some(Some(effects)) = self.effects.get() {
                     effects.trim_images(false);
                 }
@@ -387,6 +411,8 @@ impl Gpu {
                 }
                 self.textures.borrow_mut().retain(|texture| Rc::strong_count(texture) > 1);
                 self.scenes.borrow_mut().clear();
+                self.scenes.borrow_mut().shrink_to_fit();
+                crate::font::FontCatalog::trim_cached_glyphs();
                 if let Some(Some(effects)) = self.effects.get() {
                     effects.trim_images(true);
                 }
@@ -448,6 +474,7 @@ impl Gpu {
                 tex.write(pixels);
             }
         });
+        let standalone = crate::cache_budget::is_standalone_image(width, height);
         let mut cache = self.bitmap_textures.borrow_mut();
         if let Some(old) = cache.insert(
             bitmap_id,
@@ -456,6 +483,7 @@ impl Gpu {
                 texture: tex.clone(),
                 bytes,
                 last_used_tick: tick,
+                standalone,
             },
         ) {
             self.bitmap_cache_bytes

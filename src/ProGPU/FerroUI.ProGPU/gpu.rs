@@ -333,17 +333,17 @@ const POOLED_SCENES: usize = 2;
 #[cfg(not(target_os = "emscripten"))]
 const POOLED_SCENES: usize = 16;
 
-/// Maximum aggregate GPU bytes retained in the uploaded `ProGpuBitmap` texture LRU cache.
-#[cfg(any(target_os = "emscripten", target_os = "ios", target_os = "android"))]
-const BITMAP_CACHE_MAX_BYTES: u64 = 64 * 1024 * 1024;
-#[cfg(not(any(target_os = "emscripten", target_os = "ios", target_os = "android")))]
-const BITMAP_CACHE_MAX_BYTES: u64 = 128 * 1024 * 1024;
+/// Maximum aggregate GPU bytes retained in the uploaded `ProGpuBitmap` texture LRU cache (64 MiB hard cap).
+const BITMAP_CACHE_MAX_BYTES: u64 = crate::cache_budget::MAX_INACTIVE_IMAGE_ATLAS_BYTES;
 
 struct CachedBitmap {
     version: i32,
     texture: Rc<GpuTexture>,
     bytes: u64,
     last_used_tick: u64,
+    /// Images larger than 512 px on either side are standalone un-atlased textures evicted
+    /// promptly once inactive (`#1667` / GPUI `evict_when_inactive` policy).
+    standalone: bool,
 }
 
 /// The device of a backend context and the engine of its offscreen targets (layers, offscreen
@@ -461,13 +461,41 @@ impl Gpu {
         self.bitmap_cache_bytes.set(total);
     }
 
-    /// Trims cached GPU textures, pools, and engine scratch buffers at `level`.
+    /// Trims cached GPU textures, pools, glyph caches, and engine scratch buffers at `level`.
     pub(crate) fn trim_memory(&self, level: ferroui_base::platform::MemoryTrimLevel) {
         use ferroui_base::platform::MemoryTrimLevel;
         self.reclaim_retired_bitmaps();
         crate::shared_frame::release_retired();
         match level {
             MemoryTrimLevel::Idle => {
+                // Evict inactive standalone (> 512 px) textures promptly and enforce the 64 MiB ceiling.
+                let now_tick = self.bitmap_cache_tick.get();
+                {
+                    let mut cache = self.bitmap_textures.borrow_mut();
+                    cache.retain(|_, entry| {
+                        let inactive = Rc::strong_count(&entry.texture) == 1;
+                        let evict_standalone = entry.standalone
+                            && inactive
+                            && now_tick.saturating_sub(entry.last_used_tick)
+                                >= crate::cache_budget::IDLE_STANDALONE_AGE_TICKS;
+                        if evict_standalone {
+                            self.bitmap_cache_bytes
+                                .set(self.bitmap_cache_bytes.get().saturating_sub(entry.bytes));
+                            false
+                        } else {
+                            true
+                        }
+                    });
+                }
+                self.evict_bitmap_cache_over_budget(0);
+                // `#889` idle burst compaction: drop excess pooled SceneBuilders beyond IDLE_KEPT_SCENES.
+                {
+                    let mut scenes = self.scenes.borrow_mut();
+                    if scenes.len() > crate::cache_budget::IDLE_KEPT_SCENES {
+                        scenes.truncate(crate::cache_budget::IDLE_KEPT_SCENES);
+                        scenes.shrink_to_fit();
+                    }
+                }
                 if let Some(Some(effects)) = self.effects.get() {
                     effects.trim_images(false);
                 }
@@ -487,6 +515,8 @@ impl Gpu {
                 }
                 self.textures.borrow_mut().retain(|texture| Rc::strong_count(texture) > 1);
                 self.scenes.borrow_mut().clear();
+                self.scenes.borrow_mut().shrink_to_fit();
+                crate::font::FontCatalog::trim_cached_glyphs();
                 if let Some(Some(effects)) = self.effects.get() {
                     effects.trim_images(true);
                 }
@@ -551,6 +581,7 @@ impl Gpu {
                 tex.write(pixels);
             }
         });
+        let standalone = crate::cache_budget::is_standalone_image(width, height);
         let mut cache = self.bitmap_textures.borrow_mut();
         if let Some(old) = cache.insert(
             bitmap_id,
@@ -559,6 +590,7 @@ impl Gpu {
                 texture: tex.clone(),
                 bytes,
                 last_used_tick: tick,
+                standalone,
             },
         ) {
             self.bitmap_cache_bytes

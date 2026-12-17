@@ -350,10 +350,80 @@ impl IPlatformRenderInterfaceImportedImage for ImportedImage {
         Arc::new(rv)
     }
 
-    /// # Panics
-    /// Always: access to an image is synchronized with shared events.
+    /// Snapshots an automatically-synchronized external Metal texture (such as an `IOSurfaceRef`
+    /// imported from WebView or system media without an explicit `MTLSharedEvent` pair, `#1759`).
+    #[cfg(not(ferro_skia_apple_ganesh))]
     fn snapshot_with_automatic_sync(&self) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        let gr_context = self.gr_context();
+        let backend_texture = unsafe {
+            backend_textures::make_metal(
+                (self.texture.width(), self.texture.height()),
+                self.texture.handle(),
+            )
+        };
+        let image = gr_context.with_recorder(|recorder| {
+            let wrapped = skia_safe::gpu::graphite::images::wrap_texture(
+                recorder,
+                &backend_texture,
+                self.color_type,
+                skia_safe::AlphaType::Premul,
+                None,
+            )?;
+            let mut surface =
+                surfaces::render_target(recorder, wrapped.image_info(), Mipmapped::No, None, None)?;
+            let mut paint = Paint::default();
+            paint.set_blend_mode(BlendMode::Src);
+            let canvas = surface.canvas();
+            if !self.top_left_origin {
+                canvas.translate((0.0, wrapped.height() as f32));
+                canvas.scale((1.0, -1.0));
+            }
+            canvas.draw_image_with_sampling_options(
+                &wrapped,
+                (0.0, 0.0),
+                SamplingOptions::default(),
+                Some(&paint),
+            );
+            surfaces::as_image_copy(&surface, None, Mipmapped::No)
+        });
+        let Some(image) = image else {
+            panic!("Unable to snapshot the automatically-synchronized Metal texture in Graphite.");
+        };
+        gr_context.flush();
+        Arc::new(ImmutableBitmap::from_image(image, None))
+    }
+
+    #[cfg(ferro_skia_apple_ganesh)]
+    fn snapshot_with_automatic_sync(&self) -> Arc<SharedBitmapImpl> {
+        let gr_context = self.gr_context();
+        let texture_info = unsafe { mtl::TextureInfo::new(self.texture.handle()) };
+        let backend_target = backend_render_targets::make_mtl(
+            (self.texture.width(), self.texture.height()),
+            &texture_info,
+        );
+        let origin = if self.top_left_origin {
+            SurfaceOrigin::TopLeft
+        } else {
+            SurfaceOrigin::BottomLeft
+        };
+        let surface = gr_context.with_context(|context| {
+            surfaces::wrap_backend_render_target(
+                context,
+                &backend_target,
+                origin,
+                self.color_type,
+                None,
+                None,
+            )
+        });
+        let Some(mut surface) = surface else {
+            panic!("Unable to create a Skia surface for the Metal texture.");
+        };
+        let rv = ImmutableBitmap::from_image(surface.image_snapshot(), None);
+        drop(surface);
+        drop(backend_target);
+        gr_context.flush();
+        Arc::new(rv)
     }
 }
 

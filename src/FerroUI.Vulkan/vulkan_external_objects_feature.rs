@@ -70,20 +70,30 @@ impl VulkanExternalObjectsFeature {
     /// a system.
     pub(crate) fn supported_types_for(windows: bool) -> (Vec<String>, Vec<String>) {
         if windows {
-            //TODO: keyed muted
             (
                 vec![
                     KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_NT_HANDLE.to_string(),
                     KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_KMT_HANDLE.to_string(),
+                    KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE.to_string(),
+                    KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_GLOBAL_SHARED_HANDLE.to_string(),
                 ],
                 vec![
                     KnownPlatformGraphicsExternalSemaphoreHandleTypes::VULKAN_OPAQUE_NT_HANDLE.to_string(),
                     KnownPlatformGraphicsExternalSemaphoreHandleTypes::VULKAN_OPAQUE_KMT_HANDLE.to_string(),
+                    KnownPlatformGraphicsExternalSemaphoreHandleTypes::DIRECT3D12_FENCE_NT_HANDLE.to_string(),
                 ],
             )
         } else {
+            #[cfg(target_os = "android")]
+            let image_types = vec![
+                KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR.to_string(),
+                KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER.to_string(),
+            ];
+            #[cfg(not(target_os = "android"))]
+            let image_types =
+                vec![KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR.to_string()];
             (
-                vec![KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR.to_string()],
+                image_types,
                 vec![
                     KnownPlatformGraphicsExternalSemaphoreHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR.to_string(),
                 ],
@@ -137,6 +147,9 @@ pub(crate) fn semaphore_handle_type(handle_descriptor: Option<&str>) -> Option<v
         KnownPlatformGraphicsExternalSemaphoreHandleTypes::VULKAN_OPAQUE_NT_HANDLE => {
             Some(vk::ExternalSemaphoreHandleTypeFlags::OPAQUE_WIN32)
         }
+        KnownPlatformGraphicsExternalSemaphoreHandleTypes::DIRECT3D12_FENCE_NT_HANDLE => {
+            Some(vk::ExternalSemaphoreHandleTypeFlags::D3D12_FENCE)
+        }
         _ => None,
     }
 }
@@ -148,11 +161,23 @@ pub(crate) fn memory_handle_type(handle_descriptor: Option<&str>) -> Option<vk::
         KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR => {
             Some(vk::ExternalMemoryHandleTypeFlags::OPAQUE_FD)
         }
+        KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR => {
+            Some(vk::ExternalMemoryHandleTypeFlags::DMA_BUF_EXT)
+        }
         KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_KMT_HANDLE => {
             Some(vk::ExternalMemoryHandleTypeFlags::OPAQUE_WIN32_KMT)
         }
         KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_NT_HANDLE => {
             Some(vk::ExternalMemoryHandleTypeFlags::OPAQUE_WIN32)
+        }
+        KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE => {
+            Some(vk::ExternalMemoryHandleTypeFlags::D3D11_TEXTURE)
+        }
+        KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_GLOBAL_SHARED_HANDLE => {
+            Some(vk::ExternalMemoryHandleTypeFlags::D3D11_TEXTURE_KMT)
+        }
+        KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER => {
+            Some(vk::ExternalMemoryHandleTypeFlags::ANDROID_HARDWARE_BUFFER_ANDROID)
         }
         _ => None,
     }
@@ -194,8 +219,14 @@ impl IVulkanContextExternalObjectsFeature for VulkanExternalObjectsFeature {
         if !supports(&self.supported_image_handle_types, Some(image_handle_type)) {
             panic!("Value does not fall within the expected range.");
         }
-        //TODO: keyed muted
-        CompositionGpuImportedImageSynchronizationCapabilities::SEMAPHORES
+        match image_handle_type {
+            KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE
+            | KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_GLOBAL_SHARED_HANDLE => {
+                CompositionGpuImportedImageSynchronizationCapabilities::SEMAPHORES
+                    | CompositionGpuImportedImageSynchronizationCapabilities::KEYED_MUTEX
+            }
+            _ => CompositionGpuImportedImageSynchronizationCapabilities::SEMAPHORES,
+        }
     }
 
     fn import_image(
@@ -332,14 +363,23 @@ impl ImportedImage {
 
             let mut dedicated = vk::MemoryDedicatedAllocateInfo::default().image(image);
 
-            let is_posix_handle = handle.handle_descriptor()
-                == Some(KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR);
+            let is_posix_handle = matches!(
+                handle.handle_descriptor(),
+                Some(
+                    KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR
+                        | KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR
+                )
+            );
+            let is_android_hwbuf = handle.handle_descriptor()
+                == Some(KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER);
             let mut win32_info = vk::ImportMemoryWin32HandleInfoKHR::default()
                 .handle(handle.handle() as vk::HANDLE)
                 .handle_type(type_bit);
             let mut posix_info = vk::ImportMemoryFdInfoKHR::default()
                 .handle_type(type_bit)
                 .fd(if is_posix_handle { handle.handle() as i32 } else { 0 });
+            let mut ahb_info = vk::ImportAndroidHardwareBufferInfoANDROID::default()
+                .buffer(if is_android_hwbuf { handle.handle() as *mut vk::AHardwareBuffer } else { std::ptr::null_mut() });
 
             let memory_allocate_info = vk::MemoryAllocateInfo::default()
                 .allocation_size(size)
@@ -351,6 +391,8 @@ impl ImportedImage {
                 .push_next(&mut dedicated);
             let memory_allocate_info = if is_posix_handle {
                 memory_allocate_info.push_next(&mut posix_info)
+            } else if is_android_hwbuf {
+                memory_allocate_info.push_next(&mut ahb_info)
             } else {
                 memory_allocate_info.push_next(&mut win32_info)
             };
@@ -425,11 +467,17 @@ mod tests {
     #[test]
     fn handles_are_file_descriptors_or_windows_handles() {
         let (images, semaphores) = VulkanExternalObjectsFeature::supported_types_for(false);
-        assert_eq!(images, ["VulkanOpaquePosixFileDescriptor"]);
+        assert!(images.iter().any(|t| t == "VulkanOpaquePosixFileDescriptor"));
         assert_eq!(semaphores, ["VulkanOpaquePosixFileDescriptor"]);
         let (images, semaphores) = VulkanExternalObjectsFeature::supported_types_for(true);
-        assert_eq!(images, ["VulkanOpaqueNtHandle", "VulkanOpaqueKmtHandle"]);
-        assert_eq!(semaphores, ["VulkanOpaqueNtHandle", "VulkanOpaqueKmtHandle"]);
+        assert_eq!(
+            images,
+            ["VulkanOpaqueNtHandle", "VulkanOpaqueKmtHandle", "D3D11TextureNtHandle", "D3D11TextureGlobalSharedHandle"]
+        );
+        assert_eq!(
+            semaphores,
+            ["VulkanOpaqueNtHandle", "VulkanOpaqueKmtHandle", "Direct3D12FenceNtHandle"]
+        );
     }
 
     #[test]
@@ -437,13 +485,21 @@ mod tests {
         use vk::ExternalMemoryHandleTypeFlags as Memory;
         use vk::ExternalSemaphoreHandleTypeFlags as Semaphore;
         assert_eq!(memory_handle_type(Some("VulkanOpaquePosixFileDescriptor")), Some(Memory::OPAQUE_FD));
+        assert_eq!(memory_handle_type(Some("DmaBufFileDescriptor")), Some(Memory::DMA_BUF_EXT));
         assert_eq!(memory_handle_type(Some("VulkanOpaqueKmtHandle")), Some(Memory::OPAQUE_WIN32_KMT));
         assert_eq!(memory_handle_type(Some("VulkanOpaqueNtHandle")), Some(Memory::OPAQUE_WIN32));
+        assert_eq!(memory_handle_type(Some("D3D11TextureNtHandle")), Some(Memory::D3D11_TEXTURE));
+        assert_eq!(memory_handle_type(Some("D3D11TextureGlobalSharedHandle")), Some(Memory::D3D11_TEXTURE_KMT));
+        assert_eq!(
+            memory_handle_type(Some("AndroidHardwareBuffer")),
+            Some(Memory::ANDROID_HARDWARE_BUFFER_ANDROID)
+        );
         assert_eq!(memory_handle_type(Some("IOSurfaceRef")), None);
         assert_eq!(memory_handle_type(None), None);
         assert_eq!(semaphore_handle_type(Some("VulkanOpaquePosixFileDescriptor")), Some(Semaphore::OPAQUE_FD));
         assert_eq!(semaphore_handle_type(Some("VulkanOpaqueKmtHandle")), Some(Semaphore::OPAQUE_WIN32_KMT));
         assert_eq!(semaphore_handle_type(Some("VulkanOpaqueNtHandle")), Some(Semaphore::OPAQUE_WIN32));
+        assert_eq!(semaphore_handle_type(Some("Direct3D12FenceNtHandle")), Some(Semaphore::D3D12_FENCE));
         assert_eq!(semaphore_handle_type(Some("MetalSharedEvent")), None);
         assert_eq!(semaphore_handle_type(None), None);
     }

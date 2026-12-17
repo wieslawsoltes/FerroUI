@@ -458,17 +458,22 @@ impl IVelloSceneSink for VelloHybridSceneSink {
 
         with_prepared(path, transform, |path, path_transform| {
             if blend_mode.is_destructive() {
+                let target = Rect::new(0.0, 0.0, f64::from(self.scene.width()), f64::from(self.scene.height()));
+                let path_box = path_transform.transform_rect_bbox(path.bounding_box()).expand();
+                let clipped = path_box.intersect(target);
+                if clipped.area() <= 0.0 {
+                    return;
+                }
                 self.scene.set_transform(path_transform);
                 self.scene.push_layer(Some(path), Some(blend_mode), None, None, None);
 
-                let target = Rect::new(0.0, 0.0, f64::from(self.scene.width()), f64::from(self.scene.height()));
                 self.scene.set_transform(Affine::IDENTITY);
                 self.scene.set_fill_rule(Fill::NonZero);
                 self.scene.set_paint(paint_type);
                 if !is_solid {
                     self.scene.set_paint_transform(paint_transform);
                 }
-                self.scene.fill_rect(&target);
+                self.scene.fill_rect(&clipped);
                 self.scene.pop_layer();
                 return;
             }

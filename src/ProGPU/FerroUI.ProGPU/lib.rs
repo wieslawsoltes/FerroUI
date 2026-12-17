@@ -6,6 +6,7 @@ mod app;
 mod bitmap;
 #[cfg(any(target_os = "emscripten", test))]
 mod browser_external_objects;
+mod cache_budget;
 mod color_glyph;
 mod context;
 #[cfg(windows)]

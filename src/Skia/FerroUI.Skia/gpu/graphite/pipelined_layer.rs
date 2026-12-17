@@ -1452,6 +1452,23 @@ pub(super) struct BandParts<'a> {
     pub(super) recording_failed: &'a mut bool,
 }
 
+/// Recorded frame pictures held until the band threads answer (`#1364`).
+enum PendingPictures {
+    /// Single full-frame picture replayed with a band clip per worker.
+    Single(Picture),
+    /// Per-band partitioned pictures where index `i` holds only draws overlapping band `i`.
+    Banded(Vec<Picture>),
+}
+
+impl PendingPictures {
+    fn for_band(&self, index: usize) -> Option<&Picture> {
+        match self {
+            Self::Single(picture) => Some(picture),
+            Self::Banded(pictures) => pictures.get(index),
+        }
+    }
+}
+
 /// A frame whose bands were sent and whose answers were not received yet.
 struct PendingFrame {
     /// The bands of the frame that were played: those the frame's dirty rows touch.
@@ -1462,9 +1479,9 @@ struct PendingFrame {
     /// The time since the frame before this one was handed to the threads, when the two follow each
     /// other.
     period: Option<Duration>,
-    /// Held until the bands have answered, so that what the picture holds is
+    /// Held until the bands have answered, so that what the picture(s) hold is
     /// released on the render thread, and for the bands that fail.
-    picture: Picture,
+    pictures: PendingPictures,
 }
 
 /// The bands of a frame that its dirty rows touch, all of them without rows.
@@ -1516,7 +1533,7 @@ fn collect_bands(
     recording_failed: &mut bool,
     layer: u64,
     pending: &PendingFrame,
-) -> (Vec<IRect>, BandTimes) {
+) -> (Vec<(usize, IRect)>, BandTimes) {
     // The bands of a frame that no flush has told to insert yet: a frame
     // that was drawn and not shown.
     pool.release();
@@ -1546,11 +1563,11 @@ fn collect_bands(
     }
 
     // Allocates only when a band is missing, which ends the threads.
-    let missing: Vec<IRect> = pending
+    let missing: Vec<(usize, IRect)> = pending
         .clips
         .iter()
         .filter(|(index, _)| !inserted.get(*index).copied().unwrap_or(false))
-        .map(|(_, clip)| *clip)
+        .copied()
         .collect();
     if !missing.is_empty() {
         // A recorder whose recording was not inserted cannot insert another,
@@ -1707,7 +1724,7 @@ impl PipelinedLayer {
         pipelined
     }
 
-    /// The end of a pipelined frame: the picture goes to the threads, or is
+    /// The end of a single-picture pipelined frame: the picture goes to the threads, or is
     /// played on the recorder of the context.
     fn finish_frame(&self, picture: Option<Picture>, started: Instant, leases: &RecordedLeases) {
         self.frame.set(Frame::None);
@@ -1729,7 +1746,51 @@ impl PipelinedLayer {
                     crate::drawing_context_impl::take_band_draw_rows(&mut self.draw_rows.borrow_mut());
                 }
                 self.flush_pending();
-                self.play_on_main(&picture, None);
+                self.play_on_main(&PendingPictures::Single(picture), None);
+                if reason != Fallback::Disposed {
+                    self.policy.borrow_mut().frame_needed_direct();
+                }
+            }
+        }
+        self.last_frame.set(Some(LastFrame::Recorded { cost: recorded + self.busy.get() }));
+    }
+
+    /// The end of a Y-strip partitioned pipelined frame (`#1364`): each band's `Picture` holds
+    /// only draws overlapping that band, so worker threads skip out-of-band command walking
+    /// without building an R-tree on the render thread.
+    fn finish_banded_frame(
+        &self,
+        pictures: Vec<Option<Picture>>,
+        recorded_clips: Vec<(usize, IRect)>,
+        started: Instant,
+        leases: &RecordedLeases,
+    ) {
+        self.frame.set(Frame::None);
+        let Some(pictures): Option<Vec<Picture>> = pictures.into_iter().collect() else {
+            return;
+        };
+        if pictures.len() != recorded_clips.len() {
+            return;
+        }
+        let recorded = started.elapsed();
+
+        let direct_only = self.had_direct_only_draws() || leases.used();
+        let played = if direct_only {
+            Err(Fallback::DirectOnly)
+        } else {
+            self.play_banded(&pictures, &recorded_clips)
+        };
+        match played {
+            Ok(()) => {
+                ferroui_base::perf_count!(SkiaFramesPipelined);
+            }
+            Err(reason) => {
+                ferroui_base::perf_count!(SkiaPipelinedFramesPlayedDirectly);
+                if ferroui_base::diagnostics::perf_counters::ENABLED {
+                    crate::drawing_context_impl::take_band_draw_rows(&mut self.draw_rows.borrow_mut());
+                }
+                self.flush_pending();
+                self.play_on_main(&PendingPictures::Banded(pictures), Some(recorded_clips.as_slice()));
                 if reason != Fallback::Disposed {
                     self.policy.borrow_mut().frame_needed_direct();
                 }
@@ -1753,7 +1814,7 @@ impl PipelinedLayer {
         };
         self.busy.set(busy.as_slice().iter().sum());
         if !missing.is_empty() {
-            self.play_on_main(&previous.picture, Some(missing.as_slice()));
+            self.play_on_main(&previous.pictures, Some(missing.as_slice()));
             self.policy.borrow_mut().frame_needed_direct();
         } else if feeds_balance(&previous)
             && self.balance.borrow_mut().frame_after(busy.as_slice(), previous.period)
@@ -1764,7 +1825,7 @@ impl PipelinedLayer {
         *self.clips_scratch.borrow_mut() = previous.clips;
     }
 
-    /// Hands the picture to the threads. `Err` tells why it was not.
+    /// Hands the single full-frame picture to the threads. `Err` tells why it was not.
     fn play_bands(&self, picture: &Picture) -> Result<(), Fallback> {
         let Some(texture) = self.texture.borrow().clone() else {
             return Err(Fallback::Disposed);
@@ -1850,29 +1911,124 @@ impl PipelinedLayer {
             }
             // A band that was not sent is found missing when the frame is
             // collected, and played on the recorder of the context then.
-            *self.pending.borrow_mut() = Some(PendingFrame { clips, bands, sent, period, picture: picture.clone() });
+            *self.pending.borrow_mut() = Some(PendingFrame {
+                clips,
+                bands,
+                sent,
+                period,
+                pictures: PendingPictures::Single(picture.clone()),
+            });
             Ok(())
         });
 
         played.unwrap_or(Err(Fallback::Disposed))
     }
 
-    /// Plays the picture on the recorder of the context, as an ordinary
-    /// layer draws its frame: all of it, or the given bands of it.
-    fn play_on_main(&self, picture: &Picture, bands: Option<&[IRect]>) {
+    /// Hands per-band partitioned pictures (`#1364`) to the worker threads.
+    fn play_banded(&self, pictures: &[Picture], recorded_clips: &[(usize, IRect)]) -> Result<(), Fallback> {
+        let Some(texture) = self.texture.borrow().clone() else {
+            return Err(Fallback::Disposed);
+        };
+
+        self.flush_pending();
+
+        let now = Instant::now();
+        let period = self
+            .last_played
+            .replace(Some(now))
+            .map(|last| now.saturating_duration_since(last))
+            .filter(|period| *period <= STREAM_GAP);
+
+        let played = self.context.with_band_parts(|parts| {
+            let BandParts { pool, recorder, context, recording_failed } = parts;
+            let threads = pool.ensure(context, self.most);
+            if threads == 0 {
+                return Err(Fallback::PoolUnavailable);
+            }
+            let bands = recorded_clips.len();
+            let clips = dirty_band_clips(recorded_clips.to_vec(), self.frame_rows.take());
+
+            pool.wait_for_released();
+            let _pool = AutoReleasePool::new();
+            let Some(mut pending) = recorder.snap() else {
+                return Err(Fallback::MainRecording);
+            };
+            let inserted = insert(&mut context.lock(), &mut pending);
+            drop(pending);
+            drop(_pool);
+            if !inserted {
+                *recording_failed = true;
+                return Err(Fallback::MainRecording);
+            }
+
+            let mut sent = 0;
+            for (index, clip) in &clips {
+                let Some(picture) = pictures.get(*index) else {
+                    continue;
+                };
+                let band = Band {
+                    layer: self.id,
+                    texture: texture.clone(),
+                    size: self.size,
+                    color_type: self.color_type,
+                    props: self.props,
+                    picture: picture.clone(),
+                    clip: *clip,
+                    index: *index,
+                    turn: 0,
+                };
+                if pool.play(band) {
+                    sent += 1;
+                }
+            }
+            if ferroui_base::diagnostics::perf_counters::ENABLED {
+                let mut rows = self.draw_rows.borrow_mut();
+                crate::drawing_context_impl::take_band_draw_rows(&mut rows);
+                let (_, inside) = band_draw_counts(&rows, &clips);
+                use ferroui_base::diagnostics::perf_counters::{add, PerfCounter};
+                // Banded recorders route draws only to overlapping strips, so walked == inside.
+                add(PerfCounter::SkiaBandDrawsWalked, inside);
+                add(PerfCounter::SkiaBandDrawsInside, inside);
+            }
+            *self.pending.borrow_mut() = Some(PendingFrame {
+                clips,
+                bands,
+                sent,
+                period,
+                pictures: PendingPictures::Banded(pictures.to_vec()),
+            });
+            Ok(())
+        });
+
+        played.unwrap_or(Err(Fallback::Disposed))
+    }
+
+    /// Plays the picture(s) on the recorder of the context, as an ordinary
+    /// layer draws its frame: all of it, or the given `(index, clip)` bands.
+    fn play_on_main(&self, pictures: &PendingPictures, bands: Option<&[(usize, IRect)]>) {
         let Some(mut surface) = self.surface.borrow().clone() else {
             return;
         };
         let canvas = surface.canvas();
         canvas.restore_to_count(1);
         canvas.reset_matrix();
-        match bands {
-            None => {
+        match (pictures, bands) {
+            (PendingPictures::Single(picture), None) => {
                 canvas.draw_picture(picture, None, None);
             }
-            Some(bands) => {
-                for clip in bands {
-                    draw_band(canvas, picture, *clip);
+            (_, Some(bands)) => {
+                for (index, clip) in bands {
+                    if let Some(picture) = pictures.for_band(*index) {
+                        draw_band(canvas, picture, *clip);
+                    }
+                }
+            }
+            (PendingPictures::Banded(band_pictures), None) => {
+                let clips = self.balance.borrow().clips(self.size.0);
+                for (index, clip) in clips {
+                    if let Some(picture) = band_pictures.get(index) {
+                        draw_band(canvas, picture, clip);
+                    }
                 }
             }
         }
@@ -2065,10 +2221,6 @@ impl ISkiaSurface for PipelinedLayerSurface {
 
         let (width, height) = layer.size;
         let bounds = Rect::new(0.0, 0.0, width as f32, height as f32);
-        // Disable Skia's R-tree BBH on the pipelined frame picture: building the R-tree on every
-        // animated frame costs more on the render thread than band clip rejection saves.
-        let mut recorder = crate::drawing_context_impl::take_picture_recorder();
-        recorder.begin_recording(bounds, false);
         let kept = layer.leases.borrow_mut().take().filter(|leases| Rc::strong_count(leases) == 1);
         let leases = match kept {
             Some(leases) => {
@@ -2079,7 +2231,42 @@ impl ISkiaSurface for PipelinedLayerSurface {
         };
         *layer.leases.borrow_mut() = Some(leases.clone());
 
+        let recorded_clips = layer.balance.borrow().clips(width);
+        let band_count = recorded_clips.len();
         let frame_leases = leases.clone();
+
+        // Partition into per-band recorders (#1364) whenever 2..=8 bands are active so
+        // compositor Y-strip band masks route each visual's draws only to overlapping strips.
+        if (2..=8).contains(&band_count) {
+            let mut recorders = Vec::with_capacity(band_count);
+            let mut band_y_bounds = Vec::with_capacity(band_count);
+            for (_, clip) in &recorded_clips {
+                let mut recorder = crate::drawing_context_impl::take_picture_recorder();
+                let strip_bounds = Rect::new(
+                    clip.left as f32,
+                    clip.top as f32,
+                    clip.right as f32,
+                    clip.bottom as f32,
+                );
+                recorder.begin_recording(strip_bounds, false);
+                recorders.push(recorder);
+                band_y_bounds.push((clip.top, clip.bottom));
+            }
+            let full_mask = ((1u16 << band_count) - 1) as u8;
+            return Some(CanvasSource::BandedRecorders {
+                recorders,
+                band_y_bounds,
+                active_mask: full_mask,
+                on_finished: Box::new(move |pictures| {
+                    layer.finish_banded_frame(pictures, recorded_clips, started, &frame_leases);
+                }),
+                leases: Some(leases),
+            });
+        }
+
+        // Single-band fallback: disable Skia's R-tree BBH on the pipelined frame picture.
+        let mut recorder = crate::drawing_context_impl::take_picture_recorder();
+        recorder.begin_recording(bounds, false);
         Some(CanvasSource::Recorder {
             recorder,
             on_finished: Box::new(move |picture| layer.finish_frame(picture, started, &frame_leases)),

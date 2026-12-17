@@ -238,6 +238,7 @@ impl IPlatformRenderInterfaceContext for VelloContext {
     }
 
     fn trim_memory(&self, level: MemoryTrimLevel) {
+        crate::helpers::flattened_cache::trim_memory(level);
         if matches!(level, MemoryTrimLevel::Background | MemoryTrimLevel::Critical) {
             crate::helpers::mipmap_helper::clear_cache();
         }
@@ -252,6 +253,8 @@ impl IPlatformRenderInterfaceContext for VelloContext {
                 .map(|gpu| gpu.device().clone())
                 .or_else(|| crate::gpu::VelloWgpuDevice::shared().ok());
             if let Some(device) = device {
+                #[cfg(not(target_arch = "wasm32"))]
+                device.persist_pipeline_cache();
                 #[cfg(feature = "gpu")]
                 crate::scene::trim_gpu_renderer_state(&device, level);
                 #[cfg(feature = "hybrid")]
