@@ -17192,6 +17192,12 @@
       "pattern": "mod\\ app_builder_desktop_extensions;"
     },
     {
+      "id": "src.ferro_ui_desktop.frame_capture_feature_opt_in",
+      "file": "src/FerroUI.Desktop/Cargo.toml",
+      "law": "FerroLean.Src.FerroUIDesktop.RootFiles.lib_module_exports_contract",
+      "pattern": "frame-capture = \\[\"ferroui-base/frame-capture\", \"ferroui-skia\\?/frame-capture\"\\]"
+    },
+    {
       "id": "src.ferro_ui_dialogs.about_ferro_dialog_xaml_about_ferro_dialog_type_contract",
       "file": "src/FerroUI.Dialogs/about_ferro_dialog_xaml.rs",
       "law": "FerroLean.Src.FerroUIDialogs.RootFiles.about_ferro_dialog_xaml_about_ferro_dialog_type_contract",
@@ -57783,27 +57789,27 @@
       "file": "src/FerroUI.Base/rendering/composition/frame_capture.rs",
       "pattern": "pub fn compare_framebuffers\\([\\s\\S]*?let diff_bounds = if differing_pixels == 0",
       "dotall": true,
-      "law": "FerroLean.Src.FerroUICApi.FrameCapture.capi_compare_frame_bounds_empty_iff_zero_diffs"
+      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.base_compare_frame_bounds_and_fast_path_sound"
     },
     {
       "id": "src.ferro_ui_base.i_drawing_context_layer_compare_on_gpu",
       "file": "src/FerroUI.Base/platform/i_drawing_context_impl.rs",
       "pattern": "fn compare_frame_matches_on_gpu\\(",
-      "law": "FerroLean.Src.FerroUICApi.FrameCapture.capi_compare_frame_gpu_tile_reduction_sound"
+      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.base_compare_frame_bounds_and_fast_path_sound"
     },
     {
       "id": "src.ferro_ui_base.server_composition_target_compare_frame",
       "file": "src/FerroUI.Base/rendering/composition/server/server_composition_target.rs",
       "pattern": "pub\\(crate\\) fn compare_frame\\([\\s\\S]*?compare_frame_matches_on_gpu",
       "dotall": true,
-      "law": "FerroLean.Src.FerroUICApi.FrameCapture.capi_compare_frame_gpu_tile_reduction_sound"
+      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.base_compare_frame_bounds_and_fast_path_sound"
     },
     {
       "id": "src.ferro_ui_skia.surface_render_target_compare_on_gpu",
       "file": "src/Skia/FerroUI.Skia/surface_render_target.rs",
       "pattern": "fn compare_frame_matches_on_gpu_impl\\([\\s\\S]*?DIFF_TILE8_SKSL[\\s\\S]*?REDUCE_TILE8_SKSL",
       "dotall": true,
-      "law": "FerroLean.Src.FerroUICApi.FrameCapture.capi_compare_frame_gpu_tile_reduction_sound"
+      "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_compare_frame_gpu_tile_reduction_sound"
     },
     {
       "id": "src.ferro_ui_c_api.app_window_compare_frame",

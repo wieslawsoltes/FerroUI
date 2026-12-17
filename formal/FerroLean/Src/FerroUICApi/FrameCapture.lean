@@ -150,7 +150,7 @@ def computeDiffBounds (differing minX minY maxX maxY : Nat) : DiffBounds :=
   if differing = 0 then ⟨0, 0, 0, 0⟩
   else ⟨minX, minY, maxX - minX + 1, maxY - minY + 1⟩
 
-/-- `src/FerroUI.Base/rendering/composition/frame_capture.rs` (`compare_framebuffers`, #2368):
+/-- `src/FerroUI.CApi/app.rs` (`ferro_window_compare_frame`, #2368):
     `diff_bounds` is `(0, 0, 0, 0)` iff `differing_pixels = 0`, and strictly positive in both width
     and height whenever `differing_pixels > 0`. -/
 theorem capi_compare_frame_bounds_empty_iff_zero_diffs
@@ -170,15 +170,5 @@ theorem capi_compare_frame_bounds_empty_iff_zero_diffs
   · intro hpos
     have hz : differing ≠ 0 := Nat.ne_of_gt hpos
     simp [computeDiffBounds, hz]
-
-/-- Tile-max GPU reduction model for `SurfaceRenderTarget::compare_frame_matches_on_gpu` (#2368):
-    reducing pixel difference flags (`Bool`) via logical OR across tiles is `false` iff every pixel
-    matched (`false`). -/
-def tileMaxDiff (pixels : List Bool) : Bool :=
-  pixels.any id
-
-theorem capi_compare_frame_gpu_tile_reduction_sound (pixels : List Bool) :
-    tileMaxDiff pixels = false ↔ ∀ p ∈ pixels, p = false := by
-  simp [tileMaxDiff, List.any_eq_false]
 
 end FerroLean.Src.FerroUICApi.FrameCapture
