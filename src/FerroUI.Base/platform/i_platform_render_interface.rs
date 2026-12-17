@@ -160,6 +160,17 @@ pub trait IPlatformRenderInterface: 'static {
         stride: i32,
     ) -> std::sync::Arc<crate::platform::SharedBitmapImpl>;
 
+    /// How this backend decodes on the image workers, when its bitmaps can be made off the UI
+    /// thread (#1908). `None` (the default): images are decoded on the UI thread.
+    ///
+    /// Every application creates the render interface and links this member: it answers with a
+    /// `static` of the backend, best a render interface whose bitmap loading runs on any thread
+    /// ([`BitmapDecoder::RenderInterface`](super::BitmapDecoder)), so that what the decoding needs
+    /// is the loading every application has (docs/binary-size.md, sections 4.36 and 10).
+    fn bitmap_decoder(&self) -> Option<&'static super::BitmapDecoder> {
+        None
+    }
+
     /// Creates a backend-specific render context from a platform graphics
     /// context (`None` selects software rendering).
     fn create_backend_context(

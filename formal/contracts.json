@@ -58861,6 +58861,27 @@
       "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_cache_budget_and_key_clamp",
       "pattern": "decode_width: decode_width\\.max\\(0\\), decode_height: decode_height\\.max\\(0\\)[\\s\\S]*?else if entry\\.bytes <= self\\.budget_bytes && self\\.max_entries > 0",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.i_bitmap_decoder_stride_and_dispatch",
+      "file": "src/FerroUI.Base/platform/i_bitmap_decoder.rs",
+      "law": "FerroLean.Src.FerroUIBase.PlatformFilesPart04.platform_i_bitmap_decoder_stride_and_size_dispatch",
+      "pattern": "let stride = \\(size\\.width\\.max\\(0\\) \\* format\\.bits_per_pixel\\(\\) as i32 \\+ 7\\) / 8;[\\s\\S]*?match \\(width\\.max\\(0\\), height\\.max\\(0\\)\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.skia.ferro_ui_skia.bitmap_decoder_worker_binding",
+      "file": "src/Skia/FerroUI.Skia/platform_render_interface.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.platform_render_interface_stride_align_idempotent",
+      "pattern": "fn bitmap_decoder\\(&self\\) -> Option<&'static ferroui_base::platform::BitmapDecoder>[\\s\\S]*?static BITMAP_DECODER:",
+      "dotall": true
+    },
+    {
+      "id": "src.vello.ferro_ui_vello.bitmap_decoder_worker_binding",
+      "file": "src/Vello/FerroUI.Vello/platform_render_interface.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.platform_render_interface_stride_align_idempotent",
+      "pattern": "fn bitmap_decoder\\(&self\\) -> Option<&'static ferroui_base::platform::BitmapDecoder>[\\s\\S]*?static BITMAP_DECODER:",
+      "dotall": true
     }
   ]
 }
