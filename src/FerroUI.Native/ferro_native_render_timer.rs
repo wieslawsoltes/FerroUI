@@ -105,7 +105,7 @@ mod tests {
     }
 
     impl IFrnPlatformRenderTimerImpl for StubPlatformRenderTimer {
-        fn register_tick(&self, _callback: Option<&ComPtr<IFrnActionCallback>>) -> i32 {
+        fn register_tick(&self, _callback: Option<&IFrnActionCallback>) -> i32 {
             self.register_result.load(Ordering::SeqCst)
         }
 
