@@ -95,7 +95,7 @@ theorem frame_post_children_selection_preserved
     reconcilePostChildrenSelection current desired count false true = desired ∧
     reconcilePostChildrenSelection current desired count true false = desired ∧
     reconcilePostChildrenSelection current desired count false false = current := by
-  unfold coerceSelectionIndex reconcilePostChildrenSelection
+  unfold reconcilePostChildrenSelection coerceSelectionIndex
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · have h : ¬ (0 ≤ desired ∧ desired < (0 : Int)) := by omega
     simp [h]
