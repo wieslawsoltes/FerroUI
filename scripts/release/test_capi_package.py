@@ -224,5 +224,37 @@ class XcframeworkTests(unittest.TestCase):
             sys.argv = argv
 
 
+class WasmBrowserPackageTests(unittest.TestCase):
+    def test_wasm_kind_and_file_names(self):
+        self.assertEqual(package.kind("wasm32-unknown-emscripten"), "wasm")
+        self.assertEqual(package.file_names("wasm"), ("libferroui_capi.a", None, None))
+
+    def test_wasm_emcc_flags_include_required_browser_and_native_flags(self):
+        flags = package.wasm_emcc_flags(["-lGL", "-sWASM_BINDGEN", "-lm"])
+        self.assertIn("-sWASM_BINDGEN", flags)
+        self.assertIn("-sMODULARIZE", flags)
+        self.assertIn("-sEXPORT_ES6", flags)
+        self.assertIn("-sMAX_WEBGL_VERSION=2", flags)
+        self.assertIn("-lGL", flags)
+        self.assertIn("-lm", flags)
+        self.assertEqual(flags.count("-sWASM_BINDGEN"), 1)
+
+    def test_wasm_place_libraries_copies_only_static_archives(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            full_dir = os.path.join(tmp, "full")
+            os.makedirs(full_dir)
+            with open(os.path.join(full_dir, "libferroui_capi.a"), "wb") as f:
+                f.write(b"full-wasm")
+            by_use = os.path.join(tmp, "by-use.a")
+            with open(by_use, "wb") as f:
+                f.write(b"by-use-wasm")
+            lib_dir = os.path.join(tmp, "lib")
+            os.makedirs(lib_dir)
+            names = package.place_libraries("wasm", 1, full_dir, by_use, lib_dir)
+            self.assertEqual(names, {"static": "libferroui.a", "by_use": "libferroui-by-use.a"})
+            self.assertTrue(os.path.isfile(os.path.join(lib_dir, "libferroui.a")))
+            self.assertTrue(os.path.isfile(os.path.join(lib_dir, "libferroui-by-use.a")))
+
+
 if __name__ == "__main__":
     unittest.main()

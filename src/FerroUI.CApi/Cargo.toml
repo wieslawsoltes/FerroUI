@@ -150,8 +150,9 @@ compiled-markup = ["dep:ferroui-markup-xaml"]
 # application delegate, and views (`FERRO_VIEW_UIVIEW`) in the host's view hierarchy.
 ios = ["desktop", "dep:ferroui-ios", "dep:objc2"]
 # The host-driven mode in the browser (#2113, section 30): the platform of `ferroui-browser` set up
-# without a view, and views (`FERRO_VIEW_BROWSER`) over elements of the page.
-browser = ["desktop", "dep:ferroui-browser"]
+# without a view, embedded Inter fonts as the default font family (since browsers expose no system
+# fonts to WASM; #2371), and views (`FERRO_VIEW_BROWSER`) over elements of the page.
+browser = ["desktop", "dep:ferroui-browser", "dep:ferroui-fonts-inter"]
 # `ferro_last_error_location` (#2079, docs/c-abi.md, section 26): each failure remembers where in
 # the library it was detected. Off by default, so that no call site of an error carries it; a build
 # for development turns it on.
