@@ -293,8 +293,89 @@ fn input_calls_are_checked() {
         let row = create("RowDefinition");
         assert_eq!(ferro_focus_move(row, FERRO_NAVIGATE_NEXT), FERRO_TYPE_MISMATCH);
         assert_eq!(ferro_event_capture(row), FERRO_TYPE_MISMATCH);
+        assert_eq!(ferro_focus_set_adorner(row, None, std::ptr::null_mut(), None), FERRO_TYPE_MISMATCH);
         for handle in [text_box, row] {
             assert_eq!(ferro_release(handle), FERRO_OK);
         }
+    });
+}
+
+#[test]
+fn custom_focus_adorner_sets_suppresses_clears_and_releases_user_data() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    unsafe extern "C" fn build_adorner(user_data: *mut c_void, control: FerroHandle) -> FerroHandle {
+        assert!(control != 0, "control handle passed to build_adorner");
+        // SAFETY: points to an `AtomicUsize` owned by this test until `release_adorner` runs.
+        let calls = unsafe { &*(user_data as *const AtomicUsize) };
+        calls.fetch_add(1, Ordering::SeqCst);
+        let border = create("Border");
+        set_str(border, "CornerRadius", "8");
+        set_str(border, "BorderThickness", "2");
+        set_str(border, "BorderBrush", "#FFFF00FF");
+        border
+    }
+
+    unsafe extern "C" fn release_adorner(user_data: *mut c_void) {
+        // SAFETY: points to an `AtomicUsize` tracking releases.
+        let released = unsafe { &*(user_data as *const AtomicUsize) };
+        released.fetch_add(1, Ordering::SeqCst);
+    }
+
+    ui(|| {
+        let name = c"FocusAdornerCustomControl";
+        // SAFETY: NUL-terminated class name.
+        let class_id = unsafe { ferro_class_register(name.as_ptr(), -1, FERRO_BASE_CONTROL) };
+        assert!(class_id > 0, "{}", last_error());
+        let control = ferro_create(class_id);
+        assert!(control != 0, "{}", last_error());
+
+        let build_calls = AtomicUsize::new(0);
+        let releases = AtomicUsize::new(0);
+
+        // Install a custom focus adorner callback on the C-registered control.
+        assert_eq!(
+            ferro_focus_set_adorner(
+                control,
+                Some(build_adorner),
+                (&raw const build_calls).cast_mut().cast(),
+                Some(release_adorner),
+            ),
+            FERRO_OK
+        );
+        let rust_control = object_of(control).and_then(|o| o.cast::<ferroui_controls::Control>()).expect("Control");
+        let template = rust_control.focus_adorner().expect("custom focus adorner template installed");
+        let built = template.build_typed().expect("callback builds adorner Border");
+        assert_eq!(built.get_type().name(), "Border");
+        assert_eq!(build_calls.load(Ordering::SeqCst), 1);
+        drop(template);
+        drop(built);
+
+        // Suppressing with NULL replaces the previous template (releasing its user data) and
+        // immediately releases the new NULL-callback user data.
+        assert_eq!(
+            ferro_focus_set_adorner(control, None, (&raw const releases).cast_mut().cast(), Some(release_adorner)),
+            FERRO_OK
+        );
+        assert!(rust_control.focus_adorner().is_none(), "NULL suppresses the focus adorner");
+        assert_eq!(releases.load(Ordering::SeqCst), 1, "NULL call releases its user_data");
+        // Previous template's user_data was `build_calls`, incremented once by `release_adorner`.
+        assert_eq!(build_calls.load(Ordering::SeqCst), 2, "replaced template released its user_data");
+
+        // Error path (non-Control handle) still invokes `release(user_data)`.
+        let row = create("RowDefinition");
+        assert_eq!(
+            ferro_focus_set_adorner(row, Some(build_adorner), (&raw const releases).cast_mut().cast(), Some(release_adorner)),
+            FERRO_TYPE_MISMATCH
+        );
+        assert_eq!(releases.load(Ordering::SeqCst), 2, "error path releases user_data");
+
+        // Clearing `FocusAdorner` restores default (unset) state.
+        assert_eq!(ferro_clear(control, property_id("FocusAdorner")), FERRO_OK);
+        assert!(!rust_control.is_set(ferroui_controls::Control::focus_adorner_property().as_property()));
+
+        drop(rust_control);
+        assert_eq!(ferro_release(row), FERRO_OK);
+        assert_eq!(ferro_release(control), FERRO_OK);
     });
 }
