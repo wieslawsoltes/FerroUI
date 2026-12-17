@@ -287,3 +287,23 @@ fn textProperty(classId, name, defaultValue, flags) =
 // The size a measure or arrange callback gives back.
 // layoutResult(width: float, height: float) -> int32
 fn layoutResult(width, height) = ferro_layout_result(width: width, height: height)
+
+// ---- model format 2 and trimmed-library symbol reporting (#2105, #2118) -----------------------
+
+// Status code for an unsupported or absent symbol (`FERRO_NOT_SUPPORTED`).
+// notSupportedStatus() -> int
+fn notSupportedStatus() = -12
+
+// Standard error message naming the application manifest when a symbol is absent from a trimmed
+// library.
+// notSupportedMessage(symbol: string) -> string
+fn notSupportedMessage(symbol) =
+    "symbol '${symbol}' is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library"
+
+// Checks whether a required symbol is available in the active selection, returning an Error naming
+// `ferroui.json` when absent.
+// requireAvailable(symbol: string, available: bool) -> Result<string, string>
+fn requireAvailable(symbol, available) = match available {
+    true => Success { value: "ok" }
+    false => Error { message: notSupportedMessage(symbol: symbol) }
+}

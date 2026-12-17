@@ -890,6 +890,8 @@ enum BandJob {
     Forget { layer: u64 },
     /// Insert the recordings that were kept, and tell what became of them.
     Insert,
+    /// Release unused/purgeable GPU resources on the worker's recorder.
+    TrimMemory { aggressive: bool },
 }
 
 /// What a thread tells about a band it was sent.
@@ -1115,6 +1117,12 @@ impl BandWorker {
                         break;
                     }
                 }
+                BandJob::TrimMemory { aggressive } => {
+                    super::graphite_gr_context::perform_recorder_cleanup(&mut recorder, 0);
+                    if aggressive {
+                        super::graphite_gr_context::free_recorder_gpu_resources(&mut recorder);
+                    }
+                }
             }
             pool.dispose();
         }
@@ -1270,6 +1278,13 @@ impl BandPool {
         self.insert_mode = Some(mode);
     }
 
+    /// Asks every live band worker to trim its recorder's purgeable GPU resources.
+    pub(super) fn trim_memory(&mut self, aggressive: bool) {
+        for worker in &self.workers {
+            let _ = worker.jobs.send(BandJob::TrimMemory { aggressive });
+        }
+    }
+
     /// Makes the threads, each with a recorder of the context: `bands` of
     /// them, for the first layer of the context that pipelines a frame.
     /// Returns how many there are, which is how many bands a frame can
@@ -1282,16 +1297,22 @@ impl BandPool {
             return self.workers.len();
         }
 
+        #[cfg(any(target_os = "ios", target_os = "android"))]
+        const BAND_RECORDER_BUDGET: usize = 8 * 1024 * 1024;
+        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        const BAND_RECORDER_BUDGET: usize = 16 * 1024 * 1024;
+
         let (results_sender, results) = band_queue::channel();
         let insert_mode = self
             .insert_mode
             .get_or_insert_with(BandInsert::from_environment)
             .with_shared_target(!self.no_shared_target);
         for index in 0..bands.max(1) {
-            let Some(recorder) = context.lock().make_recorder(None) else {
+            let Some(mut recorder) = context.lock().make_recorder(None) else {
                 self.disable();
                 return 0;
             };
+            super::graphite_gr_context::set_recorder_budget(&mut recorder, BAND_RECORDER_BUDGET);
             let (jobs, job_receiver) = band_queue::channel();
             let worker = BandWorker {
                 recorder: BandRecorder(recorder),
@@ -1910,7 +1931,12 @@ impl PipelinedLayerSurface {
         // What the layer may take when its frames cost more: as many as fit it.
         let most = band_count(height, most_bands(bands)).map_or(bands, |most| most.max(bands));
 
-        // The colour type of an ordinary layer, in the format of the texture.
+        // Match `CAMetalLayer`'s native `MTLPixelFormatBGRA8Unorm` on Apple
+        // platforms (on iOS `ColorType::N32` is `RGBA8888`, which would force
+        // a per-frame channel-swizzle blit onto the BGRA8 Metal drawable).
+        #[cfg(target_vendor = "apple")]
+        let color_type = ColorType::BGRA8888;
+        #[cfg(not(target_vendor = "apple"))]
         let color_type = ColorType::N32;
         let rgba = if color_type == ColorType::RGBA8888 {
             true

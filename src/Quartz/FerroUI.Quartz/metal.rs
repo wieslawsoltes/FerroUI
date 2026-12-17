@@ -113,7 +113,23 @@ impl IPlatformRenderInterfaceContext for MetalContext {
     fn max_offscreen_render_target_pixel_size(&self) -> Option<PixelSize> {
         Some(PixelSize::new(16384, 16384))
     }
+    fn trim_memory(&self, level: MemoryTrimLevel) {
+        let native_level = match level {
+            MemoryTrimLevel::Idle => 0,
+            MemoryTrimLevel::Background => 1,
+            MemoryTrimLevel::Critical => 2,
+        };
+        if matches!(level, MemoryTrimLevel::Background | MemoryTrimLevel::Critical) {
+            crate::drawing::trim_caches();
+            crate::geometry::trim_caches();
+        }
+        if matches!(level, MemoryTrimLevel::Critical) {
+            crate::fonts::trim_shape_cache();
+        }
+        unsafe { ffi::qm_trim_memory(self.generation, native_level) };
+    }
     fn dispose(&self) {
+        self.trim_memory(MemoryTrimLevel::Critical);
         unsafe { ffi::qm_finish_context(self.generation) }
     }
 }
@@ -244,6 +260,11 @@ impl IRenderTarget for MetalTarget {
     fn dispose(&self) {
         self.frame.borrow_mut().take();
         self.target.dispose();
+    }
+}
+impl Drop for MetalTarget {
+    fn drop(&mut self) {
+        self.dispose();
     }
 }
 /// Cumulative GPU counters: surfaces, paint operations, image operations, presentations,
