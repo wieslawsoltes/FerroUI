@@ -71,6 +71,34 @@ theorem capi_input_modifier_bitflags_disjoint :
     (1 &&& 2) = 0 ∧ (1 &&& 4) = 0 ∧ (2 &&& 4) = 0 ∧ (1 ||| 2 ||| 4) = 7 := by
   decide
 
+inductive TabBoundary where
+  | first
+  | last
+  deriving DecidableEq
+
+def tabBoundary (direction : Int) : Option TabBoundary :=
+  if direction = 2 then some .first else if direction = 3 then some .last else none
+
+def relativeFocusDirection (d : Int) : Prop := (0 ≤ d ∧ d ≤ 1) ∨ (4 ≤ d ∧ d ≤ 7)
+
+/-- The C ABI sends FIRST and LAST to distinct tab boundaries. Among the eight accepted
+    direction codes, exactly the other six may enter the relative focus algorithm. -/
+theorem capi_focus_move_tab_boundary_partition :
+    tabBoundary 2 = some .first ∧ tabBoundary 3 = some .last ∧
+    ∀ d : Int, 0 ≤ d → d ≤ 7 → (tabBoundary d = none ↔ relativeFocusDirection d) := by
+  refine ⟨rfl, rfl, ?_⟩
+  intro d lo hi
+  by_cases first : d = 2
+  · subst d
+    simp [tabBoundary, relativeFocusDirection]
+  by_cases last : d = 3
+  · subst d
+    simp [tabBoundary, relativeFocusDirection]
+  have relative : relativeFocusDirection d := by
+    unfold relativeFocusDirection
+    omega
+  simp [tabBoundary, first, last, relative]
+
 /-- `src/FerroUI.CApi/text.rs`: text wrapping modes `NONE=0, WRAP=1, WRAP_OVERFLOW=2` are pairwise distinct. -/
 theorem capi_text_wrapping_modes_distinct :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true := by
