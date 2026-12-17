@@ -136,7 +136,13 @@ impl Phaser {
                 .map(|index| pending.remove(index))
         };
         drop(removed);
+        let component = info
+            .data_template_component()
+            .or_else(|| Self::get_data_template_component(element));
         info.update_phasing_info(VirtualizationInfo::PHASE_NOT_SPECIFIED, None, None);
+        if let Some(component) = component {
+            component.recycle();
+        }
         if self.pending.borrow().is_empty() {
             let registration = self.registration.borrow_mut().take();
             if let Some(registration) = registration {

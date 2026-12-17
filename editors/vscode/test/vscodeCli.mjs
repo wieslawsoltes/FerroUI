@@ -15,7 +15,8 @@ export function windowsCliEntry(launcher) {
 
 export async function installVsix(executable, args) {
     const cli = resolveCliPathFromVSCodeExecutablePath(executable);
-    const options = { stdio: 'inherit', timeout: 60_000, windowsHide: true };
+    // Cold-starting VS Code CLI under Rosetta 2 on macOS x64 runners can exceed 60 s (#2204).
+    const options = { stdio: 'inherit', timeout: 180_000, windowsHide: true };
     let result;
     if (process.platform === 'win32') {
         const entry = join(dirname(executable), ...windowsCliEntry(await readFile(cli, 'utf8')));

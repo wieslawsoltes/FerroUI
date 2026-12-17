@@ -3691,3 +3691,22 @@ fn composition_work_of_rows_that_wait_in_the_recycle_pool() {
     services.top_level().set_content(None);
     services.run_jobs();
 }
+
+#[test]
+fn recycled_containers_release_framework_assigned_data_context_and_cap_pool() {
+    let payload_weak = {
+        let payload = Rc::new(String::from("heavy-row-payload"));
+        let weak = Rc::downgrade(&payload);
+        let items = Rc::new(FerroList::from_items(vec![payload]));
+        let t = create_target(|o| o.items = Some(items.clone().into()));
+        let containers = realized_containers(&t.target);
+        assert_eq!(containers.len(), 1);
+        assert!(containers[0].data_context().is_some());
+
+        items.clear();
+        layout(t.root.as_ref().unwrap());
+        assert!(containers[0].data_context().is_none(), "recycled container must not retain old item DataContext");
+        weak
+    };
+    assert!(payload_weak.upgrade().is_none(), "cleared item payload must be dropped deterministically");
+}

@@ -1,10 +1,9 @@
 <Application xmlns="https://github.com/ferroui"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="FerroBoard.Sample.App"
- xmlns:skt="clr-namespace:FerroBoard.Controls.Themes;assembly=FerroBoard.Controls">
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="FerroBoard.Sample.App">
  <Application.Styles><WinUITheme/></Application.Styles>
  <Application.Resources>
   <ResourceDictionary>
-      <skt:KeyboardTheme x:Key="SunsetTheme"
+      <KeyboardTheme x:Key="SunsetTheme"
                          Id="sample_sunset"
                          Name="Sunset (XAML)"
                          IsDark="True"
