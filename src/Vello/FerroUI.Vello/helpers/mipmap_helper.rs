@@ -26,6 +26,7 @@ struct Level {
 }
 
 /// An image to sample in place of another that is drawn reduced.
+#[derive(Clone)]
 pub struct Prefiltered {
     /// The image: premultiplied RGBA.
     pub image: ImageData,
@@ -67,11 +68,10 @@ fn compute_level(transform: Affine) -> Option<f64> {
     (level.is_finite() && level > 0.0).then_some(level)
 }
 
-/// The next level: half as wide and as high, at least a pixel. Two pixels
-/// are averaged along an axis of even length and three, the middle one
-/// twice, along an axis of odd length: the filters of `SkMipmap`.
-fn downsample(source: &Level) -> Level {
-    let (width, height) = ((source.width / 2).max(1), (source.height / 2).max(1));
+/// Downsamples premultiplied RGBA pixels directly from a borrowed slice without copying the
+/// full base image into a temporary `Level`.
+fn downsample_slice(src_rgba: &[u8], src_width: usize, src_height: usize) -> Level {
+    let (width, height) = ((src_width / 2).max(1), (src_height / 2).max(1));
 
     // The taps along an axis: the offsets from twice the index, with their
     // weights, which sum to four.
@@ -84,18 +84,18 @@ fn downsample(source: &Level) -> Level {
             &[(0, 1), (1, 2), (2, 1)]
         }
     };
-    let (taps_x, taps_y) = (taps(source.width), taps(source.height));
+    let (taps_x, taps_y) = (taps(src_width), taps(src_height));
 
     let mut rgba = vec![0u8; width * height * 4];
     for y in 0..height {
         for x in 0..width {
             let mut sum = [0u32; 4];
             for (offset_y, weight_y) in taps_y {
-                let row = (2 * y + offset_y).min(source.height - 1) * source.width;
+                let row = (2 * y + offset_y).min(src_height - 1) * src_width;
                 for (offset_x, weight_x) in taps_x {
-                    let index = (row + (2 * x + offset_x).min(source.width - 1)) * 4;
+                    let index = (row + (2 * x + offset_x).min(src_width - 1)) * 4;
                     let weight = weight_x * weight_y;
-                    for (channel, value) in sum.iter_mut().zip(&source.rgba[index..index + 4]) {
+                    for (channel, value) in sum.iter_mut().zip(&src_rgba[index..index + 4]) {
                         *channel += *value as u32 * weight;
                     }
                 }
@@ -112,6 +112,13 @@ fn downsample(source: &Level) -> Level {
     }
 
     Level { width, height, rgba }
+}
+
+/// The next level: half as wide and as high, at least a pixel. Two pixels
+/// are averaged along an axis of even length and three, the middle one
+/// twice, along an axis of odd length: the filters of `SkMipmap`.
+fn downsample(source: &Level) -> Level {
+    downsample_slice(&source.rgba, source.width, source.height)
 }
 
 /// The pixel of a level at a position between its pixels, the nearest four
@@ -195,8 +202,145 @@ fn to_prefiltered(level: Level, original: &ImageData) -> Prefiltered {
 ///
 /// The levels are made for the draw and dropped with it; keeping them with
 /// the bitmap is left open (design document).
+/// Bounded scan-resistant cache of prefiltered mipmap levels keyed by `(source_blob_id, level_number)` so
+/// animated frames drawing scaled images reuse the exact same `Blob::id()` and never churn CPU
+/// downsampling or Vello GPU image textures across frames.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct MipCacheKey {
+    blob_id: u64,
+    width: u32,
+    height: u32,
+    level_number: usize,
+    has_lower: bool,
+}
+
+#[derive(Clone)]
+struct CachedMipEntry {
+    key: MipCacheKey,
+    /// `None` when the upper level is the caller's original image (`level_number == 0`), so the
+    /// cache never pins a strong `Blob` reference to the source bitmap's full-resolution pixels.
+    upper: Option<Prefiltered>,
+    lower: Option<Prefiltered>,
+    bytes: usize,
+    hits: u8,
+}
+
+impl CachedMipEntry {
+    fn generated_blob_ids(&self, out: &mut Vec<u64>) {
+        if let Some(upper) = &self.upper {
+            out.push(upper.image.data.id());
+        }
+        if let Some(lower) = &self.lower {
+            out.push(lower.image.data.id());
+        }
+    }
+}
+
+struct MipCache {
+    entries: Vec<CachedMipEntry>,
+    total_bytes: usize,
+}
+
+const MIP_CACHE_CAPACITY: usize = 64;
+#[cfg(any(target_family = "wasm", target_os = "ios", target_os = "android"))]
+const MIP_CACHE_MAX_BYTES: usize = 6 * 1024 * 1024;
+#[cfg(not(any(target_family = "wasm", target_os = "ios", target_os = "android")))]
+const MIP_CACHE_MAX_BYTES: usize = 12 * 1024 * 1024;
+
+fn mip_cache() -> &'static std::sync::Mutex<MipCache> {
+    static CACHE: std::sync::OnceLock<std::sync::Mutex<MipCache>> = std::sync::OnceLock::new();
+    CACHE.get_or_init(|| {
+        std::sync::Mutex::new(MipCache { entries: Vec::with_capacity(MIP_CACHE_CAPACITY), total_bytes: 0 })
+    })
+}
+
+fn prefiltered_bytes(level: &Prefiltered) -> usize {
+    (level.image.width as usize).saturating_mul(level.image.height as usize).saturating_mul(4)
+}
+
+/// Evicts all cached mipmap levels derived from `source_blob_id` and returns the generated mip
+/// `Blob::id()`s so GPU/CPU sinks can retire those textures as well.
+pub(crate) fn evict_source_blob(source_blob_id: u64) -> Vec<u64> {
+    let mut retired = Vec::new();
+    if let Ok(mut guard) = mip_cache().lock() {
+        let mut i = 0;
+        while i < guard.entries.len() {
+            if guard.entries[i].key.blob_id == source_blob_id {
+                let entry = guard.entries.remove(i);
+                guard.total_bytes = guard.total_bytes.saturating_sub(entry.bytes);
+                entry.generated_blob_ids(&mut retired);
+            } else {
+                i += 1;
+            }
+        }
+    }
+    retired
+}
+
+/// Clears all cached mipmap levels and retires their generated `Blob::id()`s.
+pub(crate) fn clear_cache() {
+    let mut retired = Vec::new();
+    if let Ok(mut guard) = mip_cache().lock() {
+        for entry in guard.entries.drain(..) {
+            entry.generated_blob_ids(&mut retired);
+        }
+        guard.total_bytes = 0;
+    }
+    crate::scene::image_textures::retire_blob_ids(&retired);
+}
+
+/// Looks up cached mipmap levels for `(blob_id, width, height)` under `transform` WITHOUT
+/// requiring the caller to materialize the full-resolution base pixels. Only hits when the
+/// upper level itself is a cached downsampled mip (`level_number >= 1`).
+pub(crate) fn try_cached_levels(blob_id: u64, width: u32, height: u32, transform: Affine) -> Option<MipLevels> {
+    if blob_id == 0 || width == 0 || height == 0 {
+        return None;
+    }
+    let level = compute_level(transform)?;
+    let level_number = level.floor() as usize;
+    if level_number == 0 {
+        return None;
+    }
+    let lower_weight = level - level_number as f64;
+    let level_count = (usize::BITS - (width as usize).max(height as usize).leading_zeros()) as usize - 1;
+    let wanted = (level_number + usize::from(lower_weight > 0.0)).min(level_count);
+    if wanted == 0 {
+        return None;
+    }
+    let key = MipCacheKey {
+        blob_id,
+        width,
+        height,
+        level_number,
+        has_lower: lower_weight > 0.0,
+    };
+    let mut guard = mip_cache().lock().ok()?;
+    let pos = guard.entries.iter().position(|e| e.key == key)?;
+    let upper = guard.entries[pos].upper.clone()?;
+    let lower = guard.entries[pos].lower.clone();
+    guard.entries[pos].hits = guard.entries[pos].hits.saturating_add(1).min(3);
+    let last = guard.entries.len() - 1;
+    if pos != last {
+        let moved = guard.entries.remove(pos);
+        guard.entries.push(moved);
+    }
+    Some(MipLevels { upper, lower, lower_weight })
+}
+
 pub fn levels(image: &ImageData, transform: Affine) -> Option<MipLevels> {
-    let base = to_level(image)?;
+    if image.format != ImageFormat::Rgba8
+        || image.alpha_type != ImageAlphaType::AlphaPremultiplied
+        || image.width == 0
+        || image.height == 0
+    {
+        return None;
+    }
+    let (width, height) = (image.width as usize, image.height as usize);
+    let required = width.checked_mul(height)?.checked_mul(4)?;
+    let base_data = image.data.data();
+    if base_data.len() < required {
+        return None;
+    }
 
     let level = compute_level(transform)?;
     let level_number = level.floor() as usize;
@@ -204,14 +348,38 @@ pub fn levels(image: &ImageData, transform: Affine) -> Option<MipLevels> {
 
     // The levels below the image, down to the one the lower weight needs:
     // there are as many as it takes to bring the longer side to a pixel.
-    let level_count = (usize::BITS - base.width.max(base.height).leading_zeros()) as usize - 1;
+    let level_count = (usize::BITS - width.max(height).leading_zeros()) as usize - 1;
     let wanted = (level_number + usize::from(lower_weight > 0.0)).min(level_count);
     if wanted == 0 {
         return None;
     }
 
+    let key = MipCacheKey {
+        blob_id: image.data.id(),
+        width: image.width,
+        height: image.height,
+        level_number,
+        has_lower: lower_weight > 0.0,
+    };
+    if let Ok(mut guard) = mip_cache().lock() {
+        if let Some(pos) = guard.entries.iter().position(|e| e.key == key) {
+            guard.entries[pos].hits = guard.entries[pos].hits.saturating_add(1).min(3);
+            let entry = guard.entries[pos].clone();
+            let last = guard.entries.len() - 1;
+            if pos != last {
+                let moved = guard.entries.remove(pos);
+                guard.entries.push(moved);
+            }
+            let upper = entry
+                .upper
+                .unwrap_or_else(|| Prefiltered { image: image.clone(), scale_x: 1.0, scale_y: 1.0 });
+            return Some(MipLevels { upper, lower: entry.lower, lower_weight });
+        }
+    }
+
+    // Downsample directly from borrowed base pixels without copying the full-resolution image.
     let mut smaller = Vec::with_capacity(wanted);
-    let mut current = downsample(&base);
+    let mut current = downsample_slice(&base_data[..required], width, height);
     for _ in 1..wanted {
         let next = downsample(&current);
         smaller.push(current);
@@ -223,13 +391,44 @@ pub fn levels(image: &ImageData, transform: Affine) -> Option<MipLevels> {
     // drawn smaller than its smallest level: that one is then the upper
     // level and has no lower one.
     let lower = if lower_weight > 0.0 && smaller.len() > level_number { smaller.pop() } else { None };
-    let upper = match smaller.pop() {
-        Some(upper) => to_prefiltered(upper, image),
-        // The image itself, with its own pixels: nothing is copied.
-        None => Prefiltered { image: image.clone(), scale_x: 1.0, scale_y: 1.0 },
-    };
+    let cached_upper = smaller.pop().map(|upper| to_prefiltered(upper, image));
+    let lower = lower.map(|lower| to_prefiltered(lower, image));
+    let entry_bytes = cached_upper.as_ref().map_or(0, prefiltered_bytes) + lower.as_ref().map_or(0, prefiltered_bytes);
 
-    Some(MipLevels { upper, lower: lower.map(|lower| to_prefiltered(lower, image)), lower_weight })
+    let mut evicted_ids = Vec::new();
+    if entry_bytes <= MIP_CACHE_MAX_BYTES {
+        if let Ok(mut guard) = mip_cache().lock() {
+            while !guard.entries.is_empty()
+                && (guard.entries.len() >= MIP_CACHE_CAPACITY
+                    || guard.total_bytes.saturating_add(entry_bytes) > MIP_CACHE_MAX_BYTES)
+            {
+                // Scan-resistant eviction: evict the oldest cold (0-hit) entry first; fall back
+                // to cooling/evicting the oldest entry if all entries are hot.
+                let victim_idx = guard
+                    .entries
+                    .iter()
+                    .position(|e| e.hits == 0)
+                    .unwrap_or(0);
+                let evicted = guard.entries.remove(victim_idx);
+                guard.total_bytes = guard.total_bytes.saturating_sub(evicted.bytes);
+                evicted.generated_blob_ids(&mut evicted_ids);
+            }
+            guard.total_bytes = guard.total_bytes.saturating_add(entry_bytes);
+            guard.entries.push(CachedMipEntry {
+                key,
+                upper: cached_upper.clone(),
+                lower: lower.clone(),
+                bytes: entry_bytes,
+                hits: 0,
+            });
+        }
+    }
+    if !evicted_ids.is_empty() {
+        crate::scene::image_textures::retire_blob_ids(&evicted_ids);
+    }
+
+    let upper = cached_upper.unwrap_or_else(|| Prefiltered { image: image.clone(), scale_x: 1.0, scale_y: 1.0 });
+    Some(MipLevels { upper, lower, lower_weight })
 }
 
 impl MipLevels {
@@ -312,6 +511,51 @@ pub fn fill_with_levels(
     sink.fill(
         path,
         Fill::NonZero,
+        transform,
+        &paint(lower, levels.lower_weight),
+        BlendMode::new(Mix::Normal, Compose::Plus),
+        anti_alias,
+    );
+    sink.pop_layer();
+}
+
+/// Like [`fill_with_levels`], filling an axis-aligned rectangle via `sink.fill_rect`
+/// to avoid `BezPath` allocation and preserve `RecordedDraw::Rect` fast paths.
+pub(crate) fn fill_rect_with_levels(
+    sink: &mut dyn IVelloSceneSink,
+    rect: kurbo::Rect,
+    transform: Affine,
+    image_transform: Affine,
+    levels: &MipLevels,
+    alpha: f32,
+    anti_alias: bool,
+) {
+    let paint = |level: &Prefiltered, share: f64| VelloScenePaint {
+        brush: VelloSceneBrush::Image(VelloSceneImage {
+            image: level.image.clone(),
+            x_extend: Extend::Pad,
+            y_extend: Extend::Pad,
+            quality: ImageQuality::Medium,
+            alpha: alpha * share as f32,
+        }),
+        transform: image_transform * Affine::scale_non_uniform(1.0 / level.scale_x, 1.0 / level.scale_y),
+    };
+
+    let Some(lower) = &levels.lower else {
+        sink.fill_rect(rect, transform, &paint(&levels.upper, 1.0), BlendMode::default(), anti_alias);
+        return;
+    };
+
+    sink.push_layer(BlendMode::default(), 1.0);
+    sink.fill_rect(
+        rect,
+        transform,
+        &paint(&levels.upper, 1.0 - levels.lower_weight),
+        BlendMode::default(),
+        anti_alias,
+    );
+    sink.fill_rect(
+        rect,
         transform,
         &paint(lower, levels.lower_weight),
         BlendMode::new(Mix::Normal, Compose::Plus),

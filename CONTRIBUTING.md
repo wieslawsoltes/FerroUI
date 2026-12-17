@@ -72,22 +72,55 @@ The rules, with their reasons and the measured cases, are in
    (use typed `unsafe fn(&FerroObject)` function pointers or `#[repr(transparent)]` shared storage
    with trusted property-store reads such as `StoredRef`/`StoredWeakRef`); keep no single function
    above about 50 kB in the size report.
-8. State the reason next to each per-package `opt-level` of the browser and `dist` profiles.
+8. State the reason next to each per-package `opt-level` of the `browser`, `dist`, and `dist-pgo` profiles.
 9. Record the size before and after in every pull request that changes it
    (`scripts/browser/module-sizes.mjs`, `scripts/browser/wasm-size-report.py --map`, the input
    `samples` of the Performance workflow); start-up, gated on the first frame, does not get
    slower.
 10. Do not add a rarely called member to a start-up platform vtable; expose it through an extension
     trait and lazy state (docs/binary-size.md, section 10, rule 10).
-11. Use compiler and toolchain features for OOP trimming before adding invasive manual boilerplate:
-    constant-fold type checks with `TypeId::of::<T>()`, keep optional dialog/subsystem metadata
-    lazy, support `--cfg ferroui_no_reflection` for compiled-only builds, and validate shipping
-    builds with `-C llvm-args=-enable-machine-outliner=always` (ARM64) and
-    `tools/ferroui-llvm-pass` (`scripts/ferroui-llvm-trim.py`).
+11. Use compiler and toolchain features for OOP trimming and profile-guided layout before adding
+    invasive manual boilerplate: constant-fold type checks with `TypeId::of::<T>()`, keep optional
+    dialog/subsystem metadata lazy, support `--cfg ferroui_no_reflection` for compiled-only builds,
+    and validate shipping builds with `-C llvm-args=-enable-machine-outliner=always` (ARM64),
+    `tools/ferroui-llvm-pass` (`scripts/ferroui-llvm-trim.py`, optionally with `--pgo-profile`),
+    LLVM IRPGO (`--profile dist-pgo`, `scripts/perf/pgo_build.py`), and startup symbol ordering
+    (`scripts/perf/gen_order_file.py`).
 
 `python3 scripts/conventions/size-rules.py --check --duplicates` checks rules 1 and 5 (the
 conventions job of CI runs it). A new case is fixed, or recorded with its reason in
 `scripts/conventions/size-rules-allowlist.txt`.
+
+`python3 scripts/ci/check_feature_coherence.py --check-wasm` verifies Cargo feature coherence across
+multi-target graphs (preventing silent feature-unification splits across shared `ferroui-base`
+dependencies and keeping `wasm32-unknown-emscripten` free of native-only leaf features); CI runs it
+in the conventions job.
+
+## C ABI: pay only for what you use
+
+A C application links the part of the ABI it uses, and nothing else may grow its library. The
+gate is docs/c-abi.md, section 17.2; the design is #2118.
+
+1. Put a new area of the C ABI in a crate of its own (`ferroui-capi-<area>`), an optional
+   dependency of `ferroui-capi` behind the feature of the area, listed in the `areas` of the API
+   model with its pay-for-use budget. The core crate keeps its dependencies.
+2. Add no global roots: no `#[used]`, no link-section registries, no constructors and no static
+   tables that name generated functions. A table of functions is generated per selection.
+3. Write thin shims: a small, non-generic function per call that calls a non-generic core, with
+   the panic boundary, the check of the thread and the error reporting in shared helpers.
+4. Resolve symbols lazily in the bindings, so a library built for a selection loads and an absent
+   call reports `FERRO_NOT_SUPPORTED`.
+5. Put the rows of the size gate in the pull request: the Performance workflow with `capi` and a
+   `baseline` (`capi_growth` names the manifests that use the change). The per-application
+   libraries and the static programs of the manifests that do not use the change stay at +0.
+6. Give a reason in the pull request for a new dependency of the core
+   (`scripts/capi/allowed-dependencies.json`, checked by `python3 scripts/capi/size_gate.py
+   deps`).
+7. **C ABI coverage gate (#2103):** every new public API item comes with its C path (regenerate
+   the ABI, model and bindings with `python3 scripts/generate_api_model.py` and the binding
+   generators) or an explicit exclusion with a concrete reason in `bindings/model/exclusions.json`
+   (checked by `python3 scripts/capi/coverage_gate.py --check-stale`, docs/c-abi.md, section 20.4).
+   Stale exclusions that no longer match any uncovered item must be removed.
 
 ## Performance benchmark gates: frame-time-over-time rule
 

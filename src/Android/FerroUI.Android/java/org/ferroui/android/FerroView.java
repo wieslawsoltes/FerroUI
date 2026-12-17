@@ -31,6 +31,8 @@ public final class FerroView extends FrameLayout implements ViewTreeObserver.OnG
     private static final int CALL_BASE = 4;
 
     private long nativeHandle;
+    private final int[] singlePointerScratch = new int[2];
+    private final float[] singleValueScratch = new float[4];
 
     public FerroView(Context context) {
         super(context);
@@ -189,19 +191,28 @@ public final class FerroView extends FrameLayout implements ViewTreeObserver.OnG
      */
     private int forwardMotionEvent(MotionEvent e) {
         int actionMasked = e.getActionMasked();
-        int pointerCount = e.getPointerCount();
+        // From API 33 the system can reject only the pointer going up (an accidental contact such
+        // as a palm): it is forwarded as the cancel of that one contact, and the other contacts
+        // stay active. A real ACTION_CANCEL still carries every contact of the gesture.
+        boolean canceledPointer = Build.VERSION.SDK_INT >= 33
+                && actionMasked == MotionEvent.ACTION_POINTER_UP
+                && (e.getFlags() & MotionEvent.FLAG_CANCELED) != 0;
+        int pointerCount = canceledPointer ? 1 : e.getPointerCount();
         int historySize = actionMasked == MotionEvent.ACTION_MOVE ? e.getHistorySize() : 0;
 
-        int[] pointers = new int[pointerCount * 2];
-        float[] values = new float[pointerCount * 4 * (1 + historySize)];
+        int[] pointers = pointerCount == 1 ? singlePointerScratch : new int[pointerCount * 2];
+        float[] values = (pointerCount == 1 && historySize == 0)
+                ? singleValueScratch
+                : new float[pointerCount * 4 * (1 + historySize)];
         int at = 0;
         for (int index = 0; index < pointerCount; index++) {
-            pointers[index * 2] = e.getPointerId(index);
-            pointers[index * 2 + 1] = e.getToolType(index);
-            values[at++] = e.getX(index);
-            values[at++] = e.getY(index);
-            values[at++] = e.getPressure(index);
-            values[at++] = e.getOrientation(index);
+            int sourceIndex = canceledPointer ? e.getActionIndex() : index;
+            pointers[index * 2] = e.getPointerId(sourceIndex);
+            pointers[index * 2 + 1] = e.getToolType(sourceIndex);
+            values[at++] = e.getX(sourceIndex);
+            values[at++] = e.getY(sourceIndex);
+            values[at++] = e.getPressure(sourceIndex);
+            values[at++] = e.getOrientation(sourceIndex);
         }
         for (int index = 0; index < pointerCount; index++) {
             for (int pos = 0; pos < historySize; pos++) {
@@ -215,8 +226,8 @@ public final class FerroView extends FrameLayout implements ViewTreeObserver.OnG
         return nativeMotionEvent(
                 nativeHandle,
                 e.getEventTime(),
-                actionMasked,
-                e.getActionIndex(),
+                canceledPointer ? MotionEvent.ACTION_CANCEL : actionMasked,
+                canceledPointer ? 0 : e.getActionIndex(),
                 e.getMetaState(),
                 e.getButtonState(),
                 e.getActionButton(),

@@ -19,6 +19,10 @@ use std::{
 #[path = "effects.rs"]
 mod effects;
 #[cfg(feature = "metal")]
+pub(crate) fn trim_caches() {
+    effects::trim_caches();
+}
+#[cfg(feature = "metal")]
 #[path = "tiles.rs"]
 mod tiles;
 

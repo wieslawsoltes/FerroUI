@@ -20,7 +20,9 @@ use progpu_native_sys::progpu::*;
 use progpu_native_sys::webgpu::*;
 use std::any::Any;
 use std::cell::{Cell, RefCell};
-use std::ffi::{c_char, c_int, c_void, CStr};
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+use std::ffi::c_int;
+use std::ffi::{c_char, c_void, CStr};
 use std::io;
 use std::ptr;
 use std::rc::Rc;
@@ -57,10 +59,19 @@ fn pipelining_mode() -> PipeliningMode {
     *MODE.get_or_init(|| match std::env::var("FERROUI_PROGPU_PIPELINING").ok().as_deref().map(str::trim) {
         Some("off" | "0" | "false") => PipeliningMode::Off,
         Some("on" | "1" | "true") => PipeliningMode::On,
+        Some("adaptive" | "auto") => PipeliningMode::Adaptive,
+        // Android Vulkan drivers (tile-based Adreno/Mali and emulator gfxstream) penalize
+        // multi-band `LOAD_OP_LOAD` render passes and duplicate per-worker glyph/path atlases,
+        // so default Android to the fused 1-submit direct retained-layer path (`RenderAndCopy`)
+        // unless explicitly opted in via `FERROUI_PROGPU_PIPELINING=on|adaptive`.
+        #[cfg(target_os = "android")]
+        _ => PipeliningMode::Off,
+        #[cfg(not(target_os = "android"))]
         _ => PipeliningMode::Adaptive,
     })
 }
 
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 fn performance_cores_of_the_system() -> Option<usize> {
     unsafe extern "C" {
         fn sysctlbyname(
@@ -73,7 +84,7 @@ fn performance_cores_of_the_system() -> Option<usize> {
     }
     let mut cores: i32 = 0;
     let mut length = std::mem::size_of::<i32>();
-    // SAFETY: `hw.perflevel0.physicalcpu` is a read-only macOS sysctl returning a single `i32`.
+    // SAFETY: `hw.perflevel0.physicalcpu` is a read-only Apple sysctl returning a single `i32`.
     let status = unsafe {
         sysctlbyname(
             c"hw.perflevel0.physicalcpu".as_ptr(),
@@ -84,6 +95,112 @@ fn performance_cores_of_the_system() -> Option<usize> {
         )
     };
     (status == 0 && cores > 0).then_some(cores as usize)
+}
+
+#[cfg(windows)]
+fn performance_cores_of_the_system() -> Option<usize> {
+    const RELATION_PROCESSOR_CORE: u32 = 0;
+    const ERROR_INSUFFICIENT_BUFFER: u32 = 122;
+
+    #[repr(C)]
+    struct SystemLogicalProcessorInformationExHeader {
+        relationship: u32,
+        size: u32,
+        flags: u8,
+        efficiency_class: u8,
+    }
+
+    unsafe extern "system" {
+        fn GetLogicalProcessorInformationEx(
+            relationship_type: u32,
+            buffer: *mut u8,
+            returned_length: *mut u32,
+        ) -> i32;
+        fn GetLastError() -> u32;
+    }
+
+    let mut len: u32 = 0;
+    // SAFETY: querying required buffer size with null pointer.
+    let ok = unsafe {
+        GetLogicalProcessorInformationEx(RELATION_PROCESSOR_CORE, ptr::null_mut(), &raw mut len)
+    };
+    if ok != 0 || unsafe { GetLastError() } != ERROR_INSUFFICIENT_BUFFER || len == 0 {
+        return None;
+    }
+    let mut buf = vec![0u8; len as usize];
+    // SAFETY: `buf` is sized to `len` bytes returned by the first call.
+    if unsafe { GetLogicalProcessorInformationEx(RELATION_PROCESSOR_CORE, buf.as_mut_ptr(), &raw mut len) } == 0 {
+        return None;
+    }
+    let total = (len as usize).min(buf.len());
+    let mut offset = 0usize;
+    let mut max_class = 0u8;
+    let mut counts = [0usize; 256];
+    let mut core_total = 0usize;
+    while offset + std::mem::size_of::<SystemLogicalProcessorInformationExHeader>() <= total {
+        // SAFETY: header is read unaligned from valid `buf[offset..]`.
+        let hdr = unsafe {
+            ptr::read_unaligned(
+                buf.as_ptr().add(offset) as *const SystemLogicalProcessorInformationExHeader,
+            )
+        };
+        let entry_size = hdr.size as usize;
+        if entry_size < std::mem::size_of::<SystemLogicalProcessorInformationExHeader>()
+            || offset + entry_size > total
+        {
+            break;
+        }
+        if hdr.relationship == RELATION_PROCESSOR_CORE {
+            max_class = max_class.max(hdr.efficiency_class);
+            counts[hdr.efficiency_class as usize] += 1;
+            core_total += 1;
+        }
+        offset += entry_size;
+    }
+    let p_cores = counts[max_class as usize];
+    if p_cores > 0 {
+        Some(p_cores)
+    } else if core_total > 0 {
+        Some(core_total)
+    } else {
+        None
+    }
+}
+
+#[cfg(any(target_os = "linux", target_os = "android"))]
+fn performance_cores_of_the_system() -> Option<usize> {
+    let entries = std::fs::read_dir("/sys/devices/system/cpu").ok()?;
+    let mut max_cap = 0u32;
+    let mut min_cap = u32::MAX;
+    let mut caps = Vec::new();
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else { continue };
+        if !name.starts_with("cpu") || !name[3..].bytes().all(|b| b.is_ascii_digit()) {
+            continue;
+        }
+        let cap_path = entry.path().join("cpu_capacity");
+        if let Ok(raw) = std::fs::read_to_string(cap_path) {
+            if let Ok(cap) = raw.trim().parse::<u32>() {
+                if cap > 0 {
+                    max_cap = max_cap.max(cap);
+                    min_cap = min_cap.min(cap);
+                    caps.push(cap);
+                }
+            }
+        }
+    }
+    if caps.is_empty() || max_cap == min_cap {
+        return None;
+    }
+    let threshold = (max_cap * 3) / 4;
+    let perf = caps.into_iter().filter(|&c| c >= threshold).count();
+    (perf > 0).then_some(perf)
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "ios", windows, target_os = "linux", target_os = "android")))]
+fn performance_cores_of_the_system() -> Option<usize> {
+    None
 }
 
 fn configured_band_count() -> usize {
@@ -346,8 +463,8 @@ impl ProGpuWorker {
         unsafe { wgpuDevicePoll(device as WGPUDevice, 0, ptr::null()) };
 
         let engine_format = match format {
-            TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM as u32,
-            TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM as u32,
+            TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM,
+            TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM,
         };
         let options = progpu_native_dawn_engine_options {
             struct_size: std::mem::size_of::<progpu_native_dawn_engine_options>() as u32,
@@ -508,7 +625,7 @@ impl ProGpuWorker {
         for img in &shared.images {
             bindings.push(progpu_native_scene_external_image_binding {
                 struct_size: std::mem::size_of::<progpu_native_scene_external_image_binding>() as u32,
-                flags: PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_PRIMARY as u32,
+                flags: PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_PRIMARY,
                 resource_id: img.resource_id,
                 generation: img.generation,
                 texture_view: img.view,
@@ -538,7 +655,7 @@ impl ProGpuWorker {
         frame.dpi_scale = 1.0;
         frame.target_view = shared.target_view;
         if let Some((y0, y1)) = job.band {
-            frame.flags |= PROGPU_NATIVE_SCENE_FRAME_DAMAGE_RECT as u32;
+            frame.flags |= PROGPU_NATIVE_SCENE_FRAME_DAMAGE_RECT;
             frame.damage_x = 0.0;
             frame.damage_y = y0 as f32;
             frame.damage_width = shared.width as f32;
@@ -554,7 +671,7 @@ impl ProGpuWorker {
                 }
                 None => {
                     frame.clear_color = progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
-                    frame.flags |= PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET as u32;
+                    frame.flags |= PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET;
                 }
             }
         } else {
@@ -570,13 +687,13 @@ impl ProGpuWorker {
                 None => {
                     frame.clear_color = progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
                     if shared.preserve {
-                        frame.flags |= PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET as u32;
+                        frame.flags |= PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET;
                     }
                 }
             }
         }
         if report_perf && crate::perf::stages() {
-            frame.flags |= PROGPU_NATIVE_SCENE_FRAME_CAPTURE_CPU_STAGES as u32;
+            frame.flags |= PROGPU_NATIVE_SCENE_FRAME_CAPTURE_CPU_STAGES;
         }
         let mut scene_metrics: progpu_native_scene_metrics = unsafe { std::mem::zeroed() };
         scene_metrics.struct_size = std::mem::size_of::<progpu_native_scene_metrics>() as u32;
@@ -682,8 +799,10 @@ struct Inner {
     last_stream_bytes: Cell<usize>,
     /// Dirty row span `[y0, y1)` of the current frame, set by `ServerCompositionTarget`.
     frame_dirty_rows: Cell<Option<(i32, i32)>>,
+    format: TargetFormat,
     size: PixelSize,
     dpi: Vector,
+    frame_target_scaling: Option<Rc<Cell<f64>>>,
     failed: Cell<bool>,
 }
 
@@ -769,7 +888,7 @@ impl Inner {
         let (instance, device, queue) = gpu.device().raw_handles();
         let mut spawned = Vec::with_capacity(desired);
         for index in 0..desired {
-            if let Some(worker) = ProGpuWorker::spawn(index, instance, device, queue, TargetFormat::Bgra8) {
+            if let Some(worker) = ProGpuWorker::spawn(index, instance, device, queue, self.format) {
                 spawned.push(worker);
             } else {
                 break;
@@ -826,9 +945,7 @@ impl Inner {
     }
 
     fn execute_staged_direct(&self, present_dst: Option<(WGPUTexture, Option<WGPUTextureView>, u32, u32)>) -> Option<Instant> {
-        let Some((mut recording, started)) = self.staged_direct.borrow_mut().take() else {
-            return None;
-        };
+        let (mut recording, started) = self.staged_direct.borrow_mut().take()?;
         if let (Some(engine), Some(texture)) = (&self.engine, &self.texture) {
             let (tw, th) = (texture.width(), texture.height());
             let mut deferred_resize_copy: Option<(WGPUTexture, Option<WGPUTextureView>, u32, u32, bool)> = None;
@@ -856,6 +973,7 @@ impl Inner {
                     }
                 }
                 Err(error) => {
+                    engine.clear_present_copy();
                     self.failed.set(true);
                     notes::failure(&format!("a layer was not drawn: {error}"));
                 }
@@ -870,26 +988,52 @@ impl Inner {
     }
 }
 
-/// A `BGRA8Unorm` window backing layer for `MetalRenderTarget` that runs directly on light frames
-/// and pipelines multi-band parallel scene compilation + WebGPU encoding + GPU execution on worker
-/// threads for sustained heavy frames.
+/// A format-matched (`BGRA8Unorm` or `RGBA8Unorm`) window backing layer that runs directly on
+/// light frames and pipelines multi-band parallel scene compilation + WebGPU encoding + GPU
+/// execution on worker threads for sustained heavy frames.
 pub(crate) struct ProGpuPipelinedLayer {
     inner: Rc<Inner>,
 }
 
 impl ProGpuPipelinedLayer {
+    #[allow(dead_code)]
     pub(crate) fn new(gpu: Option<Rc<Gpu>>, size: PixelSize, dpi: Vector) -> Self {
-        Self::new_with_mode(gpu, size, dpi, pipelining_mode())
+        Self::new_with_format(gpu, size, dpi, TargetFormat::Bgra8, None)
     }
 
+    pub(crate) fn new_with_format(
+        gpu: Option<Rc<Gpu>>,
+        size: PixelSize,
+        dpi: Vector,
+        format: TargetFormat,
+        frame_target_scaling: Option<Rc<Cell<f64>>>,
+    ) -> Self {
+        Self::new_with_format_and_mode(gpu, size, dpi, format, pipelining_mode(), frame_target_scaling)
+    }
+
+    #[cfg(test)]
     fn new_with_mode(gpu: Option<Rc<Gpu>>, size: PixelSize, dpi: Vector, mode: PipeliningMode) -> Self {
-        let engine = gpu.as_ref().and_then(|g| g.bgra_layer().cloned());
+        Self::new_with_format_and_mode(gpu, size, dpi, TargetFormat::Bgra8, mode, None)
+    }
+
+    fn new_with_format_and_mode(
+        gpu: Option<Rc<Gpu>>,
+        size: PixelSize,
+        dpi: Vector,
+        format: TargetFormat,
+        mode: PipeliningMode,
+        frame_target_scaling: Option<Rc<Cell<f64>>>,
+    ) -> Self {
+        let engine = gpu.as_ref().and_then(|g| match format {
+            TargetFormat::Bgra8 => g.bgra_layer().cloned(),
+            TargetFormat::Rgba8 => g.offscreen().cloned(),
+        });
         let texture = gpu.as_ref().filter(|_| engine.is_some()).map(|g| {
             GpuTexture::new_with_format(
                 g.device(),
                 size.width.max(1) as u32,
                 size.height.max(1) as u32,
-                WGPUTextureFormat_BGRA8Unorm,
+                format.texture_format(),
             )
         });
         let height = texture.as_ref().map_or(size.height.max(1) as u32, |t| t.height());
@@ -913,10 +1057,19 @@ impl ProGpuPipelinedLayer {
                 has_rendered_once: Cell::new(false),
                 last_stream_bytes: Cell::new(0),
                 frame_dirty_rows: Cell::new(None),
+                format,
                 size,
                 dpi,
+                frame_target_scaling,
                 failed: Cell::new(false),
             }),
+        }
+    }
+
+    fn pixel_format(&self) -> PixelFormat {
+        match self.inner.format {
+            TargetFormat::Bgra8 => PixelFormat::BGRA8888,
+            TargetFormat::Rgba8 => PixelFormat::RGBA8888,
         }
     }
 }
@@ -940,7 +1093,7 @@ impl IBitmapImpl for ProGpuPipelinedLayer {
             return Err(io::Error::new(io::ErrorKind::Unsupported, "a layer without a device has no content to encode"));
         };
         let (width, height) = (texture.width(), texture.height());
-        encode(&texture.read(), width, height, width as usize * 4, PixelFormat::BGRA8888, AlphaFormat::Premul, stream, options)
+        encode(&texture.read(), width, height, width as usize * 4, self.pixel_format(), AlphaFormat::Premul, stream, options)
     }
 
     fn dispose(&self) {
@@ -1131,6 +1284,9 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
             })),
         )
         .with_viewport(self.inner.size);
+        if let Some(scaling) = &self.inner.frame_target_scaling {
+            ctx = ctx.with_frame_target_scaling(scaling.clone());
+        }
         if use_band_clear {
             ctx = ctx.with_band_clear();
         }
@@ -1140,7 +1296,7 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
     fn create_shared_snapshot(&self) -> Arc<SharedBitmapImpl> {
         self.complete_pending_frame();
         let size = self.inner.size;
-        let bitmap = ProGpuBitmap::new(size, self.inner.dpi, PixelFormat::BGRA8888, AlphaFormat::Premul);
+        let bitmap = ProGpuBitmap::new(size, self.inner.dpi, self.pixel_format(), AlphaFormat::Premul);
         if let Some(texture) = &self.inner.texture {
             if texture.width() == size.width as u32 && texture.height() == size.height as u32 {
                 bitmap.set_pixels(&texture.read());
@@ -1289,7 +1445,7 @@ mod tests {
         assert_eq!(px_single.len(), px_bands.len());
         let mut max_diff = 0u8;
         let mut diff_pixels = 0usize;
-        for (a, b) in px_single.chunks_exact(4).zip(px_bands.chunks_exact(4)) {
+        for (a, b) in px_single.as_chunks::<4>().0.iter().zip(px_bands.as_chunks::<4>().0.iter()) {
             let d = (0..4).map(|c| a[c].abs_diff(b[c])).max().unwrap_or(0);
             if d > 0 {
                 diff_pixels += 1;
@@ -1343,7 +1499,7 @@ mod tests {
             groups: None,
             frame_clear: None,
             has_effects: false,
-            #[cfg(target_os = "macos")]
+            #[cfg(not(target_os = "emscripten"))]
             present_blit: None,
         };
         rec.render(&engine, texture.view(), width, height, false).unwrap();
@@ -1539,7 +1695,7 @@ mod tests {
             groups: None,
             frame_clear: None,
             has_effects: true,
-            #[cfg(target_os = "macos")]
+            #[cfg(not(target_os = "emscripten"))]
             present_blit: None,
         };
         rec.render(&engine, texture.view(), width, height, false).unwrap();
@@ -1582,7 +1738,7 @@ mod tests {
             groups: None,
             frame_clear: None,
             has_effects: false,
-            #[cfg(target_os = "macos")]
+            #[cfg(not(target_os = "emscripten"))]
             present_blit: None,
         };
         rec1.render(&engine, texture.view(), width, height, false).unwrap();
@@ -1607,7 +1763,7 @@ mod tests {
             groups: None,
             frame_clear: None,
             has_effects: true,
-            #[cfg(target_os = "macos")]
+            #[cfg(not(target_os = "emscripten"))]
             present_blit: None,
         };
         rec2.render(&engine, texture.view(), width, height, true).unwrap();
@@ -1648,7 +1804,7 @@ mod tests {
             groups: None,
             frame_clear: None,
             has_effects: false,
-            #[cfg(target_os = "macos")]
+            #[cfg(not(target_os = "emscripten"))]
             present_blit: None,
         };
         rec1.render(&engine, texture.view(), width, height, false).unwrap();
@@ -1682,7 +1838,7 @@ mod tests {
             groups: None,
             frame_clear: None,
             has_effects: true,
-            #[cfg(target_os = "macos")]
+            #[cfg(not(target_os = "emscripten"))]
             present_blit: None,
         };
         rec2.render(&engine, texture.view(), width, height, true).unwrap();
