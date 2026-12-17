@@ -69,7 +69,8 @@ pub use sources::BrowserFetchSourceProvider;
 pub use sources::HttpSourceProvider;
 pub use sources::{
     is_network_uri, read_limited, AssetSourceProvider, DataUriSourceProvider, HttpImageOptions,
-    IImageSourceProvider, ImageSourcePayload, LocalFileSourceProvider, DEFAULT_MAX_SOURCE_BYTES,
+    IImageSourceProvider, ImageSourcePayload, LocalFileSourceProvider, WebResourceSourceProvider,
+    DEFAULT_MAX_SOURCE_BYTES,
 };
 pub use types::{
     ImageCacheKey, ImageFetchRequest, ImageLoadError, ImageLoadPriority, ImageLoadState,
