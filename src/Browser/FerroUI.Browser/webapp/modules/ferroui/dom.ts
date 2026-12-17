@@ -1,4 +1,5 @@
 import { FerroExports } from "./ferroExports";
+import { isWindowLike, ownerDocumentOf } from "./realm";
 
 export class FerroDOM {
     public static getGlobalThis() {
@@ -10,15 +11,15 @@ export class FerroDOM {
     }
 
     static getFirstElementById(className: string, parent: HTMLElement | Window): Element | null {
-        const parentNode = parent instanceof Window
+        const parentNode = isWindowLike(parent)
             ? parent.document
-            : parent.ownerDocument;
+            : ownerDocumentOf(parent);
 
         return parentNode.getElementById(className);
     }
 
     static getFirstElementByClassName(className: string, parent: HTMLElement | Window): Element | null {
-        const parentNode = parent instanceof Window
+        const parentNode = isWindowLike(parent)
             ? parent.document
             : parent;
 
@@ -28,8 +29,9 @@ export class FerroDOM {
 
     static createFerroCanvas(host: HTMLElement): HTMLCanvasElement {
         const containerId = host.getAttribute("data-containerId") ?? "0000";
+        const doc = ownerDocumentOf(host);
 
-        const canvas = document.createElement("canvas");
+        const canvas = doc.createElement("canvas");
         canvas.id = `canvas${containerId}`;
         canvas.classList.add("ferroui-canvas");
         canvas.style.width = "100%";
@@ -47,11 +49,14 @@ export class FerroDOM {
     }
 
     static detachCanvas(host: HTMLElement, canvas: HTMLCanvasElement): void {
-        host.removeChild(canvas);
+        if (canvas.parentNode === host) {
+            host.removeChild(canvas);
+        }
     }
 
     static createFerroHost(host: HTMLElement) {
         const containerId = Math.random().toString(36).replace(/[^a-z]+/g, "").substr(2, 10);
+        const doc = ownerDocumentOf(host);
 
         // Root element
         host.classList.add("ferroui-container");
@@ -68,7 +73,7 @@ export class FerroDOM {
         // Canvas is lazily created depending on the rendering mode. See createFerroCanvas usage.
 
         // Native controls host
-        const nativeHost = document.createElement("div");
+        const nativeHost = doc.createElement("div");
         nativeHost.id = `nativeHost${containerId}`;
         nativeHost.classList.add("ferroui-native-host");
         nativeHost.style.left = "0px";
@@ -89,7 +94,7 @@ export class FerroDOM {
         // mirrored (accessibility.ts). Like the native host it has no size of its own; its elements
         // are positioned from its corner, the corner of the view. It lies over the canvas and under
         // the native controls.
-        const accessibilityHost = document.createElement("div");
+        const accessibilityHost = doc.createElement("div");
         accessibilityHost.id = `accessibilityHost${containerId}`;
         accessibilityHost.classList.add("ferroui-accessibility-host");
         accessibilityHost.style.left = "0px";
@@ -101,7 +106,7 @@ export class FerroDOM {
         accessibilityHost.style.zIndex = "1";
 
         // IME
-        const inputElement = document.createElement("input");
+        const inputElement = doc.createElement("input");
         inputElement.id = `inputElement${containerId}`;
         inputElement.classList.add("ferroui-input-element");
         // Not in the original: the element takes the focus only when the framework gives it, so
@@ -138,7 +143,7 @@ export class FerroDOM {
         // its UTF-16 offsets, which an input of type text loses, and its native composition; it is
         // never replaced. Its paste is not blocked: a paste the framework does not take in its
         // keydown (a context menu, a virtual keyboard) arrives as a checked edit (textInput.ts).
-        const textInputElement = document.createElement("textarea");
+        const textInputElement = doc.createElement("textarea");
         textInputElement.id = `textInputElement${containerId}`;
         textInputElement.classList.add("ferroui-text-input-element");
         textInputElement.tabIndex = -1;
@@ -194,6 +199,17 @@ export class FerroDOM {
         }
     }
 
+    private static visibilityHook?: () => boolean;
+    private static themeSyncHook?: (isDarkMode: boolean) => void;
+
+    public static setMultiWindowHooks(
+        visibilityHook?: () => boolean,
+        themeSyncHook?: (isDarkMode: boolean) => void
+    ): void {
+        this.visibilityHook = visibilityHook;
+        this.themeSyncHook = themeSyncHook;
+    }
+
     public static initGlobalDomEvents(globalThis: Window): void {
         // Init Safe Area properties.
         globalThis.document.documentElement.style.setProperty("--ferro-sat", "env(safe-area-inset-top)");
@@ -211,6 +227,7 @@ export class FerroDOM {
             const reducedMotionMedia = globalThis.matchMedia("(prefers-reduced-motion: reduce)");
 
             colorSchemeMedia.addEventListener("change", (args: MediaQueryListEvent) => {
+                FerroDOM.themeSyncHook?.(args.matches);
                 FerroExports.DomHelper?.DarkModeChanged(args.matches, prefersContrastMedia.matches || forcedColorsMedia.matches);
             });
             prefersContrastMedia.addEventListener("change", (args: MediaQueryListEvent) => {
@@ -251,12 +268,18 @@ export class FerroDOM {
         }
 
         globalThis.document.addEventListener("visibilitychange", () => {
+            if (FerroDOM.visibilityHook?.() === true) {
+                return;
+            }
             FerroExports.DomHelper?.DocumentVisibilityChanged(globalThis.document.visibilityState);
         });
 
         // Report initial value.
         if (globalThis.document.visibilityState === "visible") {
             globalThis.setTimeout(() => {
+                if (FerroDOM.visibilityHook?.() === true) {
+                    return;
+                }
                 FerroExports.DomHelper?.DocumentVisibilityChanged(globalThis.document.visibilityState);
             }, 10);
         }

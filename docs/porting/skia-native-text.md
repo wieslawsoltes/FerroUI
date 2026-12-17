@@ -74,9 +74,10 @@ bindings build (Skia m153, skia-safe 0.153.3, `external/rust-skia-bindings`).
   A font without the axis, and a family whose name names an optical size (`Segoe UI Variable
   Display`), keep their typeface. The table above at 9 to 96 points is to be measured again.
 - Still to do: the same measurement against DirectWrite on Windows.
-- Windows is tuned already (docs/porting/text-rendering.md). That document's section 2.3 should be
-  checked: this Skia version's build appears to define `SK_GAMMA_APPLY_TO_A8` for every library
-  source (`BUILD.gn`), FreeType included.
+- Windows is tuned already (`docs/porting/text-rendering.md`). That document's sections 2.3, 2.4,
+  3.1, and 5.2 have been updated to confirm that Skia's `BUILD.gn` defines `SK_GAMMA_APPLY_TO_A8`
+  globally (including FreeType), and the browser target now uses calibrated FreeType contrast 0.2,
+  gamma 1.2, and `FontHinting::Slight`.
 
 ## 4. Size and speed
 

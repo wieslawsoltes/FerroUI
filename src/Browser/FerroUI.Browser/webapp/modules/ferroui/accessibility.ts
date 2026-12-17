@@ -1,4 +1,5 @@
 import { FerroExports } from "./ferroExports";
+import { isHtmlElementLike, ownerDocumentOf, ownerWindowOf } from "./realm";
 
 // Not in the original, whose browser backend draws to its canvas only: a screen reader finds nothing
 // in the page, and the element picker of the developer tools finds the canvas. The framework mirrors
@@ -65,8 +66,10 @@ class AccessibilityState {
     readonly elements = new Map<number, HTMLElement>();
     readonly inputProxies: readonly HTMLElement[];
     frame = 0;
+    frameWindow: (Window & typeof globalThis) | null = null;
     focused = 0;
     pointerDownInMirror = false;
+    onClick?: (event: MouseEvent) => void;
 
     constructor(
         readonly host: HTMLElement,
@@ -123,12 +126,19 @@ export class FerroAccessibility {
     // `topLevelId`: assistive-technology activations go to the framework while real pointer events
     // bubble to `container` (`input.ts`) without double-activating controls (#2219).
     public static attach(host: HTMLElement, container: HTMLElement, topLevelId: number): void {
+        const previous = (host as HostWithState)[STATE];
+        if (previous?.onClick) {
+            try {
+                host.removeEventListener("click", previous.onClick);
+            } catch {
+                // Ignore closed popup dead-object errors.
+            }
+        }
         const prefix = `ferroui-a11y-${container.getAttribute("data-containerId") ?? topLevelId}-`;
         const state = new AccessibilityState(host, container, topLevelId, prefix);
-        (host as HostWithState)[STATE] = state;
         host.addEventListener("pointerdown", (event) => {
             const target = event.target;
-            if (target instanceof HTMLElement && !target.classList.contains("ferroui-enable-accessibility")) {
+            if (isHtmlElementLike(target) && !target.classList.contains("ferroui-enable-accessibility")) {
                 state.pointerDownInMirror = true;
             }
         }, true);
@@ -139,9 +149,9 @@ export class FerroAccessibility {
         };
         container.addEventListener("pointerup", clearPointerDown, true);
         container.addEventListener("pointercancel", clearPointerDown, true);
-        host.addEventListener("click", (event) => {
+        const onClick = (event: MouseEvent) => {
             const target = event.target;
-            if (!(target instanceof HTMLElement)) {
+            if (!isHtmlElementLike(target)) {
                 return;
             }
             if (target.classList.contains("ferroui-enable-accessibility")) {
@@ -170,7 +180,10 @@ export class FerroAccessibility {
                 event.stopPropagation();
                 FerroExports.AccessibilityHelper?.OnAction(state.topLevelId, id, "click");
             }
-        });
+        };
+        state.onClick = onClick;
+        (host as HostWithState)[STATE] = state;
+        host.addEventListener("click", onClick);
     }
 
     // Asks for one call of the framework at the next animation frame, when it has changes to send.
@@ -179,8 +192,14 @@ export class FerroAccessibility {
         if (!state || state.frame !== 0) {
             return;
         }
-        state.frame = requestAnimationFrame(() => {
+        const win = ownerWindowOf(host);
+        const raf = typeof win.requestAnimationFrame === "function"
+            ? win.requestAnimationFrame.bind(win)
+            : requestAnimationFrame;
+        state.frameWindow = win;
+        state.frame = raf(() => {
             state.frame = 0;
+            state.frameWindow = null;
             // A probe of the page's tests (scripts/browser/navigation-cost.mjs) counts the frames of
             // the mirror and the time the framework takes for them; nothing is counted without one.
             const work = (globalThis as { __ferroAccessibilityWork?: AccessibilityWork }).__ferroAccessibilityWork;
@@ -236,7 +255,7 @@ export class FerroAccessibility {
         if (existing) {
             return;
         }
-        const button = document.createElement("button");
+        const button = ownerDocumentOf(host).createElement("button");
         button.type = "button";
         button.id = `${state.prefix}enable`;
         button.className = "ferroui-enable-accessibility";
@@ -265,8 +284,14 @@ export class FerroAccessibility {
             return;
         }
         if (state.frame !== 0) {
-            cancelAnimationFrame(state.frame);
+            const win = state.frameWindow ?? ownerWindowOf(host);
+            if (typeof win.cancelAnimationFrame === "function") {
+                win.cancelAnimationFrame(state.frame);
+            } else {
+                cancelAnimationFrame(state.frame);
+            }
             state.frame = 0;
+            state.frameWindow = null;
         }
         state.elements.clear();
         for (const child of Array.from(host.children)) {
@@ -313,12 +338,13 @@ export class FerroAccessibility {
         let element = state.elements.get(change.i);
         const isNew = !element;
         if (!element) {
-            element = document.createElement("div");
+            const doc = ownerDocumentOf(state.host);
+            element = doc.createElement("div");
             element.id = state.prefix + String(change.i);
             element.dataset.ferrouiId = String(change.i);
             element.style.cssText = ELEMENT_STYLE;
             // The text of the element: always its first node, before the elements of its children.
-            element.appendChild(document.createTextNode(change.t ?? ""));
+            element.appendChild(doc.createTextNode(change.t ?? ""));
             state.elements.set(change.i, element);
         }
 
@@ -346,7 +372,7 @@ export class FerroAccessibility {
         }
         if (!isNew && change.t !== undefined) {
             const text = element.firstChild;
-            if (text && text.nodeType === Node.TEXT_NODE) {
+            if (text && text.nodeType === 3) {
                 text.nodeValue = change.t;
             }
         }
