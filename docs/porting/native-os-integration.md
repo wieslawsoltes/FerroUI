@@ -151,6 +151,30 @@ that sets `IsEnabled`. The initialisation states that `perform_feedback`, which 
 rule 10); until then that path is upstream's and names nothing of `HapticFeedback`, so a window
 application without such controls links none of it. The long press a hold adds to an element
 without a feedback type of its own plays once `HapticFeedback` is in use.
+Android (#1836). `AndroidPlatformFeedback` maps each kind to the `HapticFeedbackConstants` constant
+that fits it on the API level of the device and performs it with one
+`View.performHapticFeedback(int)` call on the view of the top level (no `VIBRATE` permission; the
+platform plays nothing where the user turned touch feedback off). The constants added in API 30
+(`CONFIRM`, `REJECT`) and API 34 (`TOGGLE_ON`, `TOGGLE_OFF`, `GESTURE_THRESHOLD_ACTIVATE`,
+`SEGMENT_TICK`, `SEGMENT_FREQUENT_TICK`) fall back to an older one that feels alike:
+
+| Kind | API 34 and later | API 30 to 33 | API 26 to 29 |
+|---|---|---|---|
+| `Click` | `CONTEXT_CLICK` | `CONTEXT_CLICK` | `CONTEXT_CLICK` |
+| `LongPress` | `LONG_PRESS` | `LONG_PRESS` | `LONG_PRESS` |
+| `SelectionChanged` | `SEGMENT_FREQUENT_TICK` | `CLOCK_TICK` | `CLOCK_TICK` |
+| `ToggleOn` | `TOGGLE_ON` | `CONTEXT_CLICK` | `CONTEXT_CLICK` |
+| `ToggleOff` | `TOGGLE_OFF` | `CLOCK_TICK` | `CLOCK_TICK` |
+| `Confirm` | `CONFIRM` | `CONFIRM` | `VIRTUAL_KEY` |
+| `Reject` | `REJECT` | `REJECT` | `LONG_PRESS` |
+| `ThresholdReached` | `GESTURE_THRESHOLD_ACTIVATE` | `LONG_PRESS` | `LONG_PRESS` |
+| `Alignment`, `LevelChanged` | `SEGMENT_TICK` | `CONTEXT_CLICK` | `CONTEXT_CLICK` |
+| `TextHandleMove` | `TEXT_HANDLE_MOVE` | `TEXT_HANDLE_MOVE` | `TEXT_HANDLE_MOVE` from 27, none on 26 |
+
+The sound of a click (`FeedbackType` `Auto` or `Sound`) is `View.playSoundEffect(SoundEffectConstants.CLICK)`,
+which follows the touch sounds setting as the buttons of the platform do; the other kinds have no
+sound. The answer of `perform` is the answer of `performHapticFeedback`. Tests: the mapping table
+for every kind and API level in `android_platform_feedback.rs`.
 
 ### 3.5 Platform scrolling physics and overscroll (#1839)
 
