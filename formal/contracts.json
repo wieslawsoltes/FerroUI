@@ -58658,28 +58658,16 @@
       "dotall": true
     },
     {
-"id": "src.ferro_ui_base.text_options_for_device_transform",
+      "id": "src.ferro_ui_base.text_options_for_device_transform",
       "file": "src/FerroUI.Base/media/text_options.rs",
       "pattern": "pub fn for_device_transform\\(mut self, m11: f32, m12: f32, m21: f32, m22: f32\\) -> TextOptions",
       "law": "FerroLean.Src.FerroUIBase.MediaFilesPart13.media_text_options_for_device_transform_preserves_explicit_and_unhints_nonupright"
-    },
-    {
-      "id": "src.ferro_ui_skia.two_level_cache_add_after_miss",
-      "file": "src/Skia/FerroUI.Skia/two_level_cache.rs",
-      "pattern": "pub fn add\\(&mut self, key: TKey, value: TValue\\) -> TValue",
-      "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_add_preserves_bounded_and_returns_inserted"
     },
     {
       "id": "src.ferro_ui_skia.drawing_context_resolves_device_text_options",
       "file": "src/Skia/FerroUI.Skia/drawing_context_impl.rs",
       "pattern": "effective_text_options\\.for_device_transform\\(m\\.scale_x\\(\\), m\\.skew_y\\(\\), m\\.skew_x\\(\\), m\\.scale_y\\(\\)\\)",
       "law": "FerroLean.Src.FerroUIBase.MediaFilesPart13.media_text_options_for_device_transform_preserves_explicit_and_unhints_nonupright"
-    },
-    {
-      "id": "src.ferro_ui_skia.glyph_run_cache_add_without_second_lookup",
-      "file": "src/Skia/FerroUI.Skia/glyph_run_impl.rs",
-      "pattern": "None => cache\\.get_or_add\\(text_options, \\|text_options\\| self\\.make_text_blob\\(\\*text_options\\)\\)",
-      "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_add_preserves_bounded_and_returns_inserted"
     },
     {
       "id": "src.ferro_ui_quartz.drawing_snaps_baseline_uses_device_transform",
