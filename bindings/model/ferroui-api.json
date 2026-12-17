@@ -70592,7 +70592,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": -3221494103474755690,
+ "model_fingerprint": -5362731997853203952,
  "generated_areas": [
   {
    "name": "base",
@@ -71305,6 +71305,7 @@
     "ferro_i_readable_bitmap_impl_format",
     "ferro_i_readable_bitmap_impl_alpha_format",
     "ferro_i_readable_bitmap_impl_lock",
+    "ferro_i_readable_bitmap_impl_lock_buffer",
     "ferro_i_render_target_bitmap_impl_create_drawing_context",
     "ferro_i_drawing_context_impl_transform",
     "ferro_i_drawing_context_impl_set_transform",
@@ -74517,6 +74518,7 @@
     "ferro_writeable_bitmap_from_pixels",
     "ferro_writeable_bitmap_format",
     "ferro_writeable_bitmap_lock",
+    "ferro_writeable_bitmap_lock_buffer",
     "ferro_writeable_bitmap_copy_pixels",
     "ferro_immutable_conic_gradient_brush_new",
     "ferro_immutable_conic_gradient_brush_from_stops",
@@ -76558,6 +76560,7 @@
     "ferro_gpu_completion_status",
     "ferro_gpu_completion_complete",
     "ferro_gpu_completion_mark_indeterminate",
+    "ferro_gpu_completion_wait",
     "ferro_gpu_completion_retained_frames",
     "ferro_frame_mailbox_subscription_dispose",
     "ferro_frame_mailbox_new",
@@ -80408,6 +80411,7 @@
     "ferro_i_screen_impl_screen_from_top_level",
     "ferro_i_screen_impl_screen_from_point",
     "ferro_i_screen_impl_screen_from_rect",
+    "ferro_i_screen_impl_request_screen_details",
     "ferro_i_top_level_impl_desktop_scaling",
     "ferro_i_top_level_impl_handle",
     "ferro_i_top_level_impl_client_size",
@@ -82539,6 +82543,7 @@
     "ferro_screens_screen_from_top_level",
     "ferro_screens_screen_from_point",
     "ferro_screens_screen_from_visual",
+    "ferro_screens_request_screen_details",
     "ferro_top_level_template_parts",
     "ferro_top_level_visual_layer_manager",
     "ferro_top_level_enable_visual_layer_manager_layers",
@@ -84588,7 +84593,11 @@
     "ferro_rich_text_editor_remove_list_on_backspace",
     "ferro_rich_text_transfer_create",
     "ferro_rich_text_transfer_create_with_default_tab_stop",
+    "ferro_rich_text_transfer_read",
+    "ferro_rich_text_transfer_read_for_insertion",
     "ferro_rich_text_transfer_can_read",
+    "ferro_rich_text_transfer_read_with_format",
+    "ferro_rich_text_transfer_read_with_format_for_insertion",
     "ferro_rtf_reader_read",
     "ferro_rtf_reader_read_str",
     "ferro_rtf_reader_read_with_limits",
@@ -89672,6 +89681,8 @@
     "ferro_text_editor_set_encoding",
     "ferro_text_editor_write_bom",
     "ferro_text_editor_set_write_bom",
+    "ferro_text_editor_load_file",
+    "ferro_text_editor_save_file",
     "ferro_text_editor_text_area",
     "ferro_text_editor_search_panel",
     "ferro_text_editor_installed_search_panel",
@@ -95374,6 +95385,7 @@
     "ferro_picker_action_base_create_suggested_start_location_directory",
     "ferro_picker_action_base_set_create_suggested_start_location_directory",
     "ferro_picker_action_base_resolve_storage_provider",
+    "ferro_picker_action_base_resolve_suggested_start_location",
     "ferro_picker_behavior_base_title",
     "ferro_picker_behavior_base_set_title",
     "ferro_picker_behavior_base_suggested_start_location_path",
@@ -95383,6 +95395,7 @@
     "ferro_picker_behavior_base_create_suggested_start_location_directory",
     "ferro_picker_behavior_base_set_create_suggested_start_location_directory",
     "ferro_picker_behavior_base_resolve_storage_provider",
+    "ferro_picker_behavior_base_resolve_suggested_start_location",
     "ferro_save_file_picker_event_args_handled",
     "ferro_save_file_picker_event_args_set_handled",
     "ferro_menu_item_open_file_picker_behavior_new",
@@ -95397,11 +95410,13 @@
     "ferro_open_file_picker_behavior_base_set_allow_multiple",
     "ferro_open_file_picker_behavior_base_file_type_filter",
     "ferro_open_file_picker_behavior_base_set_file_type_filter",
+    "ferro_open_file_picker_behavior_base_execute",
     "ferro_open_folder_picker_action_new",
     "ferro_open_folder_picker_action_allow_multiple",
     "ferro_open_folder_picker_action_set_allow_multiple",
     "ferro_open_folder_picker_behavior_base_allow_multiple",
     "ferro_open_folder_picker_behavior_base_set_allow_multiple",
+    "ferro_open_folder_picker_behavior_base_execute",
     "ferro_save_file_picker_action_new",
     "ferro_save_file_picker_action_default_extension",
     "ferro_save_file_picker_action_set_default_extension",
@@ -95414,7 +95429,8 @@
     "ferro_save_file_picker_behavior_base_file_type_choices",
     "ferro_save_file_picker_behavior_base_set_file_type_choices",
     "ferro_save_file_picker_behavior_base_show_overwrite_prompt",
-    "ferro_save_file_picker_behavior_base_set_show_overwrite_prompt"
+    "ferro_save_file_picker_behavior_base_set_show_overwrite_prompt",
+    "ferro_save_file_picker_behavior_base_execute"
    ]
   },
   {
@@ -96769,6 +96785,7 @@
    "functions": [
     "ferro_view_ms",
     "ferro_view_animation",
+    "ferro_view_sleep",
     "ferro_view_runaway_runs",
     "ferro_view_clear_diagnostics_handler",
     "ferro_any_value_eq_item_equals",
@@ -101886,6 +101903,7 @@
     "ferro_browser_main_module_name",
     "ferro_browser_resolve_service_worker_path",
     "ferro_browser_register_service_worker",
+    "ferro_browser_import_storage",
     "ferro_browser_on_key_down",
     "ferro_browser_on_key_up",
     "ferro_browser_on_gamepad_key",
@@ -102054,6 +102072,7 @@
     "ferro_writeable_stream_can_write",
     "ferro_writeable_stream_length",
     "ferro_writeable_stream_position",
+    "ferro_writeable_stream_close_async",
     "ferro_browser_accessibility_of",
     "ferro_browser_accessibility_is_enabled",
     "ferro_browser_accessibility_set_enabled",
@@ -108435,7 +108454,8 @@
     "ferro_web_gl_frame_producer_quadrants",
     "ferro_browser_frame_stream_clear",
     "ferro_browser_frame_stream_has_pending_frame_work",
-    "ferro_pending_web_gl_frame_poll"
+    "ferro_pending_web_gl_frame_poll",
+    "ferro_pending_web_gl_frame_finish"
    ]
   },
   {
