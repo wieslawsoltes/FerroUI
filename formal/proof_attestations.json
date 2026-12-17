@@ -41,6 +41,16 @@
       "reason": "#2266: removal of members nothing calls (IAndroidInputMethod::on_batch_edit_ended, the handle_events accessors, CustomImeFlags::ActionNone); no code path that runs changes."
     },
     {
+      "unit": "src/FerroUI.Controls",
+      "files": [
+        "src/FerroUI.Controls/chrome/drawn_decorations_targets.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControls.ChromeFiles.chrome_drawn_decorations_targets_module_exports_contract"
+      ],
+      "reason": "Test-only update inside #[cfg(test)] mod tests adding Browser/FerroUI.Browser/browser_window_impl.rs (target_arch = wasm32) to the backend table check; zero shipped runtime behavior change."
+    },
+    {
       "unit": "src/FerroUI.Build.Scan",
       "files": [
         "src/FerroUI.Build.Scan/model_set.rs",

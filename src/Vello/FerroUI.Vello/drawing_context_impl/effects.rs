@@ -1189,10 +1189,10 @@ impl DrawingContextImpl {
             // The row `v` of the texture is the row `height - v` of the area.
             texture_transform *= Affine::new([1.0, 0.0, 0.0, -1.0, 0.0, f64::from(layer.height)]);
         }
-        let path = rect_path(layer.bounds);
+        let krect = crate::vello_extensions::to_kurbo_rect(layer.bounds);
         let sink = self.sink();
         let (place, quality) = (texture_transform, peniko::ImageQuality::Low);
-        sink.fill_with_web_gl_texture(&path, layer.transform, &texture, size, place, alpha, blend_mode, quality);
+        sink.fill_rect_with_web_gl_texture(krect, layer.transform, &texture, size, place, alpha, blend_mode, quality);
     }
 
     /// Ends a layer drawn on the WebGL2 context: its content rendered and copied into a texture
@@ -1292,8 +1292,8 @@ impl DrawingContextImpl {
         let alpha = ((255.0 * self.current_opacity) as u8) as f32 / 255.0;
         let blend = crate::vello_extensions::to_blend_mode(self.render_options.bitmap_blending_mode);
         let place = transform.inverse() * Affine::translate((x0, y0));
-        let (path, quality) = (rect_path(rect), peniko::ImageQuality::Low);
-        self.sink().fill_with_web_gl_texture(&path, transform, &texture, size, place, alpha, blend, quality);
+        let (krect, quality) = (crate::vello_extensions::to_kurbo_rect(rect), peniko::ImageQuality::Low);
+        self.sink().fill_rect_with_web_gl_texture(krect, transform, &texture, size, place, alpha, blend, quality);
         true
     }
 
@@ -1362,9 +1362,9 @@ impl DrawingContextImpl {
             crate::vello_extensions::to_sampling(self.render_options.bitmap_interpolation_mode, is_upscaling);
         let alpha = ((255.0 * opacity * self.current_opacity) as u8) as f32 / 255.0;
         let blend = crate::vello_extensions::to_blend_mode(self.render_options.bitmap_blending_mode);
-        let (path, transform) = (rect_path(dest_rect), self.device_transform());
+        let (krect, transform) = (crate::vello_extensions::to_kurbo_rect(dest_rect), self.device_transform());
         let place = texture_transform;
-        self.sink().fill_with_web_gl_texture(&path, transform, &texture, size, place, alpha, blend, quality);
+        self.sink().fill_rect_with_web_gl_texture(krect, transform, &texture, size, place, alpha, blend, quality);
     }
 
     /// Ends a shader effect drawn on the WebGL2 context: the content rendered and copied into a
