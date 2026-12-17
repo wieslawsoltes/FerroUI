@@ -1120,6 +1120,14 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_ENCODING_BIG_ENDIAN_UNICODE 0
 #define FERRO_BASE_ENCODING_UTF8 1
 
+/* The members of `ferroui_base::media::imaging::AsyncImageLoadStatus`. */
+#define FERRO_BASE_ASYNC_IMAGE_LOAD_STATUS_UNLOADED 0
+#define FERRO_BASE_ASYNC_IMAGE_LOAD_STATUS_LOADING 1
+#define FERRO_BASE_ASYNC_IMAGE_LOAD_STATUS_LOADED 2
+#define FERRO_BASE_ASYNC_IMAGE_LOAD_STATUS_FAILED 3
+#define FERRO_BASE_ASYNC_IMAGE_LOAD_STATUS_CANCELED 4
+#define FERRO_BASE_ASYNC_IMAGE_LOAD_STATUS_DISPOSED 5
+
 /* The members of `ferroui_base::media::imaging::BitmapBlendingMode`. */
 #define FERRO_BASE_BITMAP_BLENDING_MODE_UNSPECIFIED 0
 #define FERRO_BASE_BITMAP_BLENDING_MODE_SOURCE_OVER 1
@@ -1607,6 +1615,35 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 /* The members of `ferroui_base::platform::PlatformThemeVariant`. */
 #define FERRO_BASE_PLATFORM_THEME_VARIANT_LIGHT 0
 #define FERRO_BASE_PLATFORM_THEME_VARIANT_DARK 1
+
+/* The members of `ferroui_base::platform::ResourceCacheMode`. */
+#define FERRO_BASE_RESOURCE_CACHE_MODE_DEFAULT 0
+#define FERRO_BASE_RESOURCE_CACHE_MODE_NO_STORE 1
+#define FERRO_BASE_RESOURCE_CACHE_MODE_RELOAD 2
+#define FERRO_BASE_RESOURCE_CACHE_MODE_ONLY_IF_CACHED 3
+
+/* The members of `ferroui_base::platform::ResourceCredentials`. */
+#define FERRO_BASE_RESOURCE_CREDENTIALS_OMIT 0
+#define FERRO_BASE_RESOURCE_CREDENTIALS_SAME_ORIGIN 1
+#define FERRO_BASE_RESOURCE_CREDENTIALS_INCLUDE 2
+
+/* The members of `ferroui_base::platform::ResourceDestination`. */
+#define FERRO_BASE_RESOURCE_DESTINATION_GENERIC 0
+#define FERRO_BASE_RESOURCE_DESTINATION_IMAGE 1
+#define FERRO_BASE_RESOURCE_DESTINATION_FONT 2
+#define FERRO_BASE_RESOURCE_DESTINATION_STYLE 3
+#define FERRO_BASE_RESOURCE_DESTINATION_MARKUP 4
+#define FERRO_BASE_RESOURCE_DESTINATION_VECTOR 5
+#define FERRO_BASE_RESOURCE_DESTINATION_DOCUMENT 6
+#define FERRO_BASE_RESOURCE_DESTINATION_AUDIO 7
+#define FERRO_BASE_RESOURCE_DESTINATION_VIDEO 8
+#define FERRO_BASE_RESOURCE_DESTINATION_BINARY 9
+
+/* The members of `ferroui_base::platform::ResourcePriority`. */
+#define FERRO_BASE_RESOURCE_PRIORITY_LOW 0
+#define FERRO_BASE_RESOURCE_PRIORITY_NORMAL 1
+#define FERRO_BASE_RESOURCE_PRIORITY_HIGH 2
+#define FERRO_BASE_RESOURCE_PRIORITY_IMMEDIATE 3
 
 /* The members of `ferroui_base::platform::SurfaceOrientation`. */
 #define FERRO_BASE_SURFACE_ORIENTATION_ROTATION0 0
@@ -3029,6 +3066,18 @@ typedef struct FerroBaseSpellingError {
     int64_t start;
     int64_t length;
 } FerroBaseSpellingError;
+
+/* `ferroui_base::platform::WebResourceCacheStats` as a C struct. */
+typedef struct FerroBaseWebResourceCacheStats {
+    int64_t entries;
+    int64_t bytes;
+    int64_t active_leases;
+    int64_t in_flight;
+    uint64_t hits;
+    uint64_t misses;
+    uint64_t evictions;
+    uint64_t coalesced_hits;
+} FerroBaseWebResourceCacheStats;
 
 /* `ferroui_base::platform::surfaces::FramebufferLockProperties` as a C struct. */
 typedef struct FerroBaseFramebufferLockProperties {
@@ -6600,6 +6649,104 @@ FerroStatus ferro_i_storage_provider_can_pick_folder(FerroHandle this, bool* out
 // Calls `ferroui_base::platform::storage::IStorageProvider::is_file_system_backed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_storage_provider_is_file_system_backed(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::IWebResourceProvider::order`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_web_resource_provider_order(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::platform::IWebResourceProvider::can_handle`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_web_resource_provider_can_handle(FerroHandle this, FerroHandle request, bool* out);
+
+// Calls `ferroui_base::platform::IWebResourceProvider::trim_memory`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_web_resource_provider_trim_memory(FerroHandle this, int32_t level);
+
+// Calls `ferroui_base::platform::IWebResourceLoader::can_load`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_web_resource_loader_can_load(FerroHandle this, FerroHandle request, bool* out);
+
+// Calls `ferroui_base::platform::IWebResourceLoader::try_get_cached`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_web_resource_loader_try_get_cached(FerroHandle this, FerroHandle request, FerroHandle* out);
+
+// Calls `ferroui_base::platform::IWebResourceLoader::register_provider`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_web_resource_loader_register_provider(FerroHandle this, FerroHandle provider);
+
+// Calls `ferroui_base::platform::IWebResourceLoader::policy`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_web_resource_loader_policy(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::platform::IWebResourceLoader::set_policy`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_web_resource_loader_set_policy(FerroHandle this, FerroHandle policy);
+
+// Calls `ferroui_base::platform::IWebResourceLoader::invalidate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_web_resource_loader_invalidate(FerroHandle this, const char* uri, int64_t uri_length);
+
+// Calls `ferroui_base::platform::IWebResourceLoader::trim_memory`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_web_resource_loader_trim_memory(FerroHandle this, int32_t level);
+
+// Calls `ferroui_base::platform::IWebResourceLoader::clear_cache`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_web_resource_loader_clear_cache(FerroHandle this);
+
+// Calls `ferroui_base::platform::IWebResourceLoader::stats`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_web_resource_loader_stats(FerroHandle this, FerroBaseWebResourceCacheStats* out);
+
+// Calls `ferroui_base::platform::decode_data_uri`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_decode_data_uri(const char* uri, int64_t uri_length, int64_t max_size, uint8_t* buffer, int64_t capacity, int64_t* count, char* buffer_, int64_t capacity_, int64_t* length, bool* present);
+
+// Default maximum encoded resource size (`32 MiB`). Any thread.
+//
+// Calls `ferroui_base::platform::web_resources::DEFAULT_MAX_RESOURCE_BYTES`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_default_max_resource_bytes(int64_t* out);
+
+// Default maximum single cached entry size (`16 MiB`). Any thread.
+//
+// Calls `ferroui_base::platform::web_resources::DEFAULT_MAX_CACHE_ENTRY_BYTES`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_default_max_cache_entry_bytes(int64_t* out);
+
+// Default maximum number of cached resource entries (`256`). Any thread.
+//
+// Calls `ferroui_base::platform::web_resources::DEFAULT_MAX_CACHE_ENTRIES`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_default_max_cache_entries(int64_t* out);
+
+// Default maximum concurrent in-flight network/async resource fetches (`8`). Any thread.
+//
+// Calls `ferroui_base::platform::web_resources::DEFAULT_MAX_CONCURRENT_LOADS`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_default_max_concurrent_loads(int64_t* out);
+
+// Default request timeout (`30s`). Any thread.
+//
+// Calls `ferroui_base::platform::web_resources::DEFAULT_RESOURCE_TIMEOUT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_default_resource_timeout(int64_t* out);
+
+// Default sliding cache expiration (`5 min`). Any thread.
+//
+// Calls `ferroui_base::platform::web_resources::DEFAULT_SLIDING_EXPIRATION`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_default_sliding_expiration(int64_t* out);
+
+// Default maximum HTTP redirects followed (`5`). Any thread.
+//
+// Calls `ferroui_base::platform::web_resources::DEFAULT_MAX_REDIRECTS`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_default_max_redirects(uint32_t* out);
+
+// Calls `ferroui_base::platform::default_platform_cache_bytes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_default_platform_cache_bytes(int64_t* out);
 
 // Calls `ferroui_base::rendering::composition::animations::IAnimationInstance::target_object`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -19116,6 +19263,66 @@ FerroStatus ferro_pixelate_effect_maximum_cell_size(double* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_grid_shader_effect_line_width(float* out);
 
+// Calls `ferroui_base::media::imaging::AsyncImageOptions::with_decode_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_image_options_with_decode_width(FerroHandle this, int32_t width, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::AsyncImageOptions::with_decode_height`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_image_options_with_decode_height(FerroHandle this, int32_t height, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::AsyncImageOptions::with_cache_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_image_options_with_cache_mode(FerroHandle this, int32_t mode, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::AsyncImageOptions::with_credentials`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_image_options_with_credentials(FerroHandle this, int32_t credentials, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::AsyncImageOptions::with_priority`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_image_options_with_priority(FerroHandle this, int32_t priority, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::AsyncImageOptions::with_header`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_image_options_with_header(FerroHandle this, const char* name, int64_t name_length, const char* value, int64_t value_length_, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::AsyncBitmapImage::from_request`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_bitmap_image_from_request(FerroHandle request, FerroHandle options, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::AsyncBitmapImage::from_request_with_loader`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_bitmap_image_from_request_with_loader(FerroHandle request, FerroHandle options, FerroHandle loader, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::AsyncBitmapImage::status`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_bitmap_image_status(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::media::imaging::AsyncBitmapImage::error`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_bitmap_image_error(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::AsyncBitmapImage::bitmap`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_bitmap_image_bitmap(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::AsyncBitmapImage::uri`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_bitmap_image_uri(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::AsyncBitmapImage::cancel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_bitmap_image_cancel(FerroHandle this);
+
+// Calls `ferroui_base::media::imaging::AsyncBitmapImage::reload`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_bitmap_image_reload(FerroHandle this);
+
+// Calls `ferroui_base::media::imaging::AsyncBitmapImage::dispose`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_bitmap_image_dispose(FerroHandle this);
+
 // Calls `ferroui_base::media::imaging::Bitmap::create_scaled_bitmap`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_bitmap_create_scaled_bitmap(FerroHandle this, FerroBasePixelSize destination_size, int32_t interpolation_mode, FerroHandle* out);
@@ -27743,6 +27950,218 @@ FerroStatus ferro_picker_options_with_suggested_file_name(FerroHandle this, cons
 // Calls `ferroui_base::platform::storage::StorageItemProperties::size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_storage_item_properties_size(FerroHandle this, uint64_t* out, bool* present);
+
+// Calls `ferroui_base::platform::WebResourceLease::standalone`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_lease_standalone(FerroHandle payload, FerroHandle* out);
+
+// Calls `ferroui_base::platform::WebResourceLease::payload`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_lease_payload(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::platform::WebResourceLease::as_bytes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_lease_as_bytes(FerroHandle this, uint8_t* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::platform::WebResourceLease::as_bytes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_lease_as_bytes_view(FerroHandle this, FerroSlice* out);
+
+// Calls `ferroui_base::platform::WebResourceLease::bytes_arc`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_lease_bytes_arc(FerroHandle this, uint8_t* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::platform::WebResourceLease::bytes_arc`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_lease_bytes_arc_view(FerroHandle this, FerroSlice* out);
+
+// Calls `ferroui_base::platform::WebResourceLease::len`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_lease_len(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_base::platform::WebResourceLease::is_empty`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_lease_is_empty(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::WebResourceLease::resolved_uri`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_lease_resolved_uri(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::WebResourceLease::content_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_lease_content_type(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_base::platform::WebResourceLease::to_stream`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_lease_to_stream(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::platform::WebResourceLease::dispose`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_lease_dispose(FerroHandle this);
+
+// Calls `ferroui_base::platform::StandardWebResourceLoader::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_standard_web_resource_loader_new(FerroHandle policy, FerroHandle* out);
+
+// Calls `ferroui_base::platform::WebResourceLoader::try_current`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_loader_try_current(FerroHandle* out);
+
+// Calls `ferroui_base::platform::WebResourceLoader::current`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_loader_current(FerroHandle* out);
+
+// Calls `ferroui_base::platform::WebResourceLoader::set_current`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_loader_set_current(FerroHandle loader);
+
+// Calls `ferroui_base::platform::WebResourceLoader::register_provider`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_loader_register_provider(FerroHandle provider);
+
+// Calls `ferroui_base::platform::WebResourceLoader::can_load`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_loader_can_load(FerroHandle request, bool* out);
+
+// Calls `ferroui_base::platform::WebResourceLoader::try_get_cached`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_loader_try_get_cached(FerroHandle request, FerroHandle* out);
+
+// Calls `ferroui_base::platform::WebResourceLoader::set_policy`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_loader_set_policy(FerroHandle policy);
+
+// Calls `ferroui_base::platform::WebResourceLoader::invalidate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_loader_invalidate(const char* uri, int64_t uri_length);
+
+// Calls `ferroui_base::platform::WebResourceLoader::trim_memory`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_loader_trim_memory(int32_t level);
+
+// Calls `ferroui_base::platform::WebResourceLoader::clear_cache`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_loader_clear_cache(void);
+
+// Calls `ferroui_base::platform::WebResourceLoader::stats`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_loader_stats(FerroBaseWebResourceCacheStats* out);
+
+// Calls `ferroui_base::platform::DataUriResourceProvider::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_uri_resource_provider_new(int64_t default_max_size, FerroHandle* out);
+
+// Calls `ferroui_base::platform::EmbeddedAssetResourceProvider::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_embedded_asset_resource_provider_new(int64_t default_max_size, FerroHandle* out);
+
+// Calls `ferroui_base::platform::LocalFileResourceProvider::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_local_file_resource_provider_new(int64_t default_max_size, FerroHandle* out);
+
+// Calls `ferroui_base::platform::WebResourceRequest::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_request_new(FerroHandle uri, FerroHandle* out);
+
+// Calls `ferroui_base::platform::WebResourceRequest::parse`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_request_parse(const char* uri, int64_t uri_length, FerroHandle* out);
+
+// Calls `ferroui_base::platform::WebResourceRequest::with_destination`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_request_with_destination(FerroHandle this, int32_t destination, FerroHandle* out);
+
+// Calls `ferroui_base::platform::WebResourceRequest::with_credentials`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_request_with_credentials(FerroHandle this, int32_t credentials, FerroHandle* out);
+
+// Calls `ferroui_base::platform::WebResourceRequest::with_cache_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_request_with_cache_mode(FerroHandle this, int32_t cache_mode, FerroHandle* out);
+
+// Calls `ferroui_base::platform::WebResourceRequest::with_priority`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_request_with_priority(FerroHandle this, int32_t priority, FerroHandle* out);
+
+// Calls `ferroui_base::platform::WebResourceRequest::with_max_size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_request_with_max_size(FerroHandle this, int64_t max_size, FerroHandle* out);
+
+// Calls `ferroui_base::platform::WebResourceRequest::with_timeout`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_request_with_timeout(FerroHandle this, int64_t timeout, FerroHandle* out);
+
+// Calls `ferroui_base::platform::WebResourceRequest::with_header`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_request_with_header(FerroHandle this, const char* name, int64_t name_length, const char* value, int64_t value_length_, FerroHandle* out);
+
+// Calls `ferroui_base::platform::WebResourceRequest::raw_uri`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_request_raw_uri(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::WebResourceRequest::resolved_uri_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_request_resolved_uri_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::WebResourceRequest::scheme`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_request_scheme(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_base::platform::WebResourcePayload::with_etag`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_payload_with_etag(FerroHandle this, bool has_etag, const char* etag, int64_t etag_length, FerroHandle* out);
+
+// Calls `ferroui_base::platform::WebResourcePayload::with_last_modified`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_payload_with_last_modified(FerroHandle this, bool has_last_modified, const char* last_modified, int64_t last_modified_length, FerroHandle* out);
+
+// Calls `ferroui_base::platform::WebResourcePayload::as_bytes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_payload_as_bytes(FerroHandle this, uint8_t* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::platform::WebResourcePayload::as_bytes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_payload_as_bytes_view(FerroHandle this, FerroSlice* out);
+
+// Calls `ferroui_base::platform::WebResourcePayload::bytes_arc`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_payload_bytes_arc(FerroHandle this, uint8_t* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::platform::WebResourcePayload::bytes_arc`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_payload_bytes_arc_view(FerroHandle this, FerroSlice* out);
+
+// Calls `ferroui_base::platform::WebResourcePayload::len`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_payload_len(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_base::platform::WebResourcePayload::is_empty`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_payload_is_empty(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::WebResourcePayload::resolved_uri`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_payload_resolved_uri(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::WebResourcePayload::content_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_payload_content_type(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_base::platform::WebResourcePayload::etag`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_payload_etag(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_base::platform::WebResourcePayload::last_modified`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_payload_last_modified(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_base::platform::WebResourcePayload::is_cacheable`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_payload_is_cacheable(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::WebResourcePayload::to_stream`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_payload_to_stream(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_base::reactive::CompositeDisposable::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -37953,6 +38372,10 @@ FerroStatus ferro_compositor_dispose_on_next_batch(FerroHandle this, FerroHandle
 // Calls `ferroui_base::rendering::composition::Compositor::trim_memory`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_compositor_trim_memory(FerroHandle this, int32_t level);
+
+// Calls `ferroui_base::rendering::composition::Compositor::register_memory_trim_callback`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_compositor_register_memory_trim_callback(void (*callback)(void*, int32_t), void* callback_data, FerroReleaseFn callback_release, FerroHandle* out);
 
 // Calls `ferroui_base::rendering::composition::Compositor::trim_all_on_current_thread`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

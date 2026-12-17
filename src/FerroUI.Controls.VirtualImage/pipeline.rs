@@ -8,7 +8,7 @@ use crate::memory_store::{IImageMemoryStore, MemoryCacheOptions, MemoryImageStor
 use crate::probe::{extract_extension, ImageFormatProbe};
 use crate::sources::{
     is_network_uri, AssetSourceProvider, DataUriSourceProvider, IImageSourceProvider,
-    ImageSourcePayload, LocalFileSourceProvider,
+    ImageSourcePayload, LocalFileSourceProvider, WebResourceSourceProvider,
 };
 use crate::types::{ImageFetchRequest, ImageLoadError};
 use ferroui_base::platform::MemoryTrimLevel;
@@ -107,6 +107,7 @@ pub struct VirtualImagePipeline {
     fetch_limiter: PriorityLimiter,
     decode_limiter: PriorityLimiter,
     disposed: Cell<bool>,
+    _trim_subscription: RefCell<Option<ferroui_base::reactive::Subscription>>,
 }
 
 impl VirtualImagePipeline {
@@ -327,10 +328,12 @@ impl IImageLoaderService for VirtualImagePipeline {
     }
 
     fn trim_memory_level(&self, level: MemoryTrimLevel) {
+        crate::attached_loaders::sweep_dead_attached_states();
         self.memory_store.trim_memory_level(level);
     }
 
     fn clear_memory(&self) {
+        crate::attached_loaders::sweep_dead_attached_states();
         self.memory_store.clear();
     }
 
@@ -338,6 +341,8 @@ impl IImageLoaderService for VirtualImagePipeline {
         if self.disposed.replace(true) {
             return;
         }
+        let _ = self._trim_subscription.borrow_mut().take();
+        crate::attached_loaders::sweep_dead_attached_states();
         self.fetch_limiter.dispose();
         self.decode_limiter.dispose();
         self.memory_store.dispose();
@@ -437,6 +442,19 @@ impl VirtualImagePipelineBuilder {
         self
     }
 
+    /// Bridges an explicit universal [`ferroui_base::platform::IWebResourceLoader`] into the
+    /// pipeline (note: the default pipeline already delegates automatically to
+    /// `WebResourceLoader::try_current()` when registered).
+    pub fn use_web_resources(
+        mut self,
+        loader: Option<Rc<dyn ferroui_base::platform::IWebResourceLoader>>,
+        max_size: usize,
+    ) -> Self {
+        self.source_providers
+            .push(Rc::new(WebResourceSourceProvider::new(loader, max_size)));
+        self
+    }
+
     /// Registers an additional custom [`IImageSourceProvider`].
     pub fn add_source_provider(mut self, provider: Rc<dyn IImageSourceProvider>) -> Self {
         self.source_providers.push(provider);
@@ -475,6 +493,7 @@ impl VirtualImagePipelineBuilder {
             providers.push(Rc::new(DataUriSourceProvider::default()));
             providers.push(Rc::new(AssetSourceProvider::default()));
             providers.push(Rc::new(LocalFileSourceProvider::default()));
+            providers.push(Rc::new(WebResourceSourceProvider::default()));
         }
         providers.sort_by_key(|p| p.order());
 
@@ -494,7 +513,7 @@ impl VirtualImagePipelineBuilder {
             },
         };
 
-        Rc::new(VirtualImagePipeline {
+        let pipeline = Rc::new(VirtualImagePipeline {
             source_providers: providers,
             decoder_registry: registry,
             memory_store,
@@ -502,7 +521,18 @@ impl VirtualImagePipelineBuilder {
             fetch_limiter: PriorityLimiter::new(self.max_concurrent_loads),
             decode_limiter: PriorityLimiter::new(self.max_concurrent_decodes),
             disposed: Cell::new(false),
-        })
+            _trim_subscription: RefCell::new(None),
+        });
+        let weak = Rc::downgrade(&pipeline);
+        let sub = ferroui_base::rendering::composition::Compositor::register_memory_trim_callback(
+            move |level| {
+                if let Some(strong) = weak.upgrade() {
+                    strong.trim_memory_level(level);
+                }
+            },
+        );
+        *pipeline._trim_subscription.borrow_mut() = Some(sub);
+        pipeline
     }
 }
 
