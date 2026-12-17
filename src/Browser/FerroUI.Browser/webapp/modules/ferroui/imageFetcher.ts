@@ -114,7 +114,7 @@ export class ImageFetcher {
     }
 
     // Settles when something happened since the last call, or after `heartbeatMs`. Never rejects.
-    public static wait(request: ImageFetchRequest, heartbeatMs: number): Promise<void> {
+    public static async wait(request: ImageFetchRequest, heartbeatMs: number): Promise<void> {
         return new Promise<void>((resolve) => {
             if (request.changed || request.state !== RUNNING) {
                 request.changed = false;

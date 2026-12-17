@@ -53,7 +53,7 @@ export class ImageDecoding {
         if (data.pixels !== undefined && data.width !== undefined && data.height !== undefined) {
             pending.resolve({ width: data.width, height: data.height, pixels: new Uint8Array(data.pixels) });
         } else {
-            pending.reject(new DOMException(data.errorMessage ?? "The image was not decoded", data.errorName || "EncodingError"));
+            pending.reject(new DOMException(data.errorMessage ?? "The image was not decoded", data.errorName ?? "EncodingError"));
         }
     }
 
@@ -71,7 +71,7 @@ export class ImageDecoding {
 
     // Decodes the `length` bytes at `pointer` of the module memory, copied before this returns, to
     // `width` and `height` (0 for the image's own size).
-    public static decode(pointer: number, length: number, width: number, height: number, quality: string): Promise<DecodedPixels> {
+    public static async decode(pointer: number, length: number, width: number, height: number, quality: string): Promise<DecodedPixels> {
         const bytes = FerroExports.heapU8().slice(pointer, pointer + length);
         const worker = ImageDecoding.ensureWorker();
         if (worker === undefined) {
