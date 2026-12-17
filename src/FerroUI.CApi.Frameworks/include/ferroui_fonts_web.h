@@ -26,6 +26,10 @@ FerroStatus ferro_fonts_web_register_types(void);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_fonts_web_variation_design(FerroHandle table, FerroHandle* out);
 
+// Calls `ferroui_fonts_web::WebResourceFontFetcher::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_font_fetcher_new(FerroHandle loader, FerroHandle options, FerroHandle* out);
+
 // Calls `ferroui_fonts_web::DefaultFontFaceFetcher::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_default_font_face_fetcher_new(FerroHandle options, FerroHandle* out);
@@ -47,6 +51,10 @@ FerroStatus ferro_web_font_collection_default_key(char* buffer, int64_t capacity
 // Calls `ferroui_fonts_web::WebFontCollection::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_web_font_collection_new(FerroHandle fetcher, FerroHandle* out);
+
+// Calls `ferroui_fonts_web::WebFontCollection::trim_memory`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_font_collection_trim_memory(FerroHandle this, int32_t level);
 
 // Calls `ferroui_fonts_web::WebFontCollection::set_fetcher`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
