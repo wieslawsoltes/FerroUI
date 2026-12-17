@@ -1298,9 +1298,9 @@ impl BandPool {
         }
 
         #[cfg(any(target_os = "ios", target_os = "android"))]
-        const BAND_RECORDER_BUDGET: usize = 32 * 1024 * 1024;
+        const BAND_RECORDER_BUDGET: usize = 8 * 1024 * 1024;
         #[cfg(not(any(target_os = "ios", target_os = "android")))]
-        const BAND_RECORDER_BUDGET: usize = 64 * 1024 * 1024;
+        const BAND_RECORDER_BUDGET: usize = 16 * 1024 * 1024;
 
         let (results_sender, results) = band_queue::channel();
         let insert_mode = self
@@ -1931,7 +1931,12 @@ impl PipelinedLayerSurface {
         // What the layer may take when its frames cost more: as many as fit it.
         let most = band_count(height, most_bands(bands)).map_or(bands, |most| most.max(bands));
 
-        // The colour type of an ordinary layer, in the format of the texture.
+        // Match `CAMetalLayer`'s native `MTLPixelFormatBGRA8Unorm` on Apple
+        // platforms (on iOS `ColorType::N32` is `RGBA8888`, which would force
+        // a per-frame channel-swizzle blit onto the BGRA8 Metal drawable).
+        #[cfg(target_vendor = "apple")]
+        let color_type = ColorType::BGRA8888;
+        #[cfg(not(target_vendor = "apple"))]
         let color_type = ColorType::N32;
         let rgba = if color_type == ColorType::RGBA8888 {
             true
