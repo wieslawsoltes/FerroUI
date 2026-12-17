@@ -98,7 +98,7 @@ mod imp {
     use crate::platform::android_platform_settings::ApplicationSettingsContext;
     use crate::platform::{AndroidKeyboardDevice, AndroidPlatformSettings};
     use ferroui_base::input::{IKeyboardDevice, PlatformScrolling};
-    use ferroui_base::platform::{ICursorFactory, IPlatformGraphics, IPlatformSettings};
+    use ferroui_base::platform::{ICursorFactory, IPlatformAccessibilitySettings, IPlatformGraphics, IPlatformSettings};
     use ferroui_base::rendering::composition::Compositor;
     use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop};
     use ferroui_base::threading::Dispatcher;
@@ -119,7 +119,9 @@ mod imp {
     pub trait AndroidApplicationExtensions {
         /// Uses the Android platform, with the [`AndroidPlatformOptions`]
         /// registered with the builder or the default ones, the HarfBuzz
-        /// text shaper and the Skia renderer.
+        /// text shaper and the Skia renderer. Text follows the font scale and the font weight
+        /// adjustment of the system ([`AppBuilder::with_controls_text_scaling`], #1830), as users of a
+        /// phone expect of every application.
         fn use_android(&self) -> AppBuilder;
 
         /// Registers the notification manager of the system as the notification service of the
@@ -147,7 +149,7 @@ mod imp {
                 .use_windowing_subsystem(AndroidPlatform::initialize, "Android");
             #[cfg(feature = "skia")]
             let builder = builder.use_harfbuzz().use_skia();
-            builder
+            builder.with_controls_text_scaling()
         }
 
         fn use_platform_app_notifications(&self) -> AppBuilder {
@@ -210,11 +212,14 @@ mod imp {
 
             let windowing_platform: Rc<dyn IWindowingPlatform> = Rc::new(WindowingPlatformStub);
             let keyboard_device: Rc<dyn IKeyboardDevice> = AndroidKeyboardDevice::new();
-            let settings = AndroidPlatformSettings::new(
+            let android_settings = AndroidPlatformSettings::new(
                 FerroAndroidApplication::try_context()
                     .map(|context| Box::new(ApplicationSettingsContext::new(context)) as Box<_>),
             );
-            let platform_settings: Rc<dyn IPlatformSettings> = settings.clone();
+            // The accessibility settings of the system, for text scaling, which every Android
+            // application has (`use_android`), and the scroll bars (#1830).
+            let accessibility_settings: Rc<dyn IPlatformAccessibilitySettings> = android_settings.clone();
+            let platform_settings: Rc<dyn IPlatformSettings> = android_settings.clone();
             let render_timer: Arc<dyn IRenderTimer> = timer;
             let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(render_timer);
             let activatable_lifetime = AndroidActivatableLifetime::new();
@@ -230,10 +235,12 @@ mod imp {
                 .to_constant(keyboard_device)
                 .bind::<dyn IPlatformSettings>()
                 .to_constant(platform_settings)
+                .bind::<dyn IPlatformAccessibilitySettings>()
+                .to_constant(accessibility_settings)
                 // The scrolling of the device (#1841): the edge effect of its API level and the
                 // fling velocities of its view configuration, read when a scroll viewer asks.
                 .bind::<PlatformScrolling>()
-                .to_func(move || Some(Rc::new(settings.scrolling())))
+                .to_func(move || Some(Rc::new(android_settings.scrolling())))
                 .bind::<dyn IPlatformIconLoader>()
                 .to_singleton::<PlatformIconLoaderStub>(|instance| instance)
                 .bind::<Arc<dyn IRenderLoop>>()
