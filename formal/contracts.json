@@ -6702,7 +6702,7 @@
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_icons_color_premul8_bounds",
       "file": "components/FerroRibbon/src/FerroRibbon.Core/model/ribbon_icons.rs",
       "law": "FerroLean.Components.FerroRibbon.FerroRibbonCore.ModelFiles.model_ribbon_icons_color_premul8_bounds",
-      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\";"
+      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\ue790\";"
     },
     {
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_item_containers_ribbon_button_group_model_type_contract",
@@ -49734,28 +49734,10 @@
       "pattern": "class\\ TopLevelImpl\\ :\\ public\\ virtual\\ ComObject,"
     },
     {
-      "id": "haptics.native.h_interface",
-      "file": "native/FerroUI.Native/src/OSX/TopLevelImpl.h",
-      "pattern": "INTERFACE_MAP_ENTRY\\(IFrnHapticFeedback, IID_IFrnHapticFeedback\\)",
-      "law": "FerroLean.Native.FerroUINative.OSXHaptics.native_haptic_pattern_switch"
-    },
-    {
       "id": "native.ferro_ui_native.src_osx_top_level_impl_rect_extents_nonneg",
       "file": "native/FerroUI.Native/src/OSX/TopLevelImpl.mm",
       "law": "FerroLean.Native.FerroUINative.OSXFilesPart02.src_osx_top_level_impl_rect_extents_nonneg",
       "pattern": "ret\\->Width\\ =\\ frame\\.size\\.width;"
-    },
-    {
-      "id": "haptics.native.mm_alignment",
-      "file": "native/FerroUI.Native/src/OSX/TopLevelImpl.mm",
-      "pattern": "case FrnHapticFeedbackPatternAlignment:\\s*nsPattern = NSHapticFeedbackPatternAlignment;",
-      "law": "FerroLean.Native.FerroUINative.OSXHaptics.native_haptic_pattern_switch"
-    },
-    {
-      "id": "haptics.native.mm_invalid",
-      "file": "native/FerroUI.Native/src/OSX/TopLevelImpl.mm",
-      "pattern": "default:\\s*return E_INVALIDARG;\\s*\\}\\s*// The system plays it only",
-      "law": "FerroLean.Native.FerroUINative.OSXHaptics.native_haptic_pattern_switch"
     },
     {
       "id": "native.ferro_ui_native.src_osx_window_base_impl_lifecycle_close_fail_closed",
@@ -50272,74 +50254,7 @@
       "id": "src.ferro_ui_android.platform_android_platform_feedback_i32_const_bound",
       "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
       "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_android_platform_feedback_i32_const_bound",
-      "pattern": "pub\\(crate\\)\\ const\\ SOUND_EFFECT_CLICK:\\ i32\\ =\\ 0;"
-    },
-    {
-      "id": "haptics.android.click_constant",
-      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
-      "pattern": "let click = if api_level >= API_23 \\{ FEEDBACK_CONTEXT_CLICK \\} else \\{ FEEDBACK_VIRTUAL_KEY \\};",
-      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_known_on_level",
-      "description": "CONTEXT_CLICK only from API 23."
-    },
-    {
-      "id": "haptics.android.segment_constant",
-      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
-      "pattern": "let segment = if api_level >= API_34 \\{\\s*FEEDBACK_SEGMENT_TICK\\s*\\} else if api_level >= API_23 \\{\\s*FEEDBACK_CONTEXT_CLICK\\s*\\} else \\{\\s*FEEDBACK_CLOCK_TICK\\s*\\};",
-      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_known_on_level"
-    },
-    {
-      "id": "haptics.android.confirm_constant",
-      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
-      "pattern": "if api_level >= API_30 \\{ FEEDBACK_CONFIRM \\} else \\{ FEEDBACK_VIRTUAL_KEY \\}",
-      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_rows"
-    },
-    {
-      "id": "haptics.android.reject_constant",
-      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
-      "pattern": "if api_level >= API_30 \\{ FEEDBACK_REJECT \\} else \\{ FEEDBACK_LONG_PRESS \\}",
-      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_rows"
-    },
-    {
-      "id": "haptics.android.threshold_constant",
-      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
-      "pattern": "if api_level >= API_34 \\{ FEEDBACK_GESTURE_THRESHOLD_ACTIVATE \\} else \\{ FEEDBACK_LONG_PRESS \\}",
-      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_rows"
-    },
-    {
-      "id": "haptics.android.text_handle_27",
-      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
-      "pattern": "if api_level >= API_27 \\{\\s*FEEDBACK_TEXT_HANDLE_MOVE\\s*\\} else \\{\\s*return None;",
-      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_known_on_level"
-    },
-    {
-      "id": "haptics.android.segment_frequent_tick",
-      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
-      "pattern": "pub\\(crate\\) const FEEDBACK_SEGMENT_FREQUENT_TICK: i32 = 27;",
-      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_rows"
-    },
-    {
-      "id": "haptics.android.confirm_value",
-      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
-      "pattern": "pub\\(crate\\) const FEEDBACK_CONFIRM: i32 = 16;",
-      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_rows"
-    },
-    {
-      "id": "haptics.android.play_sound",
-      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
-      "pattern": "let play_sound = matches!\\(type_, FeedbackType::Auto \\| FeedbackType::Sound\\);",
-      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_perform_sound_or_haptic"
-    },
-    {
-      "id": "haptics.android.vibrate",
-      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
-      "pattern": "let vibrate = matches!\\(type_, FeedbackType::Auto \\| FeedbackType::Haptic\\);",
-      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_perform_sound_or_haptic"
-    },
-    {
-      "id": "haptics.android.view_answer",
-      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
-      "pattern": "Some\\(constant\\) => self\\.view\\.perform_haptic_feedback\\(constant\\),",
-      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_perform_sound_or_haptic"
+      "pattern": "pub\\(crate\\)\\ const\\ SOUND_EFFECT_KEY_CLICK:\\ i32\\ =\\ 0;"
     },
     {
       "id": "src.ferro_ui_android.platform_android_platform_settings_accent_colors_discriminants_valid",
@@ -50754,12 +50669,6 @@
       "pattern": "static\\ LAST_TOP_LEVEL_ID:\\ Cell<i32>\\ =\\ const\\ \\{\\ Cell::new\\(0\\)\\ \\};"
     },
     {
-      "id": "haptics.browser.top_level_feedback",
-      "file": "src/Browser/FerroUI.Browser/browser_top_level_impl.rs",
-      "pattern": "Rc::new\\(BrowserPlatformFeedback::new\\(\\)\\);",
-      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.browser_perform_answers_vibrator"
-    },
-    {
       "id": "src.ferro_ui_browser.clipboard_impl_writeable_clipboard_value_discriminants_valid",
       "file": "src/Browser/FerroUI.Browser/clipboard_impl.rs",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.clipboard_impl_writeable_clipboard_value_discriminants_valid",
@@ -51030,6 +50939,12 @@
       "pattern": "const\\ offset\\ =\\ change\\.p\\ ===\\ 0\\ \\&\\&\\ state\\.host\\.firstElementChild\\?\\.classList\\.contains\\(\"ferroui\\-enable\\-accessibilit"
     },
     {
+      "id": "src.ferro_ui_browser.a11y_mirror_hit_testable_roles",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/accessibility.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Webapp.browser_a11y_mirror_stacking_and_click_dedup",
+      "pattern": "export function isHitTestableRole"
+    },
+    {
       "id": "src.ferro_ui_browser.webapp_modules_ferroui_caniuse_caniuse_type_contract",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/caniuse.ts",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_caniuse_caniuse_type_contract",
@@ -51052,6 +50967,12 @@
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/dom.ts",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_dom_buffer_capacity_and_subslice_safe",
       "pattern": "static\\ getFirstElementById\\(className:\\ string,\\ parent:\\ HTMLElement\\ \\|\\ Window\\):\\ Element\\ \\|\\ null\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_browser.a11y_mirror_dom_stacking_order",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/dom.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Webapp.browser_a11y_mirror_stacking_and_click_dedup",
+      "pattern": "accessibilityHost\\.style\\.zIndex = \"1\""
     },
     {
       "id": "src.ferro_ui_browser.webapp_modules_ferroui_element_bridge_buffer_capacity_and_subslice_safe",
@@ -51660,12 +51581,6 @@
       "pattern": "fn\\ main\\(\\)\\ \\{"
     },
     {
-      "id": "haptics.mac.build_define",
-      "file": "src/FerroUI.Native/build.rs",
-      "pattern": "b\\.define\\(\\\"FRN_HAPTICS\\\", \\\"1\\\"\\);",
-      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_perform_answers_native"
-    },
-    {
       "id": "src.ferro_ui_native.callback_base_module_exports_contract",
       "file": "src/FerroUI.Native/callback_base.rs",
       "law": "FerroLean.Src.FerroUINative.RootFilesPart01.callback_base_module_exports_contract",
@@ -51971,12 +51886,6 @@
       "file": "src/FerroUI.Native/top_level_impl.rs",
       "law": "FerroLean.Src.FerroUINative.RootFilesPart02.top_level_impl_lifecycle_close_fail_closed",
       "pattern": "pub\\ struct\\ MacOSTopLevelHandle\\ \\{"
-    },
-    {
-      "id": "haptics.mac.top_level_cast",
-      "file": "src/FerroUI.Native/top_level_impl.rs",
-      "pattern": "let native = self\\.native\\(\\)\\?\\.cast::<IFrnHapticFeedback>\\(\\)\\.ok\\(\\)\\?;",
-      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_perform_answers_native"
     },
     {
       "id": "src.ferro_ui_native.tray_icon_impl_lifecycle_close_fail_closed",
@@ -54536,13 +54445,6 @@
       "pattern": "type\\ Callback<T>\\ =\\ RefCell<Option<Rc<T>>>;"
     },
     {
-      "id": "haptics.ios.view_prepares",
-      "file": "src/iOS/FerroUI.iOS/ferro_view.rs",
-      "pattern": "state\\.top_level_impl\\.feedback\\.prepare\\(\\);",
-      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_generators_created_once",
-      "description": "The generators are prepared as a touch begins."
-    },
-    {
       "id": "src.ferro_ui_i_os.input_handler_bitflags_pairwise_disjoint",
       "file": "src/iOS/FerroUI.iOS/input_handler.rs",
       "law": "FerroLean.Src.IOS.FerroUIIOS.RootFiles.input_handler_bitflags_pairwise_disjoint",
@@ -54577,54 +54479,6 @@
       "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
       "law": "FerroLean.Src.IOS.FerroUIIOS.RootFiles.ios_platform_feedback_impact_style_discriminants_valid",
       "pattern": "pub\\ enum\\ ImpactStyle\\ \\{"
-    },
-    {
-      "id": "haptics.ios.haptics_confirm",
-      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
-      "pattern": "\\(FeedbackAction::confirm\\(\\), Haptic::Notification\\(NotificationKind::Success\\)\\),",
-      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_haptic_table"
-    },
-    {
-      "id": "haptics.ios.haptics_reject",
-      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
-      "pattern": "\\(FeedbackAction::reject\\(\\), Haptic::Notification\\(NotificationKind::Error\\)\\),",
-      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_haptic_table"
-    },
-    {
-      "id": "haptics.ios.haptics_alignment",
-      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
-      "pattern": "\\(FeedbackAction::alignment\\(\\), Haptic::Impact\\(ImpactStyle::Rigid\\)\\),",
-      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_haptic_table"
-    },
-    {
-      "id": "haptics.ios.impact_rigid_value",
-      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
-      "pattern": "Rigid = 4,",
-      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_haptic_table"
-    },
-    {
-      "id": "haptics.ios.plan_sound",
-      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
-      "pattern": "let sound = feedback == FeedbackAction::click\\(\\) && play_sound;",
-      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_feedback_plan"
-    },
-    {
-      "id": "haptics.ios.plan_haptic",
-      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
-      "pattern": "let haptic = if vibrate \\{ feedback_to_haptic\\(feedback\\) \\} else \\{ None \\};",
-      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_feedback_plan"
-    },
-    {
-      "id": "haptics.ios.impact_slot",
-      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
-      "pattern": "let mut slot = self\\.impacts\\[style as usize\\]\\.borrow_mut\\(\\);",
-      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_generators_created_once"
-    },
-    {
-      "id": "haptics.ios.prepare_existing",
-      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
-      "pattern": "if let Some\\(generator\\) = &\\*self\\.selection\\.borrow\\(\\) \\{\\s*generator\\.prepare\\(\\);",
-      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_generators_created_once"
     },
     {
       "id": "src.ferro_ui_i_os.jump_list_ios_jump_list_type_contract",
@@ -58498,13 +58352,6 @@
       "note": "#2266: TopLevelImpl::dispose closes its keyboard helper with its pointer helper, so key events after the close are passed on (fail-closed lifecycle)."
     },
     {
-      "id": "haptics.android.top_level_sdk",
-      "file": "src/Android/FerroUI.Android/platform/skia_platform/top_level_impl.rs",
-      "pattern": "AndroidPlatformFeedback::new\\(Box::new\\(ViewFeedback::new\\(ferro_view\\.clone\\(\\)\\)\\), sdk_int\\(\\)\\)",
-      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_known_on_level",
-      "description": "The constants follow the API level of the device."
-    },
-    {
       "id": "src.ferro_ui_browser.browser_app_state_browser_window_snapshot_type_contract",
       "file": "src/Browser/FerroUI.Browser/browser_app_state.rs",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_app_state_browser_window_snapshot_type_contract",
@@ -58821,6 +58668,315 @@
       "law": "FerroLean.Src.Vello.FerroUIVello.ImageMemory.vello_cpu_and_mip_caches_strictly_reduced",
       "pattern": "const MIP_CACHE_MAX_BYTES: usize = 6 \\* 1024 \\* 1024;[\\s\\S]*?const MIP_CACHE_MAX_BYTES: usize = 12 \\* 1024 \\* 1024;[\\s\\S]*?pub\\(crate\\) fn try_cached_levels\\(",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_resources_web.http_provider_https_policy",
+      "file": "src/FerroUI.Resources.Web/http_provider.rs",
+      "pattern": "pub struct HttpWebResourceProvider",
+      "law": "FerroLean.Src.FerroUIResourcesWeb.Transport.web_resources_http_scheme_policy_sound"
+    },
+    {
+      "id": "src.ferro_ui_resources_web.options_positive_defaults",
+      "file": "src/FerroUI.Resources.Web/options.rs",
+      "pattern": "pub struct HttpResourceOptions",
+      "law": "FerroLean.Src.FerroUIResourcesWeb.Transport.web_resources_options_https_default_and_positive_limits"
+    },
+    {
+      "id": "src.ferro_ui_resources_web.browser_fetch_abort_controller",
+      "file": "src/FerroUI.Resources.Web/browser_provider.rs",
+      "pattern": "export function ferroFetchWebResource",
+      "law": "FerroLean.Src.FerroUIResourcesWeb.Transport.web_resources_browser_fetch_codes_and_credentials_distinct"
+    },
+    {
+      "id": "src.ferro_ui_resources_web.disk_cache_sha256_and_trim",
+      "file": "src/FerroUI.Resources.Web/disk_cache.rs",
+      "pattern": "pub struct DiskWebResourceCache",
+      "law": "FerroLean.Src.FerroUIResourcesWeb.Transport.web_resources_disk_cache_sha256_and_quota_sound"
+    },
+    {
+      "id": "src.ferro_ui_resources_web.builder_app_extension",
+      "file": "src/FerroUI.Resources.Web/builder.rs",
+      "pattern": "fn with_web_resources",
+      "law": "FerroLean.Src.FerroUIResourcesWeb.Transport.web_resources_builder_policy_inheritance_monotone"
+    },
+    {
+      "id": "src.ferro_ui_base.web_resources_universal_loader",
+      "file": "src/FerroUI.Base/platform/web_resources/loader.rs",
+      "pattern": "pub struct StandardWebResourceLoader",
+      "law": "FerroLean.Src.FerroUIBase.WebResources.base_web_resources_coalescing_cancels_only_on_last_waiter"
+    },
+    {
+      "id": "src.ferro_ui_base.web_resources_bounded_lru_cache",
+      "file": "src/FerroUI.Base/platform/web_resources/cache.rs",
+      "pattern": "pub\\(crate\\) fn trim_memory",
+      "law": "FerroLean.Src.FerroUIBase.WebResources.base_web_resources_cache_budget_and_trim_levels"
+    },
+    {
+      "id": "src.ferro_ui_base.async_bitmap_image_dispose_cancel",
+      "file": "src/FerroUI.Base/media/imaging/async_bitmap_image.rs",
+      "pattern": "pub struct AsyncBitmapImage",
+      "law": "FerroLean.Src.FerroUIBase.WebResources.base_async_bitmap_image_dispose_cancels_and_terminal"
+    },
+    {
+      "id": "src.ferro_ui_svg.async_svg_image_dispose_gate",
+      "file": "src/FerroUI.Svg/async_svg_image.rs",
+      "pattern": "pub struct AsyncSvgImage",
+      "law": "FerroLean.Src.FerroUISvg.AsyncSvg.svg_async_image_dispose_and_generation_gate_sound"
+    },
+    {
+      "id": "src.ferro_ui_svg.svg_image_extension_web_gate",
+      "file": "src/FerroUI.Svg/svg_image_extension.rs",
+      "pattern": "WebResourceLoader::try_current\\(\\)",
+      "law": "FerroLean.Src.FerroUISvg.AsyncSvg.svg_image_extension_blocks_file_and_unregistered_web"
+    },
+    {
+      "id": "src.ferro_ui_capi_base.generated_async_bitmap_exports",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "pub fn async_image_load_status_from",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected"
+    },
+    {
+      "id": "src.ferro_ui_controls.image_async_affects_render",
+      "file": "src/FerroUI.Controls/image.rs",
+      "pattern": "source\\.as_affects_render\\(\\)",
+      "law": "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"
+    },
+    {
+      "id": "src.ferro_ui_controls_icons.bitmap_icon_async_web_cancel",
+      "file": "src/FerroUI.Controls.Icons/bitmap_icon.rs",
+      "pattern": "WebResourceLoader::try_current\\(\\)",
+      "law": "FerroLean.Src.FerroUIControlsIcons.Root.controls_icons_rejects_degenerate_dims"
+    },
+    {
+      "id": "src.ferro_ui_controls_markdown.markdown_async_image_resolver",
+      "file": "src/FerroUI.Controls.Markdown/markdown_text_block.rs",
+      "pattern": "WebResourceLoader::try_current\\(\\)",
+      "law": "FerroLean.Src.FerroUIControlsMarkdown.Root.controls_markdown_blocks_unsafe_schemes"
+    },
+    {
+      "id": "src.ferro_ui_controls_pdf.pdf_view_async_web_loader",
+      "file": "src/FerroUI.Controls.Pdf/pdf_view.rs",
+      "pattern": "WebResourceLoader::try_current\\(\\)",
+      "law": "FerroLean.Src.FerroUIControlsPdf.Root.controls_pdf_page_index_in_bounds"
+    },
+    {
+      "id": "src.ferro_ui_controls_virtual_image.web_resource_source_and_sweep",
+      "file": "src/FerroUI.Controls.VirtualImage/attached_loaders.rs",
+      "pattern": "pub\\(crate\\) fn sweep_dead_attached_states",
+      "law": "FerroLean.Src.FerroUIControlsVirtualImage.Controls.virtual_image_attached_loaders_release_idempotent"
+    },
+    {
+      "id": "src.ferro_ui_animated_visuals.source_async_web_resource",
+      "file": "src/FerroUI.AnimatedVisuals/source.rs",
+      "pattern": "pub fn set_uri_source_async",
+      "law": "FerroLean.Src.FerroUIAnimatedVisuals.Root.anim_visuals_clock_bounded"
+    },
+    {
+      "id": "src.ferro_ui_fonts_web.web_font_collection_trim_and_dispose",
+      "file": "src/FerroUI.Fonts.Web/web_font_collection.rs",
+      "pattern": "pub fn trim_memory\\(&self, level: MemoryTrimLevel\\)",
+      "law": "FerroLean.Src.FerroUIFontsWeb.Root.fonts_web_stream_read_bounds_and_conservation"
+    },
+    {
+      "id": "src.ferro_ui_wayland.wayland_cursor_drop_and_minimize_trim",
+      "file": "src/FerroUI.Wayland/wayland_cursor_factory.rs",
+      "pattern": "impl Drop for WaylandCursorImpl",
+      "law": "FerroLean.Src.FerroUIWayland.Root.wayland_window_geom_in_bounds_and_nonempty"
+    },
+    {
+      "id": "src.ferro_ui_x11.x11_cursor_drop_and_minimize_trim",
+      "file": "src/FerroUI.X11/x11_cursor_factory.rs",
+      "pattern": "impl Drop for CursorImpl",
+      "law": "FerroLean.Src.FerroUIX11.RootPart01.x11_pixel_density_in_sane_set_and_resets_absurd"
+    },
+    {
+      "id": "src.markup_ferro_ui_markup_xaml.bitmap_converter_async_web",
+      "file": "src/Markup/FerroUI.Markup.Xaml/converters/bitmap_type_converter.rs",
+      "pattern": "WebResourceLoader::try_current\\(\\)",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXaml.MarkupExtensions.xaml_xbind_trigger_requires_twoway"
+    },
+    {
+      "id": "src.windows_ferro_ui_win32.wm_compacting_critical_trim",
+      "file": "src/Windows/FerroUI.Win32/window_impl_app_wnd_proc.rs",
+      "pattern": "WindowsMessage::WM_COMPACTING",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"
+    },
+    {
+      "id": "src.ferro_ui_c_api_frameworks.capi_frameworks_header_svg_async_exports",
+      "file": "src/FerroUI.CApi.Frameworks/include/ferroui_svg.h",
+      "pattern": "ferro_async_svg_image_from_request",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_svg_contract"
+    },
+    {
+      "id": "src.ferro_ui_c_api_frameworks.capi_frameworks_header_fonts_web_resource_exports",
+      "file": "src/FerroUI.CApi.Frameworks/include/ferroui_fonts_web.h",
+      "pattern": "ferro_web_resource_font_fetcher_new",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_fonts_web_contract"
+    },
+    {
+      "id": "haptics.native.h_interface",
+      "file": "native/FerroUI.Native/src/OSX/TopLevelImpl.h",
+      "pattern": "INTERFACE_MAP_ENTRY\\(IFrnHapticFeedback, IID_IFrnHapticFeedback\\)",
+      "law": "FerroLean.Native.FerroUINative.OSXHaptics.native_haptic_pattern_switch"
+    },
+    {
+      "id": "haptics.native.mm_alignment",
+      "file": "native/FerroUI.Native/src/OSX/TopLevelImpl.mm",
+      "pattern": "case FrnHapticFeedbackPatternAlignment:\\s*nsPattern = NSHapticFeedbackPatternAlignment;",
+      "law": "FerroLean.Native.FerroUINative.OSXHaptics.native_haptic_pattern_switch"
+    },
+    {
+      "id": "haptics.native.mm_invalid",
+      "file": "native/FerroUI.Native/src/OSX/TopLevelImpl.mm",
+      "pattern": "default:\\s*return E_INVALIDARG;\\s*\\}\\s*// The system plays it only",
+      "law": "FerroLean.Native.FerroUINative.OSXHaptics.native_haptic_pattern_switch"
+    },
+    {
+      "id": "haptics.android.click_constant",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "let click = if api_level >= API_23 \\{ FEEDBACK_CONTEXT_CLICK \\} else \\{ FEEDBACK_VIRTUAL_KEY \\};",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_known_on_level",
+      "description": "CONTEXT_CLICK only from API 23."
+    },
+    {
+      "id": "haptics.android.segment_constant",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "let segment = if api_level >= API_34 \\{\\s*FEEDBACK_SEGMENT_TICK\\s*\\} else if api_level >= API_23 \\{\\s*FEEDBACK_CONTEXT_CLICK\\s*\\} else \\{\\s*FEEDBACK_CLOCK_TICK\\s*\\};",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_known_on_level"
+    },
+    {
+      "id": "haptics.android.confirm_constant",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "if api_level >= API_30 \\{ FEEDBACK_CONFIRM \\} else \\{ FEEDBACK_VIRTUAL_KEY \\}",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_rows"
+    },
+    {
+      "id": "haptics.android.reject_constant",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "if api_level >= API_30 \\{ FEEDBACK_REJECT \\} else \\{ FEEDBACK_LONG_PRESS \\}",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_rows"
+    },
+    {
+      "id": "haptics.android.threshold_constant",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "if api_level >= API_34 \\{ FEEDBACK_GESTURE_THRESHOLD_ACTIVATE \\} else \\{ FEEDBACK_LONG_PRESS \\}",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_rows"
+    },
+    {
+      "id": "haptics.android.text_handle_27",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "if api_level >= API_27 \\{\\s*FEEDBACK_TEXT_HANDLE_MOVE\\s*\\} else \\{\\s*return None;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_known_on_level"
+    },
+    {
+      "id": "haptics.android.segment_frequent_tick",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "pub\\(crate\\) const FEEDBACK_SEGMENT_FREQUENT_TICK: i32 = 27;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_rows"
+    },
+    {
+      "id": "haptics.android.confirm_value",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "pub\\(crate\\) const FEEDBACK_CONFIRM: i32 = 16;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_rows"
+    },
+    {
+      "id": "haptics.android.play_sound",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "let play_sound = matches!\\(type_, FeedbackType::Auto \\| FeedbackType::Sound\\);",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_perform_sound_or_haptic"
+    },
+    {
+      "id": "haptics.android.vibrate",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "let vibrate = matches!\\(type_, FeedbackType::Auto \\| FeedbackType::Haptic\\);",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_perform_sound_or_haptic"
+    },
+    {
+      "id": "haptics.android.view_answer",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
+      "pattern": "Some\\(constant\\) => self\\.view\\.perform_haptic_feedback\\(constant\\),",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_perform_sound_or_haptic"
+    },
+    {
+      "id": "haptics.browser.top_level_feedback",
+      "file": "src/Browser/FerroUI.Browser/browser_top_level_impl.rs",
+      "pattern": "Rc::new\\(BrowserPlatformFeedback::new\\(\\)\\);",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.browser_perform_answers_vibrator"
+    },
+    {
+      "id": "haptics.mac.build_define",
+      "file": "src/FerroUI.Native/build.rs",
+      "pattern": "b\\.define\\(\\\"FRN_HAPTICS\\\", \\\"1\\\"\\);",
+      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_perform_answers_native"
+    },
+    {
+      "id": "haptics.mac.top_level_cast",
+      "file": "src/FerroUI.Native/top_level_impl.rs",
+      "pattern": "let native = self\\.native\\(\\)\\?\\.cast::<IFrnHapticFeedback>\\(\\)\\.ok\\(\\)\\?;",
+      "law": "FerroLean.Src.FerroUINative.MacOsHaptics.mac_perform_answers_native"
+    },
+    {
+      "id": "haptics.ios.view_prepares",
+      "file": "src/iOS/FerroUI.iOS/ferro_view.rs",
+      "pattern": "state\\.top_level_impl\\.feedback\\.prepare\\(\\);",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_generators_created_once",
+      "description": "The generators are prepared as a touch begins."
+    },
+    {
+      "id": "haptics.ios.haptics_confirm",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "\\(FeedbackAction::confirm\\(\\), Haptic::Notification\\(NotificationKind::Success\\)\\),",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_haptic_table"
+    },
+    {
+      "id": "haptics.ios.haptics_reject",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "\\(FeedbackAction::reject\\(\\), Haptic::Notification\\(NotificationKind::Error\\)\\),",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_haptic_table"
+    },
+    {
+      "id": "haptics.ios.haptics_alignment",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "\\(FeedbackAction::alignment\\(\\), Haptic::Impact\\(ImpactStyle::Rigid\\)\\),",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_haptic_table"
+    },
+    {
+      "id": "haptics.ios.impact_rigid_value",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "Rigid = 4,",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_haptic_table"
+    },
+    {
+      "id": "haptics.ios.plan_sound",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "let sound = feedback == FeedbackAction::click\\(\\) && play_sound;",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_feedback_plan"
+    },
+    {
+      "id": "haptics.ios.plan_haptic",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "let haptic = if vibrate \\{ feedback_to_haptic\\(feedback\\) \\} else \\{ None \\};",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_feedback_plan"
+    },
+    {
+      "id": "haptics.ios.impact_slot",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "let mut slot = self\\.impacts\\[style as usize\\]\\.borrow_mut\\(\\);",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_generators_created_once"
+    },
+    {
+      "id": "haptics.ios.prepare_existing",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_feedback.rs",
+      "pattern": "if let Some\\(generator\\) = &\\*self\\.selection\\.borrow\\(\\) \\{\\s*generator\\.prepare\\(\\);",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Haptics.ios_generators_created_once"
+    },
+    {
+      "id": "haptics.android.top_level_sdk",
+      "file": "src/Android/FerroUI.Android/platform/skia_platform/top_level_impl.rs",
+      "pattern": "AndroidPlatformFeedback::new\\(Box::new\\(ViewFeedback::new\\(ferro_view\\.clone\\(\\)\\)\\), sdk_int\\(\\)\\)",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Haptics.android_constant_known_on_level",
+      "description": "The constants follow the API level of the device."
     },
     {
       "id": "haptics.ios.uikit_generators",
