@@ -50939,6 +50939,12 @@
       "pattern": "const\\ offset\\ =\\ change\\.p\\ ===\\ 0\\ \\&\\&\\ state\\.host\\.firstElementChild\\?\\.classList\\.contains\\(\"ferroui\\-enable\\-accessibilit"
     },
     {
+      "id": "src.ferro_ui_browser.a11y_mirror_hit_testable_roles",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/accessibility.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Webapp.browser_a11y_mirror_stacking_and_click_dedup",
+      "pattern": "export function isHitTestableRole"
+    },
+    {
       "id": "src.ferro_ui_browser.webapp_modules_ferroui_caniuse_caniuse_type_contract",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/caniuse.ts",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_caniuse_caniuse_type_contract",
@@ -50961,6 +50967,12 @@
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/dom.ts",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_dom_buffer_capacity_and_subslice_safe",
       "pattern": "static\\ getFirstElementById\\(className:\\ string,\\ parent:\\ HTMLElement\\ \\|\\ Window\\):\\ Element\\ \\|\\ null\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_browser.a11y_mirror_dom_stacking_order",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/dom.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Webapp.browser_a11y_mirror_stacking_and_click_dedup",
+      "pattern": "accessibilityHost\\.style\\.zIndex = \"1\""
     },
     {
       "id": "src.ferro_ui_browser.webapp_modules_ferroui_element_bridge_buffer_capacity_and_subslice_safe",
