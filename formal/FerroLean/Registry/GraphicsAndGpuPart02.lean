@@ -276,7 +276,6 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Vello.FerroUIVello.ImageMemory.vello_texture_id_three_way_disjoint" "Graphics/Vello" "src/Vello/FerroUI.Vello/image_memory.rs" "L31-L35" "Vello 64-bit TextureId bit partition cleanly separates Blob IDs (<2^62), ShelfAtlas pages ([2^62, 2^63)), and device/WebGL textures (>=2^63).",
   LawEntry.mk "FerroLean.Src.Vello.FerroUIVello.ImageMemory.vello_cpu_and_mip_caches_strictly_reduced" "Graphics/Vello" "src/Vello/FerroUI.Vello/helpers/mipmap_helper.rs" "L230-L240" "Vello mipmap (12/6 MiB) and CPU (16/8/6 MiB) image caches plus cold Encoded/QOI backing strictly reduce CPU RAM vs legacy 32 MiB ceilings.",
   LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.wic_decoder_size_limits_and_interpolation" "graphicsAndGpu" "src/Windows/FerroUI.Direct2D/wic_decoder.rs" "L16-L60" "WIC decoder bounds decoded dimensions within [1, 16384] and maps interpolation modes to distinct WIC constants.",
-  LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.wic_decoder_size_limits_and_interpolation" "graphicsAndGpu" "src/Windows/FerroUI.Direct2D/wic_decoder.rs" "L16-L60" "WIC decoder bounds decoded dimensions within [1, 16384] and maps interpolation modes to distinct WIC constants.",
   LawEntry.mk "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.bitmap_decode_at_size_interpolation_quality" "graphicsAndGpu" "src/Quartz/FerroUI.Quartz/bitmap.rs" "L229-L300" "Quartz decode_at_size clamps decode dimensions non-negative and maps 5 interpolation modes to distinct CGInterpolationQuality codes."
 ]
 
