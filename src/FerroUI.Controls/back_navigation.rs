@@ -116,7 +116,7 @@ pub(crate) struct Stated {
 
 static STATED: OnceLock<Stated> = OnceLock::new();
 
-thread_local! {
+ferroui_base::ferro_thread_local! {
     static PROPERTY_WATCHED: Cell<bool> = const { Cell::new(false) };
     static BACK_NAVIGATIONS: RefCell<Vec<(WeakRef<TopLevel>, Rc<BackNavigation>)>> = const { RefCell::new(Vec::new()) };
 }
