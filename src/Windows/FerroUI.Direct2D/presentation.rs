@@ -131,10 +131,6 @@ impl IRenderTarget for Target {
         }
     }
 
-    fn clips_regions_per_draw(&self) -> bool {
-        true
-    }
-
     /// Defers frames whose scene size does not match the current HWND client size (beyond one
     /// pixel of rounding): `CreateSwapChainForComposition` requires `DXGI_SCALING_STRETCH`, so
     /// presenting a stale-size buffer during live resize would stretch it across the resized

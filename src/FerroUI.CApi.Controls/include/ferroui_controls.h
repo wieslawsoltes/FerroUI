@@ -2054,6 +2054,10 @@ FerroStatus ferro_i_screen_impl_screen_from_point(FerroHandle this, FerroBasePix
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_screen_impl_screen_from_rect(FerroHandle this, FerroBasePixelRect rect, FerroHandle* out);
 
+// Calls `ferroui_controls::platform::IScreenImpl::request_screen_details`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_screen_impl_request_screen_details(FerroHandle this, int64_t* operation);
+
 // Calls `ferroui_controls::platform::ITopLevelImpl::desktop_scaling`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_top_level_impl_desktop_scaling(FerroHandle this, double* out);
@@ -10635,6 +10639,10 @@ FerroStatus ferro_screens_screen_from_point(FerroHandle this, FerroBasePixelPoin
 // ferro_last_error(). Any thread.
 FerroStatus ferro_screens_screen_from_visual(FerroHandle this, FerroHandle visual, FerroHandle* out);
 
+// Calls `ferroui_controls::Screens::request_screen_details`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_screens_request_screen_details(FerroHandle this, int64_t* operation);
+
 // The named parts expected in the control template. Any thread.
 //
 // Calls `ferroui_controls::TopLevel::TEMPLATE_PARTS`. Returns FERRO_OK, or a negative status with the message in
@@ -18850,9 +18858,25 @@ FerroStatus ferro_rich_text_transfer_create(FerroHandle fragment, int32_t format
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rich_text_transfer_create_with_default_tab_stop(FerroHandle fragment, int32_t format, double default_tab_stop, FerroHandle* out);
 
+// Calls `ferroui_controls::rich_text::RichTextTransfer::read`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_transfer_read(FerroHandle data, bool plain_text_only, int64_t* operation);
+
+// Calls `ferroui_controls::rich_text::RichTextTransfer::read_for_insertion`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_transfer_read_for_insertion(FerroHandle data, bool plain_text_only, double default_tab_stop, int64_t* operation);
+
 // Calls `ferroui_controls::rich_text::RichTextTransfer::can_read`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rich_text_transfer_can_read(FerroHandle data, int32_t format, bool* out);
+
+// Calls `ferroui_controls::rich_text::RichTextTransfer::read_with_format`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_transfer_read_with_format(FerroHandle data, int32_t format, int64_t* operation);
+
+// Calls `ferroui_controls::rich_text::RichTextTransfer::read_with_format_for_insertion`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_transfer_read_with_format_for_insertion(FerroHandle data, int32_t format, double default_tab_stop, int64_t* operation);
 
 // Calls `ferroui_controls::rich_text::RtfReader::read`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

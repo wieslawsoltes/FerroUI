@@ -58,6 +58,22 @@ pub unsafe extern "C" fn ferro_view_animation(duration: i64, out: *mut FerroHand
     })
 }
 
+/// Calls `ferroui_view::sleep` (generated; see `include/ferroui_view.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_view_sleep(duration: i64, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        shim::ui()?;
+        let future = ::ferroui_view::sleep(shim::duration(duration)?);
+        let id = shim::spawn_operation(async move {
+            future.await;
+            Ok(shim::OperationOutcome::unit())
+        })?;
+        operation.set(id);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_view::diagnostics::RUNAWAY_RUNS` (generated; see `include/ferroui_view.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_runaway_runs(out: *mut u32) -> FerroStatus {

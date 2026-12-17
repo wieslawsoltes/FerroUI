@@ -1845,6 +1845,17 @@ struct Types {
     interfaces: BTreeMap<String, String>,
 }
 
+/// Which C ABI form of a function is being planned.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PlanForm {
+    /// The primary generated function (`ferro_<type>_<member>`).
+    Default,
+    /// The `_view` zero-copy form for a sequence result (`FerroSlice`, #2097).
+    View,
+    /// The `_buffer` zero-copy form for a locked framebuffer result (`FerroHandle* lock, FerroBuffer* buffer`, #2069, #2097).
+    Buffer,
+}
+
 /// The generator of the areas.
 struct Generator<'a> {
     workspace: &'a Workspace,
@@ -1852,9 +1863,8 @@ struct Generator<'a> {
     defs: HashMap<String, (usize, usize)>,
     types: Types,
     hand_written: &'a HashSet<String>,
-    /// Whether the function being planned is the `_view` form of a function that returns a
-    /// sequence.
-    view_form: std::cell::Cell<bool>,
+    /// Which form (`Default`, `View`, or `Buffer`) is being planned.
+    plan_form: std::cell::Cell<PlanForm>,
     /// The argument types of routed events, by path: their members become accessors of the event
     /// being handled.
     event_args: HashSet<String>,
@@ -3280,7 +3290,7 @@ impl<'a> Generator<'a> {
                 ("FerroHandle".to_string(), "FerroHandle".to_string())
             }
         };
-        if self.view_form.get() {
+        if self.plan_form.get() == PlanForm::View {
             if !matches!(kind, SeqItem::Plain(..) | SeqItem::Mirror(..)) {
                 return Err("view form only for plain and C-struct sequences".to_string());
             }
@@ -3381,6 +3391,40 @@ impl<'a> Generator<'a> {
         self.interface_reachable(path, area)?;
         let (ptr, bounds) = parse_dyn_ptr(ty)
             .ok_or_else(|| format!("interface result `{ty}` is not in this wave"))?;
+        if self.plan_form.get() == PlanForm::Buffer
+            && !optional
+            && path == "ferroui_base::platform::ILockedFramebuffer"
+            && matches!(ptr, DynPtr::Rc)
+        {
+            let lock = out_name("lock", used);
+            let buffer = out_name("buffer", used);
+            let memory = if area == "base" {
+                "crate::memory"
+            } else {
+                "::ferroui_capi_base::memory"
+            };
+            return Ok(OutPlan {
+                params: vec![
+                    CParam {
+                        name: lock.clone(),
+                        ty: ctype("*mut FerroHandle", "FerroHandle*"),
+                        zero: "std::ptr::null_mut()".to_string(),
+                    },
+                    CParam {
+                        name: buffer.clone(),
+                        ty: ctype("*mut shim::FerroBuffer", "FerroBuffer*"),
+                        zero: "std::ptr::null_mut()".to_string(),
+                    },
+                ],
+                checks: vec![
+                    format!("let {lock} = unsafe {{ shim::out({lock}) }}?;"),
+                    format!("let {buffer} = unsafe {{ shim::out({buffer}) }}?;"),
+                ],
+                writes: vec![format!(
+                    "{memory}::lock_framebuffer_buffer(result, {lock}, {buffer});"
+                )],
+            });
+        }
         let opaque = self.opaque_path(area);
         let dyn_ty = format!("dyn ::{path}{bounds}");
         let name = out_name("out", used);
@@ -4017,6 +4061,53 @@ fn returns_sequence(shape: &Shape) -> bool {
     }
 }
 
+/// Whether a result is an `Rc<dyn ILockedFramebuffer>`, eligible for a zero-copy `_buffer` form
+/// returning `(FerroHandle* lock, FerroBuffer* buffer)` (#2069, #2097).
+fn returns_locked_framebuffer(ty: &str, shape: &Shape) -> bool {
+    match shape {
+        Shape::Result(ok, _) => {
+            let ok_ty = ty
+                .trim()
+                .strip_prefix("Result<")
+                .and_then(|rest| rest.rsplit_once(',').map(|(ok, _)| ok.trim()))
+                .unwrap_or(ty);
+            returns_locked_framebuffer(ok_ty, ok)
+        }
+        Shape::Interface(path) if path == "ferroui_base::platform::ILockedFramebuffer" => {
+            matches!(parse_dyn_ptr(ty), Some((DynPtr::Rc, _)))
+        }
+        _ => false,
+    }
+}
+
+/// Extracts the `Output = T` type from a `Future<Output = T>` type string, if written.
+fn future_inner_ty(ty: &str) -> String {
+    let Some(idx) = ty.find("Output") else {
+        return String::new();
+    };
+    let rest = &ty[idx + "Output".len()..];
+    let Some(eq) = rest.find('=') else {
+        return String::new();
+    };
+    let after = rest[eq + 1..].trim();
+    let mut depth = 0i32;
+    let mut end = after.len();
+    for (i, ch) in after.char_indices() {
+        match ch {
+            '<' | '(' | '[' => depth += 1,
+            '>' | ')' | ']' => {
+                if depth == 0 {
+                    end = i;
+                    break;
+                }
+                depth -= 1;
+            }
+            _ => {}
+        }
+    }
+    after[..end].trim().to_string()
+}
+
 fn is_text(shape: &Shape) -> bool {
     match shape {
         Shape::String | Shape::Str => true,
@@ -4080,8 +4171,8 @@ struct Shim {
     is_unsafe: bool,
     /// Whether a test can expect a failure (a handle, the UI thread, or an out-parameter).
     fails_without_arguments: bool,
-    /// The `_view` form of a function that returns a sequence.
-    view: bool,
+    /// Which form (`Default`, `View`, or `Buffer`) this shim represents.
+    form: PlanForm,
     /// The thread rule the header states.
     thread: &'static str,
 }
@@ -4141,7 +4232,7 @@ pub fn generate(
         defs,
         types,
         hand_written,
-        view_form: std::cell::Cell::new(false),
+        plan_form: std::cell::Cell::new(PlanForm::Default),
         event_args,
         class_short_names,
     };
@@ -4178,11 +4269,19 @@ pub fn generate(
             ) {
                 continue;
             }
-            match generator.plan(item, position, area, &mut used_names, false) {
+            match generator.plan(item, position, area, &mut used_names, PlanForm::Default) {
                 Ok(shim) => {
                     shims.push(shim);
+                    // A locked framebuffer result has a zero-copy `_buffer` form (`FerroBuffer`, #2069, #2097).
+                    if let Ok(buffer) =
+                        generator.plan(item, position, area, &mut used_names, PlanForm::Buffer)
+                    {
+                        shims.push(buffer);
+                    }
                     // A sequence out has a view form too, with no copy of an owned result.
-                    if let Ok(view) = generator.plan(item, position, area, &mut used_names, true) {
+                    if let Ok(view) =
+                        generator.plan(item, position, area, &mut used_names, PlanForm::View)
+                    {
                         shims.push(view);
                     }
                 }
@@ -4241,7 +4340,11 @@ pub fn generate(
             item.status = Status::Generated;
             item.reason = String::new();
             item.detail.set(
-                if shim.view { "c_view" } else { "c_function" },
+                match shim.form {
+                    PlanForm::Default => "c_function",
+                    PlanForm::View => "c_view",
+                    PlanForm::Buffer => "c_buffer",
+                },
                 shim.c_name.as_str(),
             );
             item.detail.set("area", area.name);
@@ -4359,7 +4462,7 @@ fn subscription_shim(c_name: String, owner_path: &str, owner: &str, name: &str, 
         rust_path: format!("{owner_path}::{}_event", snake(name)),
         is_unsafe: true,
         fails_without_arguments: true,
-        view: false,
+        form: PlanForm::Default,
         thread: "UI thread only.",
     }
 }
@@ -4481,7 +4584,7 @@ fn controls_platform_handle_compat_shims(used_names: &mut HashSet<String>) -> Ve
                 rust_path: rust_path.to_string(),
                 is_unsafe: true,
                 fails_without_arguments: fails,
-                view: false,
+                form: PlanForm::Default,
                 thread,
             });
         }
@@ -4973,8 +5076,676 @@ impl Generator<'_> {
             rust_path: item.path.clone(),
             is_unsafe,
             fails_without_arguments: true,
-            view: false,
+            form: PlanForm::Default,
             thread: "Any thread.",
+        })
+    }
+
+    /// How a failed `Result` of an asynchronous operation becomes a `shim::Fault`.
+    fn async_error_conversion(&self, error: &Shape) -> Plan<&'static str> {
+        match error {
+            Shape::Opaque(text) if text == "the error of the crate" || text.ends_with("Error") => {
+                Ok("shim::failed_display")
+            }
+            _ => self.error_conversion(error),
+        }
+    }
+
+    /// Converts the awaited success value `result` of an async operation into a
+    /// `shim::Outcome<shim::OperationOutcome>` expression (#2073, #2098).
+    fn async_outcome_expr(&self, ty: &str, shape: &Shape, area: &str) -> Plan<String> {
+        let opaque = self.opaque_path(area);
+        match shape {
+            Shape::Unit => Ok("Ok(shim::OperationOutcome::unit())".to_string()),
+            Shape::Prim("bool") => Ok("Ok(shim::OperationOutcome::value(i64::from(result)))".to_string()),
+            Shape::Prim("char") => {
+                Ok("Ok(shim::OperationOutcome::value(i64::from(u32::from(result))))".to_string())
+            }
+            Shape::Prim("i8" | "i16" | "i32" | "i64" | "u8" | "u16" | "u32") => {
+                Ok("Ok(shim::OperationOutcome::value(i64::from(result)))".to_string())
+            }
+            Shape::Prim("u64" | "isize") => {
+                Ok("Ok(shim::OperationOutcome::value(result as i64))".to_string())
+            }
+            Shape::Prim("usize") => {
+                Ok("Ok(shim::OperationOutcome::value(shim::count(result)))".to_string())
+            }
+            Shape::Duration => {
+                Ok("Ok(shim::OperationOutcome::value(shim::microseconds(result)))".to_string())
+            }
+            Shape::Enum(path) => {
+                let (_, to_i32) = self.enum_conversion(path, area)?;
+                Ok(format!(
+                    "Ok(shim::OperationOutcome::value(i64::from({to_i32}(result))))"
+                ))
+            }
+            Shape::String => Ok("Ok(shim::OperationOutcome::text(result))".to_string()),
+            Shape::Vec(item) if matches!(**item, Shape::Prim("u8")) => {
+                Ok("Ok(shim::OperationOutcome::bytes(result))".to_string())
+            }
+            Shape::Class {
+                by: ClassUse::Ref, ..
+            } => Ok("Ok(shim::OperationOutcome::value(shim::handle(&result)? as i64))".to_string()),
+            Shape::Struct(path) | Shape::DataEnum(path) => {
+                let _ = self.opaque_clone(path, area)?;
+                Ok(format!(
+                    "Ok(shim::OperationOutcome::value({opaque}::insert::<::{path}>(result) as i64))"
+                ))
+            }
+            Shape::Interface(path) => {
+                self.interface_reachable(path, area)?;
+                let (ptr, bounds) = parse_dyn_ptr(ty)
+                    .ok_or_else(|| format!("async interface result `{ty}` is not supported"))?;
+                let dyn_ty = format!("dyn ::{path}{bounds}");
+                let base_dyn_ty = format!("dyn ::{path}");
+                let handle_expr = match (ptr, !bounds.is_empty()) {
+                    (DynPtr::Rc, false) => format!("{opaque}::insert_rc_dyn::<{dyn_ty}>(result)"),
+                    (DynPtr::Rc, true) => format!(
+                        "{opaque}::insert_rc_dyn_as::<{dyn_ty}, {base_dyn_ty}>(result, |v| v)"
+                    ),
+                    (DynPtr::Arc, false) => format!("{opaque}::insert_arc_dyn::<{dyn_ty}>(result)"),
+                    (DynPtr::Arc, true) => format!(
+                        "{opaque}::insert_arc_dyn_as::<{dyn_ty}, {base_dyn_ty}>(result, |v| v)"
+                    ),
+                    (DynPtr::Box, _) => format!("{opaque}::insert_box_dyn::<{dyn_ty}>(result)"),
+                    _ => {
+                        return Err(format!(
+                            "async interface result `{ty}` is not owned"
+                        ))
+                    }
+                };
+                Ok(format!(
+                    "Ok(shim::OperationOutcome::value({handle_expr} as i64))"
+                ))
+            }
+            Shape::Option(inner) => {
+                let inner_ty = option_inner(ty);
+                match &**inner {
+                    Shape::Class {
+                        by: ClassUse::Ref, ..
+                    } => Ok(
+                        "Ok(shim::OperationOutcome::value(shim::optional_handle(result.as_ref())? as i64))"
+                            .to_string(),
+                    ),
+                    Shape::Struct(path) | Shape::DataEnum(path) => {
+                        if self.mirror(path, area).is_ok() {
+                            return Err(format!(
+                                "async optional value struct `{path}` is not yet mapped to an operation outcome"
+                            ));
+                        }
+                        let _ = self.opaque_clone(path, area)?;
+                        Ok(format!(
+                            "Ok(shim::OperationOutcome::value({opaque}::optional_insert::<::{path}>(result) as i64))"
+                        ))
+                    }
+                    Shape::Interface(path) => {
+                        self.interface_reachable(path, area)?;
+                        let (ptr, bounds) = parse_dyn_ptr(&inner_ty).ok_or_else(|| {
+                            format!("async optional interface result `{ty}` is not supported")
+                        })?;
+                        let dyn_ty = format!("dyn ::{path}{bounds}");
+                        let base_dyn_ty = format!("dyn ::{path}");
+                        let handle_expr = match (ptr, !bounds.is_empty()) {
+                            (DynPtr::Rc, false) => {
+                                format!("{opaque}::optional_insert_rc_dyn::<{dyn_ty}>(result)")
+                            }
+                            (DynPtr::Rc, true) => format!(
+                                "{opaque}::optional_insert_rc_dyn_as::<{dyn_ty}, {base_dyn_ty}>(result, |v| v)"
+                            ),
+                            (DynPtr::Arc, false) => {
+                                format!("{opaque}::optional_insert_arc_dyn::<{dyn_ty}>(result)")
+                            }
+                            (DynPtr::Arc, true) => format!(
+                                "{opaque}::optional_insert_arc_dyn_as::<{dyn_ty}, {base_dyn_ty}>(result, |v| v)"
+                            ),
+                            (DynPtr::Box, _) => {
+                                format!("{opaque}::optional_insert_box_dyn::<{dyn_ty}>(result)")
+                            }
+                            _ => {
+                                return Err(format!(
+                                    "async optional interface result `{ty}` is not owned"
+                                ))
+                            }
+                        };
+                        Ok(format!(
+                            "Ok(shim::OperationOutcome::value({handle_expr} as i64))"
+                        ))
+                    }
+                    other => Err(format!(
+                        "async optional result of shape {} is not supported",
+                        other.text()
+                    )),
+                }
+            }
+            other => Err(format!(
+                "async result of shape {} is not supported",
+                other.text()
+            )),
+        }
+    }
+
+    /// Plans an owned `'static` parameter binding for an `async fn` so it can be moved into
+    /// `async move { ... }` safely across `.await` (#2098).
+    fn async_param(
+        &self,
+        raw_name: &str,
+        ty: &str,
+        shape: &Shape,
+        area: &str,
+        used: &mut HashSet<String>,
+    ) -> Plan<ParamPlan> {
+        let opaque = self.opaque_path(area);
+        match shape {
+            Shape::Ref {
+                inner,
+                mutable: false,
+            } if matches!(**inner, Shape::Str) => {
+                let name = safe_name(raw_name, used);
+                let len = out_name(&format!("{name}_length"), used);
+                Ok(ParamPlan {
+                    params: vec![
+                        CParam {
+                            name: name.clone(),
+                            ty: ctype("*const c_char", "const char*"),
+                            zero: "std::ptr::null()".to_string(),
+                        },
+                        CParam {
+                            name: len.clone(),
+                            ty: ctype("i64", "int64_t"),
+                            zero: "0".to_string(),
+                        },
+                    ],
+                    prelude: vec![format!(
+                        "let {name} = unsafe {{ shim::text({name}, {len}) }}?.to_owned();"
+                    )],
+                    wrappers: Vec::new(),
+                    argument: format!("&{name}"),
+                    fails_on_zero: false,
+                })
+            }
+            Shape::Ref {
+                inner,
+                mutable: false,
+            } if matches!(**inner, Shape::Interface(_)) => {
+                let Shape::Interface(path) = &**inner else {
+                    unreachable!()
+                };
+                self.interface_reachable(path, area)?;
+                let (ptr, bounds) = parse_dyn_ptr(ty)
+                    .ok_or_else(|| format!("async interface parameter `{ty}` is not supported"))?;
+                let name = safe_name(raw_name, used);
+                let dyn_ty = format!("dyn ::{path}{bounds}");
+                let (getter, arg_expr) = match ptr {
+                    DynPtr::Ref => (
+                        format!("{opaque}::get_rc_dyn::<{dyn_ty}>({name})?"),
+                        format!("{name}.as_ref()"),
+                    ),
+                    DynPtr::RefRc => (
+                        format!("{opaque}::get_rc_dyn::<{dyn_ty}>({name})?"),
+                        format!("&{name}"),
+                    ),
+                    DynPtr::RefArc => (
+                        format!("{opaque}::get_arc_dyn::<{dyn_ty}>({name})?"),
+                        format!("&{name}"),
+                    ),
+                    _ => {
+                        return Err(format!(
+                            "async interface parameter `{ty}` borrows non-shared trait object"
+                        ))
+                    }
+                };
+                Ok(ParamPlan {
+                    params: vec![CParam {
+                        name: name.clone(),
+                        ty: ctype("FerroHandle", "FerroHandle"),
+                        zero: "0".to_string(),
+                    }],
+                    prelude: vec![format!("let {name} = {getter};")],
+                    wrappers: Vec::new(),
+                    argument: arg_expr,
+                    fails_on_zero: true,
+                })
+            }
+            Shape::Option(inner) => {
+                if let Shape::Ref {
+                    inner: target,
+                    mutable: false,
+                } = &**inner
+                {
+                    if let Shape::Interface(path) = &**target {
+                        self.interface_reachable(path, area)?;
+                        let inner_ty = option_inner(ty);
+                        let (ptr, bounds) = parse_dyn_ptr(&inner_ty).ok_or_else(|| {
+                            format!("async optional interface parameter `{ty}` is not supported")
+                        })?;
+                        let name = safe_name(raw_name, used);
+                        let dyn_ty = format!("dyn ::{path}{bounds}");
+                        let (getter, arg_expr) = match ptr {
+                            DynPtr::Ref => (
+                                format!("{opaque}::optional_get_rc_dyn::<{dyn_ty}>({name})?"),
+                                format!("{name}.as_deref()"),
+                            ),
+                            DynPtr::RefRc => (
+                                format!("{opaque}::optional_get_rc_dyn::<{dyn_ty}>({name})?"),
+                                format!("{name}.as_ref()"),
+                            ),
+                            DynPtr::RefArc => (
+                                format!("{opaque}::optional_get_arc_dyn::<{dyn_ty}>({name})?"),
+                                format!("{name}.as_ref()"),
+                            ),
+                            _ => {
+                                return Err(format!(
+                                    "async optional interface parameter `{ty}` borrows non-shared trait object"
+                                ))
+                            }
+                        };
+                        return Ok(ParamPlan {
+                            params: vec![CParam {
+                                name: name.clone(),
+                                ty: ctype("FerroHandle", "FerroHandle"),
+                                zero: "0".to_string(),
+                            }],
+                            prelude: vec![format!("let {name} = {getter};")],
+                            wrappers: Vec::new(),
+                            argument: arg_expr,
+                            fails_on_zero: false,
+                        });
+                    }
+                }
+                let plan = self.param(raw_name, ty, shape, area, used)?;
+                if !plan.wrappers.is_empty() {
+                    return Err(format!(
+                        "async parameter `{raw_name}` borrows a value across await"
+                    ));
+                }
+                Ok(plan)
+            }
+            Shape::Ref {
+                inner,
+                mutable: false,
+            } if matches!(**inner, Shape::Struct(_) | Shape::DataEnum(_)) => {
+                let (Shape::Struct(path) | Shape::DataEnum(path)) = &**inner else {
+                    unreachable!()
+                };
+                if self.mirror(path, area).is_ok() {
+                    let plan = self.param(raw_name, ty, shape, area, used)?;
+                    if !plan.wrappers.is_empty() {
+                        return Err(format!(
+                            "async parameter `{raw_name}` borrows a value across await"
+                        ));
+                    }
+                    return Ok(plan);
+                }
+                let is_clone = self.opaque_clone(path, area)?;
+                if !is_clone {
+                    return Err(format!(
+                        "async parameter `{raw_name}` borrows non-Clone `{path}` across await"
+                    ));
+                }
+                let name = safe_name(raw_name, used);
+                Ok(ParamPlan {
+                    params: vec![CParam {
+                        name: name.clone(),
+                        ty: ctype("FerroHandle", "FerroHandle"),
+                        zero: "0".to_string(),
+                    }],
+                    prelude: vec![format!(
+                        "let {name} = {opaque}::clone_value::<::{path}>({name})?;"
+                    )],
+                    wrappers: Vec::new(),
+                    argument: format!("&{name}"),
+                    fails_on_zero: true,
+                })
+            }
+            Shape::Ref { mutable: true, .. } => Err(format!(
+                "async parameter `{raw_name}` borrows a mutable reference across await"
+            )),
+            _ => {
+                let plan = self.param(raw_name, ty, shape, area, used)?;
+                if !plan.wrappers.is_empty() {
+                    return Err(format!(
+                        "async parameter `{raw_name}` borrows a value across await"
+                    ));
+                }
+                Ok(plan)
+            }
+        }
+    }
+
+    /// Generates a `ferro_operation_*`-backed C ABI wrapper for an `async fn` or future-returning
+    /// function (#2073, #2098).
+    fn plan_async(
+        &self,
+        item: &ApiItem,
+        position: usize,
+        area: &AreaSpec,
+        names: &mut HashSet<String>,
+    ) -> Plan<Shim> {
+        let signature = item.signature.as_ref().ok_or("no signature")?;
+        let (is_async_fn, inner_ty, inner_shape) = if signature.is_async {
+            (
+                true,
+                signature.output.ty.clone(),
+                signature.output.shape.clone(),
+            )
+        } else if let Shape::Future(inner) = &signature.output.shape {
+            (false, future_inner_ty(&signature.output.ty), (**inner).clone())
+        } else {
+            return Err("not an asynchronous function".to_string());
+        };
+        let (ok_ty, ok_shape, error_conv) = match &inner_shape {
+            Shape::Result(ok, error) => {
+                let extracted = inner_ty
+                    .trim()
+                    .strip_prefix("Result<")
+                    .or_else(|| inner_ty.trim().strip_prefix("io::Result<"))
+                    .or_else(|| inner_ty.trim().strip_prefix("std::io::Result<"))
+                    .and_then(|rest| {
+                        rest.rsplit_once(',')
+                            .map(|(ok, _)| ok.trim().to_string())
+                            .or_else(|| rest.strip_suffix('>').map(|ok| ok.trim().to_string()))
+                    })
+                    .unwrap_or_default();
+                (
+                    extracted,
+                    (**ok).clone(),
+                    Some(self.async_error_conversion(error)?),
+                )
+            }
+            other => (inner_ty, other.clone(), None),
+        };
+        let outcome_expr = self.async_outcome_expr(&ok_ty, &ok_shape, area.name)?;
+
+        let parent = item.parent.as_deref();
+        let parent_def = parent.and_then(|path| self.defs.get(path).copied());
+        let parent_kind = parent_def.map(|(krate, def)| self.workspace.def(krate, def).kind);
+        let parent_name =
+            parent_def.map(|(krate, def)| self.workspace.def(krate, def).name.clone());
+        let mut used = HashSet::new();
+        let mut params = Vec::new();
+        let mut prelude = Vec::new();
+        let mut wrappers: Vec<(String, String)> = Vec::new();
+        let mut arguments = Vec::new();
+        let opaque = self.opaque_path(area.name);
+
+        if is_async_fn {
+            match (&signature.receiver, parent_kind) {
+                (Receiver::None, Some(DefKind::Trait)) => {
+                    return Err(
+                        "static trait method without receiver cannot be dispatched on dyn Trait"
+                            .to_string(),
+                    );
+                }
+                (Receiver::None, _) => {}
+                (Receiver::Shared, Some(DefKind::Class)) => {
+                    used.insert("object".to_string());
+                    params.push(CParam {
+                        name: "object".to_string(),
+                        ty: ctype("FerroHandle", "FerroHandle"),
+                        zero: "0".to_string(),
+                    });
+                    prelude.push(format!(
+                        "let receiver = shim::object::<::{}>(object)?;",
+                        parent.unwrap_or_default()
+                    ));
+                    arguments.push("&receiver".to_string());
+                }
+                (Receiver::Value, Some(DefKind::Struct | DefKind::Enum)) => {
+                    let parent_path = parent.unwrap_or_default();
+                    let is_clone = self.opaque_clone(parent_path, area.name)?;
+                    let fetch = if is_clone { "clone_value" } else { "take" };
+                    used.insert("this".to_string());
+                    params.push(CParam {
+                        name: "this".to_string(),
+                        ty: ctype("FerroHandle", "FerroHandle"),
+                        zero: "0".to_string(),
+                    });
+                    prelude.push(format!(
+                        "let receiver = {opaque}::{fetch}::<::{parent_path}>(this)?;"
+                    ));
+                    arguments.push("receiver".to_string());
+                }
+                (Receiver::Shared, Some(DefKind::Struct | DefKind::Enum)) => {
+                    let parent_path = parent.unwrap_or_default();
+                    if self.mirror(parent_path, area.name).is_ok() {
+                        let (mirror, c_name) = self.mirror(parent_path, area.name)?;
+                        used.insert("this".to_string());
+                        params.push(CParam {
+                            name: "this".to_string(),
+                            ty: CType {
+                                rust: format!("*const {mirror}"),
+                                c: format!("const {c_name}*"),
+                            },
+                            zero: "std::ptr::null()".to_string(),
+                        });
+                        prelude.push(
+                            "let receiver = unsafe { shim::value(this) }?.into_rust()?;".to_string(),
+                        );
+                        arguments.push("&receiver".to_string());
+                    } else {
+                        let is_clone = self.opaque_clone(parent_path, area.name)?;
+                        if !is_clone {
+                            return Err(format!(
+                                "async method borrows non-Clone receiver `{parent_path}` across await"
+                            ));
+                        }
+                        used.insert("this".to_string());
+                        params.push(CParam {
+                            name: "this".to_string(),
+                            ty: ctype("FerroHandle", "FerroHandle"),
+                            zero: "0".to_string(),
+                        });
+                        prelude.push(format!(
+                            "let receiver = {opaque}::clone_value::<::{parent_path}>(this)?;"
+                        ));
+                        arguments.push("&receiver".to_string());
+                    }
+                }
+                (Receiver::Exclusive, _) => {
+                    return Err("async method borrows `&mut self` across await".to_string());
+                }
+                (receiver, kind) => {
+                    return Err(format!(
+                        "async receiver {} of a {kind:?} is not supported",
+                        receiver.name()
+                    ));
+                }
+            }
+            for param in &signature.params {
+                let plan = self.async_param(&param.name, &param.ty, &param.shape, area.name, &mut used)?;
+                params.extend(plan.params);
+                prelude.extend(plan.prelude);
+                arguments.push(plan.argument);
+            }
+        } else {
+            // Non-async function returning a `'static` Future directly (e.g. `Pin<Box<dyn Future>>`,
+            // `impl Future + 'static`): construct the future synchronously inside any borrow wrappers,
+            // then move the owned future into `shim::spawn_operation`.
+            match (&signature.receiver, parent_kind) {
+                (Receiver::None, Some(DefKind::Trait)) => {
+                    return Err(
+                        "static trait method without receiver cannot be dispatched on dyn Trait"
+                            .to_string(),
+                    );
+                }
+                (Receiver::None, _) => {}
+                (Receiver::Shared, Some(DefKind::Class)) => {
+                    used.insert("object".to_string());
+                    params.push(CParam {
+                        name: "object".to_string(),
+                        ty: ctype("FerroHandle", "FerroHandle"),
+                        zero: "0".to_string(),
+                    });
+                    prelude.push(format!(
+                        "let receiver = shim::object::<::{}>(object)?;",
+                        parent.unwrap_or_default()
+                    ));
+                    arguments.push("&receiver".to_string());
+                }
+                (Receiver::Shared, Some(DefKind::Struct | DefKind::Enum)) => {
+                    let parent_path = parent.unwrap_or_default();
+                    let _ = self.opaque_clone(parent_path, area.name)?;
+                    used.insert("this".to_string());
+                    params.push(CParam {
+                        name: "this".to_string(),
+                        ty: ctype("FerroHandle", "FerroHandle"),
+                        zero: "0".to_string(),
+                    });
+                    wrappers.push((
+                        format!("{opaque}::with::<::{parent_path}, _>(this, |receiver| {{"),
+                        "})?".to_string(),
+                    ));
+                    arguments.push("receiver".to_string());
+                }
+                (Receiver::Shared, Some(DefKind::Trait)) => {
+                    let parent_path = parent.unwrap_or_default();
+                    self.interface_reachable(parent_path, area.name)?;
+                    used.insert("this".to_string());
+                    params.push(CParam {
+                        name: "this".to_string(),
+                        ty: ctype("FerroHandle", "FerroHandle"),
+                        zero: "0".to_string(),
+                    });
+                    wrappers.push((
+                        format!("{opaque}::with_dyn::<dyn ::{parent_path}, _>(this, |receiver| {{"),
+                        "})?".to_string(),
+                    ));
+                    arguments.push("receiver".to_string());
+                }
+                (receiver, kind) => {
+                    return Err(format!(
+                        "future-returning receiver {} of a {kind:?} is not supported",
+                        receiver.name()
+                    ));
+                }
+            }
+            for param in &signature.params {
+                let plan = self.param(&param.name, &param.ty, &param.shape, area.name, &mut used)?;
+                params.extend(plan.params);
+                prelude.extend(plan.prelude);
+                wrappers.extend(plan.wrappers);
+                arguments.push(plan.argument);
+            }
+        }
+
+        if KEPT_BY_THE_FRAMEWORK
+            .iter()
+            .any(|(name, _)| item.path.ends_with(name))
+        {
+            let (_, why) = KEPT_BY_THE_FRAMEWORK
+                .iter()
+                .find(|(name, _)| item.path.ends_with(name))
+                .copied()
+                .unwrap_or_default();
+            return Err(why.to_string());
+        }
+        let call_path = match (item.kind, parent) {
+            ("function", _) => format!("::{}", item.path),
+            (_, Some(parent)) => format!("::{parent}::{}", item.name),
+            _ => return Err("a member without its type".to_string()),
+        };
+        let area_c = area_c_name(area.name);
+        let base_name = match (item.kind, &parent_name) {
+            ("function", _) => format!("ferro_{area_c}_{}", snake(&item.name)),
+            (_, Some(name)) => format!("ferro_{}_{}", snake(name), snake(&item.name)),
+            _ => return Err("a member without its type".to_string()),
+        };
+        if self.hand_written.contains(&base_name) {
+            return Err(format!(
+                "the name {base_name} is a hand-written function of the core (bindings/model/hand-written.json)"
+            ));
+        }
+        let reserved_by_other_class = parent_kind != Some(DefKind::Class)
+            && parent_name.as_ref().is_some_and(|name| {
+                let short = snake(name);
+                self.class_short_names
+                    .iter()
+                    .any(|(class_short, class_area)| *class_short == short && *class_area != area.name)
+            });
+        let c_name = if reserved_by_other_class || names.contains(&base_name) {
+            let longer = format!(
+                "ferro_{area_c}_{}",
+                base_name.trim_start_matches("ferro_")
+            );
+            if names.contains(&longer) || self.hand_written.contains(&longer) {
+                return Err(format!("the name {base_name} is taken"));
+            }
+            longer
+        } else {
+            base_name
+        };
+        names.insert(c_name.clone());
+
+        let op_name = out_name("operation", &mut used);
+        params.push(CParam {
+            name: op_name.clone(),
+            ty: ctype("*mut i64", "int64_t*"),
+            zero: "std::ptr::null_mut()".to_string(),
+        });
+
+        let mut body = Vec::new();
+        body.push(format!("let {op_name} = unsafe {{ shim::out({op_name}) }}?;"));
+        let checked_by_handle = matches!(
+            (&signature.receiver, parent_kind),
+            (Receiver::Shared, Some(DefKind::Class))
+        );
+        if !checked_by_handle {
+            body.push("shim::ui()?;".to_string());
+        }
+        body.extend(prelude);
+
+        let call = format!("{call_path}({})", arguments.join(", "));
+        let await_tail = match error_conv {
+            Some(convert) if matches!(ok_shape, Shape::Unit) => format!(
+                "if let Err(error) = result {{ return Err({convert}(&error)); }}\n            {outcome_expr}"
+            ),
+            Some(convert) => format!(
+                "let result = match result {{ Ok(result) => result, Err(error) => return Err({convert}(&error)) }};\n            {outcome_expr}"
+            ),
+            None => outcome_expr,
+        };
+
+        if is_async_fn {
+            let bind_result = if matches!(ok_shape, Shape::Unit) && error_conv.is_none() {
+                format!("{call}.await;\n            {await_tail}")
+            } else {
+                format!("let result = {call}.await;\n            {await_tail}")
+            };
+            body.push(format!(
+                "let id = shim::spawn_operation(async move {{\n            {bind_result}\n        }})?;"
+            ));
+        } else {
+            if wrappers.is_empty() {
+                body.push(format!("let future = {call};"));
+            } else {
+                let mut expr = format!("Ok({call})");
+                for (open, close) in wrappers.into_iter().rev() {
+                    expr = format!("{open}\n            {expr}\n        {close}");
+                }
+                body.push(format!("let future = {expr};"));
+            }
+            let bind_result = if matches!(ok_shape, Shape::Unit) && error_conv.is_none() {
+                format!("future.await;\n            {await_tail}")
+            } else {
+                format!("let result = future.await;\n            {await_tail}")
+            };
+            body.push(format!(
+                "let id = shim::spawn_operation(async move {{\n            {bind_result}\n        }})?;"
+            ));
+        }
+        body.push(format!("{op_name}.set(id);"));
+
+        Ok(Shim {
+            item: position,
+            c_name,
+            params,
+            body,
+            doc: String::new(),
+            rust_path: item.path.clone(),
+            is_unsafe: true,
+            fails_without_arguments: true,
+            form: PlanForm::Default,
+            thread: "UI thread only.",
         })
     }
 
@@ -4985,22 +5756,30 @@ impl Generator<'_> {
         position: usize,
         area: &AreaSpec,
         names: &mut HashSet<String>,
-        view: bool,
+        form: PlanForm,
     ) -> Plan<Shim> {
-        self.view_form.set(view);
         if item.self_sized {
             return Err("trait method requires `where Self: Sized`".to_string());
         }
         let signature = item.signature.as_ref().ok_or("no signature")?;
-        if view && !returns_sequence(&signature.output.shape) {
+        if matches!(signature.output.shape, Shape::Never) {
+            return Err("it never returns".to_string());
+        }
+        if signature.is_async || matches!(signature.output.shape, Shape::Future(_)) {
+            if form != PlanForm::Default {
+                return Err("alternate form is not applicable to an async operation".to_string());
+            }
+            self.plan_form.set(PlanForm::Default);
+            return self.plan_async(item, position, area, names);
+        }
+        self.plan_form.set(form);
+        if form == PlanForm::View && !returns_sequence(&signature.output.shape) {
             return Err("no sequence to view".to_string());
         }
-        if signature.is_async || matches!(signature.output.shape, Shape::Never) {
-            return Err(if signature.is_async {
-                "asynchronous: an operation of the completion pattern of #2073 (`ferro_operation_*`), generated once that pattern is on main".to_string()
-            } else {
-                "it never returns".to_string()
-            });
+        if form == PlanForm::Buffer
+            && !returns_locked_framebuffer(&signature.output.ty, &signature.output.shape)
+        {
+            return Err("no framebuffer to lock".to_string());
         }
         let parent = item.parent.as_deref();
         let parent_def = parent.and_then(|path| self.defs.get(path).copied());
@@ -5316,7 +6095,11 @@ impl Generator<'_> {
         // hand-written function that takes a name replaces the generated one, and no generated
         // function changes its name. A name another generated function took gets the area in
         // front.
-        let suffix = if view { "_view" } else { "" };
+        let suffix = match form {
+            PlanForm::Default => "",
+            PlanForm::View => "_view",
+            PlanForm::Buffer => "_buffer",
+        };
         let parent_name = if event_form {
             parent_name.map(|name| format!("Event{name}"))
         } else {
@@ -5439,7 +6222,7 @@ impl Generator<'_> {
             rust_path: item.path.clone(),
             is_unsafe,
             fails_without_arguments: fails,
-            view,
+            form,
             thread: if event_form {
                 "UI thread only. In a handler of the event."
             } else if item.thread == "ui" {
@@ -5474,7 +6257,7 @@ impl Generator<'_> {
         if area.name == "base" {
             // The views of sequences (memory.rs, #2097) and opaque handles (opaque.rs, #2099), shared by every area.
             header.push_str(
-                "/* A sequence owned by the ABI until ferro_slice_release: the result of a `_view`\n * function, moved into the view with no copy (docs/c-abi-generator.md, section 8). */\ntypedef struct FerroSlice {\n    const void* data;\n    int64_t count;\n    int64_t item_size;\n    int64_t token;\n} FerroSlice;\n\n#ifdef __cplusplus\nextern \"C\" {\n#endif\n\n// Releases a view: its memory is freed and its token is no longer valid (FERRO_NOT_FOUND for a\n// token that was released or never issued). UI thread only.\nFerroStatus ferro_slice_release(int64_t token);\n\n// Counts one more reference to an opaque handle issued by a generated area function (FERRO_OK, or\n// a negative status for a released or unknown handle). Any thread.\nFerroStatus ferro_opaque_retain(FerroHandle handle);\n\n// Releases one reference to an opaque handle; frees the underlying value and retires the handle\n// when the reference count reaches zero (FERRO_OK, or a negative status for a released or unknown\n// handle). Any thread.\nFerroStatus ferro_opaque_release(FerroHandle handle);\n\n#ifdef __cplusplus\n}\n#endif\n\n",
+                "/* A sequence owned by the ABI until ferro_slice_release: the result of a `_view`\n * function, moved into the view with no copy (docs/c-abi-generator.md, section 8). */\ntypedef struct FerroSlice {\n    const void* data;\n    int64_t count;\n    int64_t item_size;\n    int64_t token;\n} FerroSlice;\n\n#ifdef __cplusplus\nextern \"C\" {\n#endif\n\n// Releases a view: its memory is freed and its token is no longer valid (FERRO_NOT_FOUND for a\n// token that was released or never issued). UI thread only.\nFerroStatus ferro_slice_release(int64_t token);\n\n// Describes a locked framebuffer opaque handle (ferro_writeable_bitmap_lock, etc.) in a zero-copy\n// FerroBuffer descriptor without copying pixels (#2069, #2097). Any thread.\nFerroStatus ferro_framebuffer_buffer(FerroHandle framebuffer, FerroBuffer* out);\n\n// Counts one more reference to an opaque handle issued by a generated area function (FERRO_OK, or\n// a negative status for a released or unknown handle). Any thread.\nFerroStatus ferro_opaque_retain(FerroHandle handle);\n\n// Releases one reference to an opaque handle; frees the underlying value and retires the handle\n// when the reference count reaches zero (FERRO_OK, or a negative status for a released or unknown\n// handle). Any thread.\nFerroStatus ferro_opaque_release(FerroHandle handle);\n\n#ifdef __cplusplus\n}\n#endif\n\n",
             );
         }
         let _ = writeln!(
