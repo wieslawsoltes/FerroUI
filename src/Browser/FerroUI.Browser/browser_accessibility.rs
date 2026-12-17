@@ -448,8 +448,10 @@ impl BrowserAccessibility {
         }
         // A screen reader reads the named input element, which the text of a text box then goes
         // through instead of the `EditContext` of the view (#1871, `uses_edit_context`).
-        if let Some(top_level) = crate::BrowserTopLevelImpl::try_get_top_level(self.top_level_id) {
-            top_level.input_handler().text_input_method().set_accessible(enabled);
+        if let Some(handler) = crate::BrowserTopLevelImpl::try_get_top_level(self.top_level_id)
+            .and_then(|top_level| top_level.try_input_handler())
+        {
+            handler.text_input_method().set_accessible(enabled);
         }
     }
 
