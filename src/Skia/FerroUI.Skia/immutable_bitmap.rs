@@ -1,4 +1,4 @@
-use crate::gpu::{drawable_image, needs_mipmaps, ISkiaGrContext};
+use crate::gpu::{draw_cached_image_with_token, drawable_image, needs_mipmaps, ISkiaGrContext};
 use crate::helpers::image_saving_helper;
 use crate::i_drawable_bitmap_impl::IDrawableBitmapImpl;
 use crate::locked_framebuffer::LockedFramebuffer;
@@ -15,16 +15,16 @@ use skia_safe::{
 use std::any::Any;
 use std::io::{self, Read, Write};
 use std::rc::Rc;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 pub(crate) fn load_error() -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, "Unable to load bitmap from provided data")
 }
 
-fn read_stream(stream: &mut dyn Read) -> io::Result<Data> {
+fn read_stream_bytes(stream: &mut dyn Read) -> io::Result<Vec<u8>> {
     let mut bytes = Vec::new();
     stream.read_to_end(&mut bytes)?;
-    Ok(Data::new_copy(&bytes))
+    Ok(bytes)
 }
 
 /// Allocates a bitmap for `info` and decodes the codec's image into it.
@@ -44,9 +44,8 @@ fn decode_with_info(codec: &mut Codec, info: &ImageInfo) -> Option<Bitmap> {
     }
 }
 
-/// Decodes an encoded image at its natural size.
-pub(crate) fn decode_bitmap(stream: &mut dyn Read) -> io::Result<Bitmap> {
-    let data = read_stream(stream)?;
+fn decode_bitmap_from_bytes(bytes: &[u8]) -> io::Result<Bitmap> {
+    let data = Data::new_copy(bytes);
     let mut codec = Codec::from_data(data).ok_or_else(load_error)?;
 
     let mut info = codec.info();
@@ -58,6 +57,12 @@ pub(crate) fn decode_bitmap(stream: &mut dyn Read) -> io::Result<Bitmap> {
     decode_with_info(&mut codec, &info).ok_or_else(load_error)
 }
 
+/// Decodes an encoded image at its natural size.
+pub(crate) fn decode_bitmap(stream: &mut dyn Read) -> io::Result<Bitmap> {
+    let bytes = read_stream_bytes(stream)?;
+    decode_bitmap_from_bytes(&bytes)
+}
+
 /// Decodes an encoded image so that its width (`horizontal`) or height is
 /// `decode_size`, keeping the aspect ratio.
 pub(crate) fn decode_bitmap_to_size(
@@ -66,7 +71,8 @@ pub(crate) fn decode_bitmap_to_size(
     horizontal: bool,
     interpolation_mode: BitmapInterpolationMode,
 ) -> io::Result<Bitmap> {
-    let data = read_stream(stream)?;
+    let bytes = read_stream_bytes(stream)?;
+    let data = Data::new_copy(&bytes);
     let mut codec = Codec::from_data(data).ok_or_else(load_error)?;
     let info = codec.info();
 
@@ -130,48 +136,273 @@ impl std::ops::Deref for SendBitmap {
     }
 }
 
+#[derive(Clone, Copy)]
+struct PixelMeta {
+    width: i32,
+    height: i32,
+    color_type: ColorType,
+    alpha_type: AlphaType,
+}
+
+impl PixelMeta {
+    fn image_info(self) -> ImageInfo {
+        ImageInfo::new((self.width, self.height), self.color_type, self.alpha_type, None)
+    }
+
+    fn is_four_bpp(self) -> bool {
+        matches!(self.color_type, ColorType::BGRA8888 | ColorType::RGBA8888)
+    }
+
+    fn tight_raw_len(self) -> usize {
+        self.image_info()
+            .min_row_bytes()
+            .saturating_mul(self.height.max(0) as usize)
+    }
+}
+
+enum ColdBacking {
+    Raw { image: Image, bitmap: Option<SendBitmap> },
+    Encoded(Arc<[u8]>),
+    CompressedQoi(Vec<u8>),
+    Disposed,
+}
+
+struct BitmapState {
+    backing: ColdBacking,
+    cold_encoded: Option<Arc<[u8]>>,
+    meta: Option<PixelMeta>,
+    pin_count: usize,
+    gpu_uploaded: bool,
+    compaction_queued: bool,
+    disposed: bool,
+    allow_cold_compact: bool,
+}
+
+impl BitmapState {
+    fn decode_cold_to_bitmap_and_image(&self) -> Option<(Bitmap, Image)> {
+        let meta = self.meta?;
+        match &self.backing {
+            ColdBacking::Encoded(encoded) => {
+                let mut bitmap = decode_bitmap_from_bytes(encoded).ok()?;
+                bitmap.set_immutable();
+                let image = skia_safe::images::raster_from_bitmap(&bitmap)?;
+                Some((bitmap, image))
+            }
+            ColdBacking::CompressedQoi(qoi) => {
+                let expected = meta.tight_raw_len();
+                let raw = crate::image_memory::qoi_decode(qoi, expected)?;
+                let info = meta.image_info();
+                let mut bitmap = Bitmap::new();
+                if !bitmap.try_alloc_pixels_info(&info, None) {
+                    return None;
+                }
+                let row_bytes = bitmap.row_bytes();
+                let tight_row = info.min_row_bytes();
+                let height = meta.height.max(0) as usize;
+                {
+                    let mut pixmap = bitmap.peek_pixels()?;
+                    let dst = pixmap.bytes_mut()?;
+                    for row in 0..height {
+                        dst[row * row_bytes..row * row_bytes + tight_row]
+                            .copy_from_slice(&raw[row * tight_row..(row + 1) * tight_row]);
+                    }
+                }
+                bitmap.set_immutable();
+                let image = skia_safe::images::raster_from_bitmap(&bitmap)?;
+                Some((bitmap, image))
+            }
+            ColdBacking::Raw { .. } | ColdBacking::Disposed => None,
+        }
+    }
+
+    fn materialize_raw_in_place(&mut self) {
+        if matches!(self.backing, ColdBacking::Raw { .. } | ColdBacking::Disposed) {
+            return;
+        }
+        if let ColdBacking::Encoded(enc) = &self.backing {
+            self.cold_encoded = Some(Arc::clone(enc));
+        }
+        if let Some((bitmap, image)) = self.decode_cold_to_bitmap_and_image() {
+            self.backing = ColdBacking::Raw { image, bitmap: Some(SendBitmap(bitmap)) };
+        }
+    }
+}
+
+#[cfg(not(target_os = "emscripten"))]
+fn enqueue_skia_qoi_compaction(weak: std::sync::Weak<Mutex<BitmapState>>) {
+    use std::sync::mpsc::{self, SyncSender};
+    use std::sync::OnceLock;
+    static COMPACTOR: OnceLock<SyncSender<std::sync::Weak<Mutex<BitmapState>>>> = OnceLock::new();
+    let tx = COMPACTOR.get_or_init(|| {
+        let (tx, rx) = mpsc::sync_channel::<std::sync::Weak<Mutex<BitmapState>>>(256);
+        let _ = std::thread::Builder::new()
+            .name("ferroui-skia-qoi".into())
+            .spawn(move || {
+                while let Ok(weak) = rx.recv() {
+                    let Some(state_arc) = weak.upgrade() else {
+                        continue;
+                    };
+                    let snapshot = {
+                        let state = state_arc.lock().unwrap_or_else(|e| e.into_inner());
+                        if state.disposed
+                            || !state.allow_cold_compact
+                            || state.pin_count > 0
+                            || !state.gpu_uploaded
+                        {
+                            None
+                        } else if let (
+                            Some(meta),
+                            ColdBacking::Raw { bitmap: Some(bmp), .. },
+                        ) = (state.meta, &state.backing)
+                        {
+                            let raw_len = meta.tight_raw_len();
+                            if meta.is_four_bpp()
+                                && raw_len >= crate::image_memory::COLD_COMPACT_MIN_BYTES
+                                && meta.width > 0
+                                && meta.height > 0
+                            {
+                                let pixmap = bmp.pixmap();
+                                pixmap.bytes().map(|src| {
+                                    let row_bytes = bmp.row_bytes();
+                                    let tight_row = (meta.width as usize) * 4;
+                                    let height = meta.height as usize;
+                                    let mut tight = if row_bytes == tight_row && src.len() >= raw_len {
+                                        src[..raw_len].to_vec()
+                                    } else {
+                                        let mut buf = vec![0u8; raw_len];
+                                        for row in 0..height {
+                                            buf[row * tight_row..(row + 1) * tight_row].copy_from_slice(
+                                                &src[row * row_bytes..row * row_bytes + tight_row],
+                                            );
+                                        }
+                                        buf
+                                    };
+                                    tight.truncate(raw_len);
+                                    (tight, meta.width as u32, meta.height as u32)
+                                })
+                            } else {
+                                None
+                            }
+                        } else {
+                            None
+                        }
+                    };
+                    let Some((raw, width, height)) = snapshot else {
+                        continue;
+                    };
+                    if let Some(qoi) = crate::image_memory::qoi_encode_if_smaller(&raw, width, height) {
+                        let mut state = state_arc.lock().unwrap_or_else(|e| e.into_inner());
+                        if !state.disposed
+                            && state.allow_cold_compact
+                            && state.pin_count == 0
+                            && state.gpu_uploaded
+                            && matches!(state.backing, ColdBacking::Raw { .. })
+                        {
+                            state.backing = ColdBacking::CompressedQoi(qoi);
+                        }
+                    }
+                }
+            });
+        tx
+    });
+    let _ = tx.try_send(weak);
+}
+
+#[cfg(target_os = "emscripten")]
+fn enqueue_skia_qoi_compaction(_weak: std::sync::Weak<Mutex<BitmapState>>) {}
+
 /// Immutable Skia bitmap.
 pub struct ImmutableBitmap {
-    image: Mutex<Option<Image>>,
-    bitmap: Mutex<Option<SendBitmap>>,
+    cache_id: u32,
+    liveness: Mutex<Option<Arc<()>>>,
+    state: Arc<Mutex<BitmapState>>,
     custom_image_dispose: Mutex<Option<Box<dyn FnOnce(Image) + Send>>>,
     dpi: Vector,
     pixel_size: PixelSize,
+    allow_cold_compact: bool,
 }
 
 impl ImmutableBitmap {
-    fn from_bitmap(mut bitmap: Bitmap, pixel_size: Option<PixelSize>, dpi: Vector) -> io::Result<Self> {
+    fn lock_state(&self) -> MutexGuard<'_, BitmapState> {
+        self.state.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn from_bitmap_with_encoded(
+        mut bitmap: Bitmap,
+        pixel_size: Option<PixelSize>,
+        dpi: Vector,
+        encoded: Option<Arc<[u8]>>,
+    ) -> io::Result<Self> {
         bitmap.set_immutable();
         let image = skia_safe::images::raster_from_bitmap(&bitmap).ok_or_else(load_error)?;
+        let cache_id = image.unique_id();
         let pixel_size = pixel_size.unwrap_or_else(|| PixelSize::new(image.width(), image.height()));
+        let meta = PixelMeta {
+            width: bitmap.width(),
+            height: bitmap.height(),
+            color_type: bitmap.color_type(),
+            alpha_type: bitmap.alpha_type(),
+        };
+        let raw_len = meta.tight_raw_len();
+        let cold_encoded = encoded.filter(|b| !b.is_empty() && raw_len > 0 && b.len().saturating_mul(4) <= raw_len);
 
         Ok(Self {
-            image: Mutex::new(Some(image)),
-            bitmap: Mutex::new(Some(SendBitmap(bitmap))),
+            cache_id,
+            liveness: Mutex::new(Some(Arc::new(()))),
+            state: Arc::new(Mutex::new(BitmapState {
+                backing: ColdBacking::Raw { image, bitmap: Some(SendBitmap(bitmap)) },
+                cold_encoded,
+                meta: Some(meta),
+                pin_count: 0,
+                gpu_uploaded: false,
+                compaction_queued: false,
+                disposed: false,
+                allow_cold_compact: true,
+            })),
             custom_image_dispose: Mutex::new(None),
             dpi,
             pixel_size,
+            allow_cold_compact: true,
         })
+    }
+
+    fn from_bitmap(bitmap: Bitmap, pixel_size: Option<PixelSize>, dpi: Vector) -> io::Result<Self> {
+        Self::from_bitmap_with_encoded(bitmap, pixel_size, dpi, None)
     }
 
     /// Creates an immutable bitmap from the given stream.
     pub fn from_stream(stream: &mut dyn Read) -> io::Result<Self> {
         // Skia doesn't have an API for DPI.
-        Self::from_bitmap(decode_bitmap(stream)?, None, Vector::new(96.0, 96.0))
+        let bytes = read_stream_bytes(stream)?;
+        let bitmap = decode_bitmap_from_bytes(&bytes)?;
+        let encoded = Some(Arc::from(bytes.into_boxed_slice()));
+        Self::from_bitmap_with_encoded(bitmap, None, Vector::new(96.0, 96.0), encoded)
     }
 
     /// Wraps a Skia image. `custom_image_dispose` replaces releasing the
     /// image when the bitmap is disposed: it is handed the image, to release
     /// it where that has to happen (with a graphics context current).
     pub fn from_image(image: Image, custom_image_dispose: Option<Box<dyn FnOnce(Image) + Send>>) -> Self {
+        let cache_id = image.unique_id();
         let pixel_size = PixelSize::new(image.width(), image.height());
 
         Self {
-            image: Mutex::new(Some(image)),
-            bitmap: Mutex::new(None),
+            cache_id,
+            liveness: Mutex::new(Some(Arc::new(()))),
+            state: Arc::new(Mutex::new(BitmapState {
+                backing: ColdBacking::Raw { image, bitmap: None },
+                cold_encoded: None,
+                meta: None,
+                pin_count: 0,
+                gpu_uploaded: false,
+                compaction_queued: false,
+                disposed: false,
+                allow_cold_compact: false,
+            })),
             custom_image_dispose: Mutex::new(custom_image_dispose),
             dpi: Vector::new(96.0, 96.0),
             pixel_size,
+            allow_cold_compact: false,
         }
     }
 
@@ -267,12 +498,57 @@ impl ImmutableBitmap {
         Self::from_bitmap(bitmap, Some(size), dpi)
     }
 
+    /// Releases uncompressed CPU backing to compact `Encoded` bytes (0 ms) or schedules background
+    /// lossless QOI compaction once pixels are resident on the GPU. Never runs on Raster-only draws
+    /// or while any `ILockedFramebuffer` lock pins the buffer (`pin_count > 0`).
+    fn note_gpu_uploaded(&self) {
+        if !self.allow_cold_compact {
+            return;
+        }
+        let should_compact = {
+            let mut state = self.lock_state();
+            if state.disposed || !state.allow_cold_compact || state.pin_count > 0 {
+                return;
+            }
+            state.gpu_uploaded = true;
+            if let Some(encoded) = state.cold_encoded.take() {
+                state.backing = ColdBacking::Encoded(encoded);
+                false
+            } else if !state.compaction_queued
+                && matches!(state.backing, ColdBacking::Raw { bitmap: Some(_), .. })
+                && state
+                    .meta
+                    .is_some_and(|m| m.is_four_bpp() && m.tight_raw_len() >= crate::image_memory::COLD_COMPACT_MIN_BYTES)
+            {
+                state.compaction_queued = true;
+                true
+            } else {
+                false
+            }
+        };
+        if should_compact {
+            enqueue_skia_qoi_compaction(Arc::downgrade(&self.state));
+        }
+    }
+
+    /// Transiently produces a Skia `Image` without permanently re-inflating cold storage.
+    fn transient_image(&self) -> Option<Image> {
+        let state = self.lock_state();
+        match &state.backing {
+            ColdBacking::Raw { image, .. } => Some(image.clone()),
+            ColdBacking::Encoded(_) | ColdBacking::CompressedQoi(_) => {
+                state.decode_cold_to_bitmap_and_image().map(|(_, img)| img)
+            }
+            ColdBacking::Disposed => None,
+        }
+    }
+
     /// The Skia image.
     ///
     /// # Panics
     /// Panics when the bitmap has been disposed.
     pub fn image(&self) -> Image {
-        self.image.lock().unwrap().clone().expect("ImmutableBitmap has been disposed")
+        self.transient_image().expect("ImmutableBitmap has been disposed")
     }
 }
 
@@ -294,14 +570,31 @@ impl IBitmapImpl for ImmutableBitmap {
     }
 
     fn dispose(&self) {
-        let image = self.image.lock().unwrap().take();
-        let retired_id = image.as_ref().map(Image::unique_id);
-        let custom_image_dispose = self.custom_image_dispose.lock().unwrap().take();
-        match (custom_image_dispose, image) {
+        let had_token = self.liveness.lock().unwrap_or_else(|e| e.into_inner()).take().is_some();
+        let (custom_image, retired_id) = {
+            let mut state = self.lock_state();
+            state.disposed = true;
+            state.cold_encoded = None;
+            let custom_img = if state.pin_count == 0 {
+                match std::mem::replace(&mut state.backing, ColdBacking::Disposed) {
+                    ColdBacking::Raw { image, .. } => Some(image),
+                    _ => None,
+                }
+            } else {
+                None
+            };
+            let id = if had_token || custom_img.is_some() {
+                Some(self.cache_id)
+            } else {
+                None
+            };
+            (custom_img, id)
+        };
+        let custom_image_dispose = self.custom_image_dispose.lock().unwrap_or_else(|e| e.into_inner()).take();
+        match (custom_image_dispose, custom_image) {
             (Some(custom_image_dispose), Some(image)) => custom_image_dispose(image),
             (_, image) => drop(image),
         }
-        self.bitmap.lock().unwrap().take();
         if let Some(id) = retired_id {
             crate::gpu::retire_image_id(id);
         }
@@ -332,8 +625,32 @@ impl IDrawableBitmapImpl for ImmutableBitmap {
         sampling_options: SamplingOptions,
         paint: &Paint,
     ) {
+        let mipmapped = needs_mipmaps(&sampling_options);
+        if self.allow_cold_compact && gr_context.is_some() {
+            let Some(token) = self.liveness.lock().unwrap_or_else(|e| e.into_inner()).clone() else {
+                return;
+            };
+            let (drawn, freshly_uploaded) = draw_cached_image_with_token(
+                gr_context,
+                self.cache_id,
+                &token,
+                mipmapped,
+                || self.image(),
+            );
+            if freshly_uploaded {
+                self.note_gpu_uploaded();
+            }
+            canvas.draw_image_rect_with_sampling_options(
+                drawn,
+                Some((source_rect, SrcRectConstraint::Fast)),
+                dest_rect,
+                sampling_options,
+                paint,
+            );
+            return;
+        }
         canvas.draw_image_rect_with_sampling_options(
-            drawable_image(gr_context, self.image(), needs_mipmaps(&sampling_options)),
+            drawable_image(gr_context, self.image(), mipmapped),
             Some((source_rect, SrcRectConstraint::Fast)),
             dest_rect,
             sampling_options,
@@ -344,29 +661,53 @@ impl IDrawableBitmapImpl for ImmutableBitmap {
 
 impl IReadableBitmapImpl for ImmutableBitmap {
     fn format(&self) -> Option<PixelFormat> {
-        self.bitmap.lock().unwrap().as_ref().and_then(|bitmap| to_pixel_format_opt(bitmap.color_type()))
+        let state = self.lock_state();
+        if state.disposed {
+            return None;
+        }
+        state.meta.and_then(|meta| to_pixel_format_opt(meta.color_type))
     }
 
     fn alpha_format(&self) -> Option<AlphaFormat> {
-        self.bitmap.lock().unwrap().as_ref().map(|bitmap| to_alpha_format(bitmap.alpha_type()))
+        let state = self.lock_state();
+        if state.disposed {
+            return None;
+        }
+        state.meta.map(|meta| to_alpha_format(meta.alpha_type))
     }
 
     fn lock(&self) -> Rc<dyn ILockedFramebuffer> {
-        let bitmap = self.bitmap.lock().unwrap();
-        let bitmap = bitmap.as_ref().unwrap_or_else(|| panic!("A bitmap is needed for locking"));
+        let (addr, row_bytes, format, alpha_format) = {
+            let mut state = self.lock_state();
+            state.materialize_raw_in_place();
+            let (addr, row_bytes, format, alpha_format) = match &state.backing {
+                ColdBacking::Raw { bitmap: Some(bitmap), .. } => {
+                    let format = to_pixel_format_opt(bitmap.color_type())
+                        .unwrap_or_else(|| panic!("Unsupported format {:?}", bitmap.color_type()));
+                    let alpha_format = to_alpha_format(bitmap.alpha_type());
+                    (bitmap.pixmap().addr() as *mut u8, bitmap.row_bytes() as i32, format, alpha_format)
+                }
+                _ => panic!("A bitmap is needed for locking"),
+            };
+            state.pin_count = state.pin_count.saturating_add(1);
+            (addr, row_bytes, format, alpha_format)
+        };
 
-        let format = to_pixel_format_opt(bitmap.color_type())
-            .unwrap_or_else(|| panic!("Unsupported format {:?}", bitmap.color_type()));
-        let alpha_format = to_alpha_format(bitmap.alpha_type());
-
+        let state_arc = Arc::clone(&self.state);
         Rc::new(LockedFramebuffer::new(
-            bitmap.pixmap().addr() as *mut u8,
+            addr,
             self.pixel_size,
-            bitmap.row_bytes() as i32,
+            row_bytes,
             self.dpi,
             format,
             alpha_format,
-            None,
+            Some(Box::new(move || {
+                let mut state = state_arc.lock().unwrap_or_else(|e| e.into_inner());
+                state.pin_count = state.pin_count.saturating_sub(1);
+                if state.pin_count == 0 && state.disposed {
+                    state.backing = ColdBacking::Disposed;
+                }
+            })),
         ))
     }
 }
@@ -437,5 +778,122 @@ mod tests {
             constructor_from_pixels_copies_source_data(width, height, false);
             constructor_from_pixels_copies_source_data(width, height, true);
         }
+    }
+
+    #[test]
+    fn cold_encoded_bitmap_preserves_pin_lock_and_save_after_gpu_upload() {
+        let size = PixelSize::new(128, 128);
+        let row_bytes = (size.width * 4) as usize;
+        let mut raw = vec![0u8; row_bytes * size.height as usize];
+        for y in 0..size.height as usize {
+            for x in 0..size.width as usize {
+                let i = y * row_bytes + x * 4;
+                raw[i] = (x & 0xF0) as u8;
+                raw[i + 1] = (y & 0xF0) as u8;
+                raw[i + 2] = 0x90;
+                raw[i + 3] = 0xFF;
+            }
+        }
+        let seed = ImmutableBitmap::from_pixels(
+            size,
+            Vector::new(96.0, 96.0),
+            row_bytes as i32,
+            PixelFormat::RGBA8888,
+            AlphaFormat::Premul,
+            &raw,
+        )
+        .unwrap();
+        let png_opts = BitmapEncoderOptions::Png(ferroui_base::media::imaging::PngBitmapEncoderOptions::default());
+        let mut png = Vec::new();
+        seed.save(&mut png, &png_opts).unwrap();
+        seed.dispose();
+        assert!(png.len() * 4 <= raw.len(), "PNG should be <= 25% of raw size");
+
+        let mut cursor = std::io::Cursor::new(png.as_slice());
+        let bmp = ImmutableBitmap::from_stream(&mut cursor).unwrap();
+
+        // While locked (pin_count > 0), GPU upload compaction MUST NOT replace Raw backing.
+        let lock1 = bmp.lock();
+        bmp.note_gpu_uploaded();
+        assert!(matches!(bmp.lock_state().backing, ColdBacking::Raw { .. }));
+        let ptr1 = lock1.address();
+        let bytes1 = unsafe { std::slice::from_raw_parts(ptr1, lock1.row_bytes() as usize * size.height as usize) }.to_vec();
+        lock1.dispose();
+
+        // Once unpinned, note_gpu_uploaded() drops uncompressed pixels immediately to Encoded.
+        bmp.note_gpu_uploaded();
+        assert!(matches!(bmp.lock_state().backing, ColdBacking::Encoded(_)));
+
+        // Re-locking re-inflates bit-exact pixels and save() continues to work.
+        let lock2 = bmp.lock();
+        let bytes2 = unsafe { std::slice::from_raw_parts(lock2.address(), lock2.row_bytes() as usize * size.height as usize) };
+        assert_eq!(bytes1, bytes2);
+        let mut saved = Vec::new();
+        bmp.save(&mut saved, &png_opts).unwrap();
+        assert!(!saved.is_empty());
+
+        // dispose() while pinned MUST keep Raw memory alive until lock2.dispose().
+        bmp.dispose();
+        assert!(matches!(bmp.lock_state().backing, ColdBacking::Raw { .. }));
+        lock2.dispose();
+        assert!(matches!(bmp.lock_state().backing, ColdBacking::Disposed));
+    }
+
+    #[test]
+    fn cold_qoi_background_compaction_roundtrips_bit_exact() {
+        let size = PixelSize::new(256, 256);
+        let row_bytes = (size.width * 4) as usize;
+        let mut raw = vec![0u8; row_bytes * size.height as usize];
+        for y in 0..size.height as usize {
+            for x in 0..size.width as usize {
+                let i = y * row_bytes + x * 4;
+                let tile = ((x / 16) ^ (y / 16)) & 3;
+                raw[i] = (tile * 60) as u8;
+                raw[i + 1] = ((x / 8) * 7) as u8;
+                raw[i + 2] = ((y / 8) * 7) as u8;
+                raw[i + 3] = 255;
+            }
+        }
+        let bmp = ImmutableBitmap::from_pixels(
+            size,
+            Vector::new(96.0, 96.0),
+            row_bytes as i32,
+            PixelFormat::RGBA8888,
+            AlphaFormat::Premul,
+            &raw,
+        )
+        .unwrap();
+
+        let before = {
+            let l = bmp.lock();
+            let v = unsafe { std::slice::from_raw_parts(l.address(), l.row_bytes() as usize * size.height as usize) }.to_vec();
+            l.dispose();
+            v
+        };
+
+        bmp.note_gpu_uploaded();
+
+        // Wait up to 2s for background QOI worker to compact.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        let mut compacted_len = None;
+        while std::time::Instant::now() < deadline {
+            if let ColdBacking::CompressedQoi(ref qoi) = bmp.lock_state().backing {
+                compacted_len = Some(qoi.len());
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let qoi_len = compacted_len.expect("expected background QOI compaction for >= 64 KiB bitmap");
+        assert!(qoi_len * 4 <= raw.len() * 3, "QOI payload {qoi_len} should be <= 75% of {}", raw.len());
+
+        // Lock re-inflates exact pixels from CompressedQoi.
+        let after = {
+            let l = bmp.lock();
+            let v = unsafe { std::slice::from_raw_parts(l.address(), l.row_bytes() as usize * size.height as usize) }.to_vec();
+            l.dispose();
+            v
+        };
+        assert_eq!(before, after);
+        bmp.dispose();
     }
 }
