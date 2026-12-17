@@ -1,11 +1,109 @@
 use crate::gpu::{ISkiaGrContext, SkiaGpuBackend};
+use crate::image_memory::{effective_inactive_caps, VtS3FifoPolicy};
 use ferroui_base::rendering::composition::frames::{FrameError, FrameLease, GpuCompletion};
-use skia_safe::gpu::{self, Budgeted, DirectContext, SurfaceOrigin};
+use skia_safe::gpu::{self, Budgeted, DirectContext, Mipmapped, SurfaceOrigin};
 use skia_safe::image::CachingHint;
 use skia_safe::{Image, ImageInfo, Surface, SurfaceProps};
 use std::any::Any;
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::{Arc, Weak};
+
+struct GaneshUploadedImage {
+    source: Weak<()>,
+    texture: Image,
+    is_mipmapped: bool,
+    bytes: usize,
+}
+
+struct GaneshImageCache {
+    uploaded_images: HashMap<u32, GaneshUploadedImage>,
+    uploaded_image_bytes: usize,
+    policy: VtS3FifoPolicy,
+    last_retired_generation: u64,
+    retired_scratch: Vec<u32>,
+    evict_scratch: Vec<u32>,
+}
+
+impl GaneshImageCache {
+    fn new(max_gpu_bytes: usize) -> Self {
+        let (small_cap, main_cap) = effective_inactive_caps(max_gpu_bytes);
+        Self {
+            uploaded_images: HashMap::new(),
+            uploaded_image_bytes: 0,
+            policy: VtS3FifoPolicy::new(small_cap, main_cap),
+            last_retired_generation: crate::gpu::retired_image_generation(),
+            retired_scratch: Vec::new(),
+            evict_scratch: Vec::new(),
+        }
+    }
+
+    fn clear(&mut self) {
+        self.uploaded_images.clear();
+        self.uploaded_image_bytes = 0;
+        self.policy.clear();
+    }
+
+    fn reclaim_retired_and_evict(&mut self, flush: u64, protect_flush: Option<u64>) -> usize {
+        let mut freed = 0usize;
+        self.retired_scratch.clear();
+        let overflowed = crate::gpu::collect_retired_image_ids(
+            &mut self.last_retired_generation,
+            &mut self.retired_scratch,
+        );
+        if overflowed {
+            self.uploaded_images.retain(|&id, entry| {
+                if entry.source.strong_count() > 0 {
+                    true
+                } else {
+                    freed = freed.saturating_add(entry.bytes);
+                    self.uploaded_image_bytes = self.uploaded_image_bytes.saturating_sub(entry.bytes);
+                    self.policy.remove(id);
+                    false
+                }
+            });
+        } else if !self.retired_scratch.is_empty() {
+            for id in self.retired_scratch.drain(..) {
+                let dead = self
+                    .uploaded_images
+                    .get(&id)
+                    .is_some_and(|e| e.source.strong_count() == 0);
+                if dead {
+                    if let Some(removed) = self.uploaded_images.remove(&id) {
+                        freed = freed.saturating_add(removed.bytes);
+                        self.uploaded_image_bytes =
+                            self.uploaded_image_bytes.saturating_sub(removed.bytes);
+                        self.policy.remove(id);
+                    }
+                }
+            }
+        }
+
+        self.evict_scratch.clear();
+        self.policy
+            .end_flush_and_collect_evictions(flush, protect_flush, &mut self.evict_scratch);
+        for id in self.evict_scratch.drain(..) {
+            if let Some(removed) = self.uploaded_images.remove(&id) {
+                freed = freed.saturating_add(removed.bytes);
+                self.uploaded_image_bytes = self.uploaded_image_bytes.saturating_sub(removed.bytes);
+            }
+        }
+        freed
+    }
+}
+
+fn estimate_ganesh_image_bytes(image: &Image, mipmapped: bool) -> usize {
+    let info = image.image_info();
+    let base = info
+        .min_row_bytes()
+        .saturating_mul(info.height().max(0) as usize);
+    if mipmapped {
+        base.saturating_add(base / 3)
+    } else {
+        base
+    }
+}
 
 /// A Ganesh direct context.
 ///
@@ -13,6 +111,7 @@ use std::rc::Rc;
 /// uses the API directly has to call
 /// [`reset_context`](ISkiaGrContext::reset_context) before Skia draws again.
 pub struct GaneshGrContext {
+    image_cache: RefCell<GaneshImageCache>,
     context: RefCell<Option<DirectContext>>,
     frame_context_id: u64,
     frame_completion: RefCell<GpuCompletion>,
@@ -29,6 +128,7 @@ pub struct GaneshGrContext {
 }
 impl Drop for GaneshGrContext {
     fn drop(&mut self) {
+        self.image_cache.get_mut().clear();
         self.frame_completion.get_mut().mark_indeterminate();
     }
 }
@@ -36,7 +136,14 @@ impl Drop for GaneshGrContext {
 impl GaneshGrContext {
     /// Wraps a direct context.
     pub fn new(context: DirectContext) -> Self {
+        let limit = context.resource_cache_limit();
+        let budget = if limit > 0 {
+            limit
+        } else {
+            crate::skia_options::DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES as usize
+        };
         Self {
+            image_cache: RefCell::new(GaneshImageCache::new(budget)),
             context: RefCell::new(Some(context)),
             frame_context_id: crate::gpu::next_frame_context_id(),
             frame_completion: RefCell::new(GpuCompletion::new()),
@@ -45,6 +152,78 @@ impl GaneshGrContext {
             last_retired_generation: std::cell::Cell::new(crate::gpu::retired_image_generation()),
             last_gl_target_id: std::cell::Cell::new(0),
         }
+    }
+
+    /// Resolves a Ganesh GPU texture for `(cache_id, token)` without invoking `materialize` on a
+    /// cache hit, tracking it under VT-S3-FIFO so inactive GPU memory stays strictly bounded.
+    pub(crate) fn drawable_image_with_token(
+        &self,
+        cache_id: u32,
+        token: &Arc<()>,
+        mipmapped: bool,
+        materialize: impl FnOnce() -> Image,
+    ) -> (Image, bool) {
+        let current_flush = self.flushes.get().wrapping_add(1);
+        {
+            let mut cache = self.image_cache.borrow_mut();
+            if let Some(entry) = cache.uploaded_images.get(&cache_id) {
+                if entry.source.strong_count() > 0 && (!mipmapped || entry.is_mipmapped) {
+                    let tex = entry.texture.clone();
+                    let bytes = entry.bytes;
+                    cache.policy.touch_active(cache_id, bytes, current_flush);
+                    return (tex, false);
+                }
+            }
+        }
+
+        let image = materialize();
+        if image.is_texture_backed() {
+            return (image, false);
+        }
+
+        let uploaded = {
+            let mut ctx_guard = self.context.borrow_mut();
+            let Some(context) = ctx_guard.as_mut() else {
+                return (image, false);
+            };
+            let mip = if mipmapped { Mipmapped::Yes } else { Mipmapped::No };
+            gpu::ganesh::images::texture_from_image(context, &image, mip, Budgeted::Yes)
+        };
+
+        let Some(texture) = uploaded else {
+            return (image, false);
+        };
+
+        let bytes = estimate_ganesh_image_bytes(&image, mipmapped);
+        {
+            let mut cache = self.image_cache.borrow_mut();
+            if let Some(prev) = cache.uploaded_images.insert(
+                cache_id,
+                GaneshUploadedImage {
+                    source: Arc::downgrade(token),
+                    texture: texture.clone(),
+                    is_mipmapped: mipmapped,
+                    bytes,
+                },
+            ) {
+                cache.uploaded_image_bytes = cache.uploaded_image_bytes.saturating_sub(prev.bytes);
+            }
+            cache.uploaded_image_bytes = cache.uploaded_image_bytes.saturating_add(bytes);
+            cache.policy.touch_active(cache_id, bytes, current_flush);
+        }
+        (texture, true)
+    }
+
+    #[cfg(test)]
+    #[allow(dead_code)]
+    pub(crate) fn uploaded_image_count(&self) -> usize {
+        self.image_cache.borrow().uploaded_images.len()
+    }
+
+    #[cfg(test)]
+    #[allow(dead_code)]
+    pub(crate) fn uploaded_image_bytes(&self) -> usize {
+        self.image_cache.borrow().uploaded_image_bytes
     }
 
     /// Records the `GlRenderTarget` drawing this frame and returns whether it matches the previous
@@ -68,18 +247,33 @@ impl GaneshGrContext {
     /// and purges unlocked scratch resources if any bitmaps were disposed since the last flush.
     #[cfg_attr(not(ferro_skia_ganesh_gl), allow(dead_code))]
     pub(crate) fn flush_surface(&self, surface: &mut Surface) {
+        let flush = self.flushes.get().wrapping_add(1);
         if let Some(context) = self.context.borrow_mut().as_mut() {
             context.flush_and_submit_surface(surface, None);
-            Self::purge_if_images_retired(context, &self.last_retired_generation);
+            context.check_async_work_completion();
+            let evicted = self
+                .image_cache
+                .borrow_mut()
+                .reclaim_retired_and_evict(flush, Some(flush));
+            Self::purge_if_images_retired(context, &self.last_retired_generation, evicted > 0);
         }
         self.note_surface_flush();
         self.finish_frame_submission();
     }
 
-    fn purge_if_images_retired(context: &mut DirectContext, last_retired: &std::cell::Cell<u64>) {
+    fn purge_if_images_retired(
+        context: &mut DirectContext,
+        last_retired: &std::cell::Cell<u64>,
+        evicted_textures: bool,
+    ) {
         let current = crate::gpu::retired_image_generation();
-        if current != last_retired.get() {
+        let retired = current != last_retired.get();
+        if retired {
             last_retired.set(current);
+        }
+        if evicted_textures {
+            context.purge_unlocked_resources(gpu::PurgeResourceOptions::AllResources);
+        } else if retired {
             // Scratch-only purge releases disposed raster image upload textures without evicting
             // live visible cached textures.
             context.purge_unlocked_resources(gpu::PurgeResourceOptions::ScratchResourcesOnly);
@@ -114,13 +308,13 @@ impl GaneshGrContext {
         let count = self.flushes.get().wrapping_add(1);
         self.flushes.set(count);
         #[cfg(any(target_os = "emscripten", target_os = "android", target_os = "ios"))]
-        const CLEANUP_INTERVAL: u64 = 120;
+        const CLEANUP_INTERVAL: u64 = 60;
         #[cfg(any(target_os = "emscripten", target_os = "android", target_os = "ios"))]
-        const CLEANUP_AGE_SECS: u64 = 10;
+        const CLEANUP_AGE_SECS: u64 = 2;
         #[cfg(not(any(target_os = "emscripten", target_os = "android", target_os = "ios")))]
-        const CLEANUP_INTERVAL: u64 = 240;
+        const CLEANUP_INTERVAL: u64 = 120;
         #[cfg(not(any(target_os = "emscripten", target_os = "android", target_os = "ios")))]
-        const CLEANUP_AGE_SECS: u64 = 15;
+        const CLEANUP_AGE_SECS: u64 = 3;
         if count % CLEANUP_INTERVAL == 0 {
             if let Some(context) = self.context.borrow_mut().as_mut() {
                 context.perform_deferred_cleanup(std::time::Duration::from_secs(CLEANUP_AGE_SECS), None);
@@ -146,6 +340,7 @@ impl GaneshGrContext {
     pub fn dispose(&self, release_resources: bool) {
         #[cfg(feature = "media3d")]
         crate::scene3d::release_gl_context(self.frame_context_id, release_resources);
+        self.image_cache.borrow_mut().clear();
         if release_resources {
             self.flush();
         } else {
@@ -212,9 +407,15 @@ impl ISkiaGrContext for GaneshGrContext {
     }
 
     fn flush(&self) {
+        let flush = self.flushes.get().wrapping_add(1);
         if let Some(context) = self.context.borrow_mut().as_mut() {
             context.flush_and_submit();
-            Self::purge_if_images_retired(context, &self.last_retired_generation);
+            context.check_async_work_completion();
+            let evicted = self
+                .image_cache
+                .borrow_mut()
+                .reclaim_retired_and_evict(flush, Some(flush));
+            Self::purge_if_images_retired(context, &self.last_retired_generation, evicted > 0);
         }
         self.note_surface_flush();
         self.finish_frame_submission();
@@ -227,8 +428,19 @@ impl ISkiaGrContext for GaneshGrContext {
     }
 
     fn set_resource_cache_limit(&self, max_resource_bytes: i64) {
+        let budget = max_resource_bytes.max(0) as usize;
+        let (small_cap, main_cap) = effective_inactive_caps(budget);
+        let flush = self.flushes.get();
+        let evicted = {
+            let mut cache = self.image_cache.borrow_mut();
+            cache.policy.set_caps(small_cap, main_cap);
+            cache.reclaim_retired_and_evict(flush, None)
+        };
         if let Some(context) = self.context.borrow_mut().as_mut() {
-            context.set_resource_cache_limit(max_resource_bytes.max(0) as usize);
+            context.set_resource_cache_limit(budget);
+            if evicted > 0 {
+                context.purge_unlocked_resources(gpu::PurgeResourceOptions::AllResources);
+            }
         }
     }
 
@@ -258,16 +470,31 @@ impl ISkiaGrContext for GaneshGrContext {
 
     fn trim_memory(&self, level: ferroui_base::platform::MemoryTrimLevel) {
         use ferroui_base::platform::MemoryTrimLevel;
-        if let Some(context) = self.context.borrow_mut().as_mut() {
-            match level {
-                MemoryTrimLevel::Idle => {
-                    context.purge_unlocked_resources(gpu::PurgeResourceOptions::ScratchResourcesOnly);
+        let flush = self.flushes.get();
+        match level {
+            MemoryTrimLevel::Idle => {
+                let evicted = self.image_cache.borrow_mut().reclaim_retired_and_evict(flush, Some(flush));
+                if let Some(context) = self.context.borrow_mut().as_mut() {
+                    context.check_async_work_completion();
+                    if evicted > 0 {
+                        context.purge_unlocked_resources(gpu::PurgeResourceOptions::AllResources);
+                    } else {
+                        context.purge_unlocked_resources(gpu::PurgeResourceOptions::ScratchResourcesOnly);
+                    }
                 }
-                MemoryTrimLevel::Background => {
+            }
+            MemoryTrimLevel::Background => {
+                self.image_cache.borrow_mut().clear();
+                if let Some(context) = self.context.borrow_mut().as_mut() {
+                    context.check_async_work_completion();
                     context.purge_unlocked_resources(gpu::PurgeResourceOptions::AllResources);
                 }
-                MemoryTrimLevel::Critical => {
+            }
+            MemoryTrimLevel::Critical => {
+                self.image_cache.borrow_mut().clear();
+                if let Some(context) = self.context.borrow_mut().as_mut() {
                     context.flush_and_submit();
+                    context.check_async_work_completion();
                     context.free_gpu_resources();
                 }
             }

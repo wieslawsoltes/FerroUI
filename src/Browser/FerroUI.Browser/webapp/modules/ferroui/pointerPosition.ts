@@ -1,3 +1,5 @@
+import { getComputedStyleOf, isNodeLike, ownerWindowOf } from "./realm";
+
 // Not in the original. The position of a pointer in the view, for every pointer, wheel and drag
 // event and for the coalesced points of a move (docs/porting/browser-platform.md, section 8).
 //
@@ -127,36 +129,38 @@ interface ViewCanvasEntry {
 
 const viewCanvases = new WeakMap<Element, ViewCanvasEntry>();
 let layoutGeneration = 0;
-let windowListenersAttached = false;
+const listenedWindows = new WeakSet<object>();
 
 function bumpLayoutGeneration(): void {
     layoutGeneration++;
 }
 
-function ensureWindowListeners(): void {
-    if (windowListenersAttached || typeof globalThis.addEventListener !== "function") {
+function ensureWindowListeners(win: Window & typeof globalThis): void {
+    if (listenedWindows.has(win) || typeof win.addEventListener !== "function") {
         return;
     }
-    windowListenersAttached = true;
-    globalThis.addEventListener("resize", bumpLayoutGeneration, { passive: true });
-    globalThis.addEventListener("scroll", bumpLayoutGeneration, { capture: true, passive: true });
+    listenedWindows.add(win);
+    win.addEventListener("resize", bumpLayoutGeneration, { passive: true });
+    win.addEventListener("scroll", bumpLayoutGeneration, { capture: true, passive: true });
 }
 
 export function setViewCanvas(container: Element, view: ViewCanvas): void {
     const previous = viewCanvases.get(container);
     previous?.observer?.disconnect();
-    ensureWindowListeners();
+    const win = ownerWindowOf(view.canvas);
+    ensureWindowListeners(win);
     const entry: ViewCanvasEntry = {
         view,
-        style: getComputedStyle(view.canvas),
+        style: getComputedStyleOf(view.canvas),
         cached: undefined,
         cachedW: -1,
         cachedH: -1,
         cachedS: -1,
         cachedGen: -1
     };
-    if (typeof ResizeObserver === "function" && typeof Node === "function" && view.canvas instanceof Node) {
-        const observer = new ResizeObserver(() => { entry.cached = undefined; });
+    const ResizeObserverCtor = win.ResizeObserver ?? globalThis.ResizeObserver;
+    if (typeof ResizeObserverCtor === "function" && isNodeLike(view.canvas)) {
+        const observer = new ResizeObserverCtor(() => { entry.cached = undefined; });
         observer.observe(view.canvas);
         entry.observer = observer;
     }

@@ -585,6 +585,7 @@ pub(crate) struct WindowRenderTarget {
     state: Rc<WindowState>,
     platform_surface: Arc<dyn IPlatformRenderSurface>,
     scene: Rc<RefCell<Option<SceneBuilder>>>,
+    frame_target_scaling: Rc<Cell<f64>>,
 }
 
 impl WindowRenderTarget {
@@ -606,6 +607,7 @@ impl WindowRenderTarget {
             }),
             platform_surface: surface.clone(),
             scene: Rc::new(RefCell::new(None)),
+            frame_target_scaling: Rc::new(Cell::new(1.0)),
         })
     }
 }
@@ -619,6 +621,9 @@ impl IRenderTarget for WindowRenderTarget {
     }
 
     fn prepare_frame_ahead(&self, _scene_info: &RenderTargetSceneInfo) -> bool {
+        if _scene_info.scaling.is_finite() && _scene_info.scaling > 0.0 {
+            self.frame_target_scaling.set(_scene_info.scaling);
+        }
         !groups_on()
     }
 
@@ -647,6 +652,9 @@ impl IRenderTarget for WindowRenderTarget {
         scene_info: &RenderTargetSceneInfo,
     ) -> Result<(Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties), RenderTargetError>
     {
+        if scene_info.scaling.is_finite() && scene_info.scaling > 0.0 {
+            self.frame_target_scaling.set(scene_info.scaling);
+        }
         if self.state.disposed.get() {
             return Err(RenderTargetCorruptedError::new_with_message(
                 "The render target of the window was disposed.",
@@ -678,7 +686,8 @@ impl IRenderTarget for WindowRenderTarget {
             })),
         )
         .with_target_size(size.width as u32, size.height as u32)
-        .with_scene_info(scene_info);
+        .with_scene_info(scene_info)
+        .with_frame_target_scaling(self.frame_target_scaling.clone());
         if use_groups {
             context = context.with_groups();
         } else if let Some((target_format, true)) = surface_caps {
