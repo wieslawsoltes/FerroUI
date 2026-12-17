@@ -22,7 +22,7 @@ theorem wayland_window_geom_in_bounds_and_nonempty (sw sh lp tp rp bp : Nat)
     1 ≤ w ∧ 1 ≤ h ∧ x + w ≤ sw ∧ y + h ≤ sh := by
   unfold waylandWindowGeom
   have hNot : ¬(sw = 0 ∨ sh = 0) := by omega
-  rw [if_neg hNot]
+  simp only [hNot, ↓reduceIte]
   omega
 
 /-- `Wayland` `xdg_toplevel` `min_max_size_request`: `max > 0 → min ≤ max`. -/

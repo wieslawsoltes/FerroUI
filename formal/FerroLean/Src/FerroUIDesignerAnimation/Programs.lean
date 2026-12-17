@@ -17,6 +17,6 @@ theorem annotation_rename_irreflexive_and_symmetric (p q : ProgMeta) :
     isAnnRename p p = false ∧ isAnnRename p q = isAnnRename q p := by
   unfold isAnnRename
   refine ⟨by simp, ?_⟩
-  simp [ne_comm, eq_comm, Bool.or_comm]
+  simp [eq_comm, Bool.or_comm]
 
 end FerroLean.Src.FerroUIDesignerAnimation.Programs

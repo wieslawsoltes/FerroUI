@@ -223,6 +223,14 @@ fn the_same_state_gives_the_same_pixels_and_png() {
     ok(ferro_close(second), "close");
 }
 
+fn assert_focused(window: FerroHandle, expected: FerroHandle, reason: &str) {
+    let mut focused = 0;
+    // SAFETY: a pointer to a `FerroHandle`.
+    ok(unsafe { ferro_headless_focused(window, &mut focused) }, "ferro_headless_focused");
+    assert_eq!(focused, expected, "{reason}");
+    ferro_release(focused);
+}
+
 fn pointer_touch_keys_and_text_reach_the_controls() {
     let panel = create("StackPanel");
     let button = create("Button");
@@ -253,11 +261,7 @@ fn pointer_touch_keys_and_text_reach_the_controls() {
     // The text box gets the focus from a click, and typed text.
     ok(ferro_headless_pointer(window, FERRO_HEADLESS_PRESS, 20.0, 48.0, FERRO_BUTTON_LEFT, 0), "press the text box");
     ok(ferro_headless_pointer(window, FERRO_HEADLESS_RELEASE, 20.0, 48.0, FERRO_BUTTON_LEFT, 0), "release");
-    let mut focused: FerroHandle = 0;
-    // SAFETY: a pointer to a `FerroHandle`.
-    ok(unsafe { ferro_headless_focused(window, &mut focused) }, "ferro_headless_focused");
-    assert_eq!(focused, field, "the text box has the focus");
-    ferro_release(focused);
+    assert_focused(window, field, "the text box has the focus");
     let (text, length) = text_arg("typed");
     // SAFETY: a pointer and the length of a Rust string.
     ok(unsafe { ferro_headless_text(window, text, length) }, "ferro_headless_text");
@@ -288,10 +292,7 @@ fn pointer_touch_keys_and_text_reach_the_controls() {
         ),
         "release",
     );
-    // SAFETY: a pointer to a `FerroHandle`.
-    ok(unsafe { ferro_headless_focused(window, &mut focused) }, "ferro_headless_focused");
-    assert_eq!(focused, button, "Shift+Tab focuses the button");
-    ferro_release(focused);
+    assert_focused(window, button, "Shift+Tab focuses the button");
     let down = i64::from(Key::Down.value());
     ok(ferro_headless_key(window, FERRO_HEADLESS_PRESS, down, 0, 0, FERRO_KEY_DEVICE_GAMEPAD), "gamepad down");
     ok(ferro_headless_key(window, FERRO_HEADLESS_RELEASE, down, 0, 0, FERRO_KEY_DEVICE_GAMEPAD), "gamepad up");
@@ -302,6 +303,17 @@ fn pointer_touch_keys_and_text_reach_the_controls() {
         ferro_headless_pointer(window, FERRO_HEADLESS_PRESS, 0.0, 0.0, FERRO_BUTTON_LEFT, 1 << 8),
         FERRO_INVALID_ARGUMENT
     );
+
+    ok(ferro_focus_move(window, FERRO_NAVIGATE_LAST), "focus the last tab stop");
+    assert_focused(window, field, "the text box is last");
+    ok(ferro_focus_move(field, FERRO_NAVIGATE_FIRST), "focus the first tab stop from inside the window");
+    assert_focused(window, button, "the button is first");
+    ok(ferro_set_bool(field, property("IsEnabled"), false), "disable the text box");
+    ok(ferro_focus_move(window, FERRO_NAVIGATE_LAST), "focus the last enabled tab stop");
+    assert_focused(window, button, "the disabled text box is skipped");
+    ok(ferro_set_bool(button, property("IsEnabled"), false), "disable the button");
+    assert_eq!(ferro_focus_move(window, FERRO_NAVIGATE_FIRST), FERRO_INVALID_STATE);
+    assert_eq!(ferro_focus_move(window, FERRO_NAVIGATE_LAST), FERRO_INVALID_STATE);
     ok(ferro_close(window), "close");
 }
 

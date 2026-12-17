@@ -66,3 +66,55 @@ pub fn replace_one() -> Measured {
     });
     Measured::Line { rust: Some(rust), abi }
 }
+
+const ONE_MILLION: usize = 1_000_000;
+
+/// `collections/list: insert and remove 1,000,000 keys` (#2105): bulk columnar transfer of one
+/// million row keys into a list backing a `ListBox`.
+pub fn one_million_rows_bulk() -> Measured {
+    let keys: Vec<i64> = (0..ONE_MILLION as i64).collect();
+    let rust_list = FerroList::<i64>::new();
+    let rust_box = ListBox::new();
+    rust_box.set_items_source(Some(ItemsSource::from(Rc::new(rust_list.clone()))));
+    let abi_list = ferro_list_new(FERRO_LIST_KEYS);
+    assert!(abi_list > 0);
+    // SAFETY: a NUL-terminated literal.
+    let abi_box = ferro_create(unsafe { ferro_type_id(c"ListBox".as_ptr(), -1) });
+    assert_eq!(ferro_items_set_list(abi_box, abi_list), FERRO_OK);
+
+    let rust = measure_n(2, |_| {
+        rust_list.insert_range(0, keys.iter().copied());
+        rust_list.remove_range(0, keys.len());
+    });
+    let abi = measure_n(2, |_| {
+        // SAFETY: `keys` is a contiguous slice of `ONE_MILLION` i64 keys.
+        unsafe { ferro_list_insert(abi_list, 0, keys.as_ptr(), keys.len() as i64) };
+        ferro_list_remove(abi_list, 0, keys.len() as i64);
+    });
+    assert_eq!(ferro_list_release(abi_list), FERRO_OK);
+    assert_eq!(ferro_release(abi_box), FERRO_OK);
+    Measured::Line { rust: Some(rust), abi }
+}
+
+/// `collections/list: read across 1,000,000 keys` (#2105): indexed key access in a one-million-row
+/// list.
+pub fn one_million_rows_read() -> Measured {
+    let keys: Vec<i64> = (0..ONE_MILLION as i64).collect();
+    let rust_list = FerroList::<i64>::new();
+    rust_list.add_range(keys.iter().copied());
+    let abi_list = ferro_list_new(FERRO_LIST_KEYS);
+    assert!(abi_list > 0);
+    // SAFETY: `keys` is a contiguous slice of `ONE_MILLION` i64 keys.
+    assert_eq!(unsafe { ferro_list_insert(abi_list, 0, keys.as_ptr(), keys.len() as i64) }, FERRO_OK);
+
+    let rust = measure(|i| {
+        let idx = ((i as usize).wrapping_mul(2654435761)) % ONE_MILLION;
+        std::hint::black_box(rust_list.get(idx));
+    });
+    let abi = measure(|i| {
+        let idx = (((i as usize).wrapping_mul(2654435761)) % ONE_MILLION) as i64;
+        std::hint::black_box(ferro_list_key(abi_list, idx));
+    });
+    assert_eq!(ferro_list_release(abi_list), FERRO_OK);
+    Measured::Line { rust: Some(rust), abi }
+}

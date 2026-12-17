@@ -1532,6 +1532,18 @@ Decision (#1556): FerroUI's own Pages site, the ControlCatalog with both modules
 - Brotli packaging of the asset files of a site (fonts, images): they are a small part of a catalog visit (section 19) and are fetched on demand.
 - A service worker for a site without threads only to get the code cache of a kept module: the kept module is compiled from the response of the page there.
 
+## 21. Real multi-window browser support, app state, and navigation
+
+FerroUI extends upstream `Avalonia.Browser` (which rejected `IWindowingPlatform::create_window()`) with **real multi-window browser support enabled by default** (`BrowserPlatformOptions::enable_browser_windows = true`), while maintaining full backward compatibility with `BrowserSingleViewLifetime`, `FerroView`, and `start_browser_app`.
+
+- **Real OS browser windows (`BrowserWindowImpl` + `BrowserWindowManager`):** `Window::show()` opens separate same-origin browser windows via `window.open("about:blank", "_blank", "popup=yes,...")` (with automatic `InPageOverlay` fallback + one-click promotion when popup-blocked, and lightweight in-page overlay hosting for frameless non-activatable transient windows like FerroDock's drag previews and adorner windows).
+- **Desktop lifetime in the browser:** `AppBuilder::start_browser_app_with_classic_desktop_lifetime` (and `_and_shutdown_mode` / `setup_browser_app_with_classic_desktop_lifetime`) mounts `MainWindow` in `#out` and opens secondary/floating windows as real browser popups.
+- **All renderers & cross-realm safety:** Shared `modules/ferroui/realm.ts` removes opener-realm `instanceof` hazards across DOM, input, ResizeObserver, TimerHelper (visible-window rAF migration), Skia WebGL/Software2D, Vello WebGL2/CPU, RenderWorker, and **ProGPU WebGPU** (direct cross-window `GPUCanvasContext` when supported, automatic opener-realm `OffscreenCanvas` WebGPU + 2D blit proxy fallback otherwise).
+- **App state & lifecycle (`BrowserAppState`, `BrowserActivatableLifetime`, `BrowserPlatformLifetimeEvents`):** Aggregates visibility across all open windows, wires `beforeunload`/`pagehide` to shutdown events and child popup cleanup, provides safe Web Storage wrappers, and persists open window snapshots for gesture-safe post-reload restoration.
+- **Full SPA navigation (`BrowserNavigationHistory`):** Supports `StateOnly` (backward-compatible default), `Hash` (`#/route` + `hashchange`), and `Path` (with `base_path` and `SecurityError` fallback) while preserving open child browser windows and intercepting child-window Back keys.
+
+See [`docs/porting/browser-windows.md`](browser-windows.md) for the complete architecture, browser support matrix (Chrome/Edge, Firefox, Safari), and verification details.
+
 ## Owner decision (2026-10-04)
 
 Proceed as recommended: `wasm32-unknown-emscripten` with the Skia backend first (Ganesh/WebGL2 and raster paths kept in `FerroUI.Skia` next to Graphite/Metal), Vello on `wasm32-unknown-unknown` second.
