@@ -279,7 +279,7 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1811,
+      "fileCount": 1820,
       "primaryLaw": "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"
     },
     {
@@ -895,6 +895,12 @@
       "primaryLaw": "FerroLean.Src.FerroUIRendering3D.RootPart01.rendering3d_clip_polygon_bound"
     },
     {
+      "path": "src/FerroUI.Resources.Web",
+      "domain": "coreFramework",
+      "fileCount": 7,
+      "primaryLaw": "FerroLean.Src.FerroUIResourcesWeb.Transport.web_resources_http_scheme_policy_sound"
+    },
+    {
       "path": "src/FerroUI.Splat",
       "domain": "dataReactiveDi",
       "fileCount": 62,
@@ -903,7 +909,7 @@
     {
       "path": "src/FerroUI.Svg",
       "domain": "graphicsAndGpu",
-      "fileCount": 15,
+      "fileCount": 16,
       "primaryLaw": "FerroLean.Src.FerroUISvg.Root.svg_meet_le_slice"
     },
     {

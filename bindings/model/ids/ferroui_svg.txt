@@ -13,3 +13,10 @@
 12	method ferroui_svg::SvgImageExtension::source
 13	method ferroui_svg::SvgImageExtension::set_source
 14	method ferroui_svg::SvgImageExtension::provide_value
+15	struct ferroui_svg::AsyncSvgImage
+16	constructor ferroui_svg::AsyncSvgImage::from_request
+17	constructor ferroui_svg::AsyncSvgImage::from_request_with_loader
+18	method ferroui_svg::AsyncSvgImage::status
+19	method ferroui_svg::AsyncSvgImage::error
+20	method ferroui_svg::AsyncSvgImage::cancel
+21	method ferroui_svg::AsyncSvgImage::dispose
