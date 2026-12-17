@@ -50912,6 +50912,12 @@
       "pattern": "export\\ const\\ STICK_PRESS_THRESHOLD\\ =\\ 0\\.5;"
     },
     {
+      "id": "src.ferro_ui_browser.browser_focus_preserves_document_scroll",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Webapp.browser_focus_preserves_document_scroll",
+      "pattern": "public static focusElement\\(inputElement: HTMLElement\\)\\s*\\{\\s*inputElement\\.focus\\(\\{\\s*preventScroll:\\s*true\\s*\\}\\);\\s*\\}"
+    },
+    {
       "id": "src.ferro_ui_browser.webapp_modules_ferroui_input_raw_input_modifiers_discriminants_valid",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_input_raw_input_modifiers_discriminants_valid",
