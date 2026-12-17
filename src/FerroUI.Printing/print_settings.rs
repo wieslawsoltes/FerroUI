@@ -1,0 +1,135 @@
+//! `PrintSettings` (a printer and a ticket) and the options of the print and page setup dialogs.
+
+use crate::print_ticket::PrintTicket;
+use crate::printer_info::PrinterInfo;
+use ferroui_base::platform::storage::IStorageFile;
+use std::fmt;
+use std::rc::Rc;
+
+/// What a print dialog returns and a print job prints with: the printer and the ticket.
+#[derive(Clone, Default)]
+pub struct PrintSettings {
+    /// The printer; `None` for the default printer of the provider.
+    pub printer: Option<PrinterInfo>,
+    /// The settings of the job.
+    pub ticket: PrintTicket,
+    /// The file a virtual printer writes; `None` to ask for one with the storage provider of the
+    /// top level when the job starts.
+    pub output_file: Option<Rc<dyn IStorageFile>>,
+}
+
+impl fmt::Debug for PrintSettings {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PrintSettings")
+            .field("printer", &self.printer)
+            .field("ticket", &self.ticket)
+            .field("output_file", &self.output_file.as_ref().map(|file| file.name()))
+            .finish()
+    }
+}
+
+impl PrintSettings {
+    /// Settings with a printer and a ticket.
+    pub fn new(printer: Option<PrinterInfo>, ticket: PrintTicket) -> Self {
+        Self { printer, ticket, output_file: None }
+    }
+
+    /// The settings with the file a virtual printer writes.
+    pub fn with_output_file(mut self, file: Rc<dyn IStorageFile>) -> Self {
+        self.output_file = Some(file);
+        self
+    }
+}
+
+/// An option a print dialog shows (WinUI's `StandardPrintTaskOptions`, as values).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum PrintTaskOption {
+    Copies,
+    Collation,
+    Orientation,
+    MediaSize,
+    Margins,
+    Duplex,
+    ColorMode,
+    PrintQuality,
+    CustomPageRanges,
+    Scaling,
+    PagesPerSheet,
+}
+
+impl PrintTaskOption {
+    /// The options a dialog shows by default.
+    pub fn defaults() -> Vec<PrintTaskOption> {
+        vec![
+            PrintTaskOption::Copies,
+            PrintTaskOption::Orientation,
+            PrintTaskOption::MediaSize,
+            PrintTaskOption::CustomPageRanges,
+            PrintTaskOption::ColorMode,
+            PrintTaskOption::Duplex,
+        ]
+    }
+}
+
+/// The options of [`IPrintProvider::show_print_dialog_async`](crate::IPrintProvider::show_print_dialog_async).
+#[derive(Clone, Debug)]
+pub struct PrintDialogOptions {
+    /// The title of the dialog; the provider's default when `None`.
+    pub title: Option<String>,
+    /// The name of the job, which a dialog shows and print to PDF suggests as the file name.
+    pub job_name: String,
+    /// The settings the dialog starts with.
+    pub initial_settings: PrintSettings,
+    /// The options the dialog shows (WinUI's `DisplayedOptions`); a platform dialog shows what
+    /// it can of them.
+    pub displayed_options: Vec<PrintTaskOption>,
+    /// The number of pages of the document, when known: the dialog validates ranges against it.
+    pub page_count: Option<usize>,
+    /// The page the user is at, for a "current page" choice.
+    pub current_page: Option<usize>,
+}
+
+impl Default for PrintDialogOptions {
+    fn default() -> Self {
+        Self {
+            title: None,
+            job_name: String::new(),
+            initial_settings: PrintSettings::default(),
+            displayed_options: PrintTaskOption::defaults(),
+            page_count: None,
+            current_page: None,
+        }
+    }
+}
+
+impl PrintDialogOptions {
+    /// Options with the defaults.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The options with a job name.
+    pub fn with_job_name(mut self, value: impl Into<String>) -> Self {
+        self.job_name = value.into();
+        self
+    }
+
+    /// The options with the settings the dialog starts with.
+    pub fn with_initial_settings(mut self, value: PrintSettings) -> Self {
+        self.initial_settings = value;
+        self
+    }
+}
+
+/// The options of [`IPrintProvider::show_page_setup_async`](crate::IPrintProvider::show_page_setup_async):
+/// the media, the orientation and the margins.
+#[derive(Clone, Debug, Default)]
+pub struct PageSetupOptions {
+    /// The title of the dialog; the provider's default when `None`.
+    pub title: Option<String>,
+    /// The printer the page is set up for; `None` for the default printer.
+    pub printer: Option<PrinterInfo>,
+    /// The ticket the dialog starts with.
+    pub initial_ticket: PrintTicket,
+}
