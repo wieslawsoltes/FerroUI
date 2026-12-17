@@ -1,6 +1,7 @@
-use crate::gpu::{drawable_image, needs_mipmaps, ISkiaGrContext};
+use crate::gpu::{draw_cached_image_with_token, drawable_image, needs_mipmaps, ISkiaGrContext};
 use crate::helpers::image_saving_helper;
 use crate::i_drawable_bitmap_impl::IDrawableBitmapImpl;
+use crate::image_memory::next_managed_image_id;
 use crate::immutable_bitmap::{decode_bitmap, decode_bitmap_to_size, SendBitmap};
 use crate::skia_platform::SkiaPlatform;
 use crate::skia_sharp_extensions::{
@@ -34,15 +35,24 @@ pub struct WriteableBitmapImpl {
 
 struct Pixels {
     bitmap: Option<SendBitmap>,
-    /// The snapshot the bitmap is drawn from, until the pixels change.
+    /// The snapshot the bitmap is drawn from on software Raster canvases, until the pixels change.
+    /// GPU contexts upload directly from a transient snapshot keyed by `(cache_id, version_token)`
+    /// and never retain this duplicate CPU copy.
     image: Option<Image>,
+    cache_id: u32,
+    version_token: Option<Arc<()>>,
 }
 
 impl WriteableBitmapImpl {
     fn from_bitmap(bitmap: Bitmap, pixel_size: PixelSize, dpi: Vector) -> Arc<Self> {
         Arc::new_cyclic(|weak_self| Self {
             weak_self: weak_self.clone(),
-            pixels: Mutex::new(Pixels { bitmap: Some(SendBitmap(bitmap)), image: None }),
+            pixels: Mutex::new(Pixels {
+                bitmap: Some(SendBitmap(bitmap)),
+                image: None,
+                cache_id: next_managed_image_id(),
+                version_token: Some(Arc::new(())),
+            }),
             dpi,
             pixel_size,
             version: AtomicI32::new(1),
@@ -130,13 +140,17 @@ impl IBitmapImpl for WriteableBitmapImpl {
     }
 
     fn dispose(&self) {
-        let retired_id = {
+        let (retired_raster, retired_gpu) = {
             let mut pixels = self.pixels.lock().unwrap();
-            let retired = pixels.image.take().map(|image| image.unique_id());
+            let raster = pixels.image.take().map(|image| image.unique_id());
+            let gpu = pixels.version_token.take().map(|_| pixels.cache_id);
             pixels.bitmap.take();
-            retired
+            (raster, gpu)
         };
-        if let Some(id) = retired_id {
+        if let Some(id) = retired_raster {
+            crate::gpu::retire_image_id(id);
+        }
+        if let Some(id) = retired_gpu {
             crate::gpu::retire_image_id(id);
         }
     }
@@ -166,13 +180,36 @@ impl IDrawableBitmapImpl for WriteableBitmapImpl {
         sampling_options: SamplingOptions,
         paint: &Paint,
     ) {
+        let mipmapped = needs_mipmaps(&sampling_options);
+        if gr_context.is_some() {
+            let Some((cache_id, token)) = ({
+                let mut pixels = self.pixels.lock().unwrap();
+                // Drop any prior software snapshot when drawing on GPU to avoid 2x CPU RAM.
+                pixels.image = None;
+                pixels.version_token.clone().map(|tok| (pixels.cache_id, tok))
+            }) else {
+                return;
+            };
+            let (drawn, _) = draw_cached_image_with_token(
+                gr_context,
+                cache_id,
+                &token,
+                mipmapped,
+                || self.get_snapshot(),
+            );
+            canvas.draw_image_rect_with_sampling_options(
+                drawn,
+                Some((source_rect, SrcRectConstraint::Fast)),
+                dest_rect,
+                sampling_options,
+                paint,
+            );
+            return;
+        }
+
         let image = {
             let mut pixels = self.pixels.lock().unwrap();
             if pixels.image.is_none() {
-                // NOTE: this does a snapshot of the bitmap. If the canvas is
-                // not GPU-backed we might want to avoid that by force-sharing
-                // the pixel data with the bitmap, but that would require
-                // manual pixel buffer management.
                 let snapshot =
                     Self::snapshot_of(pixels.bitmap.as_ref().expect("WriteableBitmapImpl has been disposed"));
                 pixels.image = Some(snapshot);
@@ -182,7 +219,7 @@ impl IDrawableBitmapImpl for WriteableBitmapImpl {
 
         if let Some(image) = image {
             canvas.draw_image_rect_with_sampling_options(
-                drawable_image(gr_context, image, needs_mipmaps(&sampling_options)),
+                drawable_image(gr_context, image, mipmapped),
                 Some((source_rect, SrcRectConstraint::Fast)),
                 dest_rect,
                 sampling_options,
@@ -256,16 +293,27 @@ impl ILockedFramebuffer for BitmapFramebuffer {
 
     fn dispose(&self) {
         if let Some(parent) = self.parent.borrow_mut().take() {
-            let retired_id = {
+            let (retired_raster, retired_gpu) = {
                 let mut pixels = parent.pixels.lock().unwrap();
                 if let Some(bitmap) = pixels.bitmap.as_ref() {
                     bitmap.notify_pixels_changed();
                 }
                 parent.version.fetch_add(1, Ordering::SeqCst);
-                // The image is taken again from the new pixels when drawn.
-                pixels.image.take().map(|image| image.unique_id())
+                let raster = pixels.image.take().map(|image| image.unique_id());
+                let old_gpu = if pixels.version_token.is_some() {
+                    let old_id = pixels.cache_id;
+                    pixels.cache_id = next_managed_image_id();
+                    pixels.version_token = Some(Arc::new(()));
+                    Some(old_id)
+                } else {
+                    None
+                };
+                (raster, old_gpu)
             };
-            if let Some(id) = retired_id {
+            if let Some(id) = retired_raster {
+                crate::gpu::retire_image_id(id);
+            }
+            if let Some(id) = retired_gpu {
                 crate::gpu::retire_image_id(id);
             }
         }

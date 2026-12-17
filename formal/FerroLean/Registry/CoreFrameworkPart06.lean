@@ -189,7 +189,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIGeometry.GeometryFiles.utilities_math_utilities_clamp_safe" "Geometry" "src/FerroUI.Geometry/utilities/math_utilities.rs" "L1-L30" "MathUtilities clamp preserves [lo, hi] bounds.",
   LawEntry.mk "FerroLean.Src.FerroUIGeometry.GeometryFiles.utilities_mod_exports_contract" "Geometry" "src/FerroUI.Geometry/utilities/mod.rs" "L1-L15" "Geometry utilities module exports preserve slice safety.",
   LawEntry.mk "FerroLean.Src.FerroUIGeometry.GeometryFiles.utilities_span_helpers_bitflags_disjoint" "Geometry" "src/FerroUI.Geometry/utilities/span_helpers.rs" "L1-L30" "NumberParseFlags bitflags are pairwise distinct.",
-  LawEntry.mk "FerroLean.Src.FerroUIGeometry.GeometryFiles.utilities_span_string_tokenizer_buffer_capacity_and_subslice_safe" "Geometry" "src/FerroUI.Geometry/utilities/span_string_tokenizer.rs" "L1-L30" "SpanStringTokenizer subslice indexing stays in bounds."
+  LawEntry.mk "FerroLean.Src.FerroUIGeometry.GeometryFiles.utilities_span_string_tokenizer_buffer_capacity_and_subslice_safe" "Geometry" "src/FerroUI.Geometry/utilities/span_string_tokenizer.rs" "L1-L30" "SpanStringTokenizer subslice indexing stays in bounds.",
+LawEntry.mk "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.standalone_group_schedule_exported_isolation_and_order" "BuildTasks/Xaml" "src/FerroUI.Build.Tasks/lib.rs" "L1490-L1620" "Exported standalone XamlGroups schedule before class groups with count preservation while .internal() groups remain isolated."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart06

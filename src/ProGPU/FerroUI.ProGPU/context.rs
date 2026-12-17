@@ -219,7 +219,9 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
 
     fn poll_pending_gpu_work(&self) -> bool {
         crate::shared_frame::release_retired();
-        self.gpu.as_ref().is_some_and(|gpu| gpu.device().poll_frame_reads())
+        self.gpu
+            .as_ref()
+            .is_some_and(|gpu| gpu.device().poll_frame_reads() || gpu.poll_pending_reclaim())
     }
     fn create_render_target(&self, surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> Rc<dyn IRenderTarget> {
         let Some(gpu) = self.gpu.as_ref().filter(|_| !self.disposed.get()) else {

@@ -106,6 +106,18 @@ impl GpuTexture {
             .write_rgba8(&self.texture, self.width, self.height, pixels);
         self.changed();
     }
+
+    pub(crate) fn write_region(
+        &self,
+        origin_x: u32,
+        origin_y: u32,
+        width: u32,
+        height: u32,
+        pixels: &[u8],
+    ) {
+        self.device
+            .write_rgba8_region(&self.texture, origin_x, origin_y, width, height, pixels);
+    }
 }
 
 impl Drop for GpuTexture {
@@ -114,11 +126,13 @@ impl Drop for GpuTexture {
     }
 }
 
-/// A texture sampled by a recorded scene as an external same-device image.
+/// A texture sampled by a recorded scene as an external same-device image, with optional
+/// atlas-tile pins protecting slots referenced by retained `GroupContent` fragments.
 pub(crate) struct SampledTexture {
     pub(crate) texture: Rc<GpuTexture>,
     pub(crate) resource_id: u64,
     pub(crate) generation: u64,
+    pub(crate) tile_pins: Vec<Rc<()>>,
 }
 
 #[cfg(not(target_os = "emscripten"))]
@@ -253,14 +267,105 @@ const POOLED_TEXTURES: usize = 32;
 const POOLED_TEXTURE_MAX_BYTES: u64 = 48 * 1024 * 1024;
 const POOLED_SCENES: usize = 16;
 
-const BITMAP_CACHE_MAX_BYTES: u64 = crate::cache_budget::MAX_INACTIVE_IMAGE_ATLAS_BYTES;
+/// Maximum aggregate inactive GPU bytes retained in the uploaded `ProGpuBitmap` VT-S3-FIFO cache
+/// (strictly below GPUI's 64 MiB LRU pool on every platform: 32 MiB desktop / 16 MiB mobile /
+/// 12 MiB browser, with one-hit forward scans capped at 25% = 8 / 4 / 3 MiB).
+const BITMAP_CACHE_MAX_BYTES: u64 = crate::image_memory::INACTIVE_TOTAL_MAX_BYTES;
+
+pub(crate) struct CachedBitmapImage {
+    pub(crate) texture: Rc<GpuTexture>,
+    pub(crate) atlas_x: u32,
+    pub(crate) atlas_y: u32,
+    pub(crate) pin: Option<Rc<()>>,
+    pub(crate) freshly_uploaded: bool,
+}
+
+enum CachedBacking {
+    Atlas {
+        slot: crate::image_memory::AtlasSlot,
+        texture: Rc<GpuTexture>,
+        pin: Rc<()>,
+    },
+    Dedicated {
+        texture: Rc<GpuTexture>,
+    },
+}
 
 struct CachedBitmap {
     version: i32,
-    texture: Rc<GpuTexture>,
+    width: u32,
+    height: u32,
     bytes: u64,
-    last_used_tick: u64,
-    standalone: bool,
+    backing: CachedBacking,
+}
+
+impl CachedBitmap {
+    fn is_pinned(&self) -> bool {
+        match &self.backing {
+            CachedBacking::Atlas { pin, .. } => Rc::strong_count(pin) > 1,
+            CachedBacking::Dedicated { texture } => Rc::strong_count(texture) > 1,
+        }
+    }
+
+    fn as_cached_image(&self, freshly_uploaded: bool) -> CachedBitmapImage {
+        match &self.backing {
+            CachedBacking::Atlas { slot, texture, pin } => CachedBitmapImage {
+                texture: texture.clone(),
+                atlas_x: u32::from(slot.content_x),
+                atlas_y: u32::from(slot.content_y),
+                pin: Some(pin.clone()),
+                freshly_uploaded,
+            },
+            CachedBacking::Dedicated { texture } => CachedBitmapImage {
+                texture: texture.clone(),
+                atlas_x: 0,
+                atlas_y: 0,
+                pin: None,
+                freshly_uploaded,
+            },
+        }
+    }
+}
+
+struct BitmapCache {
+    entries: HashMap<u64, CachedBitmap>,
+    atlas: crate::image_memory::ShelfAtlas<Rc<GpuTexture>>,
+    policy: crate::image_memory::VtS3FifoPolicy,
+    dedicated_bytes: u64,
+    upload_scratch: Vec<u8>,
+    evict_scratch: Vec<u64>,
+}
+
+impl BitmapCache {
+    fn new() -> Self {
+        Self {
+            entries: HashMap::new(),
+            atlas: crate::image_memory::ShelfAtlas::new(),
+            policy: crate::image_memory::VtS3FifoPolicy::with_default_budgets(),
+            dedicated_bytes: 0,
+            upload_scratch: Vec::new(),
+            evict_scratch: Vec::new(),
+        }
+    }
+
+    fn remove_entry(&mut self, id: u64) -> bool {
+        self.policy.remove(id);
+        let Some(entry) = self.entries.remove(&id) else {
+            return false;
+        };
+        match entry.backing {
+            CachedBacking::Atlas { slot, .. } => self.atlas.free(slot).is_some(),
+            CachedBacking::Dedicated { .. } => {
+                self.dedicated_bytes = self.dedicated_bytes.saturating_sub(entry.bytes);
+                true
+            }
+        }
+    }
+
+    #[allow(dead_code)]
+    fn total_gpu_bytes(&self) -> u64 {
+        self.atlas.total_bytes().saturating_add(self.dedicated_bytes)
+    }
 }
 
 /// Device, shared engines, texture pool, bitmap texture cache, layer effects, and 3D passes.
@@ -271,9 +376,10 @@ pub(crate) struct Gpu {
     #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows, target_os = "android"))]
     bgra_layer: OnceCell<Option<Rc<ProGpuEngine>>>,
     textures: RefCell<Vec<Rc<GpuTexture>>>,
-    bitmap_textures: RefCell<HashMap<u64, CachedBitmap>>,
-    bitmap_cache_bytes: Cell<u64>,
-    bitmap_cache_tick: Cell<u64>,
+    bitmap_cache: RefCell<BitmapCache>,
+    frame_index: Cell<u64>,
+    frame_depth: Cell<u32>,
+    pending_reclaim_polls: Cell<u8>,
     last_retired_bitmap_gen: Cell<u64>,
     scenes: RefCell<Vec<SceneBuilder>>,
     scenes_3d: crate::scene3d::Scene3DPasses,
@@ -288,9 +394,10 @@ impl Gpu {
             #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows, target_os = "android"))]
             bgra_layer: OnceCell::new(),
             textures: RefCell::new(Vec::new()),
-            bitmap_textures: RefCell::new(HashMap::new()),
-            bitmap_cache_bytes: Cell::new(0),
-            bitmap_cache_tick: Cell::new(0),
+            bitmap_cache: RefCell::new(BitmapCache::new()),
+            frame_index: Cell::new(0),
+            frame_depth: Cell::new(0),
+            pending_reclaim_polls: Cell::new(0),
             last_retired_bitmap_gen: Cell::new(crate::bitmap::retired_bitmap_generation()),
             scenes: RefCell::new(Vec::new()),
             scenes_3d: crate::scene3d::Scene3DPasses::default(),
@@ -301,6 +408,76 @@ impl Gpu {
         &self.scenes_3d
     }
 
+    pub(crate) fn begin_frame(&self) {
+        let depth = self.frame_depth.get();
+        if depth == 0 {
+            self.frame_index.set(self.frame_index.get().wrapping_add(1));
+        }
+        self.frame_depth.set(depth.saturating_add(1));
+        self.reclaim_retired_bitmaps();
+    }
+
+    pub(crate) fn end_frame(&self) {
+        let depth = self.frame_depth.get().saturating_sub(1);
+        self.frame_depth.set(depth);
+        if depth > 0 {
+            return;
+        }
+        self.reclaim_retired_bitmaps();
+        let current_frame = self.frame_index.get();
+        let mut destroyed_any = false;
+        {
+            let mut cache = self.bitmap_cache.borrow_mut();
+            let BitmapCache {
+                entries,
+                atlas,
+                policy,
+                dedicated_bytes,
+                evict_scratch,
+                ..
+            } = &mut *cache;
+            evict_scratch.clear();
+            policy.end_frame(
+                current_frame,
+                |id| entries.get(&id).is_some_and(CachedBitmap::is_pinned),
+                evict_scratch,
+            );
+            for id in evict_scratch.drain(..) {
+                if let Some(entry) = entries.remove(&id) {
+                    match entry.backing {
+                        CachedBacking::Atlas { slot, .. } => {
+                            if atlas.free(slot).is_some() {
+                                destroyed_any = true;
+                            }
+                        }
+                        CachedBacking::Dedicated { .. } => {
+                            *dedicated_bytes = dedicated_bytes.saturating_sub(entry.bytes);
+                            destroyed_any = true;
+                        }
+                    }
+                }
+            }
+        }
+        if destroyed_any {
+            self.note_gpu_reclaim();
+        }
+    }
+
+    fn note_gpu_reclaim(&self) {
+        self.pending_reclaim_polls.set(self.pending_reclaim_polls.get().max(4));
+        self.device.poll_reclaim();
+    }
+
+    pub(crate) fn poll_pending_reclaim(&self) -> bool {
+        let remaining = self.pending_reclaim_polls.get();
+        if remaining == 0 {
+            return false;
+        }
+        self.pending_reclaim_polls.set(remaining - 1);
+        self.device.poll_nonblocking();
+        remaining > 1
+    }
+
     pub(crate) fn reclaim_retired_bitmaps(&self) {
         let mut last = self.last_retired_bitmap_gen.get();
         let mut retired = Vec::new();
@@ -309,56 +486,30 @@ impl Gpu {
         if !overflowed && retired.is_empty() {
             return;
         }
-        let mut freed_any = false;
+        let mut destroyed_any = false;
         {
-            let mut cache = self.bitmap_textures.borrow_mut();
+            let mut cache = self.bitmap_cache.borrow_mut();
             if overflowed {
-                cache.retain(|_, entry| {
-                    if Rc::strong_count(&entry.texture) > 1 {
-                        true
-                    } else {
-                        self.bitmap_cache_bytes
-                            .set(self.bitmap_cache_bytes.get().saturating_sub(entry.bytes));
-                        freed_any = true;
-                        false
-                    }
-                });
+                let unpinned: Vec<u64> = cache
+                    .entries
+                    .iter()
+                    .filter(|(_, entry)| !entry.is_pinned())
+                    .map(|(&id, _)| id)
+                    .collect();
+                for id in unpinned {
+                    destroyed_any |= cache.remove_entry(id);
+                }
             } else {
                 for id in retired {
-                    if let Some(entry) = cache.remove(&id) {
-                        self.bitmap_cache_bytes
-                            .set(self.bitmap_cache_bytes.get().saturating_sub(entry.bytes));
-                        freed_any = true;
+                    if cache.entries.get(&id).is_some_and(|e| !e.is_pinned()) {
+                        destroyed_any |= cache.remove_entry(id);
                     }
                 }
             }
         }
-        if freed_any {
-            self.device.poll_nonblocking();
+        if destroyed_any {
+            self.note_gpu_reclaim();
         }
-    }
-
-    fn evict_bitmap_cache_over_budget(&self, incoming_bytes: u64) {
-        let mut total = self.bitmap_cache_bytes.get();
-        if total.saturating_add(incoming_bytes) <= BITMAP_CACHE_MAX_BYTES {
-            return;
-        }
-        let mut cache = self.bitmap_textures.borrow_mut();
-        let mut idle: Vec<(u64, u64)> = cache
-            .iter()
-            .filter(|(_, entry)| Rc::strong_count(&entry.texture) == 1)
-            .map(|(&id, entry)| (entry.last_used_tick, id))
-            .collect();
-        idle.sort_unstable_by_key(|&(tick, _)| tick);
-        for (_, id) in idle {
-            if total.saturating_add(incoming_bytes) <= BITMAP_CACHE_MAX_BYTES {
-                break;
-            }
-            if let Some(removed) = cache.remove(&id) {
-                total = total.saturating_sub(removed.bytes);
-            }
-        }
-        self.bitmap_cache_bytes.set(total);
     }
 
     pub(crate) fn trim_memory(&self, level: ferroui_base::platform::MemoryTrimLevel) {
@@ -366,25 +517,15 @@ impl Gpu {
         self.reclaim_retired_bitmaps();
         match level {
             MemoryTrimLevel::Idle => {
-                let now_tick = self.bitmap_cache_tick.get();
-                {
-                    let mut cache = self.bitmap_textures.borrow_mut();
-                    cache.retain(|_, entry| {
-                        let inactive = Rc::strong_count(&entry.texture) == 1;
-                        let evict_standalone = entry.standalone
-                            && inactive
-                            && now_tick.saturating_sub(entry.last_used_tick)
-                                >= crate::cache_budget::IDLE_STANDALONE_AGE_TICKS;
-                        if evict_standalone {
-                            self.bitmap_cache_bytes
-                                .set(self.bitmap_cache_bytes.get().saturating_sub(entry.bytes));
-                            false
-                        } else {
-                            true
-                        }
-                    });
+                if let Some(Some(effects)) = self.effects.get() {
+                    effects.trim_images(false);
                 }
-                self.evict_bitmap_cache_over_budget(0);
+                let mut cache = self.bitmap_cache.borrow_mut();
+                if cache.upload_scratch.capacity() > 512 * 1024 {
+                    cache.upload_scratch.clear();
+                    cache.upload_scratch.shrink_to_fit();
+                }
+                drop(cache);
                 {
                     let mut scenes = self.scenes.borrow_mut();
                     if scenes.len() > crate::cache_budget::IDLE_KEPT_SCENES {
@@ -392,26 +533,43 @@ impl Gpu {
                         scenes.shrink_to_fit();
                     }
                 }
-                if let Some(Some(effects)) = self.effects.get() {
-                    effects.trim_images(false);
-                }
+                crate::font::FontCatalog::trim_cached_glyphs();
             }
             MemoryTrimLevel::Background | MemoryTrimLevel::Critical => {
+                if let Some(Some(engine)) = self.offscreen.get() {
+                    let _ = engine.bind_external_images(&[]);
+                }
+                #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows, target_os = "android"))]
+                if let Some(Some(engine)) = self.bgra_layer.get() {
+                    let _ = engine.bind_external_images(&[]);
+                }
                 {
-                    let mut cache = self.bitmap_textures.borrow_mut();
-                    cache.retain(|_, entry| {
-                        if Rc::strong_count(&entry.texture) > 1 {
-                            true
-                        } else {
-                            self.bitmap_cache_bytes
-                                .set(self.bitmap_cache_bytes.get().saturating_sub(entry.bytes));
-                            false
-                        }
-                    });
+                    let mut cache = self.bitmap_cache.borrow_mut();
+                    let unpinned: Vec<u64> = cache
+                        .entries
+                        .iter()
+                        .filter(|(_, entry)| !entry.is_pinned())
+                        .map(|(&id, _)| id)
+                        .collect();
+                    for id in unpinned {
+                        cache.remove_entry(id);
+                    }
+                    let BitmapCache {
+                        entries,
+                        policy,
+                        evict_scratch,
+                        ..
+                    } = &mut *cache;
+                    evict_scratch.clear();
+                    policy.evict_all_inactive(
+                        |id| entries.get(&id).is_some_and(CachedBitmap::is_pinned),
+                        evict_scratch,
+                    );
+                    cache.upload_scratch.clear();
+                    cache.upload_scratch.shrink_to_fit();
                 }
                 self.textures.borrow_mut().retain(|texture| Rc::strong_count(texture) > 1);
                 self.scenes.borrow_mut().clear();
-                self.scenes.borrow_mut().shrink_to_fit();
                 crate::font::FontCatalog::trim_cached_glyphs();
                 if let Some(Some(effects)) = self.effects.get() {
                     effects.trim_images(true);
@@ -423,11 +581,13 @@ impl Gpu {
                 if let Some(Some(engine)) = self.bgra_layer.get() {
                     engine.trim_memory();
                 }
+                self.note_gpu_reclaim();
             }
         }
         self.device.poll_nonblocking();
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn cached_bitmap_texture(
         &self,
         bitmap_id: u64,
@@ -435,63 +595,134 @@ impl Gpu {
         width: u32,
         height: u32,
         bgra: bool,
+        mutable: bool,
         with_pixels: impl FnOnce(&mut dyn FnMut(&[u8])),
-    ) -> Rc<GpuTexture> {
+    ) -> CachedBitmapImage {
         self.reclaim_retired_bitmaps();
-        let tick = self.bitmap_cache_tick.get().wrapping_add(1);
-        self.bitmap_cache_tick.set(tick);
-        let mut reused: Option<Rc<GpuTexture>> = None;
+        let current_frame = self.frame_index.get().max(1);
+        let mut reused_dedicated: Option<Rc<GpuTexture>> = None;
+
         {
-            let mut cache = self.bitmap_textures.borrow_mut();
-            if let Some(entry) = cache.get_mut(&bitmap_id) {
-                if entry.texture.width() == width && entry.texture.height() == height {
-                    if entry.version == version {
-                        entry.last_used_tick = tick;
-                        return entry.texture.clone();
-                    }
-                    if Rc::strong_count(&entry.texture) == 1 {
-                        reused = Some(entry.texture.clone());
+            let mut cache = self.bitmap_cache.borrow_mut();
+            let hit = cache.entries.get(&bitmap_id).and_then(|entry| {
+                if entry.width == width && entry.height == height && entry.version == version {
+                    Some(entry.as_cached_image(false))
+                } else {
+                    None
+                }
+            });
+            if let Some(img) = hit {
+                cache.policy.touch(bitmap_id, current_frame);
+                return img;
+            }
+            if let Some(entry) = cache.entries.get(&bitmap_id) {
+                if entry.width == width && entry.height == height {
+                    if let CachedBacking::Dedicated { texture } = &entry.backing {
+                        if Rc::strong_count(texture) == 1 {
+                            reused_dedicated = Some(texture.clone());
+                        }
                     }
                 }
             }
         }
+
         let bytes = u64::from(width.max(1)) * u64::from(height.max(1)) * 4;
-        if reused.is_none() {
-            self.evict_bitmap_cache_over_budget(bytes);
+        let use_atlas = !mutable
+            && reused_dedicated.is_none()
+            && crate::image_memory::ShelfAtlas::<Rc<GpuTexture>>::can_pack(width, height);
+
+        if use_atlas {
+            let mut cache = self.bitmap_cache.borrow_mut();
+            cache.remove_entry(bitmap_id);
+            let device = &self.device;
+            let (slot, page_tex) = cache.atlas.allocate(width, height, |dim| GpuTexture::new_image(device, dim, dim));
+            let page_tex = page_tex.clone();
+            let scratch = &mut cache.upload_scratch;
+            with_pixels(&mut |pixels| {
+                let (pad_w, pad_h) = crate::image_memory::build_extruded_rgba8(pixels, width, height, bgra, scratch);
+                page_tex.write_region(u32::from(slot.slot_x), u32::from(slot.slot_y), pad_w, pad_h, scratch);
+            });
+            let pin = Rc::new(());
+            let padded_bytes = u64::from(slot.slot_w) * u64::from(slot.slot_h) * 4;
+            let result = CachedBitmapImage {
+                texture: page_tex.clone(),
+                atlas_x: u32::from(slot.content_x),
+                atlas_y: u32::from(slot.content_y),
+                pin: Some(pin.clone()),
+                freshly_uploaded: true,
+            };
+            cache.entries.insert(
+                bitmap_id,
+                CachedBitmap {
+                    version,
+                    width,
+                    height,
+                    bytes: padded_bytes,
+                    backing: CachedBacking::Atlas {
+                        slot,
+                        texture: page_tex,
+                        pin,
+                    },
+                },
+            );
+            cache.policy.insert_active(bitmap_id, padded_bytes, current_frame);
+            return result;
         }
-        let tex = reused.unwrap_or_else(|| GpuTexture::new_image(&self.device, width, height));
+
+        let tex = reused_dedicated.unwrap_or_else(|| GpuTexture::new_image(&self.device, width, height));
+        let mut cache = self.bitmap_cache.borrow_mut();
         with_pixels(&mut |pixels| {
             if bgra {
-                let mut rgba = vec![0u8; pixels.len()];
-                for (dst, src) in rgba.as_chunks_mut::<4>().0.iter_mut().zip(pixels.as_chunks::<4>().0.iter()) {
+                let scratch = &mut cache.upload_scratch;
+                scratch.clear();
+                scratch.resize(pixels.len(), 0);
+                for (dst, src) in scratch
+                    .as_chunks_mut::<4>()
+                    .0
+                    .iter_mut()
+                    .zip(pixels.as_chunks::<4>().0.iter())
+                {
                     dst[0] = src[2];
                     dst[1] = src[1];
                     dst[2] = src[0];
                     dst[3] = src[3];
                 }
-                tex.write(&rgba);
+                tex.write(scratch);
             } else {
                 tex.write(pixels);
             }
         });
-        let standalone = crate::cache_budget::is_standalone_image(width, height);
-        let mut cache = self.bitmap_textures.borrow_mut();
-        if let Some(old) = cache.insert(
+        cache.remove_entry(bitmap_id);
+        cache.dedicated_bytes = cache.dedicated_bytes.saturating_add(bytes);
+        cache.entries.insert(
             bitmap_id,
             CachedBitmap {
                 version,
-                texture: tex.clone(),
+                width,
+                height,
                 bytes,
-                last_used_tick: tick,
-                standalone,
+                backing: CachedBacking::Dedicated { texture: tex.clone() },
             },
-        ) {
-            self.bitmap_cache_bytes
-                .set(self.bitmap_cache_bytes.get().saturating_sub(old.bytes));
+        );
+        cache.policy.insert_active(bitmap_id, bytes, current_frame);
+        let _ = BITMAP_CACHE_MAX_BYTES;
+        CachedBitmapImage {
+            texture: tex,
+            atlas_x: 0,
+            atlas_y: 0,
+            pin: None,
+            freshly_uploaded: true,
         }
-        self.bitmap_cache_bytes
-            .set(self.bitmap_cache_bytes.get().saturating_add(bytes));
-        tex
+    }
+
+    #[cfg(test)]
+    pub(crate) fn bitmap_cache_gpu_bytes(&self) -> u64 {
+        self.bitmap_cache.borrow().total_gpu_bytes()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn bitmap_cache_entry_count(&self) -> usize {
+        self.bitmap_cache.borrow().entries.len()
     }
 
     pub(crate) fn effects(&self) -> Option<&Rc<LayerEffects>> {

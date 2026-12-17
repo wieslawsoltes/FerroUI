@@ -275,7 +275,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUILinuxCommon.Root.x11_icon_loader_stride_align_idempotent" "Linux" "src/FerroUI.Linux.Common/x11_icon_loader.rs" "L1-L30" "Icon loader 4-byte row stride alignment is idempotent.",
   LawEntry.mk "FerroLean.Src.FerroUIPlatformCore.Root.platform_core_exports_contract" "Platform" "src/FerroUI.Platform.Core/lib.rs" "L1-L20" "Platform core facade exports preserve slice safety.",
   LawEntry.mk "FerroLean.Src.FerroUIWindow.Root.window_facade_exports_contract" "Platform" "src/FerroUI.Window/lib.rs" "L1-L20" "Window facade exports preserve slice safety.",
-  LawEntry.mk "FerroLean.Src.FerroUIWindowingContracts.Root.windowing_contracts_exports_contract" "Platform" "src/FerroUI.Windowing.Contracts/lib.rs" "L1-L20" "Windowing contracts facade exports preserve slice safety."
+  LawEntry.mk "FerroLean.Src.FerroUIWindowingContracts.Root.windowing_contracts_exports_contract" "Platform" "src/FerroUI.Windowing.Contracts/lib.rs" "L1-L20" "Windowing contracts facade exports preserve slice safety.",
+LawEntry.mk "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_ferro_exports_heap_refresh_on_growth" "platformOs" "src/Browser/FerroUI.Browser/webapp/modules/ferroui/ferroExports.ts" "L53-L60" "ferroExports.ts: refreshing cached Uint8Array view on buffer identity or byteLength mismatch keeps view synchronized after cross-thread memory growth (#2221)."
 ]
 
 end FerroLean.Registry.PlatformOsPart03

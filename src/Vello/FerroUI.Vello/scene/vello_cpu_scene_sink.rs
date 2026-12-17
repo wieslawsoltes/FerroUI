@@ -415,9 +415,15 @@ struct CachedCpuImage {
     source: ImageSource,
     bytes: u64,
     last_used: u64,
+    hits: u8,
 }
 
-const CPU_IMAGE_CACHE_MAX_BYTES: u64 = 32 * 1024 * 1024;
+#[cfg(target_family = "wasm")]
+const CPU_IMAGE_CACHE_MAX_BYTES: u64 = 6 * 1024 * 1024;
+#[cfg(all(not(target_family = "wasm"), any(target_os = "ios", target_os = "android")))]
+const CPU_IMAGE_CACHE_MAX_BYTES: u64 = 8 * 1024 * 1024;
+#[cfg(not(any(target_family = "wasm", target_os = "ios", target_os = "android")))]
+const CPU_IMAGE_CACHE_MAX_BYTES: u64 = 16 * 1024 * 1024;
 
 struct RendererPool {
     /// Render contexts that were reset, the one used last at the end.
@@ -426,7 +432,7 @@ struct RendererPool {
     /// allowing nested CPU scenes (effects, shadows, bitmaps) to return without
     /// evicting the primary frame's warm glyph cache.
     resources: Vec<Resources>,
-    /// Bounded LRU cache of `vello_cpu::ImageSource` keyed by `peniko::Blob::id()`,
+    /// Bounded scan-resistant cache of `vello_cpu::ImageSource` keyed by `peniko::Blob::id()`,
     /// drained on bitmap disposal/drop so visible images avoid per-frame pixel copies.
     image_cache: HashMap<u64, CachedCpuImage>,
     image_cache_bytes: u64,
@@ -492,6 +498,7 @@ impl RendererPool {
             let tick = pool.image_clock;
             if let Some(entry) = pool.image_cache.get_mut(&id) {
                 entry.last_used = tick;
+                entry.hits = entry.hits.saturating_add(1).min(3);
                 return Some(entry.source.clone());
             }
             None
@@ -505,7 +512,13 @@ impl RendererPool {
                 while pool.image_cache_bytes.saturating_add(bytes) > CPU_IMAGE_CACHE_MAX_BYTES
                     && !pool.image_cache.is_empty()
                 {
-                    if let Some((&oldest_id, _)) = pool.image_cache.iter().min_by_key(|(_, e)| e.last_used) {
+                    // Scan-resistant eviction: drop oldest 0-hit one-shot scan entry first.
+                    let victim = pool
+                        .image_cache
+                        .iter()
+                        .min_by_key(|(_, e)| (e.hits > 0, e.last_used))
+                        .map(|(&k, _)| k);
+                    if let Some(oldest_id) = victim {
                         if let Some(evicted) = pool.image_cache.remove(&oldest_id) {
                             pool.image_cache_bytes = pool.image_cache_bytes.saturating_sub(evicted.bytes);
                         }
@@ -517,7 +530,7 @@ impl RendererPool {
                 let tick = pool.image_clock;
                 if let Some(old) = pool.image_cache.insert(
                     id,
-                    CachedCpuImage { source: source.clone(), bytes, last_used: tick },
+                    CachedCpuImage { source: source.clone(), bytes, last_used: tick, hits: 0 },
                 ) {
                     pool.image_cache_bytes = pool.image_cache_bytes.saturating_sub(old.bytes);
                 }

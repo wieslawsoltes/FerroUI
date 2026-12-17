@@ -13,10 +13,12 @@ use std::hash::{BuildHasher, Hash};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Hard ceiling (64 MiB) on inactive uploaded bitmap/atlas GPU bytes.
+#[allow(dead_code)]
 pub(crate) const MAX_INACTIVE_IMAGE_ATLAS_BYTES: u64 = 64 * 1024 * 1024;
 
 /// Images with either dimension strictly above 512 px are treated as standalone textures
 /// that evict promptly when inactive instead of pinning atlas/cache residency.
+#[allow(dead_code)]
 pub(crate) const STANDALONE_IMAGE_THRESHOLD_PX: u32 = 512;
 
 /// Hard entry ceiling for cached glyph outlines per variation instance (generational LRU).
@@ -29,6 +31,7 @@ pub(crate) const MAX_COLOR_BITMAP_GLYPH_ENTRIES: usize = 4_096;
 pub(crate) const IDLE_KEPT_SCENES: usize = 2;
 
 /// Minimum tick age before an unreferenced standalone (`> 512 px`) texture is evicted on idle.
+#[allow(dead_code)]
 pub(crate) const IDLE_STANDALONE_AGE_TICKS: u64 = 2;
 
 static GLYPH_GENERATION: AtomicU64 = AtomicU64::new(1);
@@ -41,6 +44,7 @@ pub(crate) fn next_glyph_generation() -> u64 {
 
 /// Returns `true` when an image exceeds the 512 px atlas threshold and should use a
 /// standalone un-atlased texture evicted promptly on idle/unmount.
+#[allow(dead_code)]
 #[inline]
 pub(crate) fn is_standalone_image(width: u32, height: u32) -> bool {
     width > STANDALONE_IMAGE_THRESHOLD_PX || height > STANDALONE_IMAGE_THRESHOLD_PX

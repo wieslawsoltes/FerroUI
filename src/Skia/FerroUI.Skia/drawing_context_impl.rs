@@ -2154,6 +2154,9 @@ impl IDrawingContextImpl for DrawingContextImpl {
         let gr_context = self.gr_context.as_deref();
         let image_paint = &self.image_paint;
         self.canvas.for_each_draw(force_all, |canvas| {
+            if sk::QuickReject::quick_reject(canvas, &d) {
+                return;
+            }
             drawable_image.draw(gr_context, canvas, &s, &d, sampling_options, image_paint);
         });
     }
@@ -3957,9 +3960,14 @@ impl ImagePaintState {
 /// What the end of a frame does when its drawing context is disposed, before the disposables: typed, so that the
 /// drawing context of a frame needs no boxed closure and no vector of them.
 pub(crate) enum FrameEnd {
-    /// A frame of a [`SurfaceRenderTarget`]: its version goes up, and a surface the frame was drawn on directly
-    /// (not recorded) is told the frame ended.
-    Surface { version: Rc<Cell<i32>>, drawn: Option<Rc<dyn crate::gpu::ISkiaSurface>> },
+    /// A frame of a [`SurfaceRenderTarget`]: its version goes up, a surface the frame was drawn on directly
+    /// (not recorded) is told the frame ended, and standalone offscreen GPU targets flush their context so
+    /// retired upload textures are reclaimed immediately after each frame.
+    Surface {
+        version: Rc<Cell<i32>>,
+        drawn: Option<Rc<dyn crate::gpu::ISkiaSurface>>,
+        flush_gpu: Option<Rc<dyn ISkiaGpu>>,
+    },
     /// A frame of a GPU render target: its rendering session ends.
     Session(Rc<dyn ISkiaGpuRenderSession>),
 }
@@ -3967,10 +3975,16 @@ pub(crate) enum FrameEnd {
 impl FrameEnd {
     fn run(self) {
         match self {
-            Self::Surface { version, drawn } => {
+            Self::Surface { version, drawn, flush_gpu } => {
                 version.set(version.get() + 1);
                 if let Some(drawn) = drawn {
                     drawn.end_drawn_frame();
+                }
+                if let Some(gpu) = flush_gpu {
+                    if let Some(gr) = gpu.try_get_gr_context() {
+                        gr.value().flush();
+                        gr.dispose();
+                    }
                 }
             }
             Self::Session(session) => session.dispose(),

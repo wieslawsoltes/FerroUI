@@ -55,6 +55,10 @@ pub struct VelloWgpuDevice {
     pipeline_cache: Option<wgpu::PipelineCache>,
     #[cfg(not(target_arch = "wasm32"))]
     pipeline_cache_path: Option<std::path::PathBuf>,
+    #[cfg(not(target_arch = "wasm32"))]
+    reclaim_generation: std::sync::atomic::AtomicU64,
+    #[cfg(not(target_arch = "wasm32"))]
+    reclaim_scheduled: AtomicBool,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -193,6 +197,10 @@ impl VelloWgpuDevice {
             pipeline_cache,
             #[cfg(not(target_arch = "wasm32"))]
             pipeline_cache_path,
+            #[cfg(not(target_arch = "wasm32"))]
+            reclaim_generation: std::sync::atomic::AtomicU64::new(0),
+            #[cfg(not(target_arch = "wasm32"))]
+            reclaim_scheduled: AtomicBool::new(false),
         })
     }
 
@@ -529,6 +537,300 @@ impl VelloWgpuDevice {
         );
 
         texture
+    }
+
+    /// Creates an empty square `dim x dim` `Rgba8Unorm` atlas page texture.
+    #[allow(dead_code)]
+    pub(crate) fn create_atlas_page_texture(&self, dim: u32) -> wgpu::Texture {
+        let size = wgpu::Extent3d { width: dim.max(1), height: dim.max(1), depth_or_array_layers: 1 };
+        crate::gpu::with_autorelease_pool(|| {
+            self.device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("FerroUI Vello image atlas page"),
+                size,
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::COPY_SRC,
+                view_formats: &[],
+            })
+        })
+    }
+
+    /// Uploads a `w x h` RGBA8 tile at inner origin `(x, y)` inside `page` together with a 1px
+    /// extruded border halo on all 4 sides (`[x-1..x+w+1) x [y-1..y+h+1)`), without copying the
+    /// full tile pixels into a temporary CPU buffer (allocates at most `max(w+2, h) * 4` bytes).
+    #[allow(dead_code)]
+    pub(crate) fn write_atlas_tile_with_halo(
+        &self,
+        page: &wgpu::Texture,
+        x: u32,
+        y: u32,
+        w: u32,
+        h: u32,
+        rgba: &[u8],
+    ) {
+        if w == 0 || h == 0 {
+            return;
+        }
+        let row_bytes = (w as usize) * 4;
+        if rgba.len() < row_bytes * (h as usize) {
+            return;
+        }
+        let _perf = crate::perf::scope(crate::perf::Phase::Upload, u64::from(w + 2) * u64::from(h + 2) * 4);
+        crate::gpu::with_autorelease_pool(|| {
+            // 1. Main interior `w x h` directly from `rgba` (zero copy).
+            self.queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: page,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d { x, y, z: 0 },
+                    aspect: wgpu::TextureAspect::All,
+                },
+                &rgba[..row_bytes * (h as usize)],
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(4 * w),
+                    rows_per_image: Some(h),
+                },
+                wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+            );
+
+            // 2. Top extruded row `(x-1, y-1, w+2, 1)` and bottom extruded row `(x-1, y+h, w+2, 1)`.
+            let mut row_strip = Vec::with_capacity((w as usize + 2) * 4);
+            let first_row = &rgba[..row_bytes];
+            row_strip.extend_from_slice(&first_row[..4]);
+            row_strip.extend_from_slice(first_row);
+            row_strip.extend_from_slice(&first_row[row_bytes - 4..row_bytes]);
+            self.queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: page,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d { x: x - 1, y: y - 1, z: 0 },
+                    aspect: wgpu::TextureAspect::All,
+                },
+                &row_strip,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(4 * (w + 2)),
+                    rows_per_image: Some(1),
+                },
+                wgpu::Extent3d { width: w + 2, height: 1, depth_or_array_layers: 1 },
+            );
+
+            let last_row = &rgba[(h as usize - 1) * row_bytes..h as usize * row_bytes];
+            row_strip.clear();
+            row_strip.extend_from_slice(&last_row[..4]);
+            row_strip.extend_from_slice(last_row);
+            row_strip.extend_from_slice(&last_row[row_bytes - 4..row_bytes]);
+            self.queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: page,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d { x: x - 1, y: y + h, z: 0 },
+                    aspect: wgpu::TextureAspect::All,
+                },
+                &row_strip,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(4 * (w + 2)),
+                    rows_per_image: Some(1),
+                },
+                wgpu::Extent3d { width: w + 2, height: 1, depth_or_array_layers: 1 },
+            );
+
+            // 3. Left extruded column `(x-1, y, 1, h)` and right extruded column `(x+w, y, 1, h)`.
+            let mut col_strip = Vec::with_capacity((h as usize) * 4);
+            for row in 0..h as usize {
+                let off = row * row_bytes;
+                col_strip.extend_from_slice(&rgba[off..off + 4]);
+            }
+            self.queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: page,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d { x: x - 1, y, z: 0 },
+                    aspect: wgpu::TextureAspect::All,
+                },
+                &col_strip,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(4),
+                    rows_per_image: Some(h),
+                },
+                wgpu::Extent3d { width: 1, height: h, depth_or_array_layers: 1 },
+            );
+
+            col_strip.clear();
+            for row in 0..h as usize {
+                let off = (row + 1) * row_bytes - 4;
+                col_strip.extend_from_slice(&rgba[off..off + 4]);
+            }
+            self.queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: page,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d { x: x + w, y, z: 0 },
+                    aspect: wgpu::TextureAspect::All,
+                },
+                &col_strip,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(4),
+                    rows_per_image: Some(h),
+                },
+                wgpu::Extent3d { width: 1, height: h, depth_or_array_layers: 1 },
+            );
+        });
+    }
+
+    /// Creates a dedicated `(pad_w, pad_h)` texture for a `w x h` premultiplied RGBA8 image with
+    /// optional +1 duplicated right column and bottom row (#2323), uploading `rgba` directly
+    /// with zero full-image CPU copy.
+    #[allow(dead_code)]
+    pub(crate) fn create_padded_image_texture(
+        &self,
+        w: u32,
+        h: u32,
+        pad_w: u32,
+        pad_h: u32,
+        rgba: &[u8],
+    ) -> wgpu::Texture {
+        if pad_w == w && pad_h == h {
+            return self.create_image_texture(w, h, rgba);
+        }
+        let _perf = crate::perf::scope(crate::perf::Phase::Upload, u64::from(pad_w) * u64::from(pad_h) * 4);
+        crate::gpu::with_autorelease_pool(|| {
+            let size = wgpu::Extent3d { width: pad_w.max(1), height: pad_h.max(1), depth_or_array_layers: 1 };
+            let texture = self.device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("FerroUI Vello image"),
+                size,
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::COPY_SRC,
+                view_formats: &[],
+            });
+            let row_bytes = (w as usize) * 4;
+            if w > 0 && h > 0 && rgba.len() >= row_bytes * (h as usize) {
+                self.queue.write_texture(
+                    wgpu::TexelCopyTextureInfo {
+                        texture: &texture,
+                        mip_level: 0,
+                        origin: wgpu::Origin3d::ZERO,
+                        aspect: wgpu::TextureAspect::All,
+                    },
+                    &rgba[..row_bytes * (h as usize)],
+                    wgpu::TexelCopyBufferLayout {
+                        offset: 0,
+                        bytes_per_row: Some(4 * w),
+                        rows_per_image: Some(h),
+                    },
+                    wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+                );
+                if pad_w > w {
+                    let mut right_col = Vec::with_capacity((h as usize) * 4);
+                    for row in 0..h as usize {
+                        let off = (row + 1) * row_bytes - 4;
+                        right_col.extend_from_slice(&rgba[off..off + 4]);
+                    }
+                    self.queue.write_texture(
+                        wgpu::TexelCopyTextureInfo {
+                            texture: &texture,
+                            mip_level: 0,
+                            origin: wgpu::Origin3d { x: w, y: 0, z: 0 },
+                            aspect: wgpu::TextureAspect::All,
+                        },
+                        &right_col,
+                        wgpu::TexelCopyBufferLayout {
+                            offset: 0,
+                            bytes_per_row: Some(4),
+                            rows_per_image: Some(h),
+                        },
+                        wgpu::Extent3d { width: 1, height: h, depth_or_array_layers: 1 },
+                    );
+                }
+                if pad_h > h {
+                    let last_row = &rgba[(h as usize - 1) * row_bytes..h as usize * row_bytes];
+                    let mut bottom_row = Vec::with_capacity((pad_w as usize) * 4);
+                    bottom_row.extend_from_slice(last_row);
+                    if pad_w > w {
+                        bottom_row.extend_from_slice(&last_row[row_bytes - 4..row_bytes]);
+                    }
+                    self.queue.write_texture(
+                        wgpu::TexelCopyTextureInfo {
+                            texture: &texture,
+                            mip_level: 0,
+                            origin: wgpu::Origin3d { x: 0, y: h, z: 0 },
+                            aspect: wgpu::TextureAspect::All,
+                        },
+                        &bottom_row,
+                        wgpu::TexelCopyBufferLayout {
+                            offset: 0,
+                            bytes_per_row: Some(4 * pad_w),
+                            rows_per_image: Some(1),
+                        },
+                        wgpu::Extent3d { width: pad_w, height: 1, depth_or_array_layers: 1 },
+                    );
+                }
+            }
+            texture
+        })
+    }
+
+    /// Schedules a debounced background poll so destroyed GPU textures are reclaimed by `wgpu`
+    /// even after a sudden scroll stop with zero subsequent frames.
+    #[allow(dead_code)]
+    pub(crate) fn schedule_idle_reclaim(self: &Arc<Self>) {
+        if self.is_lost() {
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.reclaim_generation.fetch_add(1, Ordering::Release);
+            if self
+                .reclaim_scheduled
+                .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+                .is_err()
+            {
+                return;
+            }
+            let weak = Arc::downgrade(self);
+            let _ = std::thread::Builder::new()
+                .name("ferroui-vello-reclaim".to_string())
+                .spawn(move || loop {
+                    let Some(dev) = weak.upgrade() else {
+                        return;
+                    };
+                    let seen = dev.reclaim_generation.load(Ordering::Acquire);
+                    std::thread::sleep(std::time::Duration::from_millis(120));
+                    if dev.reclaim_generation.load(Ordering::Acquire) != seen {
+                        continue;
+                    }
+                    if !dev.is_lost() {
+                        for _ in 0..8 {
+                            match dev.device.poll(wgpu::PollType::Poll) {
+                                Ok(wgpu::PollStatus::QueueEmpty) | Err(_) => break,
+                                Ok(_) => std::thread::sleep(std::time::Duration::from_millis(25)),
+                            }
+                            if dev.is_lost() {
+                                break;
+                            }
+                        }
+                    }
+                    dev.reclaim_scheduled.store(false, Ordering::Release);
+                    if dev.reclaim_generation.load(Ordering::Acquire) != seen
+                        && dev
+                            .reclaim_scheduled
+                            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+                            .is_ok()
+                    {
+                        continue;
+                    }
+                    return;
+                });
+        }
     }
 
     /// Copies premultiplied RGBA pixels (`width * 4` bytes a row) into a

@@ -27,6 +27,7 @@ mod gl_external_objects;
 mod glyph_run;
 mod gpu;
 mod groups;
+mod image_memory;
 mod layer;
 mod metal_libraries;
 mod notes;

@@ -166,6 +166,70 @@ mod mac_diag {
     pub fn autorelease_pool<R>(f: impl FnOnce() -> R) -> R {
         f()
     }
+
+    #[cfg(target_os = "linux")]
+    fn parse_kb(content: &str, prefix: &str) -> Option<u64> {
+        content
+            .lines()
+            .find_map(|line| line.strip_prefix(prefix)?.split_whitespace().next()?.parse::<u64>().ok())
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn capture(_: *mut c_void) -> MemSnapshot {
+        let mut pss_kb = None;
+        let mut rss_kb = None;
+        if let Ok(smaps) = std::fs::read_to_string("/proc/self/smaps_rollup") {
+            pss_kb = parse_kb(&smaps, "Pss:");
+            rss_kb = parse_kb(&smaps, "Rss:");
+        }
+        if rss_kb.is_none() {
+            if let Ok(status) = std::fs::read_to_string("/proc/self/status") {
+                rss_kb = parse_kb(&status, "VmRSS:");
+            }
+        }
+        let rss_mib = rss_kb.unwrap_or(0) as f64 / 1024.0;
+        let phys_mib = pss_kb.map(|kb| kb as f64 / 1024.0).unwrap_or(rss_mib);
+        MemSnapshot { phys_mib, rss_mib, mtl_mib: 0.0 }
+    }
+
+    #[cfg(windows)]
+    pub fn capture(_: *mut c_void) -> MemSnapshot {
+        #[repr(C)]
+        #[derive(Default)]
+        struct ProcessMemoryCountersEx {
+            cb: u32,
+            page_fault_count: u32,
+            peak_working_set_size: usize,
+            working_set_size: usize,
+            quota_peak_paged_pool_usage: usize,
+            quota_paged_pool_usage: usize,
+            quota_peak_non_paged_pool_usage: usize,
+            quota_non_paged_pool_usage: usize,
+            pagefile_usage: usize,
+            peak_pagefile_usage: usize,
+            private_usage: usize,
+        }
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn GetCurrentProcess() -> *mut c_void;
+            fn K32GetProcessMemoryInfo(process: *mut c_void, ppsmem: *mut ProcessMemoryCountersEx, cb: u32) -> i32;
+        }
+        let mut c = ProcessMemoryCountersEx {
+            cb: std::mem::size_of::<ProcessMemoryCountersEx>() as u32,
+            ..Default::default()
+        };
+        unsafe {
+            let _ = K32GetProcessMemoryInfo(GetCurrentProcess(), &mut c, c.cb);
+        }
+        const MIB: f64 = 1024.0 * 1024.0;
+        MemSnapshot {
+            phys_mib: c.private_usage.max(c.pagefile_usage) as f64 / MIB,
+            rss_mib: c.working_set_size as f64 / MIB,
+            mtl_mib: 0.0,
+        }
+    }
+
+    #[cfg(not(any(target_os = "linux", windows)))]
     pub fn capture(_: *mut c_void) -> MemSnapshot {
         MemSnapshot { phys_mib: 0.0, rss_mib: 0.0, mtl_mib: 0.0 }
     }

@@ -23,6 +23,7 @@ mod geometry;
 mod glyph_run;
 mod gpu;
 mod groups;
+mod image_memory;
 mod layer;
 mod metal_libraries;
 pub(crate) mod native_abi;
