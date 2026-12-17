@@ -100,6 +100,6 @@ def collectChainMarkup (chain : List Bool) : Nat :=
 
 theorem type_info_register_walks_base_markup (head : Bool) (bases : List Bool) :
     collectChainMarkup (head :: bases) = (if head then 1 else 0) + collectChainMarkup bases := by
-  cases head <;> simp [collectChainMarkup]
+  cases head <;> simp [collectChainMarkup, Nat.add_comm]
 
 end FerroLean.Src.FerroUIBase.RootFilesPart02
