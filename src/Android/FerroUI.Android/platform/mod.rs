@@ -2,7 +2,6 @@
 //! reference).
 
 pub(crate) mod android_activatable_lifetime;
-#[cfg(target_os = "android")]
 pub(crate) mod android_app_notification_manager;
 #[cfg(target_os = "android")]
 pub(crate) mod android_jump_list;
