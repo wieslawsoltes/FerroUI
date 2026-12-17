@@ -100,6 +100,22 @@ pub trait IAppNotificationManagerImpl {
     /// starts reporting clicks (`Register`).
     fn register(&self);
 
+    /// Registers the application with `display_name` and the icon at `icon_uri` where the
+    /// platform needs an application to register itself, then does what
+    /// [`register`](Self::register) does (`Register(String, Uri)`).
+    ///
+    /// The default is for a platform whose applications have the name and icon of their bundle,
+    /// package or manifest: it ignores the two, registers when the platform can show
+    /// notifications, and fails with `NotSupported` when it cannot.
+    fn register_with(&self, display_name: &str, icon_uri: Option<&str>) -> Result<(), AppNotificationError> {
+        let _ = (display_name, icon_uri);
+        if !self.is_supported() {
+            return Err(AppNotificationError::NotSupported);
+        }
+        self.register();
+        Ok(())
+    }
+
     /// Stops reporting clicks (`Unregister`).
     fn unregister(&self) {}
 
@@ -118,9 +134,9 @@ pub trait IAppNotificationManagerImpl {
     /// Removes every shown notification of the application.
     fn remove_all(&self);
 
-    /// Stops reporting clicks and removes what [`register`](Self::register) set up with the
-    /// platform for the application, such as a notification channel or an activator
-    /// (`UnregisterAll`).
+    /// Stops reporting clicks and removes what [`register`](Self::register) and
+    /// [`register_with`](Self::register_with) set up with the platform for the application, such
+    /// as a notification channel or an activator (`UnregisterAll`).
     fn unregister_all(&self) {
         self.unregister();
     }
@@ -206,15 +222,34 @@ impl AppNotificationManager {
     /// When a click on a notification started the application, its handlers of
     /// [`notification_invoked`](Self::notification_invoked) are called with it here, and
     /// [`launch_activated_event_args`](Self::launch_activated_event_args) keeps it: subscribe
-    /// before registering.
+    /// before registering. An application without an identity of its own on the platform (an
+    /// unpackaged Windows application) calls [`register_with`](Self::register_with) instead.
     pub fn register(&self) {
         if let Some(service) = supported() {
             service.register();
-            if let Some(args) = service.take_launch_activation() {
-                LAUNCH_ACTIVATION.with(|launch| launch.replace(Some(args.clone())));
-                Self::raise_notification_invoked(&args);
-            }
+            raise_launch_activation(service.as_ref());
         }
+    }
+
+    /// Registers an application that has no identity on the platform with `display_name` and
+    /// the icon at `icon_uri`, then does what [`register`](Self::register) does
+    /// (`Register(String, Uri)`, the overload of the Windows App SDK for an unpackaged
+    /// application). Call it in every run, in place of `register`, before the first window is
+    /// shown.
+    ///
+    /// On Windows an unpackaged application without an application user model id of its own is
+    /// given one, which is registered for the current user with the name, the icon (the
+    /// executable's when `icon_uri` is `None`) and an activator that starts the application from
+    /// a notification and reports the text typed into its inputs; a packaged application keeps
+    /// the identity of its package (see the Windows platform crate). The other platforms take
+    /// the name and icon from the bundle, package or manifest of the application: they ignore the
+    /// two and do what `register` does. Fails with `NotSupported` where notifications are not
+    /// supported, and with `Failed` when the platform refuses the registration.
+    pub fn register_with(&self, display_name: &str, icon_uri: Option<&str>) -> Result<(), AppNotificationError> {
+        let service = app_notification_manager_impl().ok_or(AppNotificationError::NotSupported)?;
+        service.register_with(display_name, icon_uri)?;
+        raise_launch_activation(service.as_ref());
+        Ok(())
     }
 
     /// Stops reporting clicks (`Unregister`).
@@ -224,9 +259,10 @@ impl AppNotificationManager {
         }
     }
 
-    /// Stops reporting clicks and removes what [`register`](Self::register) set up with the
-    /// platform, such as a notification channel or an activator (`UnregisterAll`): for an
-    /// application that is uninstalled or stops using notifications.
+    /// Stops reporting clicks and removes what [`register`](Self::register) and
+    /// [`register_with`](Self::register_with) set up with the platform, such as a notification
+    /// channel or an activator (`UnregisterAll`): for an application that is uninstalled or stops
+    /// using notifications.
     pub fn unregister_all(&self) {
         if let Some(service) = app_notification_manager_impl() {
             service.unregister_all();
@@ -336,4 +372,12 @@ impl AppNotificationManager {
 
 fn supported() -> Option<Rc<dyn IAppNotificationManagerImpl>> {
     app_notification_manager_impl().filter(|service| service.is_supported())
+}
+
+/// Takes the click that started the application from `service`, keeps it and raises it.
+fn raise_launch_activation(service: &dyn IAppNotificationManagerImpl) {
+    if let Some(args) = service.take_launch_activation() {
+        LAUNCH_ACTIVATION.with(|launch| launch.replace(Some(args.clone())));
+        AppNotificationManager::raise_notification_invoked(&args);
+    }
 }
