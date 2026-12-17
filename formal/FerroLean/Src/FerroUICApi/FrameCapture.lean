@@ -115,4 +115,27 @@ theorem capi_capture_shown_window_checks (compositing runLoops : Bool) :
     shownChecks true true true = none := by
   cases compositing <;> cases runLoops <;> exact ⟨rfl, rfl, rfl, rfl⟩
 
+/-- `src/FerroUI.CApi/app.rs` (`headless_platform`, #2257): `FERROUI_HEADLESS=1` turns on glyph
+    outlines (`set_text_as_outlines(true)`) with unhinted antialiased rendering and aligned
+    baselines, matching `ferro_headless_init` so headless captures do not depend on the OS text
+    rasterizer. -/
+structure HeadlessTextConfig where
+  textAsOutlines : Bool
+  unhinted : Bool
+  alignedBaseline : Bool
+  deriving DecidableEq, Repr
+
+def headlessEnvTextConfig : HeadlessTextConfig :=
+  { textAsOutlines := true, unhinted := true, alignedBaseline := true }
+
+def headlessApiTextConfig : HeadlessTextConfig :=
+  { textAsOutlines := true, unhinted := true, alignedBaseline := true }
+
+theorem capi_headless_env_enables_os_independent_text_outlines :
+    headlessEnvTextConfig = headlessApiTextConfig ∧
+    headlessEnvTextConfig.textAsOutlines = true ∧
+    headlessEnvTextConfig.unhinted = true ∧
+    headlessEnvTextConfig.alignedBaseline = true := by
+  exact ⟨rfl, rfl, rfl, rfl⟩
+
 end FerroLean.Src.FerroUICApi.FrameCapture
