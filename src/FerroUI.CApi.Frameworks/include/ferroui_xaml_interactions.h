@@ -426,6 +426,10 @@ FerroStatus ferro_picker_action_base_set_create_suggested_start_location_directo
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_picker_action_base_resolve_storage_provider(FerroHandle object, FerroHandle fallback_visual, FerroHandle* out);
 
+// Calls `ferroui_xaml_interactions::PickerActionBase::resolve_suggested_start_location`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_picker_action_base_resolve_suggested_start_location(FerroHandle object, FerroHandle provider, int64_t* operation);
+
 // Calls `ferroui_xaml_interactions::PickerBehaviorBase::title`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_picker_behavior_base_title(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -461,6 +465,10 @@ FerroStatus ferro_picker_behavior_base_set_create_suggested_start_location_direc
 // Calls `ferroui_xaml_interactions::PickerBehaviorBase::resolve_storage_provider`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_picker_behavior_base_resolve_storage_provider(FerroHandle object, FerroHandle fallback_visual, FerroHandle* out);
+
+// Calls `ferroui_xaml_interactions::PickerBehaviorBase::resolve_suggested_start_location`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_picker_behavior_base_resolve_suggested_start_location(FerroHandle object, FerroHandle provider, int64_t* operation);
 
 // Calls `ferroui_xaml_interactions::SaveFilePickerEventArgs::handled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -518,6 +526,10 @@ FerroStatus ferro_open_file_picker_behavior_base_file_type_filter(FerroHandle ob
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_open_file_picker_behavior_base_set_file_type_filter(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
+// Calls `ferroui_xaml_interactions::OpenFilePickerBehaviorBase::execute`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_open_file_picker_behavior_base_execute(FerroHandle object, FerroHandle sender, FerroHandle parameter, int64_t* operation);
+
 // Calls `ferroui_xaml_interactions::OpenFolderPickerAction::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_open_folder_picker_action_new(FerroHandle* out);
@@ -537,6 +549,10 @@ FerroStatus ferro_open_folder_picker_behavior_base_allow_multiple(FerroHandle ob
 // Calls `ferroui_xaml_interactions::OpenFolderPickerBehaviorBase::set_allow_multiple`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_open_folder_picker_behavior_base_set_allow_multiple(FerroHandle object, bool value);
+
+// Calls `ferroui_xaml_interactions::OpenFolderPickerBehaviorBase::execute`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_open_folder_picker_behavior_base_execute(FerroHandle object, FerroHandle sender, FerroHandle parameter, int64_t* operation);
 
 // Calls `ferroui_xaml_interactions::SaveFilePickerAction::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -589,6 +605,10 @@ FerroStatus ferro_save_file_picker_behavior_base_show_overwrite_prompt(FerroHand
 // Calls `ferroui_xaml_interactions::SaveFilePickerBehaviorBase::set_show_overwrite_prompt`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_save_file_picker_behavior_base_set_show_overwrite_prompt(FerroHandle object, bool has_value, bool value);
+
+// Calls `ferroui_xaml_interactions::SaveFilePickerBehaviorBase::execute`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_save_file_picker_behavior_base_execute(FerroHandle object, FerroHandle sender, FerroHandle parameter, int64_t* operation);
 
 #ifdef __cplusplus
 }
