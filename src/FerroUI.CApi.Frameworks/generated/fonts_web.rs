@@ -38,6 +38,19 @@ pub unsafe extern "C" fn ferro_fonts_web_variation_design(table: FerroHandle, ou
     })
 }
 
+/// Calls `ferroui_fonts_web::WebResourceFontFetcher::new` (generated; see `include/ferroui_fonts_web.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_resource_font_fetcher_new(loader: FerroHandle, options: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let loader = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::platform::IWebResourceLoader>(loader)?;
+        let options = ::ferroui_capi_base::opaque::clone_value::<::ferroui_fonts_web::FontFetchOptions>(options)?;
+        let result = ::ferroui_fonts_web::WebResourceFontFetcher::new(loader, options);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_fonts_web::WebResourceFontFetcher>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_fonts_web::DefaultFontFaceFetcher::new` (generated; see `include/ferroui_fonts_web.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_default_font_face_fetcher_new(options: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -92,6 +105,18 @@ pub unsafe extern "C" fn ferro_web_font_collection_new(fetcher: FerroHandle, out
         let fetcher = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_fonts_web::IFontFaceFetcher>(fetcher)?;
         let result = ::ferroui_fonts_web::WebFontCollection::new(fetcher);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_fonts_web::WebFontCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_fonts_web::WebFontCollection::trim_memory` (generated; see `include/ferroui_fonts_web.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_web_font_collection_trim_memory(this: FerroHandle, level: i32) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_fonts_web::WebFontCollection, _>(this, |receiver| {
+            ::ferroui_fonts_web::WebFontCollection::trim_memory(receiver, ::ferroui_capi_base::enums::memory_trim_level_from(level)?);
+            Ok(())
+        })?;
         Ok(())
     })
 }
