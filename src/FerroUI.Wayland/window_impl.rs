@@ -820,7 +820,12 @@ impl IWindowImpl for WindowImpl {
                 }
                 proxy.set_fullscreen();
             }
-            WindowState::Minimized => proxy.set_minimized(),
+            WindowState::Minimized => {
+                proxy.set_minimized();
+                ferroui_base::rendering::composition::Compositor::request_memory_trim(
+                    ferroui_base::platform::MemoryTrimLevel::Background,
+                );
+            }
         }
     }
 
