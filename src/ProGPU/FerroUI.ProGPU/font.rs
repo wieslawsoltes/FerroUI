@@ -323,6 +323,9 @@ impl FontFace {
         }
         let decoded = crate::color_glyph::decode_bitmap_glyph(self, glyph, target_ppem);
         let mut cache = self.bitmap_glyphs.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if cache.len() >= 2048 {
+            cache.clear();
+        }
         cache.entry((strike_key, glyph)).or_insert_with(|| decoded.clone()).clone()
     }
 

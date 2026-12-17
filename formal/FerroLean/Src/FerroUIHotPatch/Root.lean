@@ -32,6 +32,6 @@ theorem hotpatch_revision_monotone_and_latch_absorbing
     · split
       · simp
       · split <;> simp
-  · simp [hR]
+  · simp
 
 end FerroLean.Src.FerroUIHotPatch.Root

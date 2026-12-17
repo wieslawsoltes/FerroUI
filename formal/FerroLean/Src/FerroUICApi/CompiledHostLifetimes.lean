@@ -76,6 +76,41 @@ theorem capi_host_frames_clock_negative_micros_clamped (timeUs : Int) :
     simp [hnot]
     omega
 
+/-- Process-global `OnceLock` state (`TIMER` / `CLOCK`) in `src/FerroUI.CApi/host_frames.rs` (#2260). -/
+def onceInstall {α : Type} (cur : Option α) (next : α) : Option α × Bool :=
+  match cur with
+  | none => (some next, true)
+  | some prev => (some prev, false)
+
+structure HostTimerState where
+  hasTick : Bool
+  requests : Nat
+  deriving DecidableEq, Repr
+
+def hostSetTick (s : HostTimerState) (attach : Bool) : HostTimerState :=
+  { hasTick := attach, requests := if attach then s.requests + 1 else s.requests }
+
+def hostRunFrame (s : HostTimerState) (detachDuringTick : Bool) : HostTimerState × Bool :=
+  if !s.hasTick then (s, false)
+  else
+    let after := { s with hasTick := !detachDuringTick }
+    (after, after.hasTick)
+
+/-- Scoped `HostLocatorResolver` override during platform setup (#2260). -/
+def resolveHostService (isTargetService hasHostOverride : Bool) : Bool :=
+  isTargetService && hasHostOverride
+
+theorem capi_host_frames_once_install_and_locator_guard
+    (first second : Nat) (s : HostTimerState) :
+    (onceInstall (none : Option Nat) first = (some first, true)) ∧
+    (onceInstall (some first) second = (some first, false)) ∧
+    (hostRunFrame { s with hasTick := false } false = ({ s with hasTick := false }, false)) ∧
+    ((hostSetTick s true).hasTick = true ∧ (hostSetTick s true).requests = s.requests + 1) ∧
+    (resolveHostService true true = true ∧ resolveHostService false true = false ∧
+     resolveHostService true false = false) := by
+  unfold onceInstall hostRunFrame hostSetTick resolveHostService
+  exact ⟨rfl, rfl, rfl, ⟨rfl, rfl⟩, ⟨rfl, rfl, rfl⟩⟩
+
 theorem capi_host_types_asset_pending_disjoint_from_ok_and_errors (err : Int) (herr : err < 0) :
     ferroAssetPending ≠ 0 ∧ ferroAssetPending ≠ err := by
   unfold ferroAssetPending

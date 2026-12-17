@@ -21,7 +21,6 @@ theorem virtualization_info_pin_cancel_and_generation_fence (s : VirtPin) :
     (s.resetPins.releaseScoped s.gen).1 = false := by
   cases s with | mk p g =>
   unfold VirtPin.addPin VirtPin.remPin VirtPin.resetPins VirtPin.releaseScoped
-  have hne : g + 1 ≠ g := by omega
-  simp [hne]
+  simp
 
 end FerroLean.Src.FerroUIControlsRepeater.RootPart02

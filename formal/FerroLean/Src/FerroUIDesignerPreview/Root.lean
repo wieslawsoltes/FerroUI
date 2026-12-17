@@ -75,9 +75,8 @@ theorem preview_scenario_diff_symmetric_and_gray_bounded (a b tol1 tol2 r g bCh 
   unfold previewPixelDiffs previewDimmedGray
   refine ⟨by simp, ?_, ?_, by omega, by omega⟩
   · by_cases h1 : a ≥ b <;> by_cases h2 : b ≥ a <;> simp [h1, h2]
-    · have heq : a = b := by omega
-      subst heq; simp
-    · omega
+    have heq : a = b := by omega
+    subst heq; simp
   · intro h
     by_cases h1 : a ≥ b <;> simp [h1] at h ⊢ <;> omega
 
@@ -90,9 +89,8 @@ def reversePatchBefore (s1 e1 s2 e2 : Nat) : Bool :=
 theorem preview_patch_reverse_tiebreak_order (a b : Nat) (hlt : a < b) :
     reversePatchBefore a b a a = true ∧ reversePatchBefore a a a b = false := by
   unfold reversePatchBefore
-  have h1 : decide (a > a) = false := by rw [decide_eq_false_iff_not]; omega
   have h2 : decide (b > a) = true := by rw [decide_eq_true_eq]; omega
   have h3 : decide (a > b) = false := by rw [decide_eq_false_iff_not]; omega
-  simp [h1, h2, h3]
+  simp [h2, h3]
 
 end FerroLean.Src.FerroUIDesignerPreview.Root

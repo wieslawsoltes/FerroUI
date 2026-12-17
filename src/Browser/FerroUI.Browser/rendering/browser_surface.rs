@@ -31,6 +31,37 @@ impl BrowserSurface {
         }
     }
 
+    /// Creates a surface state whose canvas will be attached later (when a
+    /// [`BrowserWindowImpl`](crate::BrowserWindowImpl) is shown).
+    pub fn new_deferred(compositor: Rc<Compositor>) -> Self {
+        Self {
+            compositor,
+            js_surface: RefCell::new(None),
+            scaling: Cell::new(1.0),
+            client_size: Cell::new(Size::new(1.0, 1.0)),
+            render_size: Cell::new(PixelSize::new(1, 1)),
+            size_changed: HandlerList::new(),
+            scaling_changed: HandlerList::new(),
+        }
+    }
+
+    /// Attaches a newly created script canvas surface, destroying any prior one.
+    pub fn attach_js_surface(&self, js_surface: CanvasSurface) {
+        let old = self.js_surface.borrow_mut().replace(js_surface);
+        if let Some(old) = old {
+            CanvasSurface::destroy(&old);
+        }
+    }
+
+    /// Destroys and detaches the current script canvas surface without
+    /// discarding the compositor.
+    pub fn detach_js_surface(&self) {
+        let old = self.js_surface.borrow_mut().take();
+        if let Some(old) = old {
+            CanvasSurface::destroy(&old);
+        }
+    }
+
     /// The compositor that renders to the surface.
     pub fn compositor(&self) -> Rc<Compositor> {
         self.compositor.clone()
@@ -77,10 +108,7 @@ impl BrowserSurface {
 
     /// Releases the canvas surface.
     pub fn dispose(&self) {
-        let js_surface = self.js_surface.borrow_mut().take();
-        if let Some(js_surface) = js_surface {
-            CanvasSurface::destroy(&js_surface);
-        }
+        self.detach_js_surface();
         self.render_size.set(PixelSize::default());
         self.client_size.set(Size::default());
     }
