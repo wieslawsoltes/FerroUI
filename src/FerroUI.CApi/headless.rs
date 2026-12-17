@@ -29,6 +29,8 @@ use crate::thread;
 use crate::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER};
 use std::ffi::c_char;
 
+pub(crate) use imp::compare_window;
+
 /// [`ferro_headless_init`]: the light theme variant.
 pub const FERRO_THEME_LIGHT: i32 = 0;
 /// [`ferro_headless_init`]: the dark theme variant.
@@ -909,14 +911,22 @@ mod imp {
         )
     }
 
-    /// Compares two memories in place: the count of differing pixels, and the image of the
-    /// differences when it is asked for.
+    /// The result of comparing two locked framebuffers in place (#2042, #2368).
+    pub(crate) struct PixelDiff {
+        pub(crate) differing_pixels: i64,
+        pub(crate) total_pixels: i64,
+        pub(crate) bounds: [i32; 4],
+        pub(crate) diff_image: FerroHandle,
+    }
+
+    /// Compares two memories in place: the count of differing pixels, total pixels, tight bounding
+    /// box of differing pixels (`0, 0, 0, 0` when none differ), and the diff image when asked for.
     fn difference(
         actual: &dyn ILockedFramebuffer,
         expected: &dyn ILockedFramebuffer,
         tolerance: u8,
         image: bool,
-    ) -> Result<(i64, Option<Vec<u8>>)> {
+    ) -> Result<(i64, i64, [i32; 4], Option<Vec<u8>>)> {
         if actual.size() != expected.size() {
             let (a, e) = (actual.size(), expected.size());
             return Err(Error::new(
@@ -928,10 +938,15 @@ mod imp {
         let (a_alpha, e_alpha) = (actual.alpha_format(), expected.alpha_format());
         let (a_data, a_stride, width, height) = rows(actual);
         let (e_data, e_stride, _, _) = rows(expected);
+        let total = (width as i64).saturating_mul(height as i64);
         // Rows of the same layout that are equal byte for byte are equal: one comparison of memory
         // a row, no work per pixel.
         let same_layout = a_order == e_order && a_alpha == e_alpha && a_alpha != AlphaFormat::Opaque;
         let mut count = 0i64;
+        let mut min_x = usize::MAX;
+        let mut min_y = usize::MAX;
+        let mut max_x = 0usize;
+        let mut max_y = 0usize;
         let mut out = image.then(|| vec![0u8; width * height * 4]);
         for y in 0..height {
             // SAFETY: each memory has `height` rows of `width` 4-byte pixels, `stride` bytes apart,
@@ -951,6 +966,10 @@ mod imp {
                 let differs = a.iter().zip(e.iter()).any(|(a, e)| a.abs_diff(*e) > tolerance);
                 if differs {
                     count += 1;
+                    min_x = min_x.min(x);
+                    min_y = min_y.min(y);
+                    max_x = max_x.max(x);
+                    max_y = max_y.max(y);
                 }
                 if let Some(out) = out.as_mut() {
                     let pixel = &mut out[(y * width + x) * 4..(y * width + x) * 4 + 4];
@@ -965,7 +984,12 @@ mod imp {
                 }
             }
         }
-        Ok((count, out))
+        let bounds = if count == 0 {
+            [0, 0, 0, 0]
+        } else {
+            [min_x as i32, min_y as i32, (max_x - min_x + 1) as i32, (max_y - min_y + 1) as i32]
+        };
+        Ok((count, total, bounds, out))
     }
 
     pub(super) fn compare(
@@ -979,12 +1003,12 @@ mod imp {
         let expected = handles::get(expected)?;
         let (count, pixels, size) = if handles::address(&actual) == handles::address(&expected) {
             crate::buffers::read(&actual, |memory| {
-                difference(memory, memory, tolerance, image).map(|(count, pixels)| (count, pixels, memory.size()))
+                difference(memory, memory, tolerance, image).map(|(count, _, _, pixels)| (count, pixels, memory.size()))
             })?
         } else {
             crate::buffers::read(&actual, |a| {
                 crate::buffers::read(&expected, |e| {
-                    difference(a, e, tolerance, image).map(|(count, pixels)| (count, pixels, a.size()))
+                    difference(a, e, tolerance, image).map(|(count, _, _, pixels)| (count, pixels, a.size()))
                 })
             })?
         };
@@ -1000,6 +1024,45 @@ mod imp {
             None => 0,
         };
         Ok((count, handle))
+    }
+
+    /// Compares a headless window's current rendered frame against a decoded reference bitmap in
+    /// place without PNG encoding (#2368).
+    pub(crate) fn compare_window(
+        window: &Ref<Window>,
+        reference: &Ref<FerroObject>,
+        tolerance: u8,
+        want_diff_image: bool,
+    ) -> Result<PixelDiff> {
+        if !window.is_visible() {
+            return Err(Error::new(crate::FERRO_INVALID_STATE, "the window is not shown (ferro_show)"));
+        }
+        window.update_layout();
+        let frame = window
+            .capture_rendered_frame()
+            .ok_or_else(|| Error::new(crate::FERRO_INVALID_STATE, "the window has rendered no frame"))?;
+        let actual_readable = frame
+            .platform_impl()
+            .item()
+            .as_readable_bitmap()
+            .ok_or_else(|| Error::new(crate::FERRO_NOT_SUPPORTED, "the headless frame cannot be locked for reading"))?;
+        let actual_lock = actual_readable.lock();
+        let size = actual_lock.size();
+        let (differing_pixels, total_pixels, bounds, pixels) = crate::buffers::read(reference, |expected_lock| {
+            difference(&*actual_lock, expected_lock, tolerance, want_diff_image)
+        })?;
+        let diff_image = match pixels {
+            Some(pixels) => crate::images::insert_fixed(Bitmap::from_pixels(
+                PixelFormats::RGBA8888,
+                AlphaFormat::Premul,
+                &pixels,
+                size,
+                Vector::new(96.0, 96.0),
+                size.width * 4,
+            ))?,
+            None => 0,
+        };
+        Ok(PixelDiff { differing_pixels, total_pixels, bounds, diff_image })
     }
 
     /// `ferro_headless_init` on the UI thread: the host-driven mode on the headless platform, with
@@ -1214,6 +1277,24 @@ mod imp {
     }
 
     pub(super) fn compare(_: FerroHandle, _: FerroHandle, _: u8, _: bool) -> Result<(i64, FerroHandle)> {
+        unsupported()
+    }
+
+    #[allow(dead_code)]
+    pub(crate) struct PixelDiff {
+        pub(crate) differing_pixels: i64,
+        pub(crate) total_pixels: i64,
+        pub(crate) bounds: [i32; 4],
+        pub(crate) diff_image: FerroHandle,
+    }
+
+    #[allow(dead_code)]
+    pub(crate) fn compare_window(
+        _: &ferroui_base::Ref<ferroui_controls::Window>,
+        _: &ferroui_base::Ref<ferroui_base::FerroObject>,
+        _: u8,
+        _: bool,
+    ) -> Result<PixelDiff> {
         unsupported()
     }
 }

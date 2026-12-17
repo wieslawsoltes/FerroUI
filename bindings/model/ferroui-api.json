@@ -370,6 +370,53 @@
     "doc": "Writes the frame the shown window `window` renders now to the file at `path` (UTF-8, `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text) as a PNG of the window's size in device pixels, replacing the file. The frame holds every change made before the call (docs/c-abi.md, section 37.6). On the headless platform ([`ferro_app_run`] with `FERROUI_HEADLESS=1`, or `ferro_headless_init`) the call lays the window out and renders it, and the pixels are the same for the same operating system version, processor architecture and fonts; in a library built with the feature `headless`. On the platform of the operating system the frame is read back from the renderer that drew it on the GPU, never drawn again by another renderer, in a library built with the feature `capture` (the area `capture`, section 37.11): the call waits for the render thread in a `DispatcherFrame` inside the call, for at most 10 seconds, so the loop keeps running and timers, events and other callbacks can run before it returns. [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) when the renderer of the window cannot read its frame back, or when the library has no capture for the platform the window is on; [`FERRO_INVALID_STATE`] for a window that is not shown or that drew no frame within 10 seconds (a minimized window); [`FERRO_ERROR`](crate::FERRO_ERROR) when the file cannot be written or the render thread did not answer within 10 seconds. Only in a library built with the feature `headless` or `capture` (the areas `headless` and `capture`). UI thread only. # Safety `path` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str)."
    },
    {
+    "name": "ferro_window_compare_frame",
+    "returns": "status",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     },
+     {
+      "name": "reference",
+      "type": "handle"
+     },
+     {
+      "name": "tolerance",
+      "type": "i32"
+     },
+     {
+      "name": "differing_pixels",
+      "type": "out_i64"
+     },
+     {
+      "name": "total_pixels",
+      "type": "out_i64"
+     },
+     {
+      "name": "diff_x",
+      "type": "out_i32"
+     },
+     {
+      "name": "diff_y",
+      "type": "out_i32"
+     },
+     {
+      "name": "diff_width",
+      "type": "out_i32"
+     },
+     {
+      "name": "diff_height",
+      "type": "out_i32"
+     },
+     {
+      "name": "diff_image",
+      "type": "out_handle"
+     }
+    ],
+    "doc": "Compares the next rendered frame of the window `window` with the decoded reference image `reference` (a bitmap from [`ferro_bitmap_decode`](crate::ferro_bitmap_decode), [`ferro_bitmap_from_pixels`](crate::ferro_bitmap_from_pixels) or [`ferro_headless_png_read`](crate::ferro_headless_png_read), kept across calls), without encoding or decoding PNGs (#2368). On a shown window backed by a GPU composition target (the area `capture`), matching frames are checked directly on the GPU through a tiled shader reduction to skip full-frame readback; when pixels differ or GPU comparison is unavailable, the rendered frame is compared in memory without PNG encoding. On a headless window (the area `headless`), the window's rendered frame is compared in place. A pixel differs when any premultiplied RGBA channel differs by more than `tolerance` (`0` to `255`). Every out-parameter may be `NULL` to omit: `*differing_pixels` receives the number of differing pixels (`0` on a match), `*total_pixels` receives `width * height`, `*diff_x`, `*diff_y`, `*diff_width`, and `*diff_height` receive the tight pixel bounding box of differing pixels (`0, 0, 0, 0` when none differ), and `*diff_image` receives a new reference counted bitmap handle highlighting differing pixels in red over a faded copy of the frame (allocated only when `diff_image` is not `NULL`, released by the caller with [`ferro_release`](crate::ferro_release)). Returns [`FERRO_INVALID_ARGUMENT`] when `tolerance` is outside `0..=255` or the frame and reference sizes differ, [`FERRO_TYPE_MISMATCH`] when `window` is not a window or `reference` is not a bitmap, [`FERRO_INVALID_STATE`] when `window` is not shown or has no frame, or [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) when the backend cannot compare its frame. Only in a library built with the feature `headless` or `capture` (the areas `headless` and `capture`). UI thread only. # Safety Every non-NULL out-parameter (`differing_pixels`, `total_pixels`, `diff_x`, `diff_y`, `diff_width`, `diff_height`, `diff_image`) points to writable storage of its type."
+   },
+   {
     "name": "ferro_close",
     "returns": "status",
     "params": [
@@ -9158,7 +9205,8 @@
    "name": "headless",
    "prefixes": [
     "ferro_headless_",
-    "ferro_window_capture_png"
+    "ferro_window_capture_png",
+    "ferro_window_compare_frame"
    ],
    "crate": null,
    "features": [
@@ -9178,7 +9226,8 @@
    "default": false,
    "calls": false,
    "extends": [
-    "ferro_window_capture_png"
+    "ferro_window_capture_png",
+    "ferro_window_compare_frame"
    ],
    "budget_bytes": 32768,
    "budget_rule": "28,638 bytes of sections measured (2026-12-13, release, macOS arm64, vcheck --size, capi/2257-capture-shown 53a6cc354 on the headless stack 2042) + 10 %, rounded up to 4 KiB"

@@ -839,12 +839,14 @@ pub struct FerroApi {
     pub headless_capture: Option<unsafe extern "C" fn(element: FerroHandle, scale: f64) -> FerroHandle>,
     /// [`ferro_headless_compare`](crate::ferro_headless_compare).
     pub headless_compare: Option<unsafe extern "C" fn(actual: FerroHandle, expected: FerroHandle, tolerance: i32, diff: *mut FerroHandle) -> i64>,
+    /// [`ferro_window_compare_frame`](crate::ferro_window_compare_frame).
+    pub window_compare_frame: Option<unsafe extern "C" fn(window: FerroHandle, reference: FerroHandle, tolerance: i32, differing_pixels: *mut i64, total_pixels: *mut i64, diff_x: *mut i32, diff_y: *mut i32, diff_width: *mut i32, diff_height: *mut i32, diff_image: *mut FerroHandle) -> FerroStatus>,
     // ---- end of the entries ----
 }
 
 /// The number of entries of [`FerroApi`].
 #[cfg(feature = "api-table")]
-pub(crate) const ENTRIES: i32 = 397;
+pub(crate) const ENTRIES: i32 = 398;
 
 /// Fills the entries of the calls this library has and selects.
 #[cfg(feature = "api-table")]
@@ -1502,4 +1504,6 @@ pub(crate) fn fill(table: &mut FerroApi) {
     entry!(table, headless_capture, ferro_headless_capture);
     #[cfg(feature = "headless")]
     entry!(table, headless_compare, ferro_headless_compare);
+    #[cfg(any(feature = "headless", feature = "capture"))]
+    entry!(table, window_compare_frame, ferro_window_compare_frame);
 }

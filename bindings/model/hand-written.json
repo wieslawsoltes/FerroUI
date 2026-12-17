@@ -407,6 +407,7 @@
     "ferro_weak_new",
     "ferro_window_activate",
     "ferro_window_capture_png",
+    "ferro_window_compare_frame",
     "ferro_window_client_size",
     "ferro_window_on_closing",
     "ferro_window_on_event",

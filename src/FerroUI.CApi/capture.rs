@@ -9,10 +9,10 @@
 //! back is `FERRO_NOT_SUPPORTED`, never a capture drawn on the CPU.
 
 use crate::error::{Error, Result};
-use crate::{FERRO_ERROR, FERRO_INVALID_STATE, FERRO_NOT_SUPPORTED};
-use ferroui_base::media::imaging::PngBitmapEncoderOptions;
+use crate::{FERRO_ERROR, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_SUPPORTED};
+use ferroui_base::media::imaging::{Bitmap, PngBitmapEncoderOptions};
 use ferroui_base::rendering::composition::{
-    CompositingRenderer, FrameCaptureError, FrameCaptureErrorKind, ServerJobTask,
+    CompositingRenderer, FrameCaptureError, FrameCaptureErrorKind, FrameComparison, ServerJobTask,
 };
 use ferroui_base::threading::{Dispatcher, DispatcherFrame, DispatcherPriority, DispatcherTimer};
 use ferroui_base::Ref;
@@ -49,6 +49,39 @@ pub(crate) fn capture_shown(window: &Ref<Window>, path: &str) -> Result<()> {
         .map_err(|error| Error::new(FERRO_ERROR, format!("{path}: {error}")))
 }
 
+/// Compares the next rendered frame of the shown window `window` against `reference` on the GPU
+/// when supported (skipping full-frame readback on a match), falling back to an in-memory pixel
+/// comparison without PNG encoding (#2368). UI thread.
+pub(crate) fn compare_shown(
+    window: &Ref<Window>,
+    reference: &Bitmap,
+    tolerance: u8,
+    want_diff_image: bool,
+) -> Result<FrameComparison> {
+    if !window.is_visible() {
+        return Err(Error::new(FERRO_INVALID_STATE, "the window is not shown (ferro_show)"));
+    }
+    let renderer = window.presentation_source().typed_renderer().clone();
+    let Some(renderer) = renderer.as_any().downcast_ref::<CompositingRenderer>() else {
+        return Err(Error::new(FERRO_NOT_SUPPORTED, "the window does not render through a composition target"));
+    };
+    let target = renderer.composition_target().clone();
+    let dispatcher = Dispatcher::ui_thread();
+    if !dispatcher.supports_run_loops() {
+        return Err(Error::new(
+            FERRO_NOT_SUPPORTED,
+            "the loop of this platform cannot run inside a call, so the call cannot wait for the frame",
+        ));
+    }
+    window.update_layout();
+    let deadline = Instant::now() + TIMEOUT;
+    frame_of(
+        || target.compare_frame(reference, tolerance, want_diff_image),
+        |task, deadline| wait(&dispatcher, task, deadline),
+        deadline,
+    )
+}
+
 /// The frame of a target: asks for it with `request` (the frame of the next batch) and waits for the
 /// answer with `wait`, until `deadline`. A target that has no frame for that batch yet (it waits for
 /// its surface, it has not drawn its new size) is asked again for the next one.
@@ -82,6 +115,9 @@ pub(crate) fn frame_of<T: Send + 'static>(
         match capture.kind() {
             FrameCaptureErrorKind::NotSupported => {
                 return Err(Error::new(FERRO_NOT_SUPPORTED, capture.to_string()));
+            }
+            FrameCaptureErrorKind::InvalidArgument => {
+                return Err(Error::new(FERRO_INVALID_ARGUMENT, capture.to_string()));
             }
             FrameCaptureErrorKind::NotReady if at_once => {
                 return Err(Error::new(FERRO_INVALID_STATE, capture.to_string()));
