@@ -219,7 +219,7 @@ impl IDrawingContextImpl for MockDrawingContext {
 /// A backend that supports the 32-bit color formats only and keeps every
 /// bitmap it creates.
 #[derive(Default)]
-struct MockBackend {
+pub(super) struct MockBackend {
     created: RefCell<Vec<std::sync::Arc<MockBitmap>>>,
 }
 
