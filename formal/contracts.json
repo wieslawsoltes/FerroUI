@@ -58854,6 +58854,13 @@
       "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_workers_pool_bound",
       "pattern": "const MAX_WORKERS: usize = 4;[\\s\\S]*?\\.clamp\\(1, MAX_WORKERS\\)",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.image_cache_budget_and_key_clamp",
+      "file": "src/FerroUI.Base/media/imaging/image_cache.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_cache_budget_and_key_clamp",
+      "pattern": "decode_width: decode_width\\.max\\(0\\), decode_height: decode_height\\.max\\(0\\)[\\s\\S]*?else if entry\\.bytes <= self\\.budget_bytes && self\\.max_entries > 0",
+      "dotall": true
     }
   ]
 }
