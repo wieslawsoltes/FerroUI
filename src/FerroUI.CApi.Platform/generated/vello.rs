@@ -1084,6 +1084,20 @@ pub unsafe extern "C" fn ferro_vello_framebuffer_render_target_from_render_targe
     })
 }
 
+/// Calls `ferroui_vello::VelloPath::id` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_path_id(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vello::VelloPath, _>(this, |receiver| {
+            let result = ::ferroui_vello::VelloPath::id(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_vello::VelloPath::empty` (generated; see `include/ferroui_vello.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_vello_path_empty(out: *mut FerroHandle) -> FerroStatus {

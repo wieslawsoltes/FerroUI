@@ -155,3 +155,4 @@
 154	method ferroui_vello::VelloTypeface::face
 155	constructor ferroui_vello::WriteableBitmapImpl::new
 156	static_method ferroui_vello::VelloPlatform::create_standalone
+157	method ferroui_vello::VelloPath::id

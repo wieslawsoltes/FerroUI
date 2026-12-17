@@ -655,10 +655,10 @@ fn label() = ferro_create(typeId: 196)
 // support for transformations as if applied by a layout transform.
 fn layoutTransformControl() = ferro_create(typeId: 201)
 // layoutable() -> int: creates a Layoutable. Implements layout-related functionality for a
-// control. Hot layout state (`desired_size`, `previous_measure`, `measure_hold`,
-// `previous_arrange`, cached constraints, and packed layout validity flags) lives contiguously
-// in the window's [`WindowLayoutArena`](window_layout_arena::WindowLayoutArena) indexed via
-// `Visual`'s 8-byte `LayoutNodeId`.
+// control. Hot layout fields (`desired_size`, `hot_sizes`, `previous_measure`, `measure_hold`,
+// `previous_arrange`, and 1-byte packed `layout_flags`) sit inline for zero-indirection reads
+// during layout passes, while per-window sparse viewport listeners are tracked in
+// [`WindowLayoutArena`](window_layout_arena::WindowLayoutArena).
 fn layoutable() = ferro_create(typeId: 202)
 // lightDismissOverlayLayer() -> int: creates a LightDismissOverlayLayer. A layer that is used
 // to dismiss a popup when the user clicks outside (internal upstream).

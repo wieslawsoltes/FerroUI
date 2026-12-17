@@ -1517,6 +1517,11 @@ impl X11Window {
 
             if self.last_window_state.get() != state {
                 self.last_window_state.set(state);
+                if state == WindowState::Minimized {
+                    ferroui_base::rendering::composition::Compositor::request_memory_trim(
+                        ferroui_base::platform::MemoryTrimLevel::Background,
+                    );
+                }
                 if let Some(window_state_changed) = get(&self.window_state_changed) {
                     window_state_changed(state);
                 }

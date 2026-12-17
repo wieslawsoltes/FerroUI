@@ -288,6 +288,12 @@ private def handleLine (line : String) : String :=
     toString (sfntHeadAdjustment (sum.toNat?.getD 0))
   | ["codebase_unit_count"] =>
     toString FerroLean.Catalogs.CodebaseCatalog.allFerroCodebaseUnits.length
+  | ["web_res_scheme", scheme, allow] =>
+    if FerroLean.Src.FerroUIResourcesWeb.Transport.isAllowedHttpScheme scheme (allow == "1") then "1" else "0"
+  | ["web_res_trim_budget", budget, level] =>
+    toString (FerroLean.Src.FerroUIBase.WebResources.cacheTrimTargetBytes (budget.toNat?.getD 0) (level.toNat?.getD 0))
+  | ["web_res_cancel_upstream", waiters] =>
+    if FerroLean.Src.FerroUIBase.WebResources.shouldCancelUpstreamOnWaiterDrop (waiters.toNat?.getD 0) then "1" else "0"
   | ["dock_resize", t, n, d, tMin, tMax, nMin, nMax] =>
     let (t', n') := FerroLean.Src.Dock.FerroDockControlsProportionalStackPanel.Root.dockResizeStep (t.toInt?.getD 0) (n.toInt?.getD 0) (d.toInt?.getD 0)
       (tMin.toInt?.getD 0) (tMax.toInt?.getD 10000) (nMin.toInt?.getD 0) (nMax.toInt?.getD 10000)

@@ -87,6 +87,7 @@ fn generated_functions_0() {
 fn generated_functions_1() {
     assert!(unsafe { ferro_vello_framebuffer_render_target_new(0, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_vello_framebuffer_render_target_new");
     assert!(unsafe { ferro_vello_framebuffer_render_target_from_render_target(0, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_vello_framebuffer_render_target_from_render_target");
+    assert!(unsafe { ferro_vello_path_id(0, std::ptr::null_mut()) } < 0, "ferro_vello_path_id");
     assert!(unsafe { ferro_vello_path_empty(std::ptr::null_mut()) } < 0, "ferro_vello_path_empty");
     assert!(unsafe { ferro_vello_path_fill_rule(0, std::ptr::null_mut()) } < 0, "ferro_vello_path_fill_rule");
     assert!(unsafe { ferro_vello_path_with_fill_rule(0, 0, std::ptr::null_mut()) } < 0, "ferro_vello_path_with_fill_rule");
