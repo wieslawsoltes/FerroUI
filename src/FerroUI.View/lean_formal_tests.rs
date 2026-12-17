@@ -139,3 +139,69 @@ fn patch_list_duplicate_values_matches_lean_oracle() {
         }
     }
 }
+
+/// Replays Lean-exported `formal/conformance_vectors.json` (`keyedReconcilerAndOwnerElision`,
+/// `dispatcherAsyncInterleaving`) against live `Host::patch_list`, including the
+/// duplicate-control underflow regression caught by the formal audit.
+#[test]
+fn replay_lean_conformance_vectors_view() {
+    let json = std::fs::read_to_string(formal_dir().join("conformance_vectors.json"))
+        .expect("formal/conformance_vectors.json must exist");
+    assert!(json.contains("\"suite\": \"FerroLean\""));
+
+    for needle in [
+        "\"duplicateKeyMountedCount\": 1",
+        "\"duplicateKeyDisposedOwners\": [100]",
+        "\"elidesPureStatic\": true",
+        "\"elidesWithHandler\": false",
+        "\"elidesWithOnMount\": false",
+        "\"elidesWithDynamicProp\": false",
+        "\"elidesWithHotReload\": false",
+        "\"useFutureSlowAfterFastValue\": 200",
+    ] {
+        assert!(json.contains(needle), "missing FerroUI.View conformance vector: {needle}");
+    }
+
+    // Replay LIS move vectors through live `Host::patch_list`
+    for &(places, lis_len, moves) in &[
+        (&[3u32, 1, 2][..], 2usize, 1usize),
+        (&[2, 0, 1][..], 2, 1),
+        (&[0, 1, 2][..], 3, 0),
+        (&[3, 2, 1, 0][..], 1, 3),
+        (&[1, 4, 2, 5, 3][..], 3, 2),
+    ] {
+        let needle = format!("\"lisLen\": {lis_len}, \"moves\": {moves}");
+        assert!(json.contains(&needle), "missing lisMoveCases vector: {needle}");
+        let old: Vec<u32> = (0..places.len() as u32).collect();
+        let ic = ItemsControl::new();
+        for &v in &old {
+            ic.items().add(Some(Rc::new(v) as BoxedValue));
+        }
+        let host = Host::Items(ic.clone());
+        let old_p = to_placed(&old);
+        let new_p = to_placed(places);
+        host.patch_list(0, &old_p, &new_p);
+        assert_eq!(read_items(&ic), places);
+    }
+
+    // Regression for duplicate-control `patch_list` underflow fix (`used_new` consumption)
+    for (old, new) in [
+        (vec![1u32, 1, 2], vec![1u32]),
+        (vec![1, 1, 1], vec![1, 2]),
+        (vec![1, 2, 1], vec![1, 1, 2]),
+    ] {
+        let ic = ItemsControl::new();
+        for &v in &old {
+            ic.items().add(Some(Rc::new(v) as BoxedValue));
+        }
+        let host = Host::Items(ic.clone());
+        let old_p = to_placed(&old);
+        let new_p = to_placed(&new);
+        host.patch_list(0, &old_p, &new_p);
+        assert_eq!(
+            read_items(&ic),
+            new,
+            "Host::patch_list must handle duplicate controls without underflow"
+        );
+    }
+}

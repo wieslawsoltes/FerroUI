@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Dialog
 -/
 
-namespace FerroLean.InteractionsCustom.Dialog
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Dialog
 
 inductive ShowDlgRes | notShown | modal (o : Nat) | modeless deriving DecidableEq
 
@@ -19,4 +19,4 @@ theorem show_dialog_three_way_partition_and_owner_priority (o : Nat) (sw : Optio
     showDlg true true none none = .modeless := by
   simp [showDlg, Option.orElse]
 
-end FerroLean.InteractionsCustom.Dialog
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Dialog

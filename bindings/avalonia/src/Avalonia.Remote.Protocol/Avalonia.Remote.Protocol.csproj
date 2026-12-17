@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Avalonia.Remote.Protocol</AssemblyName>
+    <RootNamespace>Avalonia.Remote.Protocol</RootNamespace>
+    <IsAvaloniaShimAssembly>true</IsAvaloniaShimAssembly>
+    <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)../../keys/AvaloniaRemoteProtocolPublicKey.snk</AssemblyOriginatorKeyFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.Avalonia.Interop/FerroUI.Avalonia.Interop.csproj" />
+  </ItemGroup>
+</Project>

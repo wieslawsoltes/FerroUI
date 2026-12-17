@@ -51,7 +51,6 @@ pub(crate) const CAPITALIZATION_MODE_SENTENCES: i32 = 0x0000_4000;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(i32)]
 pub(crate) enum CustomImeFlags {
-    ActionNone = 0x0000_0001,
     ActionGo = 0x0000_0002,
     ActionSearch = 0x0000_0003,
     ActionSend = 0x0000_0004,
@@ -473,14 +472,6 @@ impl IAndroidInputMethod for AndroidInputMethod {
         self.client.borrow().clone()
     }
 
-    fn on_batch_edit_ended(&self) {
-        match self.input_connection() {
-            Some(input_connection) if !input_connection.is_in_batch_edit() => {}
-            _ => return,
-        }
-        self.on_selection_changed();
-    }
-
     fn dispatch_key_event(&self, key_event: &KeyEventToDispatch) {
         self.host.dispatch_key_event(key_event);
     }
@@ -744,9 +735,6 @@ mod tests {
         client.raise_selection_changed();
         assert!(host.take_calls().is_empty());
         connection.set_is_in_update(false);
-
-        input_method.on_batch_edit_ended();
-        assert_eq!(host.take_calls().len(), 2);
 
         // A new client reports the state of the connection the view still has.
         input_method.set_client(Some(TestClient::new("xyz", 0, 0)));

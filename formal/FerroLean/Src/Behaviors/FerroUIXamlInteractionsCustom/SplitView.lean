@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.SplitView
 -/
 
-namespace FerroLean.InteractionsCustom.SplitView
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.SplitView
 
 def isTriggered (ws wm hs hm : Bool) : Bool :=
   match ws, hs with
@@ -31,4 +31,4 @@ theorem split_view_trigger_combinator_and_cmp_duality (wm hm : Bool) (a b : Int)
     · have hy : a > b := by omega
       simp [h, hy]
 
-end FerroLean.InteractionsCustom.SplitView
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.SplitView

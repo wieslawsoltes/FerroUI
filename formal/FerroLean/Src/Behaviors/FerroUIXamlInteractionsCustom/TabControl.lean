@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.TabControl
 -/
 
-namespace FerroLean.InteractionsCustom.TabControl
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.TabControl
 
 def tabNext (i n : Int) : Int := min (i + 1) (n - 1)
 def tabPrev (i : Int) : Int := max (i - 1) 0
@@ -17,4 +17,4 @@ theorem tab_control_index_clamp_bounds_and_interior_inverse (i n : Int)
   unfold tabNext tabPrev
   omega
 
-end FerroLean.InteractionsCustom.TabControl
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.TabControl

@@ -58,9 +58,9 @@ theorem browser_a11y_next_id_never_zero_root_sentinel (id : Nat) :
     nextA11yNodeId 4294967295 = 1 := by
   refine ⟨?_, ?_, by decide⟩
   · dsimp only [nextA11yNodeId, u32Mod]
-    split <;> omega
+    by_cases h0 : (id + 1) % 4294967296 = 0 <;> simp only [h0, ↓reduceIte] <;> omega
   · dsimp only [nextA11yNodeId, u32Mod]
     have hlt : (id + 1) % 4294967296 < 4294967296 := Nat.mod_lt _ (by omega)
-    split <;> omega
+    by_cases h0 : (id + 1) % 4294967296 = 0 <;> simp only [h0, ↓reduceIte] <;> omega
 
 end FerroLean.Performance.BrowserBridgeBoundedQueues

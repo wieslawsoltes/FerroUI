@@ -2,7 +2,7 @@
   # FerroLean.Src.Windows.FerroUIWinUI.Interop
 -/
 
-namespace FerroLean.WinUI.Interop
+namespace FerroLean.Src.Windows.FerroUIWinUI.Interop
 
 def normalizeErrHr (code : Int) : Int :=
   if code < 0 then code else -2147467259
@@ -16,4 +16,4 @@ theorem winui_async_operation_oneshot_and_failure_hresult_neg (code : Int) (slot
   refine ⟨?_, rfl⟩
   split <;> omega
 
-end FerroLean.WinUI.Interop
+end FerroLean.Src.Windows.FerroUIWinUI.Interop

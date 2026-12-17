@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroBoard.FerroBoardCore.Engine
 -/
 
-namespace FerroLean.FerroBoardCore.Engine
+namespace FerroLean.Components.FerroBoard.FerroBoardCore.Engine
 
 inductive ShiftSt | unshifted | manual | auto_ | capsLock deriving DecidableEq
 
@@ -24,4 +24,4 @@ theorem engine_shift_state_capslock_sticky_and_double_tap (held : Bool) (s : Shi
     tapShift true true (tapShift true true .unshifted) = .capsLock := by
   cases held <;> cases s <;> decide
 
-end FerroLean.FerroBoardCore.Engine
+end FerroLean.Components.FerroBoard.FerroBoardCore.Engine

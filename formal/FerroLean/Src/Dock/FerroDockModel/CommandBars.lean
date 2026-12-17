@@ -2,7 +2,7 @@
   # FerroLean.Src.Dock.FerroDockModel.CommandBars
 -/
 
-namespace FerroLean.Dock.ModelCommandBars
+namespace FerroLean.Src.Dock.FerroDockModel.CommandBars
 
 inductive MergeMode | replace | append | mergeByGroup deriving DecidableEq
 
@@ -20,4 +20,4 @@ theorem dock_command_bar_merge_mode_try_from_exact_inverse (m : MergeMode) (i : 
   have h2 : i ≠ 2 := by omega
   simp [h0, h1, h2]
 
-end FerroLean.Dock.ModelCommandBars
+end FerroLean.Src.Dock.FerroDockModel.CommandBars

@@ -24,6 +24,8 @@ pub struct FerroNativeApplicationPlatform {
 
 impl FerroNativeApplicationPlatform {
     pub(crate) fn new(platform: Weak<FerroNativePlatform>) -> Rc<FerroNativeApplicationPlatform> {
+        #[cfg(target_os = "macos")]
+        install_memory_pressure_observer();
         Rc::new_cyclic(|weak_self| FerroNativeApplicationPlatform {
             weak_self: weak_self.clone(),
             platform,
@@ -58,6 +60,68 @@ impl IPlatformLifetimeEventsImpl for FerroNativeApplicationPlatform {
             }
         })
     }
+}
+
+#[cfg(target_os = "macos")]
+fn install_memory_pressure_observer() {
+    use std::ffi::c_void;
+    use std::sync::Once;
+
+    const DISPATCH_QUEUE_PRIORITY_DEFAULT: isize = 0;
+    const DISPATCH_MEMORYPRESSURE_WARN: usize = 0x2;
+    const DISPATCH_MEMORYPRESSURE_CRITICAL: usize = 0x4;
+
+    extern "C" {
+        static _dispatch_source_type_memorypressure: c_void;
+        fn dispatch_get_global_queue(identifier: isize, flags: usize) -> *mut c_void;
+        fn dispatch_source_create(
+            kind: *const c_void,
+            handle: usize,
+            mask: usize,
+            queue: *mut c_void,
+        ) -> *mut c_void;
+        fn dispatch_set_context(object: *mut c_void, context: *mut c_void);
+        fn dispatch_source_set_event_handler_f(
+            source: *mut c_void,
+            handler: extern "C" fn(*mut c_void),
+        );
+        fn dispatch_source_get_data(source: *mut c_void) -> usize;
+        fn dispatch_resume(object: *mut c_void);
+    }
+
+    extern "C" fn on_memory_pressure(context: *mut c_void) {
+        if context.is_null() {
+            return;
+        }
+        // SAFETY: `context` is the live global dispatch source created below.
+        let flags = unsafe { dispatch_source_get_data(context) };
+        let level = if (flags & DISPATCH_MEMORYPRESSURE_CRITICAL) != 0 {
+            ferroui_base::platform::MemoryTrimLevel::Critical
+        } else {
+            ferroui_base::platform::MemoryTrimLevel::Background
+        };
+        ferroui_base::rendering::composition::Compositor::request_memory_trim(level);
+    }
+
+    static INSTALLED: Once = Once::new();
+    INSTALLED.call_once(|| unsafe {
+        let queue = dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0);
+        if queue.is_null() {
+            return;
+        }
+        let source = dispatch_source_create(
+            &_dispatch_source_type_memorypressure as *const c_void,
+            0,
+            DISPATCH_MEMORYPRESSURE_WARN | DISPATCH_MEMORYPRESSURE_CRITICAL,
+            queue,
+        );
+        if source.is_null() {
+            return;
+        }
+        dispatch_set_context(source, source);
+        dispatch_source_set_event_handler_f(source, on_memory_pressure);
+        dispatch_resume(source);
+    });
 }
 
 /// The activatable lifetime of this backend, if it is the registered one.
@@ -143,7 +207,13 @@ impl IFrnApplicationEventsImpl for FerroNativeApplicationPlatform {
         })
     }
 
-    fn on_hide(&self) {}
+    fn on_hide(&self) {
+        crate::callback_base::guard((), || {
+            ferroui_base::rendering::composition::Compositor::request_memory_trim(
+                ferroui_base::platform::MemoryTrimLevel::Background,
+            );
+        })
+    }
 
     fn on_unhide(&self) {}
 

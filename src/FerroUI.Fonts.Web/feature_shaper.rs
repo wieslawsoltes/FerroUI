@@ -175,6 +175,10 @@ impl FontFeatureShaper {
     pub(crate) fn remove(&self, typeface: &Rc<GlyphTypeface>) {
         self.faces.borrow_mut().remove(&Rc::as_ptr(typeface));
     }
+
+    pub(crate) fn clear(&self) {
+        self.faces.borrow_mut().clear();
+    }
 }
 
 impl ITextShaperImpl for FontFeatureShaper {

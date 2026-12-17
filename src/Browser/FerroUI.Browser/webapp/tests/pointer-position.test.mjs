@@ -1,14 +1,19 @@
 // The position of a pointer in the view (modules/ferroui/pointerPosition.ts): measured on the canvas's
 // content box and converted with the scale of what is drawn there, at fractional device pixel ratios.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { transform } from "esbuild";
+import { build } from "esbuild";
 
-const source = await readFile(new URL("../modules/ferroui/pointerPosition.ts", import.meta.url), "utf8");
-const { code } = await transform(source, { loader: "ts", format: "esm", target: "es2020" });
+const bundled = await build({
+    entryPoints: [fileURLToPath(new URL("../modules/ferroui/pointerPosition.ts", import.meta.url))],
+    bundle: true,
+    write: false,
+    format: "esm",
+    target: "es2020"
+});
 const { measureViewBox, viewPoint, setViewCanvas, clearViewCanvas, viewBoxOf } =
-    await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
+    await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString("base64")}`);
 
 const near = (actual, expected, message) =>
     assert.ok(Math.abs(actual - expected) < 1e-9, `${message}: ${actual}, expected ${expected}`);
