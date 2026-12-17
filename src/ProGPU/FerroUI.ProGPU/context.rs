@@ -219,7 +219,9 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
 
     fn poll_pending_gpu_work(&self) -> bool {
         crate::shared_frame::release_retired();
-        self.gpu.as_ref().is_some_and(|gpu| gpu.device().poll_frame_reads())
+        self.gpu
+            .as_ref()
+            .is_some_and(|gpu| gpu.device().poll_frame_reads() || gpu.poll_pending_reclaim())
     }
     fn create_render_target(&self, surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> Rc<dyn IRenderTarget> {
         let Some(gpu) = self.gpu.as_ref().filter(|_| !self.disposed.get()) else {
@@ -270,7 +272,16 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
     }
 
     fn create_offscreen_render_target(&self, pixel_size: PixelSize, scaling: Vector, _enable_text_antialiasing: bool) -> Rc<dyn IDrawingContextLayerImpl> {
-        Rc::new(ProGpuLayer::new(self.gpu.clone(), pixel_size, Vector::new(96.0 * scaling.x, 96.0 * scaling.y)))
+        let target_scaling = (scaling.x.is_finite()
+            && scaling.x > 0.0
+            && (scaling.x - scaling.y).abs() <= 1e-6 * scaling.x)
+            .then(|| Rc::new(std::cell::Cell::new(scaling.x)));
+        Rc::new(ProGpuLayer::new_with_scaling(
+            self.gpu.clone(),
+            pixel_size,
+            Vector::new(96.0 * scaling.x, 96.0 * scaling.y),
+            target_scaling,
+        ))
     }
 
     fn is_lost(&self) -> bool {
