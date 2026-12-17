@@ -93,13 +93,4 @@ theorem visual_tree_attachment_event_args_type_contract (s : FerroLean.Core.Mode
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
-/-- Walking a class inheritance chain (`type_` through its bases) registers markup metadata for
-    every class in the chain that declares plain properties (#2374). -/
-def collectChainMarkup (chain : List Bool) : Nat :=
-  (chain.filter id).length
-
-theorem type_info_register_walks_base_markup (head : Bool) (bases : List Bool) :
-    collectChainMarkup (head :: bases) = (if head then 1 else 0) + collectChainMarkup bases := by
-  cases head <;> simp [collectChainMarkup, Nat.add_comm]
-
 end FerroLean.Src.FerroUIBase.RootFilesPart02

@@ -18230,12 +18230,6 @@
       "pattern": "pub\\ enum\\ ChangeHandlerLayer\\ \\{"
     },
     {
-      "id": "src.ferro_ui_base.type_info_register_walks_base_markup",
-      "file": "src/FerroUI.Base/type_system.rs",
-      "law": "FerroLean.Src.FerroUIBase.RootFilesPart02.type_info_register_walks_base_markup",
-      "pattern": "(?s)while let Some\\(info\\) = current \\{.*?MarkupType::register_used\\(markup\\);"
-    },
-    {
       "id": "src.ferro_ui_base.vector_bounded_clamp_order_safe",
       "file": "src/FerroUI.Base/vector.rs",
       "law": "FerroLean.Src.FerroUIBase.RootFilesPart02.vector_bounded_clamp_order_safe",
@@ -56260,12 +56254,6 @@
       "file": "src/FerroUI.Base/ferro_property.rs",
       "law": "FerroLean.Src.FerroUIBase.RootPart01.value_equals_refl",
       "pattern": "pub\\ trait\\ PropertyValue:\\ Clone\\ \\+\\ PartialEq\\ \\+\\ 'static\\ \\{\\}"
-    },
-    {
-      "id": "src.ferro_ui_base.value_markup_probe_covers_rc_and_option_rc",
-      "file": "src/FerroUI.Base/ferro_property.rs",
-      "law": "FerroLean.Src.FerroUIBase.RootPart01.value_markup_probe_covers_rc_and_option_rc",
-      "pattern": "(?s)impl<T: \\?Sized \\+ crate::metadata::MarkupTyped> __RegisterValueMarkup\\s+for &__ValueMarkupProbe<'_, crate::StyledProperty<Option<Rc<T>>>>"
     },
     {
       "id": "src.ferro_ui_base.aff_mat_mul_assoc",

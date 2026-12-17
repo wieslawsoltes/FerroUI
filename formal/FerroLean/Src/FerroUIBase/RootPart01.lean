@@ -152,25 +152,4 @@ theorem deflate_axis_non_neg (avail : FVal) (m1 m2 : Int) (ha : avail.isNaN = fa
 
 
 
-/-- Property value wrapper shapes whose inner `MarkupTyped` target is registered by
-    `__RegisterValueMarkup` in trimmed/by-use mode (#2374). -/
-inductive ValueMarkupShape where
-  | plain
-  | option
-  | rc
-  | optionRc
-  deriving DecidableEq
-
-/-- Every supported property value wrapper (`T`, `Option<T>`, `Rc<T>`, `Option<Rc<T>>`) registers
-    its inner `MarkupTyped` metadata when the property is registered (#2374). -/
-def registersInnerMarkup : ValueMarkupShape → Bool
-  | .plain => true
-  | .option => true
-  | .rc => true
-  | .optionRc => true
-
-theorem value_markup_probe_covers_rc_and_option_rc (shape : ValueMarkupShape) :
-    registersInnerMarkup shape = true := by
-  cases shape <;> rfl
-
 end FerroLean.Src.FerroUIBase.RootPart01

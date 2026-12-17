@@ -2015,28 +2015,6 @@ impl<T: PropertyValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
     }
 }
 
-impl<T: ?Sized + crate::metadata::MarkupTyped> __RegisterValueMarkup
-    for &__ValueMarkupProbe<'_, crate::StyledProperty<Rc<T>>>
-where
-    Rc<T>: PropertyValue,
-{
-    #[inline(always)]
-    fn __register_value_markup(&self) {
-        crate::metadata::MarkupType::register_used_of::<T>();
-    }
-}
-
-impl<T: ?Sized + crate::metadata::MarkupTyped> __RegisterValueMarkup
-    for &__ValueMarkupProbe<'_, crate::StyledProperty<Option<Rc<T>>>>
-where
-    Rc<T>: PropertyValue,
-{
-    #[inline(always)]
-    fn __register_value_markup(&self) {
-        crate::metadata::MarkupType::register_used_of::<T>();
-    }
-}
-
 impl<T: PropertyValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
     for &__ValueMarkupProbe<'_, crate::AttachedProperty<T>>
 {
@@ -2046,52 +2024,8 @@ impl<T: PropertyValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
     }
 }
 
-impl<T: ?Sized + crate::metadata::MarkupTyped> __RegisterValueMarkup
-    for &__ValueMarkupProbe<'_, crate::AttachedProperty<Rc<T>>>
-where
-    Rc<T>: PropertyValue,
-{
-    #[inline(always)]
-    fn __register_value_markup(&self) {
-        crate::metadata::MarkupType::register_used_of::<T>();
-    }
-}
-
-impl<T: ?Sized + crate::metadata::MarkupTyped> __RegisterValueMarkup
-    for &__ValueMarkupProbe<'_, crate::AttachedProperty<Option<Rc<T>>>>
-where
-    Rc<T>: PropertyValue,
-{
-    #[inline(always)]
-    fn __register_value_markup(&self) {
-        crate::metadata::MarkupType::register_used_of::<T>();
-    }
-}
-
 impl<O: crate::ObjectType, T: PropertyValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
     for &__ValueMarkupProbe<'_, crate::DirectProperty<O, T>>
-{
-    #[inline(always)]
-    fn __register_value_markup(&self) {
-        crate::metadata::MarkupType::register_used_of::<T>();
-    }
-}
-
-impl<O: crate::ObjectType, T: ?Sized + crate::metadata::MarkupTyped> __RegisterValueMarkup
-    for &__ValueMarkupProbe<'_, crate::DirectProperty<O, Rc<T>>>
-where
-    Rc<T>: PropertyValue,
-{
-    #[inline(always)]
-    fn __register_value_markup(&self) {
-        crate::metadata::MarkupType::register_used_of::<T>();
-    }
-}
-
-impl<O: crate::ObjectType, T: ?Sized + crate::metadata::MarkupTyped> __RegisterValueMarkup
-    for &__ValueMarkupProbe<'_, crate::DirectProperty<O, Option<Rc<T>>>>
-where
-    Rc<T>: PropertyValue,
 {
     #[inline(always)]
     fn __register_value_markup(&self) {
