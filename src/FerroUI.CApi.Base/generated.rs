@@ -17758,6 +17758,22 @@ pub unsafe extern "C" fn ferro_i_readable_bitmap_impl_lock(this: FerroHandle, ou
     })
 }
 
+/// Calls `ferroui_base::platform::IReadableBitmapImpl::lock` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_readable_bitmap_impl_lock_buffer(this: FerroHandle, lock: *mut FerroHandle, buffer: *mut shim::FerroBuffer) -> FerroStatus {
+    shim::run(|| {
+        let lock = unsafe { shim::out(lock) }?;
+        let buffer = unsafe { shim::out(buffer) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IReadableBitmapImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IReadableBitmapImpl::lock(receiver);
+            crate::memory::lock_framebuffer_buffer(result, lock, buffer);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::IRenderTargetBitmapImpl::create_drawing_context` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_render_target_bitmap_impl_create_drawing_context(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -21003,6 +21019,24 @@ pub unsafe extern "C" fn ferro_i_app_notification_manager_impl_setting(this: Fer
             out.set(crate::enums::app_notification_setting_to(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::IAppNotificationManagerImpl::request_permission` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_app_notification_manager_impl_request_permission(this: FerroHandle, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        shim::ui()?;
+        let future = crate::opaque::with_dyn::<dyn ::ferroui_base::platform::notifications::IAppNotificationManagerImpl, _>(this, |receiver| {
+            Ok(::ferroui_base::platform::notifications::IAppNotificationManagerImpl::request_permission(receiver))
+        })?;
+        let id = shim::spawn_operation(async move {
+            let result = future.await;
+            Ok(shim::OperationOutcome::value(i64::from(result)))
+        })?;
+        operation.set(id);
         Ok(())
     })
 }
@@ -59484,6 +59518,21 @@ pub unsafe extern "C" fn ferro_writeable_bitmap_lock(this: FerroHandle, out: *mu
     })
 }
 
+/// Calls `ferroui_base::media::imaging::WriteableBitmap::lock` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_writeable_bitmap_lock_buffer(this: FerroHandle, lock: *mut FerroHandle, buffer: *mut shim::FerroBuffer) -> FerroStatus {
+    shim::run(|| {
+        let lock = unsafe { shim::out(lock) }?;
+        let buffer = unsafe { shim::out(buffer) }?;
+        crate::opaque::with::<::ferroui_base::media::imaging::WriteableBitmap, _>(this, |receiver| {
+            let result = ::ferroui_base::media::imaging::WriteableBitmap::lock(receiver);
+            crate::memory::lock_framebuffer_buffer(result, lock, buffer);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::imaging::WriteableBitmap::copy_pixels` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_writeable_bitmap_copy_pixels(this: FerroHandle, source_rect: crate::FerroBasePixelRect, stride: i32, buffer_: *mut u8, buffer_count: i64) -> FerroStatus {
@@ -82928,6 +82977,24 @@ pub unsafe extern "C" fn ferro_app_notification_manager_setting(this: FerroHandl
     })
 }
 
+/// Calls `ferroui_base::platform::notifications::AppNotificationManager::request_permission` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_manager_request_permission(this: FerroHandle, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        shim::ui()?;
+        let future = crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationManager, _>(this, |receiver| {
+            Ok(::ferroui_base::platform::notifications::AppNotificationManager::request_permission(receiver))
+        })?;
+        let id = shim::spawn_operation(async move {
+            let result = future.await;
+            Ok(shim::OperationOutcome::value(i64::from(result)))
+        })?;
+        operation.set(id);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::notifications::AppNotificationManager::launch_activated_event_args` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_app_notification_manager_launch_activated_event_args(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -85031,6 +85098,25 @@ pub extern "C" fn ferro_gpu_completion_mark_indeterminate(this: FerroHandle) -> 
             ::ferroui_base::rendering::composition::frames::GpuCompletion::mark_indeterminate(receiver);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::frames::GpuCompletion::wait` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gpu_completion_wait(this: FerroHandle, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        shim::ui()?;
+        let future = crate::opaque::with::<::ferroui_base::rendering::composition::frames::GpuCompletion, _>(this, |receiver| {
+            Ok(::ferroui_base::rendering::composition::frames::GpuCompletion::wait(receiver))
+        })?;
+        let id = shim::spawn_operation(async move {
+            let result = future.await;
+            if let Err(error) = result { return Err(shim::failed_display(&error)); }
+            Ok(shim::OperationOutcome::unit())
+        })?;
+        operation.set(id);
         Ok(())
     })
 }

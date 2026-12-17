@@ -28,6 +28,10 @@ extern "C" {
 // token that was released or never issued). UI thread only.
 FerroStatus ferro_slice_release(int64_t token);
 
+// Describes a locked framebuffer opaque handle (ferro_writeable_bitmap_lock, etc.) in a zero-copy
+// FerroBuffer descriptor without copying pixels (#2069, #2097). Any thread.
+FerroStatus ferro_framebuffer_buffer(FerroHandle framebuffer, FerroBuffer* out);
+
 // Counts one more reference to an opaque handle issued by a generated area function (FERRO_OK, or
 // a negative status for a released or unknown handle). Any thread.
 FerroStatus ferro_opaque_retain(FerroHandle handle);
@@ -5670,6 +5674,10 @@ FerroStatus ferro_i_readable_bitmap_impl_alpha_format(FerroHandle this, int32_t*
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_readable_bitmap_impl_lock(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_base::platform::IReadableBitmapImpl::lock`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_readable_bitmap_impl_lock_buffer(FerroHandle this, FerroHandle* lock, FerroBuffer* buffer);
+
 // Calls `ferroui_base::platform::IRenderTargetBitmapImpl::create_drawing_context`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_render_target_bitmap_impl_create_drawing_context(FerroHandle this, FerroHandle* out);
@@ -6532,6 +6540,10 @@ FerroStatus ferro_i_app_notification_manager_impl_unregister_all(FerroHandle thi
 // Calls `ferroui_base::platform::notifications::IAppNotificationManagerImpl::setting`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_app_notification_manager_impl_setting(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::platform::notifications::IAppNotificationManagerImpl::request_permission`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_app_notification_manager_impl_request_permission(FerroHandle this, int64_t* operation);
 
 // Calls `ferroui_base::platform::notifications::IAppNotificationManagerImpl::take_launch_activation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -19430,6 +19442,10 @@ FerroStatus ferro_writeable_bitmap_format(FerroHandle this, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_writeable_bitmap_lock(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_base::media::imaging::WriteableBitmap::lock`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_writeable_bitmap_lock_buffer(FerroHandle this, FerroHandle* lock, FerroBuffer* buffer);
+
 // Calls `ferroui_base::media::imaging::WriteableBitmap::copy_pixels`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_writeable_bitmap_copy_pixels(FerroHandle this, FerroBasePixelRect source_rect, int32_t stride, uint8_t* buffer_, int64_t buffer_count);
@@ -27734,6 +27750,10 @@ FerroStatus ferro_app_notification_manager_unregister_all(FerroHandle this);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_manager_setting(FerroHandle this, int32_t* out);
 
+// Calls `ferroui_base::platform::notifications::AppNotificationManager::request_permission`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_app_notification_manager_request_permission(FerroHandle this, int64_t* operation);
+
 // Calls `ferroui_base::platform::notifications::AppNotificationManager::launch_activated_event_args`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_manager_launch_activated_event_args(FerroHandle this, FerroHandle* out);
@@ -28389,6 +28409,10 @@ FerroStatus ferro_gpu_completion_complete(FerroHandle this);
 // Calls `ferroui_base::rendering::composition::frames::GpuCompletion::mark_indeterminate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_gpu_completion_mark_indeterminate(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::frames::GpuCompletion::wait`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_gpu_completion_wait(FerroHandle this, int64_t* operation);
 
 // Calls `ferroui_base::rendering::composition::frames::GpuCompletion::retained_frames`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
