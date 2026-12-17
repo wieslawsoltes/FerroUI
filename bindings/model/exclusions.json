@@ -558,6 +558,11 @@
       "path": "ferroui_base::rendering::composition::FrameComparison",
       "kind": "struct",
       "reason": "Rust composition-target frame comparison result struct (#2368); C ABI callers receive its fields via ferro_window_compare_frame out-parameters."
+    },
+    {
+      "path": "ferroui_vello::DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES",
+      "kind": "const",
+      "reason": "Target-conditional default GPU image texture budget constant (`#[cfg(target_family = \"wasm\")]` vs desktop) added in #1910; configured through `VelloOptions`."
     }
   ]
 }
