@@ -49,6 +49,10 @@
 #define FERRO_BROWSER_BROWSER_ELEMENT_REQUEST_STATE_RUNNING 0
 #define FERRO_BROWSER_BROWSER_ELEMENT_REQUEST_STATE_ARMED 1
 
+/* The members of `ferroui_browser::BrowserNavigationKind`. */
+#define FERRO_BROWSER_BROWSER_NAVIGATION_KIND_POP 0
+#define FERRO_BROWSER_BROWSER_NAVIGATION_KIND_HASH_CHANGE 1
+
 /* The members of `ferroui_browser::BrowserRenderer`. */
 #define FERRO_BROWSER_BROWSER_RENDERER_SKIA 0
 #define FERRO_BROWSER_BROWSER_RENDERER_VELLO 1
@@ -59,6 +63,16 @@
 #define FERRO_BROWSER_BROWSER_RENDERING_MODE_WEB_GL1 2
 #define FERRO_BROWSER_BROWSER_RENDERING_MODE_WEB_GL2 3
 #define FERRO_BROWSER_BROWSER_RENDERING_MODE_WEB_GPU 4
+
+/* The members of `ferroui_browser::BrowserWindowFallbackPolicy`. */
+#define FERRO_BROWSER_BROWSER_WINDOW_FALLBACK_POLICY_IN_PAGE_OVERLAY 0
+#define FERRO_BROWSER_BROWSER_WINDOW_FALLBACK_POLICY_CANCEL 1
+
+/* The members of `ferroui_browser::BrowserWindowHostKind`. */
+#define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_PENDING 0
+#define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_MAIN_PAGE 1
+#define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_POPUP 2
+#define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_IN_PAGE_OVERLAY 3
 
 /* `ferroui_browser::interop::canvas_helper::GlInfo` as a C struct. */
 typedef struct FerroBrowserGlInfo {
@@ -270,6 +284,36 @@ FerroStatus ferro_browser_on_keyboard_geometry_change(int32_t top_level_id, doub
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_browser_on_lost_focus(int32_t top_level_id);
 
+// Returns the constant `ferroui_browser::interop::navigation_helper::NAV_MODE_STATE_ONLY` (generated; see `include/ferroui_browser.h`). Any thread.
+//
+// Calls `ferroui_browser::interop::navigation_helper::NAV_MODE_STATE_ONLY`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_nav_mode_state_only(int32_t* out);
+
+// Returns the constant `ferroui_browser::interop::navigation_helper::NAV_MODE_HASH` (generated; see `include/ferroui_browser.h`). Any thread.
+//
+// Calls `ferroui_browser::interop::navigation_helper::NAV_MODE_HASH`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_nav_mode_hash(int32_t* out);
+
+// Returns the constant `ferroui_browser::interop::navigation_helper::NAV_MODE_PATH` (generated; see `include/ferroui_browser.h`). Any thread.
+//
+// Calls `ferroui_browser::interop::navigation_helper::NAV_MODE_PATH`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_nav_mode_path(int32_t* out);
+
+// Returns the constant `ferroui_browser::interop::navigation_helper::NAV_KIND_POP` (generated; see `include/ferroui_browser.h`). Any thread.
+//
+// Calls `ferroui_browser::interop::navigation_helper::NAV_KIND_POP`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_nav_kind_pop(int32_t* out);
+
+// Returns the constant `ferroui_browser::interop::navigation_helper::NAV_KIND_HASH_CHANGE` (generated; see `include/ferroui_browser.h`). Any thread.
+//
+// Calls `ferroui_browser::interop::navigation_helper::NAV_KIND_HASH_CHANGE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_nav_kind_hash_change(int32_t* out);
+
 // Calls `ferroui_browser::interop::navigation_helper::on_back_requested`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_browser_on_back_requested(bool* out);
@@ -277,6 +321,10 @@ FerroStatus ferro_browser_on_back_requested(bool* out);
 // Calls `ferroui_browser::interop::navigation_helper::on_history_traversed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_browser_on_history_traversed(const char* route, int64_t route_length, int32_t delta);
+
+// Calls `ferroui_browser::interop::navigation_helper::on_history_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_on_history_changed(const char* route, int64_t route_length, int32_t delta, bool has_state_json, const char* state_json, int64_t state_json_length, int32_t kind);
 
 // Calls `ferroui_browser::interop::thread_proxy::current_thread`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -293,6 +341,194 @@ FerroStatus ferro_browser_remove_animation_frame(uint64_t token, bool* out);
 // Calls `ferroui_browser::interop::timer_helper::js_export_on_animation_frame`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_browser_js_export_on_animation_frame(double d);
+
+// Returns the constant `ferroui_browser::interop::window_helper::HOST_KIND_PENDING` (generated; see `include/ferroui_browser.h`). Any thread.
+//
+// Calls `ferroui_browser::interop::window_helper::HOST_KIND_PENDING`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_host_kind_pending(int32_t* out);
+
+// Returns the constant `ferroui_browser::interop::window_helper::HOST_KIND_MAIN_PAGE` (generated; see `include/ferroui_browser.h`). Any thread.
+//
+// Calls `ferroui_browser::interop::window_helper::HOST_KIND_MAIN_PAGE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_host_kind_main_page(int32_t* out);
+
+// Returns the constant `ferroui_browser::interop::window_helper::HOST_KIND_POPUP` (generated; see `include/ferroui_browser.h`). Any thread.
+//
+// Calls `ferroui_browser::interop::window_helper::HOST_KIND_POPUP`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_host_kind_popup(int32_t* out);
+
+// Returns the constant `ferroui_browser::interop::window_helper::HOST_KIND_IN_PAGE_OVERLAY` (generated; see `include/ferroui_browser.h`). Any thread.
+//
+// Calls `ferroui_browser::interop::window_helper::HOST_KIND_IN_PAGE_OVERLAY`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_host_kind_in_page_overlay(int32_t* out);
+
+// Returns the constant `ferroui_browser::interop::window_helper::FALLBACK_IN_PAGE_OVERLAY` (generated; see `include/ferroui_browser.h`). Any thread.
+//
+// Calls `ferroui_browser::interop::window_helper::FALLBACK_IN_PAGE_OVERLAY`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_fallback_in_page_overlay(int32_t* out);
+
+// Returns the constant `ferroui_browser::interop::window_helper::FALLBACK_CANCEL` (generated; see `include/ferroui_browser.h`). Any thread.
+//
+// Calls `ferroui_browser::interop::window_helper::FALLBACK_CANCEL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_fallback_cancel(int32_t* out);
+
+// Calls `ferroui_browser::interop::window_helper::promote_overlay_to_popup`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_promote_overlay_to_popup(int32_t window_id, bool* out);
+
+// Calls `ferroui_browser::interop::window_helper::hide_window`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_hide_window(int32_t window_id);
+
+// Calls `ferroui_browser::interop::window_helper::close_window`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_close_window(int32_t window_id);
+
+// Calls `ferroui_browser::interop::window_helper::set_title`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_set_title(int32_t window_id, const char* title, int64_t title_length);
+
+// Calls `ferroui_browser::interop::window_helper::set_icon`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_set_icon(int32_t window_id, bool has_data_url, const char* data_url, int64_t data_url_length);
+
+// Calls `ferroui_browser::interop::window_helper::set_theme_variant`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_set_theme_variant(int32_t window_id, int32_t theme_variant);
+
+// Calls `ferroui_browser::interop::window_helper::move_window`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_move_window(int32_t window_id, double x, double y);
+
+// Calls `ferroui_browser::interop::window_helper::resize_window`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_resize_window(int32_t window_id, double width, double height);
+
+// Calls `ferroui_browser::interop::window_helper::set_window_state`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_set_window_state(int32_t window_id, int32_t state);
+
+// Calls `ferroui_browser::interop::window_helper::activate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_activate(int32_t window_id);
+
+// Calls `ferroui_browser::interop::window_helper::set_topmost`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_set_topmost(int32_t window_id, bool topmost);
+
+// Calls `ferroui_browser::interop::window_helper::set_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_set_enabled(int32_t window_id, bool enabled);
+
+// Calls `ferroui_browser::interop::window_helper::begin_move_drag`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_begin_move_drag(int32_t window_id);
+
+// Calls `ferroui_browser::interop::window_helper::begin_resize_drag`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_begin_resize_drag(int32_t window_id, int32_t edge);
+
+// Calls `ferroui_browser::interop::window_helper::get_window_bounds`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_get_window_bounds(int32_t window_id, double* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_browser::interop::window_helper::get_window_bounds`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_get_window_bounds_view(int32_t window_id, FerroSlice* out);
+
+// Calls `ferroui_browser::interop::window_helper::get_client_screen_origin`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_get_client_screen_origin(int32_t window_id, double* out, double* out_);
+
+// Calls `ferroui_browser::interop::window_helper::get_window_host_kind`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_get_window_host_kind(int32_t window_id, int32_t* out);
+
+// Calls `ferroui_browser::interop::window_helper::is_popup_window_open`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_is_popup_window_open(int32_t window_id, bool* out);
+
+// Calls `ferroui_browser::interop::window_helper::is_session_storage_available`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_is_session_storage_available(bool* out);
+
+// Calls `ferroui_browser::interop::window_helper::is_local_storage_available`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_is_local_storage_available(bool* out);
+
+// Calls `ferroui_browser::interop::window_helper::save_session`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_save_session(const char* key, int64_t key_length, const char* value, int64_t value_length_, bool* out);
+
+// Calls `ferroui_browser::interop::window_helper::load_session`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_load_session(const char* key, int64_t key_length, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_browser::interop::window_helper::remove_session`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_remove_session(const char* key, int64_t key_length);
+
+// Calls `ferroui_browser::interop::window_helper::save_persistent`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_save_persistent(const char* key, int64_t key_length, const char* value, int64_t value_length_, bool* out);
+
+// Calls `ferroui_browser::interop::window_helper::load_persistent`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_load_persistent(const char* key, int64_t key_length, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_browser::interop::window_helper::remove_persistent`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_remove_persistent(const char* key, int64_t key_length);
+
+// Calls `ferroui_browser::interop::window_helper::on_activated`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_on_activated(int32_t window_id);
+
+// Calls `ferroui_browser::interop::window_helper::on_deactivated`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_on_deactivated(int32_t window_id);
+
+// Calls `ferroui_browser::interop::window_helper::on_position_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_on_position_changed(int32_t window_id, int32_t x, int32_t y);
+
+// Calls `ferroui_browser::interop::window_helper::on_window_state_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_on_window_state_changed(int32_t window_id, int32_t state);
+
+// Calls `ferroui_browser::interop::window_helper::on_closing`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_on_closing(int32_t window_id, int32_t reason, bool* out);
+
+// Calls `ferroui_browser::interop::window_helper::on_closed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_on_closed(int32_t window_id);
+
+// Calls `ferroui_browser::interop::window_helper::on_got_input_when_disabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_on_got_input_when_disabled(int32_t window_id);
+
+// Calls `ferroui_browser::interop::window_helper::on_popup_blocked`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_on_popup_blocked(int32_t window_id);
+
+// Calls `ferroui_browser::interop::window_helper::on_shutdown_requested`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_on_shutdown_requested(bool* out);
+
+// Calls `ferroui_browser::interop::window_helper::on_before_unload`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_on_before_unload(void);
+
+// Calls `ferroui_browser::interop::window_helper::on_window_visibility_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_on_window_visibility_changed(int32_t window_id, bool visible);
 
 // Calls `ferroui_browser::rendering::schedule_webgl_completion`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -343,6 +579,12 @@ FerroStatus ferro_browser_app_builder_use_platform_app_notifications(FerroHandle
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_browser_app_builder_use_platform_badge_notifications(FerroHandle this, FerroHandle* out);
 
+// Default `sessionStorage` key used to persist open child window snapshots across page reloads. Any thread.
+//
+// Calls `ferroui_browser::DEFAULT_WINDOWS_STORAGE_KEY`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_default_windows_storage_key(char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_browser::register_site_asset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_browser_register_site_asset(const char* uri, int64_t uri_length, const uint8_t* content, int64_t content_count);
@@ -390,6 +632,14 @@ FerroStatus ferro_browser_shared_render_loop_renders_on_render_thread(bool* out)
 // Calls `ferroui_browser::rendering::BrowserSharedRenderLoop::render_loop`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_shared_render_loop_render_loop(FerroHandle* out);
+
+// Calls `ferroui_browser::rendering::BrowserSurface::new_deferred`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_surface_new_deferred(FerroHandle compositor, FerroHandle* out);
+
+// Calls `ferroui_browser::rendering::BrowserSurface::detach_js_surface`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_surface_detach_js_surface(FerroHandle this);
 
 // Calls `ferroui_browser::rendering::BrowserSurface::compositor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -483,6 +733,10 @@ FerroStatus ferro_browser_surface_shared_uses_contexts(FerroHandle this, bool* o
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_surface_shared_dispose(FerroHandle this);
 
+// Calls `ferroui_browser::rendering::BrowserSurfaceShared::reset_for_reattach`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_surface_shared_reset_for_reattach(FerroHandle this);
+
 // Calls `ferroui_browser::rendering::BrowserSurfaceShared::is_disposed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_surface_shared_is_disposed(FerroHandle this, bool* out);
@@ -510,6 +764,14 @@ FerroStatus ferro_browser_web_gl_render_target_gl_context(FerroHandle this, Ferr
 // Calls `ferroui_browser::rendering::RenderStatistics::current`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_statistics_current(FerroHandle* out);
+
+// Calls `ferroui_browser::rendering::RenderTargetBrowserSurface::new_deferred`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_render_target_browser_surface_new_deferred(FerroHandle* out);
+
+// Calls `ferroui_browser::rendering::RenderTargetBrowserSurface::detach`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_render_target_browser_surface_detach(FerroHandle this);
 
 // Calls `ferroui_browser::rendering::RenderTargetBrowserSurface::compositor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -659,6 +921,34 @@ FerroStatus ferro_browser_activatable_lifetime_new(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_activatable_lifetime_on_visibility_state_changed(FerroHandle this, const char* visibility_state, int64_t visibility_state_length);
 
+// Calls `ferroui_browser::BrowserActivatableLifetime::on_window_visibility_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_activatable_lifetime_on_window_visibility_changed(FerroHandle this, int32_t window_id, bool visible);
+
+// Calls `ferroui_browser::BrowserActivatableLifetime::on_window_closed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_activatable_lifetime_on_window_closed(FerroHandle this, int32_t window_id);
+
+// Calls `ferroui_browser::BrowserActivatableLifetime::on_window_activated`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_activatable_lifetime_on_window_activated(FerroHandle this, int32_t window_id);
+
+// Calls `ferroui_browser::BrowserActivatableLifetime::on_window_deactivated`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_activatable_lifetime_on_window_deactivated(FerroHandle this, int32_t window_id);
+
+// Calls `ferroui_browser::BrowserActivatableLifetime::active_window_id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_activatable_lifetime_active_window_id(FerroHandle this, int32_t* out, bool* present);
+
+// Calls `ferroui_browser::BrowserActivatableLifetime::visible_window_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_activatable_lifetime_visible_window_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_browser::BrowserActivatableLifetime::is_foreground`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_activatable_lifetime_is_foreground(FerroHandle this, bool* out);
+
 // Calls `ferroui_browser::BrowserRenderingMode::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_rendering_mode_parse(const char* name, int64_t name_length, int32_t* out, bool* present);
@@ -690,6 +980,114 @@ FerroStatus ferro_browser_app_notification_manager_new(FerroHandle* out);
 // Calls `ferroui_browser::BrowserAppNotificationManager::register`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_app_notification_manager_register(void);
+
+// Calls `ferroui_browser::BrowserAppState::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_new(FerroHandle* out);
+
+// Calls `ferroui_browser::BrowserAppState::current`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_current(FerroHandle* out);
+
+// Calls `ferroui_browser::BrowserAppState::is_session_storage_available`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_is_session_storage_available(FerroHandle this, bool* out);
+
+// Calls `ferroui_browser::BrowserAppState::is_local_storage_available`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_is_local_storage_available(FerroHandle this, bool* out);
+
+// Calls `ferroui_browser::BrowserAppState::save_session`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_save_session(FerroHandle this, const char* key, int64_t key_length, const char* value, int64_t value_length_, bool* out);
+
+// Calls `ferroui_browser::BrowserAppState::load_session`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_load_session(FerroHandle this, const char* key, int64_t key_length, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_browser::BrowserAppState::remove_session`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_remove_session(FerroHandle this, const char* key, int64_t key_length);
+
+// Calls `ferroui_browser::BrowserAppState::save_persistent`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_save_persistent(FerroHandle this, const char* key, int64_t key_length, const char* value, int64_t value_length_, bool* out);
+
+// Calls `ferroui_browser::BrowserAppState::load_persistent`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_load_persistent(FerroHandle this, const char* key, int64_t key_length, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_browser::BrowserAppState::remove_persistent`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_remove_persistent(FerroHandle this, const char* key, int64_t key_length);
+
+// Calls `ferroui_browser::BrowserAppState::auto_persist_windows`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_auto_persist_windows(FerroHandle this, bool* out);
+
+// Calls `ferroui_browser::BrowserAppState::set_auto_persist_windows`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_set_auto_persist_windows(FerroHandle this, bool enabled);
+
+// Calls `ferroui_browser::BrowserAppState::windows_storage_key`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_windows_storage_key(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_browser::BrowserAppState::set_windows_storage_key`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_set_windows_storage_key(FerroHandle this, const char* key, int64_t key_length);
+
+// Calls `ferroui_browser::BrowserAppState::open_window_snapshots`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_open_window_snapshots(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_browser::BrowserAppState::open_window_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_open_window_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_browser::BrowserAppState::active_window_id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_active_window_id(FerroHandle this, int32_t* out, bool* present);
+
+// Calls `ferroui_browser::BrowserAppState::save_open_windows_snapshot`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_save_open_windows_snapshot(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_browser::BrowserAppState::pending_window_snapshots`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_pending_window_snapshots(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_browser::BrowserAppState::take_pending_window_snapshots`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_take_pending_window_snapshots(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_browser::BrowserAppState::clear_pending_window_snapshots`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_clear_pending_window_snapshots(FerroHandle this);
+
+// Calls `ferroui_browser::BrowserAppState::promote_all_overlay_windows`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_promote_all_overlay_windows(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_browser::BrowserAppState::on_before_unload`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_on_before_unload(FerroHandle this, void (*handler)(void*), void* handler_data, FerroReleaseFn handler_release, FerroHandle* out);
+
+// Calls `ferroui_browser::BrowserAppState::on_window_opened`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_on_window_opened(FerroHandle this, void (*handler)(void*, int32_t, int32_t), void* handler_data, FerroReleaseFn handler_release, FerroHandle* out);
+
+// Calls `ferroui_browser::BrowserAppState::on_window_closed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_on_window_closed(FerroHandle this, void (*handler)(void*, int32_t), void* handler_data, FerroReleaseFn handler_release, FerroHandle* out);
+
+// Calls `ferroui_browser::BrowserAppState::on_window_blocked`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_on_window_blocked(FerroHandle this, void (*handler)(void*, int32_t), void* handler_data, FerroReleaseFn handler_release, FerroHandle* out);
+
+// Calls `ferroui_browser::BrowserAppState::on_window_host_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_app_state_on_window_host_changed(FerroHandle this, void (*handler)(void*, int32_t, int32_t), void* handler_data, FerroReleaseFn handler_release, FerroHandle* out);
 
 // Calls `ferroui_browser::BrowserBadgeNotificationManager::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -803,6 +1201,14 @@ FerroStatus ferro_browser_input_handler_on_key_up(FerroHandle this, bool has_cod
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_input_handler_on_gamepad_key(FerroHandle this, bool is_down, bool has_code, const char* code, int64_t code_length, bool has_key, const char* key, int64_t key_length, bool* out);
 
+// Calls `ferroui_browser::BrowserInputPane::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_input_pane_new(FerroHandle* out);
+
+// Calls `ferroui_browser::BrowserInputPane::on_geometry_change`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_input_pane_on_geometry_change(FerroHandle this, double x, double y, double width, double height, bool* out);
+
 // Calls `ferroui_browser::BrowserInsetsManager::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_insets_manager_new(FerroHandle* out);
@@ -811,13 +1217,53 @@ FerroStatus ferro_browser_insets_manager_new(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_insets_manager_notify_safe_area_padding_changed(FerroHandle this);
 
-// Calls `ferroui_browser::BrowserInputPane::new`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_browser::BrowserNavigationHistory::initial_route_from_location`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_browser_input_pane_new(FerroHandle* out);
+FerroStatus ferro_browser_navigation_history_initial_route_from_location(FerroHandle mode, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Calls `ferroui_browser::BrowserInputPane::on_geometry_change`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_browser::BrowserNavigationHistory::mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_browser_input_pane_on_geometry_change(FerroHandle this, double x, double y, double width, double height, bool* out);
+FerroStatus ferro_browser_navigation_history_mode(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_browser::BrowserNavigationHistory::go_back`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_navigation_history_go_back(FerroHandle this);
+
+// Calls `ferroui_browser::BrowserNavigationHistory::go_forward`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_navigation_history_go_forward(FerroHandle this);
+
+// Calls `ferroui_browser::BrowserNavigationHistory::go`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_navigation_history_go(FerroHandle this, int32_t delta);
+
+// Calls `ferroui_browser::BrowserNavigationHistory::position`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_navigation_history_position(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_browser::BrowserNavigationHistory::can_go_back`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_navigation_history_can_go_back(FerroHandle this, bool* out);
+
+// Calls `ferroui_browser::BrowserNavigationHistory::can_go_forward`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_navigation_history_can_go_forward(FerroHandle this, bool* out);
+
+// Calls `ferroui_browser::BrowserNavigationHistory::current_route`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_navigation_history_current_route(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_browser::BrowserNavigationHistory::current_state`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_navigation_history_current_state(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_browser::BrowserPlatformLifetimeEvents::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_platform_lifetime_events_new(FerroHandle* out);
+
+// Calls `ferroui_browser::BrowserPlatformLifetimeEvents::raise_shutdown_requested`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_platform_lifetime_events_raise_shutdown_requested(FerroHandle this, bool* out);
 
 // Calls `ferroui_browser::BrowserPlatformSettings::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -911,6 +1357,10 @@ FerroStatus ferro_browser_top_level_impl_surface(FerroHandle this, FerroHandle* 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_top_level_impl_top_level_id(FerroHandle this, int32_t* out);
 
+// Calls `ferroui_browser::BrowserTopLevelImpl::try_input_handler`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_top_level_impl_try_input_handler(FerroHandle this, FerroHandle* out);
+
 // Calls `ferroui_browser::BrowserTopLevelImpl::input_handler`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_top_level_impl_input_handler(FerroHandle this, FerroHandle* out);
@@ -922,6 +1372,54 @@ FerroStatus ferro_browser_top_level_impl_input_root(FerroHandle this, FerroHandl
 // Calls `ferroui_browser::BrowserTopLevelImpl::element_bridge`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_top_level_impl_element_bridge(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_browser::BrowserWindowHostKind::as_i32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_window_host_kind_as_i32(int32_t this, int32_t* out);
+
+// Calls `ferroui_browser::BrowserWindowHostKind::from_i32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_window_host_kind_from_i32(int32_t code, int32_t* out);
+
+// Calls `ferroui_browser::BrowserWindowImpl::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_window_impl_new(FerroHandle* out);
+
+// Calls `ferroui_browser::BrowserWindowImpl::try_get_window`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_window_impl_try_get_window(int32_t window_id, FerroHandle* out);
+
+// Calls `ferroui_browser::BrowserWindowImpl::window_id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_window_impl_window_id(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_browser::BrowserWindowImpl::host_kind`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_window_impl_host_kind(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_browser::BrowserWindowImpl::is_popup_open`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_window_impl_is_popup_open(FerroHandle this, bool* out);
+
+// Calls `ferroui_browser::BrowserWindowImpl::set_window_key`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_window_impl_set_window_key(FerroHandle this, const char* key, int64_t key_length);
+
+// Calls `ferroui_browser::BrowserWindowImpl::set_route`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_window_impl_set_route(FerroHandle this, bool has_route, const char* route, int64_t route_length);
+
+// Calls `ferroui_browser::BrowserWindowImpl::promote_to_browser_window`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_window_impl_promote_to_browser_window(FerroHandle this, bool* out);
+
+// Calls `ferroui_browser::BrowserWindowImpl::element_bridge`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_window_impl_element_bridge(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_browser::BrowserWindowImpl::snapshot`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_window_impl_snapshot(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_browser::ClipboardImpl::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -984,6 +1482,14 @@ FerroStatus ferro_ferro_view_top_level(FerroHandle this, FerroHandle* out);
 // Calls `ferroui_browser::FerroView::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ferro_view_dispose(FerroHandle this);
+
+// Calls `ferroui_browser::BrowserWindowIcon::from_bytes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_window_icon_from_bytes(const uint8_t* bytes, int64_t bytes_count, FerroHandle* out);
+
+// Calls `ferroui_browser::BrowserWindowIcon::to_data_url`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_window_icon_to_data_url(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
 // Calls `ferroui_browser::BrowserWindowingPlatform::keyboard`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

@@ -259,6 +259,13 @@
       "law": "FerroLean.Src.FerroUIControls.Utils.realized_stack_items_replaced_fixed_exact"
     },
     {
+      "id": "src.ferro_ui_controls.content_display_name_suppresses_visual_controls",
+      "file": "src/FerroUI.Controls/automation/peers/mod.rs",
+      "law": "FerroLean.Src.FerroUIControls.Automation.content_display_name_suppresses_visual_controls",
+      "pattern": "pub\\(crate\\) fn content_display_name\\(content: &ferroui_base::BoxedValue\\) -> Option<String> \\{\\s*if crate::Control::from_boxed\\(content\\)\\.is_some\\(\\) \\{\\s*None",
+      "dotall": true
+    },
+    {
       "id": "src.ferro_ui_controls.coerce_offset_bounds",
       "file": "src/FerroUI.Controls/scroll_viewer.rs",
       "pattern": "let max_x = \\(extent\\.width - viewport\\.width\\)\\.max\\(0\\.0\\);\\s*let max_y = \\(extent\\.height - viewport\\.height\\)\\.max\\(0\\.0\\);",
@@ -1622,6 +1629,12 @@
       "file": "src/Browser/FerroUI.Browser/rendering/browser_surface_shared.rs",
       "pattern": "pub struct BrowserSurfaceShared \\{",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.RootPart01.browser_seqlock_write_is_odd_and_commit_is_even"
+    },
+    {
+      "id": "src.ferro_ui_browser.webapp_modules_ferroui_ferro_exports_heap_refresh_on_growth",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/ferroExports.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_ferro_exports_heap_refresh_on_growth",
+      "pattern": "if \\(heap\\?\\.buffer !== buffer \\|\\| heap\\.byteLength !== buffer\\.byteLength\\)"
     },
     {
       "id": "src.ferro_ui_animated_visuals.anim_visuals_min_play",
@@ -19951,6 +19964,12 @@
       "pattern": "let\\ from\\ =\\ self\\.last_time\\.get\\(\\)\\.saturating_sub\\(start\\);"
     },
     {
+      "id": "src.ferro_ui_base.scroll_inertia_zero_elapsed_frame_keeps_fling_alive",
+      "file": "src/FerroUI.Base/input/gesture_recognizers/scroll_gesture_recognizer.rs",
+      "law": "FerroLean.Src.FerroUIBase.Input.scroll_inertia_zero_elapsed_frame_keeps_fling_alive",
+      "pattern": "if !frame\\.is_zero\\(\\)"
+    },
+    {
       "id": "src.ferro_ui_base.input_gesture_recognizers_swipe_gesture_recognizer_property_slot_precede",
       "file": "src/FerroUI.Base/input/gesture_recognizers/swipe_gesture_recognizer.rs",
       "law": "FerroLean.Src.FerroUIBase.InputFilesPart02.input_gesture_recognizers_swipe_gesture_recognizer_property_slot_precedence",
@@ -26725,6 +26744,12 @@
       "file": "src/FerroUI.Build.Tasks/lib.rs",
       "law": "FerroLean.Src.FerroUIBuildTasks.RootFiles.lib_type_system_discriminants_valid",
       "pattern": "pub\\ enum\\ TypeSystem\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_build_tasks.standalone_group_schedule_exported_isolation_and_order",
+      "file": "src/FerroUI.Build.Tasks/lib.rs",
+      "law": "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.standalone_group_schedule_exported_isolation_and_order",
+      "pattern": "fn group_compile_order"
     },
     {
       "id": "src.ferro_ui_build_tasks.shader_effects_shader_effect_glsl_error_discriminants_valid",
@@ -48687,6 +48712,12 @@
       "pattern": "pub\\ enum\\ ClassConstructor\\ \\{"
     },
     {
+      "id": "src.ferro_ui_markup_xaml_loader.auxiliary_docs_transform_before_owned_and_emit_only_owned",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/compiled.rs",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.RustEmitter.auxiliary_docs_transform_before_owned_and_emit_only_owned",
+      "pattern": "pub fn compile_documents_with_auxiliary"
+    },
+    {
       "id": "src.ferro_ui_markup_xaml_loader.rust_emitter_compiled_resources_buffer_capacity_and_subslice_safe",
       "file": "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/compiled_resources.rs",
       "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.RustEmitterFiles.rust_emitter_compiled_resources_buffer_capacity_and_subslice_safe",
@@ -58144,8 +58175,9 @@
     {
       "id": "src.ferro_ui_vello.hybrid_sink_uses_padded_edge_extent",
       "file": "src/Vello/FerroUI.Vello/scene/vello_hybrid_scene_sink.rs",
-      "pattern": "crate::gpu::padded_premultiplied_rgba\\(image,\\s*max_dim\\)",
-      "law": "FerroLean.Src.Vello.FerroUIVello.SceneFiles.scene_vello_hybrid_scene_sink_color_premul8_bounds"
+      "pattern": "device\\.write_atlas_tile_with_halo\\([\\s\\S]*?device\\.create_padded_image_texture\\(",
+      "dotall": true,
+      "law": "FerroLean.Src.Vello.FerroUIVello.ImageMemory.vello_shelf_atlas_pad_extent_halo_safe_and_disjoint"
     },
     {
       "id": "src.ferro_ui_vello.webgl_extend_pad_edge_texel_padding",
@@ -58307,6 +58339,324 @@
       "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_skia_platform_top_level_impl_lifecycle_close_fail_closed",
       "pattern": "self\\.keyboard_helper\\.dispose\\(\\);",
       "note": "#2266: TopLevelImpl::dispose closes its keyboard helper with its pointer helper, so key events after the close are passed on (fail-closed lifecycle)."
+    },
+    {
+      "id": "src.ferro_ui_browser.browser_app_state_browser_window_snapshot_type_contract",
+      "file": "src/Browser/FerroUI.Browser/browser_app_state.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_app_state_browser_window_snapshot_type_contract",
+      "pattern": "pub\\ struct\\ BrowserWindowSnapshot\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_browser.browser_platform_lifetime_events_lifecycle_close_fail_closed",
+      "file": "src/Browser/FerroUI.Browser/browser_platform_lifetime_events.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_platform_lifetime_events_lifecycle_close_fail_closed",
+      "pattern": "pub\\ struct\\ BrowserPlatformLifetimeEvents\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_browser.browser_window_impl_host_kind_discriminants_valid",
+      "file": "src/Browser/FerroUI.Browser/browser_window_impl.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_window_impl_host_kind_discriminants_valid",
+      "pattern": "pub\\ enum\\ BrowserWindowHostKind\\ \\{[\\s\\S]*?Pending\\ =\\ 0,[\\s\\S]*?MainPage\\ =\\ 1,[\\s\\S]*?Popup\\ =\\ 2,[\\s\\S]*?InPageOverlay\\ =\\ 3,",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_browser.interop_window_helper_host_kind_discriminants_valid",
+      "file": "src/Browser/FerroUI.Browser/interop/window_helper.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.InteropFiles.interop_window_helper_host_kind_discriminants_valid",
+      "pattern": "pub\\ const\\ HOST_KIND_PENDING:\\ i32\\ =\\ 0;[\\s\\S]*?pub\\ const\\ HOST_KIND_MAIN_PAGE:\\ i32\\ =\\ 1;[\\s\\S]*?pub\\ const\\ HOST_KIND_POPUP:\\ i32\\ =\\ 2;[\\s\\S]*?pub\\ const\\ HOST_KIND_IN_PAGE_OVERLAY:\\ i32\\ =\\ 3;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_browser.webapp_modules_ferroui_app_state_app_state_helper_type_contract",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/appState.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_ferroui_app_state_app_state_helper_type_contract",
+      "pattern": "export\\ class\\ AppStateHelper\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_browser.webapp_modules_ferroui_browser_windows_host_kind_discriminants_valid",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/browserWindows.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_ferroui_browser_windows_host_kind_discriminants_valid",
+      "pattern": "export\\ const\\ HOST_KIND_PENDING\\ =\\ 0;[\\s\\S]*?export\\ const\\ HOST_KIND_MAIN_PAGE\\ =\\ 1;[\\s\\S]*?export\\ const\\ HOST_KIND_POPUP\\ =\\ 2;[\\s\\S]*?export\\ const\\ HOST_KIND_IN_PAGE_OVERLAY\\ =\\ 3;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_browser.webapp_modules_ferroui_realm_module_exports_contract",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/realm.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_ferroui_realm_module_exports_contract",
+      "pattern": "export\\ function\\ isWindowLike\\("
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.capi_platform_header_browser_host_kind_constants",
+      "file": "src/FerroUI.CApi.Platform/include/ferroui_browser.h",
+      "law": "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_browser_contract",
+      "pattern": "#define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_PENDING 0[\\s\\S]*?#define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_MAIN_PAGE 1[\\s\\S]*?#define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_POPUP 2[\\s\\S]*?#define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_IN_PAGE_OVERLAY 3",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_browser.browser_render_surface_calibrated_greyscale_text_parameters",
+      "file": "src/Browser/FerroUI.Browser/rendering/browser_render_surface.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RenderingFiles.rendering_browser_render_surface_lifecycle_close_fail_closed",
+      "pattern": "pub const BROWSER_TEXT_CONTRAST: f32 = 0\\.2;[\\s\\S]*?pub const BROWSER_TEXT_GAMMA: f32 = 1\\.2;[\\s\\S]*?fn text_rendering_parameters\\(&self\\) -> Option<PlatformTextRenderingParameters>",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia.browser_calibrated_text_contrast_and_gamma_defaults",
+      "file": "src/Skia/FerroUI.Skia/text_rendering_settings.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.text_rendering_settings_clamp_bounds_and_mono",
+      "pattern": "const BROWSER_DEFAULT_TEXT_CONTRAST: f32 = 0\\.2;[\\s\\S]*?const BROWSER_DEFAULT_TEXT_GAMMA: f32 = 1\\.2;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia.browser_unspecified_hinting_uses_none",
+      "file": "src/Skia/FerroUI.Skia/glyph_run_impl.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.Root.glyph_run_offset_preserves_width",
+      "pattern": "pub\\(crate\\) fn resolve_font_hinting\\(mode: TextHintingMode, is_emscripten: bool\\) -> FontHinting[\\s\\S]*?_ if is_emscripten => FontHinting::None,",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia.gl_surface_key_includes_text_contrast_and_gamma",
+      "file": "src/Skia/FerroUI.Skia/gpu/open_gl/gl_render_target.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart01.gpu_open_gl_gl_render_target_lifecycle_close_fail_closed",
+      "pattern": "text_contrast_bits: surface_props\\.text_contrast\\(\\)\\.to_bits\\(\\),[\\s\\S]*?text_gamma_bits: surface_props\\.text_gamma\\(\\)\\.to_bits\\(\\),",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.drawing_context_snapped_ui_scale_tracks_target_scaling",
+      "file": "src/ProGPU/FerroUI.ProGPU/drawing_context.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.drawing_context_region_hits_discriminants_valid",
+      "pattern": "fn is_snapped_ui_scale\\(scale: f64, target_scaling: Option<f64>\\) -> bool[\\s\\S]*?fn effective_target_scaling\\(&self\\) -> Option<f64>",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.drawing_context_snapped_ui_scale_tracks_target_scaling",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/drawing_context.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart01.drawing_context_region_hits_discriminants_valid",
+      "pattern": "fn is_snapped_ui_scale\\(scale: f64, target_scaling: Option<f64>\\) -> bool[\\s\\S]*?fn effective_target_scaling\\(&self\\) -> Option<f64>",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.font_manager_emoji_color_fallback_and_cached_families",
+      "file": "src/Vello/FerroUI.Vello/font_manager_impl.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.font_manager_impl_clamp_bounds_and_mono",
+      "pattern": "installed_families: Option<Vec<String>>[\\s\\S]*?fn family_is_color_font\\(",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.cpu_sink_bounded_origin_zero_and_lifo_resources_pool",
+      "file": "src/Vello/FerroUI.Vello/scene/vello_cpu_scene_sink.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.SceneFiles.scene_vello_cpu_scene_sink_bounded_clamp_order_safe",
+      "pattern": "fn is_bounded_context\\(&self\\) -> bool[\\s\\S]*?resources: Vec<Resources>",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.gpu_sink_bounded_origin_zero_unbounding_and_pixel_target",
+      "file": "src/Vello/FerroUI.Vello/scene/vello_gpu_scene_sink.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.SceneFiles.scene_vello_gpu_scene_sink_vello_gpu_anti_aliasing_discriminants_valid",
+      "pattern": "pixel_target: Option<\\(wgpu::Texture, u32, u32\\)>[\\s\\S]*?if self\\.bounding_clips > 0 && self\\.open_clip_count\\(\\) < self\\.bounding_clips",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.webgl_sink_unconditional_glyph_paint_transform_and_fill_rect_texture",
+      "file": "src/Vello/FerroUI.Vello/scene/vello_web_gl_scene_sink.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.SceneFiles.scene_vello_web_gl_scene_sink_color_premul8_bounds",
+      "pattern": "self\\.scene\\.set_paint_transform\\(paint\\.transform\\);[\\s\\S]*?fn fill_rect_with_web_gl_texture\\(",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.drawing_context_clip_rect_fast_paths_and_quick_reject",
+      "file": "src/Vello/FerroUI.Vello/drawing_context_impl.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.drawing_context_impl_intermediate_surface_discriminants_valid",
+      "pattern": "fn is_clipped_out\\(&self, local_rect: Rect\\) -> bool[\\s\\S]*?fn try_draw_fast_rect_border\\(",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.box_shadows_hidpi_closed_form_and_cpu_raster_cache",
+      "file": "src/Vello/FerroUI.Vello/drawing_context_impl/box_shadows.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.DrawingContextImpl.vello_box_shadow_closed_form_admissibility_bounds",
+      "pattern": "pub\\(crate\\) fn closed_form_radius_at_scale\\([\\s\\S]*?crate::shadow_gaussian::shadow_raster\\(",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.typeface_batched_and_simulated_glyph_bounds_cache",
+      "file": "src/Vello/FerroUI.Vello/vello_typeface.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart02.vello_typeface_lifecycle_close_fail_closed",
+      "pattern": "pub\\(crate\\) fn glyph_bounds_lookup\\(&self, em_size: f64\\) -> Option<GlyphBoundsLookup<'_>>",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.webgl_zero_is_enabled_state_stalls",
+      "file": "src/Vello/FerroUI.Vello/web_gl/layer_programs.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.WebGlFiles.web_gl_layer_programs_layer_program_discriminants_valid",
+      "pattern": "gl\\.disable\\(Gl::BLEND\\);\\s*gl\\.disable\\(Gl::SCISSOR_TEST\\);\\s*gl\\.disable\\(Gl::DEPTH_TEST\\);\\s*gl\\.disable\\(Gl::STENCIL_TEST\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.device_surface_hybrid_and_gpu_on_device_backdrop_copy",
+      "file": "src/Vello/FerroUI.Vello/gpu/device_surface_render_target.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.GpuFiles.gpu_device_surface_render_target_device_surface_type_contract",
+      "pattern": "if composes_over_target && sink\\.capabilities\\(\\)\\.device_textures",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.wgpu_device_pooled_readback_staging_buffer",
+      "file": "src/Vello/FerroUI.Vello/gpu/vello_wgpu_device.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.GpuFiles.gpu_vello_wgpu_device_buffer_capacity_and_subslice_safe",
+      "pattern": "readback_buffer: Mutex<Option<\\(wgpu::Buffer, u64\\)>>[\\s\\S]*?const MAX_POOLED_READBACK_BYTES: u64 = 64 \\* 1024 \\* 1024;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.vello_extensions_pre_flattened_rounded_rect_tables",
+      "file": "src/Vello/FerroUI.Vello/vello_extensions.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.vello_extensions_color_premul8_bounds",
+      "pattern": "pub\\(crate\\) fn with_flattened_rounded_rect<R>[\\s\\S]*?pub\\(crate\\) fn with_flattened_rounded_rect_ring<R>",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.surface_render_target_recycles_sink_and_retains_pixel_target",
+      "file": "src/Vello/FerroUI.Vello/surface_render_target.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.surface_render_target_surface_change_discriminants_valid",
+      "pattern": "sink: Option<Box<dyn IVelloSceneSink>>[\\s\\S]*?composes_over_target: sink\\.retained_pixel_target_size\\(\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.hybrid_sink_retains_persistent_gpu_pixel_target",
+      "file": "src/Vello/FerroUI.Vello/scene/vello_hybrid_scene_sink.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.SceneFiles.scene_vello_hybrid_scene_sink_color_premul8_bounds",
+      "pattern": "fn retained_pixel_target_size\\(&self\\) -> Option<\\(u32, u32\\)>[\\s\\S]*?fn draw_retained_backdrop\\(&mut self\\) -> bool",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.image_memory_vt_s3_fifo_caps_and_shelf_atlas",
+      "file": "src/ProGPU/FerroUI.ProGPU/image_memory.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.ImageMemory.vt_s3_fifo_inactive_caps_strictly_below_gpui",
+      "pattern": "pub\\(crate\\) const ATLAS_HALO: u32 = 1;[\\s\\S]*?pub\\(crate\\) const ATLAS_SMALL_PAGE_DIM: u32 = 576;[\\s\\S]*?pub\\(crate\\) const ATLAS_LARGE_PAGE_DIM: u32 = 1088;[\\s\\S]*?pub\\(crate\\) const INACTIVE_SMALL_MAX_BYTES: u64 = 8 \\* 1024 \\* 1024;[\\s\\S]*?pub\\(crate\\) const INACTIVE_MAIN_MAX_BYTES: u64 = 24 \\* 1024 \\* 1024;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.bitmap_cold_backing_pin_sound",
+      "file": "src/ProGPU/FerroUI.ProGPU/bitmap.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.ImageMemory.cold_backing_pin_preserves_raw",
+      "pattern": "if state\\.disposed \\|\\| state\\.mutable \\|\\| state\\.pin_count > 0 \\{[\\s\\S]*?if state\\.pin_count == 0 \\{[\\s\\S]*?state\\.backing = PixelBacking::Disposed;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.image_memory_vt_s3_fifo_caps_and_shelf_atlas",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/image_memory.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.ImageMemory.progpu_rust_vt_s3_fifo_caps_below_gpui",
+      "pattern": "pub\\(crate\\) const ATLAS_HALO: u32 = 1;[\\s\\S]*?pub\\(crate\\) const ATLAS_SMALL_PAGE_DIM: u32 = 576;[\\s\\S]*?pub\\(crate\\) const ATLAS_LARGE_PAGE_DIM: u32 = 1088;[\\s\\S]*?pub\\(crate\\) const INACTIVE_SMALL_MAX_BYTES: u64 = 8 \\* 1024 \\* 1024;[\\s\\S]*?pub\\(crate\\) const INACTIVE_MAIN_MAX_BYTES: u64 = 24 \\* 1024 \\* 1024;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.bitmap_cold_backing_pin_sound",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/bitmap.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.ImageMemory.progpu_rust_cold_backing_pin_sound",
+      "pattern": "if state\\.disposed \\|\\| state\\.mutable \\|\\| state\\.pin_count > 0 \\{[\\s\\S]*?if state\\.pin_count == 0 \\{[\\s\\S]*?state\\.backing = PixelBacking::Disposed;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.non_macos_text_calibration_and_canvas_zoom_snapping",
+      "file": "src/ProGPU/FerroUI.ProGPU/drawing_context.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.drawing_context_region_hits_discriminants_valid",
+      "pattern": "\\[28, 30, 31, 32, 32, 33, 34, 36\\][\\s\\S]*?pub\\(crate\\) fn text_coverage_transfer\\(color: progpu_native_color\\) -> u32[\\s\\S]*?pub\\(crate\\) fn is_snapped_ui_scale\\(scale: f64, target_scaling: Option<f64>\\) -> bool",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.oversized_path_and_vector_mask_viewport_clipping",
+      "file": "src/ProGPU/FerroUI.ProGPU/geometry.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.geometry_analytic_shape_discriminants_valid",
+      "pattern": "pub\\(crate\\) fn clip_to_device_rect\\(\\s*&self,\\s*transform: &Matrix,\\s*clip: Rect,\\s*tolerance: f64",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.non_macos_glyph_outline_unemboldened",
+      "file": "src/ProGPU/FerroUI.ProGPU/glyph_run.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.glyph_run_placement_discriminants_valid",
+      "pattern": "#\\[cfg\\(not\\(target_os = \\\"macos\\\"\\)\\)\\]\\s*const TEXT_WEIGHT_EM: f32 = 0\\.0;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.bitmap_wbmp_and_quiet_unsupported_codec",
+      "file": "src/ProGPU/FerroUI.ProGPU/bitmap.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.bitmap_clamp_bounds_and_mono",
+      "pattern": "notes::note_once_quiet\\(\\\"image-codec\\\", &message\\);[\\s\\S]*?fn decode_wbmp\\(file: &\\[u8\\]\\) -> io::Result<Self>",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.browser_target_reports_effective_scaling",
+      "file": "src/ProGPU/FerroUI.ProGPU/targets.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.targets_stride_align_idempotent",
+      "pattern": "surface\\.on_frame_presented\\(render_size, effective_scaling\\);",
+      "dotall": false
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.non_macos_text_calibration_and_canvas_zoom_snapping",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/drawing_context.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart01.drawing_context_region_hits_discriminants_valid",
+      "pattern": "\\[28, 30, 31, 32, 32, 33, 34, 36\\][\\s\\S]*?pub\\(crate\\) fn text_coverage_transfer\\(color: progpu_native_color\\) -> u32[\\s\\S]*?pub\\(crate\\) fn is_snapped_ui_scale\\(scale: f64, target_scaling: Option<f64>\\) -> bool",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.oversized_path_and_vector_mask_viewport_clipping",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/geometry.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart01.geometry_analytic_shape_discriminants_valid",
+      "pattern": "pub\\(crate\\) fn clip_to_device_rect\\(\\s*&self,\\s*transform: &Matrix,\\s*clip: Rect,\\s*tolerance: f64",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.non_macos_glyph_outline_unemboldened",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/glyph_run.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart01.glyph_run_placement_discriminants_valid",
+      "pattern": "#\\[cfg\\(not\\(target_os = \\\"macos\\\"\\)\\)\\]\\s*const TEXT_WEIGHT_EM: f32 = 0\\.0;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.bitmap_wbmp_and_quiet_unsupported_codec",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/bitmap.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_bitmap_row_copy_in_bounds",
+      "pattern": "fn decode_wbmp\\(file: &\\[u8\\]\\) -> io::Result<Self>[\\s\\S]*?notes::note_once_quiet\\(\\\"image-codec\\\", &message\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_browser.webgl_debug_renderer_info_guarded",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/webGlRenderTarget.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_rendering_web_gl_render_targe_type_contract",
+      "pattern": "context\\.getExtension\\(\\\"WEBGL_debug_renderer_info\\\"\\)[\\s\\S]*?UNMASKED_VENDOR_WEBGL \\|\\| pname === UNMASKED_RENDERER_WEBGL",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia.image_memory_vt_s3_fifo_caps_and_managed_ids",
+      "file": "src/Skia/FerroUI.Skia/image_memory.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.ImageMemory.skia_vt_s3_fifo_inactive_caps_strictly_below_gpui",
+      "pattern": "pub\\(crate\\) const INACTIVE_SMALL_MAX_BYTES: usize = 8 \\* 1024 \\* 1024;[\\s\\S]*?pub\\(crate\\) const INACTIVE_MAIN_MAX_BYTES: usize = 24 \\* 1024 \\* 1024;[\\s\\S]*?pub\\(crate\\) const IDLE_EVICT_FLUSHES: u64 = 180;[\\s\\S]*?return raw \\| 0x8000_0000;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia.graphite_band_recorder_budget_reduced_4x",
+      "file": "src/Skia/FerroUI.Skia/gpu/graphite/pipelined_layer.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.ImageMemory.skia_band_recorder_budget_reduced_4x",
+      "pattern": "const BAND_RECORDER_BUDGET: usize = 8 \\* 1024 \\* 1024;[\\s\\S]*?const BAND_RECORDER_BUDGET: usize = 16 \\* 1024 \\* 1024;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia.immutable_bitmap_cold_backing_pin_sound",
+      "file": "src/Skia/FerroUI.Skia/immutable_bitmap.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.ImageMemory.skia_cold_backing_pin_preserves_raw",
+      "pattern": "if state\\.disposed \\|\\| !state\\.allow_cold_compact \\|\\| state\\.pin_count > 0 \\{[\\s\\S]*?if state\\.pin_count == 0 \\{[\\s\\S]*?ColdBacking::Disposed",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.image_memory_vt_s3_fifo_and_shelf_atlas_partition",
+      "file": "src/Vello/FerroUI.Vello/image_memory.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.ImageMemory.vello_vt_s3_fifo_inactive_caps_strictly_below_gpui",
+      "pattern": "pub\\(crate\\) const ATLAS_SMALL_PAGE_DIM: u32 = 576;[\\s\\S]*?pub\\(crate\\) const ATLAS_LARGE_PAGE_DIM: u32 = 1088;[\\s\\S]*?pub\\(crate\\) const ATLAS_PAGE_TEXTURE_ID_BASE: u64 = 1u64 << 62;[\\s\\S]*?pub\\(crate\\) const INACTIVE_SMALL_MAX_BYTES: u64 = 8 \\* 1024 \\* 1024;[\\s\\S]*?pub\\(crate\\) const INACTIVE_MAIN_MAX_BYTES: u64 = 24 \\* 1024 \\* 1024;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.mipmap_and_cpu_cache_reduced_caps",
+      "file": "src/Vello/FerroUI.Vello/helpers/mipmap_helper.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.ImageMemory.vello_cpu_and_mip_caches_strictly_reduced",
+      "pattern": "const MIP_CACHE_MAX_BYTES: usize = 6 \\* 1024 \\* 1024;[\\s\\S]*?const MIP_CACHE_MAX_BYTES: usize = 12 \\* 1024 \\* 1024;[\\s\\S]*?pub\\(crate\\) fn try_cached_levels\\(",
+      "dotall": true
     }
   ]
 }
