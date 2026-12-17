@@ -311,6 +311,21 @@
       "reason": "WebGL-only `#[cfg(feature = \"hybrid-webgl\")]` memory-trim hook on the browser Vello WebGL backend; desktop C ABI callers trim GPU caches through `ferro_i_skia_gpu_trim_memory` and `ferro_i_skia_gr_context_trim_memory`."
     },
     {
+      "path": "ferroui_vello::scene::IVelloSceneSink::rendered_rects",
+      "kind": "trait_method",
+      "reason": "The Vello drawing context borrows damage rectangles from the scene sink's previous render. The borrow is tied to the Rust sink and is consumed by its framebuffer update."
+    },
+    {
+      "path": "ferroui_vello::scene::IVelloSceneSink::retained_pixel_target_size",
+      "kind": "trait_method",
+      "reason": "The Vello drawing context uses this internal sink query to decide whether it can retain the previous framebuffer instead of copying it. The retained target is managed by the Rust backend."
+    },
+    {
+      "path": "ferroui_vello::scene::IVelloSceneSink::fill_rect_with_web_gl_texture",
+      "kind": "trait_method",
+      "reason": "Browser-only Vello drawing operation borrowing the sink's Rust-managed WebGL texture. It depends on the same JavaScript WebGL context that owns the scene sink."
+    },
+    {
       "path": "ferroui_x11::x_shm::X11ShmImage::put_with_gc",
       "kind": "method",
       "reason": "Low-level X11 MIT-SHM present helper taking raw Xlib `XID` and `xlib::GC` handles (#2357); internal to the X11 software framebuffer path and not part of the cross-platform C ABI."
@@ -384,6 +399,46 @@
       "path": "ferroui_vello::gpu::VelloWgpuDevice::copy_texture_to_target",
       "kind": "method",
       "reason": "Low-level wgpu GPU texture-to-texture DMA copy helper taking raw `wgpu::Texture`/`wgpu::TextureView` handles (#2355); internal to the Vello wgpu backend and not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_markup_xaml_loader::back_end::merge_include_sources",
+      "kind": "function",
+      "reason": "Build-time XAML include-source collector returning `Vec<String>` (#2339); internal to the Rust XAML loader compiler pipeline and not part of the runtime C ABI."
+    },
+    {
+      "path": "ferroui_markup_xaml_loader::rust_emitter::AuxiliaryDocument",
+      "kind": "struct",
+      "reason": "Build-time Rust XAML emitter input descriptor with borrowed `&'a str` slices (#2339); internal to build-script codegen and not part of the runtime C ABI."
+    },
+    {
+      "path": "ferroui_markup_xaml_loader::rust_emitter::compile_documents_with_auxiliary",
+      "kind": "function",
+      "reason": "Build-time Rust XAML emitter entry point taking `&mut EmitterHost` and `&[AuxiliaryDocument]` (#2339); internal to build-script codegen and not part of the runtime C ABI."
+    },
+    {
+      "path": "ferroui_markup_xaml_loader::rust_emitter::generate_file_with_auxiliary",
+      "kind": "function",
+      "reason": "Build-time Rust XAML file emitter taking `&mut EmitterHost` and `&[AuxiliaryDocument]` (#2339); internal to build-script codegen and not part of the runtime C ABI."
+    },
+    {
+      "path": "ferroui_markup_xaml_loader::rust_emitter::generate_class_file_with_auxiliary",
+      "kind": "function",
+      "reason": "Build-time Rust XAML class file emitter taking `&mut EmitterHost` and `&[AuxiliaryDocument]` (#2339); internal to build-script codegen and not part of the runtime C ABI."
+    },
+    {
+      "path": "ferroui_markup_xaml_loader::rust_emitter::generate_file_with_runtime_types_auxiliary",
+      "kind": "function",
+      "reason": "Build-time Rust XAML runtime-types file emitter taking `&[AuxiliaryDocument]` (#2339); internal to build-script codegen and not part of the runtime C ABI."
+    },
+    {
+      "path": "ferroui_vello::helpers::pixel_format_helper::from_premul_rgba_rect",
+      "kind": "function",
+      "reason": "Vello internal premultiplied-RGBA sub-rectangle conversion helper taking a `(usize, usize, usize, usize)` tuple (#2370); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vello::vello_extensions::rounded_rect_path",
+      "kind": "function",
+      "reason": "Vello internal geometry helper returning a `kurbo::BezPath` for a rounded rectangle (#2370); external kurbo type not part of the cross-platform C ABI."
     }
   ]
 }
