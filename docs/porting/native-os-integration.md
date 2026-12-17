@@ -221,7 +221,31 @@ On a phone users expect the system date and time pickers, the system color picke
   `UseSystemPicker="False"`. Setting `IsDropDownOpen` in code opens the drawn popup.
 - **Events.** `ComboBox.DropDownOpened` and `DropDownClosed`, and `CalendarDatePicker.CalendarOpened`
   and `CalendarClosed`, are raised for the picker of the platform as for the drawn popup.
+- **Linking.** Each platform part is the `system-pickers` feature of its backend crate. A feature
+  arm of the top level that makes the pickers names all of their code, so without the feature an
+  application links none of it, and the controls show their drawn flyouts. On by default on
+  Android and iOS, where the system pickers are the default; opt-in on macOS (where the panels are
+  an option anyway) and in the browser (`ferroui-desktop/system-pickers`,
+  `ferroui-browser/system-pickers`), as the native text menu of the desktop, so that hello world
+  does not grow (docs/binary-size.md, section 10, rule 10).
 - **Tests.** `src/FerroUI.Controls/platform_picker_tests.rs`, against a fake platform.
+
+#### Android (#1853)
+
+`AndroidPlatformPickers`, created by the top level on first use, shows the pickers of the system
+through `org.ferroui.android.FerroPickers`:
+
+| Kind | Android | Notes |
+|---|---|---|
+| `Date` | `DatePickerDialog` | the range with `DatePicker.setMinDate` and `setMaxDate` (an empty range shows its minimum), a date outside it opens at the nearest end, the first day of the week of the request; only `GregorianCalendar` (other calendars keep the drawn flyout) |
+| `Time` | `TimePickerDialog` | the 12- or 24-hour clock of the control; the dialog shows every minute, so a picked time snaps down to `MinuteIncrement` |
+| `Item` | `ListPopupWindow` | anchored to a transparent view placed over the control inside the FerroUI view (a `FrameLayout`), as wide as the control, scrolled to the selected item, disabled items not pickable, long lists scroll |
+| `Color`, `Font` | none | the drawn pickers |
+
+The dialogs and the list follow the theme variant of the frame (`set_frame_theme_variant`), else
+the night mode of the system. A new picker closes the open one as dismissed; the result of an
+earlier picker is never read. The `system-pickers` feature of `ferroui-android` (on by default)
+compiles the Rust part. Tests: `android_platform_pickers.rs`.
 
 ### 3.8 Native context menus, menu bar, keyboard shortcuts and pointer (#1856)
 
