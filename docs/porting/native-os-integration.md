@@ -151,6 +151,22 @@ that sets `IsEnabled`. The initialisation states that `perform_feedback`, which 
 rule 10); until then that path is upstream's and names nothing of `HapticFeedback`, so a window
 application without such controls links none of it. The long press a hold adds to an element
 without a feedback type of its own plays once `HapticFeedback` is in use.
+iOS (#1837). `IosPlatformFeedback` keeps one UIKit generator per kind, created the first time the
+kind plays (nothing at start-up), from the view on iOS 17.5 and later
+(`feedbackGeneratorForView:`) and from the application before:
+
+| Kind | Generator |
+|---|---|
+| `SelectionChanged`, `LevelChanged`, `TextHandleMove` | `UISelectionFeedbackGenerator.selectionChanged` |
+| `Click`, `ToggleOn`, `ToggleOff` | `UIImpactFeedbackGenerator` light |
+| `LongPress` (`Hold`), `ThresholdReached` | `UIImpactFeedbackGenerator` medium |
+| `Alignment` | `UIImpactFeedbackGenerator` rigid |
+| `Confirm`, `Reject` | `UINotificationFeedbackGenerator` success, error |
+
+`touchesBegan:withEvent:` of the view calls `prepare()` on the generators that exist, so the
+feedback of the interaction that begins plays without the start-up latency of the Taptic Engine.
+The sound of a click (`FeedbackType` `Sound` or `Auto`) stays the system click sound. The user's
+System Haptics setting is honoured by UIKit; the simulator plays no haptics.
 Android (#1836). `AndroidPlatformFeedback` maps each kind to the `HapticFeedbackConstants` constant
 that fits it on the API level of the device and performs it with one
 `View.performHapticFeedback(int)` call on the view of the top level (no `VIBRATE` permission; the
