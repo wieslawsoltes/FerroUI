@@ -51691,7 +51691,7 @@
       "id": "src.ferro_ui_native.ferro_native_render_timer_fallback_no_panic",
       "file": "src/FerroUI.Native/ferro_native_render_timer.rs",
       "law": "FerroLean.Src.FerroUINative.RootFilesPart01.ferro_native_render_timer_fallback_no_panic",
-      "pattern": "(?s)registration_result != 0.*?self\\.fallback\\.set\\(DefaultRenderTimer::new\\(60\\)\\)"
+      "pattern": "(?s)register_tick\\(Some\\(&callback\\)\\) != 0.*?return false;"
     },
     {
       "id": "src.ferro_ui_native.ferro_native_text_input_method_rect_extents_nonneg",
