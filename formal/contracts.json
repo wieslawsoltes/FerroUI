@@ -58582,6 +58582,12 @@
       "dotall": true
     },
     {
+      "id": "pickers.capi_platform.browser_element_move_to",
+      "file": "src/FerroUI.CApi.Platform/include/ferroui_browser.h",
+      "law": "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_browser_contract",
+      "pattern": "FerroStatus ferro_browser_element_move_to\\("
+    },
+    {
       "id": "src.ferro_ui_browser.browser_render_surface_calibrated_greyscale_text_parameters",
       "file": "src/Browser/FerroUI.Browser/rendering/browser_render_surface.rs",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.RenderingFiles.rendering_browser_render_surface_lifecycle_close_fail_closed",
