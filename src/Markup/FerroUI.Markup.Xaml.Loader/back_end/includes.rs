@@ -19,11 +19,22 @@ const INCLUDE_ELEMENTS: [&str; 3] = ["MergeResourceInclude", "ResourceInclude", 
 /// A document that is not well formed has no includes: it fails when it is compiled or loaded,
 /// with the diagnostic of the parser, which a guess at its includes would not change.
 pub fn include_sources(xaml: &str) -> Vec<String> {
+    include_sources_matching(xaml, &INCLUDE_ELEMENTS)
+}
+
+/// The `Source` values of `MergeResourceInclude` elements of a document, in document order
+/// (#2310): the documents whose entries must be inlined into the including dictionary at compile
+/// time.
+pub fn merge_include_sources(xaml: &str) -> Vec<String> {
+    include_sources_matching(xaml, &["MergeResourceInclude"])
+}
+
+fn include_sources_matching(xaml: &str, elements: &[&str]) -> Vec<String> {
     let Ok(text) = XDocumentXamlParser::xml_text(xaml) else { return Vec::new() };
     let Ok(document) = roxmltree::Document::parse(&text) else { return Vec::new() };
     document
         .descendants()
-        .filter(|node| node.is_element() && INCLUDE_ELEMENTS.contains(&node.tag_name().name()))
+        .filter(|node| node.is_element() && elements.contains(&node.tag_name().name()))
         .filter_map(|node| node.attribute("Source"))
         .filter(|source| !source.is_empty() && !source.starts_with('{'))
         .map(str::to_string)
@@ -32,7 +43,23 @@ pub fn include_sources(xaml: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::include_sources;
+    use super::{include_sources, merge_include_sources};
+
+    #[test]
+    fn merge_include_sources_selects_only_merge_resource_includes() {
+        let xaml = r#"<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceInclude Source="ferres://app/shadow/Base.xaml" />
+    <MergeResourceInclude Source="ferres://app/shadow/Radii.xaml" />
+    <MergeResourceInclude Source="shadow/Semantic.xaml" />
+    <MergeResourceInclude Source="{Binding Dynamic}" />
+  </ResourceDictionary.MergedDictionaries>
+</ResourceDictionary>"#;
+        assert_eq!(
+            merge_include_sources(xaml),
+            ["ferres://app/shadow/Radii.xaml", "shadow/Semantic.xaml"]
+        );
+    }
 
     #[test]
     fn include_sources_are_found_in_document_order() {

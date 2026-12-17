@@ -132,7 +132,7 @@ theorem contains_intersect (a b : HoldAxis) (x : FVal)
   cases b with | mk bl bh =>
   cases al <;> cases ah <;> cases bl <;> cases bh <;> cases x <;>
     simp only [FVal.isNaN, isPosInf, intersect, contains, FVal.maxF, FVal.minF, FVal.le, FVal.lt,
-      Bool.false_or, Bool.or_false, Bool.true_or, Bool.or_true, Bool.true_and, Bool.and_true,
+      Bool.or_false, Bool.or_true, Bool.and_true,
       Bool.false_and, Bool.and_false, Bool.false_eq_true, ↓reduceIte] at ha1 ha2 hb1 hb2 hx ⊢ <;>
     try contradiction <;> try rfl
   · exact le_max_int_iff _ _ _
