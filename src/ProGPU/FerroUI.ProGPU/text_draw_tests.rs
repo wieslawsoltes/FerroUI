@@ -133,11 +133,16 @@ fn text_covers_its_outlines_with_the_weight_of_the_platform() {
 
     let (atlas_ink, path_ink) = (atlas.ink_in(0..WIDTH, 0..HEIGHT), path.ink_in(0..WIDTH, 0..HEIGHT));
     assert!(atlas_ink > 100_000, "the text is drawn: {atlas_ink}");
-    // The edges of the text lie a fifth of a pixel outside the outline sideways at this size,
-    // twice that upwards and not at all downwards: more ink than the fill of the outlines,
-    // and not a bold.
     let ratio = atlas_ink as f64 / path_ink as f64;
-    assert!((1.04..1.25).contains(&ratio), "the ink of the text over the ink of its outlines: {atlas_ink} against {path_ink}");
+    if cfg!(target_os = "macos") {
+        // On macOS, edges expand to match CoreText font smoothing: more ink than plain outlines,
+        // and not a bold.
+        assert!((1.04..1.25).contains(&ratio), "the ink of the text over the ink of its outlines: {atlas_ink} against {path_ink}");
+    } else {
+        // On browser, Linux, Windows, and Android, calibrated text preserves true font outlines
+        // without CoreText dilation (matching FreeType/DirectWrite/Chrome DOM within 5%).
+        assert!((0.95..1.05).contains(&ratio), "the ink of the text over the ink of its outlines: {atlas_ink} against {path_ink}");
+    }
     // The text covers its outlines: no pixel has clearly less ink than the fill, and only
     // edges differ. An edge that faces down is where the fill has it; the fill is sampled on
     // a grid of four and the text on a grid of eight, which reads the same edge up to an
@@ -615,3 +620,146 @@ fn try_build_glyph_run_geometry_returns_monochrome_outlines_and_rejects_color_fo
 
     scope.dispose();
 }
+
+#[test]
+fn fractional_target_scaling_snaps_upright_text_instead_of_resampling_free_mipmap() {
+    let Some(engine) = engine() else { return };
+    let black = black();
+    let text = run("Materials", 14.0, Point::new(4.0, 20.0));
+    let scale = 1.8;
+
+    let snapped = render(&engine, |context| {
+        let mut ctx = std::mem::replace(context, ProGpuDrawingContext::new(SceneBuilder::new(), None))
+            .with_target_scaling(scale);
+        ctx.set_transform(Matrix::create_scale(scale, scale));
+        ctx.draw_glyph_run(Some(&black), &text);
+        *context = ctx;
+    });
+    let free = render(&engine, |context| {
+        context.set_transform(Matrix::create_scale(scale, scale));
+        context.draw_glyph_run(Some(&black), &text);
+    });
+
+    // At 1.8x, snapped text rasterizes directly at 14 * 1.8 = 25.2 px with exact baseline
+    // grid alignment instead of bilinearly downsampling a ~32 px Placement::Free mipmap,
+    // producing measurably sharper full-ink glyph interiors (higher solid-pixel ratio) and
+    // distinct pixel output from the continuous-zoom Placement::Free path.
+    let solid_ratio = |frame: &Frame| -> (u64, u64) {
+        let mut solid = 0u64;
+        let mut lit = 0u64;
+        for y in 0..HEIGHT {
+            for x in 0..WIDTH {
+                let ink = frame.ink(x, y);
+                if ink > 12 {
+                    lit += 1;
+                    if ink >= 200 {
+                        solid += 1;
+                    }
+                }
+            }
+        }
+        (solid, lit)
+    };
+    let (snapped_solid, snapped_lit) = solid_ratio(&snapped);
+    let (free_solid, free_lit) = solid_ratio(&free);
+    assert!(snapped_lit > 100 && free_lit > 100, "both renders must draw visible text");
+    assert_ne!(
+        snapped.pixels, free.pixels,
+        "1.8x with matching target_scaling must use Placement::Snapped rather than Placement::Free"
+    );
+    let snapped_pct = snapped_solid as f64 / snapped_lit as f64;
+    let free_pct = free_solid as f64 / free_lit as f64;
+    assert!(
+        snapped_pct > free_pct,
+        "snapped 1.8x text should have sharper solid stems than bilinearly resampled Free mipmap: snapped={snapped_pct:.3} ({snapped_solid}/{snapped_lit}) vs free={free_pct:.3} ({free_solid}/{free_lit})"
+    );
+}
+
+#[test]
+fn dark_theme_text_avoids_coretext_bloat_on_non_macos_and_is_monotone() {
+    use progpu_native_sys::progpu::progpu_native_color;
+
+    let samples = [
+        progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 },
+        progpu_native_color { r: 0.25, g: 0.25, b: 0.25, a: 1.0 },
+        progpu_native_color { r: 0.50, g: 0.50, b: 0.50, a: 1.0 },
+        progpu_native_color { r: 160.0 / 255.0, g: 160.0 / 255.0, b: 168.0 / 255.0, a: 1.0 },
+        progpu_native_color { r: 0.85, g: 0.85, b: 0.85, a: 1.0 },
+        progpu_native_color { r: 1.0, g: 1.0, b: 1.0, a: 1.0 },
+    ];
+    let transfers: Vec<u32> = samples.iter().copied().map(crate::drawing_context::text_coverage_transfer).collect();
+    for pair in transfers.windows(2) {
+        assert!(pair[0] <= pair[1], "text_coverage_transfer must be monotone in luminance: {transfers:?}");
+    }
+    if cfg!(target_os = "macos") {
+        assert_eq!(transfers[0], 28);
+        assert_eq!(*transfers.last().unwrap(), 56);
+    } else {
+        assert_eq!(transfers[0], 28);
+        assert!(*transfers.last().unwrap() <= 36, "non-macOS white text must avoid CoreText over-emboldening: {transfers:?}");
+    }
+
+    let Some(engine) = engine() else { return };
+    let text = run("Materials", 16.0, Point::new(8.0, 26.0));
+    let bg = Color::from_rgb(20, 20, 24);
+    for color in [Color::from_rgb(160, 160, 168), Color::from_rgb(255, 255, 255)] {
+        let brush = ImmutableSolidColorBrush::new(color);
+        let draw_dark = |hinting: TextHintingMode| {
+            let mut context = ProGpuDrawingContext::new(SceneBuilder::new(), None);
+            context.clear(bg);
+            context.push_text_options(TextOptions { text_hinting_mode: hinting, ..Default::default() });
+            context.draw_glyph_run(Some(&brush), &text);
+            context.pop_text_options();
+            let (mut scene, error) = context.finish();
+            assert!(error.is_none(), "recording: {error:?}");
+            present(&engine, &mut scene)
+        };
+        let styled = draw_dark(TextHintingMode::Unspecified);
+        let plain = draw_dark(TextHintingMode::None);
+        let ink = |frame: &Frame| -> u64 {
+            let mut total = 0u64;
+            for y in 0..HEIGHT {
+                for x in 0..WIDTH {
+                    let [r, g, b, _] = frame.rgba(x, y);
+                    total += u64::from(r.abs_diff(bg.r)) + u64::from(g.abs_diff(bg.g)) + u64::from(b.abs_diff(bg.b));
+                }
+            }
+            total
+        };
+        let ratio = ink(&styled) as f64 / ink(&plain).max(1) as f64;
+        if cfg!(target_os = "macos") {
+            assert!(ratio > 1.08 && ratio < 1.55, "macOS dark text weight ratio: {ratio:.3}");
+        } else {
+            assert!(
+                (0.95..=1.18).contains(&ratio),
+                "non-macOS dark text ({color:?}) must match FreeType/Skia weight without CoreText bloat: ratio={ratio:.3}"
+            );
+        }
+    }
+}
+
+#[test]
+fn canvas_zoom_with_known_target_scaling_does_not_snap_at_quarter_integers() {
+    use crate::drawing_context::is_snapped_ui_scale;
+
+    assert!(is_snapped_ui_scale(1.0, Some(1.0)));
+    assert!(is_snapped_ui_scale(1.8, Some(1.8)));
+    assert!(is_snapped_ui_scale(2.0, Some(2.0)));
+
+    // Continuous canvas zoom sweeping across quarter-integers must stay on Placement::Free
+    // when the target DPR is known, preventing zoom-level flicker at 1.25x, 1.5x, 1.75x, 2.0x, ...
+    for zoom in [0.5, 0.75, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 3.0] {
+        assert!(!is_snapped_ui_scale(zoom, Some(1.0)), "zoom {zoom} on 1x surface must not snap");
+    }
+    for zoom in [0.5, 1.0, 1.25, 1.5, 1.75, 2.25, 2.5, 3.0] {
+        assert!(!is_snapped_ui_scale(zoom, Some(2.0)), "zoom {zoom} on 2x surface must not snap");
+    }
+
+    // Legacy fallback when target scaling is unknown preserves quarter-integer UI snapping.
+    assert!(is_snapped_ui_scale(1.0, None));
+    assert!(is_snapped_ui_scale(1.25, None));
+    assert!(is_snapped_ui_scale(1.5, None));
+    assert!(is_snapped_ui_scale(2.0, None));
+    assert!(!is_snapped_ui_scale(1.8, None));
+}
+

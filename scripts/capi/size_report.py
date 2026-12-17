@@ -406,7 +406,7 @@ def selection_environment(source, manifest, directory, name):
         environment = json.load(file).get("environment", {})
     if "FERROUI_CAPI_TABLE" not in environment:
         return {}
-    return {name: os.path.join(out, value) if name == "FERROUI_CAPI_TABLE" else value
+    return {name: os.path.join(out, value) if name in ("FERROUI_CAPI_TABLE", "FERROUI_CAPI_EVENTS") else value
             for name, value in environment.items()}
 
 

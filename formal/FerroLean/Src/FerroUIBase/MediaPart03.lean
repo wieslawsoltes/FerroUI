@@ -134,7 +134,7 @@ theorem bidi_implicit_bounded_126 (level add : Nat) (h : level ≤ BIDI_MAX_DEPT
 
 theorem bidi_l2_reverse_involutive {α : Type} (xs : List α) :
     xs.reverse.reverse = xs ∧ xs.reverse.length = xs.length :=
-  ⟨List.reverse_reverse xs, List.length_reverse xs⟩
+  ⟨List.reverse_reverse xs, List.length_reverse⟩
 
 /-- Clamping `position_measure` to `[shift, position_wrap]` guarantees `shift ≤ measure ≤ wrap`
     and prevents unsigned underflow `position_measure - shift` on `CR + SP` / `CR + CR`
