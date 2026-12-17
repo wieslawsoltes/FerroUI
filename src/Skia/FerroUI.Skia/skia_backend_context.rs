@@ -120,7 +120,7 @@ impl IPlatformRenderInterfaceContext for SkiaContext {
             use_scaled_drawing: false,
         };
 
-        let render_target = SurfaceRenderTarget::new(create_info);
+        let render_target = SurfaceRenderTarget::new(create_info).with_flush_on_frame_end(true);
 
         if let Some(gr) = gr {
             gr.dispose();
