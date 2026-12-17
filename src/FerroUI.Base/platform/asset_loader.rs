@@ -1,6 +1,10 @@
-use super::{AssetAssembly, AssetStream, IAssetLoader};
+use super::{
+    AssetAssembly, AssetStream, IAssetLoader, ResourceDestination, WebResourceError,
+    WebResourceFuture, WebResourceLease, WebResourceLoader, WebResourceRequest,
+};
 use crate::utilities::UriRef;
 use crate::{FerroLocator, LocatorExtensions};
+use ferroui_system::threading::CancellationToken;
 use std::rc::Rc;
 
 /// The scheme of the URIs that identify assets registered by a crate:
@@ -60,5 +64,42 @@ impl AssetLoader {
     /// Removes all cached assembly descriptors.
     pub fn invalidate_assembly_cache_all() {
         Self::get_asset_loader().invalidate_assembly_cache_all()
+    }
+
+    /// Returns `true` if the registered [`IWebResourceLoader`](super::IWebResourceLoader) can load
+    /// `uri` asynchronously (embedded `ferres:`/`resm:`, `data:`, `file:`, `https:`, or any custom
+    /// registered scheme).
+    pub fn can_load_async(uri: &UriRef, base_uri: Option<&url::Url>) -> bool {
+        let request = WebResourceRequest::new(uri.clone()).with_base_uri(base_uri.cloned());
+        WebResourceLoader::can_load(&request)
+    }
+
+    /// Asynchronously loads any asset or web resource URI through the registered
+    /// [`IWebResourceLoader`](super::IWebResourceLoader), returning an RAII [`WebResourceLease`].
+    ///
+    /// Dropping the returned lease releases cache tracking deterministically.
+    pub fn load_bytes_async(
+        uri: &UriRef,
+        base_uri: Option<&url::Url>,
+        cancellation_token: &CancellationToken,
+    ) -> WebResourceFuture<Result<WebResourceLease, WebResourceError>> {
+        let request = WebResourceRequest::new(uri.clone())
+            .with_base_uri(base_uri.cloned())
+            .with_destination(ResourceDestination::Generic);
+        WebResourceLoader::load(request, cancellation_token)
+    }
+
+    /// Asynchronously opens any asset or web resource URI as a readable, seekable [`AssetStream`]
+    /// through the registered [`IWebResourceLoader`](super::IWebResourceLoader).
+    pub fn open_async(
+        uri: &UriRef,
+        base_uri: Option<&url::Url>,
+        cancellation_token: &CancellationToken,
+    ) -> WebResourceFuture<std::io::Result<Box<dyn AssetStream>>> {
+        let fut = Self::load_bytes_async(uri, base_uri, cancellation_token);
+        Box::pin(async move {
+            let lease = fut.await.map_err(std::io::Error::from)?;
+            Ok(lease.to_stream())
+        })
     }
 }
