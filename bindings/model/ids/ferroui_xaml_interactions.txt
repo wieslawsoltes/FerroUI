@@ -193,3 +193,8 @@
 192	method ferroui_xaml_interactions::SaveFilePickerBehaviorBase::set_file_type_choices
 193	method ferroui_xaml_interactions::SaveFilePickerBehaviorBase::show_overwrite_prompt
 194	method ferroui_xaml_interactions::SaveFilePickerBehaviorBase::set_show_overwrite_prompt
+195	method ferroui_xaml_interactions::PickerActionBase::resolve_suggested_start_location
+196	method ferroui_xaml_interactions::PickerBehaviorBase::resolve_suggested_start_location
+197	method ferroui_xaml_interactions::OpenFilePickerBehaviorBase::execute
+198	method ferroui_xaml_interactions::OpenFolderPickerBehaviorBase::execute
+199	method ferroui_xaml_interactions::SaveFilePickerBehaviorBase::execute
