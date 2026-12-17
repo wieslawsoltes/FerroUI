@@ -94,7 +94,7 @@ theorem with_bidi_level_preserves_order (oldLevel newLevel : Nat) (cs : List Nat
       have hn1 : (newLevel % 2 == 0) = false := by
         simp only [beq_eq_false_iff_ne]; omega
       simp only [hn1, Bool.false_eq_true, ↓reduceIte]
-      exact ⟨reverse_non_dec_is_non_inc cs h, List.length_reverse cs⟩
+      exact ⟨reverse_non_dec_is_non_inc cs h, List.length_reverse⟩
     · simp only [ho, Bool.false_eq_true, ↓reduceIte] at h
       have ho1 : oldLevel % 2 = 1 := by
         have : oldLevel % 2 ≠ 0 := by simpa using ho
@@ -102,7 +102,7 @@ theorem with_bidi_level_preserves_order (oldLevel newLevel : Nat) (cs : List Nat
       have hn0 : (newLevel % 2 == 0) = true := by
         simp only [beq_iff_eq]; omega
       simp only [hn0, ↓reduceIte]
-      exact ⟨reverse_non_inc_is_non_dec cs h, List.length_reverse cs⟩
+      exact ⟨reverse_non_inc_is_non_dec cs h, List.length_reverse⟩
 
 /-- Zero-glyph `ShapedBuffer` split conservation (`shaped_buffer.rs:866, 946`):
     splitting a 0-glyph run of UTF-16 length `n` at `k ≤ n` yields two valid 0-glyph runs

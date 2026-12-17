@@ -16,7 +16,6 @@ theorem switch_sink_generation_gate_and_completion_condition
     acceptInner true latest latest = false ∧
     (shouldComplete outerDone hasInner = true ↔ outerDone = true ∧ hasInner = false) := by
   unfold acceptInner shouldComplete
-  have hne : ¬ (latest = latest + 1) := by omega
-  cases disposed <;> cases outerDone <;> cases hasInner <;> simp [hne]
+  cases disposed <;> cases outerDone <;> cases hasInner <;> simp
 
 end FerroLean.Src.FerroUIReactiveUI.Mixins

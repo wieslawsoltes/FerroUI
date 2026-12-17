@@ -87,6 +87,18 @@ const NO_PROBE_ANSWER = `(() => {
 const NO_SERVICE_WORKERS = "delete Navigator.prototype.serviceWorker;";
 // A page that never becomes isolated, whatever the headers of its responses say.
 const NEVER_ISOLATED = "Object.defineProperty(globalThis, 'crossOriginIsolated', { get: () => false, configurable: true });";
+// Simulates a browser/device that refuses the threaded module's shared WebAssembly.Memory allocation
+// at start-up (while still allowing the 1-page probe in `hasSharedMemory()`).
+const REFUSE_THREADED_MEMORY = `(() => {
+    const OriginalMemory = WebAssembly.Memory;
+    WebAssembly.Memory = function (descriptor) {
+        if (descriptor && descriptor.shared && Number(descriptor.initial) > 1) {
+            throw new RangeError("WebAssembly.Memory(): could not allocate shared memory (simulated OOM)");
+        }
+        return new OriginalMemory(descriptor);
+    };
+    WebAssembly.Memory.prototype = OriginalMemory.prototype;
+})();`;
 
 /** Waits until the application has started and a frame was drawn; resolves to where the frames are drawn. */
 async function started(page) {
@@ -269,5 +281,27 @@ check("a page that is still not isolated after the reload is not reloaded again 
     assert(/earlier in this session/.test(again.reason), `the reason of the next load is: ${again.reason}`);
     loads(page, 3);
 }, { initScript: NEVER_ISOLATED });
+
+check("when creating the threaded module fails with out-of-memory, the loader falls back to the single-threaded module and remembers it", async (page) => {
+    const rendering = await started(page);
+    const loaded = await page.evaluate("({ threads: ferrouiModule.threads, reason: ferrouiModule.reason, site: ferrouiModule.site })");
+    assert(loaded.site === "both", `the loader took the site for one with ${loaded.site} module`);
+    assert(loaded.threads === false, `expected fallback to non-threaded module, got threads=${loaded.threads} (${loaded.reason})`);
+    assert(/could not be created/.test(loaded.reason), `unexpected fallback reason: ${loaded.reason}`);
+    assert(rendering.on_render_thread === "false" && rendering.other_thread === "false" && rendering.render_thread === "0",
+        `the fallback module did not draw on the page thread: ${JSON.stringify(rendering)}`);
+    assert(await page.evaluate("sessionStorage.getItem('ferroui-loader-threads-failed')") === "1", "the failure was not recorded for the session");
+    assert(page.errors.length === 0, `errors were logged during fallback:\n${page.errors.join("\n")}`);
+    loads(page, 1);
+    // On a reload in the same session, the loader skips the threaded module immediately without requesting it.
+    await page.evaluate(`globalThis.${application.global} = undefined`);
+    await page.send("Page.reload");
+    await sleep(500);
+    const again = await started(page);
+    const reloaded = await page.evaluate("({ threads: ferrouiModule.threads, reason: ferrouiModule.reason })");
+    assert(reloaded.threads === false && /earlier in this session/.test(reloaded.reason), `unexpected reload decision: ${JSON.stringify(reloaded)}`);
+    assert(again.on_render_thread === "false" && again.render_thread === "0", `reloaded fallback rendering: ${JSON.stringify(again)}`);
+    loads(page, 2);
+}, { isolated: true, initScript: REFUSE_THREADED_MEMORY });
 
 await run(checks);

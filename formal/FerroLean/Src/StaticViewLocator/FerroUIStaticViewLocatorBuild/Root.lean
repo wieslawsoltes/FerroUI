@@ -9,6 +9,6 @@ namespace FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocatorBuild.Root
     `mapped` in place while iterating candidates!) makes the result invariant to iteration order! -/
 theorem svl_immutable_snapshot_order_independent {K V : Type} (f : K → V) (xs : List K) :
     (xs.reverse).map f = (xs.map f).reverse :=
-  List.map_reverse f xs
+  List.map_reverse
 
 end FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocatorBuild.Root
