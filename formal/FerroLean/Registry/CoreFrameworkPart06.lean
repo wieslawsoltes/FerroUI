@@ -151,6 +151,7 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIView.KeyedReconcilerAndOwnerElision.for_reconcile_owner_conservation_and_dup_key_safe" "Reactive/Reconciler" "src/FerroUI.View/mount.rs" "L1161-L1228" "Keyed For reconciler conserves all Owners (0 leaks even on duplicate keys) and preserves identity for unchanged entries.",
   LawEntry.mk "FerroLean.Src.FerroUIView.KeyedReconcilerAndOwnerElision.patch_list_lis_move_count_exact_and_no_underflow" "Reactive/Reconciler" "src/FerroUI.View/mount.rs" "L240-L315" "Consumed-slot patch_list prevents duplicate-control underflow and performs minimal kept-LIS moves.",
   LawEntry.mk "FerroLean.Src.FerroUIView.KeyedReconcilerAndOwnerElision.static_owner_elision_sound_and_barrier" "Reactive/Reconciler" "src/FerroUI.View/mount.rs" "L902-L905" "Issue #811 static owner elision yields exact same disposal sequence (0 orphans, 0 double-dispose) and enforces elision barriers.",
+  LawEntry.mk "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.standalone_group_schedule_exported_isolation_and_order" "BuildTasks/Xaml" "src/FerroUI.Build.Tasks/lib.rs" "L1490-L1620" "Exported standalone XamlGroups schedule before class groups with count preservation while .internal() groups remain isolated.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.DiagnosticsFiles.diagnostics_memory_diagnostics_unit_and_balance" "coreFramework" "src/FerroUI.Base/diagnostics/memory_diagnostics.rs" "L17-L120" "MemoryCounterUnit discriminants [0, 1] are distinct, bitmap accounting conserves totals, and byte-format unit index stays below 4."
 ]
 

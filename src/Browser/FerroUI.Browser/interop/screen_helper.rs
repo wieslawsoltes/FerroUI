@@ -47,6 +47,9 @@ extern "C" {
     /// The orientation of a screen as the value of `ScreenOrientation`.
     #[wasm_bindgen(js_namespace = ScreenHelper, js_name = getCurrentOrientation)]
     pub fn get_current_orientation(screen: &JsObject) -> i32;
+
+    #[wasm_bindgen(js_namespace = ScreenHelper, js_name = getScreenForElement)]
+    fn get_screen_for_element_raw(element: &JsObject, fallback_window: &JsObject) -> JsObject;
 }
 
 /// Requests the details of the screens if a previous session was given the
@@ -60,4 +63,10 @@ pub fn check_permissions(global_this: &JsObject) {
 pub async fn request_detailed_screens(global_this: &JsObject) -> PromiseOutcome<bool> {
     let result = await_promise(&request_detailed_screens_raw(global_this)).await?;
     Ok(result.as_bool().unwrap_or(false))
+}
+
+/// Returns the browser screen containing `element`'s owner window, falling back
+/// to `fallback_window`.
+pub fn get_screen_for_element(element: &JsObject, fallback_window: &JsObject) -> Option<JsObject> {
+    super::non_null(get_screen_for_element_raw(element, fallback_window))
 }

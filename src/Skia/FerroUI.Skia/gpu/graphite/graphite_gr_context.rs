@@ -1,6 +1,7 @@
 use super::pipelined_layer::{BandParts, BandPool};
 use super::GraphitePrewarmContext;
 use crate::gpu::{ISkiaGrContext, SkiaGpuBackend, SkiaPrewarm};
+use crate::image_memory::{effective_inactive_caps, VtS3FifoPolicy};
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_base::rendering::composition::frames::{FrameError, FrameLease, GpuCompletion};
 use skia_safe::gpu::graphite::{self, InsertRecordingInfo};
@@ -13,7 +14,7 @@ use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::Instant;
 
 /// Every how many flushes without an upload the uploaded images that nothing else holds are
@@ -33,7 +34,7 @@ pub(crate) fn uploaded_image_sweep_due(flush: u64, last_upload_flush: u64) -> bo
 /// second.
 pub(crate) const DEFERRED_CLEANUP_INTERVAL: u64 = 120;
 /// How long a resource has to be unused before the periodic cleanup frees it.
-const DEFERRED_CLEANUP_AGE_MS: i64 = 3_000;
+const DEFERRED_CLEANUP_AGE_MS: i64 = 1_500;
 
 /// The submit info of a flush: a frame boundary with the frame's id (`fMarkBoundary`,
 /// `fFrameID`), so that Graphite knows where a frame ends. skia-safe has no setter, so the
@@ -121,6 +122,19 @@ fn perform_deferred_cleanup_ms(context: &mut graphite::Context, recorder: &mut g
     }
 }
 
+/// Asks the Graphite `Context` alone to free resources unused for at least `age_ms` ms.
+/// Safe to invoke under `SharedContext::lock()` from a background idle reclaim helper.
+#[cfg(not(target_os = "emscripten"))]
+fn perform_context_deferred_cleanup_ms(context: &mut graphite::Context, age_ms: i64) {
+    let age = || unsafe { std::mem::transmute::<i64, skia_bindings::std_chrono_milliseconds>(age_ms) };
+    let no_limit = || skia_bindings::__BindgenOpaqueArray([0u64; 2]);
+    // SAFETY: `RefHandle` is `repr(transparent)` over the owned native `Context` pointer.
+    unsafe {
+        let context = *(context as *mut graphite::Context).cast::<*mut skia_bindings::skgpu_graphite_Context>();
+        (*context).performDeferredCleanup(age(), no_limit());
+    }
+}
+
 fn perform_deferred_cleanup(context: &mut graphite::Context, recorder: &mut graphite::Recorder) {
     perform_deferred_cleanup_ms(context, recorder, DEFERRED_CLEANUP_AGE_MS);
 }
@@ -134,6 +148,43 @@ fn check_async_work_completion(context: &mut graphite::Context) {
         (*context).checkAsyncWorkCompletion();
     }
 }
+
+/// Schedules a debounced background poll (`checkAsyncWorkCompletion` + `performDeferredCleanup(0)`)
+/// so freed Metal/Vulkan textures are reclaimed promptly even when the app goes completely idle
+/// with zero subsequent frames.
+#[cfg(not(target_os = "emscripten"))]
+fn schedule_idle_context_cleanup(context: Weak<SharedContext>) {
+    use std::sync::mpsc::{self, SyncSender};
+    use std::sync::OnceLock;
+    static RECLAIMER: OnceLock<SyncSender<Weak<SharedContext>>> = OnceLock::new();
+    let tx = RECLAIMER.get_or_init(|| {
+        let (tx, rx) = mpsc::sync_channel::<Weak<SharedContext>>(32);
+        let _ = std::thread::Builder::new()
+            .name("ferroui-skia-reclaim".into())
+            .spawn(move || {
+                while let Ok(mut pending) = rx.recv() {
+                    // Coalesce bursty flushes before polling once after the GPU finishes.
+                    std::thread::sleep(std::time::Duration::from_millis(120));
+                    while let Ok(newer) = rx.try_recv() {
+                        pending = newer;
+                    }
+                    if let Some(shared) = pending.upgrade() {
+                        if let Some(mut ctx) = shared.try_lock() {
+                            if !ctx.is_device_lost() {
+                                check_async_work_completion(&mut ctx);
+                                perform_context_deferred_cleanup_ms(&mut ctx, 0);
+                            }
+                        }
+                    }
+                }
+            });
+        tx
+    });
+    let _ = tx.try_send(context);
+}
+
+#[cfg(target_os = "emscripten")]
+fn schedule_idle_context_cleanup(_context: Weak<SharedContext>) {}
 
 /// Updates the GPU cache budget on both the Graphite context and its main recorder.
 fn set_graphite_budgets(context: &mut graphite::Context, recorder: &mut graphite::Recorder, bytes: usize) {
@@ -186,12 +237,29 @@ pub(super) fn perform_recorder_cleanup(recorder: &mut graphite::Recorder, age_ms
     }
 }
 
-/// An image that was uploaded for drawing: the image it was made from and
+/// Tracks liveness of the source image without pinning raw CPU pixel buffers for managed bitmaps.
+enum UploadedImageSource {
+    /// Zero-byte liveness token held by `ImmutableBitmap` / `WriteableBitmapImpl`.
+    Token(Weak<()>),
+    /// Fallback for raw `skia_safe::Image` callers (`SurfaceRenderTarget`, `ImageBrush`).
+    RasterImage(Image),
+}
+
+impl UploadedImageSource {
+    fn is_in_use(&self) -> bool {
+        match self {
+            Self::Token(weak) => weak.strong_count() > 0,
+            // A handle may move to another thread exactly when it is the only
+            // reference to its object: that is the reference count test.
+            Self::RasterImage(image) => !image.can_send(),
+        }
+    }
+}
+
+/// An image that was uploaded for drawing: its liveness handle and
 /// its single texture on the recorder (upgraded in-place when mipmaps are needed).
 struct UploadedImage {
-    /// Keeps the unique id of the image from being reused and tells, by its
-    /// reference count, whether anything else still holds the image.
-    source: Image,
+    source: UploadedImageSource,
     /// The texture of the image (either non-mipmapped or mipmapped); `None` when upload failed.
     texture: Option<Image>,
     /// Whether `texture` already has mipmaps (can be sampled both with and without mipmaps).
@@ -207,9 +275,7 @@ struct UploadedImage {
 impl UploadedImage {
     /// Whether the image is still held by something other than this entry.
     fn is_source_in_use(&self) -> bool {
-        // A handle may move to another thread exactly when it is the only
-        // reference to its object: that is the reference count test.
-        !self.source.can_send()
+        self.source.is_in_use()
     }
 }
 
@@ -255,6 +321,11 @@ struct GraphiteState {
     uploaded_images: HashMap<u32, UploadedImage>,
     /// Total estimated GPU bytes currently held by `uploaded_images`.
     uploaded_image_bytes: usize,
+    /// Scan-resistant VT-S3-FIFO eviction policy bounding inactive GPU image bytes strictly below
+    /// GPUI's 64 MiB cap while protecting active-frame images.
+    policy: VtS3FifoPolicy,
+    /// Scratch buffer reused when collecting VT-S3-FIFO eviction victims.
+    evict_scratch: Vec<u32>,
     /// Maximum GPU bytes `uploaded_images` and Graphite caches may retain.
     max_gpu_bytes: usize,
     /// Last seen global bitmap-retirement generation for instant eviction.
@@ -383,11 +454,14 @@ impl GraphiteGrContext {
         crate::graphite_metal_ownership::report_once();
         let mut recorder = context.make_recorder(None)?;
         set_graphite_budgets(&mut context, &mut recorder, max_gpu_bytes);
+        let (small_cap, main_cap) = effective_inactive_caps(max_gpu_bytes);
         Some(Self {
             state: RefCell::new(Some(GraphiteState {
                 bands: BandPool::default(),
                 uploaded_images: HashMap::new(),
                 uploaded_image_bytes: 0,
+                policy: VtS3FifoPolicy::new(small_cap, main_cap),
+                evict_scratch: Vec::new(),
                 max_gpu_bytes,
                 last_retired_generation: crate::gpu::retired_image_generation(),
                 retired_scratch: Vec::new(),
@@ -688,14 +762,18 @@ impl GraphiteGrContext {
             state.bands.release();
         }
 
-        // Reclaim disposed images deterministically on every flush, then enforce the GPU byte
-        // budget via LRU eviction of entries not drawn during the current flush.
+        // Reclaim disposed images deterministically on every flush, then enforce scan-resistant
+        // VT-S3-FIFO inactive caps (`<= 32/16/12 MiB`) plus the hard GPU byte cap while keeping
+        // entries drawn in the current flush protected.
         let mut freed_bytes = Self::reclaim_retired_and_unused_images(state, flush);
+        freed_bytes = freed_bytes.saturating_add(Self::evict_policy_victims(state, flush, Some(flush)));
         freed_bytes = freed_bytes.saturating_add(Self::evict_uploaded_images_over_budget(state, Some(flush)));
         if freed_bytes > 0 {
-            // Keep polling async GPU completion for the next few flushes so Metal/Vulkan textures
-            // freed by the just-submitted command buffer are purged as soon as the GPU finishes.
+            // Keep polling async GPU completion for the next few flushes AND schedule an idle
+            // background cleanup poll so Metal/Vulkan textures freed by the just-submitted command
+            // buffer are purged even if zero subsequent frames arrive.
             state.purge_countdown = state.purge_countdown.max(4);
+            schedule_idle_context_cleanup(Arc::downgrade(&state.context));
         }
         if state.purge_countdown > 0 {
             state.purge_countdown -= 1;
@@ -713,12 +791,13 @@ impl GraphiteGrContext {
         let overflowed =
             crate::gpu::collect_retired_image_ids(&mut state.last_retired_generation, &mut state.retired_scratch);
         if overflowed || uploaded_image_sweep_due(flush, state.last_upload_flush) {
-            state.uploaded_images.retain(|_, uploaded| {
+            state.uploaded_images.retain(|&id, uploaded| {
                 if uploaded.is_source_in_use() {
                     true
                 } else {
                     freed = freed.saturating_add(uploaded.bytes);
                     state.uploaded_image_bytes = state.uploaded_image_bytes.saturating_sub(uploaded.bytes);
+                    state.policy.remove(id);
                     false
                 }
             });
@@ -732,8 +811,25 @@ impl GraphiteGrContext {
                     if let Some(removed) = state.uploaded_images.remove(&id) {
                         freed = freed.saturating_add(removed.bytes);
                         state.uploaded_image_bytes = state.uploaded_image_bytes.saturating_sub(removed.bytes);
+                        state.policy.remove(id);
                     }
                 }
+            }
+        }
+        freed
+    }
+
+    /// Runs the VT-S3-FIFO inactive-budget & idle-age eviction pass and removes collected victims.
+    fn evict_policy_victims(state: &mut GraphiteState, flush: u64, protect_flush: Option<u64>) -> usize {
+        state.evict_scratch.clear();
+        state
+            .policy
+            .end_flush_and_collect_evictions(flush, protect_flush, &mut state.evict_scratch);
+        let mut freed = 0usize;
+        for id in state.evict_scratch.drain(..) {
+            if let Some(removed) = state.uploaded_images.remove(&id) {
+                freed = freed.saturating_add(removed.bytes);
+                state.uploaded_image_bytes = state.uploaded_image_bytes.saturating_sub(removed.bytes);
             }
         }
         freed
@@ -760,6 +856,7 @@ impl GraphiteGrContext {
             if let Some(removed) = state.uploaded_images.remove(&id) {
                 freed = freed.saturating_add(removed.bytes);
                 state.uploaded_image_bytes = state.uploaded_image_bytes.saturating_sub(removed.bytes);
+                state.policy.remove(id);
             }
         }
         freed
@@ -803,11 +900,152 @@ impl GraphiteGrContext {
             .map_or(0, |state| state.uploaded_images.len())
     }
 
+    /// Total estimated GPU bytes currently retained in `uploaded_images` (for tests).
+    #[cfg(test)]
+    #[allow(dead_code)]
+    pub(crate) fn uploaded_image_bytes(&self) -> usize {
+        self.state
+            .borrow()
+            .as_ref()
+            .map_or(0, |state| state.uploaded_image_bytes)
+    }
+
     /// How many raster images the context uploaded (or tried to) since it
     /// was created: constant over frames that draw only images it holds the
     /// texture of.
     pub fn upload_count(&self) -> u64 {
         self.uploads.get()
+    }
+
+    /// Resolves a Graphite GPU texture for `(cache_id, token)` without invoking `materialize` on a
+    /// cache hit, and stores only a `Weak<()>` liveness token so zero CPU pixel bytes are pinned.
+    pub(crate) fn drawable_image_with_token(
+        &self,
+        cache_id: u32,
+        token: &Arc<()>,
+        mipmapped: bool,
+        materialize: impl FnOnce() -> Image,
+    ) -> (Image, bool) {
+        let mut state_guard = self.state.borrow_mut();
+        let Some(state) = state_guard.as_mut() else {
+            drop(state_guard);
+            return (materialize(), false);
+        };
+        let current_flush = state.flushes.wrapping_add(1);
+
+        // Fast GPU-resident hit path: never invoke `materialize` (avoids re-decoding cold storage).
+        let hit_live = state
+            .uploaded_images
+            .get(&cache_id)
+            .is_some_and(|u| u.is_source_in_use() && u.texture.is_some());
+        if hit_live {
+            let result = {
+                let uploaded = state.uploaded_images.get_mut(&cache_id).expect("entry present");
+                uploaded.last_used_flush = current_flush;
+                if mipmapped && !uploaded.is_mipmapped && !uploaded.mipmap_failed {
+                    let base = uploaded.texture.as_ref().expect("texture present");
+                    if let Some(mip_tex) = Self::make_mipmapped_texture(&mut state.recorder, base) {
+                        let old_bytes = uploaded.bytes;
+                        let new_bytes = estimate_image_bytes(&mip_tex, true);
+                        uploaded.texture = Some(mip_tex);
+                        uploaded.is_mipmapped = true;
+                        uploaded.bytes = new_bytes;
+                        state.uploaded_image_bytes = state
+                            .uploaded_image_bytes
+                            .saturating_sub(old_bytes)
+                            .saturating_add(new_bytes);
+                    } else {
+                        uploaded.mipmap_failed = true;
+                    }
+                }
+                let bytes = uploaded.bytes;
+                let tex = uploaded.texture.as_ref().expect("texture present").clone();
+                (tex, bytes)
+            };
+            state.policy.touch_active(cache_id, result.1, current_flush);
+            return (result.0, false);
+        }
+
+        // Release stale dead entry if same ID somehow lingered before flush.
+        if let Some(stale) = state.uploaded_images.remove(&cache_id) {
+            state.uploaded_image_bytes = state.uploaded_image_bytes.saturating_sub(stale.bytes);
+            state.policy.remove(cache_id);
+        }
+
+        // Cache miss: release RefCell borrow while materializing (in case user callback re-enters),
+        // then upload to Graphite.
+        drop(state_guard);
+        let image = materialize();
+        if image.is_texture_backed() {
+            return (image, false);
+        }
+
+        let mut state_guard = self.state.borrow_mut();
+        let Some(state) = state_guard.as_mut() else {
+            return (image, false);
+        };
+        let current_flush = state.flushes.wrapping_add(1);
+        self.uploads.set(self.uploads.get() + 1);
+        state.last_upload_flush = current_flush;
+
+        let base_texture = graphite::images::texture_from_image(&mut state.recorder, &image);
+        if base_texture.is_none() {
+            Self::log_upload_failure(
+                &image,
+                "Unable to upload a {Width}x{Height} image to the GPU; it is not drawn.",
+            );
+            state.uploaded_images.insert(
+                cache_id,
+                UploadedImage {
+                    source: UploadedImageSource::Token(Arc::downgrade(token)),
+                    texture: None,
+                    is_mipmapped: false,
+                    mipmap_failed: false,
+                    bytes: 0,
+                    last_used_flush: current_flush,
+                },
+            );
+            return (image, false);
+        }
+
+        let mut final_tex = base_texture.expect("checked Some");
+        let mut is_mipmapped = false;
+        let mut mipmap_failed = false;
+        if mipmapped {
+            if let Some(mip_tex) = Self::make_mipmapped_texture(&mut state.recorder, &final_tex) {
+                // Immediately drop non-mipmapped base so only the 1.33x mipmapped texture lives.
+                final_tex = mip_tex;
+                is_mipmapped = true;
+            } else {
+                mipmap_failed = true;
+                Self::log_upload_failure(
+                    &image,
+                    "Unable to make the mipmaps of a {Width}x{Height} image on the GPU; it is drawn without them.",
+                );
+            }
+        }
+        let bytes = estimate_image_bytes(&image, is_mipmapped);
+        state.uploaded_image_bytes = state.uploaded_image_bytes.saturating_add(bytes);
+        state.uploaded_images.insert(
+            cache_id,
+            UploadedImage {
+                source: UploadedImageSource::Token(Arc::downgrade(token)),
+                texture: Some(final_tex.clone()),
+                is_mipmapped,
+                mipmap_failed,
+                bytes,
+                last_used_flush: current_flush,
+            },
+        );
+        state.policy.touch_active(cache_id, bytes, current_flush);
+
+        if state.uploaded_image_bytes > state.max_gpu_bytes {
+            let freed = Self::evict_uploaded_images_over_budget(state, Some(current_flush));
+            if freed > 0 {
+                state.purge_countdown = state.purge_countdown.max(4);
+            }
+        }
+        (final_tex, true)
     }
 }
 
@@ -872,7 +1110,11 @@ impl ISkiaGrContext for GraphiteGrContext {
         let mut state = self.state.borrow_mut();
         let Some(state) = state.as_mut() else { return };
         state.max_gpu_bytes = budget;
-        let freed = Self::evict_uploaded_images_over_budget(state, None);
+        let (small_cap, main_cap) = effective_inactive_caps(budget);
+        state.policy.set_caps(small_cap, main_cap);
+        let flush = state.flushes;
+        let mut freed = Self::evict_policy_victims(state, flush, None);
+        freed = freed.saturating_add(Self::evict_uploaded_images_over_budget(state, None));
         let mut context = state.context.lock();
         set_graphite_budgets(&mut context, &mut state.recorder, budget);
         if freed > 0 {
@@ -935,7 +1177,7 @@ impl ISkiaGrContext for GraphiteGrContext {
             state.uploaded_images.insert(
                 id,
                 UploadedImage {
-                    source: image.clone(),
+                    source: UploadedImageSource::RasterImage(image.clone()),
                     texture,
                     is_mipmapped: false,
                     mipmap_failed: false,
@@ -945,7 +1187,7 @@ impl ISkiaGrContext for GraphiteGrContext {
             );
         }
 
-        let result = {
+        let (result, entry_bytes) = {
             let uploaded = state.uploaded_images.get_mut(&id).expect("uploaded entry present");
             uploaded.last_used_flush = current_flush;
 
@@ -973,9 +1215,10 @@ impl ISkiaGrContext for GraphiteGrContext {
                     );
                 }
             }
-            uploaded.texture.as_ref().unwrap_or(image).clone()
+            (uploaded.texture.as_ref().unwrap_or(image).clone(), uploaded.bytes)
         };
 
+        state.policy.touch_active(id, entry_bytes, current_flush);
         if state.uploaded_image_bytes > state.max_gpu_bytes {
             let freed = Self::evict_uploaded_images_over_budget(state, Some(current_flush));
             if freed > 0 {
@@ -1033,6 +1276,7 @@ impl ISkiaGrContext for GraphiteGrContext {
             MemoryTrimLevel::Idle => {
                 let flush = state.flushes;
                 Self::reclaim_retired_and_unused_images(state, flush);
+                Self::evict_policy_victims(state, flush, None);
                 Self::evict_uploaded_images_over_budget(state, None);
                 let mut context = state.context.lock();
                 check_async_work_completion(&mut context);
@@ -1041,6 +1285,7 @@ impl ISkiaGrContext for GraphiteGrContext {
             MemoryTrimLevel::Background => {
                 state.uploaded_images.clear();
                 state.uploaded_image_bytes = 0;
+                state.policy.clear();
                 state.purge_countdown = 0;
                 state.bands.trim_memory(false);
                 let mut context = state.context.lock();
@@ -1052,6 +1297,7 @@ impl ISkiaGrContext for GraphiteGrContext {
                 state.bands.wait_for_released();
                 state.uploaded_images.clear();
                 state.uploaded_image_bytes = 0;
+                state.policy.clear();
                 state.purge_countdown = 0;
                 state.bands.trim_memory(true);
                 let mut context = state.context.lock();

@@ -359,3 +359,23 @@ fn a_layer_of_a_window_is_stale_once_the_text_rendering_of_the_frames_changes() 
     render_target.dispose();
     backend.dispose();
 }
+
+#[test]
+fn browser_unspecified_hinting_resolves_to_none_while_explicit_modes_are_preserved() {
+    use crate::glyph_run_impl::resolve_font_hinting;
+    use skia_safe::FontHinting;
+
+    // Browser (Emscripten FreeType): Unspecified uses unhinted outlines so
+    // geometric glyphs (e.g. single-story 'a') never drop 1 px below adjacent
+    // x-height letters under FreeType's Slight autohinter blue zones.
+    assert_eq!(FontHinting::None, resolve_font_hinting(TextHintingMode::Unspecified, true));
+    assert_eq!(FontHinting::None, resolve_font_hinting(TextHintingMode::None, true));
+    assert_eq!(FontHinting::Slight, resolve_font_hinting(TextHintingMode::Light, true));
+    assert_eq!(FontHinting::Full, resolve_font_hinting(TextHintingMode::Strong, true));
+
+    // Desktop targets retain Full hinting when Unspecified.
+    assert_eq!(FontHinting::Full, resolve_font_hinting(TextHintingMode::Unspecified, false));
+    assert_eq!(FontHinting::None, resolve_font_hinting(TextHintingMode::None, false));
+    assert_eq!(FontHinting::Slight, resolve_font_hinting(TextHintingMode::Light, false));
+    assert_eq!(FontHinting::Full, resolve_font_hinting(TextHintingMode::Strong, false));
+}
