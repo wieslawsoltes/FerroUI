@@ -412,3 +412,5 @@
 411	method ferroui_browser::BrowserWindowImpl::snapshot
 412	constructor ferroui_browser::BrowserWindowIcon::from_bytes
 413	method ferroui_browser::BrowserWindowIcon::to_data_url
+414	method ferroui_browser::BrowserElementBridge::acquire_at
+415	method ferroui_browser::BrowserElement::move_to

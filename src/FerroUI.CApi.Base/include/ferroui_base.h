@@ -6409,6 +6409,42 @@ FerroStatus ferro_i_drawing_context_with_acrylic_like_support_draw_rectangle_wit
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_runtime_platform_get_runtime_info(FerroHandle this, FerroBaseRuntimePlatformInfo* out);
 
+// Calls `ferroui_base::platform::IPlatformPickerImpl::is_supported`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_picker_impl_is_supported(FerroHandle this, int32_t kind, bool* out);
+
+// Calls `ferroui_base::platform::IPlatformPickerImpl::is_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_picker_impl_is_default(FerroHandle this, int32_t kind, bool* out);
+
+// Calls `ferroui_base::platform::IPlatformPickerImpl::pick_date`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_picker_impl_pick_date(FerroHandle this, FerroHandle request, bool* out);
+
+// Calls `ferroui_base::platform::IPlatformPickerImpl::pick_time`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_picker_impl_pick_time(FerroHandle this, FerroHandle request, bool* out);
+
+// Calls `ferroui_base::platform::IPlatformPickerImpl::pick_color`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_picker_impl_pick_color(FerroHandle this, FerroHandle request, bool* out);
+
+// Calls `ferroui_base::platform::IPlatformPickerImpl::pick_font`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_picker_impl_pick_font(FerroHandle this, FerroHandle request, bool* out);
+
+// Calls `ferroui_base::platform::IPlatformPickerImpl::pick_item`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_picker_impl_pick_item(FerroHandle this, FerroHandle request, bool* out);
+
+// Calls `ferroui_base::platform::IPlatformPickerImpl::dismiss`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_picker_impl_dismiss(FerroHandle this);
+
+// Calls `ferroui_base::platform::IPlatformPickerImpl::is_open`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_picker_impl_is_open(FerroHandle this, bool* out);
+
 // Calls `ferroui_base::platform::IFontManagerImpl::get_default_font_family_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_font_manager_impl_get_default_font_family_name(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);

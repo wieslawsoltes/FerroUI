@@ -6496,3 +6496,9 @@
 6495	method ferroui_controls::TableViewColumn::set_header_tool_tip
 6496	method ferroui_controls::TableViewGroupInfo::key
 6497	constructor ferroui_controls::TableViewGroupInfo::from_item
+6498	struct ferroui_controls::PlatformPicker
+6499	static_method ferroui_controls::PlatformPicker::get_use_system_picker
+6500	static_method ferroui_controls::PlatformPicker::set_use_system_picker
+6501	static_method ferroui_controls::PlatformPicker::platform_pickers
+6502	static_method ferroui_controls::PlatformPicker::get_system_picker
+6503	static_method ferroui_controls::PlatformPicker::anchor

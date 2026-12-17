@@ -423,6 +423,111 @@
       "path": "ferroui_vello::vello_extensions::rounded_rect_path",
       "kind": "function",
       "reason": "Vello internal geometry helper returning a `kurbo::BezPath` for a rounded rectangle (#2370); external kurbo type not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_view::prelude::AttachedProps::platform_picker_use_system_picker",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder attached-property method consuming `self` (#1918); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::PickedValue",
+      "kind": "enum",
+      "reason": "iOS-specific tagged-union picker result enum behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::date_to_seconds",
+      "kind": "function",
+      "reason": "iOS-specific picker date marshaling helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::seconds_to_date",
+      "kind": "function",
+      "reason": "iOS-specific picker date marshaling helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::time_to_seconds",
+      "kind": "function",
+      "reason": "iOS-specific picker time marshaling helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::seconds_to_time",
+      "kind": "function",
+      "reason": "iOS-specific picker time marshaling helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::minute_interval",
+      "kind": "function",
+      "reason": "iOS-specific picker minute-interval helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::calendar_identifier",
+      "kind": "function",
+      "reason": "iOS-specific calendar-identifier mapping helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::locale_identifier",
+      "kind": "function",
+      "reason": "iOS-specific locale-identifier mapping helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::first_weekday",
+      "kind": "function",
+      "reason": "iOS-specific weekday mapping helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::color_to_components",
+      "kind": "function",
+      "reason": "iOS-specific color marshaling helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::components_to_color",
+      "kind": "function",
+      "reason": "iOS-specific color marshaling helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::initial_row",
+      "kind": "function",
+      "reason": "iOS-specific UIPickerView row-selection helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::settle_row",
+      "kind": "function",
+      "reason": "iOS-specific UIPickerView row-settle helper behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::IosPlatformPicker",
+      "kind": "struct",
+      "reason": "iOS-only `#[cfg(all(feature = \"system-pickers\", target_os = \"ios\"))]` opaque UIKit picker bridge (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::PickedValue::into_date",
+      "kind": "method",
+      "reason": "iOS-specific `PickedValue` accessor behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::PickedValue::into_time",
+      "kind": "method",
+      "reason": "iOS-specific `PickedValue` accessor behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::PickedValue::into_color",
+      "kind": "method",
+      "reason": "iOS-specific `PickedValue` accessor behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::PickedValue::into_font",
+      "kind": "method",
+      "reason": "iOS-specific `PickedValue` accessor behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::PickedValue::into_item",
+      "kind": "method",
+      "reason": "iOS-specific `PickedValue` accessor behind `#[cfg(feature = \"system-pickers\")]` (#1945); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_picker::IosPlatformPicker::new",
+      "kind": "constructor",
+      "reason": "iOS-only `#[cfg(all(feature = \"system-pickers\", target_os = \"ios\"))]` constructor taking `Weak<FerroView>` (#1945); internal platform bridge."
     }
   ]
 }
