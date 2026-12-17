@@ -22,8 +22,8 @@ use crate::thread::{self, UiCell};
 use crate::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_SUPPORTED, FERRO_TYPE_MISMATCH};
 use ferroui_base::input::{
     FocusChangedEventArgs, FocusManager, InputElement, KeyDeviceType, KeyEventArgs, KeyModifiers, NavigationDirection,
-    PhysicalKey, PinchEventArgs, PlatformWheelDelta, PointerDeltaEventArgs, PointerEventArgs, PointerPressedEventArgs,
-    PointerType, PointerWheelEventArgs, ScrollGestureEventArgs, TextInputEventArgs,
+    NavigationMethod, PhysicalKey, PinchEventArgs, PlatformWheelDelta, PointerDeltaEventArgs, PointerEventArgs,
+    PointerPressedEventArgs, PointerType, PointerWheelEventArgs, ScrollGestureEventArgs, TextInputEventArgs,
 };
 use ferroui_base::interactivity::{IRoutedEventArgs, Interactive, RoutingStrategies};
 use ferroui_base::Upcast;
@@ -543,7 +543,13 @@ pub extern "C" fn ferro_focus_move(from: FerroHandle, direction: i32) -> FerroSt
         })?;
         let manager = FocusManager::get_focus_manager(&element)
             .ok_or_else(|| Error::new(FERRO_INVALID_STATE, "the element is not in a window"))?;
-        if manager.try_move_focus(direction, None) {
+        let focus_tab_stop = |target| manager.focus(Some(&target), NavigationMethod::Tab, KeyModifiers::NONE);
+        let moved = match direction {
+            NavigationDirection::First => manager.find_first_focusable_element().is_some_and(focus_tab_stop),
+            NavigationDirection::Last => manager.find_last_focusable_element().is_some_and(focus_tab_stop),
+            _ => manager.try_move_focus(direction, None),
+        };
+        if moved {
             Ok(())
         } else {
             Err(Error::new(FERRO_INVALID_STATE, "no element takes the focus in that direction"))

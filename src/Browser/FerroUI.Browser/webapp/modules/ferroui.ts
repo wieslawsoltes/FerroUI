@@ -21,6 +21,8 @@ import { ImageDecoding } from "./ferroui/imageDecoding";
 import { FerroAccessibility } from "./ferroui/accessibility";
 import { EditContextHelper } from "./ferroui/editContext";
 import { ElementBridge } from "./ferroui/elementBridge";
+import { BrowserWindowManager } from "./ferroui/browserWindows";
+import { AppStateHelper } from "./ferroui/appState";
 
 function getModuleUrl(): string {
     return import.meta.url;
@@ -71,6 +73,8 @@ export {
     FerroAccessibility,
     EditContextHelper,
     ElementBridge,
+    BrowserWindowManager,
+    AppStateHelper,
     StorageModule,
     registerServiceWorker,
     getModuleUrl,
