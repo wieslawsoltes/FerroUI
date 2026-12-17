@@ -53,7 +53,7 @@ private def fcbChunk1 : List CodebaseUnit := [
   ⟨"src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI", .controlsAndThemes, 22, "FerroLean.Src.Behaviors.FerroUIXamlInteractionsReactiveUI.Root.behaviors_reactiveui_nav_back_prevents_underflow"⟩,
   ⟨"src/Behaviors/FerroUI.Xaml.Interactions.Responsive", .controlsAndThemes, 14, "FerroLean.Src.Behaviors.FerroUIXamlInteractionsResponsive.Root.responsive_adaptive_interval_and_unset_guard"⟩,
   ⟨"src/Behaviors/FerroUI.Xaml.Interactivity", .controlsAndThemes, 98, "FerroLean.Src.Behaviors.FerroUIXamlInteractivity.RootPart01.behaviors_interactivity_cmp_duality"⟩,
-  ⟨"src/Browser/FerroUI.Browser", .platformOs, 140, "FerroLean.Src.Browser.FerroUIBrowser.RootPart01.browser_seqlock_write_is_odd_and_commit_is_even"⟩,
+  ⟨"src/Browser/FerroUI.Browser", .platformOs, 143, "FerroLean.Src.Browser.FerroUIBrowser.RootPart01.browser_seqlock_write_is_odd_and_commit_is_even"⟩,
   ⟨"src/Browser/FerroUI.Browser.Brotli", .platformOs, 2, "FerroLean.Src.Browser.FerroUIBrowserBrotli.Root.browser_brotli_rejects_trailing_bytes"⟩,
   ⟨"src/Dock/FerroDock.Controls.DeferredContentControl", .dockAndGrid, 14, "FerroLean.Src.Dock.FerroDockControlsDeferredContentControl.Root.dock_deferred_batch_size_bounded"⟩,
   ⟨"src/Dock/FerroDock.Controls.ProportionalStackPanel", .dockAndGrid, 22, "FerroLean.Src.Dock.FerroDockControlsProportionalStackPanel.Root.dock_resizer_conserves_sum_and_bounds"⟩,
@@ -191,7 +191,7 @@ private def fcbChunk8 : List CodebaseUnit := [
   ⟨"src/FerroUI.MicroCom", .dataReactiveDi, 6, "FerroLean.Src.FerroUIMicroCom.Root.microcom_addref_release_roundtrip"⟩,
   ⟨"src/FerroUI.Motion", .coreFramework, 20, "FerroLean.Src.FerroUIMotion.Root.motion_loop_total_iterations_pos_and_saturating"⟩,
   ⟨"src/FerroUI.Motion.Editor", .designerAndDevTools, 7, "FerroLean.Src.FerroUIMotionEditor.Root.motion_editor_timeline_rows_disjoint_and_inverse"⟩,
-  ⟨"src/FerroUI.Native", .platformOs, 66, "FerroLean.Src.FerroUINative.Root.native_deferred_framebuffer_bgra8_aligned4"⟩,
+  ⟨"src/FerroUI.Native", .platformOs, 67, "FerroLean.Src.FerroUINative.Root.native_deferred_framebuffer_bgra8_aligned4"⟩,
   ⟨"src/FerroUI.OpenGL", .graphicsAndGpu, 55, "FerroLean.Src.FerroUIOpenGL.RootPart01.opengl_swapchain_never_reuses_broken"⟩,
   ⟨"src/FerroUI.OspreyNative", .platformOs, 17, "FerroLean.Src.FerroUIOspreyNative.Root.osprey_placement_respects_zoom_cap"⟩
 ]
