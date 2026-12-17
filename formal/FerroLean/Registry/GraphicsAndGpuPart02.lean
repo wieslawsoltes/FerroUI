@@ -245,7 +245,13 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric" "Graphics/Direct2D" "src/Windows/FerroUI.Direct2D/presentation.rs" "L1-L60" "Direct2D 1-pixel cooperative resize tolerance scene_fits_window is symmetric.",
   LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.region_direct2_dregion_impl_type_contract" "graphicsAndGpu" "src/Windows/FerroUI.Direct2D/region.rs" "L11-L36" "region.rs (`Direct2DRegionImpl` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws.",
   LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.tiles_bounded_clamp_order_safe" "graphicsAndGpu" "src/Windows/FerroUI.Direct2D/tiles.rs" "L37-L52" "tiles.rs: bounded arithmetic / clamping preserves [lo, hi] containment, idempotence, and order monotonicity for all lo <= hi.",
-  LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.writeable_bitmap_lifecycle_close_fail_closed" "graphicsAndGpu" "src/Windows/FerroUI.Direct2D/writeable_bitmap.rs" "L158-L162" "writeable_bitmap.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed."
+  LawEntry.mk "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.writeable_bitmap_lifecycle_close_fail_closed" "graphicsAndGpu" "src/Windows/FerroUI.Direct2D/writeable_bitmap.rs" "L158-L162" "writeable_bitmap.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed.",
+  LawEntry.mk "FerroLean.Src.FerroUIGraphicsContracts.Root.graphics_contracts_exports_contract" "Graphics" "src/FerroUI.Graphics.Contracts/lib.rs" "L1-L20" "Graphics contracts facade exports preserve slice safety.",
+  LawEntry.mk "FerroLean.Src.FerroUIRender.Root.render_facade_exports_contract" "Graphics" "src/FerroUI.Render/lib.rs" "L1-L20" "Render facade exports preserve slice safety.",
+  LawEntry.mk "FerroLean.Src.FerroUIRenderingContracts.Root.rendering_contracts_exports_contract" "Graphics" "src/FerroUI.Rendering.Contracts/lib.rs" "L1-L20" "Rendering contracts facade exports preserve slice safety.",
+  LawEntry.mk "FerroLean.Src.ProGPU.FerroUIProGPU.CacheBudget.progpu_cache_budget_lru_eviction_bounded" "ProGPU" "src/ProGPU/FerroUI.ProGPU/cache_budget.rs" "L1-L40" "ProGPU enforces 64 MiB inactive image atlas LRU cap and 512 px standalone threshold.",
+  LawEntry.mk "FerroLean.Src.ProGPU.FerroUIProGPURust.CacheBudget.progpu_rust_cache_budget_lru_eviction_bounded" "ProGPU" "src/ProGPU/FerroUI.ProGPU.Rust/cache_budget.rs" "L1-L40" "ProGPU Rust enforces 64 MiB inactive image atlas LRU cap and 512 px standalone threshold.",
+  LawEntry.mk "FerroLean.Src.Vello.FerroUIVello.FlattenedCache.vello_flattened_cache_scale_bucket_bounded" "Vello" "src/Vello/FerroUI.Vello/helpers/flattened_cache.rs" "L1-L40" "Vello flattened strip cache enforces 32 MiB budget and minimum curve threshold."
 ]
 
 end FerroLean.Registry.GraphicsAndGpuPart02

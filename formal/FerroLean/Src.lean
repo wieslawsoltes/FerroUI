@@ -3,6 +3,7 @@ import FerroLean.Src.Behaviors
 import FerroLean.Src.Browser
 import FerroLean.Src.Dock
 import FerroLean.Src.FerroUI
+import FerroLean.Src.FerroUIAccessibilityContracts
 import FerroLean.Src.FerroUIAnimatedVisuals
 import FerroLean.Src.FerroUIBase
 import FerroLean.Src.FerroUIBuildScan
@@ -57,10 +58,13 @@ import FerroLean.Src.FerroUIFontsInter
 import FerroLean.Src.FerroUIFontsWeb
 import FerroLean.Src.FerroUIFontsWebCore
 import FerroLean.Src.FerroUIFreeDesktop
+import FerroLean.Src.FerroUIGeometry
+import FerroLean.Src.FerroUIGraphicsContracts
 import FerroLean.Src.FerroUIHotPatch
 import FerroLean.Src.FerroUIHotReload
 import FerroLean.Src.FerroUIIdentMacros
 import FerroLean.Src.FerroUIInspect
+import FerroLean.Src.FerroUILinuxCommon
 import FerroLean.Src.FerroUILiveCharts
 import FerroLean.Src.FerroUIMcp
 import FerroLean.Src.FerroUIMedia
@@ -98,6 +102,7 @@ import FerroLean.Src.FerroUINative
 import FerroLean.Src.FerroUIOpenGL
 import FerroLean.Src.FerroUIOspreyNative
 import FerroLean.Src.FerroUIPdfiumSys
+import FerroLean.Src.FerroUIPlatformCore
 import FerroLean.Src.FerroUIReactive
 import FerroLean.Src.FerroUIReactiveTesting
 import FerroLean.Src.FerroUIReactiveUI
@@ -105,7 +110,9 @@ import FerroLean.Src.FerroUIReactiveUIControls
 import FerroLean.Src.FerroUIReactiveUITesting
 import FerroLean.Src.FerroUIReloadProtocol
 import FerroLean.Src.FerroUIRemoteProtocol
+import FerroLean.Src.FerroUIRender
 import FerroLean.Src.FerroUIRendering3D
+import FerroLean.Src.FerroUIRenderingContracts
 import FerroLean.Src.FerroUISplat
 import FerroLean.Src.FerroUISvg
 import FerroLean.Src.FerroUISystem
@@ -121,6 +128,8 @@ import FerroLean.Src.FerroUIViewMacros
 import FerroLean.Src.FerroUIViewSyntax
 import FerroLean.Src.FerroUIVulkan
 import FerroLean.Src.FerroUIWayland
+import FerroLean.Src.FerroUIWindow
+import FerroLean.Src.FerroUIWindowingContracts
 import FerroLean.Src.FerroUIX11
 import FerroLean.Src.HarfBuzz
 import FerroLean.Src.Headless

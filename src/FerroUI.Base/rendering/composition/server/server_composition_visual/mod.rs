@@ -138,6 +138,10 @@ pub trait IServerVisualContent: 'static {
     fn as_any(&self) -> &dyn Any;
 }
 
+const DELAY_PROPAGATE_NEEDS_BOUNDS_UPDATE: u8 = 1 << 0;
+const DELAY_PROPAGATE_IS_DIRTY_FOR_RENDER: u8 = 1 << 1;
+const DELAY_PROPAGATE_HAS_EXTRA_DIRTY_RECTS: u8 = 1 << 2;
+
 /// Server-side `CompositionVisual` counterpart. Is responsible for
 /// computing the transformation matrix, for applying various visual
 /// properties before calling visual-specific drawing code and for notifying
@@ -162,9 +166,8 @@ pub struct ServerCompositionVisual {
     own_bounds_dirty: Cell<bool>,
     composition_fields_dirty: Cell<bool>,
     content_changed: Cell<bool>,
-    delay_propagate_needs_bounds_update: Cell<bool>,
-    delay_propagate_is_dirty_for_render: Cell<bool>,
-    delay_propagate_has_extra_dirty_rects: Cell<bool>,
+    /// Packed `DELAY_PROPAGATE_*` flags (needs bounds update, dirty for render, extra dirty rects).
+    delay_propagate_flags: Cell<u8>,
 
     // Dirty rect, re-render flags, set by PropagateFlags
     needs_bounding_box_update: Cell<bool>,
@@ -243,9 +246,7 @@ impl ServerCompositionVisual {
                 own_bounds_dirty: Cell::new(false),
                 composition_fields_dirty: Cell::new(false),
                 content_changed: Cell::new(false),
-                delay_propagate_needs_bounds_update: Cell::new(false),
-                delay_propagate_is_dirty_for_render: Cell::new(false),
-                delay_propagate_has_extra_dirty_rects: Cell::new(false),
+                delay_propagate_flags: Cell::new(0),
                 needs_bounding_box_update: Cell::new(false),
                 is_dirty_for_render: Cell::new(false),
                 is_dirty_for_render_in_subgraph: Cell::new(false),

@@ -230,7 +230,16 @@ impl Dispatcher {
     pub(crate) fn snapshot_timers_for_unit_tests() -> Vec<Rc<DispatcherTimer>> {
         Dispatcher::ui_thread()
             .try_local()
-            .map(|local| local.timers.borrow().values().map(|(_, t)| t.clone()).collect())
+            .map(|local| {
+                let mut entries: Vec<(u64, Rc<DispatcherTimer>)> = local
+                    .timers
+                    .borrow()
+                    .values()
+                    .map(|(gen, t)| (*gen, t.clone()))
+                    .collect();
+                entries.sort_by_key(|(gen, _)| *gen);
+                entries.into_iter().map(|(_, t)| t).collect()
+            })
             .unwrap_or_default()
     }
 }

@@ -61,12 +61,12 @@ impl GraphiteVulkanSkiaGpu {
             .and_then(|context| GraphiteGrContext::on_vulkan_with_budget(context, gpu_budget));
         current.dispose();
         let gr_context = Rc::new(gr_context?);
-        let external_objects = ferroui_base::platform::OptionalFeatureProviderExtensions::try_get::<
-            dyn ferroui_vulkan::IVulkanContextExternalObjectsFeature,
-        >(&*vulkan)
-        .map(|feature| {
-            Rc::new(GraphiteVulkanExternalObjectsFeature::new(gr_context.clone(), vulkan.clone(), feature))
-        });
+        let features: &dyn IOptionalFeatureProvider = &*vulkan;
+        let external_objects = features
+            .try_get::<dyn ferroui_vulkan::IVulkanContextExternalObjectsFeature>()
+            .map(|feature| {
+                Rc::new(GraphiteVulkanExternalObjectsFeature::new(gr_context.clone(), vulkan.clone(), feature))
+            });
         Some(Rc::new(Self { vulkan, gr_context, external_objects }))
     }
 

@@ -273,8 +273,8 @@ fn inherited_source(
     }
     let mut parent = object.inheritance_parent();
     while let Some(owner) = parent {
-        if let Some(value) = owner.values().get_effective_value(property) {
-            return Some((owner, value.boxed_value()));
+        if let Some((value, _, _)) = owner.values().get_diagnostic_value(property) {
+            return Some((owner, value));
         }
         parent = owner.inheritance_parent();
     }

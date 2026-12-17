@@ -2552,29 +2552,15 @@ impl Grid {
         // Phase 5.  Apply layout rounding.  We do this after fully allocating
         // unrounded sizes, to avoid breaking assumptions in the previous phases
         if self.use_layout_rounding() {
-            let dpi = self.get_layout_root().map_or(1.0, |root| root.layout_scaling()).max(1.0);
-            let dpi_increment = 1.0 / dpi;
-            let hysteresis_eps = 0.5 / dpi;
-            let midpoint_deadband = hysteresis_eps + 1e-6;
+            let dpi = self.get_layout_root().map_or(1.0, |root| root.layout_scaling());
             let mut rounding_errors = self.take_rounding_errors();
             let mut rounded_taken_size = 0.0;
 
-            // Round each of the allocated sizes with subpixel hysteresis around half-pixel
-            // midpoints so floating-point Star-share jitter does not oscillate columns by 1 px (#802).
+            // round each of the allocated sizes, keeping track of the deltas
             for i in 0..def_count {
                 let def = &definitions[i];
-                let unrounded = def.size_cache();
-                let prev = def.prev_rounded_size();
-                let rounded_size = if def.user_size().is_star()
-                    && prev.is_finite()
-                    && (unrounded - prev).abs() <= midpoint_deadband
-                    && (unrounded - prev).abs() >= hysteresis_eps - 1e-6
-                {
-                    prev
-                } else {
-                    LayoutHelper::round_layout_value(unrounded, dpi)
-                };
-                rounding_errors[i] = rounded_size - unrounded;
+                let rounded_size = LayoutHelper::round_layout_value(def.size_cache(), dpi);
+                rounding_errors[i] = rounded_size - def.size_cache();
                 def.set_size_cache(rounded_size);
                 rounded_taken_size += rounded_size;
             }
@@ -2621,9 +2607,7 @@ impl Grid {
             // and precision of floating-point computation.  (However, the resulting
             // display is subject to anti-aliasing problems.   TANSTAAFL.)
 
-            if (rounded_taken_size - final_size).abs() >= hysteresis_eps
-                && !MathUtilities::are_close(rounded_taken_size, final_size)
-            {
+            if !MathUtilities::are_close(rounded_taken_size, final_size) {
                 // Compute deltas
                 for (i, index) in definition_indices[..def_count].iter_mut().enumerate() {
                     *index = i as i32;
@@ -2633,12 +2617,11 @@ impl Grid {
                 definition_indices[..def_count]
                     .sort_by(|x, y| compare_to(rounding_errors[*x as usize], rounding_errors[*y as usize]));
                 let mut adjusted_size = rounded_taken_size;
+                let dpi_increment = 1.0 / dpi;
 
                 if rounded_taken_size > final_size {
                     let mut i = def_count;
-                    while (adjusted_size - final_size) >= hysteresis_eps
-                        && !MathUtilities::are_close(adjusted_size, final_size)
-                        && i > 0
+                    while (adjusted_size > final_size && !MathUtilities::are_close(adjusted_size, final_size)) && i > 0
                     {
                         i -= 1;
                         let definition = &definitions[definition_indices[i] as usize];
@@ -2651,8 +2634,7 @@ impl Grid {
                     }
                 } else if rounded_taken_size < final_size {
                     let mut i = 0;
-                    while (final_size - adjusted_size) >= hysteresis_eps
-                        && !MathUtilities::are_close(adjusted_size, final_size)
+                    while (adjusted_size < final_size && !MathUtilities::are_close(adjusted_size, final_size))
                         && i < def_count
                     {
                         let definition = &definitions[definition_indices[i] as usize];
@@ -2665,11 +2647,6 @@ impl Grid {
                         i += 1;
                     }
                 }
-            }
-
-            for i in 0..def_count {
-                let def = &definitions[i];
-                def.set_prev_rounded_size(def.size_cache());
             }
 
             *self.rounding_errors.borrow_mut() = Some(rounding_errors);

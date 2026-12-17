@@ -2338,6 +2338,29 @@ impl ValueStore {
         self.get_rare_effective_value(property)
     }
 
+    /// Reads the effective `(value, priority, is_overridden_current_value)` for
+    /// diagnostics without promoting inline slots into `ValueStoreRareExt`.
+    pub(crate) fn get_diagnostic_value(&self, property: &FerroProperty) -> Option<(BoxedValue, BindingPriority, bool)> {
+        let id = property.id();
+        if (self.bloom_mask.get() & bloom_bit(id)) == 0 {
+            return None;
+        }
+        if let Some(idx) = self.find_inline_index(id) {
+            // SAFETY: short read-only copy of a `Copy` 16-byte slot.
+            let slot = unsafe { (&*self.inline_slots.get())[idx] };
+            if let (Some(prop), Some(vtable)) =
+                (inline_property_by_id(slot.property_id), vtable_for(slot.vtable_idx))
+            {
+                // SAFETY: `vtable` matches the stored payload of `slot`.
+                let boxed = unsafe { (vtable.boxed_value)(&slot, prop) };
+                return Some((boxed, slot.priority(), false));
+            }
+        }
+        self.get_rare_effective_value(property).map(|effective| {
+            (effective.boxed_value(), effective.priority(), effective.is_overriden_current_value())
+        })
+    }
+
     #[inline]
     pub(crate) fn get_or_promote_effective_value(
         &self,

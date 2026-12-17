@@ -1,8 +1,8 @@
 /-!
-  # FerroLean.Src.FerroUIX11.RootPart01
+  # FerroLean.Src.FerroUIX11.Root
 -/
 
-namespace FerroLean.Src.FerroUIX11.RootPart01
+namespace FerroLean.Src.FerroUIX11.Root
 
 -- 27. src/FerroUI.X11 (`screens/x11_screens_scaling.rs:L222-250`)
 def x11SaneDensities : List Nat := [100, 125, 150, 175, 200]
@@ -31,4 +31,4 @@ theorem x11_pixel_density_in_sane_set_and_resets_absurd (d : Nat) :
           · split <;> decide
   · intro h; simp [h]
 
-end FerroLean.Src.FerroUIX11.RootPart01
+end FerroLean.Src.FerroUIX11.Root

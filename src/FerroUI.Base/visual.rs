@@ -567,7 +567,11 @@ impl VisualImpl for Visual {
         }
         // The renderer is told once the visual is out of the tree: that is how it knows a visual
         // that left from one that has no composition visual (section 9.41).
-        crate::layout::window_layout_arena::unlink_child(this.layout_node.get());
+        let cur_node = this.layout_node.get();
+        crate::layout::window_layout_arena::unlink_child(cur_node);
+        if cur_node.is_some() && cur_node.arena_id != 0 {
+            this.ensure_layout_node_in_arena(0);
+        }
         let source = this.presentation_source.take();
         bump_composition_holder_version();
         if this.is_deferred_offscreen() {

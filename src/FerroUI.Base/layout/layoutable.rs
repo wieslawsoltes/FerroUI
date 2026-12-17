@@ -1,5 +1,5 @@
 use super::window_layout_arena::{
-    self, LayoutConstraints, LayoutNodeId, FLAG_ARRANGE_MOVED_ONLY, FLAG_ARRANGE_VALID, FLAG_ATTACHING,
+    self, LayoutConstraints, FLAG_ARRANGE_MOVED_ONLY, FLAG_ARRANGE_VALID, FLAG_ATTACHING,
     FLAG_MEASURE_VALID, FLAG_MEASURING, FLAG_SUBTREE_MEASURE_INVALID,
 };
 use super::{EffectiveViewportChangedEventArgs, ILayoutManager, LayoutHelper, MinMax};
@@ -1111,7 +1111,7 @@ impl Layoutable {
         self.clear_subtree_measure_invalid();
 
         window_layout_arena::set_flag(node, FLAG_MEASURING, true);
-        let guard = MeasuringGuard(node);
+        let guard = MeasuringGuard(self);
         let desired_size = self.measure_core(available_size);
         drop(guard);
 
@@ -1321,12 +1321,12 @@ impl Layoutable {
     }
 }
 
-/// Resets the "measuring" flag even if `measure_core` unwinds.
-struct MeasuringGuard(LayoutNodeId);
+/// Resets the "measuring" flag even if `measure_core` unwinds or migrates arenas.
+struct MeasuringGuard<'a>(&'a Layoutable);
 
-impl Drop for MeasuringGuard {
+impl Drop for MeasuringGuard<'_> {
     fn drop(&mut self) {
-        window_layout_arena::set_flag(self.0, FLAG_MEASURING, false);
+        window_layout_arena::set_flag(self.0.layout_node(), FLAG_MEASURING, false);
     }
 }
 

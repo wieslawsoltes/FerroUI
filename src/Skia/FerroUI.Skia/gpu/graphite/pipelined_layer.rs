@@ -612,7 +612,6 @@ impl BandBalance {
     }
 
     /// The index of each band and the rows it draws in a layer `width` pixels wide, from the top.
-    #[cfg(test)]
     fn clips(&self, width: i32) -> Vec<(usize, IRect)> {
         let mut clips = Vec::with_capacity(self.bands());
         self.clips_into(width, &mut clips);
@@ -2684,7 +2683,7 @@ mod tests {
             bands: 4,
             sent,
             period: None,
-            picture: picture.clone(),
+            pictures: PendingPictures::Single(picture.clone()),
         };
         assert!(feeds_balance(&frame(4, 4)));
         assert!(!feeds_balance(&frame(1, 1)), "a frame that left bands out");
