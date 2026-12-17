@@ -24,7 +24,6 @@ pub mod gpu;
 pub mod gl_window;
 pub mod helpers;
 pub mod perf;
-#[cfg(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl"))]
 mod shadow_gaussian;
 pub mod scene;
 pub mod vello_extensions;
@@ -40,6 +39,7 @@ mod geometry_group_impl;
 mod geometry_impl;
 mod glyph_run_impl;
 mod i_drawable_bitmap_impl;
+mod image_memory;
 mod immutable_bitmap;
 mod line_geometry_impl;
 mod platform_render_interface;
