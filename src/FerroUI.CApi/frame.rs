@@ -1388,6 +1388,7 @@ fn replay(commit: &mut Commit<'_>, candidate: Option<Node>, entry: &Entry, remov
     }
 }
 
+#[inline(never)]
 fn write_value(handle: FerroHandle, property: i64, value: ValueRef<'_>) -> FerroStatus {
     match value {
         ValueRef::Text(_) | ValueRef::Text16(_) => {
@@ -1412,12 +1413,43 @@ fn write_value(handle: FerroHandle, property: i64, value: ValueRef<'_>) -> Ferro
 /// (for example `SelectedIndex` on `ComboBox`, `TabControl`, and `ListBox`, #2362).
 /// Applied after [`reconcile_children`] on creation and re-applied when the parent's
 /// child list changes during reconciliation.
+#[inline(never)]
 fn is_post_children_property(property: i64) -> bool {
-    let Some(name) = crate::ids::property_name_opt(property) else {
+    let Ok(name) = crate::ids::property_name(property) else {
         return false;
     };
     let short = name.rsplit_once('.').map_or(name, |(_, short)| short);
     matches!(short, "SelectedIndex" | "SelectedItem" | "SelectedValue" | "SelectedPageIndex")
+}
+
+/// Writes (and when `prev` is `Some`, clears removed) properties matching `post_children`.
+#[inline(never)]
+fn apply_props(
+    commit: &mut Commit<'_>,
+    handle: FerroHandle,
+    prev: Option<&[u8]>,
+    attrs: &[u8],
+    post_children: bool,
+    force_write: bool,
+) {
+    for attr in effective(attrs) {
+        if let Attr::Prop(property, value) = attr {
+            if is_post_children_property(property) == post_children
+                && (force_write || prev.is_none_or(|old| last_value(old, property) != Some(value)))
+            {
+                commit.failures.check(write_value(handle, property, value));
+            }
+        }
+    }
+    if let Some(old) = prev {
+        for attr in effective(old) {
+            if let Attr::Prop(property, _) = attr {
+                if is_post_children_property(property) == post_children && last_value(attrs, property).is_none() {
+                    commit.failures.check(ferro_clear(handle, property));
+                }
+            }
+        }
+    }
 }
 
 fn create(commit: &mut Commit<'_>, frame: &Frame<'_>, index: u32) -> Option<Node> {
@@ -1431,22 +1463,10 @@ fn create(commit: &mut Commit<'_>, frame: &Frame<'_>, index: u32) -> Option<Node
         return None;
     }
     let attrs = frame.attrs(entry);
-    for attr in effective(attrs) {
-        if let Attr::Prop(property, value) = attr {
-            if !is_post_children_property(property) {
-                commit.failures.check(write_value(handle, property, value));
-            }
-        }
-    }
+    apply_props(commit, handle, None, attrs, false, true);
     let mut children = Vec::new();
     let _ = reconcile_children(commit, handle, &mut children, frame, entry.first_child);
-    for attr in effective(attrs) {
-        if let Attr::Prop(property, value) = attr {
-            if is_post_children_property(property) {
-                commit.failures.check(write_value(handle, property, value));
-            }
-        }
-    }
+    apply_props(commit, handle, None, attrs, true, true);
     let mut bindings = Vec::new();
     for attr in effective(attrs) {
         if let Attr::On(event, tag, value_property) = attr {
@@ -1481,92 +1501,50 @@ fn update_before_children(commit: &mut Commit<'_>, node: &Node, attrs: &[u8]) {
     if node.attrs == attrs {
         return;
     }
-    let handle = node.handle;
-    for attr in effective(attrs) {
-        if let Attr::Prop(property, value) = attr {
-            if !is_post_children_property(property) && last_value(&node.attrs, property) != Some(value) {
-                commit.failures.check(write_value(handle, property, value));
-            }
-        }
-    }
-    for attr in effective(&node.attrs) {
-        if let Attr::Prop(property, _) = attr {
-            if !is_post_children_property(property) && last_value(attrs, property).is_none() {
-                commit.failures.check(ferro_clear(handle, property));
-            }
-        }
-    }
+    apply_props(commit, node.handle, Some(&node.attrs), attrs, false, false);
 }
 
 /// Applies child-dependent properties (re-applying them when `children_changed` is true even if
 /// `node.attrs == attrs`) and reconciles event and signal bindings after [`reconcile_children`].
 fn update_after_children(commit: &mut Commit<'_>, node: &mut Node, attrs: &[u8], children_changed: bool) {
-    let handle = node.handle;
-    if node.attrs == attrs {
-        if !children_changed {
-            return;
-        }
-        for attr in effective(attrs) {
-            if let Attr::Prop(property, value) = attr {
-                if is_post_children_property(property) {
-                    commit.failures.check(write_value(handle, property, value));
-                }
-            }
-        }
-        for &(property, _, id) in &node.signals {
-            if is_post_children_property(property) {
-                if let Err(error) = crate::signals::reapply(id) {
-                    commit.failures.check(error.record());
-                }
-            }
-        }
+    let attrs_changed = node.attrs != attrs;
+    if !attrs_changed && !children_changed {
         return;
     }
-    for attr in effective(attrs) {
-        if let Attr::Prop(property, value) = attr {
-            if is_post_children_property(property)
-                && (children_changed || last_value(&node.attrs, property) != Some(value))
-            {
-                commit.failures.check(write_value(handle, property, value));
+    let handle = node.handle;
+    apply_props(commit, handle, if attrs_changed { Some(&node.attrs) } else { None }, attrs, true, children_changed);
+    if attrs_changed {
+        // Events: the bindings of the same events take the new tags; the others come and go.
+        let bound = |event: i64| {
+            effective(attrs).find_map(|attr| match attr {
+                Attr::On(id, tag, value_property) if id == event => Some((tag, value_property)),
+                _ => None,
+            })
+        };
+        node.bindings.retain(|binding| match bound(binding.event) {
+            Some((tag, value_property)) => {
+                binding.target.tag.set(tag);
+                binding.target.value_property.set(value_property);
+                true
+            }
+            None => {
+                let _ = ferro_unsubscribe(binding.subscription);
+                false
+            }
+        });
+        for attr in effective(attrs) {
+            if let Attr::On(event, tag, value_property) = attr {
+                if !node.bindings.iter().any(|binding| binding.event == event) {
+                    node.bindings.extend(bind(handle, event, tag, value_property, &mut commit.failures));
+                }
             }
         }
-    }
-    for attr in effective(&node.attrs) {
-        if let Attr::Prop(property, _) = attr {
-            if is_post_children_property(property) && last_value(attrs, property).is_none() {
-                commit.failures.check(ferro_clear(handle, property));
-            }
+        for binding in &node.bindings {
+            binding.target.set_frame_value(attrs);
         }
     }
-    // Events: the bindings of the same events take the new tags; the others come and go.
-    let bound = |event: i64| {
-        effective(attrs).find_map(|attr| match attr {
-            Attr::On(id, tag, value_property) if id == event => Some((tag, value_property)),
-            _ => None,
-        })
-    };
-    node.bindings.retain(|binding| match bound(binding.event) {
-        Some((tag, value_property)) => {
-            binding.target.tag.set(tag);
-            binding.target.value_property.set(value_property);
-            true
-        }
-        None => {
-            let _ = ferro_unsubscribe(binding.subscription);
-            false
-        }
-    });
-    for attr in effective(attrs) {
-        if let Attr::On(event, tag, value_property) = attr {
-            if !node.bindings.iter().any(|binding| binding.event == event) {
-                node.bindings.extend(bind(handle, event, tag, value_property, &mut commit.failures));
-            }
-        }
-    }
-    for binding in &node.bindings {
-        binding.target.set_frame_value(attrs);
-    }
-    // Signal bindings: the same property and slot stays bound; the others come and go.
+    // Signal bindings: the same property and slot stays bound unless its child-dependent value
+    // needs to be re-applied after children changed; the others come and go.
     let bound_to = |property: i64| {
         effective(attrs).find_map(|attr| match attr {
             Attr::Bind(id, slot) if id == property => Some(slot),
@@ -1574,21 +1552,13 @@ fn update_after_children(commit: &mut Commit<'_>, node: &mut Node, attrs: &[u8],
         })
     };
     node.signals.retain(|&(property, slot, id)| {
-        let keep = bound_to(property) == Some(slot);
+        let keep = (!attrs_changed || bound_to(property) == Some(slot))
+            && !(children_changed && is_post_children_property(property));
         if !keep {
             let _ = crate::signals::unbind(id);
         }
         keep
     });
-    if children_changed {
-        for &(property, _, id) in &node.signals {
-            if is_post_children_property(property) {
-                if let Err(error) = crate::signals::reapply(id) {
-                    commit.failures.check(error.record());
-                }
-            }
-        }
-    }
     for attr in effective(attrs) {
         if let Attr::Bind(property, slot) = attr {
             if !node.signals.iter().any(|&(bound, _, _)| bound == property) {
@@ -1596,8 +1566,10 @@ fn update_after_children(commit: &mut Commit<'_>, node: &mut Node, attrs: &[u8],
             }
         }
     }
-    node.attrs.clear();
-    node.attrs.extend_from_slice(attrs);
+    if attrs_changed {
+        node.attrs.clear();
+        node.attrs.extend_from_slice(attrs);
+    }
 }
 
 /// Binds a property of an element to a signal slot: (property, slot, binding ID).

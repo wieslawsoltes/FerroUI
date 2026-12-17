@@ -370,18 +370,8 @@ pub(crate) fn property(type_: &'static TypeInfo, id: i64) -> Result<Property> {
     found.ok_or_else(|| not_found_on("property", property_name(id).unwrap_or("?"), type_))
 }
 
-fn property_name(id: i64) -> Result<&'static str> {
+pub(crate) fn property_name(id: i64) -> Result<&'static str> {
     lock(&PROPERTY_NAMES).name(id).ok_or_else(|| Error::new(FERRO_NOT_FOUND, format!("{id} is not a property ID")))
-}
-
-/// The interned name of property ID `id`, checking the static model table without locking first.
-#[inline]
-pub(crate) fn property_name_opt(id: i64) -> Option<&'static str> {
-    let index = usize::try_from(id).ok()?.checked_sub(1)?;
-    if let Some(&name) = api_ids::PROPERTY_NAMES.get(index) {
-        return Some(name);
-    }
-    lock(&PROPERTY_NAMES).name(id)
 }
 
 #[cold]
