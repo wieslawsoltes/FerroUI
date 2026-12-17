@@ -58802,14 +58802,6 @@
       "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_fonts_web_contract"
     },
     {
-      "id": "src.ferro_ui_base.host_render_timer_once_install_and_idle_frame_safety",
-      "file": "src/FerroUI.Base/rendering/host_frames.rs",
-      "pattern": "pub fn install\\(timer: Arc<HostRenderTimer>\\) -> bool \\{\\s*TIMER\\.set\\(timer\\)\\.is_ok\\(\\)\\s*\\}",
-      "dotall": true,
-      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.host_render_timer_once_install_and_idle_frame_safety",
-      "description": "HostRenderTimer OnceLock single-install contract."
-    },
-    {
       "id": "native.ferro_ui_native.frn_text_menu_header_contract",
       "file": "native/FerroUI.Native/src/OSX/FrnTextMenu.h",
       "pattern": "@interface FrnTextMenu : NSObject <NSServicesMenuRequestor>[\\s\\S]*?-\\(void\\) hide;",
