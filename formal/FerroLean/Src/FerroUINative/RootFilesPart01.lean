@@ -218,9 +218,9 @@ theorem frn_menu_item_frn_menu_item_type_contract (s : FerroLean.Core.Models.Fil
 def nativeTimerUsesFallback (registrationResult : Int) : Bool :=
   registrationResult != 0
 
-/-- `src/FerroUI.Native/ferro_native_render_timer.rs` (L56-L67): A non-zero native `register_tick`
-    result (such as `-6661` when displays are asleep) activates the `DefaultRenderTimer` fallback
-    instead of panicking, while `0` keeps the native display-link timer (#2369). -/
+/-- `src/FerroUI.Native/ferro_native_render_timer.rs` (L56-L65): A non-zero native `register_tick`
+    result (such as `-6661` when displays are asleep) skips native start and leaves registration
+    retryable instead of panicking, while `0` registers and starts the native timer (#2369). -/
 theorem ferro_native_render_timer_fallback_no_panic :
     nativeTimerUsesFallback 0 = false ∧
     nativeTimerUsesFallback (-6661) = true ∧
