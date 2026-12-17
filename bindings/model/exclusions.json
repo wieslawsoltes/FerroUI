@@ -295,6 +295,21 @@
       "reason": "WebGL-only `#[cfg(feature = \"hybrid-webgl\")]` memory-trim hook on the browser Vello WebGL backend; desktop C ABI callers trim GPU caches through `ferro_i_skia_gpu_trim_memory` and `ferro_i_skia_gr_context_trim_memory`."
     },
     {
+      "path": "ferroui_vello::scene::IVelloSceneSink::rendered_rects",
+      "kind": "trait_method",
+      "reason": "The Vello drawing context borrows damage rectangles from the scene sink's previous render. The borrow is tied to the Rust sink and is consumed by its framebuffer update."
+    },
+    {
+      "path": "ferroui_vello::scene::IVelloSceneSink::retained_pixel_target_size",
+      "kind": "trait_method",
+      "reason": "The Vello drawing context uses this internal sink query to decide whether it can retain the previous framebuffer instead of copying it. The retained target is managed by the Rust backend."
+    },
+    {
+      "path": "ferroui_vello::scene::IVelloSceneSink::fill_rect_with_web_gl_texture",
+      "kind": "trait_method",
+      "reason": "Browser-only Vello drawing operation borrowing the sink's Rust-managed WebGL texture. It depends on the same JavaScript WebGL context that owns the scene sink."
+    },
+    {
       "path": "ferroui_x11::x_shm::X11ShmImage::put_with_gc",
       "kind": "method",
       "reason": "Low-level X11 MIT-SHM present helper taking raw Xlib `XID` and `xlib::GC` handles (#2357); internal to the X11 software framebuffer path and not part of the cross-platform C ABI."

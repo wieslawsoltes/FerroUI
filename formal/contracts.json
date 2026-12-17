@@ -50967,6 +50967,12 @@
       "pattern": "export\\ const\\ STICK_PRESS_THRESHOLD\\ =\\ 0\\.5;"
     },
     {
+      "id": "src.ferro_ui_browser.browser_focus_preserves_document_scroll",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Webapp.browser_focus_preserves_document_scroll",
+      "pattern": "public static focusElement\\(inputElement: HTMLElement\\)\\s*\\{\\s*inputElement\\.focus\\(\\{\\s*preventScroll:\\s*true\\s*\\}\\);\\s*\\}"
+    },
+    {
       "id": "src.ferro_ui_browser.webapp_modules_ferroui_input_raw_input_modifiers_discriminants_valid",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_input_raw_input_modifiers_discriminants_valid",
@@ -57595,6 +57601,12 @@
       "file": "src/FerroUI.CApi/input.rs",
       "pattern": "pub const FERRO_MODIFIER_SHIFT: i64 = 4;",
       "law": "FerroLean.Src.FerroUICApi.CoreSurfaceAreas.capi_input_modifier_bitflags_disjoint"
+    },
+    {
+      "id": "src.ferro_ui_c_api.capi_focus_move_tab_boundary_partition",
+      "file": "src/FerroUI.CApi/input.rs",
+      "pattern": "(?s)FERRO_NAVIGATE_FIRST: i32 = 2;.*?FERRO_NAVIGATE_LAST: i32 = 3;.*?FERRO_NAVIGATE_FIRST => NavigationDirection::First,\\s*FERRO_NAVIGATE_LAST => NavigationDirection::Last,.*?match direction \\{\\s*NavigationDirection::First => manager\\.find_first_focusable_element\\(\\)\\.is_some_and\\(focus_tab_stop\\),\\s*NavigationDirection::Last => manager\\.find_last_focusable_element\\(\\)\\.is_some_and\\(focus_tab_stop\\),\\s*_ => manager\\.try_move_focus\\(direction, None\\),\\s*\\}",
+      "law": "FerroLean.Src.FerroUICApi.CoreSurfaceAreas.capi_focus_move_tab_boundary_partition"
     },
     {
       "id": "src.ferro_ui_c_api.capi_text_wrapping_modes_distinct",

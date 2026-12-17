@@ -1263,7 +1263,7 @@ export class InputHelper {
     }
 
     public static focusElement(inputElement: HTMLElement) {
-        inputElement.focus();
+        inputElement.focus({ preventScroll: true });
     }
 
     public static setCursor(inputElement: HTMLInputElement, kind: string) {
