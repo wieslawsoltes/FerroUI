@@ -6025,25 +6025,89 @@ fn statements(lines: &[String]) -> Vec<Statement<'_>> {
     statements
 }
 
+/// Length (in `char`s) of a Rust character literal starting at `chars[i] == '\''`,
+/// or `None` when `'` introduces a lifetime (`'a`, `'static`).
+pub(super) fn rust_char_literal_len(chars: &[char], i: usize) -> Option<usize> {
+    if chars.get(i) != Some(&'\'') {
+        return None;
+    }
+    match chars.get(i + 1) {
+        Some(&'\\') => match chars.get(i + 2) {
+            Some(&'u') if chars.get(i + 3) == Some(&'{') => {
+                let mut j = i + 4;
+                while j < chars.len() && (chars[j].is_ascii_hexdigit() || chars[j] == '_') {
+                    j += 1;
+                }
+                if j > i + 4 && chars.get(j) == Some(&'}') && chars.get(j + 1) == Some(&'\'') {
+                    Some(j + 2 - i)
+                } else {
+                    None
+                }
+            }
+            Some(&'x') => {
+                if chars.get(i + 3).is_some_and(char::is_ascii_hexdigit)
+                    && chars.get(i + 4).is_some_and(char::is_ascii_hexdigit)
+                    && chars.get(i + 5) == Some(&'\'')
+                {
+                    Some(6)
+                } else {
+                    None
+                }
+            }
+            Some(_) if chars.get(i + 3) == Some(&'\'') => Some(4),
+            _ => None,
+        },
+        Some(&c) if c != '\'' && c != '\n' && c != '\r' && chars.get(i + 2) == Some(&'\'') => Some(3),
+        _ => None,
+    }
+}
+
 /// The opening braces of a line of Rust minus its closing braces, outside
-/// string literals.
+/// string and character literals.
 fn brace_balance(text: &str) -> i64 {
+    let chars: Vec<char> = text.chars().collect();
     let mut balance = 0;
     let mut in_string = false;
     let mut escaped = false;
-    for character in text.chars() {
-        match (in_string, character) {
-            (true, _) if escaped => escaped = false,
-            (true, '\\') => escaped = true,
-            (true, '"') => in_string = false,
-            (true, _) => {}
-            (false, '"') => in_string = true,
-            (false, '{') => balance += 1,
-            (false, '}') => balance -= 1,
-            (false, _) => {}
+    let mut i = 0;
+    while i < chars.len() {
+        let character = chars[i];
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if character == '\\' {
+                escaped = true;
+            } else if character == '"' {
+                in_string = false;
+            }
+            i += 1;
+            continue;
         }
+        if character == '\'' {
+            if let Some(len) = rust_char_literal_len(&chars, i) {
+                i += len;
+                continue;
+            }
+        }
+        match character {
+            '"' => in_string = true,
+            '{' => balance += 1,
+            '}' => balance -= 1,
+            _ => {}
+        }
+        i += 1;
     }
     balance
+}
+
+#[cfg(test)]
+pub(crate) fn brace_balance_for_test(text: &str) -> i64 {
+    brace_balance(text)
+}
+
+#[cfg(test)]
+pub(crate) fn without_strings_for_test(text: &str) -> String {
+    theme_styles::without_strings(text)
 }
 
 /// `let name = ..` or `let name: Type = ..`: the name, and the type if the
@@ -6060,16 +6124,20 @@ fn declared_local(text: &str) -> Option<(String, Option<String>)> {
 }
 
 /// The identifiers a line of Rust names as locals: words outside string
-/// literals that are not a segment of a path or a field or method name
-/// (preceded by `::` or `.`).
+/// and character literals that are not a segment of a path or a field or
+/// method name (preceded by `::` or `.`).
 fn identifiers(text: &str) -> Vec<String> {
+    let mut chars: Vec<char> = text.chars().collect();
+    chars.push(' ');
     let mut found = Vec::new();
     let mut in_string = false;
     let mut escaped = false;
     let mut word = String::new();
     let mut before_word = ' ';
     let mut previous = ' ';
-    for character in text.chars().chain(std::iter::once(' ')) {
+    let mut i = 0;
+    while i < chars.len() {
+        let character = chars[i];
         if in_string {
             match character {
                 _ if escaped => escaped = false,
@@ -6078,7 +6146,19 @@ fn identifiers(text: &str) -> Vec<String> {
                 _ => {}
             }
             previous = character;
+            i += 1;
             continue;
+        }
+        if character == '\'' {
+            if let Some(len) = rust_char_literal_len(&chars, i) {
+                if !word.is_empty() && before_word != ':' && before_word != '.' && before_word != '\'' {
+                    found.push(std::mem::take(&mut word));
+                }
+                word.clear();
+                previous = '\'';
+                i += len;
+                continue;
+            }
         }
         if character.is_ascii_alphanumeric() || character == '_' {
             if word.is_empty() {
@@ -6095,6 +6175,7 @@ fn identifiers(text: &str) -> Vec<String> {
             }
         }
         previous = character;
+        i += 1;
     }
     found
 }

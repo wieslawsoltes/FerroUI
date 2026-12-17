@@ -173,3 +173,9 @@ and resource licenses; the framework's MIT license does not replace them.
 - Project: <https://github.com/Nimblesite/osprey> (release v0.29.0, commit `19ab5d4f231fcd20b016704606d9527645aa288f`)
 - License: MIT, Copyright (c) 2025-2026 NIMBLESITE PTY LTD, Australia.
 - Used for: the protocol of Osprey Native applications (envelope, node kinds, scene primitives, events, capabilities) and the design of its GPUI host, which `src/FerroUI.OspreyNative` (`ferroui-osprey-native`) implements from their specifications and sources; no Osprey source is copied. The crate's `NOTICE.md` holds the licence text, and `docs/osprey-native-host.md` records the host.
+
+## Lean 4 Formal Verification (`formal/`)
+
+- Project: [Lean 4](https://github.com/leanprover/lean4) (toolchain pinned in `formal/lean-toolchain` to `leanprover/lean4:v4.36.0`), verified in CI with [lean-action](https://github.com/leanprover/lean-action), the bundled `leanchecker` kernel verifier, and [axiom-audit](https://github.com/leanprover-community/axiom-audit).
+- License: Apache-2.0, Copyright (c) Lean FRO, LLC and contributors.
+- Used for: the `formal/` machine-checked formal verification suite (`FerroLean`), built solely on the Lean 4 core and standard library with zero external Lake packages (`"packages": []` in `formal/lake-manifest.json`). No Lean 4 runtime code is linked into shipped Rust crates or binaries.

@@ -89,6 +89,12 @@ impl EglSurfaceInfo {
         }
         last.as_ref().map(|(window, size, scaling)| (window.handle(), *size, *scaling))
     }
+
+    /// Drops the retained `NativeWindow` reference once `surfaceDestroyed` has completed so the
+    /// SurfaceFlinger `BufferQueue` is not pinned while the activity is backgrounded.
+    fn clear_last(&self) {
+        *self.last.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
 }
 
 impl IEglWindowGlPlatformSurfaceInfo for EglSurfaceInfo {
@@ -231,12 +237,17 @@ impl TopLevelImpl {
                 manager
             });
 
+            let egl_info = Arc::new(EglSurfaceInfo {
+                surface: shared.clone(),
+                last: Mutex::new(None),
+            });
+            {
+                let egl_info = egl_info.clone();
+                view.surface_window_destroyed(Rc::new(move || egl_info.clear_last()));
+            }
             let gl: Arc<dyn IPlatformRenderSurface> = Arc::new(EglWindowSurface {
                 surface: shared.clone(),
-                gl: EglGlPlatformSurface::new(Arc::new(EglSurfaceInfo {
-                    surface: shared.clone(),
-                    last: Mutex::new(None),
-                })),
+                gl: EglGlPlatformSurface::new(egl_info),
             });
             let framebuffer: Arc<dyn IPlatformRenderSurface> = Arc::new(FramebufferManager::new(shared.clone()));
             let native_window: Arc<dyn IPlatformRenderSurface> = Arc::new(SurfaceViewHandle::new(shared.clone()));
@@ -573,6 +584,8 @@ impl IDisposable for TopLevelImpl {
         }
         self.system_navigation_manager.dispose();
         self.pointer_helper.dispose();
+        // The keyboard helper ignores the key events that still arrive after the top level is gone.
+        self.keyboard_helper.dispose();
         let view = self.view.borrow_mut().take();
         if let Some(view) = view {
             view.dispose();

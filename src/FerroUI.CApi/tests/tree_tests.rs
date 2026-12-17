@@ -87,8 +87,13 @@ fn a_native_menu_holds_menu_items_once_its_entry_is_called() {
         let menu_type = crate::api_types::ferro_type_native_menu();
         let item_type = crate::api_types::ferro_type_native_menu_item();
         let separator_type = crate::api_types::ferro_type_native_menu_item_separator();
-        let [bar, file_menu, file, save, separator] =
-            [menu_type, menu_type, item_type, item_type, separator_type].map(|id| ferro_create(id));
+        let [bar, file_menu, file, save, separator] = [
+            ferro_create(menu_type),
+            ferro_create(menu_type),
+            ferro_create(item_type),
+            ferro_create(item_type),
+            ferro_create(separator_type),
+        ];
         for handle in [bar, file_menu, file, save, separator] {
             assert_ne!(handle, 0, "{}", last_error());
         }

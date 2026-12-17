@@ -37,7 +37,6 @@ private theorem uint64_mul_prime_injective (x y : UInt64)
   have hbv : x.toBitVec * fnv1a64Prime.toBitVec = y.toBitVec * fnv1a64Prime.toBitVec :=
     congrArg UInt64.toBitVec h
   have h1 := congrArg (· * fnv1a64PrimeInv.toBitVec) hbv
-  dsimp only at h1
   rw [BitVec.mul_assoc, BitVec.mul_assoc, fnv1a64_prime_mul_inv, BitVec.mul_one, BitVec.mul_one] at h1
   exact h1
 
@@ -61,13 +60,12 @@ theorem reload_fnv1a64_last_byte_injective (xs : List UInt8) (b1 b2 : UInt8) (hn
              (fnv1a64From fnv1a64Offset xs).toBitVec ^^^ b2.toUInt64.toBitVec :=
     congrArg UInt64.toBitVec hxor
   have hcancel := congrArg ((fnv1a64From fnv1a64Offset xs).toBitVec ^^^ ·) hbv
-  dsimp only at hcancel
   rw [← BitVec.xor_assoc, ← BitVec.xor_assoc, BitVec.xor_self, BitVec.zero_xor, BitVec.zero_xor] at hcancel
   have hb : b1.toUInt64 = b2.toUInt64 := UInt64.eq_of_toBitVec_eq hcancel
   apply hne
   have hnat : b1.toNat = b2.toNat := by
     have hto := congrArg UInt64.toNat hb
-    simpa [UInt8.toUInt64] using hto
+    simpa [UInt8.toNat_toUInt64] using hto
   exact UInt8.eq_of_toBitVec_eq (BitVec.eq_of_toNat_eq hnat)
 
 /-- Allocated reload frame sequence ID starting at `NEXT_FRAME = 1`. -/

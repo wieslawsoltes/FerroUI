@@ -1,4 +1,5 @@
 import { FerroExports } from "../ferroExports";
+import { ownerWindowOf } from "../realm";
 import { WebRenderTarget } from "./webRenderTarget";
 
 export class SoftwareRenderTarget extends WebRenderTarget {
@@ -41,7 +42,9 @@ export class SoftwareRenderTarget extends WebRenderTarget {
 
         if (this.straight?.length !== length || this.imageWidth !== width || this.imageHeight !== height || this.imageData === undefined) {
             this.straight = new Uint8ClampedArray(new ArrayBuffer(length));
-            this.imageData = new ImageData(this.straight, width, height);
+            const ownerWin = "ownerDocument" in this.canvas ? ownerWindowOf(this.canvas) : globalThis;
+            const ImageDataCtor = ownerWin.ImageData ?? ImageData;
+            this.imageData = new ImageDataCtor(this.straight, width, height);
             this.imageWidth = width;
             this.imageHeight = height;
         }
