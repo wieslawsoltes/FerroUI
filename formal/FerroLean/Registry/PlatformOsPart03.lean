@@ -270,7 +270,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02.platform_android_image_fetcher_size_cap_and_codes" "platformOs" "src/Android/FerroUI.Android/platform/android_image_fetcher.rs" "L26-L152" "AndroidImageFetcher enforces distinct error codes, MAX_FETCHES=4, and rejects bodies exceeding 128 MiB.",
   LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.RootFiles.image_fetcher_response_and_url_error_codes" "platformOs" "src/iOS/FerroUI.iOS/image_fetcher.rs" "L19-L55" "IosImageFetcher distinguishes NSURLError codes [999, 1100, 1022, 1103] and partitions 2xx HTTP statuses from 4xx errors.",
   LawEntry.mk "FerroLean.Native.FerroUINative.OSXFilesPart03.src_osx_frn_url_session_download_lifecycle" "platformOs" "native/FerroUI.Native/src/OSX/FrnUrlSession.mm" "L44-L92" "FrnUrlSession removes download state fail-closed on completion and rejects response bodies larger than INT_MAX.",
-  LawEntry.mk "FerroLean.Src.FerroUINative.RootFilesPart02.mac_os_image_fetcher_response_and_url_error_codes" "platformOs" "src/FerroUI.Native/mac_os_image_fetcher.rs" "L31-L61" "MacImageFetcher distinguishes NSURLError codes [999, 1100, 1022, 1103] and partitions 0/2xx statuses from 4xx errors."
+  LawEntry.mk "FerroLean.Src.FerroUINative.RootFilesPart02.mac_os_image_fetcher_response_and_url_error_codes" "platformOs" "src/FerroUI.Native/mac_os_image_fetcher.rs" "L31-L61" "MacImageFetcher distinguishes NSURLError codes [999, 1100, 1022, 1103] and partitions 0/2xx statuses from 4xx errors.",
+  LawEntry.mk "FerroLean.Src.Windows.FerroUIWin32.RootFilesPart02.win32_image_fetcher_size_cap_and_winhttp_codes" "platformOs" "src/Windows/FerroUI.Win32/win32_image_fetcher.rs" "L26-L114" "WinHttpImageFetcher distinguishes WinHTTP error codes and enforces MAX_IMAGE_BYTES cap on every appended chunk."
 ]
 
 end FerroLean.Registry.PlatformOsPart03

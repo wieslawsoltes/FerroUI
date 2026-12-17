@@ -58966,6 +58966,13 @@
       "law": "FerroLean.Src.FerroUINative.RootFilesPart02.mac_os_image_fetcher_response_and_url_error_codes",
       "pattern": "pub\\(crate\\) fn outcome_of_response\\([\\s\\S]*?pub\\(crate\\) fn error_of_url_error\\(",
       "dotall": true
+    },
+    {
+      "id": "src.windows.ferro_ui_win32.win32_image_fetcher_size_cap_and_codes",
+      "file": "src/Windows/FerroUI.Win32/win32_image_fetcher.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.RootFilesPart02.win32_image_fetcher_size_cap_and_winhttp_codes",
+      "pattern": "pub\\(crate\\) const MAX_IMAGE_BYTES: u64 = 256 \\* 1024 \\* 1024;[\\s\\S]*?if body\\.len\\(\\) as u64 \\+ chunk\\.len\\(\\) as u64 > limit",
+      "dotall": true
     }
   ]
 }
