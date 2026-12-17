@@ -58359,6 +58359,57 @@
       "law": "FerroLean.Src.FerroUICApiApp.Root.capi_app_platform_areas_pay_for_use"
     },
     {
+      "id": "src.ferro_ui_c_api.shim_framebuffer_and_spawn_operation",
+      "file": "src/FerroUI.CApi/shim.rs",
+      "pattern": "pub fn framebuffer_descriptor\\([\\s\\S]*?pub fn spawn_operation\\(",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUICApi.CompiledHostLifetimes.capi_shim_framebuffer_descriptor_and_spawn_operation_sound"
+    },
+    {
+      "id": "src.ferro_ui_c_api_base.framebuffer_buffer_zero_copy",
+      "file": "src/FerroUI.CApi.Base/memory.rs",
+      "pattern": "pub fn lock_framebuffer_buffer\\([\\s\\S]*?pub unsafe extern \"C\" fn ferro_framebuffer_buffer\\(",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_framebuffer_buffer_null_and_handle_fail_closed"
+    },
+    {
+      "id": "src.ferro_ui_c_api_base.header_framebuffer_buffer_decl",
+      "file": "src/FerroUI.CApi.Base/include/ferroui_base.h",
+      "pattern": "FerroStatus ferro_framebuffer_buffer\\(FerroHandle framebuffer, FerroBuffer\\* out\\);",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_framebuffer_buffer_null_and_handle_fail_closed"
+    },
+    {
+      "id": "src.ferro_ui_c_api_generator.plan_form_and_async_lowering",
+      "file": "src/tools/FerroUI.CApi.Generator/shims.rs",
+      "pattern": "enum PlanForm \\{[\\s\\S]*?fn plan_async\\(",
+      "dotall": true,
+      "law": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_shims_plan_form_and_async_ui_only"
+    },
+    {
+      "id": "src.ferro_ui_c_api_controls.async_screens_request_details_op",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "pattern": "pub unsafe extern \"C\" fn ferro_screens_request_screen_details\\(this: FerroHandle, operation: \\*mut i64\\) -> FerroStatus",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_opaque_and_interface_dispatch_fail_closed"
+    },
+    {
+      "id": "src.ferro_ui_c_api_controls_extra.async_text_editor_load_file_op",
+      "file": "src/FerroUI.CApi.Controls.Extra/generated/edit.rs",
+      "pattern": "pub unsafe extern \"C\" fn ferro_text_editor_load_file\\(object: FerroHandle, file: FerroHandle, operation: \\*mut i64\\) -> FerroStatus",
+      "law": "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_lib_pay_for_use_isolation"
+    },
+    {
+      "id": "src.ferro_ui_c_api_frameworks.async_view_sleep_op",
+      "file": "src/FerroUI.CApi.Frameworks/generated/view.rs",
+      "pattern": "pub unsafe extern \"C\" fn ferro_view_sleep\\(duration: i64, operation: \\*mut i64\\) -> FerroStatus",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation"
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.async_browser_import_storage_op",
+      "file": "src/FerroUI.CApi.Platform/generated/browser.rs",
+      "pattern": "pub unsafe extern \"C\" fn ferro_browser_import_storage\\(operation: \\*mut i64\\) -> FerroStatus",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
+    },
+    {
       "id": "src.ferro_ui_android.top_level_disposes_keyboard_helper",
       "file": "src/Android/FerroUI.Android/platform/skia_platform/top_level_impl.rs",
       "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_skia_platform_top_level_impl_lifecycle_close_fail_closed",
