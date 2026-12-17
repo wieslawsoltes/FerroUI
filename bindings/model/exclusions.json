@@ -61,6 +61,10 @@
     {
       "crate": "ferroui_resources_web",
       "reason": "Opt-in cross-platform async web-resource transport and disk-cache crate added in #2361 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferrodock_serializer_json",
+      "reason": "Docking JSON layout serializer crate consolidated into the five-crate Dock workspace in #2024; tracked for its own pay-for-use C ABI area in a follow-up."
     }
   ],
   "rules": [
