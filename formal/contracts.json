@@ -50482,6 +50482,12 @@
       "pattern": "impl\\ Drop\\ for\\ BrowserAccessibility\\ \\{"
     },
     {
+      "id": "src.ferro_ui_browser.a11y_incremental_layout_bounds_budget",
+      "file": "src/Browser/FerroUI.Browser/browser_accessibility.rs",
+      "law": "FerroLean.Performance.BrowserBridgeBoundedQueues.browser_a11y_incremental_bounds_budget_terminates",
+      "pattern": "pub\\(crate\\) const LAYOUT_BOUNDS_BUDGET_PER_FRAME: usize = 128;"
+    },
+    {
       "id": "src.ferro_ui_browser.browser_activatable_lifetime_lifecycle_close_fail_closed",
       "file": "src/Browser/FerroUI.Browser/browser_activatable_lifetime.rs",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart01.browser_activatable_lifetime_lifecycle_close_fail_closed",

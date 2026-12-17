@@ -66,7 +66,7 @@ The tree is kept up to date by what changed, once per animation frame:
 - A peer whose properties changed (`property_changed`) has its attributes read again.
 - An edit peer whose text provider reports `text_changed` has its current value
   read at the next frame.
-- A layout pass of the top-level reads the bounding rectangles of the known peers, and nothing else.
+- A layout pass of the top-level refreshes bounds incrementally (#2220): newly placed, attribute-dirty, and focused peers update immediately, while unchanged peers are queued with near-viewport peers prioritized ahead of off-screen peers and drained up to `LAYOUT_BOUNDS_BUDGET_PER_FRAME` (128) peers per animation frame so large apps do not stall a single frame.
 - The framework diffs each element against what the page has and sends only the changed fields, in one JSON batch per frame. The page creates each element once and writes only the changed attributes.
 - Peers that leave the tree are released with their subscriptions; nothing is kept alive by the mirror.
 - A frame in which nothing changed returns at once, and a frame for the focus alone reads the focus without going through the nodes.
