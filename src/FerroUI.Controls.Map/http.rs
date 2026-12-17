@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 
 type Completion = Box<dyn FnOnce(TileResult)>;
 
-thread_local! {
+ferroui_base::ferro_thread_local! {
     /// The completions of the requests in flight, on the UI thread, by token.
     static WAITING: RefCell<HashMap<u64, Completion>> = RefCell::new(HashMap::new());
 }

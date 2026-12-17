@@ -19,7 +19,7 @@ use ferroui_controls_map::{
 use std::cell::Cell;
 use std::rc::Rc;
 
-thread_local! {
+ferroui_base::ferro_thread_local! {
     static ONLINE_MAPS: Cell<bool> = const { Cell::new(true) };
 }
 
