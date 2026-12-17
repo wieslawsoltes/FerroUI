@@ -128,15 +128,6 @@
       "reason": "Closure parameter requires `Send + Sync`, mutable borrowed arguments, or complex captured signatures beyond the single-threaded C callback trampoline."
     },
     {
-      "id": "async-operation-pending",
-      "status": "exportable",
-      "match": {
-        "reason_contains": "completion pattern of #2073"
-      },
-      "max_items": 31,
-      "reason": "Async method returning a Future whose typed `ferro_operation_*` generated wrapper awaits model-format-2 async lowering."
-    },
-    {
       "id": "covered-by-hand-written-core",
       "status": "exportable",
       "match": {
@@ -181,7 +172,7 @@
         ],
         "reason_prefix": "not generated yet:"
       },
-      "max_items": 1339,
+      "max_items": 1351,
       "reason": "Exportable item using a parameter, optional, sequence, error, or view shape not yet emitted by the code generator."
     },
     {
