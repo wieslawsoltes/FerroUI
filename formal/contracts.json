@@ -49990,6 +49990,12 @@
       "pattern": "\\&JavaClass::find\\(\"android/graphics/Rect\"\\),"
     },
     {
+      "id": "src.ferro_ui_android.embedded_root_sync_input_focus",
+      "file": "src/Android/FerroUI.Android/ferro_access_helper.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootPart02.android_cancel_and_embedded_focus_sync_postconditions",
+      "pattern": "fn synchronize_input_focus\\(&self\\) -> Option<i32> \\{"
+    },
+    {
       "id": "src.ferro_ui_android.ferro_activity_lifecycle_close_fail_closed",
       "file": "src/Android/FerroUI.Android/ferro_activity.rs",
       "law": "FerroLean.Src.Android.FerroUIAndroid.RootFiles.ferro_activity_lifecycle_close_fail_closed",
@@ -50363,6 +50369,12 @@
       "pattern": "pub\\ const\\ SHIFT_ON:\\ i32\\ =\\ 0x1;"
     },
     {
+      "id": "src.ferro_ui_android.cancel_retires_every_contact",
+      "file": "src/Android/FerroUI.Android/platform/specific/helpers/android_motion_events_helper.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootPart02.android_cancel_and_embedded_focus_sync_postconditions",
+      "pattern": "if action_masked == motion_event_actions::CANCEL \\{"
+    },
+    {
       "id": "src.ferro_ui_android.platform_specific_helpers_mod_module_exports_contract",
       "file": "src/Android/FerroUI.Android/platform/specific/helpers/mod.rs",
       "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02.platform_specific_helpers_mod_module_exports_contract",
@@ -50535,6 +50547,12 @@
       "pattern": "\\.take\\(points_count\\.saturating_sub\\(1\\)\\)"
     },
     {
+      "id": "src.ferro_ui_browser.input_handler_dispose_retires_root",
+      "file": "src/Browser/FerroUI.Browser/browser_input_handler.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootPart02.browser_input_dispose_retires_and_selection_mirror_guarded",
+      "pattern": "if self\\.disposed\\.replace\\(true\\) \\{"
+    },
+    {
       "id": "src.ferro_ui_browser.browser_input_pane_lifecycle_close_fail_closed",
       "file": "src/Browser/FerroUI.Browser/browser_input_pane.rs",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart01.browser_input_pane_lifecycle_close_fail_closed",
@@ -50611,6 +50629,12 @@
       "file": "src/Browser/FerroUI.Browser/browser_text_input_method.rs",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart01.browser_text_input_method_lifecycle_close_fail_closed",
       "pattern": "pub\\(crate\\)\\ trait\\ ITextInputPage\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_browser.text_input_selection_mirror_and_dispose",
+      "file": "src/Browser/FerroUI.Browser/browser_text_input_method.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootPart02.browser_input_dispose_retires_and_selection_mirror_guarded",
+      "pattern": "if self\\.uses_connection\\(\\) \\|\\| self\\.is_composing\\.get\\(\\) \\{"
     },
     {
       "id": "src.ferro_ui_browser.browser_text_input_options_browser_text_input_options_type_contract",

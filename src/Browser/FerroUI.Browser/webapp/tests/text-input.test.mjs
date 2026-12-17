@@ -159,6 +159,27 @@ test("a fresh surrounding projection invalidates an earlier replacement", (t) =>
     assert.deepEqual(calls, [["replace", 17, "teh", 0, 0, -1, -1, "the", 3, 3]]);
 });
 
+// Not in the original: a change of the selection alone moves the selection of the proxy and of
+// its projection, which a correction then starts from; an element the browser is editing is left
+// alone.
+test("a selection change moves the proxy selection that a correction starts from", (t) => {
+    const { element, calls } = setup(t, { focusedLegacyInput: true });
+    InputHelper.setSurroundingText(element, "teh x", 5, 5);
+    InputHelper.setSelection(element, 3, 0);
+    assert.deepEqual([element.value, element.selectionStart, element.selectionEnd, element.selectionDirection],
+        ["teh x", 0, 3, "backward"]);
+    const replacement = { inputType: "insertReplacementText", data: "the" };
+    element.value = "the x";
+    element.setSelectionRange(3, 3, "none");
+    element.dispatchEvent(event("input", replacement));
+    assert.deepEqual(calls, [["replace", 17, "teh x", 3, 0, -1, -1, "the x", 3, 3]]);
+    assert.deepEqual([element.value, element.selectionStart, element.selectionEnd], ["teh x", 0, 3]);
+
+    element.value = "teh xy";
+    InputHelper.setSelection(element, 1, 1);
+    assert.deepEqual([element.selectionStart, element.selectionEnd], [0, 3]);
+});
+
 test("composition preedit stays separate and its commit is delivered once despite trailing input", (t) => {
     const { element, calls } = setup(t);
     element.dispatchEvent(event("compositionstart", { data: "" }));
