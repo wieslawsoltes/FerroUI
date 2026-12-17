@@ -23,6 +23,17 @@ const bundled = await build({
 });
 const { InputHelper, FerroExports } = await import("data:text/javascript;base64," + Buffer.from(bundled.outputFiles[0].text).toString("base64"));
 
+test("native focus does not scroll the browser document", () => {
+    const calls = [];
+    const element = {
+        focus(options) { calls.push({ element: this, options }); }
+    };
+
+    InputHelper.focusElement(element);
+
+    assert.deepEqual(calls, [{ element, options: { preventScroll: true } }]);
+});
+
 function event(type, fields = {}, cancelable = true) {
     return Object.assign(new Event(type, { cancelable }), fields);
 }
