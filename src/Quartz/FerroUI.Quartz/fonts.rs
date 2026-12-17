@@ -279,9 +279,13 @@ fn style_cost(desired: FontStyle, actual: FontStyle) -> i32 {
         _ => 1, // Italic and oblique stand in for each other.
     }
 }
+const FONT_MANAGER_CACHE_LIMIT: usize = 4096;
+
 #[derive(Default)]
 pub struct FontManager {
     embedded: RefCell<Vec<Arc<NativeFont>>>,
+    system_cache: RefCell<std::collections::HashMap<(String, i32, u8, i32), Option<Arc<NativeFont>>>>,
+    char_match_cache: RefCell<std::collections::HashMap<(i32, i32, u8, i32, String, String), Option<Arc<NativeFont>>>>,
 }
 impl FontManager {
     /// Loads a variable font using public Core Text axis identifiers (OpenType tags).
@@ -339,6 +343,26 @@ impl FontManager {
             Some(Rc::new(face))
         }
     }
+    fn system_cached(
+        &self,
+        name: &str,
+        weight: FontWeight,
+        style: FontStyle,
+        stretch: FontStretch,
+    ) -> Option<Arc<NativeFont>> {
+        let key = (name.to_ascii_lowercase(), weight.0, style as u8, stretch as i32);
+        if let Some(hit) = self.system_cache.borrow().get(&key) {
+            return hit.clone();
+        }
+        let resolved = Self::system(name, weight, style, stretch);
+        let mut cache = self.system_cache.borrow_mut();
+        if cache.len() >= FONT_MANAGER_CACHE_LIMIT {
+            cache.clear();
+        }
+        cache.insert(key, resolved.clone());
+        resolved
+    }
+
     fn system(
         name: &str,
         weight: FontWeight,
@@ -400,7 +424,7 @@ impl IFontManagerImpl for FontManager {
                 )
             })
             .cloned()
-            .or_else(|| Self::system(name, weight, style, stretch))?;
+            .or_else(|| self.system_cached(name, weight, style, stretch))?;
         // CTFont creation silently substitutes an unknown family. Preserve the
         // font manager contract so Ferro can try the next requested family.
         if !name.is_empty()
@@ -421,23 +445,27 @@ impl IFontManagerImpl for FontManager {
         name: Option<&str>,
         locale: Option<&Locale>,
     ) -> Option<Rc<dyn IPlatformTypeface>> {
+        let locale_str = locale.map(ToString::to_string).unwrap_or_default();
+        let family_key = name.unwrap_or("").to_ascii_lowercase();
+        let key = (codepoint, weight.0, style as u8, stretch as i32, family_key, locale_str.clone());
+        if let Some(hit) = self.char_match_cache.borrow().get(&key) {
+            return hit.clone().map(|f| Rc::new(Typeface::new(f, weight, style, stretch)) as Rc<dyn IPlatformTypeface>);
+        }
         let ch = char::from_u32(codepoint as u32)?;
         let mut buf = [0; 2];
         let text = ch.encode_utf16(&mut buf);
-        let font = Self::system(name.unwrap_or(""), weight, style, stretch)?;
-        unsafe {
-            let locale = CString::new(locale.map(ToString::to_string).unwrap_or_default()).ok()?;
+        let font = self.system_cached(name.unwrap_or(""), weight, style, stretch)?;
+        let matched = unsafe {
+            let locale = CString::new(locale_str).ok()?;
             let p = ffi::q_font_match(font.raw(), text.as_ptr(), text.len(), locale.as_ptr());
-            if p.is_null() {
-                return None;
-            }
-            Some(Rc::new(Typeface::new(
-                NativeFont::from_raw(p),
-                weight,
-                style,
-                stretch,
-            )))
+            (!p.is_null()).then(|| NativeFont::from_raw(p))
+        };
+        let mut cache = self.char_match_cache.borrow_mut();
+        if cache.len() >= FONT_MANAGER_CACHE_LIMIT {
+            cache.clear();
         }
+        cache.insert(key, matched.clone());
+        matched.map(|f| Rc::new(Typeface::new(f, weight, style, stretch)) as Rc<dyn IPlatformTypeface>)
     }
     fn try_create_glyph_typeface_from_stream(
         &self,
@@ -494,6 +522,16 @@ struct QuartzShapeCacheEntry {
 
 ferroui_base::ferro_thread_local! {
     static QUARTZ_SHAPE_CACHE: RefCell<Vec<QuartzShapeCacheEntry>> = RefCell::new(Vec::new());
+}
+
+/// Clears the thread-local Core Text shaping cache on critical memory pressure.
+#[cfg_attr(not(feature = "metal"), allow(dead_code))]
+pub(crate) fn trim_shape_cache() {
+    QUARTZ_SHAPE_CACHE.with(|cache| {
+        let mut c = cache.borrow_mut();
+        c.clear();
+        c.shrink_to_fit();
+    });
 }
 
 fn quartz_shape_hash(

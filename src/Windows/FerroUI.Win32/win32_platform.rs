@@ -419,7 +419,12 @@ impl Win32Platform {
             if let Some(screen) = screen {
                 screen.on_changed();
             }
+            crate::direct_x::DxgiConnection::on_display_change();
             Self::update_timer_fps();
+        }
+
+        if msg == WindowsMessage::WM_COMPACTING {
+            Compositor::request_memory_trim(ferroui_base::platform::MemoryTrimLevel::Critical);
         }
 
         if msg == WindowsMessage::WM_SETTINGCHANGE {
