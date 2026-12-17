@@ -58324,10 +58324,10 @@
       "dotall": true
     },
     {
-      "id": "src.ferro_ui_skia.browser_unspecified_hinting_uses_slight",
+      "id": "src.ferro_ui_skia.browser_unspecified_hinting_uses_none",
       "file": "src/Skia/FerroUI.Skia/glyph_run_impl.rs",
       "law": "FerroLean.Src.Skia.FerroUISkia.Root.glyph_run_offset_preserves_width",
-      "pattern": "#\\[cfg\\(target_os = \"emscripten\"\\)\\]\\s*_ => FontHinting::Slight,",
+      "pattern": "pub\\(crate\\) fn resolve_font_hinting\\(mode: TextHintingMode, is_emscripten: bool\\) -> FontHinting[\\s\\S]*?_ if is_emscripten => FontHinting::None,",
       "dotall": true
     },
     {
@@ -58468,6 +58468,76 @@
       "file": "src/ProGPU/FerroUI.ProGPU.Rust/bitmap.rs",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.ImageMemory.progpu_rust_cold_backing_pin_sound",
       "pattern": "if state\\.disposed \\|\\| state\\.mutable \\|\\| state\\.pin_count > 0 \\{[\\s\\S]*?if state\\.pin_count == 0 \\{[\\s\\S]*?state\\.backing = PixelBacking::Disposed;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.non_macos_text_calibration_and_canvas_zoom_snapping",
+      "file": "src/ProGPU/FerroUI.ProGPU/drawing_context.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.drawing_context_region_hits_discriminants_valid",
+      "pattern": "\\[28, 30, 31, 32, 32, 33, 34, 36\\][\\s\\S]*?pub\\(crate\\) fn text_coverage_transfer\\(color: progpu_native_color\\) -> u32[\\s\\S]*?pub\\(crate\\) fn is_snapped_ui_scale\\(scale: f64, target_scaling: Option<f64>\\) -> bool",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.oversized_path_and_vector_mask_viewport_clipping",
+      "file": "src/ProGPU/FerroUI.ProGPU/geometry.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.geometry_analytic_shape_discriminants_valid",
+      "pattern": "pub\\(crate\\) fn clip_to_device_rect\\(\\s*&self,\\s*transform: &Matrix,\\s*clip: Rect,\\s*tolerance: f64",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.non_macos_glyph_outline_unemboldened",
+      "file": "src/ProGPU/FerroUI.ProGPU/glyph_run.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.glyph_run_placement_discriminants_valid",
+      "pattern": "#\\[cfg\\(not\\(target_os = \\\"macos\\\"\\)\\)\\]\\s*const TEXT_WEIGHT_EM: f32 = 0\\.0;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.bitmap_wbmp_and_quiet_unsupported_codec",
+      "file": "src/ProGPU/FerroUI.ProGPU/bitmap.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.bitmap_clamp_bounds_and_mono",
+      "pattern": "notes::note_once_quiet\\(\\\"image-codec\\\", &message\\);[\\s\\S]*?fn decode_wbmp\\(file: &\\[u8\\]\\) -> io::Result<Self>",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.browser_target_reports_effective_scaling",
+      "file": "src/ProGPU/FerroUI.ProGPU/targets.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.targets_stride_align_idempotent",
+      "pattern": "surface\\.on_frame_presented\\(render_size, effective_scaling\\);",
+      "dotall": false
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.non_macos_text_calibration_and_canvas_zoom_snapping",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/drawing_context.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart01.drawing_context_region_hits_discriminants_valid",
+      "pattern": "\\[28, 30, 31, 32, 32, 33, 34, 36\\][\\s\\S]*?pub\\(crate\\) fn text_coverage_transfer\\(color: progpu_native_color\\) -> u32[\\s\\S]*?pub\\(crate\\) fn is_snapped_ui_scale\\(scale: f64, target_scaling: Option<f64>\\) -> bool",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.oversized_path_and_vector_mask_viewport_clipping",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/geometry.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart01.geometry_analytic_shape_discriminants_valid",
+      "pattern": "pub\\(crate\\) fn clip_to_device_rect\\(\\s*&self,\\s*transform: &Matrix,\\s*clip: Rect,\\s*tolerance: f64",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.non_macos_glyph_outline_unemboldened",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/glyph_run.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart01.glyph_run_placement_discriminants_valid",
+      "pattern": "#\\[cfg\\(not\\(target_os = \\\"macos\\\"\\)\\)\\]\\s*const TEXT_WEIGHT_EM: f32 = 0\\.0;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.bitmap_wbmp_and_quiet_unsupported_codec",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/bitmap.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_bitmap_row_copy_in_bounds",
+      "pattern": "fn decode_wbmp\\(file: &\\[u8\\]\\) -> io::Result<Self>[\\s\\S]*?notes::note_once_quiet\\(\\\"image-codec\\\", &message\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_browser.webgl_debug_renderer_info_guarded",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/webGlRenderTarget.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_rendering_web_gl_render_targe_type_contract",
+      "pattern": "context\\.getExtension\\(\\\"WEBGL_debug_renderer_info\\\"\\)[\\s\\S]*?UNMASKED_VENDOR_WEBGL \\|\\| pname === UNMASKED_RENDERER_WEBGL",
       "dotall": true
     },
     {
