@@ -1,4 +1,5 @@
 import { FerroExports } from "./ferroExports";
+import { isHtmlElementLike, ownerDocumentOf, ownerWindowOf } from "./realm";
 
 // Not in the original, whose browser backend draws to its canvas only: a screen reader finds nothing
 // in the page, and the element picker of the developer tools finds the canvas. The framework mirrors
@@ -48,6 +49,12 @@ interface NodeChange {
     ci?: string;
 }
 
+/** What the frames of the mirror cost, when a probe asks for it: their number and their time. */
+interface AccessibilityWork {
+    frames: number;
+    ms: number;
+}
+
 interface Batch {
     // The changes in tree order: a parent comes before its children.
     c: NodeChange[];
@@ -59,7 +66,9 @@ class AccessibilityState {
     readonly elements = new Map<number, HTMLElement>();
     readonly inputProxies: readonly HTMLElement[];
     frame = 0;
+    frameWindow: (Window & typeof globalThis) | null = null;
     focused = 0;
+    onClick?: (event: MouseEvent) => void;
 
     constructor(
         readonly host: HTMLElement,
@@ -85,12 +94,19 @@ export class FerroAccessibility {
     // Makes `host` the accessibility host of the view in `container`, whose top-level is
     // `topLevelId`: clicks on its elements go to the framework.
     public static attach(host: HTMLElement, container: HTMLElement, topLevelId: number): void {
+        const previous = (host as HostWithState)[STATE];
+        if (previous?.onClick) {
+            try {
+                host.removeEventListener("click", previous.onClick);
+            } catch {
+                // Ignore closed popup dead-object errors.
+            }
+        }
         const prefix = `ferroui-a11y-${container.getAttribute("data-containerId") ?? topLevelId}-`;
         const state = new AccessibilityState(host, container, topLevelId, prefix);
-        (host as HostWithState)[STATE] = state;
-        host.addEventListener("click", (event) => {
+        const onClick = (event: MouseEvent) => {
             const target = event.target;
-            if (!(target instanceof HTMLElement)) {
+            if (!isHtmlElementLike(target)) {
                 return;
             }
             if (target.classList.contains("ferroui-enable-accessibility")) {
@@ -106,7 +122,10 @@ export class FerroAccessibility {
                 event.stopPropagation();
                 FerroExports.AccessibilityHelper?.OnAction(state.topLevelId, id, "click");
             }
-        });
+        };
+        state.onClick = onClick;
+        (host as HostWithState)[STATE] = state;
+        host.addEventListener("click", onClick);
     }
 
     // Asks for one call of the framework at the next animation frame, when it has changes to send.
@@ -115,9 +134,23 @@ export class FerroAccessibility {
         if (!state || state.frame !== 0) {
             return;
         }
-        state.frame = requestAnimationFrame(() => {
+        const win = ownerWindowOf(host);
+        const raf = typeof win.requestAnimationFrame === "function"
+            ? win.requestAnimationFrame.bind(win)
+            : requestAnimationFrame;
+        state.frameWindow = win;
+        state.frame = raf(() => {
             state.frame = 0;
+            state.frameWindow = null;
+            // A probe of the page's tests (scripts/browser/navigation-cost.mjs) counts the frames of
+            // the mirror and the time the framework takes for them; nothing is counted without one.
+            const work = (globalThis as { __ferroAccessibilityWork?: AccessibilityWork }).__ferroAccessibilityWork;
+            const start = work ? performance.now() : 0;
             FerroExports.AccessibilityHelper?.OnFrame(state.topLevelId);
+            if (work) {
+                work.frames += 1;
+                work.ms += performance.now() - start;
+            }
         });
     }
 
@@ -132,13 +165,22 @@ export class FerroAccessibility {
         if (state.container.getAttribute("role") !== "application") {
             state.container.setAttribute("role", "application");
         }
+        let focusDirty = batch.f !== undefined;
+        const focusedId = batch.f ?? state.focused;
         for (const change of batch.c) {
+            if (!focusDirty && change.i === focusedId &&
+                (change.d === 1 || change.r !== undefined || change.n !== undefined ||
+                    change.h !== undefined || change.ph !== undefined || change.s !== undefined)) {
+                focusDirty = true;
+            }
             FerroAccessibility.applyChange(state, change);
         }
         if (batch.f !== undefined) {
             state.focused = batch.f;
         }
-        FerroAccessibility.syncFocus(state);
+        if (focusDirty) {
+            FerroAccessibility.syncFocus(state);
+        }
     }
 
     // Shows or removes the visually hidden button that turns the mirror on (built on demand).
@@ -155,7 +197,7 @@ export class FerroAccessibility {
         if (existing) {
             return;
         }
-        const button = document.createElement("button");
+        const button = ownerDocumentOf(host).createElement("button");
         button.type = "button";
         button.id = `${state.prefix}enable`;
         button.className = "ferroui-enable-accessibility";
@@ -184,8 +226,14 @@ export class FerroAccessibility {
             return;
         }
         if (state.frame !== 0) {
-            cancelAnimationFrame(state.frame);
+            const win = state.frameWindow ?? ownerWindowOf(host);
+            if (typeof win.cancelAnimationFrame === "function") {
+                win.cancelAnimationFrame(state.frame);
+            } else {
+                cancelAnimationFrame(state.frame);
+            }
             state.frame = 0;
+            state.frameWindow = null;
         }
         state.elements.clear();
         for (const child of Array.from(host.children)) {
@@ -230,42 +278,42 @@ export class FerroAccessibility {
         }
 
         let element = state.elements.get(change.i);
+        const isNew = !element;
         if (!element) {
-            element = document.createElement("div");
+            const doc = ownerDocumentOf(state.host);
+            element = doc.createElement("div");
             element.id = state.prefix + String(change.i);
             element.dataset.ferrouiId = String(change.i);
             element.style.cssText = ELEMENT_STYLE;
             // The text of the element: always its first node, before the elements of its children.
-            element.appendChild(document.createTextNode(""));
+            element.appendChild(doc.createTextNode(change.t ?? ""));
             state.elements.set(change.i, element);
         }
 
-        if (change.p !== undefined && change.x !== undefined) {
-            const parent = change.p === 0 ? state.host : state.elements.get(change.p);
-            if (parent) {
-                // The enable button, while shown, is the first element of the host.
-                const offset = change.p === 0 && state.host.firstElementChild?.classList.contains("ferroui-enable-accessibility") === true ? 1 : 0;
-                const before = parent.children[change.x + offset] ?? null;
-                if (element.parentElement !== parent || before !== element) {
-                    parent.insertBefore(element, before);
-                }
+        const targetElement = element;
+        const setAttr = isNew
+            ? (name: string, value: string): void => {
+                if (value.length > 0) { targetElement.setAttribute(name, value); }
             }
-        }
+            : (name: string, value: string): void => {
+                FerroAccessibility.setAttribute(targetElement, name, value);
+            };
+
         if (change.r !== undefined) {
-            FerroAccessibility.setAttribute(element, "role", change.r);
+            setAttr("role", change.r);
         }
         if (change.n !== undefined) {
-            FerroAccessibility.setAttribute(element, "aria-label", change.n);
+            setAttr("aria-label", change.n);
         }
         if (change.h !== undefined) {
-            FerroAccessibility.setAttribute(element, "aria-description", change.h);
+            setAttr("aria-description", change.h);
         }
         if (change.ph !== undefined) {
-            FerroAccessibility.setAttribute(element, "aria-placeholder", change.ph);
+            setAttr("aria-placeholder", change.ph);
         }
-        if (change.t !== undefined) {
+        if (!isNew && change.t !== undefined) {
             const text = element.firstChild;
-            if (text && text.nodeType === Node.TEXT_NODE) {
+            if (text && text.nodeType === 3) {
                 text.nodeValue = change.t;
             }
         }
@@ -278,14 +326,27 @@ export class FerroAccessibility {
         }
         if (change.s !== undefined) {
             for (const [name, value] of Object.entries(change.s)) {
-                FerroAccessibility.setAttribute(element, name, value);
+                setAttr(name, value);
             }
         }
         if (change.ct !== undefined) {
-            FerroAccessibility.setAttribute(element, "data-ferroui-type", change.ct);
+            setAttr("data-ferroui-type", change.ct);
         }
         if (change.ci !== undefined) {
-            FerroAccessibility.setAttribute(element, "data-ferroui-name", change.ci);
+            setAttr("data-ferroui-name", change.ci);
+        }
+        // Attach to the live DOM after attributes and layout styles are populated so new elements
+        // avoid repeated live-DOM attribute mutations.
+        if (change.p !== undefined && change.x !== undefined) {
+            const parent = change.p === 0 ? state.host : state.elements.get(change.p);
+            if (parent) {
+                // The enable button, while shown, is the first element of the host.
+                const offset = change.p === 0 && state.host.firstElementChild?.classList.contains("ferroui-enable-accessibility") === true ? 1 : 0;
+                const before = parent.children[change.x + offset] ?? null;
+                if (element.parentElement !== parent || before !== element) {
+                    parent.insertBefore(element, before);
+                }
+            }
         }
     }
 

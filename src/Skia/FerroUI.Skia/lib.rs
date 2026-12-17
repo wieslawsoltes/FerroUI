@@ -11,6 +11,7 @@
 
 pub mod gpu;
 pub mod helpers;
+#[cfg(feature = "metal")]
 pub mod metal;
 
 mod combined_geometry_impl;
@@ -27,6 +28,7 @@ mod glyph_run_impl;
 mod graphite_metal_ownership;
 mod i_drawable_bitmap_impl;
 mod i_skia_api_lease_feature;
+mod image_memory;
 mod immutable_bitmap;
 mod line_geometry_impl;
 mod locked_framebuffer;
@@ -67,6 +69,8 @@ pub use framebuffer_render_target::FramebufferRenderTarget;
 pub use geometry_group_impl::GeometryGroupImpl;
 pub use geometry_impl::{try_get_geometry_impl, GeometryImpl, GeometryImplBase};
 pub use glyph_run_impl::GlyphRunImpl;
+#[cfg(feature = "outline-text")]
+pub use glyph_run_impl::{set_text_as_outlines, text_as_outlines};
 pub use graphite_metal_ownership::graphite_metal_ownership_fixed;
 pub use i_drawable_bitmap_impl::{try_get_drawable_bitmap, IDrawableBitmapImpl};
 pub use i_skia_api_lease_feature::{ISkiaApiLease, ISkiaApiLeaseFeature, ISkiaPlatformGraphicsApiLease};
