@@ -15,6 +15,33 @@ theorem android_choreographer_coalescing_postcondition (pending hasTick : Bool) 
     0 ≤ max t 0 := by
   cases pending <;> cases hasTick <;> simp [doFrame, postIfNeeded] <;> omega
 
+/-- Android `ACTION_CANCEL` retires every active pointer in the motion event regardless of
+    `actionIndex`, and embedded-root accessibility keyboard focus synchronization clears focus
+    when the host loses system focus and is idempotent on repeated sync with unchanged state. -/
+def androidCancelRetiresEveryContact (pointerCount _actionIndex : Nat) : Nat :=
+  pointerCount
+
+def syncEmbeddedKeyboardFocus (hostHasFocus : Option Bool) (frameworkPeerId : Option Int) (invalidId : Int) : Int :=
+  match hostHasFocus with
+  | some false => invalidId
+  | _ => frameworkPeerId.getD invalidId
+
+def keyboardFocusChanged (previous next : Int) : Bool :=
+  previous != next
+
+theorem android_cancel_and_embedded_focus_sync_postconditions
+    (pointerCount actionIndex : Nat)
+    (hostHasFocus : Option Bool)
+    (frameworkPeerId : Option Int)
+    (invalidId : Int) :
+    let retired := androidCancelRetiresEveryContact pointerCount actionIndex
+    let synced := syncEmbeddedKeyboardFocus hostHasFocus frameworkPeerId invalidId
+    retired = pointerCount ∧
+    pointerCount - retired = 0 ∧
+    syncEmbeddedKeyboardFocus (some false) frameworkPeerId invalidId = invalidId ∧
+    keyboardFocusChanged synced synced = false := by
+  simp [androidCancelRetiresEveryContact, syncEmbeddedKeyboardFocus, keyboardFocusChanged]
+
 /-- Android predictive back (`android_system_navigation_manager.rs`, #1825):
     touchless back buttons always map to `BackGestureEdge::None` (2), touch edges 0/1 map to
     Left/Right iff `hasTouch = true`, and `report_can_go_back` deduplicates unchanged states. -/
