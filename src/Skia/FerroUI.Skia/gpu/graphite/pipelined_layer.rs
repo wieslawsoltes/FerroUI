@@ -1761,6 +1761,7 @@ impl PipelinedLayer {
         &self,
         pictures: Vec<Option<Picture>>,
         recorded_clips: Vec<(usize, IRect)>,
+        any_narrowed: bool,
         started: Instant,
         leases: &RecordedLeases,
     ) {
@@ -1789,7 +1790,13 @@ impl PipelinedLayer {
                     crate::drawing_context_impl::take_band_draw_rows(&mut self.draw_rows.borrow_mut());
                 }
                 self.flush_pending();
-                self.play_on_main(&PendingPictures::Banded(pictures), Some(recorded_clips.as_slice()));
+                if !any_narrowed {
+                    if let Some(full) = pictures.into_iter().next() {
+                        self.play_on_main(&PendingPictures::Single(full), None);
+                    }
+                } else {
+                    self.play_on_main(&PendingPictures::Banded(pictures), Some(recorded_clips.as_slice()));
+                }
                 if reason != Fallback::Disposed {
                     self.policy.borrow_mut().frame_needed_direct();
                 }
@@ -2230,7 +2237,20 @@ impl ISkiaSurface for PipelinedLayerSurface {
         };
         *layer.leases.borrow_mut() = Some(leases.clone());
 
-        let recorded_clips = layer.balance.borrow().clips(width);
+        let recorded_clips = layer
+            .context
+            .with_band_parts(|parts| {
+                let threads = parts.pool.ensure(parts.context, layer.most);
+                let mut balance = layer.balance.borrow_mut();
+                if threads > 0 {
+                    let (least, most) = (layer.bands.min(threads), layer.most.min(threads));
+                    if !balance.follows(least, most) {
+                        *balance = BandBalance::following(height, least, most);
+                    }
+                }
+                balance.clips(width)
+            })
+            .unwrap_or_else(|| layer.balance.borrow().clips(width));
         let band_count = recorded_clips.len();
         let frame_leases = leases.clone();
 
@@ -2239,15 +2259,14 @@ impl ISkiaSurface for PipelinedLayerSurface {
         if (2..=8).contains(&band_count) {
             let mut recorders = Vec::with_capacity(band_count);
             let mut band_y_bounds = Vec::with_capacity(band_count);
-            for (_, clip) in &recorded_clips {
+            for (idx, (_, clip)) in recorded_clips.iter().enumerate() {
                 let mut recorder = crate::drawing_context_impl::take_picture_recorder();
-                let strip_bounds = Rect::new(
-                    clip.left as f32,
-                    clip.top as f32,
-                    clip.right as f32,
-                    clip.bottom as f32,
-                );
-                recorder.begin_recording(strip_bounds, false);
+                let rec_bounds = if idx == 0 {
+                    bounds
+                } else {
+                    Rect::new(clip.left as f32, clip.top as f32, clip.right as f32, clip.bottom as f32)
+                };
+                recorder.begin_recording(rec_bounds, false);
                 recorders.push(recorder);
                 band_y_bounds.push((clip.top, clip.bottom));
             }
@@ -2256,8 +2275,9 @@ impl ISkiaSurface for PipelinedLayerSurface {
                 recorders,
                 band_y_bounds,
                 active_mask: full_mask,
-                on_finished: Box::new(move |pictures| {
-                    layer.finish_banded_frame(pictures, recorded_clips, started, &frame_leases);
+                any_narrowed: false,
+                on_finished: Box::new(move |pictures, any_narrowed| {
+                    layer.finish_banded_frame(pictures, recorded_clips, any_narrowed, started, &frame_leases);
                 }),
                 leases: Some(leases),
             });

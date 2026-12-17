@@ -467,7 +467,15 @@ impl ServerCompositor {
 
     fn apply_pending_batches(&self) {
         let mut had_batches = false;
-        while let Some(mut batch) = self.batches.dequeue() {
+        // Take only the batches already waiting at the start of this tick before calling
+        // `notify_accepted()`. Notifying inside `while let Some(batch) = self.batches.dequeue()`
+        // lets a UI thread that finishes the next frame faster than deserialization enqueue
+        // another batch before this loop exits, starving rendering and dropping frames.
+        let mut queued = smallvec::SmallVec::<[_; 2]>::new();
+        while let Some(batch) = self.batches.dequeue() {
+            queued.push(batch);
+        }
+        for mut batch in queued {
             // The batch belongs to this frame from here on: the thread of
             // the compositor may start on the next one.
             batch.batch.notify_accepted();

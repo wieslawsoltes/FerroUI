@@ -79,9 +79,15 @@ impl RenderDataStream {
         stream
     }
 
-    /// Packs the recorded opcodes into the thread-local [`RenderOpArena`](super::RenderOpArena).
+    /// Packs the recorded opcodes into [`RenderOpArena`](super::RenderOpArena).
     pub(crate) fn seal_into_arena(&mut self) {
         self.writer.seal_into_arena();
+    }
+
+    /// Packs the recorded opcodes into [`RenderOpArena`](super::RenderOpArena) and returns the
+    /// freed scratch buffer for direct handoff to a recycled stream.
+    pub(crate) fn seal_into_arena_taking_scratch(&mut self) -> Option<Vec<u8>> {
+        self.writer.seal_into_arena_taking_scratch()
     }
 
     /// The resource table of the stream.
@@ -592,7 +598,11 @@ impl RenderDataStream {
     /// desktop-performance.md, section 9.28). The custom draw operations are disposed by
     /// [`Self::dispose_resources`], as before a [`Self::dispose`].
     pub(crate) fn recycle(&mut self) {
-        self.writer.recycle();
+        self.recycle_with_scratch(None);
+    }
+
+    pub(crate) fn recycle_with_scratch(&mut self, scratch: Option<Vec<u8>>) {
+        self.writer.recycle_with_scratch(scratch);
         self.resources.recycle();
         self.depth = 0;
         self.max_depth = 0;

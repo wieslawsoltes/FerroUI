@@ -1429,6 +1429,21 @@ impl<T: ObjectType> WeakRef<T> {
         self.ptr.upgrade().map(|ptr| Ref { ptr, _marker: PhantomData })
     }
 
+    /// Borrows the referenced object for a leaf read without incrementing the strong count.
+    ///
+    /// # Safety
+    /// `f` must not run arbitrary code that could drop the last strong reference to the object.
+    #[inline(always)]
+    pub(crate) unsafe fn with_live<R>(&self, f: impl FnOnce(&T) -> R) -> Option<R> {
+        if self.ptr.strong_count() > 0 {
+            // SAFETY: strong_count > 0 on this single thread guarantees the object is alive,
+            // and `ObjectType` guarantees `T` is at offset zero of the `Rc` payload.
+            Some(f(unsafe { &*(self.ptr.as_ptr() as *const T) }))
+        } else {
+            None
+        }
+    }
+
     /// Converts the handle to a handle of a base class.
     #[inline]
     pub fn upcast<U: ObjectType>(self) -> WeakRef<U>

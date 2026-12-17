@@ -225,18 +225,25 @@ impl VisualSets {
         self.stale = [0; Self::SETS];
     }
 
-    /// Releases peak startup/burst capacity retained by emptied set vectors (#753, #836).
+    /// Releases peak startup/burst capacity beyond `RETAINED_BUFFER_BYTES` (4 MiB) and reports
+    /// whether any emptied set vector crossed the burst threshold (#753, #836).
     fn release_burst(&mut self) -> bool {
-        const STEADY_CAP: usize = 256;
-        let mut released = false;
+        let mut burst = false;
         for (i, items) in self.items.iter_mut().enumerate() {
-            if self.live[i] == 0 && items.capacity() > STEADY_CAP {
-                items.clear();
-                items.shrink_to(STEADY_CAP);
-                released = true;
+            if self.live[i] == 0 && items.release_burst() {
+                burst = true;
             }
         }
-        released
+        burst
+    }
+
+    /// Shrinks emptied set vectors down to `RESTING_BUFFER_BYTES` (64 KiB) at idle rest (#836).
+    fn release_at_rest(&mut self) {
+        for (i, items) in self.items.iter_mut().enumerate() {
+            if self.live[i] == 0 {
+                items.release_at_rest();
+            }
+        }
     }
 }
 
@@ -364,7 +371,7 @@ impl CompositingRenderer {
                     departed.release_at_rest();
                 }
                 if let Ok(mut sets) = renderer.sets.try_borrow_mut() {
-                    sets.release_burst();
+                    sets.release_at_rest();
                 }
                 true
             }
@@ -1187,9 +1194,9 @@ impl CompositingRenderer {
         {
             let mut sets = self.sets.borrow_mut();
             sets.clear();
-            if !self.has_presented_first_frame.replace(true) {
-                sets.release_burst();
-            } else if sets.release_burst() {
+            self.has_presented_first_frame.set(true);
+            if sets.release_burst() {
+                drop(sets);
                 self.rest_after_burst();
             }
         }

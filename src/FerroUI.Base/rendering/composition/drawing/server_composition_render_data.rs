@@ -121,7 +121,12 @@ impl ServerCompositionRenderData {
     /// Replays the drawn content onto a platform drawing context.
     pub fn render(&self, context: &mut dyn IDrawingContextImpl) {
         if let Some(stream) = self.stream.borrow().as_ref() {
-            with_replay_scopes(|scopes| stream.replay_with_scopes(context, scopes));
+            if stream.max_depth() == 0 {
+                let mut empty = Vec::new();
+                stream.replay_with_scopes(context, &mut empty);
+            } else {
+                with_replay_scopes(|scopes| stream.replay_with_scopes(context, scopes));
+            }
         }
     }
 
@@ -129,7 +134,12 @@ impl ServerCompositionRenderData {
     /// This preserves cap sizes during composition scaling without UI-thread redraws.
     pub fn render_as_rounded_rectangle(&self, context: &mut dyn IDrawingContextImpl, radius: crate::Vector) {
         if let Some(stream) = self.stream.borrow().as_ref() {
-            with_replay_scopes(|scopes| stream.replay_as_rounded_rectangle(context, scopes, radius));
+            if stream.max_depth() == 0 {
+                let mut empty = Vec::new();
+                stream.replay_as_rounded_rectangle(context, &mut empty, radius);
+            } else {
+                with_replay_scopes(|scopes| stream.replay_as_rounded_rectangle(context, scopes, radius));
+            }
         }
     }
 

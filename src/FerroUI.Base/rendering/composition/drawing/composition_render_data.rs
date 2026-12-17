@@ -65,7 +65,7 @@ impl CompositionRenderData {
         mut stream: RenderDataStream,
         resources: Vec<RecordedResource>,
     ) -> RenderDataStream {
-        stream.seal_into_arena();
+        let scratch = stream.seal_into_arena_taking_scratch();
         let mut old_stream = self.stream.replace(stream);
         // As in `dispose`: a stream that was sent is released by the server-side render data,
         // which resets itself when it reads the new one.
@@ -81,7 +81,7 @@ impl CompositionRenderData {
                 resource.with_resource(|r| r.release_on_compositor(&compositor));
             }
         }
-        old_stream.recycle();
+        old_stream.recycle_with_scratch(scratch);
         old_stream
     }
 

@@ -36,6 +36,12 @@ ferro_properties! { impl CompactTestObject {
     ferro_property!(pub fn p7_property() -> StyledProperty<f64> {
         FerroProperty::register::<CompactTestObject, _>("CompactP7", 7.0)
     });
+    ferro_property!(pub fn p8_property() -> StyledProperty<i32> {
+        FerroProperty::register::<CompactTestObject, _>("CompactP8", 8)
+    });
+    ferro_property!(pub fn p9_property() -> StyledProperty<f64> {
+        FerroProperty::register::<CompactTestObject, _>("CompactP9", 9.0)
+    });
     ferro_property!(pub fn inherited_p_property() -> StyledProperty<i32> {
         FerroProperty::register_with::<CompactTestObject, _>(
             "CompactInheritedP",
@@ -51,7 +57,7 @@ impl CompactTestObject {
 }
 
 #[test]
-fn six_properties_stay_inline_without_allocating_rare_ext() {
+fn eight_properties_stay_inline_without_allocating_rare_ext() {
     let obj = CompactTestObject::new();
     assert!(!obj.values().has_rare_ext());
 
@@ -65,11 +71,14 @@ fn six_properties_stay_inline_without_allocating_rare_ext() {
     obj.set_value(CompactTestObject::p4_property(), Thickness::new(1.0, 2.0, 3.0, 4.0));
     obj.set_value(CompactTestObject::p5_property(), "arena-payload".to_string());
     obj.set_value(CompactTestObject::p6_property(), 99);
+    obj.set_value(CompactTestObject::p7_property(), 77.0);
+    obj.set_value(CompactTestObject::p8_property(), 88);
 
-    assert!(!obj.values().has_rare_ext(), "6 local properties must not allocate ValueStoreRareExt");
+    assert!(!obj.values().has_rare_ext(), "8 local properties must not allocate ValueStoreRareExt");
     assert!(obj.values().has_inline_slot(CompactTestObject::p1_property().as_property()));
     assert!(obj.values().has_inline_slot(CompactTestObject::p4_property().as_property()));
     assert!(obj.values().has_inline_slot(CompactTestObject::p5_property().as_property()));
+    assert!(obj.values().has_inline_slot(CompactTestObject::p8_property().as_property()));
 
     assert_eq!(obj.get_value(CompactTestObject::p1_property()), 42.5);
     assert!(obj.get_value(CompactTestObject::p2_property()));
@@ -77,16 +86,18 @@ fn six_properties_stay_inline_without_allocating_rare_ext() {
     assert_eq!(obj.get_value(CompactTestObject::p4_property()), Thickness::new(1.0, 2.0, 3.0, 4.0));
     assert_eq!(obj.get_value(CompactTestObject::p5_property()), "arena-payload");
     assert_eq!(obj.get_value(CompactTestObject::p6_property()), 99);
+    assert_eq!(obj.get_value(CompactTestObject::p7_property()), 77.0);
+    assert_eq!(obj.get_value(CompactTestObject::p8_property()), 88);
 
     // Overwriting an existing arena-backed slot stays inline with no rare spill.
     obj.set_value(CompactTestObject::p5_property(), "updated-arena".to_string());
     assert!(!obj.values().has_rare_ext());
     assert_eq!(obj.get_value(CompactTestObject::p5_property()), "updated-arena");
 
-    // 7th distinct property spills into ValueStoreRareExt while keeping all 7 values intact.
-    obj.set_value(CompactTestObject::p7_property(), 77.0);
+    // 9th distinct property spills into ValueStoreRareExt while keeping all 9 values intact.
+    obj.set_value(CompactTestObject::p9_property(), 99.5);
     assert!(obj.values().has_rare_ext());
-    assert_eq!(obj.get_value(CompactTestObject::p7_property()), 77.0);
+    assert_eq!(obj.get_value(CompactTestObject::p9_property()), 99.5);
     assert_eq!(obj.get_value(CompactTestObject::p5_property()), "updated-arena");
 }
 

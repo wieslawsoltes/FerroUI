@@ -15,7 +15,9 @@ use std::rc::Rc;
 pub(crate) const MAX_FLATTENED_CACHE_BYTES: usize = 32 * 1024 * 1024;
 
 /// Minimum curve segments before a path benefits from retained flattening cache.
-const MIN_CURVES_TO_CACHE: usize = 4;
+/// Simple UI shapes (such as 4–8 curve rounded borders) stay on Vello's native flattener for
+/// bit-exact anti-aliasing coverage and lower allocation overhead.
+const MIN_CURVES_TO_CACHE: usize = 32;
 
 struct CachedFlattenedPath {
     path: Rc<BezPath>,
@@ -76,9 +78,10 @@ pub(crate) fn get_or_flatten(geometry_key: u64, path: &BezPath, scale: f64) -> R
             return entry.path.clone();
         }
 
-        // Tolerance scaled to the quantized upper-bound scale of the bucket (<= 0.25 device px).
+        // Tight sub-pixel tolerance scaled to the quantized upper-bound scale of the bucket
+        // (<= 0.025 device px) so cached polylines match analytical Bézier coverage.
         let bucket_scale = 2.0_f64.powi(i32::from(bucket));
-        let tolerance = (0.25 / bucket_scale).clamp(1e-4, 0.25);
+        let tolerance = (0.025 / bucket_scale).clamp(1e-4, 0.05);
         let mut flattened = BezPath::new();
         kurbo::flatten(path.elements().iter().copied(), tolerance, |el| flattened.push(el));
         let bytes = flattened.elements().len() * std::mem::size_of::<PathEl>();
@@ -150,7 +153,7 @@ pub(crate) fn trim_memory(level: MemoryTrimLevel) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kurbo::{Circle, Point};
+    use kurbo::{Circle, Point, Shape};
 
     #[test]
     fn scale_buckets_quantize_monotonically() {
@@ -163,12 +166,19 @@ mod tests {
     #[test]
     fn caches_and_reuses_curved_path_per_scale_bucket() {
         trim_memory(MemoryTrimLevel::Critical);
-        let circle = Circle::new(Point::new(50.0, 50.0), 40.0).to_path(0.1);
-        assert!(should_cache_flattened(&circle));
-        let a = get_or_flatten(42, &circle, 1.0);
-        let b = get_or_flatten(42, &circle, 1.0);
+        let simple_circle = Circle::new(Point::new(50.0, 50.0), 40.0).to_path(0.1);
+        assert!(!should_cache_flattened(&simple_circle), "simple 4-curve borders stay on native flattener");
+
+        let mut complex = BezPath::new();
+        for i in 0..10 {
+            let circle = Circle::new(Point::new(50.0 + i as f64 * 10.0, 50.0), 40.0).to_path(0.1);
+            complex.extend(circle.elements().iter().copied());
+        }
+        assert!(should_cache_flattened(&complex));
+        let a = get_or_flatten(42, &complex, 1.0);
+        let b = get_or_flatten(42, &complex, 1.0);
         assert!(Rc::ptr_eq(&a, &b), "same key & scale bucket must hit cache");
-        let c = get_or_flatten(42, &circle, 2.0);
+        let c = get_or_flatten(42, &complex, 2.0);
         assert!(!Rc::ptr_eq(&a, &c), "different log2 scale bucket must store separate flattened path");
         assert!(c.elements().len() >= a.elements().len());
         trim_memory(MemoryTrimLevel::Critical);

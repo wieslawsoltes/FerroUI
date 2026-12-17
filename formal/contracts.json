@@ -58529,7 +58529,7 @@
       "id": "src.ferro_ui_base.compact_store_inline_cap_and_bloom_sound",
       "file": "src/FerroUI.Base/property_store/compact_store.rs",
       "law": "FerroLean.Src.FerroUIBase.ModernizationTracks.compact_store_inline_cap_and_bloom_sound",
-      "pattern": "pub\\(crate\\)\\s+const\\s+INLINE_SLOTS:\\s*usize\\s*=\\s*6;"
+      "pattern": "pub\\(crate\\)\\s+const\\s+INLINE_SLOTS:\\s*usize\\s*=\\s*8;"
     },
     {
       "id": "src.ferro_ui_base.window_layout_arena_generation_distinct_and_bounds",

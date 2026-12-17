@@ -1881,10 +1881,11 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         if let (Some(brush), Some(fill_path)) = (brush, geometry_impl.fill_path()) {
             let raw_path = fill_path.path();
-            if crate::helpers::flattened_cache::should_cache_flattened(raw_path) {
-                let scale = self.device_transform().determinant().abs().sqrt();
-                let geo_key = (geometry as *const dyn IGeometryImpl as *const () as usize) as u64;
-                let flattened = crate::helpers::flattened_cache::get_or_flatten(geo_key, raw_path, scale);
+            let allow_pre_flatten = self.rendering_mode() != VelloRenderingMode::Gpu;
+            if allow_pre_flatten && crate::helpers::flattened_cache::should_cache_flattened(raw_path) {
+                let c = self.device_transform().as_coeffs();
+                let scale = c[0].hypot(c[1]).max(c[2].hypot(c[3]));
+                let flattened = crate::helpers::flattened_cache::get_or_flatten(fill_path.id(), raw_path, scale);
                 self.fill_path(brush, rect, &flattened, to_fill(fill_path.fill_rule()));
             } else {
                 self.fill_path(brush, rect, raw_path, to_fill(fill_path.fill_rule()));
@@ -2468,7 +2469,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
     }
 
     fn prefers_primitive_batches(&self) -> bool {
-        true
+        false
     }
 
     fn draw_primitive_batches(&mut self, batches: &[ferroui_base::rendering::UiPrimitiveBatch<'_>]) {
@@ -2502,6 +2503,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
                             self.push_clip(clip_rect);
                         }
                         let local = Rect::new(quad.bounds[0] as f64, quad.bounds[1] as f64, w, h);
+                        let rrect = quad.rounded_rect();
                         let is_rounded = (quad.flags & UI_QUAD_IS_ROUNDED) != 0;
                         let border_pad = if (quad.flags & UI_QUAD_HAS_BORDER) != 0 {
                             (quad.border_width as f64) * 0.5
@@ -2512,7 +2514,6 @@ impl IDrawingContextImpl for DrawingContextImpl {
                             let transform = self.device_transform();
                             let anti_alias = self.anti_alias();
                             let kurbo_rect = to_kurbo_rect(local);
-                            let rounded_path = is_rounded.then(|| rounded_rect_path(quad.rounded_rect()));
 
                             if (quad.flags & UI_QUAD_HAS_FILL) != 0 {
                                 let c = rgba_f32_to_color(quad.fill_rgba);
@@ -2528,17 +2529,22 @@ impl IDrawingContextImpl for DrawingContextImpl {
                                     transform: Affine::IDENTITY,
                                 };
                                 self.start_with_backdrop();
-                                if let Some(ref path) = rounded_path {
-                                    self.scene().fill(
-                                        path,
-                                        Fill::NonZero,
-                                        transform,
-                                        &paint,
-                                        BlendMode::default(),
-                                        anti_alias,
-                                    );
+                                let sink = self.scene();
+                                if is_rounded {
+                                    let allow_pre_flatten = sink.rendering_mode() != VelloRenderingMode::Gpu;
+                                    with_flattened_rounded_rect(rrect, transform, allow_pre_flatten, |path, path_transform| {
+                                        Self::fill_with_adjusted_paint(
+                                            sink,
+                                            path,
+                                            Fill::NonZero,
+                                            transform,
+                                            path_transform,
+                                            &paint,
+                                            anti_alias,
+                                        );
+                                    });
                                 } else {
-                                    self.scene().fill_rect(
+                                    sink.fill_rect(
                                         kurbo_rect,
                                         transform,
                                         &paint,
@@ -2561,13 +2567,89 @@ impl IDrawingContextImpl for DrawingContextImpl {
                                     brush: VelloSceneBrush::Solid(color),
                                     transform: Affine::IDENTITY,
                                 };
-                                let stroke = kurbo::Stroke::new(quad.border_width as f64);
+                                let thickness = quad.border_width as f64;
+                                let half = thickness * 0.5;
+                                let rad = rrect.radii_top_left.x;
+                                let uniform_circular = !is_rounded
+                                    || (rad > 0.0
+                                        && [
+                                            rrect.radii_top_left,
+                                            rrect.radii_top_right,
+                                            rrect.radii_bottom_right,
+                                            rrect.radii_bottom_left,
+                                        ]
+                                        .iter()
+                                        .all(|v| v.x == rad && v.y == rad)
+                                        && 2.0 * rad <= local.width
+                                        && 2.0 * rad <= local.height);
                                 self.start_with_backdrop();
-                                if let Some(ref path) = rounded_path {
-                                    self.scene().stroke(path, &stroke, transform, &paint, anti_alias);
+                                let sink = self.scene();
+                                if uniform_circular {
+                                    let allow_pre_flatten = sink.rendering_mode() != VelloRenderingMode::Gpu;
+                                    let outer = if is_rounded {
+                                        let ov = Vector::new(rad + half, rad + half);
+                                        RoundedRect {
+                                            rect: Rect::new(
+                                                local.x - half,
+                                                local.y - half,
+                                                local.width + thickness,
+                                                local.height + thickness,
+                                            ),
+                                            radii_top_left: ov,
+                                            radii_top_right: ov,
+                                            radii_bottom_right: ov,
+                                            radii_bottom_left: ov,
+                                        }
+                                    } else {
+                                        RoundedRect::from_rect(Rect::new(
+                                            local.x - half,
+                                            local.y - half,
+                                            local.width + thickness,
+                                            local.height + thickness,
+                                        ))
+                                    };
+                                    let inner = (thickness < local.width && thickness < local.height).then(|| {
+                                        let inner_rect = Rect::new(
+                                            local.x + half,
+                                            local.y + half,
+                                            local.width - thickness,
+                                            local.height - thickness,
+                                        );
+                                        let inner_rad = if is_rounded { (rad - half).max(0.0) } else { 0.0 };
+                                        if inner_rad > 0.0 {
+                                            let iv = Vector::new(inner_rad, inner_rad);
+                                            RoundedRect {
+                                                rect: inner_rect,
+                                                radii_top_left: iv,
+                                                radii_top_right: iv,
+                                                radii_bottom_right: iv,
+                                                radii_bottom_left: iv,
+                                            }
+                                        } else {
+                                            RoundedRect::from_rect(inner_rect)
+                                        }
+                                    });
+                                    with_flattened_rounded_rect_ring(
+                                        outer,
+                                        inner,
+                                        transform,
+                                        allow_pre_flatten,
+                                        |path, path_transform| {
+                                            Self::fill_with_adjusted_paint(
+                                                sink,
+                                                path,
+                                                Fill::NonZero,
+                                                transform,
+                                                path_transform,
+                                                &paint,
+                                                anti_alias,
+                                            );
+                                        },
+                                    );
                                 } else {
-                                    let rect_p = crate::vello_extensions::rect_path(local);
-                                    self.scene().stroke(&rect_p, &stroke, transform, &paint, anti_alias);
+                                    let stroke = kurbo::Stroke::new(thickness);
+                                    let path = rounded_rect_path(rrect);
+                                    sink.stroke(&path, &stroke, transform, &paint, anti_alias);
                                 }
                             }
                         }

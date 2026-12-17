@@ -63,7 +63,7 @@ const ELIDED_MOVE_NODES: u32 = 48;
 #[repr(C)]
 pub struct Visual {
     base: StyledElement,
-    layout_node: Cell<crate::layout::window_layout_arena::LayoutNodeId>,
+    bounds: Cell<Rect>,
     // Not upstream (docs/porting/desktop-performance.md, section 9.67): the two are read by
     // cloning and written whole, so they are cells without a borrow flag.
     presentation_source: OptionCell<Rc<dyn IPresentationSource>>,
@@ -462,14 +462,6 @@ impl VisualImpl for Visual {
 
     fn on_attached_to_visual_tree_core(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         this.presentation_source.set(Some(e.presentation_source().clone()));
-        let parent_for_arena = this.visual_parent();
-        let parent_arena = parent_for_arena.as_ref().map_or(0, |p| p.layout_node.get().arena_id);
-        if parent_arena != 0 {
-            let node_id = this.ensure_layout_node_in_arena(parent_arena);
-            if let Some(parent) = &parent_for_arena {
-                crate::layout::window_layout_arena::link_child(parent.layout_node.get(), node_id);
-            }
-        }
         bump_composition_holder_version();
         ROOTED_VISUAL_CHILDREN_COUNT.with(|count| count.set(count.get() + 1));
 
@@ -567,11 +559,6 @@ impl VisualImpl for Visual {
         }
         // The renderer is told once the visual is out of the tree: that is how it knows a visual
         // that left from one that has no composition visual (section 9.41).
-        let cur_node = this.layout_node.get();
-        crate::layout::window_layout_arena::unlink_child(cur_node);
-        if cur_node.is_some() && cur_node.arena_id != 0 {
-            this.ensure_layout_node_in_arena(0);
-        }
         let source = this.presentation_source.take();
         bump_composition_holder_version();
         if this.is_deferred_offscreen() {
@@ -1018,8 +1005,6 @@ impl VisualImpl for Visual {
 // weak reference holds, for every visual that ever drew it.
 impl Drop for Visual {
     fn drop(&mut self) {
-        let node_id = self.layout_node.replace(crate::layout::window_layout_arena::LayoutNodeId::NONE);
-        crate::layout::window_layout_arena::free_node(node_id);
         if let Some(mut subscriptions) = self.subscriptions.take() {
             for (_, subscription) in subscriptions.affects_render.drain(..) {
                 subscription.dispose();
@@ -1278,7 +1263,7 @@ impl Visual {
     pub fn construct() -> Self {
         Self {
             base: StyledElement::construct(),
-            layout_node: Cell::new(crate::layout::window_layout_arena::LayoutNodeId::NONE),
+            bounds: Cell::new(Rect::default()),
             presentation_source: OptionCell::new(),
             visual_parent: OptionCell::new(),
             has_mirror_transform: Cell::new(false),
@@ -1356,56 +1341,24 @@ impl Visual {
 
     // --- properties -------------------------------------------------------
 
-    /// Returns the visual's current `WindowLayoutArena` handle (`NONE` until allocated).
-    #[inline(always)]
-    pub(crate) fn layout_node(&self) -> crate::layout::window_layout_arena::LayoutNodeId {
-        self.layout_node.get()
-    }
-
-    /// Ensures the visual has a live `WindowLayoutArena` slot (allocating in detached arena `0`
-    /// if unattached).
-    #[inline]
-    pub(crate) fn ensure_layout_node(&self) -> crate::layout::window_layout_arena::LayoutNodeId {
-        let cur = self.layout_node.get();
-        let live = crate::layout::window_layout_arena::ensure_node(cur);
-        if live != cur {
-            self.layout_node.set(live);
-        }
-        live
-    }
-
-    /// Ensures the visual has a live slot in `arena_id`, migrating existing layout state if needed.
-    #[inline]
-    pub(crate) fn ensure_layout_node_in_arena(&self, arena_id: u16) -> crate::layout::window_layout_arena::LayoutNodeId {
-        let cur = self.layout_node.get();
-        let next = crate::layout::window_layout_arena::ensure_node_in_arena(cur, arena_id);
-        if next != cur {
-            self.layout_node.set(next);
-        }
-        next
-    }
-
     /// The bounds of the control relative to its parent.
-    #[inline]
+    #[inline(always)]
     pub fn bounds(&self) -> Rect {
-        crate::layout::window_layout_arena::get_bounds(self.layout_node.get())
+        self.bounds.get()
     }
 
     /// Sets the bounds of the control. Called by the layout system.
     pub fn set_bounds(&self, value: Rect) {
         // A layout pass sets this for every child, mostly to what it is: unchanged bounds do not
         // read the property, whose accessor may be a call (it depends on the inlining).
-        let old = self.bounds();
-        if old == value {
+        if self.bounds.get() == value {
             return;
         }
-        let node = self.ensure_layout_node();
-        crate::layout::window_layout_arena::set_bounds(node, value);
         bump_geometry_version();
         if self.elided_state.get() & (ELIDED_DEFERRED_OFFSCREEN | ELIDED_HAS_DEFERRED) != 0 {
             bump_deferred_geometry_version();
         }
-        self.raise_direct_property_changed(Self::bounds_property(), &old, &value);
+        self.set_and_raise_cell(Self::bounds_property(), &self.bounds, value);
     }
 
     /// O(1) compositor-only bounds translation for `ScrollContentPresenter` (#757): materializes
@@ -1419,10 +1372,9 @@ impl Visual {
         if !comp.is_pixel_snapping_enabled() {
             comp.set_is_pixel_snapping_enabled(true);
         }
-        let old = self.bounds();
+        let old = self.bounds.get();
         if old != new_bounds {
-            let node = self.ensure_layout_node();
-            crate::layout::window_layout_arena::set_bounds(node, new_bounds);
+            self.bounds.set(new_bounds);
             bump_geometry_version();
             if self.elided_state.get() & (ELIDED_DEFERRED_OFFSCREEN | ELIDED_HAS_DEFERRED) != 0 {
                 bump_deferred_geometry_version();

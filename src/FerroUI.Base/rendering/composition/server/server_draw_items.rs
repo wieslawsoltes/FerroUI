@@ -412,7 +412,9 @@ impl ServerDrawItems {
             let world = bounds.transform_to_aabb(transform);
             clip.intersects(world) && dirty_rects.is_none_or(|dirty_rects| dirty_rects.intersects(world))
         };
-        let use_batches = batch_accumulator.is_some() && canvas.prefers_primitive_batches();
+        let use_batches = batch_accumulator.is_some()
+            && canvas.prefers_primitive_batches()
+            && canvas.as_drawing_context_impl_with_fragments().is_none();
         let mut moved = false;
         let mut next = range.start.min(range.end);
         while next < range.end {

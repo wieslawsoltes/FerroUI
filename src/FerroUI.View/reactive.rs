@@ -488,9 +488,48 @@ impl Runtime {
     /// Marks direct subscribers `Dirty`, transitive memo subscribers `Check`, and either flushes
     /// synchronously or defers to `DispatcherPriority::RENDER` when inside a frame batch.
     fn notify(&self, id: NodeId) {
-        let subscribers = Self::subscribers_of(&mut self.nodes.borrow_mut(), id);
-        for subscriber in subscribers {
-            self.mark_state(subscriber, NodeState::Dirty, None);
+        {
+            let mut nodes = self.nodes.borrow_mut();
+            let Some(src) = Self::node_mut(&mut nodes, id) else { return };
+            if src.is_stale() {
+                Self::sweep(&mut nodes, id, None);
+            }
+            let src_idx = id.index as usize;
+            let count = match nodes.get(src_idx) {
+                Some(n) if n.is_alive() && n.generation == id.generation => n.subscribers.len(),
+                _ => return,
+            };
+            if count == 0 {
+                return;
+            }
+            let mut scheduler = self.scheduler.borrow_mut();
+            let mut pending_memos: Vec<NodeId> = Vec::new();
+            for i in 0..count {
+                let sub = nodes[src_idx].subscribers[i];
+                Self::mark_node_inline(&mut nodes, &mut scheduler, sub, NodeState::Dirty, None, &mut pending_memos);
+            }
+            while let Some(memo_id) = pending_memos.pop() {
+                let Some(memo) = Self::node_mut(&mut nodes, memo_id) else { continue };
+                if memo.is_stale() {
+                    Self::sweep(&mut nodes, memo_id, None);
+                }
+                let m_idx = memo_id.index as usize;
+                let m_count = match nodes.get(m_idx) {
+                    Some(n) if n.is_alive() && n.generation == memo_id.generation => n.subscribers.len(),
+                    _ => continue,
+                };
+                for i in 0..m_count {
+                    let sub = nodes[m_idx].subscribers[i];
+                    Self::mark_node_inline(
+                        &mut nodes,
+                        &mut scheduler,
+                        sub,
+                        NodeState::Check,
+                        None,
+                        &mut pending_memos,
+                    );
+                }
+            }
         }
         if self.batch_depth.get() > 0 || self.flushing.get() {
             return;
@@ -502,6 +541,44 @@ impl Runtime {
         }
     }
 
+    #[inline(always)]
+    fn mark_node_inline(
+        nodes: &mut [Node],
+        scheduler: &mut ReactiveScheduler,
+        id: NodeId,
+        target_state: NodeState,
+        skip_node: Option<NodeId>,
+        pending_memos: &mut Vec<NodeId>,
+    ) {
+        if skip_node == Some(id) {
+            return;
+        }
+        let Some(node) = Self::node_mut(nodes, id) else { return };
+        let previous_state = node.state;
+        if previous_state >= target_state {
+            if matches!(node.kind, Kind::Effect(_)) && !node.is_queued() {
+                node.set_flag(NODE_QUEUED, true);
+                scheduler.enqueue(id, node.topological_depth);
+            }
+            return;
+        }
+        node.state = target_state;
+        match node.kind {
+            Kind::Effect(_) => {
+                if !node.is_queued() {
+                    node.set_flag(NODE_QUEUED, true);
+                    scheduler.enqueue(id, node.topological_depth);
+                }
+            }
+            Kind::Memo(_) => {
+                if previous_state == NodeState::Clean && !node.subscribers.is_empty() {
+                    pending_memos.push(id);
+                }
+            }
+            _ => {}
+        }
+    }
+
     /// Marks `id` with at least `target_state` (`Dirty` for direct signal/changed-memo edges,
     /// `Check` for transitive downstream edges). Effects are deduplicated into depth buckets.
     /// When `skip_node` is `Some(active)` (during lazy memo evaluation inside a running observer),
@@ -510,48 +587,31 @@ impl Runtime {
         if skip_node == Some(id) {
             return;
         }
-        let (enqueue_depth, subscribers) = {
-            let mut nodes = self.nodes.borrow_mut();
-            let Some(node) = Self::node_mut(&mut nodes, id) else { return };
-            let previous_state = node.state;
-            if previous_state >= target_state {
-                // Already at or above `target_state`. If it's an effect that wasn't queued yet,
-                // ensure it is queued.
-                if matches!(node.kind, Kind::Effect(_)) && !node.is_queued() {
-                    node.set_flag(NODE_QUEUED, true);
-                    (Some(node.topological_depth), Vec::new())
-                } else {
-                    return;
-                }
-            } else {
-                node.state = target_state;
-                match node.kind {
-                    Kind::Effect(_) => {
-                        if !node.is_queued() {
-                            node.set_flag(NODE_QUEUED, true);
-                            (Some(node.topological_depth), Vec::new())
-                        } else {
-                            (None, Vec::new())
-                        }
-                    }
-                    Kind::Memo(_) => {
-                        // Only need to walk downstream if this memo was previously Clean;
-                        // if it was already Check, its descendants are already at least Check.
-                        if previous_state == NodeState::Clean {
-                            (None, Self::subscribers_of_memo(&mut nodes, id))
-                        } else {
-                            (None, Vec::new())
-                        }
-                    }
-                    _ => (None, Vec::new()),
-                }
+        let mut nodes = self.nodes.borrow_mut();
+        let mut scheduler = self.scheduler.borrow_mut();
+        let mut pending_memos: Vec<NodeId> = Vec::new();
+        Self::mark_node_inline(&mut nodes, &mut scheduler, id, target_state, skip_node, &mut pending_memos);
+        while let Some(memo_id) = pending_memos.pop() {
+            let Some(memo) = Self::node_mut(&mut nodes, memo_id) else { continue };
+            if memo.is_stale() {
+                Self::sweep(&mut nodes, memo_id, None);
             }
-        };
-        if let Some(depth) = enqueue_depth {
-            self.scheduler.borrow_mut().enqueue(id, depth);
-        }
-        for subscriber in subscribers {
-            self.mark_state(subscriber, NodeState::Check, skip_node);
+            let m_idx = memo_id.index as usize;
+            let m_count = match nodes.get(m_idx) {
+                Some(n) if n.is_alive() && n.generation == memo_id.generation => n.subscribers.len(),
+                _ => continue,
+            };
+            for i in 0..m_count {
+                let sub = nodes[m_idx].subscribers[i];
+                Self::mark_node_inline(
+                    &mut nodes,
+                    &mut scheduler,
+                    sub,
+                    NodeState::Check,
+                    skip_node,
+                    &mut pending_memos,
+                );
+            }
         }
     }
 

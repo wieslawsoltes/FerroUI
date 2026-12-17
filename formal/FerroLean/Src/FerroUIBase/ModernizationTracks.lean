@@ -4,7 +4,7 @@ import FerroLean.Core.Models.FileInvariants
   # FerroLean.Src.FerroUIBase.ModernizationTracks
 
   Formal invariants for FerroUI Modernization Tracks 1–7 inside `src/FerroUI.Base`:
-  - `property_store/compact_store.rs`: 6-slot inline cap & 64-bit Bloom mask miss soundness
+  - `property_store/compact_store.rs`: 8-slot SoA inline cap & 64-bit Bloom mask miss soundness
   - `layout/window_layout_arena.rs`: generational `LayoutNodeId` freshness & non-aliasing
   - `rendering/composition/drawing/render_op_arena.rs`: 12-byte `RenderSlice` bounds inside 64 KiB slabs
   - `rendering/composition/server/bounds_order_index.rs`: strict z-order monotonicity under overlap
@@ -16,11 +16,11 @@ import FerroLean.Core.Models.FileInvariants
 
 namespace FerroLean.Src.FerroUIBase.ModernizationTracks
 
-def compactInlineSlots : Nat := 6
+def compactInlineSlots : Nat := 8
 def compactBloomBit (propId : Nat) : Nat := 1 <<< (propId % 64)
 
 theorem compact_store_inline_cap_and_bloom_sound (count propId : Nat) (hc : count ≤ compactInlineSlots) :
-    count ≤ 6 ∧ compactBloomBit propId > 0 ∧
+    count ≤ 8 ∧ compactBloomBit propId > 0 ∧
     (compactBloomBit propId &&& compactBloomBit propId) = compactBloomBit propId := by
   refine ⟨hc, ?_, Nat.and_self _⟩
   unfold compactBloomBit

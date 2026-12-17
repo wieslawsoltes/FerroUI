@@ -9,7 +9,7 @@
 
 use crate::utilities::rest_after_burst;
 use std::alloc::{alloc, dealloc, Layout};
-use std::cell::{Cell, RefCell, UnsafeCell};
+use std::cell::{Cell, UnsafeCell};
 use std::ptr::NonNull;
 
 /// Size of each slab chunk (64 KiB). Fixed after allocation so live [`RenderSlice`] pointers never
@@ -147,7 +147,12 @@ impl RenderOpArena {
     }
 
     fn register_rest_after_burst(&self) {
-        rest_after_burst(&self.rest_registered, || shrink_current_thread_arena_at_rest);
+        rest_after_burst(&self.rest_registered, || {
+            || {
+                let _ = shrink_current_thread_arena_at_rest();
+                true
+            }
+        });
     }
 
     /// Reserves `len` bytes in a slab and returns `(slice, dst_ptr)` for the caller to initialize.
@@ -267,11 +272,14 @@ const MAX_SHARED_SLABS: usize = 65_536;
 /// Maximum empty shared slabs kept warm in the global pool before eager deallocation.
 const MAX_POOLED_FREE_SLABS: usize = 16;
 
-#[repr(C, align(8))]
+#[repr(C, align(64))]
 struct SharedSlab {
     /// Active reference count: `+1` while held as a thread's active slab, plus `+1` per live
     /// [`RenderSlice`]. Transitions `1 -> 0` on the unique thread that drops the final reference.
+    /// Padded onto its own 64-byte cache line so atomic refcount updates do not false-share with
+    /// recorded opcode bytes in `data[0..60]`.
     ref_count: std::sync::atomic::AtomicU32,
+    _pad: [u8; 60],
     data: [u8; CHUNK_BYTES],
 }
 
@@ -320,8 +328,6 @@ impl SharedSlabPool {
 }
 
 static SHARED_SLAB_POOL: std::sync::Mutex<SharedSlabPool> = std::sync::Mutex::new(SharedSlabPool::new());
-static SHARED_LIVE_SLICES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-static SHARED_LIVE_BYTES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 fn acquire_shared_slab() -> Option<(u32, *mut SharedSlab)> {
     let mut pool = SHARED_SLAB_POOL.lock().unwrap_or_else(|e| e.into_inner());
@@ -362,6 +368,12 @@ fn release_shared_slab_ref(idx: u32, ptr: *mut SharedSlab) {
             drop(pool);
             // SAFETY: No references remain (`prev == 1` with `AcqRel`) and table slot is cleared.
             unsafe { SharedSlab::deallocate(ptr) };
+            // Only schedule idle rest trim when a large burst (> 1 MiB of slabs) overflowed the
+            // warm pool, matching `resting.rs`'s contract (never during steady-state frames).
+            let _ = THREAD_SLAB_CACHE.try_with(|cell| {
+                // SAFETY: leaf access on current thread; never re-enters `THREAD_SLAB_CACHE`.
+                unsafe { (*cell.get()).register_rest() };
+            });
         }
     }
 }
@@ -421,7 +433,6 @@ impl ThreadSlabCache {
                     let next = acquire_shared_slab()?;
                     self.active = Some(next);
                     self.cursor = 0;
-                    self.register_rest();
                     next
                 }
             }
@@ -429,7 +440,6 @@ impl ThreadSlabCache {
                 let next = acquire_shared_slab()?;
                 self.active = Some(next);
                 self.cursor = 0;
-                self.register_rest();
                 next
             }
         };
@@ -438,16 +448,22 @@ impl ThreadSlabCache {
         self.cursor = offset + len_u32;
         // SAFETY: `ptr` is live while held in `self.active` (`ref_count >= 1`).
         unsafe { (*ptr).ref_count.fetch_add(1, std::sync::atomic::Ordering::Relaxed) };
-        SHARED_LIVE_SLICES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        SHARED_LIVE_BYTES.fetch_add(len, std::sync::atomic::Ordering::Relaxed);
 
         // SAFETY: `offset + len_u32 <= CHUNK_BYTES` and `data` is disjoint from every other slice.
         let dst = unsafe { (*ptr).data.as_mut_ptr().add(offset as usize) };
         Some((RenderSlice { chunk_idx: idx, offset, len: len_u32 }, dst))
     }
 
+    #[cold]
+    #[inline(never)]
     fn register_rest(&self) {
-        rest_after_burst(&self.rest_registered, || shrink_current_thread_arena_at_rest);
+        // Return `true` so the thread-global arena stays registered across future bursts.
+        rest_after_burst(&self.rest_registered, || {
+            || {
+                let _ = shrink_current_thread_arena_at_rest();
+                true
+            }
+        });
     }
 
     fn release_idle_active(&mut self) {
@@ -472,12 +488,13 @@ impl Drop for ThreadSlabCache {
 
 crate::ferro_thread_local! {
     static THREAD_SLAB_CACHE: UnsafeCell<ThreadSlabCache> = const { UnsafeCell::new(ThreadSlabCache::new()) };
-    static SCRATCH_WRITER_BUF: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+    static SCRATCH_WRITER_BUF: UnsafeCell<Vec<u8>> = const { UnsafeCell::new(Vec::new()) };
 }
 
-/// Copies `bytes` into the shared slab-pooled [`RenderOpArena`] (safe to read and release from any thread).
+/// Copies `bytes` into the shared slab-pooled [`RenderOpArena`] and returns `(slice, direct_ptr)`.
+/// Safe to read and release from any thread; `direct_ptr` remains valid until `release(slice)`.
 #[inline]
-pub(crate) fn alloc_copy(bytes: &[u8]) -> Option<RenderSlice> {
+pub(crate) fn alloc_copy_with_ptr(bytes: &[u8]) -> Option<(RenderSlice, NonNull<u8>)> {
     let (slice, dst) = THREAD_SLAB_CACHE
         .try_with(|cell| {
             // SAFETY: leaf access on current thread; does not re-enter `THREAD_SLAB_CACHE`.
@@ -486,12 +503,19 @@ pub(crate) fn alloc_copy(bytes: &[u8]) -> Option<RenderSlice> {
         .ok()??;
     // SAFETY: `dst` points to `bytes.len()` disjoint writable bytes inside the slab.
     unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), dst, bytes.len()) };
-    Some(slice)
+    Some((slice, unsafe { NonNull::new_unchecked(dst) }))
+}
+
+/// Copies `bytes` into the shared slab-pooled [`RenderOpArena`] (safe to read and release from any thread).
+#[cfg(test)]
+#[inline]
+pub(crate) fn alloc_copy(bytes: &[u8]) -> Option<RenderSlice> {
+    alloc_copy_with_ptr(bytes).map(|(slice, _)| slice)
 }
 
 /// Reserves `len` zero-initialized bytes in the shared slab-pooled [`RenderOpArena`].
 #[inline]
-pub(crate) fn alloc_zeroed(len: usize) -> Option<(RenderSlice, *mut u8)> {
+pub(crate) fn alloc_zeroed(len: usize) -> Option<(RenderSlice, NonNull<u8>)> {
     let (slice, ptr) = THREAD_SLAB_CACHE
         .try_with(|cell| {
             // SAFETY: leaf access on current thread; does not re-enter `THREAD_SLAB_CACHE`.
@@ -500,13 +524,14 @@ pub(crate) fn alloc_zeroed(len: usize) -> Option<(RenderSlice, *mut u8)> {
         .ok()??;
     // SAFETY: `ptr` owns `len` disjoint writable bytes inside the slab.
     unsafe { std::ptr::write_bytes(ptr, 0, len) };
-    Some((slice, ptr))
+    Some((slice, unsafe { NonNull::new_unchecked(ptr) }))
 }
 
 /// Returns a byte slice view of a live `RenderSlice`. Safe from any thread.
 ///
 /// # Safety
 /// `slice` must be live (not yet released) and `visible_len <= slice.len`.
+#[cfg(test)]
 #[inline]
 pub(crate) unsafe fn slice_bytes<'a>(slice: RenderSlice, visible_len: usize) -> &'a [u8] {
     debug_assert!(visible_len <= slice.len as usize);
@@ -519,10 +544,11 @@ pub(crate) unsafe fn slice_bytes<'a>(slice: RenderSlice, visible_len: usize) -> 
     unsafe { std::slice::from_raw_parts((*ptr).data.as_ptr().add(slice.offset as usize), visible_len) }
 }
 
-/// Releases `slice` back to the shared slab pool. Safe from any thread and during thread teardown.
+/// Releases one slice reference on slab `chunk_idx` back to the shared slab pool.
+/// Safe from any thread and during thread teardown.
 #[inline]
-pub(crate) fn release(slice: RenderSlice) {
-    let idx = slice.chunk_idx as usize;
+pub(crate) fn release_chunk(chunk_idx: u32) {
+    let idx = chunk_idx as usize;
     if idx >= MAX_SHARED_SLABS {
         return;
     }
@@ -530,17 +556,23 @@ pub(crate) fn release(slice: RenderSlice) {
     if ptr.is_null() {
         return;
     }
-    SHARED_LIVE_SLICES.fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
-    SHARED_LIVE_BYTES.fetch_sub(slice.len as usize, std::sync::atomic::Ordering::Relaxed);
-    release_shared_slab_ref(slice.chunk_idx, ptr);
+    release_shared_slab_ref(chunk_idx, ptr);
+}
+
+/// Releases `slice` back to the shared slab pool. Safe from any thread and during thread teardown.
+#[cfg(test)]
+#[inline]
+pub(crate) fn release(slice: RenderSlice) {
+    release_chunk(slice.chunk_idx);
 }
 
 /// Takes a recycled scratch `Vec<u8>` for incremental recording before sealing into the slab arena.
-#[inline]
+#[inline(always)]
 pub(crate) fn take_scratch_buffer() -> Vec<u8> {
     SCRATCH_WRITER_BUF
         .try_with(|cell| {
-            let mut buf = std::mem::take(&mut *cell.borrow_mut());
+            // SAFETY: leaf access on current thread; does not re-enter `SCRATCH_WRITER_BUF`.
+            let mut buf = std::mem::take(unsafe { &mut *cell.get() });
             buf.clear();
             if buf.capacity() < 48 {
                 buf.reserve(48);
@@ -551,14 +583,15 @@ pub(crate) fn take_scratch_buffer() -> Vec<u8> {
 }
 
 /// Returns a scratch `Vec<u8>` to the thread-local pool if its capacity is bounded.
-#[inline]
+#[inline(always)]
 pub(crate) fn return_scratch_buffer(mut buf: Vec<u8>) {
     if buf.capacity() == 0 || buf.capacity() > MAX_SLICE_BYTES {
         return;
     }
     buf.clear();
     let _ = SCRATCH_WRITER_BUF.try_with(|cell| {
-        let mut slot = cell.borrow_mut();
+        // SAFETY: leaf access on current thread; does not re-enter `SCRATCH_WRITER_BUF`.
+        let slot = unsafe { &mut *cell.get() };
         if buf.capacity() > slot.capacity() {
             *slot = buf;
         }
@@ -577,11 +610,23 @@ pub fn shrink_current_thread_arena_at_rest() -> bool {
 /// Returns a snapshot of the shared slab-pooled [`RenderOpArena`] statistics.
 pub fn current_thread_arena_stats() -> RenderOpArenaStats {
     let pool = SHARED_SLAB_POOL.lock().unwrap_or_else(|e| e.into_inner());
+    let allocated_chunks = pool.allocated_chunks;
+    let free_chunks = pool.free_slabs.len();
+    let mut live_slices = 0usize;
+    for i in 0..(pool.next_id as usize) {
+        let ptr = SHARED_SLAB_TABLE[i].load(std::sync::atomic::Ordering::Acquire);
+        if !ptr.is_null() {
+            // SAFETY: `SHARED_SLAB_POOL` lock prevents concurrent deallocation of `*ptr`.
+            let rc = unsafe { (*ptr).ref_count.load(std::sync::atomic::Ordering::Relaxed) } as usize;
+            live_slices = live_slices.saturating_add(rc);
+        }
+    }
+    let active_chunks = allocated_chunks.saturating_sub(free_chunks);
     RenderOpArenaStats {
-        allocated_chunks: pool.allocated_chunks,
-        free_chunks: pool.free_slabs.len(),
-        live_slices: SHARED_LIVE_SLICES.load(std::sync::atomic::Ordering::Relaxed),
-        live_bytes: SHARED_LIVE_BYTES.load(std::sync::atomic::Ordering::Relaxed),
+        allocated_chunks,
+        free_chunks,
+        live_slices,
+        live_bytes: active_chunks.saturating_mul(CHUNK_BYTES),
     }
 }
 

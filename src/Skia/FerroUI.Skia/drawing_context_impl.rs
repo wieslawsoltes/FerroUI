@@ -59,7 +59,8 @@ pub enum CanvasSource {
         recorders: Vec<sk::PictureRecorder>,
         band_y_bounds: Vec<(i32, i32)>,
         active_mask: u8,
-        on_finished: Box<dyn FnOnce(Vec<Option<sk::Picture>>)>,
+        any_narrowed: bool,
+        on_finished: Box<dyn FnOnce(Vec<Option<sk::Picture>>, bool)>,
         leases: Option<Rc<RecordedLeases>>,
     },
     /// The drawing context has been disposed.
@@ -85,11 +86,7 @@ impl CanvasSource {
             }
             CanvasSource::BandedRecorders { recorders, leases, .. } => {
                 if let Some(leases) = leases {
-                    for recorder in recorders.iter_mut() {
-                        if let Some(canvas) = recorder.recording_canvas() {
-                            leases.draw_pending(canvas);
-                        }
-                    }
+                    leases.draw_pending_all(recorders);
                 }
                 recorders
                     .first_mut()
@@ -150,7 +147,11 @@ impl ContextCanvas {
 
     #[inline]
     fn set_active_band_mask(&mut self, mask: u8) {
-        if let CanvasSource::BandedRecorders { active_mask, .. } = &mut self.source {
+        if let CanvasSource::BandedRecorders { recorders, active_mask, any_narrowed, .. } = &mut self.source {
+            let full_mask = ((1u16 << recorders.len().min(8)) - 1) as u8;
+            if (mask & full_mask) != full_mask {
+                *any_narrowed = true;
+            }
             *active_mask = mask;
         }
     }
@@ -194,11 +195,11 @@ impl ContextCanvas {
         }
         match &mut self.source {
             CanvasSource::BandedRecorders { recorders, leases, .. } => {
+                if let Some(leases) = leases {
+                    leases.draw_pending_all(recorders);
+                }
                 for recorder in recorders.iter_mut() {
                     if let Some(canvas) = recorder.recording_canvas() {
-                        if let Some(leases) = leases {
-                            leases.draw_pending(canvas);
-                        }
                         f(canvas);
                     }
                 }
@@ -216,6 +217,9 @@ impl ContextCanvas {
         }
         match &mut self.source {
             CanvasSource::BandedRecorders { recorders, active_mask, leases, .. } => {
+                if let Some(leases) = leases {
+                    leases.draw_pending_all(recorders);
+                }
                 let count = recorders.len().min(8);
                 let mask = if force_all { ((1u16 << count) - 1) as u8 } else { *active_mask };
                 if mask == 0 {
@@ -224,9 +228,6 @@ impl ContextCanvas {
                 for (idx, recorder) in recorders.iter_mut().enumerate().take(count) {
                     if (mask & (1u8 << idx)) != 0 {
                         if let Some(canvas) = recorder.recording_canvas() {
-                            if let Some(leases) = leases {
-                                leases.draw_pending(canvas);
-                            }
                             f(canvas);
                         }
                     }
@@ -243,16 +244,21 @@ impl ContextCanvas {
             self.apply_pending_transform();
         }
         match &mut self.source {
-            CanvasSource::BandedRecorders { recorders, leases, .. } => {
+            CanvasSource::BandedRecorders { recorders, any_narrowed, leases, .. } => {
+                if let Some(leases) = leases {
+                    leases.draw_pending_all(recorders);
+                }
+                let count = recorders.len().min(8);
+                let full_mask = ((1u16 << count) - 1) as u8;
+                if (explicit_mask & full_mask) != full_mask {
+                    *any_narrowed = true;
+                }
                 if explicit_mask == 0 {
                     return;
                 }
-                for (idx, recorder) in recorders.iter_mut().enumerate().take(8) {
+                for (idx, recorder) in recorders.iter_mut().enumerate().take(count) {
                     if (explicit_mask & (1u8 << idx)) != 0 {
                         if let Some(canvas) = recorder.recording_canvas() {
-                            if let Some(leases) = leases {
-                                leases.draw_pending(canvas);
-                            }
                             f(canvas);
                         }
                     }
@@ -457,6 +463,25 @@ impl RecordedLeases {
             canvas.reset_matrix();
             canvas.draw_picture(&picture, None, None);
             canvas.restore();
+        }
+    }
+
+    #[inline]
+    fn draw_pending_all(&self, recorders: &mut [sk::PictureRecorder]) {
+        if !self.has_pending.get() {
+            return;
+        }
+        self.has_pending.set(false);
+        let pictures = self.pending.take();
+        for recorder in recorders.iter_mut() {
+            if let Some(canvas) = recorder.recording_canvas() {
+                for picture in &pictures {
+                    canvas.save();
+                    canvas.reset_matrix();
+                    canvas.draw_picture(picture, None, None);
+                    canvas.restore();
+                }
+            }
         }
     }
 }
@@ -2739,7 +2764,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
     }
 
     fn prefers_primitive_batches(&self) -> bool {
-        true
+        false
     }
 
     fn draw_primitive_batches(&mut self, batches: &[ferroui_base::rendering::UiPrimitiveBatch<'_>]) {
@@ -3114,16 +3139,16 @@ impl IDrawingContextImpl for DrawingContextImpl {
                 on_finished(recorder.finish_recording_as_picture(None));
                 recycle_picture_recorder(recorder);
             }
-            CanvasSource::BandedRecorders { mut recorders, on_finished, leases, .. } => {
+            CanvasSource::BandedRecorders { mut recorders, any_narrowed, on_finished, leases, .. } => {
+                if let Some(leases) = &leases {
+                    leases.draw_pending_all(&mut recorders);
+                }
                 let mut pictures = Vec::with_capacity(recorders.len());
                 for mut recorder in recorders.drain(..) {
-                    if let (Some(leases), Some(canvas)) = (&leases, recorder.recording_canvas()) {
-                        leases.draw_pending(canvas);
-                    }
                     pictures.push(recorder.finish_recording_as_picture(None));
                     recycle_picture_recorder(recorder);
                 }
-                on_finished(pictures);
+                on_finished(pictures, any_narrowed);
             }
             CanvasSource::Surface(_) | CanvasSource::Finished => {}
         }
@@ -3612,7 +3637,11 @@ impl DrawingContextImpl {
     #[inline]
     fn override_item_band_mask(&mut self, local_rect: Rect, item_transform: Matrix, force_all: bool) -> Option<u8> {
         let mask = self.item_band_mask(local_rect, item_transform, force_all)?;
-        if let CanvasSource::BandedRecorders { active_mask, .. } = &mut self.canvas.source {
+        if let CanvasSource::BandedRecorders { recorders, active_mask, any_narrowed, .. } = &mut self.canvas.source {
+            let full_mask = ((1u16 << recorders.len().min(8)) - 1) as u8;
+            if (mask & full_mask) != full_mask {
+                *any_narrowed = true;
+            }
             let prev = *active_mask;
             *active_mask = mask;
             return Some(prev);

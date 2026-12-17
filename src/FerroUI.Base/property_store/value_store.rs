@@ -1,7 +1,8 @@
 use super::compact_store::{
-    bloom_bit, can_store_in_compact_slot, clone_slot_value, fits_inline_payload, inline_property_by_id,
-    notify_inline_value_changed, read_inline_pod, replace_slot_value, slot_arena_ptr, slot_value_equals, vtable_for,
-    write_slot_value, InlinePropertySlot, INLINE_SLOTS,
+    bloom_bit, can_store_in_compact_slot, clone_soa_value, fits_inline_payload, free_soa_arena_pod_slots,
+    inline_property_by_id, meta_borrow_count, meta_inherits, meta_is_in_arena, meta_needs_drop, meta_vtable_idx,
+    meta_with_borrow_count, notify_inline_value_changed, read_soa_pod, replace_soa_value, soa_arena_ptr,
+    soa_value_equals, vtable_for, write_soa_value, InlinePropertySlot, INLINE_SLOTS, META_BORROW_MAX,
 };
 use super::effective_value::cast_effective_value;
 use super::{
@@ -87,19 +88,16 @@ crate::ferro_thread_local! {
         const { RefCell::new(Vec::new()) };
 }
 
-/// Local value bindings and object-owned instance data slots, allocated on first use.
+/// Local value bindings, allocated on first use.
 #[derive(Default)]
 struct LocalBindings {
     bindings: RefCell<Vec<(u32, Rc<dyn IDisposable>)>>,
     /// The local value bindings that are binding expressions.
     expressions: RefCell<Vec<(u32, Rc<dyn BindingExpressionBase>)>>,
-    /// The object-owned data of the owner (`FerroObject::instance_data`): few objects hold any,
-    /// so it lives here and not in every object.
-    instance_data: OptionCell<Box<crate::ferro_object::InstanceDataMap>>,
 }
 
 /// Rare overflow storage for [`ValueStore`] (`CompactValueStore`), allocated strictly on demand
-/// when an object has > 6 properties, style/animation frames, coercion/bindings, instance data,
+/// when an object has > 8 properties, style/animation frames, coercion/bindings, instance data,
 /// or multi-hop inherited lookup caches.
 #[derive(Default)]
 struct ValueStoreRareExt {
@@ -107,15 +105,18 @@ struct ValueStoreRareExt {
     frames: RefCell<Vec<Rc<dyn ValueFrame>>>,
     /// Overflow / multi-priority / coerced effective values sorted by property ID.
     effective_values: RefCell<Vec<(u32, EffectiveValueRef)>>,
-    /// Local value bindings and object-owned instance data slots.
+    /// Local value bindings, allocated lazily on first binding.
     local_bindings: OnceCell<Box<LocalBindings>>,
+    /// Object-owned data slots (`FerroObject::instance_data` / C ABI wrappers), kept directly on
+    /// `ValueStoreRareExt` so wrapper lookups (`ferro_wrapper_get`) take a single indirection.
+    instance_data: OptionCell<Box<crate::ferro_object::InstanceDataMap>>,
     /// Cached inherited property lookups keyed by process-wide inheritance generation.
     inherited_lookups: RefCell<Vec<(u32, Option<EffectiveValueRef>)>>,
     inherited_lookups_generation: Cell<u64>,
 }
 
 // Bit layout of `ValueStore::packed`:
-//   bits  0..4  : inline_len (0..=6)
+//   bits  0..4  : inline_len (0..=8)
 //   bits  4..16 : inherited_value_count (0..=4095)
 //   bits 16..20 : is_evaluating (0..=15)
 //   bits 20..24 : styling (0..=15)
@@ -143,13 +144,18 @@ const FRAME_GEN_SHIFT: u32 = 32;
 /// effective value of each property from the values supplied at different
 /// priorities.
 ///
-/// Uses a `CompactValueStore` layout: up to 6 simple local values live directly
-/// inside `inline_slots` guarded by a 64-bit `bloom_mask` for O(1) miss rejection,
-/// allocating zero heap blocks for typical controls. Style frames, bindings,
-/// animations, coercion, and >6 properties spill lazily into [`ValueStoreRareExt`].
+/// Uses an 8-slot Structure-of-Arrays `CompactValueStore` layout: up to 8 simple local values
+/// live directly inside `inline_ids`/`inline_meta`/`inline_payloads` guarded by a 64-bit
+/// `bloom_mask` for O(1) miss rejection, allocating zero heap blocks for typical controls while
+/// preserving the exact 144-byte `ValueStore` footprint. Style frames, bindings, animations,
+/// coercion, and >8 properties spill lazily into [`ValueStoreRareExt`].
 pub(crate) struct ValueStore {
-    /// Up to 6 local styled property slots stored inline (96 bytes).
-    inline_slots: UnsafeCell<[InlinePropertySlot; INLINE_SLOTS]>,
+    /// Up to 8 inline payloads (`<= 8 B` value or direct pointer into `PropertyPayloadArena`, 64 B).
+    inline_payloads: UnsafeCell<[u64; INLINE_SLOTS]>,
+    /// Contiguous property IDs for the 8 inline slots (16 B — fits in one 128-bit vector register).
+    inline_ids: UnsafeCell<[u16; INLINE_SLOTS]>,
+    /// Packed 16-bit metadata (`vtable_idx | in_arena | inherits | borrow_count`) per inline slot (16 B).
+    inline_meta: UnsafeCell<[u16; INLINE_SLOTS]>,
     /// 64-bit Bloom bitmask (`1u64 << (property_id & 63)`) covering all inline and rare values.
     bloom_mask: Cell<u64>,
     /// The nearest ancestor that holds inherited values. `Some(Weak)` pointing
@@ -176,7 +182,9 @@ const _: () = assert!(std::mem::size_of::<ValueStore>() == 144);
 impl ValueStore {
     pub fn new() -> Self {
         Self {
-            inline_slots: UnsafeCell::new([InlinePropertySlot::empty(); INLINE_SLOTS]),
+            inline_payloads: UnsafeCell::new([0; INLINE_SLOTS]),
+            inline_ids: UnsafeCell::new([u16::MAX; INLINE_SLOTS]),
+            inline_meta: UnsafeCell::new([0; INLINE_SLOTS]),
             bloom_mask: Cell::new(0),
             inheritance_ancestor: OptionCell::new(),
             rare: OnceCell::new(),
@@ -284,40 +292,89 @@ impl ValueStore {
 
     // --- Inline slot helpers -------------------------------------------------------------------
 
-    #[inline]
+    #[inline(always)]
     fn find_inline_index(&self, id: u32) -> Option<usize> {
-        let len = self.inline_len();
-        if len == 0 || id > u16::MAX as u32 {
+        if id >= u16::MAX as u32 {
             return None;
         }
         let target = id as u16;
-        // SAFETY: `inline_slots` is only mutated on this single thread in short non-reentrant
-        // sections that never call out to user code while holding `&mut`.
-        let slots = unsafe { &*self.inline_slots.get() };
-        for (idx, slot) in slots[..len].iter().enumerate() {
-            if slot.property_id == target {
-                return Some(idx);
+        // Unused entries in `inline_ids` hold `u16::MAX`, which can never equal `target`
+        // (`id < u16::MAX`), allowing a branchless constant-time 8-lane parallel compare without
+        // loading `inline_len`.
+        #[cfg(target_arch = "x86_64")]
+        {
+            use std::arch::x86_64::{_mm_cmpeq_epi16, _mm_loadu_si128, _mm_movemask_epi8, _mm_set1_epi16};
+            // SAFETY: SSE2 is guaranteed on all x86_64 targets; `inline_ids` is a 16-byte `[u16; 8]`.
+            let mask = unsafe {
+                let v_ids = _mm_loadu_si128(self.inline_ids.get() as *const _);
+                let v_target = _mm_set1_epi16(target as i16);
+                _mm_movemask_epi8(_mm_cmpeq_epi16(v_ids, v_target)) as u32
+            };
+            if mask != 0 {
+                return Some((mask.trailing_zeros() >> 1) as usize);
+            }
+            return None;
+        }
+        #[cfg(not(target_arch = "x86_64"))]
+        {
+            // SAFETY: `inline_ids` is only mutated on this single thread in short non-reentrant
+            // sections that never call out to user code while holding `&mut`.
+            let ids = unsafe { *self.inline_ids.get() };
+            let hits = u32::from(ids[0] == target)
+                | (u32::from(ids[1] == target) << 1)
+                | (u32::from(ids[2] == target) << 2)
+                | (u32::from(ids[3] == target) << 3)
+                | (u32::from(ids[4] == target) << 4)
+                | (u32::from(ids[5] == target) << 5)
+                | (u32::from(ids[6] == target) << 6)
+                | (u32::from(ids[7] == target) << 7);
+            if hits != 0 {
+                Some(hits.trailing_zeros() as usize)
+            } else {
+                None
             }
         }
-        None
     }
 
-    /// Reads and clones a stored value of type `S` from `inline_slots` if present.
-    #[inline]
+    /// Returns `true` if `id` is currently stored directly in an inline `LocalValue` slot.
+    #[inline(always)]
+    fn has_inline_slot_id(&self, id: u32) -> bool {
+        (self.bloom_mask.get() & bloom_bit(id)) != 0 && self.find_inline_index(id).is_some()
+    }
+
+    /// Reads and clones a stored value of type `S` from inline SoA storage if present.
+    #[inline(always)]
     fn try_read_inline_stored<S: StyledValue>(&self, id: u32) -> Option<S> {
         let idx = self.find_inline_index(id)?;
         // SAFETY: slot at `idx` was written exclusively for `StyledProperty` with storage type `S`.
-        let slot_copy = unsafe { (&*self.inline_slots.get())[idx] };
-        Some(unsafe { clone_slot_value::<S>(&slot_copy) })
+        let payload = unsafe { *(&*self.inline_payloads.get()).get_unchecked(idx) };
+        Some(unsafe { clone_soa_value::<S>(payload) })
     }
 
     /// Reads and clones a stored value of type `S` from `rare.effective_values` if present.
+    #[cold]
     #[inline(never)]
     fn try_read_rare_stored<S: StyledValue>(&self, id: u32) -> Option<S> {
         let rare = self.rare.get()?;
         let values = rare.effective_values.borrow();
-        let index = Self::find(&values, id)?;
+        let index = if values.len() <= 8 {
+            values.iter().position(|(k, _)| *k == id)?
+        } else {
+            Self::find(&values, id)?
+        };
         Some(cast_effective_value::<S>(&*values[index].1).value())
+    }
+
+    /// Snapshots inline slot `idx` into a transfer `InlinePropertySlot` for vtable/diagnostic calls.
+    #[inline(always)]
+    fn copy_inline_slot_at(&self, idx: usize) -> InlinePropertySlot {
+        // SAFETY: `idx < inline_len() <= INLINE_SLOTS`, single-threaded short read.
+        unsafe {
+            let id = *(&*self.inline_ids.get()).get_unchecked(idx);
+            let meta = *(&*self.inline_meta.get()).get_unchecked(idx);
+            let payload = *(&*self.inline_payloads.get()).get_unchecked(idx);
+            InlinePropertySlot::from_soa(id, meta, payload)
+        }
     }
 
     /// Removes the inline slot at `idx` using swap-remove, updates `inline_len` and `bloom_mask`,
@@ -328,61 +385,86 @@ impl ValueStore {
         let last = len - 1;
         // SAFETY: exclusive short critical section with no external calls.
         let taken = unsafe {
-            let slots = &mut *self.inline_slots.get();
+            let ids = &mut *self.inline_ids.get();
+            let metas = &mut *self.inline_meta.get();
+            let payloads = &mut *self.inline_payloads.get();
             assert!(
-                slots[idx].reserved == 0,
+                meta_borrow_count(metas[idx]) == 0,
                 "cannot mutate or remove a property while it is borrowed via with_value"
             );
-            let slot = slots[idx];
+            let slot = InlinePropertySlot::from_soa(ids[idx], metas[idx], payloads[idx]);
             if idx != last {
-                slots[idx] = slots[last];
+                ids[idx] = ids[last];
+                metas[idx] = metas[last];
+                payloads[idx] = payloads[last];
             }
-            slots[last] = InlinePropertySlot::empty();
+            ids[last] = u16::MAX;
+            metas[last] = 0;
+            payloads[last] = 0;
             slot
         };
         self.set_inline_len(last);
-        self.rebuild_bloom_mask();
+        if last == 0 && !self.has_rare_values() {
+            self.bloom_mask.set(0);
+        } else {
+            self.rebuild_bloom_mask();
+        }
         taken
     }
 
     #[inline]
     fn increment_slot_borrow(&self, idx: usize) -> u16 {
-        // SAFETY: short non-reentrant mutation of borrow count in `reserved`.
+        // SAFETY: short non-reentrant mutation of borrow count in `inline_meta`.
         unsafe {
-            let slots = &mut *self.inline_slots.get();
-            slots[idx].reserved = slots[idx].reserved.checked_add(1).expect("with_value borrow count overflow");
-            slots[idx].property_id
+            let metas = &mut *self.inline_meta.get();
+            let count = meta_borrow_count(metas[idx]);
+            assert!(count < META_BORROW_MAX, "with_value borrow count overflow");
+            metas[idx] = meta_with_borrow_count(metas[idx], count + 1);
+            (&*self.inline_ids.get())[idx]
         }
     }
 
     #[inline]
     fn decrement_slot_borrow(&self, property_id: u16) {
         if let Some(idx) = self.find_inline_index(u32::from(property_id)) {
-            // SAFETY: short non-reentrant decrement of borrow count in `reserved`.
+            // SAFETY: short non-reentrant decrement of borrow count in `inline_meta`.
             unsafe {
-                let slots = &mut *self.inline_slots.get();
-                debug_assert!(slots[idx].reserved > 0);
-                slots[idx].reserved -= 1;
+                let metas = &mut *self.inline_meta.get();
+                let count = meta_borrow_count(metas[idx]);
+                debug_assert!(count > 0);
+                metas[idx] = meta_with_borrow_count(metas[idx], count - 1);
             }
         }
     }
 
-    fn rebuild_bloom_mask(&self) {
+    #[inline]
+    fn rebuild_bloom_mask_with_rare(&self, rare_values: Option<&[(u32, EffectiveValueRef)]>) {
         let mut mask = 0u64;
         let len = self.inline_len();
-        // SAFETY: no mutable borrow exists.
-        let slots = unsafe { &*self.inline_slots.get() };
-        for slot in &slots[..len] {
-            mask |= bloom_bit(u32::from(slot.property_id));
+        if len > 0 {
+            // SAFETY: no mutable borrow exists.
+            let ids = unsafe { &*self.inline_ids.get() };
+            for i in 0..len {
+                mask |= bloom_bit(u32::from(unsafe { *ids.get_unchecked(i) }));
+            }
         }
-        if self.has_rare_values() {
-            if let Some(rare) = self.rare.get() {
-                for (id, _) in rare.effective_values.borrow().iter() {
-                    mask |= bloom_bit(*id);
-                }
+        if let Some(values) = rare_values {
+            for (id, _) in values {
+                mask |= bloom_bit(*id);
             }
         }
         self.bloom_mask.set(mask);
+    }
+
+    fn rebuild_bloom_mask(&self) {
+        if self.has_rare_values() {
+            if let Some(rare) = self.rare.get() {
+                let values = rare.effective_values.borrow();
+                self.rebuild_bloom_mask_with_rare(Some(&values));
+                return;
+            }
+        }
+        self.rebuild_bloom_mask_with_rare(None);
     }
 
     /// Promotes an inline slot for `property` into `rare.effective_values`, preserving its
@@ -406,11 +488,18 @@ impl ValueStore {
             let next_prop = {
                 let len = self.inline_len();
                 // SAFETY: short read-only scan.
-                let slots = unsafe { &*self.inline_slots.get() };
-                slots[..len]
-                    .iter()
-                    .find(|s| s.inherits())
-                    .and_then(|s| inline_property_by_id(s.property_id))
+                let ids = unsafe { &*self.inline_ids.get() };
+                let metas = unsafe { &*self.inline_meta.get() };
+                let mut found = None;
+                for i in 0..len {
+                    if meta_inherits(metas[i]) {
+                        found = inline_property_by_id(ids[i]);
+                        if found.is_some() {
+                            break;
+                        }
+                    }
+                }
+                found
             };
             match next_prop {
                 Some(prop) => {
@@ -453,8 +542,7 @@ impl ValueStore {
             return None;
         }
         if let Some(idx) = self.find_inline_index(id) {
-            // SAFETY: short read-only copy of slot header/payload before invoking vtable.
-            let slot = unsafe { (&*self.inline_slots.get())[idx] };
+            let slot = self.copy_inline_slot_at(idx);
             let vtable = vtable_for(slot.vtable_idx)?;
             return Some(unsafe { (vtable.boxed_value)(&slot, property) });
         }
@@ -518,21 +606,6 @@ impl ValueStore {
         self.rare.get().map_or_else(Vec::new, |rare| rare.frames.borrow().clone())
     }
 
-    /// The frame at `index` (`_frames[i]`): the reevaluations read the frames
-    /// by index from the last, as the original, instead of copying the list
-    /// for every property they reevaluate. An index past the end panics, as
-    /// the original throws.
-    fn frame_at(&self, index: usize) -> Rc<dyn ValueFrame> {
-        self.rare().frames.borrow()[index].clone()
-    }
-
-    fn frames_len(&self) -> usize {
-        if !self.has_frames() {
-            return 0;
-        }
-        self.rare.get().map_or(0, |rare| rare.frames.borrow().len())
-    }
-
     fn local_bindings_opt(&self) -> Option<&LocalBindings> {
         self.rare.get().and_then(|rare| rare.local_bindings.get().map(|b| &**b))
     }
@@ -543,13 +616,15 @@ impl ValueStore {
     }
 
     /// The object-owned data slots of the owner, when the rare part of the store exists.
+    #[inline]
     pub(crate) fn instance_data(&self) -> Option<&OptionCell<Box<crate::ferro_object::InstanceDataMap>>> {
-        self.local_bindings_opt().map(|local| &local.instance_data)
+        self.rare.get().map(|rare| &rare.instance_data)
     }
 
     /// The object-owned data slots of the owner, allocating the rare part of the store.
+    #[inline]
     pub(crate) fn instance_data_or_create(&self) -> &OptionCell<Box<crate::ferro_object::InstanceDataMap>> {
-        &self.local_bindings().instance_data
+        &self.rare().instance_data
     }
 
     /// Whether the store keeps the lists of its local value bindings.
@@ -885,6 +960,11 @@ impl ValueStore {
             if priority == BindingPriority::LocalValue {
                 let effective = self.get_or_add_effective_value(owner, property);
                 effective.set_local_value_and_raise_entry(owner, &**entry);
+            } else if priority > BindingPriority::LocalValue
+                && !self.has_higher_than_local_frames()
+                && self.has_inline_slot_id(property.id())
+            {
+                // Lower-precedence frames cannot override an inline LocalValue slot.
             } else {
                 match self.get_or_promote_effective_value(owner, property) {
                     Some(existing) => {
@@ -1079,22 +1159,41 @@ impl ValueStore {
         cast_effective_value::<S>(&*effective).set_current_value_and_raise(owner, value);
     }
 
+    fn read_default_storage<T: StyledValue>(prop_ptr: *const (), owner: &FerroObject) -> T::Storage {
+        // SAFETY: `prop_ptr` comes from `&'static StyledProperty<T>` in `set_local_value`.
+        let prop = unsafe { &*(prop_ptr as *const StyledProperty<T>) };
+        prop.get_default_value_for(owner).into_storage()
+    }
+
     #[inline]
     pub fn set_local_value<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>, value: T) {
-        self.set_local_stored_value_compact(owner, property, value.into_storage());
+        self.set_local_stored_value_compact(
+            owner,
+            property.as_property(),
+            property.has_any_coercion(),
+            property as *const StyledProperty<T> as *const (),
+            Self::read_default_storage::<T>,
+            value.into_storage(),
+        );
     }
 
     /// Fast local write path targeting [`InlinePropertySlot`] when eligible (zero heap blocks for
-    /// up to 6 non-coerced local properties), falling back transparently to `EffectiveValue<S>`
+    /// up to 8 non-coerced local properties), falling back transparently to `EffectiveValue<S>`
     /// when slots are full, coercion is registered, or animation frames exist.
-    #[inline]
-    fn set_local_stored_value_compact<T: StyledValue>(
+    ///
+    /// Parameterized on `S = T::Storage` (not `T`) and marked `#[inline(never)]` so all enum/Ref
+    /// types sharing a storage representation reuse one compiled body instead of duplicating it
+    /// across hundreds of `StyledProperty<T>` wrappers and `set_local_boxed` adapters.
+    #[inline(never)]
+    fn set_local_stored_value_compact<S: StyledValue>(
         &self,
         owner: &FerroObject,
-        property: &'static StyledProperty<T>,
-        value: T::Storage,
+        prop: &'static FerroProperty,
+        has_coercion: bool,
+        prop_ptr: *const (),
+        get_default: fn(*const (), &FerroObject) -> S,
+        value: S,
     ) {
-        let prop = property.as_property();
         #[cfg(all(debug_assertions, feature = "hot-reload"))]
         self.record_local_write(prop);
 
@@ -1104,26 +1203,22 @@ impl ValueStore {
         // 1. Fast path: already stored in an inline slot.
         if (self.bloom_mask.get() & bit) != 0 {
             if let Some(idx) = self.find_inline_index(id) {
-                // SAFETY: slot at `idx` holds an initialized `T::Storage`.
-                let slot_copy = unsafe { (&*self.inline_slots.get())[idx] };
-                assert!(
-                    slot_copy.reserved == 0,
-                    "cannot mutate a property while it is borrowed via with_value"
-                );
-                let changed = !unsafe { slot_value_equals::<T::Storage>(&slot_copy, &value) };
+                // SAFETY: slot at `idx` holds an initialized `S`.
+                let payload = unsafe { *(&*self.inline_payloads.get()).get_unchecked(idx) };
+                let changed = !unsafe { soa_value_equals::<S>(payload, &value) };
                 self.advance_value_generation();
                 let new_for_notify = changed.then(|| value.clone());
                 // SAFETY: short non-reentrant mutation before calling user handlers.
                 let previous = unsafe {
-                    let slots = &mut *self.inline_slots.get();
                     assert!(
-                        slots[idx].reserved == 0,
+                        meta_borrow_count(*(&*self.inline_meta.get()).get_unchecked(idx)) == 0,
                         "cannot mutate a property while it is borrowed via with_value"
                     );
-                    replace_slot_value::<T::Storage>(&mut slots[idx], value)
+                    let slot_payload = (&mut *self.inline_payloads.get()).get_unchecked_mut(idx);
+                    replace_soa_value::<S>(slot_payload, value)
                 };
                 if let Some(new_val) = new_for_notify {
-                    notify_inline_value_changed::<T::Storage>(owner, prop, &previous, &new_val, BindingPriority::LocalValue);
+                    notify_inline_value_changed::<S>(owner, prop, &previous, &new_val, BindingPriority::LocalValue);
                 }
                 drop(previous);
                 return;
@@ -1131,7 +1226,7 @@ impl ValueStore {
             // Already promoted to a rare EffectiveValue.
             if self.has_rare_values() {
                 if let Some(effective) = self.get_rare_effective_value(prop) {
-                    cast_effective_value::<T::Storage>(&*effective).set_local_value_and_raise(owner, value);
+                    cast_effective_value::<S>(&*effective).set_local_value_and_raise(owner, value);
                     return;
                 }
             }
@@ -1139,30 +1234,32 @@ impl ValueStore {
 
         // 2. Brand-new property: store inline if eligible (zero EffectiveValue allocation).
         let len = self.inline_len();
-        if can_store_in_compact_slot::<T::Storage>()
+        if can_store_in_compact_slot::<S>()
             && len < INLINE_SLOTS
-            && id <= u16::MAX as u32
+            && id < u16::MAX as u32
             && !self.has_higher_than_local_frames()
-            && !property.has_any_coercion()
+            && !has_coercion
         {
             let old_value = if prop.inherits() {
                 match self.try_get_inherited_value(prop) {
-                    Some(inherited) => cast_effective_value::<T::Storage>(&*inherited).value(),
-                    None => property.get_default_value_for(owner).into_storage(),
+                    Some(inherited) => cast_effective_value::<S>(&*inherited).value(),
+                    None => get_default(prop_ptr, owner),
                 }
             } else {
-                property.get_default_value_for(owner).into_storage()
+                get_default(prop_ptr, owner)
             };
             let changed = !crate::ferro_property::value_equals(&old_value, &value);
             let new_for_notify = changed.then(|| value.clone());
-            // Re-check `inline_len` in case `get_default_value_for` / `try_get_inherited_value` re-entered.
+            // Re-check `inline_len` in case `get_default` / `try_get_inherited_value` re-entered.
             let insert_idx = self.inline_len();
             if insert_idx < INLINE_SLOTS && self.find_inline_index(id).is_none() && !self.has_rare_value_for(id) {
                 self.advance_value_generation();
                 // SAFETY: `insert_idx < INLINE_SLOTS` and slot is unoccupied.
+                let (meta, payload) = unsafe { write_soa_value::<S>(prop, value) };
                 unsafe {
-                    let slots = &mut *self.inline_slots.get();
-                    write_slot_value::<T::Storage>(&mut slots[insert_idx], prop, value, BindingPriority::LocalValue);
+                    *(&mut *self.inline_ids.get()).get_unchecked_mut(insert_idx) = id as u16;
+                    *(&mut *self.inline_meta.get()).get_unchecked_mut(insert_idx) = meta;
+                    *(&mut *self.inline_payloads.get()).get_unchecked_mut(insert_idx) = payload;
                 }
                 self.set_inline_len(insert_idx + 1);
                 self.bloom_mask.set(self.bloom_mask.get() | bit);
@@ -1170,13 +1267,13 @@ impl ValueStore {
                     self.on_inherited_value_added(owner, prop);
                 }
                 if let Some(new_val) = new_for_notify {
-                    notify_inline_value_changed::<T::Storage>(owner, prop, &old_value, &new_val, BindingPriority::LocalValue);
+                    notify_inline_value_changed::<S>(owner, prop, &old_value, &new_val, BindingPriority::LocalValue);
                 }
                 return;
             }
         }
 
-        // 3. Fallback: coerce, > 6 properties, > 128 B, or active animation frame.
+        // 3. Fallback: coerce, > 8 properties, > 128 B, or active animation frame.
         self.set_local_stored_value_rare(owner, prop, value);
     }
 
@@ -1226,11 +1323,37 @@ impl ValueStore {
         }
     }
 
+    /// Shared storage-keyed lookup for `get_value_outlined` so cold untyped `StyledCodec`
+    /// adapters compile once per `Storage` type instead of once per `StyledProperty<T>`.
+    #[inline(never)]
+    fn try_get_stored_value<S: StyledValue>(&self, prop: &'static FerroProperty) -> Option<S> {
+        let id = prop.id();
+        if (self.bloom_mask.get() & bloom_bit(id)) != 0 {
+            if let Some(val) = self.try_read_inline_stored::<S>(id) {
+                return Some(val);
+            }
+            if self.has_rare_values() {
+                if let Some(val) = self.try_read_rare_stored::<S>(id) {
+                    return Some(val);
+                }
+            }
+        }
+        if prop.inherits() {
+            self.try_get_inherited_stored::<S>(prop)
+        } else {
+            None
+        }
+    }
+
     /// Out-of-line read for cold untyped vtable adapters (`StyledCodec::get_value_boxed`) so
     /// every styled property type does not duplicate the inlined `get_value` body.
     #[inline(never)]
     pub(crate) fn get_value_outlined<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>) -> T {
-        self.get_value(owner, property)
+        match self.try_get_stored_value::<T::Storage>(property.as_property()) {
+            // SAFETY: stored value was written exclusively for `StyledProperty<T>`.
+            Some(val) => unsafe { T::from_storage_trusted(val) },
+            None => property.get_default_value_for(owner),
+        }
     }
 
     pub fn with_value<T: StyledValue, R>(
@@ -1242,22 +1365,26 @@ impl ValueStore {
         let id = property.id();
         if (self.bloom_mask.get() & bloom_bit(id)) != 0 {
             if let Some(idx) = self.find_inline_index(id) {
-                // SAFETY: short read-only copy of the 16-byte slot header.
-                let slot = unsafe { (&*self.inline_slots.get())[idx] };
-                if slot.is_in_arena() {
-                    // Borrow directly from the stable heap chunk with ZERO cloning; `guard`
-                    // prevents mutating this property during `read` while allowing writes to
-                    // other properties on the same object.
+                // SAFETY: short read-only copy of metadata & payload word.
+                let (meta, payload) = unsafe {
+                    (
+                        *(&*self.inline_meta.get()).get_unchecked(idx),
+                        *(&*self.inline_payloads.get()).get_unchecked(idx),
+                    )
+                };
+                if meta_is_in_arena(meta) {
+                    // Borrow directly from the stable heap chunk with ZERO cloning and ZERO TLS;
+                    // `guard` prevents mutating this property during `read`.
                     let prop_id = self.increment_slot_borrow(idx);
                     let _guard = InlineSlotBorrowGuard { store: self, property_id: prop_id };
-                    // SAFETY: `ptr` points into a stable heap chunk kept alive while `reserved > 0`.
-                    let ptr = unsafe { slot_arena_ptr::<T::Storage>(&slot) };
+                    // SAFETY: `ptr` points into a stable heap chunk kept alive while borrowed.
+                    let ptr = soa_arena_ptr::<T::Storage>(payload);
                     return unsafe { T::with_storage_trusted(&*ptr, read) };
                 } else if fits_inline_payload::<T::Storage>() && !std::mem::needs_drop::<T::Storage>() {
                     let prop_id = self.increment_slot_borrow(idx);
                     let _guard = InlineSlotBorrowGuard { store: self, property_id: prop_id };
                     // SAFETY: `T::Storage` is `<= 8 B` and `!needs_drop`; zero user `Clone` runs.
-                    let copy = unsafe { read_inline_pod::<T::Storage>(&slot) };
+                    let copy = unsafe { read_soa_pod::<T::Storage>(payload) };
                     return unsafe { T::with_storage_trusted(&copy, read) };
                 } else {
                     // Rare `<= 8 B` drop-bearing handle: promote once so `EffectiveValue::RefCell`
@@ -1280,30 +1407,68 @@ impl ValueStore {
         }
     }
 
-    #[inline(never)]
+    #[inline]
     fn inherited_or_default<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>) -> T {
         let prop = property.as_property();
         if prop.holders() == 0 {
             return property.get_default_value_for(owner);
         }
+        match self.try_get_inherited_stored::<T::Storage>(prop) {
+            // SAFETY: slot/effective value was written exclusively for `StyledProperty<T>`.
+            Some(stored) => unsafe { T::from_storage_trusted(stored) },
+            None => property.get_default_value_for(owner),
+        }
+    }
+
+    #[inline]
+    fn try_get_inherited_stored<S: StyledValue>(&self, prop: &'static FerroProperty) -> Option<S> {
+        if prop.holders() == 0 {
+            return None;
+        }
+        let id = prop.id();
+        if fits_inline_payload::<S>() && !std::mem::needs_drop::<S>() {
+            // SAFETY: leaf POD read; runs zero user code that could drop `ancestor`.
+            let fast = unsafe {
+                self.inheritance_ancestor.with_live(|ancestor| {
+                    let store = ancestor.values();
+                    if (store.bloom_mask.get() & bloom_bit(id)) != 0 {
+                        if let Some(idx) = store.find_inline_index(id) {
+                            let meta = *(&*store.inline_meta.get()).get_unchecked(idx);
+                            if !meta_is_in_arena(meta) {
+                                let payload = *(&*store.inline_payloads.get()).get_unchecked(idx);
+                                return Some(read_soa_pod::<S>(payload));
+                            }
+                        }
+                        if store.has_rare_values() {
+                            return store.try_read_rare_stored::<S>(id);
+                        }
+                    }
+                    None
+                })
+            }
+            .flatten();
+            if fast.is_some() {
+                return fast;
+            }
+        }
+        self.try_get_inherited_stored_slow::<S>(prop)
+    }
+
+    #[inline(never)]
+    fn try_get_inherited_stored_slow<S: StyledValue>(&self, prop: &'static FerroProperty) -> Option<S> {
         if self.rare.get().is_none() {
             if let Some(ancestor) = self.inheritance_ancestor() {
                 let store = ancestor.values();
                 if (store.bloom_mask.get() & bloom_bit(prop.id())) != 0 {
                     if let Some(idx) = store.find_inline_index(prop.id()) {
-                        // SAFETY: short read-only copy of slot before cloning stored value.
-                        let slot = unsafe { (&*store.inline_slots.get())[idx] };
-                        let stored = unsafe { clone_slot_value::<T::Storage>(&slot) };
-                        return unsafe { T::from_storage_trusted(stored) };
+                        // SAFETY: short read-only copy of payload word before cloning stored value.
+                        let payload = unsafe { *(&*store.inline_payloads.get()).get_unchecked(idx) };
+                        return Some(unsafe { clone_soa_value::<S>(payload) });
                     }
                 }
             }
         }
-        match self.try_get_inherited_value(prop) {
-            // SAFETY: inherited effective value slot was created exclusively for `StyledProperty<T>`.
-            Some(value) => unsafe { T::from_storage_trusted(cast_effective_value::<T::Storage>(&*value).value()) },
-            None => property.get_default_value_for(owner),
-        }
+        self.try_get_inherited_value(prop).map(|value| cast_effective_value::<S>(&*value).value())
     }
 
     pub fn is_animating(&self, property: &FerroProperty) -> bool {
@@ -1607,7 +1772,18 @@ impl ValueStore {
     pub fn on_binding_value_changed(&self, owner: &FerroObject, entry: &Rc<dyn IValueEntry>, priority: BindingPriority) {
         debug_assert!(priority != BindingPriority::LocalValue);
         let property = entry.property();
-        match self.get_or_promote_effective_value(owner, property) {
+        let id = property.id();
+        let existing = if (self.bloom_mask.get() & bloom_bit(id)) == 0 {
+            None
+        } else if self.inline_len() > 0 && self.find_inline_index(id).is_some() {
+            if priority > BindingPriority::LocalValue && !self.has_higher_than_local_frames() {
+                return;
+            }
+            self.promote_inline_slot(owner, property)
+        } else {
+            self.get_rare_effective_value(property)
+        };
+        match existing {
             Some(existing) => {
                 if priority <= existing.base_priority() {
                     self.reevaluate_effective_value(owner, property, Some(existing), Some(entry), false);
@@ -1623,7 +1799,19 @@ impl ValueStore {
             0 => {}
             1 => {
                 let property = frame.base().get_entry(0).property();
-                let current = self.get_or_promote_effective_value(owner, property);
+                let id = property.id();
+                let current = if (self.bloom_mask.get() & bloom_bit(id)) == 0 {
+                    None
+                } else if self.inline_len() > 0 && self.find_inline_index(id).is_some() {
+                    if frame.base().priority() > BindingPriority::LocalValue
+                        && !self.has_higher_than_local_frames()
+                    {
+                        return;
+                    }
+                    self.promote_inline_slot(owner, property)
+                } else {
+                    self.get_rare_effective_value(property)
+                };
                 self.reevaluate_effective_value(owner, property, current, None, false);
             }
             _ => self.reevaluate_effective_values(owner, None),
@@ -1731,6 +1919,12 @@ impl ValueStore {
                 }
             }
         }
+        if frame.base().priority() > BindingPriority::LocalValue
+            && !self.has_higher_than_local_frames()
+            && self.has_inline_slot_id(property.id())
+        {
+            return;
+        }
         if let Some(existing) = self.get_or_promote_effective_value(owner, property) {
             if frame.base().priority() <= existing.priority() {
                 self.reevaluate_effective_value(owner, property, Some(existing), None, false);
@@ -1776,9 +1970,9 @@ impl ValueStore {
             return;
         }
         let Some(rare) = self.rare.get() else { return };
-        let removed: Vec<Rc<dyn ValueFrame>> = {
+        let removed: smallvec::SmallVec<[Rc<dyn ValueFrame>; 4]> = {
             let mut frames = rare.frames.borrow_mut();
-            let mut removed = Vec::new();
+            let mut removed = smallvec::SmallVec::new();
             let mut i = frames.len();
             while i > 0 {
                 i -= 1;
@@ -1810,10 +2004,8 @@ impl ValueStore {
         if (self.bloom_mask.get() & bloom_bit(id)) == 0 {
             return None;
         }
-        if let Some(idx) = self.find_inline_index(id) {
-            // SAFETY: short read-only copy.
-            let slot = unsafe { (&*self.inline_slots.get())[idx] };
-            return Some(slot.priority());
+        if self.find_inline_index(id).is_some() {
+            return Some(BindingPriority::LocalValue);
         }
         self.get_rare_effective_value(property).map(|v| v.priority())
     }
@@ -1976,16 +2168,33 @@ impl ValueStore {
             return true;
         }
         let Some(rare) = self.rare.get() else { return false };
-        let (removed, is_empty) = {
+        self.remove_rare_effective_value(owner, property, rare)
+    }
+
+    #[inline]
+    fn remove_rare_effective_value(&self, owner: &FerroObject, property: &FerroProperty, rare: &ValueStoreRareExt) -> bool {
+        let id = property.id();
+        let removed = {
             let mut values = rare.effective_values.borrow_mut();
-            let removed = Self::find(&values, property.id()).map(|index| values.remove(index));
-            (removed, values.is_empty())
+            let removed = if values.len() == 1 && values[0].0 == id {
+                values.pop()
+            } else {
+                Self::find(&values, id).map(|index| values.remove(index))
+            };
+            if removed.is_some() {
+                let is_empty = values.is_empty();
+                self.set_flag(FLAG_HAS_RARE_VALUES, !is_empty);
+                if is_empty && self.inline_len() == 0 {
+                    self.bloom_mask.set(0);
+                } else {
+                    self.rebuild_bloom_mask_with_rare(if is_empty { None } else { Some(&values) });
+                }
+            }
+            removed
         };
         if removed.is_none() {
             return false;
         }
-        self.set_flag(FLAG_HAS_RARE_VALUES, !is_empty);
-        self.rebuild_bloom_mask();
         if property.inherits() {
             self.on_inherited_value_removed(owner, property);
         }
@@ -2119,42 +2328,45 @@ impl ValueStore {
                 current.begin_reevaluation(ignore_local_value, changed_value_entry.is_some());
             }
 
-            let mut index = self.frames_len();
-            while index > 0 {
-                index -= 1;
-                let frame = self.frame_at(index);
-                let priority = frame.base().priority();
+            let rare = self.rare.get();
+            if let Some(rare) = rare {
+                let mut index = rare.frames.borrow().len();
+                while index > 0 {
+                    index -= 1;
+                    let frame = rare.frames.borrow()[index].clone();
+                    let priority = frame.base().priority();
 
-                if let Some(current) = &current {
-                    if current.priority() < priority && current.base_priority() < priority {
-                        break;
+                    if let Some(current) = &current {
+                        if current.priority() < priority && current.base_priority() < priority {
+                            break;
+                        }
                     }
-                }
 
-                let (entry, active_changed) = frame.try_get_entry_if_active(property);
+                    let (entry, active_changed) = frame.try_get_entry_if_active(property);
 
-                if active_changed && frame.base().entry_count() > 1 {
-                    self.reevaluate_effective_values(owner, changed_value_entry);
-                    return;
-                }
+                    if active_changed && frame.base().entry_count() > 1 {
+                        self.reevaluate_effective_values(owner, changed_value_entry);
+                        return;
+                    }
 
-                if let Some(entry) = entry {
-                    if Self::has_higher_priority(&entry, priority, current.as_deref(), changed_value_entry)
-                        && entry.has_value()
-                    {
-                        match &current {
-                            Some(current) => current.set_and_raise(owner, &entry, priority),
-                            None => {
-                                let created = self.create_and_add_effective_value(owner, property);
-                                created.set_and_raise(owner, &entry, priority);
-                                current = Some(created);
+                    if let Some(entry) = entry {
+                        if Self::has_higher_priority(&entry, priority, current.as_deref(), changed_value_entry)
+                            && entry.has_value()
+                        {
+                            match &current {
+                                Some(current) => current.set_and_raise(owner, &entry, priority),
+                                None => {
+                                    let created = self.create_and_add_effective_value(owner, property);
+                                    created.set_and_raise(owner, &entry, priority);
+                                    current = Some(created);
+                                }
                             }
                         }
                     }
-                }
 
-                if generation != self.frame_generation() {
-                    continue 'restart;
+                    if generation != self.frame_generation() {
+                        continue 'restart;
+                    }
                 }
             }
 
@@ -2163,7 +2375,10 @@ impl ValueStore {
 
                 if current.can_remove() {
                     if current.base_priority() == BindingPriority::Unset {
-                        self.remove_effective_value(owner, property);
+                        self.advance_value_generation();
+                        if let Some(rare) = rare.or_else(|| self.rare.get()) {
+                            self.remove_rare_effective_value(owner, property, rare);
+                        }
                         current.dispose_and_raise_unset(owner);
                     } else {
                         current.remove_animation(owner);
@@ -2190,21 +2405,23 @@ impl ValueStore {
                 return;
             }
 
+            let Some(rare) = self.rare.get() else {
+                return;
+            };
+
             let generation = self.frame_generation();
 
             crate::perf_count!(FullValueReevaluations);
 
-            if let Some(rare) = self.rare.get() {
-                for (_, value) in rare.effective_values.borrow().iter() {
-                    crate::perf_count!(ReevaluatedEffectiveValues);
-                    value.begin_reevaluation(false, changed_value_entry.is_some());
-                }
+            for (_, value) in rare.effective_values.borrow().iter() {
+                crate::perf_count!(ReevaluatedEffectiveValues);
+                value.begin_reevaluation(false, changed_value_entry.is_some());
             }
 
-            let mut index = self.frames_len();
+            let mut index = rare.frames.borrow().len();
             while index > 0 {
                 index -= 1;
-                let frame = self.frame_at(index);
+                let frame = rare.frames.borrow()[index].clone();
                 if !frame.is_active() {
                     continue;
                 }
@@ -2219,14 +2436,15 @@ impl ValueStore {
                     let entry = frame.base().get_entry(j);
                     crate::perf_count!(ReevaluatedFrameEntries);
                     let property = entry.property();
+                    let id = property.id();
 
                     // If `property` sits in an inline LocalValue slot:
                     // - Lower-precedence frames (Style, Template, StyleTrigger) cannot override LocalValue,
                     //   so skip without promoting!
                     // - Higher-precedence frames (Animation) promote the inline slot cleanly.
-                    let effective = if (self.bloom_mask.get() & bloom_bit(property.id())) != 0
-                        && self.find_inline_index(property.id()).is_some()
-                    {
+                    let effective = if (self.bloom_mask.get() & bloom_bit(id)) == 0 {
+                        None
+                    } else if self.inline_len() > 0 && self.find_inline_index(id).is_some() {
                         if priority > BindingPriority::LocalValue {
                             continue;
                         }
@@ -2255,26 +2473,25 @@ impl ValueStore {
                 }
             }
 
-            if let Some(rare) = self.rare.get() {
-                let mut values = REEVALUATION_LISTS.with(|lists| lists.borrow_mut().pop()).unwrap_or_default();
-                values.extend(rare.effective_values.borrow().iter().map(|(_, v)| v.clone()));
-                for value in values.iter().rev() {
-                    let property = value.property();
-                    value.finish_reevaluation(owner);
-                    if value.can_remove() {
-                        if value.base_priority() == BindingPriority::Unset {
-                            self.remove_effective_value(owner, property);
-                            value.dispose_and_raise_unset(owner);
-                        } else {
-                            value.remove_animation(owner);
-                        }
+            let mut values = REEVALUATION_LISTS.with(|lists| lists.borrow_mut().pop()).unwrap_or_default();
+            values.extend(rare.effective_values.borrow().iter().map(|(_, v)| v.clone()));
+            for value in values.iter().rev() {
+                let property = value.property();
+                value.finish_reevaluation(owner);
+                if value.can_remove() {
+                    if value.base_priority() == BindingPriority::Unset {
+                        self.advance_value_generation();
+                        self.remove_rare_effective_value(owner, property, rare);
+                        value.dispose_and_raise_unset(owner);
+                    } else {
+                        value.remove_animation(owner);
                     }
-                    value.unsubscribe_if_necessary();
                 }
-                values.clear();
-                if values.capacity() <= 64 {
-                    REEVALUATION_LISTS.with(|lists| lists.borrow_mut().push(values));
-                }
+                value.unsubscribe_if_necessary();
+            }
+            values.clear();
+            if values.capacity() <= 64 {
+                REEVALUATION_LISTS.with(|lists| lists.borrow_mut().push(values));
             }
             return;
         }
@@ -2346,8 +2563,7 @@ impl ValueStore {
             return None;
         }
         if let Some(idx) = self.find_inline_index(id) {
-            // SAFETY: short read-only copy of a `Copy` 16-byte slot.
-            let slot = unsafe { (&*self.inline_slots.get())[idx] };
+            let slot = self.copy_inline_slot_at(idx);
             if let (Some(prop), Some(vtable)) =
                 (inline_property_by_id(slot.property_id), vtable_for(slot.vtable_idx))
             {
@@ -2387,10 +2603,8 @@ impl ValueStore {
         let inline_count = self.inline_len();
         if inline_count > 0 {
             let mut snapshot = [InlinePropertySlot::empty(); INLINE_SLOTS];
-            // SAFETY: short read-only copy.
-            unsafe {
-                let slots = &*self.inline_slots.get();
-                snapshot[..inline_count].copy_from_slice(&slots[..inline_count]);
+            for (i, dst) in snapshot[..inline_count].iter_mut().enumerate() {
+                *dst = self.copy_inline_slot_at(i);
             }
             for slot in &snapshot[..inline_count] {
                 if slot.priority() == BindingPriority::LocalValue {
@@ -2479,17 +2693,30 @@ impl Drop for ValueStore {
     fn drop(&mut self) {
         let len = self.inline_len();
         if len > 0 {
-            let slots = self.inline_slots.get_mut();
-            for slot in &mut slots[..len] {
-                if slot.inherits() {
-                    if let Some(property) = inline_property_by_id(slot.property_id) {
+            let ids = *self.inline_ids.get_mut();
+            let metas = *self.inline_meta.get_mut();
+            let payloads = *self.inline_payloads.get_mut();
+            let mut has_pod_arena = false;
+            for i in 0..len {
+                let meta = metas[i];
+                if meta_inherits(meta) {
+                    if let Some(property) = inline_property_by_id(ids[i]) {
                         property.remove_holder();
                     }
                 }
-                if let Some(vtable) = vtable_for(slot.vtable_idx) {
-                    // SAFETY: `vtable` matches the value stored in `slot`.
-                    unsafe { (vtable.drop_slot)(slot) };
+                if meta_needs_drop(meta) {
+                    if let Some(vtable) = vtable_for(meta_vtable_idx(meta)) {
+                        let mut slot = InlinePropertySlot::from_soa(ids[i], meta, payloads[i]);
+                        // SAFETY: `vtable` matches the value stored in `slot`.
+                        unsafe { (vtable.drop_slot)(&mut slot) };
+                    }
+                } else if meta_is_in_arena(meta) {
+                    has_pod_arena = true;
                 }
+            }
+            if has_pod_arena {
+                // SAFETY: frees all `!needs_drop && in_arena` slots in a single TLS lookup.
+                unsafe { free_soa_arena_pod_slots(&metas, &payloads, len) };
             }
         }
         if let Some(rare) = self.rare.get_mut() {

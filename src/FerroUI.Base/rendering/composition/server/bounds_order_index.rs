@@ -30,13 +30,17 @@ struct LeafEntry {
     order: u32,
 }
 
-#[derive(Clone, Debug)]
-enum NodeKind {
-    Leaf(Vec<LeafEntry>),
-    Internal(Vec<usize>),
+impl LeafEntry {
+    const EMPTY: Self = Self { bounds: LtrbRect::new(0.0, 0.0, 0.0, 0.0), order: 0 };
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Copy, Debug)]
+enum NodeKind {
+    Leaf { entries: [LeafEntry; MAX_LEAF_ENTRIES + 1], len: u8 },
+    Internal { children: [u32; MAX_CHILDREN + 1], len: u8 },
+}
+
+#[derive(Clone, Copy, Debug)]
 struct BoundsNode {
     bounds: LtrbRect,
     max_order: u32,
@@ -87,9 +91,9 @@ impl BoundsOrderIndex {
     /// assigns `order = max_intersecting + 1`, inserts `(bounds, order)`, and returns `order`.
     pub fn insert(&mut self, bounds: LtrbRect) -> u32 {
         let Some(root_idx) = self.root else {
-            let mut entries = Vec::with_capacity(MAX_LEAF_ENTRIES);
-            entries.push(LeafEntry { bounds, order: 1 });
-            self.nodes.push(BoundsNode { bounds, max_order: 1, kind: NodeKind::Leaf(entries) });
+            let mut entries = [LeafEntry::EMPTY; MAX_LEAF_ENTRIES + 1];
+            entries[0] = LeafEntry { bounds, order: 1 };
+            self.nodes.push(BoundsNode { bounds, max_order: 1, kind: NodeKind::Leaf { entries, len: 1 } });
             self.root = Some(0);
             self.max_order = 1;
             return 1;
@@ -115,15 +119,16 @@ impl BoundsOrderIndex {
                 continue;
             }
             match &node.kind {
-                NodeKind::Leaf(entries) => {
-                    for entry in entries {
+                NodeKind::Leaf { entries, len } => {
+                    for entry in &entries[..*len as usize] {
                         if entry.order > best && rects_overlap(entry.bounds, query) {
                             best = entry.order;
                         }
                     }
                 }
-                NodeKind::Internal(children) => {
-                    for &child in children {
+                NodeKind::Internal { children, len } => {
+                    for &child_u32 in &children[..*len as usize] {
+                        let child = child_u32 as usize;
                         let c = &self.nodes[child];
                         if c.max_order > best && rects_overlap(c.bounds, query) {
                             self.stack.push(child);
@@ -141,12 +146,14 @@ impl BoundsOrderIndex {
         loop {
             self.insert_path.push(current);
             match &self.nodes[current].kind {
-                NodeKind::Leaf(_) => break,
-                NodeKind::Internal(children) => {
-                    let mut best_child = children[0];
+                NodeKind::Leaf { .. } => break,
+                NodeKind::Internal { children, len } => {
+                    let count = *len as usize;
+                    let mut best_child = children[0] as usize;
                     let mut best_enlargement = f64::INFINITY;
                     let mut best_area = f64::INFINITY;
-                    for &child in children {
+                    for &child_u32 in &children[..count] {
+                        let child = child_u32 as usize;
                         let cb = self.nodes[child].bounds;
                         let united = cb.union(entry.bounds);
                         let area = rect_area(cb);
@@ -167,11 +174,13 @@ impl BoundsOrderIndex {
         // Insert into leaf and split upward if needed.
         let need_leaf_split = {
             let node = &mut self.nodes[current];
-            if let NodeKind::Leaf(ref mut entries) = node.kind {
-                entries.push(entry);
+            if let NodeKind::Leaf { ref mut entries, ref mut len } = node.kind {
+                let n = *len as usize;
+                entries[n] = entry;
+                *len = (n + 1) as u8;
                 node.bounds = node.bounds.union(entry.bounds);
                 node.max_order = node.max_order.max(entry.order);
-                entries.len() > MAX_LEAF_ENTRIES
+                (n + 1) > MAX_LEAF_ENTRIES
             } else {
                 false
             }
@@ -186,11 +195,13 @@ impl BoundsOrderIndex {
                 let new_order = self.nodes[new_child].max_order;
                 let need_split = {
                     let parent = &mut self.nodes[parent_idx];
-                    if let NodeKind::Internal(ref mut children) = parent.kind {
-                        children.push(new_child);
+                    if let NodeKind::Internal { ref mut children, ref mut len } = parent.kind {
+                        let n = *len as usize;
+                        children[n] = new_child as u32;
+                        *len = (n + 1) as u8;
                         parent.bounds = parent.bounds.union(new_bounds);
                         parent.max_order = parent.max_order.max(new_order);
-                        children.len() > MAX_CHILDREN
+                        (n + 1) > MAX_CHILDREN
                     } else {
                         false
                     }
@@ -210,85 +221,94 @@ impl BoundsOrderIndex {
             let bounds = self.nodes[old_root].bounds.union(self.nodes[new_sibling].bounds);
             let max_order = self.nodes[old_root].max_order.max(self.nodes[new_sibling].max_order);
             let new_root = self.nodes.len();
-            let mut children = Vec::with_capacity(MAX_CHILDREN + 1);
-            children.push(old_root);
-            children.push(new_sibling);
-            self.nodes.push(BoundsNode { bounds, max_order, kind: NodeKind::Internal(children) });
+            let mut children = [0u32; MAX_CHILDREN + 1];
+            children[0] = old_root as u32;
+            children[1] = new_sibling as u32;
+            self.nodes.push(BoundsNode {
+                bounds,
+                max_order,
+                kind: NodeKind::Internal { children, len: 2 },
+            });
             self.root = Some(new_root);
         }
     }
 
     fn split_leaf(&mut self, leaf_idx: usize) -> usize {
-        let mut all = match &mut self.nodes[leaf_idx].kind {
-            NodeKind::Leaf(entries) => std::mem::take(entries),
+        let (mut all, count) = match self.nodes[leaf_idx].kind {
+            NodeKind::Leaf { entries, len } => (entries, len as usize),
             _ => unreachable!(),
         };
         let parent_bounds = self.nodes[leaf_idx].bounds;
         let split_x = (parent_bounds.right - parent_bounds.left) >= (parent_bounds.bottom - parent_bounds.top);
-        all.sort_unstable_by(|a, b| {
+        all[..count].sort_unstable_by(|a, b| {
             let ka = if split_x { a.bounds.left + a.bounds.right } else { a.bounds.top + a.bounds.bottom };
             let kb = if split_x { b.bounds.left + b.bounds.right } else { b.bounds.top + b.bounds.bottom };
             ka.total_cmp(&kb)
         });
-        let mid = all.len() / 2;
-        let right_entries = all.split_off(mid);
-        let left_entries = all;
+        let mid = count / 2;
+        let right_count = count - mid;
+        let mut right_entries = [LeafEntry::EMPTY; MAX_LEAF_ENTRIES + 1];
+        right_entries[..right_count].copy_from_slice(&all[mid..count]);
 
-        let (left_bounds, left_max) = summarize_leaf(&left_entries);
-        let (right_bounds, right_max) = summarize_leaf(&right_entries);
+        let (left_bounds, left_max) = summarize_leaf(&all[..mid]);
+        let (right_bounds, right_max) = summarize_leaf(&right_entries[..right_count]);
 
-        self.nodes[leaf_idx] =
-            BoundsNode { bounds: left_bounds, max_order: left_max, kind: NodeKind::Leaf(left_entries) };
+        self.nodes[leaf_idx] = BoundsNode {
+            bounds: left_bounds,
+            max_order: left_max,
+            kind: NodeKind::Leaf { entries: all, len: mid as u8 },
+        };
         let new_idx = self.nodes.len();
         self.nodes.push(BoundsNode {
             bounds: right_bounds,
             max_order: right_max,
-            kind: NodeKind::Leaf(right_entries),
+            kind: NodeKind::Leaf { entries: right_entries, len: right_count as u8 },
         });
         new_idx
     }
 
     fn split_internal(&mut self, node_idx: usize) -> usize {
-        let mut all = match &mut self.nodes[node_idx].kind {
-            NodeKind::Internal(children) => std::mem::take(children),
+        let (mut all, count) = match self.nodes[node_idx].kind {
+            NodeKind::Internal { children, len } => (children, len as usize),
             _ => unreachable!(),
         };
         let parent_bounds = self.nodes[node_idx].bounds;
         let split_x = (parent_bounds.right - parent_bounds.left) >= (parent_bounds.bottom - parent_bounds.top);
-        all.sort_unstable_by(|&a, &b| {
-            let ba = self.nodes[a].bounds;
-            let bb = self.nodes[b].bounds;
+        all[..count].sort_unstable_by(|&a, &b| {
+            let ba = self.nodes[a as usize].bounds;
+            let bb = self.nodes[b as usize].bounds;
             let ka = if split_x { ba.left + ba.right } else { ba.top + ba.bottom };
             let kb = if split_x { bb.left + bb.right } else { bb.top + bb.bottom };
             ka.total_cmp(&kb)
         });
-        let mid = all.len() / 2;
-        let right_children = all.split_off(mid);
-        let left_children = all;
+        let mid = count / 2;
+        let right_count = count - mid;
+        let mut right_children = [0u32; MAX_CHILDREN + 1];
+        right_children[..right_count].copy_from_slice(&all[mid..count]);
 
-        let (left_bounds, left_max) = self.summarize_internal(&left_children);
-        let (right_bounds, right_max) = self.summarize_internal(&right_children);
+        let (left_bounds, left_max) = self.summarize_internal(&all[..mid]);
+        let (right_bounds, right_max) = self.summarize_internal(&right_children[..right_count]);
 
         self.nodes[node_idx] = BoundsNode {
             bounds: left_bounds,
             max_order: left_max,
-            kind: NodeKind::Internal(left_children),
+            kind: NodeKind::Internal { children: all, len: mid as u8 },
         };
         let new_idx = self.nodes.len();
         self.nodes.push(BoundsNode {
             bounds: right_bounds,
             max_order: right_max,
-            kind: NodeKind::Internal(right_children),
+            kind: NodeKind::Internal { children: right_children, len: right_count as u8 },
         });
         new_idx
     }
 
-    fn summarize_internal(&self, children: &[usize]) -> (LtrbRect, u32) {
-        let first = &self.nodes[children[0]];
+    fn summarize_internal(&self, children: &[u32]) -> (LtrbRect, u32) {
+        let first = &self.nodes[children[0] as usize];
         let mut bounds = first.bounds;
         let mut max_order = first.max_order;
         for &child in &children[1..] {
-            let node = &self.nodes[child];
+            let node = &self.nodes[child as usize];
             bounds = bounds.union(node.bounds);
             max_order = max_order.max(node.max_order);
         }

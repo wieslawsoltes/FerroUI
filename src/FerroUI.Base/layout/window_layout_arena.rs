@@ -11,6 +11,8 @@
 //!   (`arena_id >= 1`) that migrates nodes on visual-tree attachment and releases all column
 //!   memory together when the window is disposed.
 
+#![allow(dead_code)]
+
 use super::{HorizontalAlignment, MeasureHold, VerticalAlignment};
 use crate::styling::ContainerSizing;
 use crate::{Rect, Size, Thickness};
@@ -365,30 +367,57 @@ struct NodeSnapshot {
 struct ArenaRegistry {
     arenas: Vec<Option<Box<WindowLayoutArena>>>,
     free_ids: Vec<u16>,
+    cached_id: u16,
+    cached_ptr: *mut WindowLayoutArena,
 }
 
 impl ArenaRegistry {
-    fn new() -> Self {
-        Self { arenas: vec![Some(Box::new(WindowLayoutArena::new(0)))], free_ids: Vec::new() }
+    const fn new() -> Self {
+        Self { arenas: Vec::new(), free_ids: Vec::new(), cached_id: u16::MAX, cached_ptr: std::ptr::null_mut() }
     }
 
-    #[inline]
+    fn ensure_detached_arena(&mut self) {
+        if self.arenas.is_empty() {
+            self.arenas.push(Some(Box::new(WindowLayoutArena::new(0))));
+        }
+    }
+
+    #[inline(always)]
     fn get(&self, arena_id: u16) -> Option<&WindowLayoutArena> {
+        if arena_id == self.cached_id && !self.cached_ptr.is_null() {
+            // SAFETY: `cached_ptr` points to the live `Box<WindowLayoutArena>` for `cached_id`
+            // and is invalidated whenever that arena is dropped.
+            return Some(unsafe { &*self.cached_ptr });
+        }
         self.arenas.get(arena_id as usize)?.as_deref()
     }
 
-    #[inline]
+    #[inline(always)]
     fn get_mut(&mut self, arena_id: u16) -> Option<&mut WindowLayoutArena> {
-        self.arenas.get_mut(arena_id as usize)?.as_deref_mut()
+        if arena_id == self.cached_id && !self.cached_ptr.is_null() {
+            // SAFETY: `cached_ptr` points to the live `Box<WindowLayoutArena>` for `cached_id`.
+            return Some(unsafe { &mut *self.cached_ptr });
+        }
+        let arena = self.arenas.get_mut(arena_id as usize)?.as_deref_mut()?;
+        self.cached_id = arena_id;
+        self.cached_ptr = arena as *mut WindowLayoutArena;
+        Some(arena)
     }
 
     fn alloc_window_arena(&mut self) -> u16 {
+        self.ensure_detached_arena();
         if let Some(id) = self.free_ids.pop() {
-            self.arenas[id as usize] = Some(Box::new(WindowLayoutArena::new(id)));
+            let mut boxed = Box::new(WindowLayoutArena::new(id));
+            self.cached_id = id;
+            self.cached_ptr = &mut *boxed as *mut WindowLayoutArena;
+            self.arenas[id as usize] = Some(boxed);
             id
         } else if self.arenas.len() < u16::MAX as usize {
             let id = self.arenas.len() as u16;
-            self.arenas.push(Some(Box::new(WindowLayoutArena::new(id))));
+            let mut boxed = Box::new(WindowLayoutArena::new(id));
+            self.cached_id = id;
+            self.cached_ptr = &mut *boxed as *mut WindowLayoutArena;
+            self.arenas.push(Some(boxed));
             id
         } else {
             // Fallback to shared detached arena if >65,534 simultaneous windows exist.
@@ -399,6 +428,10 @@ impl ArenaRegistry {
     fn drop_window_arena(&mut self, arena_id: u16) {
         if arena_id == 0 {
             return;
+        }
+        if self.cached_id == arena_id {
+            self.cached_id = u16::MAX;
+            self.cached_ptr = std::ptr::null_mut();
         }
         if let Some(slot) = self.arenas.get_mut(arena_id as usize) {
             if slot.take().is_some() {
@@ -411,7 +444,7 @@ impl ArenaRegistry {
 crate::ferro_thread_local! {
     /// UI-thread arena table. All accesses are leaf operations that never invoke user callbacks
     /// while holding a mutable borrow, making reentrant aliasing impossible by construction.
-    static LAYOUT_ARENAS: UnsafeCell<ArenaRegistry> = UnsafeCell::new(ArenaRegistry::new());
+    static LAYOUT_ARENAS: UnsafeCell<ArenaRegistry> = const { UnsafeCell::new(ArenaRegistry::new()) };
 }
 
 #[inline(always)]
@@ -450,6 +483,7 @@ pub(crate) fn drop_window_arena(arena_id: u16) {
 /// existing state if `id` previously lived in another arena.
 pub(crate) fn ensure_node_in_arena(current: LayoutNodeId, target_arena_id: u16) -> LayoutNodeId {
     with_registry_mut(|reg| {
+        reg.ensure_detached_arena();
         if current.is_some() && current.arena_id == target_arena_id {
             if reg.get(target_arena_id).is_some_and(|a| a.is_live(current)) {
                 return current;

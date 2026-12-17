@@ -1,11 +1,13 @@
 //! Compact inline property storage and page-chunked payload arena (`CompactValueStore`).
 //!
 //! Replaces per-property `Rc<EffectiveValue<T>>` heap allocations with up to [`INLINE_SLOTS`]
-//! 16-byte [`InlinePropertySlot`] entries stored directly inside [`ValueStore`](super::ValueStore).
-//! Values up to 8 bytes (`f64`, `bool`, `u32`, `Color`, `EnumValue`, `FontFamilyId`, small handles)
-//! sit inline inside `payload`; larger values up to 128 bytes (`Thickness`, `Rect`, `CornerRadius`,
-//! `Rc<dyn IBrush>`, `String`, `Matrix`) spill into a thread-local page-chunked
-//! [`PropertyPayloadArena`] indexed by compact 8-byte slab handles.
+//! Structure-of-Arrays inline entries (`inline_ids`, `inline_meta`, `inline_payloads`) stored
+//! directly inside [`ValueStore`](super::ValueStore) in the same 96-byte budget (144 B total).
+//! Values up to 8 bytes (`f64`, `bool`, `u32`, `Color`, `EnumValue`, `FontFamilyId`, `Option<Ref<T>>`)
+//! sit inline inside the 8-byte payload word; larger values up to 128 bytes (`Thickness`, `Rect`,
+//! `CornerRadius`, `Option<Rc<dyn IBrush>>`, `String`, `Matrix`) spill into a thread-local
+//! page-chunked [`PropertyPayloadArena`] whose stable direct pointer sits in the payload word
+//! (zero TLS lookup on reads, comparisons, borrows, or in-place updates).
 
 use super::effective_value::{box_stored, cast_effective_value, with_values, EffectiveValueDyn};
 use crate::data::BindingPriority;
@@ -13,16 +15,75 @@ use crate::ferro_property::value_equals;
 use crate::utilities::rest_after_burst;
 use crate::{BoxedValue, FerroObject, FerroProperty, StyledValue};
 use std::any::Any;
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::mem::{align_of, size_of};
 use std::ptr;
 use std::rc::Rc;
 
-/// Number of inline property slots embedded directly in each `ValueStore`.
-pub(crate) const INLINE_SLOTS: usize = 6;
+/// Number of inline property slots embedded directly in each `ValueStore` (SoA: 8 × (2+2+8) = 96 B).
+pub(crate) const INLINE_SLOTS: usize = 8;
 
 /// Maximum storage size (bytes) eligible for `PropertyPayloadArena` slab storage.
 pub(crate) const MAX_ARENA_VALUE_BYTES: usize = 128;
+
+// --- Compact 16-bit SoA slot metadata (`ValueStore::inline_meta`) ------------------------------
+//   bits  0..10 : 1-based `vtable_idx` (1..=1023)
+//   bit  10     : `META_NEEDS_DROP` (`std::mem::needs_drop::<S>()`)
+//   bit  11     : `META_IN_ARENA` (payload word is a direct pointer into `PropertyPayloadArena`)
+//   bit  12     : `META_INHERITS` (`property.inherits()`)
+//   bits 13..16 : `with_value` active borrow count (0..=7)
+pub(crate) const META_VTABLE_MASK: u16 = 0x03FF;
+pub(crate) const META_NEEDS_DROP: u16 = 0x0400;
+pub(crate) const META_IN_ARENA: u16 = 0x0800;
+pub(crate) const META_INHERITS: u16 = 0x1000;
+pub(crate) const META_BORROW_SHIFT: u32 = 13;
+pub(crate) const META_BORROW_MAX: u16 = 7;
+
+#[inline(always)]
+pub(crate) const fn meta_vtable_idx(meta: u16) -> u16 {
+    meta & META_VTABLE_MASK
+}
+
+#[inline(always)]
+pub(crate) const fn meta_needs_drop(meta: u16) -> bool {
+    (meta & META_NEEDS_DROP) != 0
+}
+
+#[inline(always)]
+pub(crate) const fn meta_is_in_arena(meta: u16) -> bool {
+    (meta & META_IN_ARENA) != 0
+}
+
+#[inline(always)]
+pub(crate) const fn meta_inherits(meta: u16) -> bool {
+    (meta & META_INHERITS) != 0
+}
+
+#[inline(always)]
+pub(crate) const fn meta_borrow_count(meta: u16) -> u16 {
+    meta >> META_BORROW_SHIFT
+}
+
+#[inline(always)]
+pub(crate) const fn meta_with_borrow_count(meta: u16, count: u16) -> u16 {
+    (meta & !(META_BORROW_MAX << META_BORROW_SHIFT)) | (count << META_BORROW_SHIFT)
+}
+
+#[inline(always)]
+pub(crate) const fn pack_meta(vtable_idx: u16, needs_drop: bool, in_arena: bool, inherits: bool) -> u16 {
+    debug_assert!(vtable_idx <= META_VTABLE_MASK);
+    let mut meta = vtable_idx & META_VTABLE_MASK;
+    if needs_drop {
+        meta |= META_NEEDS_DROP;
+    }
+    if in_arena {
+        meta |= META_IN_ARENA;
+    }
+    if inherits {
+        meta |= META_INHERITS;
+    }
+    meta
+}
 
 /// Bitmask flags packed in the upper byte of `InlinePropertySlot::flags_and_priority`.
 pub(crate) const FLAG_IN_ARENA: u16 = 0x0100;
@@ -33,8 +94,9 @@ pub(crate) const FLAG_OCCUPIED: u16 = 0x0800;
 /// Bit mask for the `BindingPriority` stored in the low byte of `flags_and_priority`.
 const PRIORITY_MASK: u16 = 0x00FF;
 
-/// A 16-byte compact property slot holding either an inline value (`<= 8` bytes, align `<= 8`)
-/// or an 8-byte slab handle into [`PropertyPayloadArena`].
+/// A 16-byte compact property slot transfer struct holding either an inline value (`<= 8` bytes,
+/// align `<= 8`) or a direct 8-byte pointer into [`PropertyPayloadArena`]. Used by type-erased
+/// vtable hooks (`drop_slot`, `promote`, `boxed_value`, `raise_unset`) and diagnostics.
 #[repr(C, align(8))]
 #[derive(Clone, Copy)]
 pub(crate) struct InlinePropertySlot {
@@ -62,6 +124,24 @@ impl InlinePropertySlot {
         }
     }
 
+    #[inline(always)]
+    pub(crate) fn from_soa(property_id: u16, meta: u16, payload_word: u64) -> Self {
+        let mut flags = (priority_to_u8(BindingPriority::LocalValue) as u16) | FLAG_OCCUPIED;
+        if meta_is_in_arena(meta) {
+            flags |= FLAG_IN_ARENA;
+        }
+        if meta_inherits(meta) {
+            flags |= FLAG_INHERITS;
+        }
+        Self {
+            property_id,
+            flags_and_priority: flags,
+            vtable_idx: meta_vtable_idx(meta),
+            reserved: meta_borrow_count(meta),
+            payload: payload_word.to_ne_bytes(),
+        }
+    }
+
     #[inline]
     pub(crate) fn is_occupied(&self) -> bool {
         (self.flags_and_priority & FLAG_OCCUPIED) != 0
@@ -70,11 +150,6 @@ impl InlinePropertySlot {
     #[inline]
     pub(crate) fn is_in_arena(&self) -> bool {
         (self.flags_and_priority & FLAG_IN_ARENA) != 0
-    }
-
-    #[inline]
-    pub(crate) fn inherits(&self) -> bool {
-        (self.flags_and_priority & FLAG_INHERITS) != 0
     }
 
     #[inline]
@@ -88,8 +163,17 @@ impl InlinePropertySlot {
     }
 
     #[inline]
+    pub(crate) fn payload_word(&self) -> u64 {
+        u64::from_ne_bytes(self.payload)
+    }
+
+    #[inline]
+    #[cfg(test)]
     pub(crate) fn slab_handle(&self) -> PropertySlabHandle {
-        PropertySlabHandle::from_bytes(self.payload)
+        debug_assert!(self.is_occupied() && self.is_in_arena());
+        let raw = payload_to_ptr_mut::<u8>(self.payload_word());
+        // SAFETY: every arena payload is immediately preceded by its 8-byte `PropertySlabHandle`.
+        unsafe { ptr::read(raw.sub(SLAB_HEADER_BYTES) as *const PropertySlabHandle) }
     }
 }
 
@@ -137,36 +221,40 @@ pub(crate) const fn bloom_bit(property_id: u32) -> u64 {
     1u64 << (property_id & 63)
 }
 
+#[inline(always)]
+fn ptr_to_payload<T>(ptr: *mut T) -> u64 {
+    ptr as usize as u64
+}
+
+#[inline(always)]
+fn payload_to_ptr<T>(payload: u64) -> *const T {
+    (payload as usize) as *const T
+}
+
+#[inline(always)]
+fn payload_to_ptr_mut<T>(payload: u64) -> *mut T {
+    (payload as usize) as *mut T
+}
+
 // --- Page-chunked PropertyPayloadArena ---------------------------------------------------------
 
-/// Four 8-byte-aligned slab size classes covering 16 B, 32 B, 64 B, and 128 B values.
-const CLASS_SIZES: [usize; 4] = [16, 32, 64, 128];
-const CHUNK_BYTES: usize = 64 * 1024;
-const CHUNK_WORDS: usize = CHUNK_BYTES / size_of::<u64>();
+/// 8-byte header stored immediately before every >8-byte arena payload so `take_slot_value`
+/// recovers `(class_idx, global_slot)` in one load while hot reads dereference the payload
+/// pointer directly with zero TLS lookup.
+const SLAB_HEADER_BYTES: usize = 8;
 
-/// Compact 8-byte handle referencing one slot inside [`PropertyPayloadArena`].
+/// Compact 8-byte handle stored in the slab header immediately preceding each arena payload.
+#[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct PropertySlabHandle {
     class_idx: u32,
     global_slot: u32,
 }
 
-impl PropertySlabHandle {
-    #[inline]
-    fn to_bytes(self) -> [u8; 8] {
-        let mut out = [0u8; 8];
-        out[0..4].copy_from_slice(&self.class_idx.to_le_bytes());
-        out[4..8].copy_from_slice(&self.global_slot.to_le_bytes());
-        out
-    }
-
-    #[inline]
-    fn from_bytes(bytes: [u8; 8]) -> Self {
-        let class_idx = u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
-        let global_slot = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
-        Self { class_idx, global_slot }
-    }
-}
+const _: () = {
+    assert!(size_of::<PropertySlabHandle>() == SLAB_HEADER_BYTES);
+    assert!(align_of::<PropertySlabHandle>() <= SLAB_HEADER_BYTES);
+};
 
 #[inline]
 const fn size_class_for<S>() -> usize {
@@ -183,41 +271,50 @@ const fn size_class_for<S>() -> usize {
 }
 
 struct SlabChunk {
-    /// Heap-allocated 8-byte-aligned 64 KiB page; address stays stable while the chunk lives.
-    data: Box<[u64; CHUNK_WORDS]>,
+    /// Heap-allocated 8-byte-aligned slab page; address stays stable while the chunk lives.
+    data: Box<[u64]>,
     live_count: u32,
 }
 
 impl SlabChunk {
-    fn new() -> Self {
-        // Allocate directly on the heap via `vec![0u64; CHUNK_WORDS]` to avoid 64 KiB stack frame.
-        let v = vec![0u64; CHUNK_WORDS].into_boxed_slice();
-        // SAFETY: `v` has length exactly `CHUNK_WORDS`.
-        let data = unsafe { Box::from_raw(Box::into_raw(v) as *mut [u64; CHUNK_WORDS]) };
+    fn new(chunk_bytes: usize) -> Self {
+        debug_assert!(chunk_bytes % size_of::<u64>() == 0);
+        let words = chunk_bytes / size_of::<u64>();
+        let data = vec![0u64; words].into_boxed_slice();
         Self { data, live_count: 0 }
     }
 
-    #[inline]
-    fn slot_ptr(&self, slot_in_chunk: usize, slot_bytes: usize) -> *mut u8 {
+    #[inline(always)]
+    fn slot_base(&self, slot_in_chunk: usize, stride: usize) -> *mut u8 {
         let base = self.data.as_ptr() as *mut u8;
-        // SAFETY: caller ensures `slot_in_chunk * slot_bytes + slot_bytes <= CHUNK_BYTES`.
-        unsafe { base.add(slot_in_chunk * slot_bytes) }
+        // SAFETY: caller ensures `(slot_in_chunk + 1) * stride <= chunk_bytes`.
+        unsafe { base.add(slot_in_chunk * stride) }
     }
 }
 
 struct SizeClassArena {
-    slot_bytes: usize,
+    /// Total bytes per slot (`SLAB_HEADER_BYTES + payload_class_bytes`), always a multiple of 8.
+    stride: usize,
+    /// `log2(slots_per_chunk)` so chunk & slot decomposition uses 1-cycle shift/mask.
+    slot_shift: u32,
+    slot_mask: usize,
     slots_per_chunk: usize,
+    chunk_bytes: usize,
     chunks: Vec<SlabChunk>,
     next_bump: u32,
     free_list: Vec<u32>,
 }
 
 impl SizeClassArena {
-    fn new(slot_bytes: usize) -> Self {
+    const fn new(payload_bytes: usize, slot_shift: u32) -> Self {
+        let stride = SLAB_HEADER_BYTES + payload_bytes;
+        let slots_per_chunk = 1usize << slot_shift;
         Self {
-            slot_bytes,
-            slots_per_chunk: CHUNK_BYTES / slot_bytes,
+            stride,
+            slot_shift,
+            slot_mask: slots_per_chunk - 1,
+            slots_per_chunk,
+            chunk_bytes: slots_per_chunk * stride,
             chunks: Vec::new(),
             next_bump: 0,
             free_list: Vec::new(),
@@ -225,36 +322,33 @@ impl SizeClassArena {
     }
 
     #[inline]
-    fn alloc(&mut self) -> (u32, *mut u8) {
+    fn alloc(&mut self, class_idx: u32) -> *mut u8 {
         let global_slot = if let Some(slot) = self.free_list.pop() {
             slot
         } else {
             let slot = self.next_bump;
-            let chunk_idx = (slot as usize) / self.slots_per_chunk;
+            let chunk_idx = (slot as usize) >> self.slot_shift;
             if chunk_idx >= self.chunks.len() {
-                self.chunks.push(SlabChunk::new());
+                self.chunks.push(SlabChunk::new(self.chunk_bytes));
             }
             self.next_bump = slot.checked_add(1).expect("PropertyPayloadArena slot overflow");
             slot
         };
-        let chunk_idx = (global_slot as usize) / self.slots_per_chunk;
-        let in_chunk = (global_slot as usize) % self.slots_per_chunk;
+        let chunk_idx = (global_slot as usize) >> self.slot_shift;
+        let in_chunk = (global_slot as usize) & self.slot_mask;
         let chunk = &mut self.chunks[chunk_idx];
         chunk.live_count += 1;
-        let ptr = chunk.slot_ptr(in_chunk, self.slot_bytes);
-        (global_slot, ptr)
-    }
-
-    #[inline]
-    fn ptr(&self, global_slot: u32) -> *mut u8 {
-        let chunk_idx = (global_slot as usize) / self.slots_per_chunk;
-        let in_chunk = (global_slot as usize) % self.slots_per_chunk;
-        self.chunks[chunk_idx].slot_ptr(in_chunk, self.slot_bytes)
+        let base = chunk.slot_base(in_chunk, self.stride);
+        // SAFETY: `base` is 8-byte aligned and owns `stride >= SLAB_HEADER_BYTES + payload_bytes`.
+        unsafe {
+            ptr::write(base as *mut PropertySlabHandle, PropertySlabHandle { class_idx, global_slot });
+            base.add(SLAB_HEADER_BYTES)
+        }
     }
 
     #[inline]
     fn free(&mut self, global_slot: u32) {
-        let chunk_idx = (global_slot as usize) / self.slots_per_chunk;
+        let chunk_idx = (global_slot as usize) >> self.slot_shift;
         if let Some(chunk) = self.chunks.get_mut(chunk_idx) {
             debug_assert!(chunk.live_count > 0);
             chunk.live_count -= 1;
@@ -291,42 +385,45 @@ impl SizeClassArena {
     }
 }
 
-/// Thread-local page-chunked slab arena backing > 8-byte `InlinePropertySlot` payloads.
+/// Thread-local page-chunked slab arena backing > 8-byte `ValueStore` inline payloads.
 pub(crate) struct PropertyPayloadArena {
     classes: [SizeClassArena; 4],
     rest_registered: Cell<bool>,
+    rest_pending: Cell<bool>,
 }
 
 impl PropertyPayloadArena {
-    fn new() -> Self {
+    const fn new() -> Self {
+        // Payload classes: 16 B (2048/chunk = 48 KiB), 32 B (1024/chunk = 40 KiB),
+        // 64 B (512/chunk = 36 KiB), 128 B (256/chunk = 34 KiB).
         Self {
             classes: [
-                SizeClassArena::new(CLASS_SIZES[0]),
-                SizeClassArena::new(CLASS_SIZES[1]),
-                SizeClassArena::new(CLASS_SIZES[2]),
-                SizeClassArena::new(CLASS_SIZES[3]),
+                SizeClassArena::new(16, 11),
+                SizeClassArena::new(32, 10),
+                SizeClassArena::new(64, 9),
+                SizeClassArena::new(128, 8),
             ],
             rest_registered: Cell::new(false),
+            rest_pending: Cell::new(false),
         }
     }
 
     #[inline]
-    fn alloc<S>(&mut self) -> (PropertySlabHandle, *mut S) {
+    fn alloc<S>(&mut self) -> *mut S {
         let class_idx = size_class_for::<S>();
-        let (global_slot, raw) = self.classes[class_idx].alloc();
-        (PropertySlabHandle { class_idx: class_idx as u32, global_slot }, raw as *mut S)
-    }
-
-    #[inline]
-    fn ptr<S>(&self, handle: PropertySlabHandle) -> *mut S {
-        self.classes[handle.class_idx as usize].ptr(handle.global_slot) as *mut S
+        self.classes[class_idx].alloc(class_idx as u32) as *mut S
     }
 
     #[inline]
     fn free(&mut self, handle: PropertySlabHandle) {
         let class_idx = handle.class_idx as usize;
         self.classes[class_idx].free(handle.global_slot);
-        if self.classes[class_idx].chunks.len() > 1 && self.classes[class_idx].chunks.last().is_some_and(|c| c.live_count == 0) {
+        // Only schedule idle rest compaction when a large burst (>= 16 chunks, ~640 KiB+)
+        // leaves trailing chunks completely empty — never during steady-state scrolling frames.
+        if self.classes[class_idx].chunks.len() >= 16
+            && !self.rest_pending.get()
+            && self.classes[class_idx].chunks.last().is_some_and(|c| c.live_count == 0)
+        {
             self.schedule_rest_trim();
         }
     }
@@ -334,30 +431,137 @@ impl PropertyPayloadArena {
     #[cold]
     #[inline(never)]
     fn schedule_rest_trim(&self) {
+        self.rest_pending.set(true);
+        // Return `true` so the thread-global arena stays registered across future bursts.
         rest_after_burst(&self.rest_registered, || {
             || {
-                PROPERTY_PAYLOAD_ARENA
-                    .try_with(|arena| {
-                        let mut arena = arena.borrow_mut();
-                        let mut any = false;
-                        for class in &mut arena.classes {
-                            if class.release_trailing_empty() {
-                                any = true;
-                            }
-                        }
-                        any
-                    })
-                    .unwrap_or(false)
+                let _ = PROPERTY_PAYLOAD_ARENA.try_with(|arena| {
+                    // SAFETY: leaf idle trim; does not re-enter `PROPERTY_PAYLOAD_ARENA`.
+                    let arena = unsafe { &mut *arena.get() };
+                    arena.rest_pending.set(false);
+                    for class in &mut arena.classes {
+                        class.release_trailing_empty();
+                    }
+                });
+                true
             }
         });
     }
 }
 
 crate::ferro_thread_local! {
-    static PROPERTY_PAYLOAD_ARENA: RefCell<PropertyPayloadArena> = RefCell::new(PropertyPayloadArena::new());
+    static PROPERTY_PAYLOAD_ARENA: std::cell::UnsafeCell<PropertyPayloadArena> =
+        const { std::cell::UnsafeCell::new(PropertyPayloadArena::new()) };
 }
 
+// --- Direct SoA hot-path operations (zero TLS on read, compare, borrow, or overwrite) ----------
+
+/// Encodes `value` into `(meta, payload_word)` for direct SoA storage in `ValueStore`,
+/// allocating a stable slab slot in [`PropertyPayloadArena`] only when `size_of::<S>() > 8`.
+#[inline]
+pub(crate) unsafe fn write_soa_value<S: StyledValue>(property: &'static FerroProperty, value: S) -> (u16, u64) {
+    let vtable_idx = vtable_index_for::<S>(property);
+    let in_arena = !fits_inline_payload::<S>();
+    let payload = if !in_arena {
+        let mut word = 0u64;
+        // SAFETY: `word` is 8-byte aligned and `size_of::<S>() <= 8`.
+        unsafe { ptr::write((&mut word) as *mut u64 as *mut S, value) };
+        word
+    } else {
+        let dst = PROPERTY_PAYLOAD_ARENA.with(|arena| {
+            // SAFETY: leaf allocation on current thread; never invokes user code.
+            unsafe { (&mut *arena.get()).alloc::<S>() }
+        });
+        // SAFETY: `dst` is 8-byte aligned and owns capacity `>= size_of::<S>()`.
+        unsafe { ptr::write(dst, value) };
+        ptr_to_payload(dst)
+    };
+    (pack_meta(vtable_idx, std::mem::needs_drop::<S>(), in_arena, property.inherits()), payload)
+}
+
+/// Frees every `!needs_drop` arena-backed inline slot in a single `PROPERTY_PAYLOAD_ARENA` lookup
+/// during `ValueStore::drop`, avoiding per-slot indirect vtable calls and repeated TLS access.
+#[inline]
+pub(crate) unsafe fn free_soa_arena_pod_slots(metas: &[u16; INLINE_SLOTS], payloads: &[u64; INLINE_SLOTS], len: usize) {
+    let _ = PROPERTY_PAYLOAD_ARENA.try_with(|arena| {
+        // SAFETY: leaf free of `!needs_drop` slots; runs zero user `Drop` code.
+        let arena = unsafe { &mut *arena.get() };
+        for i in 0..len {
+            let meta = unsafe { *metas.get_unchecked(i) };
+            if meta_is_in_arena(meta) && !meta_needs_drop(meta) {
+                let raw = payload_to_ptr_mut::<u8>(unsafe { *payloads.get_unchecked(i) });
+                let handle = unsafe { ptr::read(raw.sub(SLAB_HEADER_BYTES) as *const PropertySlabHandle) };
+                arena.free(handle);
+            }
+        }
+    });
+}
+
+/// Replaces an existing occupied SoA slot's value of type `S`, returning the previous value.
+/// Performs zero TLS lookups and zero slab allocations/frees.
+#[inline(always)]
+pub(crate) unsafe fn replace_soa_value<S: StyledValue>(payload: &mut u64, value: S) -> S {
+    if fits_inline_payload::<S>() {
+        // SAFETY: `payload` is 8-byte aligned and holds an initialized `S`.
+        let previous = unsafe { ptr::read(payload as *const u64 as *const S) };
+        *payload = 0;
+        unsafe { ptr::write(payload as *mut u64 as *mut S, value) };
+        previous
+    } else {
+        let dst = payload_to_ptr_mut::<S>(*payload);
+        // SAFETY: `dst` points to a live, initialized `S` in a stable heap chunk.
+        unsafe { ptr::replace(dst, value) }
+    }
+}
+
+/// Returns a direct raw pointer to the live `S` stored in `PropertyPayloadArena`.
+/// Performs zero TLS lookups.
+#[inline(always)]
+pub(crate) const fn soa_arena_ptr<S: StyledValue>(payload: u64) -> *const S {
+    (payload as usize) as *const S
+}
+
+/// Copies a `!needs_drop` value of type `S` (`size_of::<S>() <= 8`) out of `payload`.
+#[inline(always)]
+pub(crate) unsafe fn read_soa_pod<S: StyledValue>(payload: u64) -> S {
+    debug_assert!(fits_inline_payload::<S>() && !std::mem::needs_drop::<S>());
+    // SAFETY: `payload` is 8-byte aligned and holds an initialized POD `S` (`!needs_drop`).
+    unsafe { ptr::read((&payload) as *const u64 as *const S) }
+}
+
+/// Reads and clones the value of type `S` out of an occupied SoA payload word.
+/// Performs zero TLS lookups even for >8-byte arena-backed values.
+#[inline(always)]
+pub(crate) unsafe fn clone_soa_value<S: StyledValue>(payload: u64) -> S {
+    if fits_inline_payload::<S>() {
+        // SAFETY: `payload` is 8-byte aligned and holds an initialized `S`.
+        unsafe { (&*((&payload) as *const u64 as *const S)).clone() }
+    } else {
+        let src = payload_to_ptr::<S>(payload);
+        // SAFETY: `src` points to a live, initialized `S` in a stable heap chunk.
+        unsafe { (&*src).clone() }
+    }
+}
+
+/// Compares an occupied SoA slot's current value against `candidate` using [`value_equals`].
+/// Performs zero TLS lookups even for >8-byte arena-backed values.
+#[inline(always)]
+pub(crate) unsafe fn soa_value_equals<S: StyledValue>(payload: u64, candidate: &S) -> bool {
+    if fits_inline_payload::<S>() {
+        // SAFETY: `payload` is 8-byte aligned and holds an initialized `S`.
+        let existing = unsafe { &*((&payload) as *const u64 as *const S) };
+        value_equals(existing, candidate)
+    } else {
+        let src = payload_to_ptr::<S>(payload);
+        // SAFETY: `src` points to a live, initialized `S` in a stable heap chunk.
+        value_equals(unsafe { &*src }, candidate)
+    }
+}
+
+// --- Transfer-struct helpers for vtable hooks & unit tests -------------------------------------
+
 /// Writes `value` into `slot`, allocating a slab entry in [`PropertyPayloadArena`] if `size_of::<S>() > 8`.
+#[cfg(test)]
 #[inline]
 pub(crate) unsafe fn write_slot_value<S: StyledValue>(
     slot: &mut InlinePropertySlot,
@@ -365,100 +569,26 @@ pub(crate) unsafe fn write_slot_value<S: StyledValue>(
     value: S,
     priority: BindingPriority,
 ) {
-    let vtable_idx = vtable_index_for::<S>(property);
+    let (meta, word) = unsafe { write_soa_value::<S>(property, value) };
     let mut flags = (priority_to_u8(priority) as u16) | FLAG_OCCUPIED;
-    if property.inherits() {
-        flags |= FLAG_INHERITS;
-    }
-    if fits_inline_payload::<S>() {
-        slot.payload = [0; 8];
-        // SAFETY: `payload` is 8-byte aligned and `size_of::<S>() <= 8`.
-        unsafe { ptr::write(slot.payload.as_mut_ptr() as *mut S, value) };
-    } else {
+    if meta_is_in_arena(meta) {
         flags |= FLAG_IN_ARENA;
-        let (handle, dst) = PROPERTY_PAYLOAD_ARENA.with(|arena| arena.borrow_mut().alloc::<S>());
-        // SAFETY: `dst` is 8-byte aligned and has capacity `>= size_of::<S>()`.
-        unsafe { ptr::write(dst, value) };
-        slot.payload = handle.to_bytes();
+    }
+    if meta_inherits(meta) {
+        flags |= FLAG_INHERITS;
     }
     slot.property_id = property.id() as u16;
     slot.flags_and_priority = flags;
-    slot.vtable_idx = vtable_idx;
+    slot.vtable_idx = meta_vtable_idx(meta);
     slot.reserved = 0;
+    slot.payload = word.to_ne_bytes();
 }
 
-/// Replaces an existing occupied slot's value of type `S`, returning the previous value.
-/// Does not allocate or free slab memory when the slot already lives in the arena.
-#[inline]
-pub(crate) unsafe fn replace_slot_value<S: StyledValue>(slot: &mut InlinePropertySlot, value: S) -> S {
-    debug_assert!(slot.is_occupied());
-    if fits_inline_payload::<S>() {
-        // SAFETY: `slot.payload` holds an initialized `S`.
-        let previous = unsafe { ptr::read(slot.payload.as_ptr() as *const S) };
-        slot.payload = [0; 8];
-        unsafe { ptr::write(slot.payload.as_mut_ptr() as *mut S, value) };
-        previous
-    } else {
-        debug_assert!(slot.is_in_arena());
-        let handle = slot.slab_handle();
-        let dst = PROPERTY_PAYLOAD_ARENA.with(|arena| arena.borrow().ptr::<S>(handle));
-        // SAFETY: `dst` points to a live, initialized `S` in a stable heap chunk.
-        unsafe { ptr::replace(dst, value) }
-    }
-}
-
-/// Returns a raw pointer to the live `S` stored in `PropertyPayloadArena` for `slot`.
-///
-/// The pointer remains valid across mutations to other slots because arena chunks are
-/// heap-allocated boxes whose addresses never move while live.
-#[inline]
-pub(crate) unsafe fn slot_arena_ptr<S: StyledValue>(slot: &InlinePropertySlot) -> *const S {
-    debug_assert!(slot.is_occupied() && slot.is_in_arena());
-    let handle = slot.slab_handle();
-    PROPERTY_PAYLOAD_ARENA.with(|arena| arena.borrow().ptr::<S>(handle) as *const S)
-}
-
-/// Copies a `!needs_drop` value of type `S` (`size_of::<S>() <= 8`) out of `slot.payload`.
-#[inline]
-pub(crate) unsafe fn read_inline_pod<S: StyledValue>(slot: &InlinePropertySlot) -> S {
-    debug_assert!(slot.is_occupied() && !slot.is_in_arena() && fits_inline_payload::<S>() && !std::mem::needs_drop::<S>());
-    // SAFETY: `slot.payload` holds an initialized POD `S` (`!needs_drop`).
-    unsafe { ptr::read(slot.payload.as_ptr() as *const S) }
-}
-
-/// Reads and clones the value of type `S` out of an occupied slot.
-#[inline]
+/// Reads and clones the value of type `S` out of an occupied [`InlinePropertySlot`].
+#[inline(always)]
 pub(crate) unsafe fn clone_slot_value<S: StyledValue>(slot: &InlinePropertySlot) -> S {
     debug_assert!(slot.is_occupied());
-    if fits_inline_payload::<S>() {
-        // SAFETY: `slot.payload` holds an initialized `S`.
-        unsafe { (&*(slot.payload.as_ptr() as *const S)).clone() }
-    } else {
-        debug_assert!(slot.is_in_arena());
-        let handle = slot.slab_handle();
-        let src = PROPERTY_PAYLOAD_ARENA.with(|arena| arena.borrow().ptr::<S>(handle));
-        // SAFETY: `src` points to a live, initialized `S` in a stable heap chunk;
-        // the `RefCell` borrow on `PROPERTY_PAYLOAD_ARENA` is already released before `clone()`.
-        unsafe { (&*src).clone() }
-    }
-}
-
-/// Compares an occupied slot's current value against `candidate` using [`value_equals`].
-#[inline]
-pub(crate) unsafe fn slot_value_equals<S: StyledValue>(slot: &InlinePropertySlot, candidate: &S) -> bool {
-    debug_assert!(slot.is_occupied());
-    if fits_inline_payload::<S>() {
-        // SAFETY: `slot.payload` holds an initialized `S`.
-        let existing = unsafe { &*(slot.payload.as_ptr() as *const S) };
-        value_equals(existing, candidate)
-    } else {
-        debug_assert!(slot.is_in_arena());
-        let handle = slot.slab_handle();
-        let src = PROPERTY_PAYLOAD_ARENA.with(|arena| arena.borrow().ptr::<S>(handle));
-        // SAFETY: `src` points to a live, initialized `S` in a stable heap chunk;
-        // the `RefCell` borrow is released before `value_equals`.
-        value_equals(unsafe { &*src }, candidate)
-    }
+    unsafe { clone_soa_value::<S>(slot.payload_word()) }
 }
 
 /// Takes ownership of the value of type `S` out of `slot`, releasing any arena slab entry
@@ -469,20 +599,26 @@ pub(crate) unsafe fn take_slot_value<S: StyledValue>(slot: &mut InlinePropertySl
         return None;
     }
     let in_arena = slot.is_in_arena();
-    let payload = slot.payload;
+    let word = slot.payload_word();
     *slot = InlinePropertySlot::empty();
     if !in_arena {
-        // SAFETY: `payload` held an initialized `S`.
-        Some(unsafe { ptr::read(payload.as_ptr() as *const S) })
+        // SAFETY: `word` is 8-byte aligned and held an initialized `S`.
+        Some(unsafe { ptr::read((&word) as *const u64 as *const S) })
     } else {
-        let handle = PropertySlabHandle::from_bytes(payload);
-        // During thread teardown TLS may already be destroyed; skip cleanly rather than panicking.
-        let src = PROPERTY_PAYLOAD_ARENA
-            .try_with(|arena| arena.borrow().ptr::<S>(handle))
+        let raw = payload_to_ptr_mut::<u8>(word);
+        // Guard against TLS destructor ordering: only read/free while `PROPERTY_PAYLOAD_ARENA` is
+        // still alive on this thread, and return `value` so any nested `Drop` runs outside `try_with`.
+        let value = PROPERTY_PAYLOAD_ARENA
+            .try_with(|arena| {
+                // SAFETY: `PROPERTY_PAYLOAD_ARENA` is live on this thread; `raw` points to the
+                // initialized `S` owned exclusively by this slot, preceded by `PropertySlabHandle`.
+                let value = unsafe { ptr::read(raw as *const S) };
+                let handle = unsafe { ptr::read(raw.sub(SLAB_HEADER_BYTES) as *const PropertySlabHandle) };
+                // SAFETY: leaf free; `value` is not dropped inside `try_with`.
+                unsafe { (&mut *arena.get()).free(handle) };
+                value
+            })
             .ok()?;
-        // SAFETY: `src` points to the initialized `S` owned exclusively by this slot.
-        let value = unsafe { ptr::read(src) };
-        let _ = PROPERTY_PAYLOAD_ARENA.try_with(|arena| arena.borrow_mut().free(handle));
         Some(value)
     }
 }
@@ -564,11 +700,19 @@ impl<S: StyledValue> SlotOps<S> {
     }
 }
 
+use std::sync::atomic::{AtomicPtr, Ordering};
+use std::sync::Mutex;
+
+const MAX_GLOBAL_VTABLES: usize = META_VTABLE_MASK as usize;
+
+static GLOBAL_VTABLES: [AtomicPtr<PropertyVTable>; MAX_GLOBAL_VTABLES] =
+    [const { AtomicPtr::new(ptr::null_mut()) }; MAX_GLOBAL_VTABLES];
+static GLOBAL_VTABLE_COUNT: Mutex<usize> = Mutex::new(0);
+
 crate::ferro_thread_local! {
-    /// Registered per-storage-type vtables (1-based index; 0 means unregistered).
-    static PROPERTY_VTABLES: RefCell<Vec<&'static PropertyVTable>> = const { RefCell::new(Vec::new()) };
     /// Property definitions indexed by `property_id` for O(1) lookup during `Drop`/diagnostics.
-    static INLINE_PROPERTIES: RefCell<Vec<Option<&'static FerroProperty>>> = const { RefCell::new(Vec::new()) };
+    static INLINE_PROPERTIES: std::cell::UnsafeCell<Vec<Option<&'static FerroProperty>>> =
+        const { std::cell::UnsafeCell::new(Vec::new()) };
 }
 
 /// Registers (if needed) and returns the 1-based `vtable_idx` for storage type `S` and `property`.
@@ -585,17 +729,29 @@ pub(crate) fn vtable_index_for<S: StyledValue>(property: &'static FerroProperty)
 #[inline(never)]
 fn register_vtable_slow<S: StyledValue>(property: &'static FerroProperty) -> u16 {
     let target: &'static PropertyVTable = &SlotOps::<S>::VTABLE;
-    let idx = PROPERTY_VTABLES.with(|vtables| {
-        let mut vtables = vtables.borrow_mut();
-        if let Some(pos) = vtables.iter().position(|&v| ptr::eq(v, target)) {
-            (pos + 1) as u16
-        } else {
-            vtables.push(target);
-            u16::try_from(vtables.len()).expect("more than 65,535 distinct StyledValue storage types")
+    let target_ptr = target as *const PropertyVTable as *mut PropertyVTable;
+    let idx = {
+        let mut count = GLOBAL_VTABLE_COUNT.lock().unwrap_or_else(|e| e.into_inner());
+        let mut found = None;
+        for i in 0..*count {
+            if ptr::eq(GLOBAL_VTABLES[i].load(Ordering::Acquire), target_ptr) {
+                found = Some((i + 1) as u16);
+                break;
+            }
         }
-    });
-    property.set_inline_vtable_idx(idx);
+        match found {
+            Some(existing) => existing,
+            None => {
+                assert!(*count < MAX_GLOBAL_VTABLES, "more than {MAX_GLOBAL_VTABLES} distinct StyledValue storage types");
+                let slot = *count;
+                GLOBAL_VTABLES[slot].store(target_ptr, Ordering::Release);
+                *count = slot + 1;
+                (slot + 1) as u16
+            }
+        }
+    };
     record_inline_property(property);
+    property.set_inline_vtable_idx(idx);
     idx
 }
 
@@ -604,7 +760,8 @@ fn register_vtable_slow<S: StyledValue>(property: &'static FerroProperty) -> u16
 fn record_inline_property(property: &'static FerroProperty) {
     let id = property.id() as usize;
     let _ = INLINE_PROPERTIES.try_with(|props| {
-        let mut props = props.borrow_mut();
+        // SAFETY: leaf access on current thread; never invokes user code.
+        let props = unsafe { &mut *props.get() };
         if props.len() <= id {
             props.resize(id + 1, None);
         }
@@ -612,21 +769,20 @@ fn record_inline_property(property: &'static FerroProperty) {
     });
 }
 
-#[inline]
+#[inline(always)]
 pub(crate) fn vtable_for(idx: u16) -> Option<&'static PropertyVTable> {
-    if idx == 0 {
+    if idx == 0 || (idx as usize) > MAX_GLOBAL_VTABLES {
         return None;
     }
-    PROPERTY_VTABLES
-        .try_with(|vtables| vtables.borrow().get((idx - 1) as usize).copied())
-        .ok()
-        .flatten()
+    let p = GLOBAL_VTABLES[(idx - 1) as usize].load(Ordering::Acquire);
+    // SAFETY: entries in `GLOBAL_VTABLES` are only ever populated with `&'static PropertyVTable`.
+    unsafe { p.as_ref() }
 }
 
-#[inline]
+#[inline(always)]
 pub(crate) fn inline_property_by_id(id: u16) -> Option<&'static FerroProperty> {
     INLINE_PROPERTIES
-        .try_with(|props| props.borrow().get(id as usize).copied().flatten())
+        .try_with(|props| unsafe { (&*props.get()).get(id as usize).copied().flatten() })
         .ok()
         .flatten()
 }
