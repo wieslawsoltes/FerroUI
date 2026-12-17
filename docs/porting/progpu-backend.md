@@ -728,11 +728,16 @@ glyph and a weight and caches it; aliased text and outline geometry keep the pla
 algorithm of another renderer is used: the growth is what the measurement shows, and the measured
 numbers are the constants.
 
-**The coverage transfer.** Greyscale text is drawn with alpha = 1 - (1 - coverage)^e. The exponent
-depends on the lightness of the text colour, in four steps (0.94, 1.16, 1.47, 1.81 from dark to
-light, by a quarter of red and three quarters of green): the reference gets heavier the lighter
-its colour is. The steps were measured on 25 colours. With `TextHintingMode::None`, both ProGPU
-backends preserve the font outlines and the original antialias coverage.
+**The coverage transfer.** Greyscale text is drawn with alpha = 1 - (1 - coverage)^e. On macOS,
+the exponent depends on the lightness of the text colour in four steps (0.94, 1.16, 1.47, 1.81 from
+dark to light, by a quarter of red and three quarters of green) on top of the `0.0054 em` CoreText
+outline dilation measured against macOS Skia CPU. On non-macOS targets (browser `emscripten`,
+Linux, Windows, Android), neither FreeType nor DirectWrite nor native browser DOM dilates glyph
+outlines, so the backend preserves true font outlines (`TEXT_WEIGHT_EM = 0`) and uses an eight-step
+sRGB-luminance transfer (`[28, 30, 31, 32, 32, 33, 34, 36]`, exponents `0.94` to `1.19`) calibrated
+to Chromium/Skia FreeType (`contrast = 0.2`, `gamma = 1.2`) across both light and dark themes. With
+`TextHintingMode::None`, both ProGPU backends preserve the font outlines and the original linear
+antialias coverage.
 
 **The quality check.** The example `progpu_text_quality` draws one text scene with the Skia
 backend (CPU raster surface) and with this backend into offscreen targets, twice with this
