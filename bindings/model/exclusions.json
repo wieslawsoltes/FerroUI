@@ -128,15 +128,6 @@
       "reason": "Closure parameter requires `Send + Sync`, mutable borrowed arguments, or complex captured signatures beyond the single-threaded C callback trampoline."
     },
     {
-      "id": "async-operation-pending",
-      "status": "exportable",
-      "match": {
-        "reason_contains": "completion pattern of #2073"
-      },
-      "max_items": 31,
-      "reason": "Async method returning a Future whose typed `ferro_operation_*` generated wrapper awaits model-format-2 async lowering."
-    },
-    {
       "id": "covered-by-hand-written-core",
       "status": "exportable",
       "match": {
@@ -181,7 +172,7 @@
         ],
         "reason_prefix": "not generated yet:"
       },
-      "max_items": 1339,
+      "max_items": 1351,
       "reason": "Exportable item using a parameter, optional, sequence, error, or view shape not yet emitted by the code generator."
     },
     {
@@ -612,6 +603,11 @@
       "path": "ferroui_ios::platform_settings::TextScaleCurve::new",
       "kind": "constructor",
       "reason": "iOS Dynamic Type curve constructor taking `iter<(f64, f64)>` (#1927); internal iOS scaling helper."
+    },
+    {
+      "path": "ferroui_vello::DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES",
+      "kind": "const",
+      "reason": "Target-conditional default GPU image texture budget constant (`#[cfg(target_family = \"wasm\")]` vs desktop) added in #1910; configured through `VelloOptions`."
     }
   ]
 }
