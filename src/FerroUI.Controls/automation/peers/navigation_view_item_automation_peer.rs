@@ -4,7 +4,7 @@
 
 use crate::{NavigationView, NavigationViewItem, NavigationViewItemBase};
 use crate::automation::peers::{
-    AutomationControlType, AutomationPeer, AutomationPeerImpl, AutomationPeerImplExt,
+    content_display_name, AutomationControlType, AutomationPeer, AutomationPeerImpl, AutomationPeerImplExt,
     ControlAutomationPeer, ControlAutomationPeerImpl,
 };
 use crate::automation::provider::{
@@ -13,7 +13,7 @@ use crate::automation::provider::{
 use crate::automation::{
     AutomationError, ExpandCollapsePatternIdentifiers, ExpandCollapseState, SelectionItemPatternIdentifiers,
 };
-use ferroui_base::data::core::{ValueType, ValueTypes};
+use ferroui_base::data::core::ValueType;
 use ferroui_base::reactive::Subscription;
 use ferroui_base::{ferro_class, ferro_class_info, instantiate, BoxedValue, FerroObjectImpl, FerroObjectImplExt, Ref};
 use std::cell::RefCell;
@@ -90,7 +90,7 @@ impl AutomationPeerImpl for NavigationViewItemAutomationPeer {
             .or_else(|| {
                 this.owner()
                     .content()
-                    .map(|content| ValueTypes::to_display_string(Some(&content)))
+                    .and_then(|content| content_display_name(&content))
                     .filter(|name| !name.is_empty())
             })
             .or_else(|| Some(NAVIGATION_ITEM_NAME.into()))

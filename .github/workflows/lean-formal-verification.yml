@@ -1,10 +1,11 @@
 name: Lean Formal Verification
 
 on:
-  # Called by stack-top.yml for the top part of a stack (docs/ci.md).
+  # Called by stack-top.yml only if the top part has an empty own diff (docs/ci.md); otherwise
+  # starts directly on every pull request (like ci.yml) so the required `lean-verify` check context
+  # matches the main branch ruleset on stacked PRs as well.
   workflow_call:
   pull_request:
-    branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '**'
@@ -53,15 +54,35 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename')"
-          count="$(printf '%s\n' "$files" | grep -c . || true)"
-          if [ "$count" -ge 3000 ] || printf '%s\n' "$files" | grep -Eq '^(formal/|src/|components/|external/XamlX/|native/FerroUI\.Native/|bindings/|tools/ferroui-llvm-pass/|scripts/capi/|Cargo\.toml$|\.github/workflows/lean-formal-verification\.yml$)'; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
+          LEAN_RE='^(formal/|src/|components/|external/XamlX/|native/FerroUI\.Native/|bindings/|tools/ferroui-llvm-pass/|scripts/capi/|Cargo\.toml$|\.github/workflows/lean-formal-verification\.yml$)'
+          if [ -n "$BASE_REF" ] && [ -n "$DEFAULT_BRANCH" ] && [ "$BASE_REF" != "$DEFAULT_BRANCH" ]; then
+            if gh api "repos/$GITHUB_REPOSITORY/compare/$DEFAULT_BRANCH...$HEAD_SHA" > "$RUNNER_TEMP/compare.json"; then
+              files="$(jq -r '.files[] | .filename, (.previous_filename // empty)' "$RUNNER_TEMP/compare.json")"
+              file_count="$(jq '.files | length' "$RUNNER_TEMP/compare.json")"
+            else
+              echo "run=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ "$file_count" -ge 300 ] || printf '%s\n' "$files" | grep -Eq "$LEAN_RE"; then
+              echo "run=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::lean-verify skipped: no Lean-monitored paths changed in stack PR #$PR_NUMBER against $DEFAULT_BRANCH"
+            fi
           else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::lean-verify skipped: no Lean-monitored paths changed in PR #$PR_NUMBER"
+            files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename')"
+            count="$(printf '%s\n' "$files" | grep -c . || true)"
+            if [ "$count" -ge 3000 ] || printf '%s\n' "$files" | grep -Eq "$LEAN_RE"; then
+              echo "run=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::lean-verify skipped: no Lean-monitored paths changed in PR #$PR_NUMBER"
+            fi
           fi
       - id: gate
         if: github.event_name == 'pull_request'
@@ -105,11 +126,15 @@ jobs:
       - name: Run FerroLean audit, conformance fixtures, contracts, 100% coverage, AST parity, cross-lang & oracle tests
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
         run: |
           BASE_ARGS=()
-          if [ -n "$GITHUB_BASE_REF" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ -n "$DEFAULT_BRANCH" ]; then
+            git fetch --no-tags origin "$DEFAULT_BRANCH"
+            BASE_ARGS=(--base-ref "origin/$DEFAULT_BRANCH")
+          elif [ -n "$GITHUB_BASE_REF" ]; then
             git fetch --no-tags origin "$GITHUB_BASE_REF"
             BASE_ARGS=(--base-ref "origin/$GITHUB_BASE_REF")
           elif [ "$GITHUB_EVENT_NAME" = "push" ] && [ -n "$GITHUB_EVENT_BEFORE" ] && [ "$GITHUB_EVENT_BEFORE" != "0000000000000000000000000000000000000000" ]; then
