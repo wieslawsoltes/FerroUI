@@ -298,6 +298,21 @@
       "path": "ferroui_x11::x_shm::X11ShmImage::put_with_gc",
       "kind": "method",
       "reason": "Low-level X11 MIT-SHM present helper taking raw Xlib `XID` and `xlib::GC` handles (#2357); internal to the X11 software framebuffer path and not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_vello::gpu::VelloWgpuDevice::copy_texture_to_target",
+      "kind": "method",
+      "reason": "Internal Vello GPU texture-blit helper taking a raw `wgpu::Texture` handle (#2355); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_view::generated::builders::NavigationViewProps::shoulder_navigation_enabled",
+      "kind": "trait_method",
+      "reason": "Rust consuming `self` fluent builder helper generated for `NavigationView::shoulder_navigation_enabled_property` (#1394); C ABI callers set the property directly through the generated `NavigationView` setters and property IDs."
+    },
+    {
+      "path": "ferroui_view::generated::builders::NavigationViewProps::is_title_bar_auto_padding_enabled",
+      "kind": "trait_method",
+      "reason": "Rust consuming `self` fluent builder helper generated for `NavigationView::is_title_bar_auto_padding_enabled_property` (#1394); C ABI callers set the property directly through the generated `NavigationView` setters and property IDs."
     }
   ]
 }
