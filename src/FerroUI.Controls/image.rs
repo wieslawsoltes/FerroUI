@@ -7,7 +7,7 @@ use ferroui_base::interactivity::{
 use ferroui_base::layout::{Layoutable, LayoutableImpl};
 use ferroui_base::media::imaging::BitmapBlendingMode;
 use ferroui_base::media::{
-    DrawingContext, DrawingImage, IImage, ImageLoadResult, ImageScaleVariant, ImageVariantContext, MediaExtensions,
+    DrawingContext, IImage, ImageLoadResult, ImageScaleVariant, ImageVariantContext, MediaExtensions,
     RenderOptions, Stretch, StretchDirection,
 };
 use ferroui_base::metadata::{MarkupType, MarkupTyped};
@@ -189,8 +189,10 @@ impl VisualImpl for Image {
             this.invalidate_measure();
             this.invalidate_visual();
         } else if !this.subscribed_to_drawing_image_source.get() {
-            if let Some(drawing_image) = Self::as_drawing_image(this.displayed_source().as_ref()) {
-                this.subscribe_to_source(&drawing_image);
+            if let Some(source) = this.displayed_source() {
+                if source.as_affects_render().is_some() {
+                    this.subscribe_to_source(&source);
+                }
             }
         }
         this.watch_variant_context();
@@ -404,7 +406,11 @@ impl Image {
             }
         }
         match result {
-            Ok(()) => self.raise_event(&RoutedEventArgs::with_event(Self::image_opened_event())),
+            Ok(()) => {
+                self.invalidate_measure();
+                self.invalidate_visual();
+                self.raise_event(&RoutedEventArgs::with_event(Self::image_opened_event()));
+            }
             Err(error) => self.raise_event(&ImageFailedEventArgs {
                 base: RoutedEventArgs::with_event(Self::image_failed_event()),
                 error,
@@ -482,8 +488,10 @@ impl Image {
         self.current_drawing_size.set(Size::default());
         let source = self.displayed_source();
         if self.is_attached_to_visual_tree() {
-            if let Some(drawing_image) = Self::as_drawing_image(source.as_ref()) {
-                self.subscribe_to_source(&drawing_image);
+            if let Some(source) = source.as_ref() {
+                if source.as_affects_render().is_some() {
+                    self.subscribe_to_source(source);
+                }
             }
         }
         self.watch_source_load(source.as_ref());
@@ -521,21 +529,19 @@ impl Image {
         self.set_value(Self::stretch_direction_property(), value)
     }
 
-    /// The image as a drawing image, when it is one.
-    fn as_drawing_image(image: Option<&Rc<dyn IImage>>) -> Option<Ref<DrawingImage>> {
-        image?.as_object()?.downcast_ref::<DrawingImage>().map(DrawingImage::to_ref)
-    }
-
-    fn subscribe_to_source(&self, drawing_image: &Ref<DrawingImage>) {
+    fn subscribe_to_source(&self, source: &Rc<dyn IImage>) {
+        let Some(affects_render) = source.as_affects_render() else {
+            return;
+        };
         self.subscribed_to_drawing_image_source.set(true);
-        self.current_drawing_size.set(drawing_image.size());
+        self.current_drawing_size.set(source.size());
 
         let weak = self.to_ref().downgrade();
-        let subscription = drawing_image.invalidated(move || {
+        let subscription = Subscription::new(affects_render.invalidated(Rc::new(move || {
             if let Some(this) = weak.upgrade() {
                 this.on_source_invalidated();
             }
-        });
+        })));
 
         let previous = self.source_invalidated_subscription.replace(Some(subscription));
         if let Some(previous) = previous {
@@ -557,13 +563,14 @@ impl Image {
             return;
         }
 
-        let Some(drawing_image) = Self::as_drawing_image(self.displayed_source().as_ref()) else {
+        let Some(source) = self.displayed_source() else {
             return;
         };
 
-        let size = drawing_image.size();
+        let size = source.size();
         if self.current_drawing_size.replace(size) != size {
             self.invalidate_measure();
         }
+        self.invalidate_visual();
     }
 }
