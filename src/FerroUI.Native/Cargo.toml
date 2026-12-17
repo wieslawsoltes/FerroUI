@@ -15,10 +15,10 @@ categories.workspace = true
 path = "lib.rs"
 
 [features]
-default = ["image-fetcher"]
-# The macOS NSURLSession fetcher for `http:`/`https:` `BitmapImage` sources (#1906). On by default
-# for Rust desktop apps (fat LTO strips it when unused); disabled in by-use C ABI builds that do
-# not select the `images` area.
+# The macOS NSURLSession fetcher for `http:`/`https:` `BitmapImage` sources (#1906). Off by default
+# on `ferroui-native` itself so workspace dependency declarations stay uniform; enabled by default
+# for Rust desktop apps through `ferroui-desktop/image-fetcher`, and in C ABI builds by `images` or
+# `type-tables` (disabled in by-use C ABI builds that do not select the `images` area).
 image-fetcher = []
 # The text ranges of an editor's text provider for VoiceOver: the Objective-C text range methods of
 # the accessibility element (character, line, selection and style ranges) and the TextProvider

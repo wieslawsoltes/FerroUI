@@ -57927,7 +57927,7 @@
     {
       "id": "src.ferro_ui_skia.skia_two_level_cache_bounded_2",
       "file": "src/Skia/FerroUI.Skia/Cargo.toml",
-      "pattern": "default = \\[\"opengl\", \"metal\", \"vulkan-interop\"\\][\\s\\S]*?vulkan-interop = \\[\"dep:ferroui-vulkan\"\\]",
+      "pattern": "default = \\[\"opengl\", \"metal\", \"vulkan-interop\", \"async-bitmap-decode\"\\][\\s\\S]*?vulkan-interop = \\[\"dep:ferroui-vulkan\"\\]",
       "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"
     },
     {

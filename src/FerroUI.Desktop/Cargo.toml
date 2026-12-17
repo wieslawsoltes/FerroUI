@@ -63,7 +63,7 @@ ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-ferroui-native = { path = "../FerroUI.Native", version = "=0.7.0-preview.1", default-features = false }
+ferroui-native.workspace = true
 ferroui-quartz = { workspace = true, optional = true }
 
 [target.'cfg(windows)'.dependencies]

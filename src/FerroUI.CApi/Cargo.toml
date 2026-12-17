@@ -188,7 +188,7 @@ ferroui-markup-xaml-loader = { workspace = true, optional = true, features = ["r
 
 # The platform options of the host-driven mode, and the views placed in windows of a host.
 [target.'cfg(target_os = "macos")'.dependencies]
-ferroui-native = { path = "../FerroUI.Native", version = "=0.7.0-preview.1", optional = true, default-features = false }
+ferroui-native = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ferroui-x11 = { workspace = true, optional = true }
