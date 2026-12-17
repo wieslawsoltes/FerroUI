@@ -44,3 +44,58 @@ test("an application can accept a context with a major performance caveat", () =
     assert.equal(element.requests[0].attributes.failIfMajorPerformanceCaveat, false);
     assert.equal(target.attrs.failIfMajorPerformanceCaveat, false);
 });
+
+test("enables WEBGL_debug_renderer_info so Skia vendor/renderer queries succeed without INVALID_ENUM", () => {
+    const requestedExtensions = [];
+    const seenParams = [];
+    const ctx = {
+        FRAMEBUFFER_BINDING: 0,
+        STENCIL_BITS: 1,
+        SAMPLES: 2,
+        DEPTH_BITS: 3,
+        getExtension(name) {
+            requestedExtensions.push(name);
+            return name === "WEBGL_debug_renderer_info" ? { UNMASKED_VENDOR_WEBGL: 0x9245, UNMASKED_RENDERER_WEBGL: 0x9246 } : null;
+        },
+        getParameter(pname) {
+            seenParams.push(pname);
+            if (pname === 0x9245) return "MockVendor";
+            if (pname === 0x9246) return "MockRenderer";
+            return null;
+        },
+    };
+    const element = { addEventListener() {}, getContext: () => ctx };
+    new WebGlRenderTarget(element, WEBGL2);
+    assert.deepEqual(requestedExtensions, ["WEBGL_debug_renderer_info"]);
+    assert.equal(ctx.getParameter(0x9245), "MockVendor");
+    assert.equal(ctx.getParameter(0x9246), "MockRenderer");
+    assert.ok(seenParams.includes(0x9245) && seenParams.includes(0x9246));
+});
+
+test("returns null for unmasked vendor/renderer enums without invoking native getParameter when WEBGL_debug_renderer_info is unavailable", () => {
+    const nativeParams = [];
+    const ctx = {
+        FRAMEBUFFER_BINDING: 0,
+        STENCIL_BITS: 1,
+        SAMPLES: 2,
+        DEPTH_BITS: 3,
+        getExtension() {
+            return null;
+        },
+        getParameter(pname) {
+            nativeParams.push(pname);
+            if (pname === 0x9245 || pname === 0x9246) {
+                throw new Error("INVALID_ENUM: WEBGL_debug_renderer_info not enabled");
+            }
+            return 42;
+        },
+    };
+    const element = { addEventListener() {}, getContext: () => ctx };
+    new WebGlRenderTarget(element, WEBGL2);
+    assert.equal(ctx.getParameter(0x9245), null);
+    assert.equal(ctx.getParameter(0x9246), null);
+    assert.equal(ctx.getParameter(0x1F00), 42);
+    assert.ok(!nativeParams.includes(0x9245));
+    assert.ok(!nativeParams.includes(0x9246));
+    assert.ok(nativeParams.includes(0x1F00));
+});
