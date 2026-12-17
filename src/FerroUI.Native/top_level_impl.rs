@@ -225,6 +225,8 @@ pub struct TopLevelImpl {
 
 impl TopLevelImpl {
     pub(crate) fn new(factory: ComPtr<IFerroNativeFactory>) -> Rc<TopLevelImpl> {
+        #[cfg(feature = "platform-menu")]
+        ferroui_controls::PlatformMenu::enable();
         let locator = FerroLocator::current();
         Rc::new(TopLevelImpl {
             input_root: RefCell::new(None),

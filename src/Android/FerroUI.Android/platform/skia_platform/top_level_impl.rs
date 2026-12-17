@@ -255,6 +255,7 @@ impl TopLevelImpl {
             let framebuffer: Arc<dyn IPlatformRenderSurface> = Arc::new(FramebufferManager::new(shared.clone()));
             let native_window: Arc<dyn IPlatformRenderSurface> = Arc::new(SurfaceViewHandle::new(shared.clone()));
 
+            ferroui_controls::PlatformMenu::enable();
             TopLevelImpl {
                 id,
                 context: context.clone(),

@@ -70,6 +70,7 @@ fn app() -> UnitTestApplicationScope {
 }
 
 fn window_with(content: Ref<Control>, menu: &Rc<FakeMenu>) -> Ref<Window> {
+    PlatformMenu::enable();
     let window_impl: Rc<MockWindowImpl> = MockWindowingPlatform::create_window_mock();
     window_impl.setup_feature::<dyn IPlatformMenuImpl>(menu.clone());
     let window = Window::with_impl(window_impl);
