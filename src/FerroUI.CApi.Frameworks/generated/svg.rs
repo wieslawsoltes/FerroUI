@@ -47,6 +47,84 @@ pub extern "C" fn ferro_svg_register_types() -> FerroStatus {
     })
 }
 
+/// Calls `ferroui_svg::AsyncSvgImage::from_request` (generated; see `include/ferroui_svg.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_async_svg_image_from_request(request: FerroHandle, limits: crate::svg::FerroSvgSvgLimits, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let request = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::platform::WebResourceRequest>(request)?;
+        let result = ::ferroui_svg::AsyncSvgImage::from_request(request, limits.into_rust()?);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_svg::AsyncSvgImage>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_svg::AsyncSvgImage::from_request_with_loader` (generated; see `include/ferroui_svg.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_async_svg_image_from_request_with_loader(request: FerroHandle, limits: crate::svg::FerroSvgSvgLimits, loader: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let request = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::platform::WebResourceRequest>(request)?;
+        let loader = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::platform::IWebResourceLoader>(loader)?;
+        let result = ::ferroui_svg::AsyncSvgImage::from_request_with_loader(request, limits.into_rust()?, loader);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_svg::AsyncSvgImage>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_svg::AsyncSvgImage::status` (generated; see `include/ferroui_svg.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_async_svg_image_status(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_svg::AsyncSvgImage, _>(this, |receiver| {
+            let result = ::ferroui_svg::AsyncSvgImage::status(receiver);
+            out.set(::ferroui_capi_base::enums::async_image_load_status_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_svg::AsyncSvgImage::error` (generated; see `include/ferroui_svg.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_async_svg_image_error(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        ::ferroui_capi_base::opaque::with::<::ferroui_svg::AsyncSvgImage, _>(this, |receiver| {
+            let result = ::ferroui_svg::AsyncSvgImage::error(receiver);
+            buffer.set_optional(result.as_deref(), present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_svg::AsyncSvgImage::cancel` (generated; see `include/ferroui_svg.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_async_svg_image_cancel(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_svg::AsyncSvgImage, _>(this, |receiver| {
+            ::ferroui_svg::AsyncSvgImage::cancel(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_svg::AsyncSvgImage::dispose` (generated; see `include/ferroui_svg.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_async_svg_image_dispose(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_svg::AsyncSvgImage, _>(this, |receiver| {
+            ::ferroui_svg::AsyncSvgImage::dispose(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_svg::SvgDocument::parse` (generated; see `include/ferroui_svg.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_svg_document_parse(bytes: *const u8, bytes_count: i64, out: *mut FerroHandle) -> FerroStatus {
