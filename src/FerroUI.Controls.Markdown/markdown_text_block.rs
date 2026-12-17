@@ -290,24 +290,42 @@ impl MarkdownTextBlock {
         self.generation.get()
     }
 
-    /// The image resolver of an application that set none: the assets of the application only.
-    /// An absolute address must be a `ferres://` address; a relative one needs a `ferres://`
-    /// `ImageBaseUri`. Nothing is read from files or the network.
+    /// The image resolver of an application that set none: the assets of the application (`ferres:`),
+    /// plus `data:` URIs and web/custom schemes handled by an explicitly registered
+    /// [`ferroui_base::platform::IWebResourceLoader`] (loaded asynchronously via
+    /// [`ferroui_base::media::imaging::AsyncBitmapImage`]).
     fn asset_image_resolver(&self) -> Option<MarkdownImageResolver> {
         let base = self.image_base_uri().and_then(|base| UriRef::parse_absolute(&base).ok());
-        let base = base.filter(|base| base.scheme().eq_ignore_ascii_case(ASSET_SCHEME));
         Some(Rc::new(move |address: &str| {
             let address = address.trim();
-            let scheme_end = address.find(':').filter(|end| !address[..*end].contains(['/', '?', '#']));
-            match scheme_end {
-                Some(end) if !address[..end].eq_ignore_ascii_case(ASSET_SCHEME) => return None,
-                None if base.is_none() => return None,
-                _ => {}
-            }
             let uri = UriRef::parse(address).ok()?;
-            let mut stream = AssetLoader::open(&uri, base.as_ref()).ok()?;
-            let bitmap = Bitmap::from_stream(&mut stream).ok()?;
-            Some(Rc::new(bitmap) as Rc<dyn IImage>)
+            let resolved_scheme = match &uri {
+                UriRef::Absolute(url) => Some(url.scheme().to_ascii_lowercase()),
+                UriRef::Relative(_) => base.as_ref().map(|b| b.scheme().to_ascii_lowercase()),
+            };
+            if resolved_scheme.as_deref() == Some(ASSET_SCHEME) {
+                let mut stream = AssetLoader::open(&uri, base.as_ref()).ok()?;
+                let bitmap = Bitmap::from_stream(&mut stream).ok()?;
+                return Some(Rc::new(bitmap) as Rc<dyn IImage>);
+            }
+            if resolved_scheme.as_deref() == Some("file") {
+                return None;
+            }
+            let req = ferroui_base::platform::WebResourceRequest::new(uri)
+                .with_base_uri(base.clone())
+                .with_destination(ferroui_base::platform::ResourceDestination::Image);
+            let is_data = resolved_scheme.as_deref() == Some("data");
+            let async_ok = is_data
+                || ferroui_base::platform::WebResourceLoader::try_current()
+                    .is_some_and(|loader| loader.can_load(&req));
+            if async_ok {
+                let img = ferroui_base::media::imaging::AsyncBitmapImage::from_request(
+                    req,
+                    ferroui_base::media::imaging::AsyncImageOptions::default(),
+                );
+                return Some(img as Rc<dyn IImage>);
+            }
+            None
         }))
     }
 

@@ -8,6 +8,7 @@ pub use bitmap_interpolation_mode::BitmapInterpolationMode;
 
 // --- bitmaps ---
 
+mod async_bitmap_image;
 mod bitmap;
 mod bitmap_encoder_options;
 mod bitmap_image;
@@ -25,6 +26,7 @@ mod png_bitmap_encoder_options;
 mod render_target_bitmap;
 mod writeable_bitmap;
 
+pub use async_bitmap_image::{AsyncBitmapImage, AsyncImageLoadStatus, AsyncImageOptions};
 pub use bitmap::Bitmap;
 pub use bitmap_image::{BitmapImage, DownloadProgressEventArgs};
 pub use bitmap_image_options::{BitmapCreateOptions, DecodePixelType};
