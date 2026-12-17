@@ -1,0 +1,125 @@
+[package]
+name = "ferroui-capi-controls-extra"
+description = "The generated C ABI of the FerroUI control crates (Wave 2, #2100): pay-for-use opt-in areas for TreeDataGrid, Repeater, Charts, LiveCharts, Edit, Ribbon, Media3D, PDF, Markdown, Inking, ColorPicker, Media Controls and every other ferroui-controls-* crate"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+autotests = false
+autobenches = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = []
+# Columnar bulk memory-sharing shapes for large-data controls (TreeDataGrid, Repeater, Charts, LiveCharts).
+columnar = []
+treedatagrid-core = ["columnar", "dep:ferroui-treedatagrid-core"]
+treedatagrid = ["treedatagrid-core", "dep:ferroui-controls-treedatagrid"]
+repeater = ["columnar", "dep:ferroui-controls-repeater"]
+items-view = ["repeater", "dep:ferroui-controls-items-view"]
+charts = ["columnar", "dep:ferroui-controls-charts"]
+livecharts-core = ["columnar", "dep:ferroui-livecharts"]
+livecharts = ["livecharts-core", "dep:ferroui-controls-livecharts"]
+edit-core = ["dep:ferroui-edit-core"]
+edit = ["edit-core", "dep:ferroui-edit"]
+color-picker = ["dep:ferroui-controls-color-picker"]
+context-help = ["dep:ferroui-controls-context-help"]
+flip-view = ["dep:ferroui-controls-flip-view"]
+icons = ["dep:ferroui-controls-icons"]
+inking = ["dep:ferroui-controls-inking"]
+keytips = ["dep:ferroui-controls-keytips"]
+markdown = ["dep:ferroui-controls-markdown"]
+motion-controls = ["dep:ferroui-controls-motion"]
+password-box = ["dep:ferroui-controls-password-box"]
+pdf = ["dep:ferroui-controls-pdf"]
+split-menu = ["dep:ferroui-controls-split-menu"]
+teaching-tip = ["dep:ferroui-controls-teaching-tip"]
+media-controls = ["dep:ferroui-media-controls"]
+media-camera-controls = ["media-controls", "dep:ferroui-media-camera-controls"]
+media-video-controls = ["media-controls", "dep:ferroui-media-video-controls"]
+webview = ["media-controls", "dep:ferroui-controls-webview"]
+wizard = ["dep:ferroui-controls-wizard"]
+render3d = ["dep:ferroui-render3d"]
+media3d = ["render3d", "dep:ferroui-media3d"]
+ribbon-core = ["dep:ferroribbon-core"]
+ribbon-platform = ["dep:ferroribbon-platform"]
+ribbon = ["icons", "ribbon-core", "dep:ferroribbon"]
+animated-visuals = ["dep:ferroui-animated-visuals"]
+reactiveui-controls = ["dep:ferroui-reactiveui-controls"]
+all-controls = [
+    "treedatagrid",
+    "items-view",
+    "charts",
+    "livecharts",
+    "edit",
+    "color-picker",
+    "context-help",
+    "flip-view",
+    "icons",
+    "inking",
+    "keytips",
+    "markdown",
+    "motion-controls",
+    "password-box",
+    "pdf",
+    "split-menu",
+    "teaching-tip",
+    "media-camera-controls",
+    "media-video-controls",
+    "webview",
+    "wizard",
+    "media3d",
+    "animated-visuals",
+    "reactiveui-controls",
+]
+# Includes the FerroRibbon areas (whose workspace crates require Rust 1.93+).
+all-controls-with-ribbon = [
+    "all-controls",
+    "ribbon-platform",
+    "ribbon",
+]
+
+[dependencies]
+ferroui-capi = { path = "../FerroUI.CApi", default-features = false, features = ["shim"] }
+ferroui-capi-base = { path = "../FerroUI.CApi.Base" }
+ferroui-capi-controls = { path = "../FerroUI.CApi.Controls" }
+ferroui-base = { workspace = true }
+ferroui-controls = { workspace = true }
+ferroui-system = { workspace = true }
+ferroui-treedatagrid-core = { workspace = true, optional = true }
+ferroui-controls-treedatagrid = { workspace = true, optional = true }
+ferroui-controls-repeater = { workspace = true, optional = true }
+ferroui-controls-items-view = { workspace = true, optional = true }
+ferroui-controls-charts = { workspace = true, optional = true }
+ferroui-livecharts = { workspace = true, optional = true }
+ferroui-controls-livecharts = { workspace = true, optional = true }
+ferroui-edit-core = { workspace = true, optional = true }
+ferroui-edit = { workspace = true, optional = true }
+ferroui-controls-color-picker = { workspace = true, optional = true }
+ferroui-controls-context-help = { workspace = true, optional = true }
+ferroui-controls-flip-view = { workspace = true, optional = true }
+ferroui-controls-icons = { workspace = true, optional = true }
+ferroui-controls-inking = { workspace = true, optional = true }
+ferroui-controls-keytips = { workspace = true, optional = true }
+ferroui-controls-markdown = { workspace = true, optional = true }
+ferroui-controls-motion = { workspace = true, optional = true }
+ferroui-controls-password-box = { workspace = true, optional = true }
+ferroui-controls-pdf = { workspace = true, optional = true }
+ferroui-controls-split-menu = { workspace = true, optional = true }
+ferroui-controls-teaching-tip = { workspace = true, optional = true }
+ferroui-media-controls = { workspace = true, optional = true }
+ferroui-media-camera-controls = { workspace = true, optional = true }
+ferroui-media-video-controls = { workspace = true, optional = true }
+ferroui-controls-webview = { workspace = true, optional = true }
+ferroui-controls-wizard = { workspace = true, optional = true }
+ferroui-render3d = { workspace = true, optional = true }
+ferroui-media3d = { workspace = true, optional = true }
+ferroribbon-core = { workspace = true, optional = true }
+ferroribbon-platform = { workspace = true, optional = true }
+ferroribbon = { workspace = true, optional = true }
+ferroui-animated-visuals = { workspace = true, optional = true }
+ferroui-reactiveui-controls = { workspace = true, optional = true }

@@ -213,13 +213,15 @@ impl IGlPlatformSurfaceRenderingSession for Session {
         if self.disposed.replace(true) {
             return;
         }
-        self.context.gl_interface().flush();
         if !self.skip_waits {
+            self.context.gl_interface().flush();
             self.display.egl_interface().wait_gl();
         }
         if let Some(before_swap) = &self.before_swap {
             before_swap();
         }
+        // Per the EGL specification `eglSwapBuffers` implicitly flushes pending GL commands for
+        // the surface, so calling `glFlush()` beforehand is redundant when `skip_waits` is true.
         self.gl_surface.swap_buffers();
         if !self.skip_waits {
             self.display.egl_interface().wait_client();

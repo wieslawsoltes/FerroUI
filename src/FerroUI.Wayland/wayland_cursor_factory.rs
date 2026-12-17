@@ -7,7 +7,7 @@ use ferroui_base::media::imaging::Bitmap;
 use ferroui_base::platform::{AlphaFormat, ICursorFactory, ICursorImpl, ILockedFramebuffer, PixelFormat};
 use ferroui_base::{PixelPoint, PixelSize, Vector};
 use std::any::Any;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 pub struct WaylandCursorFactory {
@@ -39,11 +39,12 @@ impl ICursorFactory for WaylandCursorFactory {
 /// A cursor of the platform: the proxy of the worker's cursor.
 pub struct WaylandCursorImpl {
     cursor: WaylandCursorProxy,
+    disposed: Cell<bool>,
 }
 
 impl WaylandCursorImpl {
     pub fn new(cursor: WaylandCursorProxy) -> Self {
-        Self { cursor }
+        Self { cursor, disposed: Cell::new(false) }
     }
 
     pub fn cursor(&self) -> &WaylandCursorProxy {
@@ -53,11 +54,19 @@ impl WaylandCursorImpl {
 
 impl ICursorImpl for WaylandCursorImpl {
     fn dispose(&self) {
-        self.cursor.destroy();
+        if !self.disposed.replace(true) {
+            self.cursor.destroy();
+        }
     }
 
     fn as_any(&self) -> &dyn Any {
         self
+    }
+}
+
+impl Drop for WaylandCursorImpl {
+    fn drop(&mut self) {
+        self.dispose();
     }
 }
 

@@ -287,6 +287,19 @@ impl BrowserSurfaceShared {
         self.disposed.store(true, Ordering::SeqCst);
     }
 
+    /// Resets a detached surface so a new canvas render target can be attached
+    /// later (used when re-showing a hidden browser window or promoting an
+    /// in-page fallback window to a real browser popup window).
+    pub fn reset_for_reattach(&self) {
+        self.forget_first_frame();
+        self.unregister();
+        self.target_id.store(0, Ordering::SeqCst);
+        self.target_kind.store(0, Ordering::SeqCst);
+        self.disposed.store(false, Ordering::SeqCst);
+        self.frames.store(0, Ordering::SeqCst);
+        self.set_size(PixelSize::default(), 0.0);
+    }
+
     /// Whether the view is disposed.
     pub fn is_disposed(&self) -> bool {
         self.disposed.load(Ordering::SeqCst)

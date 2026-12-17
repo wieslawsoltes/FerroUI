@@ -13,6 +13,7 @@ import FerroLean.Core.Models.FileInvariants
 -/
 
 namespace FerroLean.Tools.LlvmSizePass
+open FerroLean.Core.Models.FileInvariants
 
 def maxMergeParams : Nat := 8
 def minMergeInsts : Nat := 10
@@ -31,7 +32,7 @@ theorem llvm_size_pass_merge_similar_strict_reduction
     (hGroup : 2 ≤ groupSize)
     (hInsts : minMergeInsts ≤ insts)
     (hSavings : minMergeSavings ≤ origGroupCost groupSize insts - mergedGroupCost groupSize insts) :
-    FerroLean.Core.FileInvariants.allDistinctNat operandSlotKindDiscriminants = true ∧
+    FerroLean.Core.Models.FileInvariants.allDistinctNat operandSlotKindDiscriminants = true ∧
     maxMergeParams = 8 ∧
     minMergeInsts = 10 ∧
     minMergeSavings = 12 ∧
@@ -49,10 +50,10 @@ theorem llvm_size_pass_merge_similar_strict_reduction
   omega
 
 theorem llvm_size_pass_oop_trim_fail_closed
-    (s : FerroLean.Core.FileInvariants.LifecycleState) :
-    (FerroLean.Core.FileInvariants.closeLifecycle s).isOpen = false ∧
-    s.generation < (FerroLean.Core.FileInvariants.closeLifecycle s).generation ∧
-    (FerroLean.Core.FileInvariants.closeLifecycle (FerroLean.Core.FileInvariants.closeLifecycle s)).isOpen = false :=
-  FerroLean.Core.FileInvariants.closeLifecycle_laws s
+    (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
 end FerroLean.Tools.LlvmSizePass

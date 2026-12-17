@@ -51,6 +51,7 @@ pub use i_platform_gpu::{
 };
 pub use i_platform_render_interface::{
     render_interface_supports_open_gl, IPlatformRenderInterface, IPlatformRenderInterfaceContext,
+    MemoryTrimLevel,
 };
 pub use i_platform_render_interface_region::IPlatformRenderInterfaceRegion;
 pub use i_platform_threading_interface::{IPlatformThreadingInterface, PlatformTimerHandle};
@@ -192,3 +193,16 @@ pub mod jump_list;
 // --- storage contracts ---
 
 pub mod storage;
+
+// --- universal async web resources ---
+
+pub mod web_resources;
+
+pub use web_resources::{
+    decode_data_uri, default_platform_cache_bytes, read_limited, read_limited_cancellable,
+    DataUriResourceProvider, EmbeddedAssetResourceProvider, IWebResourceLoader,
+    IWebResourceProvider, LocalFileResourceProvider, ResourceCacheMode, ResourceCredentials,
+    ResourceDestination, ResourcePriority, StandardWebResourceLoader, WebResourceCacheStats,
+    WebResourceError, WebResourceFuture, WebResourceLease, WebResourceLoader, WebResourcePayload,
+    WebResourcePolicy, WebResourceRequest,
+};

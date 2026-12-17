@@ -4,6 +4,9 @@ const std = @import("std");
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
+    const trimmed = b.option(bool, "trimmed", "build against a trimmed core-only FerroUI library") orelse false;
+    const options = b.addOptions();
+    options.addOption(bool, "trimmed", trimmed);
     const ferroui = b.createModule(.{ .root_source_file = b.path("../../../../bindings/zig/full/ferroui.zig"), .target = target });
     const exe = b.addExecutable(.{
         .name = "binding_test",
@@ -11,7 +14,10 @@ pub fn build(b: *std.Build) void {
             .root_source_file = b.path("main.zig"),
             .target = target,
             .optimize = optimize,
-            .imports = &.{.{ .name = "ferroui", .module = ferroui }},
+            .imports = &.{
+                .{ .name = "ferroui", .module = ferroui },
+                .{ .name = "build_options", .module = options.createModule() },
+            },
             .link_libc = true,
         }),
     });

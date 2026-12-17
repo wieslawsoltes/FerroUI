@@ -12,6 +12,7 @@ import FerroLean.Core.Models.FileInvariants
 -/
 
 namespace FerroLean.Performance.VirtualizationLayoutAndDataComplexity
+open FerroLean.Core.Models.FileInvariants
 
 /-- Realized visual count cap for `VirtualizingStackPanel` / `ItemsRepeater` / `TreeDataGrid`
     given viewport extent `vpH`, positive item height `itemH`, and overscan `buffer` on each edge. -/
