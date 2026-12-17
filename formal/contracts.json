@@ -58539,6 +58539,27 @@
       "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_rendering_web_gl_render_targe_type_contract",
       "pattern": "context\\.getExtension\\(\\\"WEBGL_debug_renderer_info\\\"\\)[\\s\\S]*?UNMASKED_VENDOR_WEBGL \\|\\| pname === UNMASKED_RENDERER_WEBGL",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia.image_memory_vt_s3_fifo_caps_and_managed_ids",
+      "file": "src/Skia/FerroUI.Skia/image_memory.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.ImageMemory.skia_vt_s3_fifo_inactive_caps_strictly_below_gpui",
+      "pattern": "pub\\(crate\\) const INACTIVE_SMALL_MAX_BYTES: usize = 8 \\* 1024 \\* 1024;[\\s\\S]*?pub\\(crate\\) const INACTIVE_MAIN_MAX_BYTES: usize = 24 \\* 1024 \\* 1024;[\\s\\S]*?pub\\(crate\\) const IDLE_EVICT_FLUSHES: u64 = 180;[\\s\\S]*?return raw \\| 0x8000_0000;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia.graphite_band_recorder_budget_reduced_4x",
+      "file": "src/Skia/FerroUI.Skia/gpu/graphite/pipelined_layer.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.ImageMemory.skia_band_recorder_budget_reduced_4x",
+      "pattern": "const BAND_RECORDER_BUDGET: usize = 8 \\* 1024 \\* 1024;[\\s\\S]*?const BAND_RECORDER_BUDGET: usize = 16 \\* 1024 \\* 1024;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia.immutable_bitmap_cold_backing_pin_sound",
+      "file": "src/Skia/FerroUI.Skia/immutable_bitmap.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.ImageMemory.skia_cold_backing_pin_preserves_raw",
+      "pattern": "if state\\.disposed \\|\\| !state\\.allow_cold_compact \\|\\| state\\.pin_count > 0 \\{[\\s\\S]*?if state\\.pin_count == 0 \\{[\\s\\S]*?ColdBacking::Disposed",
+      "dotall": true
     }
   ]
 }
