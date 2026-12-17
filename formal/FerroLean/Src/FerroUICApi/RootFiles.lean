@@ -73,6 +73,37 @@ theorem frame_key_ref_discriminants_valid (raw : Nat) :
     FerroLean.Core.Models.FileInvariants.clampNat 0 2 (FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
+/-- Coercion model matching `SelectionModel::coerce_index`: valid indices in `[0, count)` are kept,
+    all others coerce to `-1`. -/
+def coerceSelectionIndex (idx : Int) (count : Nat) : Int :=
+  if 0 ≤ idx ∧ idx < (count : Int) then idx else -1
+
+/-- Reconcile phase for post-children selection attributes (#2362): re-applies whenever
+    `childrenChanged` or `attrsChanged` is true, preserving interactive selection when neither changed. -/
+def reconcilePostChildrenSelection (current desired : Int) (newCount : Nat)
+    (attrsChanged childrenChanged : Bool) : Int :=
+  if childrenChanged ∨ attrsChanged then coerceSelectionIndex desired newCount else current
+
+/-- `src/FerroUI.CApi/frame.rs` (L1410-L1545): Deferring `SelectedIndex` until after
+    `reconcile_children` preserves valid in-range selection on `create()`, restores selection when
+    children change even with unchanged `attrs`, coerces out-of-range indices to `-1`, and leaves
+    interactive selection untouched when neither attrs nor children changed (#2362). -/
+theorem frame_post_children_selection_preserved
+    (current desired : Int) (count : Nat) (hvalid : 0 ≤ desired ∧ desired < (count : Int)) :
+    coerceSelectionIndex desired 0 = -1 ∧
+    coerceSelectionIndex desired count = desired ∧
+    reconcilePostChildrenSelection current desired count false true = desired ∧
+    reconcilePostChildrenSelection current desired count true false = desired ∧
+    reconcilePostChildrenSelection current desired count false false = current := by
+  unfold reconcilePostChildrenSelection coerceSelectionIndex
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · have h : ¬ (0 ≤ desired ∧ desired < (0 : Int)) := by omega
+    simp [h]
+  · simp [hvalid]
+  · simp [hvalid]
+  · simp [hvalid]
+  · simp
+
 /-- `src/FerroUI.CApi/hosted.rs` (L354-L362): hosted.rs (`Kind`): 3 enum discriminants are pairwise distinct and clamping raw tags into [0, 2] is bounded & idempotent. -/
 theorem hosted_kind_discriminants_valid (raw : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
