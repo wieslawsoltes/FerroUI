@@ -500,3 +500,112 @@ fn cold_encoded_bitmap_preserves_lock_and_save_after_gpu_upload() {
     assert_eq!(first, [42, 128, 210, 255], "locked pixels stay valid and exact across dispose");
     lock.dispose();
 }
+
+#[test]
+fn oversized_zoomed_filled_path_and_vector_clip_mask_render_without_error() {
+    use crate::geometry::PathBuilder;
+    use ferroui_base::platform::IGeometryContext;
+
+    let Some(engine) = device() else { return };
+    let render_sized = |draw: &dyn Fn(&mut ProGpuDrawingContext)| -> Vec<u8> {
+        let mut context = ProGpuDrawingContext::new(SceneBuilder::new(), None)
+            .with_target_size(SIZE, SIZE)
+            .with_band_clear();
+        context.clear(Color::from_rgb(255, 255, 255));
+        draw(&mut context);
+        let (mut scene, error) = context.finish();
+        assert!(error.is_none(), "recording: {error:?}");
+        let stream = scene.build().expect("the stream of the scene").to_vec();
+        engine.update_scene(&stream).expect("the scene");
+        let dev = engine.device();
+        let (texture, view) = dev.create_target(SIZE, SIZE);
+        engine
+            .render_scene(scene.scene_id(), scene.generation(), &view, Some(&texture), SIZE, SIZE, false)
+            .expect("oversized path/clip must not fail with status 3");
+        dev.read_rgba8(&texture, SIZE, SIZE)
+    };
+
+    let mut b = PathBuilder::default();
+    b.begin_figure(Point::new(-500.0, -500.0), true);
+    b.line_to(Point::new(500.0, -500.0), true);
+    b.line_to(Point::new(500.0, 500.0), true);
+    b.line_to(Point::new(4.8, 4.8), true);
+    b.line_to(Point::new(-500.0, 4.8), true);
+    b.end_figure(true);
+    let oversized_path = b.finish();
+    assert!(oversized_path.analytic_shape().is_none(), "must exercise the non-analytic path pipeline");
+    let oversized_geom = ProGpuGeometry::new(oversized_path);
+    let zoom10 = Matrix::create_scale(10.0, 10.0);
+
+    let red = solid(220, 40, 40);
+    let filled = render_sized(&|ctx| {
+        ctx.set_transform(zoom10);
+        ctx.draw_geometry(Some(red.as_ref() as &dyn IBrush), None, oversized_geom.as_ref());
+    });
+    assert_eq!([220, 40, 40, 255], pixel(&filled, 24, 24), "oversized filled path top-left interior");
+    assert_eq!([220, 40, 40, 255], pixel(&filled, 80, 60), "oversized filled path right-of-diagonal interior");
+    assert_eq!([255, 255, 255, 255], pixel(&filled, 24, 72), "oversized filled path bottom-left exterior");
+    assert_eq!([255, 255, 255, 255], pixel(&filled, 60, 80), "oversized filled path below-diagonal exterior");
+
+    let gradient = ImmutableLinearGradientBrush::new(
+        &[
+            ImmutableGradientStop::new(0.0, Color::from_rgb(0, 0, 255)),
+            ImmutableGradientStop::new(1.0, Color::from_rgb(0, 255, 0)),
+        ],
+        1.0,
+        None,
+        None,
+        GradientSpreadMethod::Pad,
+        Some(RelativePoint::new(0.0, 0.0, RelativeUnit::Relative)),
+        Some(RelativePoint::new(1.0, 0.0, RelativeUnit::Relative)),
+        None,
+    );
+    let grad_filled = render_sized(&|ctx| {
+        ctx.set_transform(zoom10);
+        ctx.draw_geometry(Some(&gradient as &dyn IBrush), None, oversized_geom.as_ref());
+    });
+    assert_ne!([255, 255, 255, 255], pixel(&grad_filled, 24, 24), "oversized gradient path interior renders");
+    assert_eq!([255, 255, 255, 255], pixel(&grad_filled, 24, 72), "oversized gradient path exterior stays white");
+
+    let blue = solid(30, 90, 220);
+    let clipped = render_sized(&|ctx| {
+        ctx.set_transform(zoom10);
+        ctx.push_geometry_clip(oversized_geom.as_ref());
+        ctx.set_transform(Matrix::IDENTITY);
+        ctx.draw_rectangle(Some(blue.as_ref() as &dyn IBrush), None, RoundedRect::from(Rect::new(0.0, 0.0, 96.0, 96.0)), &BoxShadows::default());
+        ctx.pop_geometry_clip();
+    });
+    assert_eq!([30, 90, 220, 255], pixel(&clipped, 24, 24), "inside oversized vector clip");
+    assert_eq!([30, 90, 220, 255], pixel(&clipped, 80, 60), "inside oversized vector clip right of diagonal");
+    assert_eq!([255, 255, 255, 255], pixel(&clipped, 24, 72), "outside oversized vector clip");
+    assert_eq!([255, 255, 255, 255], pixel(&clipped, 60, 80), "outside oversized vector clip below diagonal");
+
+    let translucent = Rc::new(ImmutableSolidColorBrush::new(Color::from_argb(128, 30, 90, 220)));
+    let shadows = BoxShadows::new(BoxShadow {
+        offset_x: 0.0,
+        offset_y: 4.0,
+        blur: 8.0,
+        spread: 0.0,
+        color: Color::from_argb(140, 0, 0, 0),
+        is_inset: false,
+    });
+    let shadowed = render_sized(&|ctx| {
+        ctx.set_transform(zoom10);
+        let rr = RoundedRect::from_uniform_radii(Rect::new(-500.0, -500.0, 1000.0, 504.0), Vector::new(4.0, 4.0));
+        ctx.draw_rectangle(Some(translucent.as_ref() as &dyn IBrush), None, rr, &shadows);
+    });
+    assert_ne!([255, 255, 255, 255], pixel(&shadowed, 48, 20), "oversized translucent box shadow card renders interior");
+
+    let mut off = PathBuilder::default();
+    off.begin_figure(Point::new(2000.0, 2000.0), true);
+    off.line_to(Point::new(2100.0, 2000.0), true);
+    off.line_to(Point::new(2050.0, 2100.0), true);
+    off.end_figure(true);
+    let off_geom = ProGpuGeometry::new(off.finish());
+    let culled = render_sized(&|ctx| {
+        ctx.push_geometry_clip(off_geom.as_ref());
+        ctx.draw_rectangle(Some(red.as_ref() as &dyn IBrush), None, RoundedRect::from(Rect::new(0.0, 0.0, 96.0, 96.0)), &BoxShadows::default());
+        ctx.pop_geometry_clip();
+    });
+    assert_eq!([255, 255, 255, 255], pixel(&culled, 48, 48), "off-screen geometry clip culls child draws");
+}
