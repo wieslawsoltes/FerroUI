@@ -1160,7 +1160,7 @@ mod imp {
                         // frame of the old size in it. The frame is rendered here, before the
                         // resize returns, and the client area is validated so that WM_PAINT does
                         // not render it again (issue 476, cooperative resize).
-                        if is_window_visible(self.hwnd()) {
+                        if is_window_visible(self.hwnd()) && !has_queued_message(self.hwnd(), WindowsMessage::WM_SIZE) {
                             self.invoke_paint(Rect::from_size(client_size / self.scaling()));
                             validate_client_area(self.hwnd());
                         }

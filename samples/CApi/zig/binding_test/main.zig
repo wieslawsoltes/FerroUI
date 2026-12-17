@@ -6,6 +6,7 @@
 
 const std = @import("std");
 const ui = @import("ferroui");
+const build_options = @import("build_options");
 const props = ui.props;
 
 comptime {
@@ -179,6 +180,49 @@ fn testMarkup() !void {
     try root.release();
 }
 
+fn testModelV2AndTrimmed() !void {
+    check(ui.hasSymbol("ferro_init"), "hasSymbol finds core export");
+    check(!ui.hasSymbol("ferro_nonexistent_trimmed_symbol"), "hasSymbol rejects absent export");
+    check(ui.generated.FERRO_CONTROLS_CLICK_MODE_PRESS == 1, "model v2 enum constant");
+    const thickness = ui.generated.FerroBaseThickness{ .left = 1.0, .top = 2.0, .right = 3.0, .bottom = 4.0 };
+    check(thickness.left == 1.0 and thickness.bottom == 4.0, "model v2 struct fields");
+
+    if (build_options.trimmed) {
+        check(!ui.hasSymbol("ferro_operation_new"), "trimmed library omits operations");
+    }
+
+    if (ui.hasSymbol("ferro_operation_new")) {
+        var op = try ui.Operation.create();
+        check((try op.status()) == ui.ferro_pending, "operation starts pending");
+        try op.setProgress(0.5);
+        const p = try op.progress();
+        check(p > 0.49 and p < 0.51, "operation progress round-trip");
+        try op.setValue(42);
+        try op.complete(ui.ferro_ok, "");
+        check((try op.status()) == ui.ferro_ok, "operation completed");
+        check((try op.value()) == 42, "operation value round-trip");
+        try op.release();
+    } else {
+        if (ui.Operation.create()) |_| {
+            check(false, "trimmed library must fail missing operation symbol");
+        } else |err| {
+            check(err == ui.Error.NotSupported and std.mem.indexOf(u8, ui.lastNotSupportedMessage(), "ferroui.json") != null, "trimmed library reports NotSupported naming ferroui.json");
+        }
+    }
+
+    var empty_slice = ui.SliceView(f32){ .data = null, .count = 0, .item_size = @sizeOf(f32), .token = 0 };
+    check(empty_slice.slice().len == 0, "SliceView Zig slice");
+    try empty_slice.release();
+
+    if (!ui.hasSymbol("ferro_border_set_border_thickness")) {
+        if (ui.generated.ferro_border_set_border_thickness(0, thickness)) |_| {
+            check(false, "absent generated symbol must fail NotSupported");
+        } else |err| {
+            check(err == ui.Error.NotSupported and std.mem.indexOf(u8, ui.lastNotSupportedMessage(), "ferroui.json") != null, "absent generated symbol reports NotSupported naming ferroui.json");
+        }
+    }
+}
+
 pub fn main() !void {
     try ui.init();
     try ui.checkLibrary();
@@ -187,11 +231,16 @@ pub fn main() !void {
     try testWrappers();
     try testEvents();
     try testErrors();
-    try testImages();
-    try testEventData();
-    try testAnimations();
-    if (std.c.getenv("FERROUI_MARKUP")) |markup| {
-        if (std.mem.eql(u8, std.mem.span(markup), "1")) try testMarkup();
+    if (!build_options.trimmed) {
+        try testImages();
+        try testEventData();
+        try testAnimations();
+    }
+    try testModelV2AndTrimmed();
+    if (!build_options.trimmed) {
+        if (std.c.getenv("FERROUI_MARKUP")) |markup| {
+            if (std.mem.eql(u8, std.mem.span(markup), "1")) try testMarkup();
+        }
     }
     std.debug.print("ok: {d} checks\n", .{checks});
 }

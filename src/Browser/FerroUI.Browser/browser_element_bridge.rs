@@ -550,7 +550,13 @@ impl BrowserElementBridge {
     pub fn for_visual(visual: &Visual) -> Option<Rc<Self>> {
         let top_level = TopLevel::get_top_level(Some(visual))?;
         let platform_impl = top_level.platform_impl()?;
-        platform_impl.as_any().downcast_ref::<BrowserTopLevelImpl>()?.element_bridge()
+        if let Some(browser_top_level) = platform_impl.as_any().downcast_ref::<BrowserTopLevelImpl>() {
+            return browser_top_level.element_bridge();
+        }
+        platform_impl
+            .as_any()
+            .downcast_ref::<crate::BrowserWindowImpl>()?
+            .element_bridge()
     }
 
     /// The id of the top-level of the view.
