@@ -480,6 +480,10 @@ FerroStatus ferro_vello_options_rendering_mode_order(FerroHandle this, int32_t* 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vello_platform_initialize(void);
 
+// Calls `ferroui_vello::VelloPlatform::create_standalone`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_platform_create_standalone(FerroHandle options, FerroHandle* out, FerroHandle* out_);
+
 // Calls `ferroui_vello::VelloPlatform::initialize_with_options`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vello_platform_initialize_with_options(FerroHandle options);

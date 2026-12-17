@@ -93,3 +93,13 @@
 92	method ferroui_system::threading::CancellationGuard::dispose
 93	method ferroui_system::threading::CancellationGuard::detach
 94	method ferroui_system::threading::DropGuard::disarm
+95	struct ferroui_system::task::ForegroundExecutor
+96	struct ferroui_system::task::BackgroundExecutor
+97	enum ferroui_system::task::TryRecvError
+98	struct ferroui_system::task::Runnable
+99	trait_method ferroui_system::task::Schedule::schedule_runnable
+100	constructor ferroui_system::task::ForegroundExecutor::new
+101	method ferroui_system::task::ForegroundExecutor::schedule_runnable
+102	constructor ferroui_system::task::BackgroundExecutor::new
+103	method ferroui_system::task::BackgroundExecutor::schedule_runnable
+104	method ferroui_system::task::Runnable::run

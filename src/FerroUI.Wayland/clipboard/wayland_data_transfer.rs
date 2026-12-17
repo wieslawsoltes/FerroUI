@@ -18,7 +18,7 @@ use ferroui_base::input::{
 use ferroui_base::media::imaging::Bitmap;
 use ferroui_base::platform::storage::IStorageItem;
 use ferroui_base::reactive::IDisposable;
-use ferroui_x11::selections::uri_list_helper;
+use ferroui_linux_common::selections::uri_list_helper;
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::future::ready;

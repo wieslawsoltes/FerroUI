@@ -1,0 +1,21 @@
+[package]
+name = "ferroui-accessibility-contracts"
+description = "UI Automation and accessibility provider contracts for FerroUI platform bridges"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-controls.workspace = true
+
+[package.metadata.release]
+group = "platforms"

@@ -692,7 +692,11 @@ public:
     static Visual create() { return Visual(detail::Adopt{}, detail::create(type_id)); }
 };
 
-/// Implements layout-related functionality for a control.
+/// Implements layout-related functionality for a control. Hot layout state (`desired_size`,
+/// `previous_measure`, `measure_hold`, `previous_arrange`, cached constraints, and packed layout
+/// validity flags) lives contiguously in the window's
+/// [`WindowLayoutArena`](window_layout_arena::WindowLayoutArena) indexed via `Visual`'s 8-byte
+/// `LayoutNodeId`.
 template <class Self>
 class LayoutableApi : public VisualApi<Self> {
 public:

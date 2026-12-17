@@ -357,7 +357,7 @@ pub unsafe extern "C" fn ferro_i_web_view_engine_native_control(this: FerroHandl
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_webview::IWebViewEngine, _>(this, |receiver| {
             let result = ::ferroui_controls_webview::IWebViewEngine::native_control(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle>(result));
+            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformHandle>(result));
             Ok(())
         })?;
         Ok(())
@@ -507,7 +507,7 @@ pub unsafe extern "C" fn ferro_i_web_view_engine_factory_create(this: FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
-        let parent = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle>(parent)?;
+        let parent = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::platform::IPlatformHandle>(parent)?;
         let events = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_controls_webview::IWebViewEngineEvents>(events)?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_webview::IWebViewEngineFactory, _>(this, |receiver| {
             let result = match ::ferroui_controls_webview::IWebViewEngineFactory::create(receiver, parent, events) {
@@ -527,7 +527,7 @@ pub unsafe extern "C" fn ferro_i_web_view_engine_factory_create_with_options(thi
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
-        let parent = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle>(parent)?;
+        let parent = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::platform::IPlatformHandle>(parent)?;
         let events = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_controls_webview::IWebViewEngineEvents>(events)?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_webview::IWebViewEngineFactory, _>(this, |receiver| {
             ::ferroui_capi_base::opaque::with::<::ferroui_controls_webview::CoreWebView2EnvironmentOptions, _>(options, |options| {

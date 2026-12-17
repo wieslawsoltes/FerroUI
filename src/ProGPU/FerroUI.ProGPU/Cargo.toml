@@ -17,6 +17,8 @@ publish = false
 path = "lib.rs"
 
 [features]
+default = ["app-builder"]
+app-builder = ["dep:ferroui-controls"]
 # The example that compares the text of the backend with the text of the Skia backend
 # (examples/progpu_text_quality.rs), on macOS: the only build of this crate that links Skia. The
 # tests and the other examples do not.
@@ -29,7 +31,7 @@ required-features = ["text-quality-example"]
 
 [dependencies]
 ferroui-base.workspace = true
-ferroui-controls.workspace = true
+ferroui-controls = { workspace = true, optional = true }
 # The shader, the uniforms and the brushes of 3D scenes (no wgpu: the executor here is on the C ABI).
 ferroui-render3d.workspace = true
 progpu-native-sys.workspace = true

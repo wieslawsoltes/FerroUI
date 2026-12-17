@@ -11,5 +11,6 @@
 //! `$OUT_DIR/xamlmeta-scan.txt`.
 
 fn main() {
+    #[cfg(feature = "controls")]
     ferroui_build_scan::export::Export::from_env().run();
 }

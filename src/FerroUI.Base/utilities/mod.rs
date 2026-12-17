@@ -25,13 +25,13 @@ pub use synchronous_completion_async_result::{
 
 pub mod math_utilities;
 pub use ferroui_markup_syntax::span_helpers;
-pub mod span_string_tokenizer;
+pub use ferroui_geometry::utilities as span_string_tokenizer;
 pub mod spring_solver;
 
 pub use math_utilities::MathUtilities;
-pub use span_string_tokenizer::SpanStringTokenizer as StringTokenizer;
+pub use ferroui_geometry::SpanStringTokenizer as StringTokenizer;
 pub use spring_solver::SpringSolver;
-pub use span_string_tokenizer::{FormatError, SpanStringTokenizer};
+pub use ferroui_geometry::{FormatError, SpanStringTokenizer};
 
 mod uri;
 mod uri_ref;

@@ -21,7 +21,7 @@ use ferroui_base::threading::{Dispatcher, IDispatcherImpl};
 use ferroui_base::FerroLocator;
 use ferroui_controls::platform::{IMountedVolumeInfoProvider, IPlatformIconLoader, IScreenImpl, IWindowingPlatform};
 use ferroui_freedesktop::{DBusPlatformSettings, LinuxMountedVolumeInfoProvider};
-use ferroui_x11::x11_icon_loader::X11IconLoader;
+use ferroui_linux_common::x11_icon_loader::X11IconLoader;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::mpsc::channel;

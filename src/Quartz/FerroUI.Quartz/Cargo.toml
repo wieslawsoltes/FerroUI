@@ -15,6 +15,8 @@ categories.workspace = true
 path = "lib.rs"
 
 [features]
+default = ["app-builder"]
+app-builder = ["dep:ferroui-controls"]
 metal = ["dep:ferroui-metal"]
 # WGSL-to-MSL translation for user-defined shader effects; omitted by size-first apps.
 runtime-shaders = ["metal", "dep:naga"]
@@ -26,7 +28,7 @@ naga = { workspace = true, optional = true, features = ["wgsl-in", "msl-out"] }
 ferroui-media-apple = { workspace = true, optional = true }
 ferroui-metal = { workspace = true, optional = true }
 ferroui-base.workspace = true
-ferroui-controls.workspace = true
+ferroui-controls = { workspace = true, optional = true }
 kurbo.workspace = true
 
 [build-dependencies]

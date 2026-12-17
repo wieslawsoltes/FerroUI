@@ -309,7 +309,11 @@ func (o Visual) ZIndex() int64 { return getI64(o.h, 1151) }
 // SetZIndex writes ZIndex.
 func (o Visual) SetZIndex(value int64) error { return setI64(o.h, 1151, value) }
 
-// Layoutable: Implements layout-related functionality for a control.
+// Layoutable: Implements layout-related functionality for a control. Hot layout state
+// (`desired_size`, `previous_measure`, `measure_hold`, `previous_arrange`, cached constraints,
+// and packed layout validity flags) lives contiguously in the window's
+// [`WindowLayoutArena`](window_layout_arena::WindowLayoutArena) indexed via `Visual`'s 8-byte
+// `LayoutNodeId`.
 type Layoutable struct{ Visual }
 
 // NewLayoutable creates a Layoutable, with one reference counted.

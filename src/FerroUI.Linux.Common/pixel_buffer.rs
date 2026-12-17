@@ -8,27 +8,27 @@ use ferroui_base::{PixelSize, Vector};
 use std::cell::RefCell;
 
 /// Premultiplied BGRA pixels at 96 DPI, in rows without padding.
-pub(crate) struct PixelBuffer {
+pub struct PixelBuffer {
     data: RefCell<Vec<u8>>,
     size: PixelSize,
 }
 
 impl PixelBuffer {
-    pub(crate) fn new(size: PixelSize) -> Self {
+    pub fn new(size: PixelSize) -> Self {
         let length = size.width.max(0) as usize * size.height.max(0) as usize * 4;
         Self { data: RefCell::new(vec![0; length]), size }
     }
 
     /// The pixels as 32 bit values in the byte order of the machine, which
     /// is how the server and the cursor library take them.
-    pub(crate) fn into_pixels(self) -> Vec<u32> {
+    pub fn into_pixels(self) -> Vec<u32> {
         bytes_to_pixels(&self.data.into_inner())
     }
 }
 
 /// Reads rows of four bytes a pixel as 32 bit values in the byte order of
 /// the machine.
-pub(crate) fn bytes_to_pixels(data: &[u8]) -> Vec<u32> {
+pub fn bytes_to_pixels(data: &[u8]) -> Vec<u32> {
     data.chunks_exact(4).map(|pixel| u32::from_ne_bytes([pixel[0], pixel[1], pixel[2], pixel[3]])).collect()
 }
 

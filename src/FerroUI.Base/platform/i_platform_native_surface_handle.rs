@@ -1,6 +1,6 @@
+use super::surfaces::IPlatformRenderSurface;
 use super::IPlatformHandle;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::PixelSize;
+use crate::PixelSize;
 
 /// A native handle that render backends can create a render target for.
 pub trait INativePlatformHandleSurface: IPlatformHandle + IPlatformRenderSurface {

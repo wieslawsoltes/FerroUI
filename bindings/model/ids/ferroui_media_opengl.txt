@@ -13,3 +13,4 @@
 12	method ferroui_media_opengl::ReadyGlFrame::completion
 13	method ferroui_media_opengl::ReadyGlFrame::take_if_ready
 14	constructor ferroui_media_opengl::GlTextureRenderer::new
+15	struct ferroui_media_opengl::NativeGlTextureImporter

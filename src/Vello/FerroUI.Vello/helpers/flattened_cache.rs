@@ -6,7 +6,7 @@
 //! cooperating with [`MemoryTrimLevel`] eviction.
 
 use ferroui_base::platform::MemoryTrimLevel;
-use kurbo::{BezPath, PathEl, Shape};
+use kurbo::{BezPath, PathEl};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;

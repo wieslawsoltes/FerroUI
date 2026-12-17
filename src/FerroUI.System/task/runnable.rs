@@ -67,13 +67,13 @@ unsafe impl Send for Runnable {}
 
 impl Runnable {
     /// Allocates a new [`Runnable`] from `func` in a single heap allocation.
-    pub fn new<F>(func: F) -> Self
-    where
-        F: FnOnce() + Send + 'static,
-    {
-        let vtable: &'static VTable = &VTable { run: run_impl::<F>, drop: drop_impl::<F> };
-        let boxed = Box::new(TaskBox { header: Header { vtable }, func: ManuallyDrop::new(func) });
-        Self { raw: Box::into_raw(boxed).cast::<Header>() }
+    pub fn new(func: impl FnOnce() + Send + 'static) -> Self {
+        fn build<F: FnOnce() + Send + 'static>(func: F) -> Runnable {
+            let vtable: &'static VTable = &VTable { run: run_impl::<F>, drop: drop_impl::<F> };
+            let boxed = Box::new(TaskBox { header: Header { vtable }, func: ManuallyDrop::new(func) });
+            Runnable { raw: Box::into_raw(boxed).cast::<Header>() }
+        }
+        build(func)
     }
 
     /// Executes the underlying closure once and frees the allocation.

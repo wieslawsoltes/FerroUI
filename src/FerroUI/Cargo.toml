@@ -130,7 +130,7 @@ ferroui-browser = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }
 ferroui-headless = { workspace = true, optional = true }
 ferroui-media3d = { workspace = true, optional = true }
-ferroui-opengl = { workspace = true, optional = true }
+ferroui-opengl = { workspace = true, optional = true, features = ["controls"] }
 ferroui-metal = { workspace = true, optional = true }
 ferroui-vulkan = { workspace = true, optional = true }
 

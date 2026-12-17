@@ -368,6 +368,10 @@ FerroStatus ferro_skia_options_should_avoid_stencil_buffers(bool has_use_stencil
 // ferro_last_error(). Any thread.
 FerroStatus ferro_skia_platform_initialize(void);
 
+// Calls `ferroui_skia::SkiaPlatform::create_standalone`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_platform_create_standalone(FerroHandle options, FerroHandle* out, FerroHandle* out_);
+
 // Calls `ferroui_skia::SkiaPlatform::initialize_with_options`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_skia_platform_initialize_with_options(FerroHandle options);

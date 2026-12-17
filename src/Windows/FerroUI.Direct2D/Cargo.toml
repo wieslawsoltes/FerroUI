@@ -15,14 +15,15 @@ categories.workspace = true
 path = "lib.rs"
 
 [features]
-default = ["gpu"]
+default = ["app-builder", "gpu"]
+app-builder = ["dep:ferroui-controls"]
 gpu = []
 media-controls = ["dep:ferroui-media-controls", "dep:ferroui-media"]
 runtime-shaders = ["dep:naga"]
 
 [dependencies]
 ferroui-base.workspace = true
-ferroui-controls.workspace = true
+ferroui-controls = { workspace = true, optional = true }
 kurbo.workspace = true
 ferroui-media-controls = { workspace = true, optional = true }
 ferroui-media = { workspace = true, optional = true }

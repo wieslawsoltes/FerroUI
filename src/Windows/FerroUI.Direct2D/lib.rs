@@ -59,8 +59,11 @@ use ferroui_base::{
         GeometryCombineMode, GlyphRun as MediaGlyphRun, GlyphTypeface,
     },
     platform::*,
-    FerroLocator, PixelSize, Point, Rect, Vector,
+    PixelSize, Point, Rect, Vector,
 };
+#[cfg(feature = "app-builder")]
+use ferroui_base::FerroLocator;
+#[cfg(feature = "app-builder")]
 use ferroui_controls::AppBuilder;
 use geometry::{Builder, Geometry};
 use kurbo::BezPath;
@@ -70,19 +73,22 @@ use std::{
     sync::Arc,
 };
 
+#[cfg(feature = "app-builder")]
 pub trait Direct2DApplicationExtensions {
     fn use_direct2d(&self) -> AppBuilder;
 }
+#[cfg(feature = "app-builder")]
 impl Direct2DApplicationExtensions for AppBuilder {
     fn use_direct2d(&self) -> AppBuilder {
         self.use_rendering_subsystem(
             || {
                 assert!(unsafe { ffi::d2_supported() } != 0, "Native rendering requires Windows 10 1709 or later and hardware D3D11 feature level 11.0 or later");
+                let (render_interface, font_manager, _) = Direct2DRenderInterface::create_standalone();
                 FerroLocator::current_mutable()
                     .bind::<dyn IPlatformRenderInterface>()
-                    .to_constant(Rc::new(Direct2DRenderInterface) as Rc<dyn IPlatformRenderInterface>)
+                    .to_constant(render_interface)
                     .bind::<dyn IFontManagerImpl>()
-                    .to_constant(Rc::new(fonts::FontManager::default()) as Rc<dyn IFontManagerImpl>);
+                    .to_constant(font_manager);
             },
             "Direct2D",
         )
@@ -96,7 +102,23 @@ impl Direct2DApplicationExtensions for AppBuilder {
         )
     }
 }
+#[derive(Default)]
 pub struct Direct2DRenderInterface;
+impl Direct2DRenderInterface {
+    /// Creates a standalone Direct2D render interface without touching [`FerroLocator`].
+    pub fn new() -> Self {
+        Self
+    }
+
+    /// Creates standalone Direct2D render, font manager, and DirectWrite shaper implementations.
+    pub fn create_standalone() -> (Rc<dyn IPlatformRenderInterface>, Rc<dyn IFontManagerImpl>, Rc<dyn ITextShaperImpl>) {
+        (
+            Rc::new(Self::new()),
+            Rc::new(fonts::FontManager::default()),
+            Rc::new(fonts::TextShaper),
+        )
+    }
+}
 fn resized(
     stream: &mut dyn Read,
     dimension: i32,

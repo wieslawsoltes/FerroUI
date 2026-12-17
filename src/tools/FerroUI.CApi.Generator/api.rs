@@ -212,10 +212,76 @@ impl Workspace {
         for index in 0..workspace.crates.len() {
             workspace.public_paths(index);
         }
+        workspace.alias_extracted_reexports(&[("ferroui_geometry", "ferroui_base")]);
         for index in 0..workspace.crates.len() {
             workspace.trait_impls(index);
         }
         workspace
+    }
+
+    /// Maps public definitions extracted into a leaf crate (e.g. `ferroui_geometry`) back to
+    /// their canonical re-exported public paths in the parent crate (`ferroui_base`) so the
+    /// generated C ABI keeps identical struct/function names and stable IDs across crate splits.
+    fn alias_extracted_reexports(&mut self, pairs: &[(&str, &str)]) {
+        for &(sub_ident, parent_ident) in pairs {
+            let (Some(sub_idx), Some(parent_idx)) = (self.crate_index(sub_ident), self.crate_index(parent_ident)) else {
+                continue;
+            };
+            let reexports = self.crates[parent_idx].reexports.clone();
+            let mut extra_by_def: HashMap<usize, Vec<String>> = HashMap::new();
+            let sub_defs_snapshot: Vec<(String, String, bool)> = self.crates[sub_idx]
+                .defs
+                .iter()
+                .map(|d| (d.def_path.clone(), d.name.clone(), d.is_public()))
+                .collect();
+            for (parent_path, target_path) in &reexports {
+                if let Some(parent_prefix) = parent_path.strip_suffix("::*") {
+                    let mod_prefix = format!("{target_path}::");
+                    for (idx, (def_path, name, is_pub)) in sub_defs_snapshot.iter().enumerate() {
+                        if *is_pub && def_path.starts_with(&mod_prefix) {
+                            let rest = &def_path[mod_prefix.len()..];
+                            if !rest.contains("::") {
+                                extra_by_def
+                                    .entry(idx)
+                                    .or_default()
+                                    .push(format!("{parent_prefix}::{name}"));
+                            }
+                        }
+                    }
+                } else {
+                    for (idx, (def_path, _, is_pub)) in sub_defs_snapshot.iter().enumerate() {
+                        if *is_pub && def_path == target_path {
+                            extra_by_def.entry(idx).or_default().push(parent_path.clone());
+                        }
+                    }
+                    // Module re-export (`pub use ferroui_geometry::utilities as span_string_tokenizer;`)
+                    let mod_prefix = format!("{target_path}::");
+                    for (idx, (def_path, _, is_pub)) in sub_defs_snapshot.iter().enumerate() {
+                        if *is_pub && def_path.starts_with(&mod_prefix) {
+                            let rest = &def_path[mod_prefix.len()..];
+                            extra_by_def
+                                .entry(idx)
+                                .or_default()
+                                .push(format!("{parent_path}::{rest}"));
+                        }
+                    }
+                }
+            }
+            let sub_api = &mut self.crates[sub_idx];
+            for (idx, mut paths) in extra_by_def {
+                paths.sort_by(|a, b| a.matches("::").count().cmp(&b.matches("::").count()).then_with(|| a.cmp(b)));
+                paths.dedup();
+                let entry = &mut sub_api.defs[idx];
+                let existing = std::mem::take(&mut entry.public_paths);
+                for p in existing {
+                    if !paths.contains(&p) {
+                        paths.push(p);
+                    }
+                }
+                paths.truncate(8);
+                entry.public_paths = paths;
+            }
+        }
     }
 
     pub fn crate_index(&self, ident: &str) -> Option<usize> {

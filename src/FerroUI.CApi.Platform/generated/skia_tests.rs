@@ -106,6 +106,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_skia_options_should_avoid_stencil_buffers(false, false, std::ptr::null_mut()) } < 0, "ferro_skia_options_should_avoid_stencil_buffers");
     let status: FerroStatus = ferro_skia_platform_initialize();
     assert!(status <= 0, "ferro_skia_platform_initialize");
+    assert!(unsafe { ferro_skia_platform_create_standalone(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_skia_platform_create_standalone");
     assert!(ferro_skia_platform_initialize_with_options(0) < 0, "ferro_skia_platform_initialize_with_options");
     assert!(unsafe { ferro_skia_platform_options(std::ptr::null_mut()) } < 0, "ferro_skia_platform_options");
     assert!(unsafe { ferro_skia_platform_default_dpi(std::ptr::null_mut()) } < 0, "ferro_skia_platform_default_dpi");

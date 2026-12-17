@@ -5,9 +5,8 @@ use crate::pixel_buffer::PixelBuffer;
 use ferroui_base::media::imaging::{
     Bitmap, BitmapEncoderOptions, PngBitmapEncoderOptions, RenderTargetBitmap, WriteableBitmap,
 };
-use ferroui_base::platform::{PixelFormat, SharedBitmapImpl};
+use ferroui_base::platform::{IPlatformIconLoader, IWindowIconImpl, PixelFormat, SharedBitmapImpl};
 use ferroui_base::{PixelSize, Rect, Vector};
-use ferroui_controls::platform::{IPlatformIconLoader, IWindowIconImpl};
 use std::cell::RefCell;
 use std::ffi::c_ulong;
 use std::io;
@@ -86,7 +85,7 @@ impl X11IconData {
     }
 
     /// The icon of pixels in rows of `width`.
-    pub(crate) fn from_pixels(width: i32, height: i32, pixels: &[u32]) -> Self {
+    pub fn from_pixels(width: i32, height: i32, pixels: &[u32]) -> Self {
         let count = width.max(0) as usize * height.max(0) as usize;
         let mut data = Vec::with_capacity(count + 2);
         data.push(width as u32 as c_ulong);

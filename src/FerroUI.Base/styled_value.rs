@@ -114,11 +114,9 @@ impl<T: ObjectType> StyledValue for Ref<T> {
 
 // The value types of this crate that are their own storage type.
 styled_value!(
-    crate::Point, crate::Rect, crate::Size, crate::Vector, crate::Thickness, crate::CornerRadius,
-    crate::Matrix, crate::PixelRect, crate::RelativePoint, crate::RelativeRect, crate::RelativeScalar,
     crate::media::Color, crate::media::BoxShadow, crate::media::BoxShadows, crate::input::KeyGesture,
     crate::animation::Transitions, crate::controls::NameScopeRef, crate::styling::ThemeVariant,
-    crate::Vector3D, crate::media::FontFamily, crate::media::FontWeight, crate::media::HsvColor,
+    crate::media::FontFamily, crate::media::FontWeight, crate::media::HsvColor,
     crate::media::text_formatting::TextTabStops, crate::animation::SignedDuration,
     crate::animation::RepeatBehavior, crate::animation::TimelineDuration, crate::utilities::CultureInfo,
     crate::utilities::DateTime, crate::utilities::DateTimeOffset, crate::utilities::Decimal,

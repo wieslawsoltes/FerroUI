@@ -326,6 +326,17 @@ pub unsafe extern "C" fn ferro_view_view_stats(out: *mut crate::view::FerroViewV
     })
 }
 
+/// Calls `ferroui_view::mount_arena::MOUNT_ARENA_CHUNK_BYTES` (generated; see `include/ferroui_view.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_view_mount_arena_chunk_bytes(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_view::mount_arena::MOUNT_ARENA_CHUNK_BYTES;
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_view::path_data` (generated; see `include/ferroui_view.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_path_data(out: *mut FerroHandle) -> FerroStatus {
@@ -364,6 +375,28 @@ pub unsafe extern "C" fn ferro_view_on_cleanup(f: Option<unsafe extern "C" fn(*m
             unsafe { function(f.user_data()) }
         };
         ::ferroui_view::on_cleanup(f);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_view::flush_pending_effects` (generated; see `include/ferroui_view.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_view_flush_pending_effects() -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_view::flush_pending_effects();
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_view::enter_frame_batch` (generated; see `include/ferroui_view.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_view_enter_frame_batch(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_view::enter_frame_batch();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_view::ReactiveFrameBatchGuard>(result));
         Ok(())
     })
 }
@@ -913,6 +946,79 @@ pub unsafe extern "C" fn ferro_instance_node_label(this: FerroHandle, buffer: *m
             buffer.set(&result)?;
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_view::mount_arena::MountArena::new` (generated; see `include/ferroui_view.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_mount_arena_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_view::mount_arena::MountArena::new();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_view::mount_arena::MountArena>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_view::mount_arena::MountArena::clear` (generated; see `include/ferroui_view.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_mount_arena_clear(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_view::mount_arena::MountArena, _>(this, |receiver| {
+            ::ferroui_view::mount_arena::MountArena::clear(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_view::mount_arena::MountArena::total_capacity` (generated; see `include/ferroui_view.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_mount_arena_total_capacity(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_view::mount_arena::MountArena, _>(this, |receiver| {
+            let result = ::ferroui_view::mount_arena::MountArena::total_capacity(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_view::mount_arena::MountArena::trim_to_resting` (generated; see `include/ferroui_view.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_mount_arena_trim_to_resting(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_view::mount_arena::MountArena, _>(this, |receiver| {
+            let result = ::ferroui_view::mount_arena::MountArena::trim_to_resting(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_view::mount_arena::MountArenaScope::enter` (generated; see `include/ferroui_view.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_mount_arena_scope_enter(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_view::mount_arena::MountArenaScope::enter();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_view::mount_arena::MountArenaScope>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_view::mount_arena::MountArenaScope::depth` (generated; see `include/ferroui_view.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_mount_arena_scope_depth(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_view::mount_arena::MountArenaScope::depth();
+        out.set(result);
         Ok(())
     })
 }

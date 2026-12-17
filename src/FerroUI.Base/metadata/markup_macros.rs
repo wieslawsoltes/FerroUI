@@ -250,8 +250,40 @@ macro_rules! ferro_markup_type {
             }
         }
     };
-    // Finds the `this:` part, wherever it is written; the declared type is
+    (@build_external $kind:ident $type_:ty, $name:expr, $this:ty, $form:ident, { $($body:tt)* }) => {
+        impl $crate::metadata::MarkupTyped for $type_ {
+            const MARKUP: &'static $crate::metadata::MarkupType = {
+                static MARKUP: $crate::metadata::MarkupType = {
+                    #[allow(unused_mut)]
+                    let mut markup = $crate::metadata::MarkupType::new(
+                        $name,
+                        $crate::ferro_markup_type!(@kind $kind),
+                        ::std::module_path!(),
+                    );
+                    $crate::ferro_markup_type!(@nullable $kind markup, $this, $form, { $($body)* });
+                    markup.value_types = $crate::__ferro_value_types!($type_);
+                    $crate::__ferro_compiler_metadata!(
+                        $crate::ferro_markup_type!(@this $kind $form markup, $this);
+                        markup.value = ::std::option::Option::Some($crate::data::core::ValueType::of::<$this>);
+                        markup.owner_rust_name = ::std::option::Option::Some(|| ::std::any::type_name::<$type_>());
+                    );
+                    $crate::ferro_markup_type!(@items $kind $form markup, $this; $($body)*);
+                    markup
+                };
+                &MARKUP
+            };
+
+            #[inline(never)]
+            fn __markup() -> &'static $crate::metadata::MarkupType {
+                <Self as $crate::metadata::MarkupTyped>::MARKUP
+            }
+        }
+    };
+    // Finds the `this:` or `external_fns: true` part, wherever it is written; the declared type is
     // the default.
+    (@scan $kind:ident $type_:ty, $name:expr, $default:ident, [$($seen:tt)*] external_fns: true, $($rest:tt)*) => {
+        $crate::ferro_markup_type!(@build_external $kind $type_, $name, $type_, $default, { $($seen)* $($rest)* });
+    };
     (@scan $kind:ident $type_:ty, $name:expr, $default:ident, [$($seen:tt)*] this: $this:ty, $($rest:tt)*) => {
         $crate::ferro_markup_type!(@build $kind $type_, $name, $this, explicit, { $($seen)* $($rest)* });
     };
@@ -322,10 +354,18 @@ macro_rules! __ferro_value_types {
 /// wide (the table checks it at compile time).
 #[macro_export]
 macro_rules! ferro_markup_enum {
+    // External enum whose `StyledValue` impl lives in its defining leaf crate (e.g. `ferroui-geometry`),
+    // with explicit compile-time checked discriminants for the source scanner.
+    ($type_:ident { $($member:ident : $disc:literal),* $(,)? }, { external_styled: true, $($body:tt)* }) => {
+        $(const _: () = assert!($type_::$member as i64 == $disc);)*
+        $crate::ferro_markup_enum!(@markup $type_ { $($member),* }, { $($body)* });
+    };
     ($type_:ident { $($member:ident $(= $variant:ident)?),* $(,)? } $(, { $($body:tt)* })?) => {
         // The property store keeps the members of every enumeration in one form.
         $crate::__styled_enum!($type_ { $($member $(= $variant)?),* });
-
+        $crate::ferro_markup_enum!(@markup $type_ { $($member $(= $variant)?),* } $(, { $($body)* })?);
+    };
+    (@markup $type_:ident { $($member:ident $(= $variant:ident)?),* $(,)? } $(, { $($body:tt)* })?) => {
         impl $crate::metadata::MarkupTyped for $type_ {
             const MARKUP: &'static $crate::metadata::MarkupType = {
                 static MARKUP: $crate::metadata::MarkupType = {

@@ -124,6 +124,12 @@ FerroStatus ferro_view_inspector(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_view_view_stats(FerroViewViewStats* out);
 
+// Default chunk size (1 MiB) for steady-state mount/patch bursts. Any thread.
+//
+// Calls `ferroui_view::mount_arena::MOUNT_ARENA_CHUNK_BYTES`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_view_mount_arena_chunk_bytes(int64_t* out);
+
 // Calls `ferroui_view::path_data`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_view_path_data(FerroHandle* out);
@@ -135,6 +141,14 @@ FerroStatus ferro_view_effect(void (*f)(void*), void* f_data, FerroReleaseFn f_r
 // Calls `ferroui_view::on_cleanup`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_view_on_cleanup(void (*f)(void*), void* f_data, FerroReleaseFn f_release);
+
+// Calls `ferroui_view::flush_pending_effects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_view_flush_pending_effects(void);
+
+// Calls `ferroui_view::enter_frame_batch`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_view_enter_frame_batch(FerroHandle* out);
 
 // Calls `ferroui_view::register_types`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -311,6 +325,30 @@ FerroStatus ferro_error_info_reset(FerroHandle this);
 // Calls `ferroui_view::InstanceNode::label`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_instance_node_label(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_view::mount_arena::MountArena::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mount_arena_new(FerroHandle* out);
+
+// Calls `ferroui_view::mount_arena::MountArena::clear`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mount_arena_clear(FerroHandle this);
+
+// Calls `ferroui_view::mount_arena::MountArena::total_capacity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mount_arena_total_capacity(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_view::mount_arena::MountArena::trim_to_resting`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mount_arena_trim_to_resting(FerroHandle this, bool* out);
+
+// Calls `ferroui_view::mount_arena::MountArenaScope::enter`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mount_arena_scope_enter(FerroHandle* out);
+
+// Calls `ferroui_view::mount_arena::MountArenaScope::depth`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mount_arena_scope_depth(uint32_t* out);
 
 // Calls `ferroui_view::PathData::commands`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

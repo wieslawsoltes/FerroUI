@@ -181,3 +181,15 @@
 180	method ferroui_view::LinearGradient::opacity
 181	method ferroui_view::LinearGradient::spread_method
 182	method ferroui_view::LinearGradient::to_brush
+183	const ferroui_view::mount_arena::MOUNT_ARENA_CHUNK_BYTES
+184	struct ferroui_view::mount_arena::MountArena
+185	struct ferroui_view::mount_arena::MountArenaScope
+186	function ferroui_view::flush_pending_effects
+187	struct ferroui_view::ReactiveFrameBatchGuard
+188	function ferroui_view::enter_frame_batch
+189	constructor ferroui_view::mount_arena::MountArena::new
+190	method ferroui_view::mount_arena::MountArena::clear
+191	method ferroui_view::mount_arena::MountArena::total_capacity
+192	method ferroui_view::mount_arena::MountArena::trim_to_resting
+193	constructor ferroui_view::mount_arena::MountArenaScope::enter
+194	static_method ferroui_view::mount_arena::MountArenaScope::depth

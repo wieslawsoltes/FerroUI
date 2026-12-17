@@ -107,8 +107,11 @@ mod i_cursor_factory;
 mod i_cursor_impl;
 mod i_mac_os_top_level_platform_handle;
 mod i_platform_handle;
+mod i_platform_icon_loader;
+mod i_platform_native_surface_handle;
 mod i_platform_settings;
 mod i_spell_checker;
+mod i_window_icon_impl;
 mod leased_platform_handle;
 mod platform_color_values;
 mod platform_handle;
@@ -117,16 +120,23 @@ pub use default_platform_settings::DefaultPlatformSettings;
 pub use i_cursor_factory::ICursorFactory;
 pub use i_cursor_impl::ICursorImpl;
 pub use i_mac_os_top_level_platform_handle::IMacOSTopLevelPlatformHandle;
-pub use i_platform_handle::IPlatformHandle;
+pub use i_platform_handle::{
+    default_raw_display_handle, default_raw_window_handle, INativeControlHostDestroyableControlHandle,
+    IPlatformHandle, PlatformRawHandle,
+};
+pub use i_platform_icon_loader::IPlatformIconLoader;
+pub use i_platform_native_surface_handle::INativePlatformHandleSurface;
 pub use i_platform_settings::{IPlatformSettings, ThermalState};
 pub use i_spell_checker::{
     register_spell_checker, spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError,
 };
+pub use i_window_icon_impl::IWindowIconImpl;
 pub use leased_platform_handle::LeasedPlatformHandle;
 pub use platform_color_values::{
     AccentColorShades, ColorContrastPreference, PlatformColorValues, PlatformThemeVariant, SystemColors,
 };
 pub use platform_handle::PlatformHandle;
+pub use raw_window_handle;
 
 // --- effects, materials and assets ---
 

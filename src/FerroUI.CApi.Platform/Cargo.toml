@@ -191,7 +191,7 @@ ferroui-media-qr = { workspace = true, optional = true }
 ferroui-media-video = { workspace = true, optional = true }
 ferroui-motion = { workspace = true, optional = true }
 ferroui-motion-editor = { workspace = true, optional = true }
-ferroui-opengl = { workspace = true, optional = true }
+ferroui-opengl = { workspace = true, optional = true, features = ["controls"] }
 ferroui-pretext = { workspace = true, optional = true }
 ferroui-pretext-contracts = { workspace = true, optional = true }
 ferroui-pretext-layout = { workspace = true, optional = true }
