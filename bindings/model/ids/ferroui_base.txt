@@ -11133,3 +11133,14 @@
 11132	method ferroui_base::rendering::composition::Compositor::trim_memory
 11133	static_method ferroui_base::rendering::composition::Compositor::trim_all_on_current_thread
 11134	static_method ferroui_base::rendering::composition::Compositor::request_memory_trim
+11135	enum ferroui_base::platform::BackGestureEdge
+11136	enum ferroui_base::platform::BackGestureTransition
+11137	struct ferroui_base::platform::BackGestureEventArgs
+11138	trait_method ferroui_base::platform::ISystemNavigationManagerImpl::set_is_back_gesture_enabled
+11139	trait_method ferroui_base::platform::ISystemNavigationManagerImpl::back_gesture_transition
+11140	trait_method ferroui_base::platform::ISystemNavigationManagerImpl::needs_can_go_back
+11141	trait_method ferroui_base::platform::ISystemNavigationManagerImpl::set_can_go_back
+11142	constructor ferroui_base::platform::BackGestureEventArgs::new
+11143	method ferroui_base::platform::BackGestureEventArgs::progress
+11144	method ferroui_base::platform::BackGestureEventArgs::position
+11145	method ferroui_base::platform::BackGestureEventArgs::edge

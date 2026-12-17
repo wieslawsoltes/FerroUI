@@ -57433,6 +57433,12 @@
       "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_lib_reexport_and_header_parity"
     },
     {
+      "id": "src.ferro_ui_c_api_base.back_gesture_capi_shims",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "ferro_back_gesture_event_args_new",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_lib_reexport_and_header_parity"
+    },
+    {
       "id": "src.ferro_ui_c_api_base.capi_base_generated_enum_roundtrip",
       "file": "src/FerroUI.CApi.Base/generated.rs",
       "pattern": "pub mod enums \\{",
@@ -57455,6 +57461,12 @@
       "id": "src.ferro_ui_c_api_controls.capi_controls_lib_area_isolation",
       "file": "src/FerroUI.CApi.Controls/lib.rs",
       "pattern": "pub use generated::\\*;",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_lib_area_isolation"
+    },
+    {
+      "id": "src.ferro_ui_c_api_controls.back_gesture_capi_shims",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "pattern": "ferro_system_navigation_manager_set_is_back_gesture_enabled",
       "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_lib_area_isolation"
     },
     {
@@ -58324,6 +58336,18 @@
       "id": "src.ferro_ui_c_api_platform.capi_platform_lib_pay_for_use_isolation",
       "file": "src/FerroUI.CApi.Platform/lib.rs",
       "pattern": "pub mod media;",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.android_back_gesture_capi_shims",
+      "file": "src/FerroUI.CApi.Platform/generated/android.rs",
+      "pattern": "ferro_android_back_event_edge_left",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.ios_back_gesture_capi_shims",
+      "file": "src/FerroUI.CApi.Platform/generated/ios.rs",
+      "pattern": "ferro_ios_system_navigation_manager_new",
       "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
     },
     {

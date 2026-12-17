@@ -6496,3 +6496,7 @@
 6495	method ferroui_controls::TableViewColumn::set_header_tool_tip
 6496	method ferroui_controls::TableViewGroupInfo::key
 6497	constructor ferroui_controls::TableViewGroupInfo::from_item
+6498	struct ferroui_controls::SystemNavigationManager
+6499	static_method ferroui_controls::SystemNavigationManager::get_is_back_gesture_enabled
+6500	static_method ferroui_controls::SystemNavigationManager::set_is_back_gesture_enabled
+6501	method ferroui_controls::AppBuilder::with_back_navigation

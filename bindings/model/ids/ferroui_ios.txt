@@ -168,3 +168,15 @@
 167	method ferroui_ios::view_controller::ViewControllerState::preferred_status_bar_style_override
 168	method ferroui_ios::view_controller::ViewControllerState::prefers_status_bar_hidden_or
 169	method ferroui_ios::view_controller::ViewControllerState::view_did_layout_subviews
+170	const ferroui_ios::ios_back_gesture::COMPLETE_VELOCITY
+171	function ferroui_ios::ios_back_gesture::leading_edge
+172	function ferroui_ios::ios_back_gesture::progress
+173	function ferroui_ios::ios_back_gesture::completes
+174	struct ferroui_ios::ios_back_gesture::IosSystemNavigationManager
+175	constructor ferroui_ios::ios_back_gesture::IosSystemNavigationManager::new
+176	method ferroui_ios::ios_back_gesture::IosSystemNavigationManager::is_enabled
+177	method ferroui_ios::ios_back_gesture::IosSystemNavigationManager::is_running
+178	method ferroui_ios::ios_back_gesture::IosSystemNavigationManager::begin
+179	method ferroui_ios::ios_back_gesture::IosSystemNavigationManager::edge
+180	method ferroui_ios::ios_back_gesture::IosSystemNavigationManager::update
+181	method ferroui_ios::ios_back_gesture::IosSystemNavigationManager::end

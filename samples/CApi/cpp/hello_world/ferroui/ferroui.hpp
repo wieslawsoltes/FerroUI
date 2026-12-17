@@ -233,8 +233,8 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = -899287299476857910;
-inline constexpr std::int64_t selection_fingerprint = 611614007339757340;
+inline constexpr std::int64_t api_fingerprint = 7200269323904964931;
+inline constexpr std::int64_t selection_fingerprint = -6624925613963099552;
 
 namespace detail {
 
@@ -1386,6 +1386,24 @@ public:
     std::string transparency_level_hint() const { return detail::get_string(this->handle(), 1041); }
     Self& transparency_level_hint(std::string_view value_) { detail::set_string(this->handle(), 1041, value_); return this->self(); }
     Self& transparency_level_hint(const char* value_) { return transparency_level_hint(std::string_view(value_)); }
+    /// BackGestureCancelled: the handler takes the object, and may return `true` for handled.
+    /// Defines the `BackGestureCancelled` event: a running back gesture is cancelled.
+    template <class Handler>
+    Self& on_back_gesture_cancelled(Handler&& handler) { detail::subscribe<Self>(this->handle(), 105, std::forward<Handler>(handler)); return this->self(); }
+    template <class Handler>
+    Subscription subscribe_back_gesture_cancelled(Handler&& handler) { return Subscription(detail::subscribe<Self>(this->handle(), 105, std::forward<Handler>(handler))); }
+    /// BackGestureProgressed: the handler takes the object, and may return `true` for handled.
+    /// Defines the `BackGestureProgressed` event: a running back gesture moves.
+    template <class Handler>
+    Self& on_back_gesture_progressed(Handler&& handler) { detail::subscribe<Self>(this->handle(), 106, std::forward<Handler>(handler)); return this->self(); }
+    template <class Handler>
+    Subscription subscribe_back_gesture_progressed(Handler&& handler) { return Subscription(detail::subscribe<Self>(this->handle(), 106, std::forward<Handler>(handler))); }
+    /// BackGestureStarted: the handler takes the object, and may return `true` for handled. Defines
+    /// the `BackGestureStarted` event: a back gesture of the platform starts.
+    template <class Handler>
+    Self& on_back_gesture_started(Handler&& handler) { detail::subscribe<Self>(this->handle(), 107, std::forward<Handler>(handler)); return this->self(); }
+    template <class Handler>
+    Subscription subscribe_back_gesture_started(Handler&& handler) { return Subscription(detail::subscribe<Self>(this->handle(), 107, std::forward<Handler>(handler))); }
     /// BackRequested: the handler takes the object, and may return `true` for handled. Defines the
     /// `BackRequested` event.
     template <class Handler>
