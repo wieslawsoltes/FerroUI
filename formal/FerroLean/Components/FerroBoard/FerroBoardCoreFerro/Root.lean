@@ -19,4 +19,24 @@ theorem candidate_index_clamp_in_bounds (idx count res : Nat)
     simp only [beq_iff_eq, Nat.succ_ne_zero, ↓reduceIte, Option.some.injEq] at h
     omega
 
+def defaultXmlNamespace : String := "https://github.com/ferroui"
+
+def coreXmlnsMappings : List (String × String) :=
+  [ (defaultXmlNamespace, "FerroBoard.Core")
+  , (defaultXmlNamespace, "FerroBoard.Editor")
+  , (defaultXmlNamespace, "FerroBoard.Emoji")
+  , (defaultXmlNamespace, "FerroBoard.Engine")
+  , (defaultXmlNamespace, "FerroBoard.Input")
+  , (defaultXmlNamespace, "FerroBoard.Keys")
+  , (defaultXmlNamespace, "FerroBoard.Layouts")
+  , (defaultXmlNamespace, "FerroBoard.Settings")
+  , (defaultXmlNamespace, "FerroBoard.Text")
+  ]
+
+theorem ferroboard_core_default_xmlns_complete_and_distinct :
+    coreXmlnsMappings.length = 9 ∧
+    (∀ entry ∈ coreXmlnsMappings, entry.1 = defaultXmlNamespace) ∧
+    (coreXmlnsMappings.map Prod.snd).Nodup := by
+  decide
+
 end FerroLean.Components.FerroBoard.FerroBoardCoreFerro.Root

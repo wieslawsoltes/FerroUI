@@ -46,7 +46,7 @@ theorem character_reader_take_progress_and_conservation (r : ReaderState) :
   cases h : r.remaining with
   | nil => simp [h]
   | cons c rest =>
-    simp [h]
+    simp
     omega
 
 theorem character_reader_drain_terminates_at_eof (chars : List Nat) :

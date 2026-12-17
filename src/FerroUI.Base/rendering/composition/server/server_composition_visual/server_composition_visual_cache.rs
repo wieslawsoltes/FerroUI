@@ -76,6 +76,7 @@ impl ServerCompositionVisualCache {
             layer.dispose();
         }
         *self.layer_created_with_context.borrow_mut() = None;
+        self.mark_for_full_re_render();
     }
 
     pub fn invalidate_properties(&self) {
@@ -273,6 +274,15 @@ impl ServerCompositionVisualCache {
         // Set empty dirty rects for next frame
         self.reset_dirty_rects();
         rv
+    }
+}
+
+impl Drop for ServerCompositionVisualCache {
+    fn drop(&mut self) {
+        if let Some(layer) = self.layer.get_mut().take() {
+            layer.dispose();
+        }
+        *self.layer_created_with_context.get_mut() = None;
     }
 }
 
