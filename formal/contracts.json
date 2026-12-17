@@ -6702,7 +6702,7 @@
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_icons_color_premul8_bounds",
       "file": "components/FerroRibbon/src/FerroRibbon.Core/model/ribbon_icons.rs",
       "law": "FerroLean.Components.FerroRibbon.FerroRibbonCore.ModelFiles.model_ribbon_icons_color_premul8_bounds",
-      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\";"
+      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\ue790\";"
     },
     {
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_item_containers_ribbon_button_group_model_type_contract",
@@ -58818,6 +58818,18 @@
       "file": "src/FerroUI.CApi.Frameworks/include/ferroui_fonts_web.h",
       "pattern": "ferro_web_resource_font_fetcher_new",
       "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_fonts_web_contract"
+    },
+    {
+      "id": "src.ferro_ui_base.back_gesture_event_args_clamped",
+      "file": "src/FerroUI.Base/platform/system_navigation_manager_impl.rs",
+      "law": "FerroLean.Src.FerroUIBase.Platform.back_gesture_progress_clamped_and_enums_distinct",
+      "pattern": "pub enum BackGestureEdge \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls.back_navigation_enable_guard",
+      "file": "src/FerroUI.Controls/back_navigation.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.back_navigation_dispatch_priority_and_enable_guard",
+      "pattern": "pub fn get_is_back_gesture_enabled\\(element: &Control\\) -> bool"
     }
   ]
 }

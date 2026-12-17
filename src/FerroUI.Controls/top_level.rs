@@ -25,7 +25,8 @@ use ferroui_base::layout::{ILayoutManager, LayoutHelper, LayoutManager, Layoutab
 use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
 use ferroui_base::media::{Brushes, IBrush, MediaContext, SolidColorBrush};
 use ferroui_base::platform::{
-    IOptionalFeatureProvider, IPlatformBehaviorInhibition, IPlatformSettings, ISystemNavigationManagerImpl,
+    BackGestureEventArgs, IOptionalFeatureProvider, IPlatformBehaviorInhibition, IPlatformSettings,
+    ISystemNavigationManagerImpl,
 };
 use ferroui_base::reactive::{AnonymousObserver, Disposable, IDisposable, Subscription};
 use ferroui_base::rendering::composition::CompositionTransparencyLevel;
@@ -417,6 +418,27 @@ impl TopLevel {
         }
     );
 
+    ferro_routed_event!(
+        /// Defines the `BackGestureStarted` event: a back gesture of the platform starts.
+        pub fn back_gesture_started_event() -> RoutedEvent<BackGestureEventArgs> {
+            RoutedEvent::register::<TopLevel, _>("BackGestureStarted", RoutingStrategies::BUBBLE)
+        }
+    );
+
+    ferro_routed_event!(
+        /// Defines the `BackGestureProgressed` event: a running back gesture moves.
+        pub fn back_gesture_progressed_event() -> RoutedEvent<BackGestureEventArgs> {
+            RoutedEvent::register::<TopLevel, _>("BackGestureProgressed", RoutingStrategies::BUBBLE)
+        }
+    );
+
+    ferro_routed_event!(
+        /// Defines the `BackGestureCancelled` event: a running back gesture is cancelled.
+        pub fn back_gesture_cancelled_event() -> RoutedEvent<BackGestureEventArgs> {
+            RoutedEvent::register::<TopLevel, _>("BackGestureCancelled", RoutingStrategies::BUBBLE)
+        }
+    );
+
     fn static_constructor() {
         KeyboardNavigation::tab_navigation_property().override_default_value::<TopLevel>(KeyboardNavigationMode::Cycle);
         Container::sizing_property().override_default_value::<TopLevel>(ContainerSizing::WidthAndHeight);
@@ -789,10 +811,20 @@ impl TopLevel {
                     if let Some(this) = weak.upgrade() {
                         e.set_routed_event(Some(Self::back_requested_event()));
                         let e = e.clone();
-                        let _ = Dispatcher::ui_thread().invoke_local(move || this.raise_event(&*e));
+                        // With back navigation in use (#1824) the navigation controls take an
+                        // unhandled system back; otherwise the event alone is raised, as before.
+                        let _ = Dispatcher::ui_thread().invoke_local(move || match crate::back_navigation::stated() {
+                            Some(stated) => (stated.raise_system_back_requested)(&this, &e),
+                            None => this.raise_event(&*e),
+                        });
                     }
                 }
             }));
+            // The back gesture of the platform, once back navigation is in use (it connects the
+            // top levels made before it when a navigation control registers).
+            if let Some(stated) = crate::back_navigation::stated() {
+                (stated.connect)(self, &system_navigation_manager);
+            }
         }
 
         let input_manager = self.input_manager.borrow().clone();
@@ -835,6 +867,7 @@ impl TopLevel {
             back_requested = pointer_event_args.type_() == RawPointerEventType::XButton1Down;
         }
 
+        // A back from input raises `BackRequested` only, as in WinUI (#1824).
         if back_requested {
             let back_requested_event_args = Rc::new(RoutedEventArgs::with_event(Self::back_requested_event()));
             let this = self.to_ref();
@@ -992,6 +1025,38 @@ impl TopLevel {
         self.add_handler(Self::back_requested_event(), handler)
     }
 
+    /// Occurs when a back gesture of the platform starts (predictive back on Android, the edge
+    /// swipe on iOS). Handling it keeps the navigation controls from showing the way back.
+    pub fn back_gesture_started(
+        &self,
+        handler: impl Fn(&Interactive, &BackGestureEventArgs) + 'static,
+    ) -> RoutedEventHandlerToken {
+        // A handler of the gesture puts back navigation in use (#1824).
+        crate::back_navigation::follow(self);
+        self.add_handler(Self::back_gesture_started_event(), handler)
+    }
+
+    /// Occurs when a running back gesture of the platform moves.
+    pub fn back_gesture_progressed(
+        &self,
+        handler: impl Fn(&Interactive, &BackGestureEventArgs) + 'static,
+    ) -> RoutedEventHandlerToken {
+        // A handler of the gesture puts back navigation in use (#1824).
+        crate::back_navigation::follow(self);
+        self.add_handler(Self::back_gesture_progressed_event(), handler)
+    }
+
+    /// Occurs when a running back gesture of the platform is cancelled; a completed gesture
+    /// raises `BackRequested`.
+    pub fn back_gesture_cancelled(
+        &self,
+        handler: impl Fn(&Interactive, &BackGestureEventArgs) + 'static,
+    ) -> RoutedEventHandlerToken {
+        // A handler of the gesture puts back navigation in use (#1824).
+        crate::back_navigation::follow(self);
+        self.add_handler(Self::back_gesture_cancelled_event(), handler)
+    }
+
     /// The layout manager of the top-level.
     pub fn layout_manager(&self) -> Rc<LayoutManager> {
         self.presentation_source().layout_manager().clone()
@@ -1121,7 +1186,7 @@ impl TopLevel {
         self.scaling.get()
     }
 
-    fn optional_feature<T: ?Sized + 'static>(&self) -> Option<Rc<T>> {
+    pub(crate) fn optional_feature<T: ?Sized + 'static>(&self) -> Option<Rc<T>> {
         let platform_impl = self.platform_impl()?;
         let provider: &dyn IOptionalFeatureProvider = &*platform_impl;
         provider.try_get::<T>()
