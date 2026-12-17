@@ -6,7 +6,7 @@ FerroUI mirrors the automation tree of a view into the page. That is the tree of
 
 ## What is in the page
 
-Each view has an accessibility host: the element `div.ferroui-accessibility-host` in the container of the view. Like the native control host it has no size of its own; its elements are positioned from its corner, which is the corner of the view. In paint order it lies over the canvas and under the native controls.
+Each view has an accessibility host: the element `div.ferroui-accessibility-host` in the container of the view. Like the native control host it has no size of its own; its elements are positioned from its corner, which is the corner of the view. Explicit stacking order places hidden IME inputs at `z-index: -1`, the canvas at `z-index: 0`, the accessibility host at `z-index: 1`, and the native control host at `z-index: 2` (#2219).
 
 The host holds one `div` per automation peer, nested as the peers are. Each element has:
 
@@ -21,7 +21,7 @@ The host holds one `div` per automation peer, nested as the peers are. Each elem
 | The class name and the automation id of the control | `data-ferroui-type`, `data-ferroui-name` |
 | The bounding rectangle | `left`, `top`, `width`, `height` relative to the parent element |
 
-The elements are transparent and take no pointer events. The view handles pointer and keyboard events through its canvas and browser input elements. The element picker of the developer tools hit-tests through `pointer-events: none`. It highlights the control under the pointer, and the Elements panel shows the tree of controls with their types and names.
+The elements are transparent, non-selectable (`user-select: none`), inherit the container's cursor, and use `overflow: visible` so children overhanging a parent container are not clipped out of hit testing (#2219). Structural containers and unnamed text nodes keep `pointer-events: none` so wrappers never occlude controls or blank canvas, while interactive and leaf widget roles (`button`, `checkbox`, `textbox`, `slider`, `option`, and similar) use `pointer-events: auto` so `document.elementFromPoint` and browser automation find the mirrored control rather than the canvas. Real pointer events bubble to the container's listeners (`input.ts`) so the view's own pointer input works unchanged, and pointer-originated `click` events are ignored by the mirror's click handler so controls are never invoked twice. Screen-reader activations and programmatic `element.click()` calls still dispatch `OnAction("click")` to the framework.
 
 With the tree on, the container has `role="application"` and its `aria-activedescendant` refers to the focused peer. During text entry, a browser input or textarea receives DOM focus. Both inputs receive the focused text peer's name (falling back to its placeholder), description and read-only state. The focused input's `aria-controls` refers to the mirrored peer, which can expose a document value beyond the current IME context. The bridge clears this metadata when text focus is lost or the mirror is disabled.
 
