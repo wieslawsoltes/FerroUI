@@ -80,6 +80,18 @@ theorem webapp_modules_ferroui_ferro_exports_buffer_capacity_and_subslice_safe (
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨FerroLean.Core.Models.FileInvariants.grow_cap_bounds hreq, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
+/-- `src/Browser/FerroUI.Browser/webapp/modules/ferroui/ferroExports.ts` (L53-L60): refreshing the cached `Uint8Array` view whenever the backing buffer identity or its `byteLength` changes guarantees the returned view matches the live buffer identity and byte length after cross-thread growth (#2221). -/
+theorem webapp_modules_ferroui_ferro_exports_heap_refresh_on_growth
+    (cachedBuf liveBuf cachedLen liveLen : Nat) :
+    let refreshed :=
+      if cachedBuf ≠ liveBuf ∨ cachedLen ≠ liveLen then (liveBuf, liveLen) else (cachedBuf, cachedLen)
+    refreshed.1 = liveBuf ∧ refreshed.2 = liveLen := by
+  dsimp only
+  split
+  · exact ⟨rfl, rfl⟩
+  · next h =>
+    constructor <;> omega
+
 /-- `src/Browser/FerroUI.Browser/webapp/modules/ferroui/gamepad.ts` (L33-L48): gamepad.ts (`TICK_PRESS_THRESHOLD=0`): clamping indices/values within extracted constant ceiling [0, 400] is bounded & idempotent. -/
 theorem webapp_modules_ferroui_gamepad_tick_press_threshold_const_bound (x : Nat) :
     (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 400 x ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 400 x ≤ 400) ∧
