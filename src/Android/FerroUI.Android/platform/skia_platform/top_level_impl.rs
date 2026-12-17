@@ -574,6 +574,8 @@ impl IDisposable for TopLevelImpl {
         }
         self.system_navigation_manager.dispose();
         self.pointer_helper.dispose();
+        // The keyboard helper ignores the key events that still arrive after the top level is gone.
+        self.keyboard_helper.dispose();
         let view = self.view.borrow_mut().take();
         if let Some(view) = view {
             view.dispose();
