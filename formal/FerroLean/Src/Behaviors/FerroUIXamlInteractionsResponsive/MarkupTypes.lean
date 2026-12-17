@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsResponsive.MarkupTypes
 -/
 
-namespace FerroLean.InteractionsResponsive.MarkupTypes
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsResponsive.MarkupTypes
 
 def respTypes : List String := ["AdaptiveClassSetters", "AspectRatioClassSetters"]
 
@@ -11,4 +11,4 @@ theorem responsive_setter_lists_bijective_and_add_count (xs : List Nat) (x : Nat
     (xs ++ [x]).length = xs.length + 1 := by
   exact ⟨by decide, by decide, by simp⟩
 
-end FerroLean.InteractionsResponsive.MarkupTypes
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsResponsive.MarkupTypes

@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Window
 -/
 
-namespace FerroLean.InteractionsCustom.Window
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Window
 
 def centerCoord (rOrigin rSize wSize : Int) : Int :=
   rOrigin + (rSize - wSize) / 2
@@ -15,4 +15,4 @@ theorem center_window_containment_and_balanced_margins (rx rw ww : Int)
   dsimp only [centerCoord]
   omega
 
-end FerroLean.InteractionsCustom.Window
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Window

@@ -1977,6 +1977,9 @@ impl IDrawingContextImpl for DrawingContextImpl {
         self.image_state = Some(wanted);
 
         let canvas = self.canvas.get();
+        if sk::QuickReject::quick_reject(canvas, &d) {
+            return;
+        }
         drawable_image.draw(self.gr_context.as_deref(), canvas, &s, &d, sampling_options, &self.image_paint);
     }
 
@@ -2807,6 +2810,7 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
                     let mut paint = SkPaintCache::get();
                     paint.set_blend_mode(sk::BlendMode::Modulate);
                     let sampling = sk::SamplingOptions::new(sk::FilterMode::Linear, sk::MipmapMode::None);
+                    let image = crate::gpu::drawable_image(self.gr_context.as_deref(), image, false);
                     self.canvas.get().draw_image_rect_with_sampling_options(&image, None, bounds, sampling, &paint);
                     SkPaintCache::return_reset(paint);
                 }
@@ -3311,9 +3315,14 @@ impl ImagePaintState {
 /// What the end of a frame does when its drawing context is disposed, before the disposables: typed, so that the
 /// drawing context of a frame needs no boxed closure and no vector of them.
 pub(crate) enum FrameEnd {
-    /// A frame of a [`SurfaceRenderTarget`]: its version goes up, and a surface the frame was drawn on directly
-    /// (not recorded) is told the frame ended.
-    Surface { version: Rc<Cell<i32>>, drawn: Option<Rc<dyn crate::gpu::ISkiaSurface>> },
+    /// A frame of a [`SurfaceRenderTarget`]: its version goes up, a surface the frame was drawn on directly
+    /// (not recorded) is told the frame ended, and standalone offscreen GPU targets flush their context so
+    /// retired upload textures are reclaimed immediately after each frame.
+    Surface {
+        version: Rc<Cell<i32>>,
+        drawn: Option<Rc<dyn crate::gpu::ISkiaSurface>>,
+        flush_gpu: Option<Rc<dyn ISkiaGpu>>,
+    },
     /// A frame of a GPU render target: its rendering session ends.
     Session(Rc<dyn ISkiaGpuRenderSession>),
 }
@@ -3321,10 +3330,16 @@ pub(crate) enum FrameEnd {
 impl FrameEnd {
     fn run(self) {
         match self {
-            Self::Surface { version, drawn } => {
+            Self::Surface { version, drawn, flush_gpu } => {
                 version.set(version.get() + 1);
                 if let Some(drawn) = drawn {
                     drawn.end_drawn_frame();
+                }
+                if let Some(gpu) = flush_gpu {
+                    if let Some(gr) = gpu.try_get_gr_context() {
+                        gr.value().flush();
+                        gr.dispose();
+                    }
                 }
             }
             Self::Session(session) => session.dispose(),

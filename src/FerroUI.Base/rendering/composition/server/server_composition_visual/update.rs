@@ -99,7 +99,13 @@ impl UpdateContext {
             return;
         }
 
-        let transformed = bounds.transform_to_aabb(self.context.transform).intersect_or_empty(self.context.clip);
+        let transformed_raw = bounds.transform_to_aabb(self.context.transform);
+        if !transformed_raw.is_well_ordered() {
+            crate::perf_count!(RenderDirtyRectsAdded);
+            self.dirty_region.add_rect(transformed_raw);
+            return;
+        }
+        let transformed = transformed_raw.intersect_or_empty(self.context.clip);
         if transformed.is_zero_size() {
             return;
         }

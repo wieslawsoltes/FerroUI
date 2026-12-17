@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.RenderTarget
 -/
 
-namespace FerroLean.InteractionsCustom.RenderTarget
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.RenderTarget
 
 def stepElapsed (start : Option Int) (now : Int) : Int × Option Int :=
   match start with
@@ -18,4 +18,4 @@ theorem render_target_stopwatch_latch_once_and_monotone (t0 t1 t2 : Int)
   dsimp only [stepElapsed]
   exact ⟨rfl, rfl, rfl, by omega, by omega⟩
 
-end FerroLean.InteractionsCustom.RenderTarget
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.RenderTarget

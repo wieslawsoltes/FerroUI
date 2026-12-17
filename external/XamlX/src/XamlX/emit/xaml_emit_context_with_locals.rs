@@ -155,8 +155,8 @@ pub fn emit_node_core_with_locals<B: IHasLocalsPool + 'static, R: IXamlEmitResul
 
 /// `XamlEmitContextWithLocals.EmitCore(IXamlWrappedMethod, ...)` override.
 ///
-/// As upstream, a method that emits itself through `IXamlEmitableWrappedMethodWithLocals` is
-/// emitted but still reported as "no emitter found".
+/// Marks `found_emitter = true` when a method emits itself through
+/// `IXamlEmitableWrappedMethodWithLocals`, preventing false "no emitter found" errors.
 pub fn emit_core_wrapped_method_with_locals<
     B: IHasLocalsPool + 'static,
     R: IXamlEmitResult + 'static,
@@ -191,6 +191,7 @@ pub fn emit_core_wrapped_method_with_locals<
         >(wrapped)
         {
             ewm.emit(context, code_gen, swallow_result)?;
+            found_emitter = true;
         }
     }
 

@@ -2,7 +2,7 @@
   # FerroLean.Src.IOS.FerroUIIOS.Clipboard
 -/
 
-namespace FerroLean.IOS.Clipboard
+namespace FerroLean.Src.IOS.FerroUIIOS.Clipboard
 
 inductive IosClipFmt | text | file | bitmap deriving DecidableEq
 
@@ -24,4 +24,4 @@ theorem ios_clipboard_uti_roundtrip_and_app_prefix_exclusion (f : IosClipFmt) (r
     (["public.image", "public.png", "public.jpeg", "public.tiff"].all fun u => fromSysUti u == .bitmap) = true := by
   cases f <;> cases raw <;> decide
 
-end FerroLean.IOS.Clipboard
+end FerroLean.Src.IOS.FerroUIIOS.Clipboard
