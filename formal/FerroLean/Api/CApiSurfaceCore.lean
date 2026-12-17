@@ -9,6 +9,7 @@ import FerroLean.Core.Models.FileInvariants
 -/
 
 namespace FerroLean.Api.CApiSurfaceCore
+open FerroLean.Core.Models.FileInvariants
 
 def ferroCApiVersion : Nat := 1
 def ferroOk : Int := 0
@@ -44,13 +45,13 @@ theorem capi_status_code_partition_and_abi_version (status : Int)
     by_cases hneg : status < 0
     · simp [hneg]; omega
     · by_cases hz : status = 0
-      · simp [hneg, hz]
+      · simp [hz]
       · simp [hneg, hz]
   · unfold classifyFerroStatus ferroPending at *
     by_cases hneg : status < 0
     · simp [hneg]; omega
     · by_cases hz : status = 0
-      · simp [hneg, hz]
+      · simp [hz]
       · simp [hneg, hz]; omega
 
 /-- UI-thread & initialization gate guarding every UI-thread `ferro_*` entrypoint:

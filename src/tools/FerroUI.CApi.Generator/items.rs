@@ -75,6 +75,10 @@ pub struct ApiItem {
     pub features: Vec<String>,
     pub deprecated: bool,
     pub signature: Option<Signature>,
+    /// For `const` and `assoc_const`: the written type and its resolved shape (#2099).
+    pub const_type: Option<(String, Shape)>,
+    /// For `trait_method`: whether the method carries a `where Self: Sized` bound (not callable on `dyn Trait`).
+    pub self_sized: bool,
     /// Fields, members, a base class, a value: what the kind has.
     pub detail: Json,
     /// `ui` when it belongs to the UI thread, `any` otherwise.
@@ -166,8 +170,50 @@ pub fn value_structs(workspace: &Workspace) -> HashSet<String> {
     }
 }
 
+/// Public concrete (`'static`, non-generic, unconditional) non-value structs and data enums that
+/// cross the C ABI as opaque generational `FerroHandle`s (#2099).
+pub fn opaque_types(workspace: &Workspace, values: &HashSet<String>) -> HashSet<String> {
+    let mut opaques = HashSet::new();
+    for (krate, api) in workspace.crates.iter().enumerate() {
+        for (index, def) in api.defs.iter().enumerate() {
+            if !def.is_public()
+                || !api.code.modules[def.module].cfg.is_empty()
+                || !def.path_cfg.is_empty()
+                || workspace.has_any_generics(krate, index)
+            {
+                continue;
+            }
+            let item = api.code.modules[def.module].items.get(def.item);
+            match (def.kind, item) {
+                (DefKind::Struct, Some(Item::Struct(declared)))
+                    if !values.contains(def.path())
+                        && !declared.attrs.iter().any(|a| {
+                            a.path().is_ident("cfg") || a.path().is_ident("deprecated")
+                        }) =>
+                {
+                    opaques.insert(def.path().to_string());
+                }
+                (DefKind::Enum, Some(Item::Enum(declared)))
+                    if !workspace.unit_only(krate, index)
+                        && !declared.attrs.iter().any(|a| {
+                            a.path().is_ident("cfg") || a.path().is_ident("deprecated")
+                        }) =>
+                {
+                    opaques.insert(def.path().to_string());
+                }
+                _ => {}
+            }
+        }
+    }
+    opaques
+}
+
 /// The support of a shape at the boundary: `Ok` when the generator has a form for it.
-pub fn support(shape: &Shape, values: &HashSet<String>) -> Result<(), (Status, String)> {
+pub fn support(
+    shape: &Shape,
+    values: &HashSet<String>,
+    opaques: &HashSet<String>,
+) -> Result<(), (Status, String)> {
     let pending = |reason: String| Err((Status::Pending, reason));
     let excluded = |reason: &str| Err((Status::Excluded, reason.to_string()));
     match shape {
@@ -182,7 +228,7 @@ pub fn support(shape: &Shape, values: &HashSet<String>) -> Result<(), (Status, S
             Ok(())
         }
         Shape::Struct(path) => {
-            if values.contains(path) {
+            if values.contains(path) || opaques.contains(path) {
                 Ok(())
             } else {
                 pending(format!(
@@ -191,34 +237,50 @@ pub fn support(shape: &Shape, values: &HashSet<String>) -> Result<(), (Status, S
             }
         }
         Shape::Ref { inner, .. } | Shape::Shared(inner) | Shape::Option(inner) => {
-            support(inner, values)
+            support(inner, values, opaques)
         }
         Shape::Slice(item) | Shape::Vec(item) | Shape::Array(item, _) => match &**item {
             Shape::Prim(_) | Shape::Enum(_) | Shape::String | Shape::Str | Shape::Class { .. } => {
                 Ok(())
             }
             Shape::Ref { inner, .. } if matches!(**inner, Shape::Str) => Ok(()),
-            Shape::Struct(path) if values.contains(path) => Ok(()),
-            other => support(other, values)
+            Shape::Struct(path) if values.contains(path) || opaques.contains(path) => Ok(()),
+            Shape::DataEnum(path) if opaques.contains(path) => Ok(()),
+            other => support(other, values, opaques)
                 .and_then(|()| pending("a sequence of values that are not plain".to_string())),
         },
-        Shape::Result(ok, _) => support(ok, values),
+        Shape::Result(ok, _) => support(ok, values, opaques),
         Shape::Callback { params, output, .. } => {
             for param in params {
-                support(param, values)?;
+                support(param, values, opaques)?;
             }
-            support(output, values)
+            support(output, values, opaques)
         }
-        Shape::Future(output) => support(output, values),
+        Shape::Future(output) => support(output, values, opaques),
         Shape::Iter(item) => match &**item {
             Shape::Ref { .. } => excluded("a borrowed iterator without an owned form"),
-            other => support(other, values),
+            other => support(other, values, opaques),
         },
-        Shape::Tuple(_) => pending("a tuple".to_string()),
+        Shape::Tuple(items) => {
+            if !items.is_empty() && items.len() <= 4 {
+                for item in items {
+                    support(item, values, opaques)?;
+                }
+                Ok(())
+            } else {
+                pending("a tuple".to_string())
+            }
+        }
         Shape::Map(..) => pending("a map".to_string()),
-        Shape::DataEnum(path) => pending(format!(
-            "{path} is an enumeration with data (a tagged union)"
-        )),
+        Shape::DataEnum(path) => {
+            if opaques.contains(path) {
+                Ok(())
+            } else {
+                pending(format!(
+                    "{path} is an enumeration with data (a tagged union)"
+                ))
+            }
+        }
         Shape::Generic(name) => excluded(&format!(
             "generic over {name}: no concrete instantiation is listed"
         )),
@@ -253,6 +315,7 @@ pub fn plan_signature(
     signature: &Signature,
     on_class: bool,
     values: &HashSet<String>,
+    opaques: &HashSet<String>,
 ) -> (Status, String) {
     if signature.is_unsafe {
         return (
@@ -276,7 +339,15 @@ pub fn plan_signature(
         );
     }
     match &signature.receiver {
-        Receiver::Typed(text) => return (Status::Pending, format!("the receiver `self: {text}`")),
+        Receiver::Typed(text) => {
+            let compact: String = text.chars().filter(|ch| !ch.is_whitespace()).collect();
+            if !matches!(
+                compact.as_str(),
+                "Rc<Self>" | "std::rc::Rc<Self>" | "Arc<Self>" | "std::sync::Arc<Self>"
+            ) {
+                return (Status::Pending, format!("the receiver `self: {text}`"));
+            }
+        }
         Receiver::Exclusive if on_class => {
             return (
                 Status::Excluded,
@@ -305,7 +376,7 @@ pub fn plan_signature(
         .chain([&signature.output.shape])
         .enumerate()
     {
-        if let Err((status, reason)) = support(shape, values) {
+        if let Err((status, reason)) = support(shape, values, opaques) {
             let reason = match signature.params.get(index) {
                 Some(param) => format!("parameter `{}`: {reason}", param.name),
                 None => format!("result: {reason}"),
@@ -381,7 +452,12 @@ impl ApiItem {
 }
 
 /// The items of the API of a crate, in the order of their modules and definitions.
-pub fn crate_items(workspace: &Workspace, krate: usize, values: &HashSet<String>) -> Vec<ApiItem> {
+pub fn crate_items(
+    workspace: &Workspace,
+    krate: usize,
+    values: &HashSet<String>,
+    opaques: &HashSet<String>,
+) -> Vec<ApiItem> {
     let api = &workspace.crates[krate];
     let code = &api.code;
     let ident = api.info.ident.as_str();
@@ -443,6 +519,8 @@ pub fn crate_items(workspace: &Workspace, krate: usize, values: &HashSet<String>
             features,
             deprecated,
             signature: None,
+            const_type: None,
+            self_sized: false,
             detail: Json::object(),
             thread: "any",
             status: Status::Exportable,
@@ -462,7 +540,7 @@ pub fn crate_items(workspace: &Workspace, krate: usize, values: &HashSet<String>
                             "a function of the hand-written C ABI".to_string(),
                         )
                     } else {
-                        plan_signature(&signature, false, values)
+                        plan_signature(&signature, false, values, opaques)
                     };
                 entry.thread = "ui";
                 entry.status = status;
@@ -508,6 +586,9 @@ pub fn crate_items(workspace: &Workspace, krate: usize, values: &HashSet<String>
                         "a generic struct: no concrete instantiation is listed".to_string();
                 } else if values.contains(&path) {
                     entry.reason = "a C struct".to_string();
+                } else if opaques.contains(&path) {
+                    entry.status = Status::Exportable;
+                    entry.reason = "an opaque handle".to_string();
                 } else {
                     entry.status = Status::Pending;
                     entry.reason = "an opaque struct: it needs a handle of its own".to_string();
@@ -547,6 +628,9 @@ pub fn crate_items(workspace: &Workspace, krate: usize, values: &HashSet<String>
                         "a generic enumeration: no concrete instantiation is listed".to_string();
                 } else if workspace.unit_only(krate, index) {
                     entry.reason = "integer constants".to_string();
+                } else if opaques.contains(&path) {
+                    entry.status = Status::Exportable;
+                    entry.reason = "an opaque handle".to_string();
                 } else {
                     entry.status = Status::Pending;
                     entry.reason = "an enumeration with data (a tagged union)".to_string();
@@ -569,7 +653,7 @@ pub fn crate_items(workspace: &Workspace, krate: usize, values: &HashSet<String>
                         Some((krate, index)),
                         Some(&declared.generics),
                     );
-                    let (status, reason) = plan_signature(&signature, false, values);
+                    let (status, reason) = plan_signature(&signature, false, values, opaques);
                     if status > worst.0 && status != Status::Covered {
                         worst = (
                             status,
@@ -577,6 +661,7 @@ pub fn crate_items(workspace: &Workspace, krate: usize, values: &HashSet<String>
                         );
                     }
                     let (doc, cfg, deprecated) = doc_and_cfg(code, def.module, &function.attrs);
+                    let self_sized = has_self_sized_bound(&function.sig.generics);
                     methods.push(ApiItem {
                         kind: "trait_method",
                         name: ident_name(&function.sig.ident),
@@ -589,6 +674,8 @@ pub fn crate_items(workspace: &Workspace, krate: usize, values: &HashSet<String>
                         cfg,
                         deprecated,
                         signature: Some(signature),
+                        const_type: None,
+                        self_sized,
                         detail: Json::object().with_some("provided", function.default.is_some()),
                         thread: "ui",
                         status,
@@ -642,11 +729,13 @@ pub fn crate_items(workspace: &Workspace, krate: usize, values: &HashSet<String>
             }
             (DefKind::Const, Some(Item::Const(constant))) => {
                 let shape = workspace.shape(&context, &constant.ty);
+                let ty_text = code.text_in(def.module, &constant.ty);
+                entry.const_type = Some((ty_text.clone(), shape.clone()));
                 entry.detail = Json::object()
-                    .with("type", code.text_in(def.module, &constant.ty))
+                    .with("type", ty_text)
                     .with("shape", shape.to_json())
                     .with("value", code.text_in(def.module, &constant.expr));
-                if let Err((status, reason)) = support(&shape, values) {
+                if let Err((status, reason)) = support(&shape, values, opaques) {
                     entry.status = status;
                     entry.reason = reason;
                 }
@@ -687,20 +776,13 @@ pub fn crate_items(workspace: &Workspace, krate: usize, values: &HashSet<String>
         let parent = def.path().to_string();
         let on_class = def.kind == DefKind::Class;
         let thread = if on_class { "ui" } else { "any" };
-        let (kind, name, signature, detail, status, reason, place): (
-            &'static str,
-            String,
-            Option<Signature>,
-            Json,
-            Status,
-            String,
-            String,
-        ) = match &member.kind {
+        let (kind, name, signature, const_type, detail, status, reason, place) = match &member.kind {
             MemberKind::Const(constant) => {
                 let mut context = crate::api::TypeContext::new(krate, member.module);
                 context.self_def = Some((krate, member.def));
                 let shape = workspace.shape(&context, &constant.ty);
-                let (status, reason) = match support(&shape, values) {
+                let ty_text = code.text_in(member.module, &constant.ty);
+                let (status, reason) = match support(&shape, values, opaques) {
                     Ok(()) => (Status::Exportable, String::new()),
                     Err(found) => found,
                 };
@@ -708,8 +790,9 @@ pub fn crate_items(workspace: &Workspace, krate: usize, values: &HashSet<String>
                     "assoc_const",
                     ident_name(&constant.ident),
                     None,
+                    Some((ty_text.clone(), shape.clone())),
                     Json::object()
-                        .with("type", code.text_in(member.module, &constant.ty))
+                        .with("type", ty_text)
                         .with("shape", shape.to_json())
                         .with("value", code.text_in(member.module, &constant.expr)),
                     status,
@@ -721,7 +804,8 @@ pub fn crate_items(workspace: &Workspace, krate: usize, values: &HashSet<String>
                 let mut context = crate::api::TypeContext::new(krate, member.module);
                 context.self_def = Some((krate, member.def));
                 let shape = workspace.shape(&context, &constant.ty);
-                let (status, reason) = match support(&shape, values) {
+                let ty_text = code.text_in(member.module, &constant.ty);
+                let (status, reason) = match support(&shape, values, opaques) {
                     Ok(()) => (Status::Exportable, String::new()),
                     Err(found) => found,
                 };
@@ -729,8 +813,9 @@ pub fn crate_items(workspace: &Workspace, krate: usize, values: &HashSet<String>
                     "assoc_const",
                     ident_name(&constant.ident),
                     None,
+                    Some((ty_text.clone(), shape.clone())),
                     Json::object()
-                        .with("type", code.text_in(member.module, &constant.ty))
+                        .with("type", ty_text)
                         .with("shape", shape.to_json())
                         .with("value", code.text_in(member.module, &constant.expr)),
                     status,
@@ -749,7 +834,7 @@ pub fn crate_items(workspace: &Workspace, krate: usize, values: &HashSet<String>
                     Some((krate, member.def)),
                     member.impl_generics,
                 );
-                let (status, reason) = plan_signature(&signature, on_class, values);
+                let (status, reason) = plan_signature(&signature, on_class, values, opaques);
                 let kind = if signature.receiver != Receiver::None {
                     "method"
                 } else if returns_self(&signature, &parent) {
@@ -766,6 +851,7 @@ pub fn crate_items(workspace: &Workspace, krate: usize, values: &HashSet<String>
                     kind,
                     ident_name(&sig.ident),
                     Some(signature),
+                    None,
                     Json::object(),
                     status,
                     reason,
@@ -785,6 +871,8 @@ pub fn crate_items(workspace: &Workspace, krate: usize, values: &HashSet<String>
             cfg,
             deprecated,
             signature,
+            const_type,
+            self_sized: false,
             detail,
             thread: if kind == "assoc_const" { "any" } else { thread },
             status,
@@ -810,6 +898,32 @@ fn returns_self(signature: &Signature, parent: &str) -> bool {
         Shape::Option(inner) | Shape::Result(inner, _) | Shape::Shared(inner) => matches(inner),
         other => matches(other),
     }
+}
+
+pub fn has_self_sized_bound(generics: &syn::Generics) -> bool {
+    let Some(clause) = &generics.where_clause else {
+        return false;
+    };
+    clause.predicates.iter().any(|predicate| {
+        let syn::WherePredicate::Type(ty_pred) = predicate else {
+            return false;
+        };
+        let syn::Type::Path(path) = &ty_pred.bounded_ty else {
+            return false;
+        };
+        path.path.is_ident("Self")
+            && ty_pred.bounds.iter().any(|bound| {
+                matches!(
+                    bound,
+                    syn::TypeParamBound::Trait(trait_bound)
+                        if trait_bound
+                            .path
+                            .segments
+                            .last()
+                            .is_some_and(|seg| seg.ident == "Sized")
+                )
+            })
+    })
 }
 
 fn generic_names(generics: &syn::Generics) -> Vec<String> {
@@ -891,15 +1005,17 @@ mod tests {
     #[test]
     fn shapes_are_supported_or_say_why_not() {
         let values = HashSet::from(["a::Point".to_string()]);
-        assert!(support(&Shape::Struct("a::Point".to_string()), &values).is_ok());
+        let opaques = HashSet::from(["a::Handle".to_string()]);
+        assert!(support(&Shape::Struct("a::Point".to_string()), &values, &opaques).is_ok());
+        assert!(support(&Shape::Struct("a::Handle".to_string()), &values, &opaques).is_ok());
         assert_eq!(
-            support(&Shape::Struct("a::Opaque".to_string()), &values)
+            support(&Shape::Struct("a::Opaque".to_string()), &values, &opaques)
                 .unwrap_err()
                 .0,
             Status::Pending
         );
         assert_eq!(
-            support(&Shape::Generic("T".to_string()), &values)
+            support(&Shape::Generic("T".to_string()), &values, &opaques)
                 .unwrap_err()
                 .0,
             Status::Excluded
@@ -908,6 +1024,9 @@ mod tests {
             mutable: false,
             inner: Box::new(Shape::Prim("u8")),
         }));
-        assert_eq!(support(&borrowed, &values).unwrap_err().0, Status::Excluded);
+        assert_eq!(
+            support(&borrowed, &values, &opaques).unwrap_err().0,
+            Status::Excluded
+        );
     }
 }

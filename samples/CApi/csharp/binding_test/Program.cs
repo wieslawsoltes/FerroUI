@@ -482,8 +482,68 @@ internal static class Program
         text.Release();
     }
 
+    private static unsafe void TestModelV2AndTrimmed()
+    {
+        Check(FerroOperation.HasSymbol("ferro_init"), "HasSymbol finds core export");
+        Check(!FerroOperation.HasSymbol("ferro_nonexistent_trimmed_symbol"), "HasSymbol rejects absent export");
+        Check(GeneratedApi.FERRO_CONTROLS_CLICK_MODE_PRESS == 1, "model v2 enum constant");
+        var thickness = new FerroBaseThickness { left = 1.0, top = 2.0, right = 3.0, bottom = 4.0 };
+        Check(thickness.left == 1.0 && thickness.bottom == 4.0, "model v2 struct fields");
+
+        var trimmed = Environment.GetEnvironmentVariable("FERROUI_TRIMMED") == "1";
+        if (trimmed)
+        {
+            Check(!FerroOperation.HasSymbol("ferro_operation_new"), "trimmed library omits operations");
+        }
+
+        if (FerroOperation.HasSymbol("ferro_operation_new"))
+        {
+            using var op = FerroOperation.Create();
+            Check(op.Status == FerroOperation.Pending, "operation starts pending");
+            op.Progress = 0.5;
+            Check(Math.Abs(op.Progress - 0.5) < 1e-6, "operation progress round-trip");
+            op.Value = 42;
+            op.Complete();
+            Check(op.Status == FerroOperation.Ok, "operation completed");
+            Check(op.Value == 42, "operation value round-trip");
+        }
+        else
+        {
+            var caught = false;
+            try
+            {
+                using var op = FerroOperation.Create();
+            }
+            catch (FerroException err)
+            {
+                caught = err.Status == FerroOperation.NotSupported && err.Message.Contains("ferroui.json");
+            }
+            Check(caught, "trimmed library reports FERRO_NOT_SUPPORTED naming ferroui.json");
+        }
+
+        using (var emptySlice = new SliceView<float>(null, 0, sizeof(float), 0))
+        {
+            Check(emptySlice.AsSpan().IsEmpty, "SliceView ReadOnlySpan");
+        }
+
+        if (!FerroOperation.HasSymbol("ferro_border_set_border_thickness"))
+        {
+            var caught = false;
+            try
+            {
+                _ = GeneratedApi.ferro_border_set_border_thickness(0, thickness);
+            }
+            catch (FerroException err)
+            {
+                caught = err.Status == FerroOperation.NotSupported && err.Message.Contains("ferroui.json");
+            }
+            Check(caught, "absent generated symbol reports FERRO_NOT_SUPPORTED naming ferroui.json");
+        }
+    }
+
     private static int Main()
     {
+        var trimmed = Environment.GetEnvironmentVariable("FERROUI_TRIMMED") == "1";
         Ferro.Init();
         Ferro.CheckLibrary();
         TestValues();
@@ -493,13 +553,17 @@ internal static class Program
         TestZeroBoxing();
         TestEvents();
         TestErrors();
-        TestSignals();
-        TestFramesAndDispatcher();
-        TestJobsTimersAndMarkup();
-        TestHostedLoop();
-        TestImages();
-        TestEventData();
-        TestAnimations();
+        if (!trimmed)
+        {
+            TestSignals();
+            TestFramesAndDispatcher();
+            TestJobsTimersAndMarkup();
+            TestHostedLoop();
+            TestImages();
+            TestEventData();
+            TestAnimations();
+        }
+        TestModelV2AndTrimmed();
         Console.WriteLine($"ok: {checks} checks");
         return 0;
     }

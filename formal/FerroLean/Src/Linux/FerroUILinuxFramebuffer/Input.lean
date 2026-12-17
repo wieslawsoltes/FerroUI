@@ -2,7 +2,7 @@
   # FerroLean.Src.Linux.FerroUILinuxFramebuffer.Input
 -/
 
-namespace FerroLean.LinuxFramebuffer.Input
+namespace FerroLean.Src.Linux.FerroUILinuxFramebuffer.Input
 
 inductive EvKind | synDropped | synReport | data deriving DecidableEq
 
@@ -19,4 +19,4 @@ theorem evdev_syn_dropped_suppresses_until_syn_report_reset (ev : EvKind) :
     (ev ≠ .synReport → (stepEv true ev).2.1 = false ∧ (stepEv true ev).2.2 = false) := by
   cases ev <;> decide
 
-end FerroLean.LinuxFramebuffer.Input
+end FerroLean.Src.Linux.FerroUILinuxFramebuffer.Input

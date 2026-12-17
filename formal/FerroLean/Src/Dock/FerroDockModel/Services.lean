@@ -2,7 +2,7 @@
   # FerroLean.Src.Dock.FerroDockModel.Services
 -/
 
-namespace FerroLean.Dock.ModelServices
+namespace FerroLean.Src.Dock.FerroDockModel.Services
 
 def fromDialog (dflt : Nat) (tag : Nat) (res : Option (Nat × Nat)) : Nat :=
   match res with
@@ -14,4 +14,4 @@ theorem dialog_result_typed_projection_roundtrip_and_fallback (dflt tag v : Nat)
     fromDialog dflt tag none = dflt := by
   simp [fromDialog]
 
-end FerroLean.Dock.ModelServices
+end FerroLean.Src.Dock.FerroDockModel.Services

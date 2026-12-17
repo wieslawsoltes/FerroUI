@@ -90,6 +90,11 @@ required-features = ["vello"]
 name = "render_worker_clear"
 path = "examples/render_worker_clear/main.rs"
 
+# Multi-window browser example (real separate browser windows, ProGPU/Skia/Vello, AppState, Navigation).
+[[example]]
+name = "browser_windows"
+path = "examples/browser_windows/main.rs"
+
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]
 group = "platforms"

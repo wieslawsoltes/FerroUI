@@ -164,7 +164,7 @@ def run_driver_mode():
     parser.add_argument("--order-prefix", default="auto",
                         help="Symbol prefix for --order-file ('auto', '_', or '')")
     parser.add_argument("--cargo", default=os.environ.get("FERROUI_CARGO", "cargo"),
-                        help="Cargo executable (e.g. /Volumes/1TB-macOS/fcargo)")
+                        help="Cargo executable (e.g. /Volumes/example/fcargo)")
     parser.add_argument("--extra-rustc", action="append", default=[], help="Extra rustc args")
     parser.add_argument("cargo_args", nargs=argparse.REMAINDER,
                         help="Arguments passed to `cargo rustc` (after `--`)")

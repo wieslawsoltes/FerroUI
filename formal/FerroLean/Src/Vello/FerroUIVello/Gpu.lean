@@ -2,7 +2,7 @@
   # FerroLean.Src.Vello.FerroUIVello.Gpu
 -/
 
-namespace FerroLean.Shaders
+namespace FerroLean.Src.Vello.FerroUIVello.Gpu
 
 def VELLO_SHADOW_WEIGHTS : Nat := 16
 
@@ -22,4 +22,4 @@ theorem vello_skia_light_perspective_bug_and_fix :
   · simp [hw]
   · simp [hw]
 
-end FerroLean.Shaders
+end FerroLean.Src.Vello.FerroUIVello.Gpu

@@ -2,7 +2,7 @@
   # FerroLean.Src.Dock.FerroDockFerro.Internal
 -/
 
-namespace FerroLean.Dock.FerroInternal
+namespace FerroLean.Src.Dock.FerroDockFerro.Internal
 
 inductive DWinState | normal | minimized | maximized | fullScreen deriving DecidableEq
 inductive MdiState | normal | minimized | maximized deriving DecidableEq
@@ -17,4 +17,4 @@ theorem dock_window_state_bijection_and_mdi_retraction (m : MdiState) :
     dockToMdi (mdiToDock m) = m ∧ dockToMdi .fullScreen = .normal := by
   cases m <;> decide
 
-end FerroLean.Dock.FerroInternal
+end FerroLean.Src.Dock.FerroDockFerro.Internal
