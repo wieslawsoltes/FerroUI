@@ -38,6 +38,7 @@ pub use managed_hit_tester::ManagedHitTester;
 #[cfg(not(target_family = "wasm"))]
 mod auto_reset_event;
 mod first_frame;
+mod frame_pacer;
 mod default_render_timer;
 mod i_render_loop;
 mod i_render_loop_task;
@@ -56,6 +57,10 @@ mod thread_proxy_render_timer;
 mod ui_thread_render_timer;
 
 pub use first_frame::FirstFramePipelines;
+pub use frame_pacer::{
+    FramePacer, InputRateTracker, HIGH_INPUT_RATE_HZ, INPUT_RATE_WINDOW, INTERVAL_120_HZ, INTERVAL_30_HZ,
+    INTERVAL_60_HZ, PROMOTION_KEEP_ALIVE,
+};
 pub use default_render_timer::{DefaultRenderTimer, DefaultRenderTimerImpl, RenderTimerSubscription};
 pub use i_render_loop::IRenderLoop;
 pub use i_render_loop_task::IRenderLoopTask;

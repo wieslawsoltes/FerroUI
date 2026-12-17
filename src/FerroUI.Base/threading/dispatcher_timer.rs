@@ -158,7 +158,7 @@ impl DispatcherTimer {
         }
 
         if update_os_timer {
-            self.dispatcher.reschedule_timers();
+            self.dispatcher.update_timer_due_time(self);
         }
     }
 

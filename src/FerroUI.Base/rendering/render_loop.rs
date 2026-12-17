@@ -214,6 +214,10 @@ impl IRenderLoop for DefaultRenderLoop {
         // through `timer_tick` like any other.
         self.timer.request_tick_out_of_turn();
     }
+
+    fn frame_pacer(&self) -> Option<Arc<super::FramePacer>> {
+        self.timer.frame_pacer()
+    }
 }
 
 impl Drop for DefaultRenderLoop {

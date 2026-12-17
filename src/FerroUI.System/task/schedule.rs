@@ -2,6 +2,7 @@
 
 use super::executor::{LocalCallback, RunCallback};
 use super::join::AbortHandle;
+use super::runnable::Runnable;
 
 /// Where the polls of a task run: called from any thread, it queues `poll` to run on the task's
 /// thread, in order with the other work of that thread.
@@ -12,6 +13,14 @@ use super::join::AbortHandle;
 pub trait Schedule: Send + Sync + 'static {
     /// Queues `poll` to run on the thread of the task.
     fn schedule(&self, poll: Box<dyn FnOnce() + Send>);
+
+    /// Queues a single-allocation [`Runnable`] to run on the thread of the task.
+    ///
+    /// Schedules backed by native OS dispatchers (such as Apple GCD `dispatch_async_f`) can
+    /// override this method to submit [`Runnable::into_raw`] directly without extra boxing.
+    fn schedule_runnable(&self, runnable: Runnable) {
+        self.schedule(Box::new(move || runnable.run()));
+    }
 
     /// Told on the thread of a task, before its first poll, when the task is given to this
     /// schedule: a schedule that ends its tasks itself (a dispatcher that shuts down aborts them)

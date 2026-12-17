@@ -118,7 +118,7 @@ pub use i_cursor_factory::ICursorFactory;
 pub use i_cursor_impl::ICursorImpl;
 pub use i_mac_os_top_level_platform_handle::IMacOSTopLevelPlatformHandle;
 pub use i_platform_handle::IPlatformHandle;
-pub use i_platform_settings::IPlatformSettings;
+pub use i_platform_settings::{IPlatformSettings, ThermalState};
 pub use i_spell_checker::{
     register_spell_checker, spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError,
 };

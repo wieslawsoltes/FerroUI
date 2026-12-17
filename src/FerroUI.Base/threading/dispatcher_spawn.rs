@@ -24,7 +24,9 @@
 use std::future::Future;
 use std::sync::Arc;
 
-use ferroui_system::task::{self, AbortHandle, FirstPoll, Id, JoinHandle, Schedule};
+use ferroui_system::task::{
+    self, AbortHandle, BackgroundExecutor, FirstPoll, ForegroundExecutor, Id, JoinHandle, Runnable, Schedule, Task,
+};
 
 use super::{Dispatcher, DispatcherPriority};
 
@@ -37,6 +39,10 @@ struct DispatcherSchedule {
 impl Schedule for DispatcherSchedule {
     fn schedule(&self, poll: Box<dyn FnOnce() + Send>) {
         self.dispatcher.post(poll, self.priority);
+    }
+
+    fn schedule_runnable(&self, runnable: Runnable) {
+        self.dispatcher.post(move || runnable.run(), self.priority);
     }
 
     fn spawned(&self, task: AbortHandle) {
@@ -54,6 +60,54 @@ impl Schedule for DispatcherSchedule {
 const TASKS_PRUNED_AT: usize = 64;
 
 impl Dispatcher {
+    /// Returns a `!Send` [`ForegroundExecutor`] bound to this dispatcher at
+    /// [`DispatcherPriority::DEFAULT`].
+    ///
+    /// # Panics
+    /// When called from a thread other than the dispatcher thread.
+    pub fn foreground_executor(&self) -> ForegroundExecutor {
+        self.foreground_executor_with_priority(self.current_job_priority())
+    }
+
+    /// Returns a `!Send` [`ForegroundExecutor`] bound to this dispatcher at `priority`.
+    ///
+    /// # Panics
+    /// When called from a thread other than the dispatcher thread.
+    pub fn foreground_executor_with_priority(&self, priority: DispatcherPriority) -> ForegroundExecutor {
+        self.verify_access();
+        ForegroundExecutor::new(self.task_schedule(priority))
+    }
+
+    /// Returns a handle to the platform [`BackgroundExecutor`] for offloading `Send` compute and
+    /// I/O tasks off the UI thread (GCD `DISPATCH_QUEUE_PRIORITY_HIGH` on Apple platforms,
+    /// multi-core worker pool on Windows/Linux/Android).
+    #[inline]
+    pub fn background_executor() -> BackgroundExecutor {
+        BackgroundExecutor::new()
+    }
+
+    /// Spawns a `Send` async future onto the platform [`BackgroundExecutor`], keeping UI turns
+    /// non-blocking.
+    #[inline]
+    pub fn spawn_background<F>(&self, future: F) -> Task<F::Output>
+    where
+        F: Future + Send + 'static,
+        F::Output: Send + 'static,
+    {
+        Self::background_executor().spawn(future)
+    }
+
+    /// Runs a blocking/CPU-intensive `Send` closure on the platform [`BackgroundExecutor`] and
+    /// returns an awaitable [`Task`] for its result.
+    #[inline]
+    pub fn spawn_background_blocking<F, R>(&self, func: F) -> Task<R>
+    where
+        F: FnOnce() -> R + Send + 'static,
+        R: Send + 'static,
+    {
+        Self::background_executor().spawn_blocking(func)
+    }
+
     /// The schedule of the tasks of this dispatcher at `priority`: every poll of a task given to it
     /// is a job posted at that priority, and the dispatcher aborts the task when it shuts down;
     /// work that is not `Send` ([`Schedule::schedule_local`]) is a job posted with
@@ -256,5 +310,47 @@ impl Dispatcher {
                 task.abort();
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod executor_tests {
+    use super::*;
+    use ferroui_system::task::{block_on, snapshot_channel};
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    #[test]
+    fn dispatcher_foreground_and_background_executors_ping_pong_snapshots() {
+        let _scope = Dispatcher::unit_test_scope();
+        let dispatcher = Dispatcher::ui_thread();
+        let fg = dispatcher.foreground_executor();
+
+        let ui_sum = Rc::new(Cell::new(0u32));
+        let ui_sum_clone = ui_sum.clone();
+        let (tx, rx) = snapshot_channel::<u32>(4);
+
+        let bg_task = dispatcher.spawn_background(async move {
+            for chunk in [10u32, 20, 30] {
+                tx.send(chunk).await.unwrap();
+            }
+            3usize
+        });
+
+        let ui_task = fg.spawn(async move {
+            while let Some(chunk) = rx.recv().await {
+                ui_sum_clone.set(ui_sum_clone.get() + chunk);
+            }
+            ui_sum_clone.get()
+        });
+
+        // Drive background task to completion, then pump UI dispatcher jobs.
+        assert_eq!(block_on(bg_task).unwrap(), 3);
+        dispatcher.run_jobs(None);
+        assert_eq!(block_on(ui_task).unwrap(), 60);
+        assert_eq!(ui_sum.get(), 60);
+
+        let blocking = dispatcher.spawn_background_blocking(|| 7 * 6);
+        assert_eq!(block_on(blocking).unwrap(), 42);
     }
 }

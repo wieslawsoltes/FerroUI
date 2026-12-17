@@ -139,6 +139,10 @@ impl IRenderTimer for ThreadProxyRenderTimer {
             self.shared.auto_reset_event.set();
         }
     }
+
+    fn frame_pacer(&self) -> Option<Arc<super::FramePacer>> {
+        self.inner.frame_pacer()
+    }
 }
 
 impl Drop for ThreadProxyRenderTimer {
