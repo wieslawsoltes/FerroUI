@@ -19964,6 +19964,12 @@
       "pattern": "let\\ from\\ =\\ self\\.last_time\\.get\\(\\)\\.saturating_sub\\(start\\);"
     },
     {
+      "id": "src.ferro_ui_base.scroll_inertia_zero_elapsed_frame_keeps_fling_alive",
+      "file": "src/FerroUI.Base/input/gesture_recognizers/scroll_gesture_recognizer.rs",
+      "law": "FerroLean.Src.FerroUIBase.Input.scroll_inertia_zero_elapsed_frame_keeps_fling_alive",
+      "pattern": "if !frame\\.is_zero\\(\\)"
+    },
+    {
       "id": "src.ferro_ui_base.input_gesture_recognizers_swipe_gesture_recognizer_property_slot_precede",
       "file": "src/FerroUI.Base/input/gesture_recognizers/swipe_gesture_recognizer.rs",
       "law": "FerroLean.Src.FerroUIBase.InputFilesPart02.input_gesture_recognizers_swipe_gesture_recognizer_property_slot_precedence",
