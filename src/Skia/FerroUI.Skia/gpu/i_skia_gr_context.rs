@@ -188,7 +188,7 @@ pub(crate) fn retired_image_generation() -> u64 {
 /// Collects image unique IDs retired since `last_seen_generation`, advancing it to the latest
 /// generation. Returns `true` if the log overflowed past `last_seen_generation` and the caller
 /// should perform a full liveness sweep.
-#[cfg_attr(not(ferro_skia_graphite), allow(dead_code))]
+#[cfg_attr(not(any(ferro_skia_graphite, ferro_skia_ganesh_gl, ferro_skia_vulkan)), allow(dead_code))]
 pub(crate) fn collect_retired_image_ids(last_seen_generation: &mut u64, out: &mut Vec<u32>) -> bool {
     let current = retired_image_generation();
     if current == *last_seen_generation {
