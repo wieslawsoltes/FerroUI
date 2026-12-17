@@ -538,7 +538,9 @@ fn window_compare_frame_reports_counts_bounds_and_diff_image() {
     assert_eq!((bx, by, bw, bh), (0, 0, 0, 0));
 
     // Modify window content and compare again: expect non-zero diffs, tight bounds, and diff image.
-    let content = ferro_get_handle(win, property("Content"));
+    let mut content: FerroHandle = 0;
+    // SAFETY: `content` is a valid writable out-parameter.
+    ok(unsafe { ferro_get_handle(win, property("Content"), &mut content) }, "get content");
     assert!(content != 0);
     let new_border = create("Border");
     set_f64(new_border, "Width", 120.0);
