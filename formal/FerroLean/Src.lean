@@ -106,6 +106,7 @@ import FerroLean.Src.FerroUIReactiveUITesting
 import FerroLean.Src.FerroUIReloadProtocol
 import FerroLean.Src.FerroUIRemoteProtocol
 import FerroLean.Src.FerroUIRendering3D
+import FerroLean.Src.FerroUIResourcesWeb
 import FerroLean.Src.FerroUISplat
 import FerroLean.Src.FerroUISvg
 import FerroLean.Src.FerroUISystem
