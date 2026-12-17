@@ -3834,6 +3834,7 @@ dependencies = [
  "ferroui-microcom",
  "ferroui-opengl",
  "ferroui-skia",
+ "ferroui-system",
  "microcom-codegen",
  "objc2",
  "objc2-foundation",
