@@ -2,13 +2,13 @@
 //! (docs/porting/native-text-services.md, #1792). Not in the original: there a text control
 //! always shows its `ContextFlyout` or `SelectionFlyout`.
 
-use crate::{Control, TopLevel};
+use crate::{Control, FeedbackAction, PlatformFeedbackExtensions, TopLevel};
 use ferroui_base::input::ContextRequestedEventArgs;
 use ferroui_base::platform::{
     IOptionalFeatureProvider, ITextMenuImpl, TextMenuCommand, TextMenuCommands, TextMenuKind, TextMenuRequest,
 };
 use ferroui_base::WeakRef;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use ferroui_base::{
     ferro_properties, ferro_property, ferro_static_type, AttachedProperty, FerroProperty, Rect,
     StyledPropertyOptions, Visual,
@@ -83,6 +83,8 @@ impl TextMenu {
     /// a control that asks for a context menu on behalf of every control (the context flyout of
     /// any control) does not keep the text controls in an application without them.
     pub(crate) fn register_text_control(show: ShowTextMenu, hide: Option<HideTextMenu>) {
+        SHOW_FOR_CONTEXT_REQUEST.set(Some(Self::try_show_for_context_request_impl));
+        HIDE_FOR_CONTROL.set(Some(Self::hide_for_impl));
         TEXT_CONTROLS.with(|controls| controls.borrow_mut().push(TextControl { show, hide }));
     }
 
@@ -105,6 +107,10 @@ impl TextMenu {
     /// the keyboard; a long press is a touch request. Returns whether it is shown; the request is
     /// then handled and the control's flyout does not open.
     pub(crate) fn try_show_for_context_request(control: &Control, e: &ContextRequestedEventArgs) -> bool {
+        SHOW_FOR_CONTEXT_REQUEST.get().is_some_and(|show| show(control, e))
+    }
+
+    fn try_show_for_context_request_impl(control: &Control, e: &ContextRequestedEventArgs) -> bool {
         // No text control class is initialised on this thread, so `control` is none.
         if Self::text_control(0).is_none() {
             return false;
@@ -119,6 +125,9 @@ impl TextMenu {
         let mut index = 0;
         while let Some(text_control) = Self::text_control(index) {
             if let Some(shown) = (text_control.show)(control, e, kind) {
+                if shown && e.is_holding() {
+                    control.perform_feedback(FeedbackAction::hold());
+                }
                 return shown;
             }
             index += 1;
@@ -187,8 +196,20 @@ impl TextMenu {
         }
     }
 
+    /// A context cancel on a control: closes an open platform text menu only when a text control
+    /// or `TextMenu::show` has registered a hide hook on this thread.
+    pub(crate) fn hide_for_context_cancel(control: &Control) {
+        if let Some(hide) = HIDE_FOR_CONTROL.get() {
+            hide(control);
+        }
+    }
+
     /// A context cancel on a text control: its open menu of the platform closes.
     pub fn hide_for(control: &Control) {
+        Self::hide_for_impl(control);
+    }
+
+    fn hide_for_impl(control: &Control) {
         let mut index = 0;
         while let Some(text_control) = Self::text_control(index) {
             if text_control.hide.is_some_and(|hide| hide(control)) {
@@ -261,6 +282,7 @@ impl TextMenu {
         if !menu.show(request) {
             return false;
         }
+        HIDE_FOR_CONTROL.set(Some(Self::hide_for_impl));
         OPEN.with(|open| *open.borrow_mut() = Some((owner, menu)));
         true
     }
@@ -319,6 +341,12 @@ struct TextControl {
 }
 
 ferroui_base::ferro_thread_local! {
+    /// Dispatch hook set by [`TextMenu::register_text_control`] so `PopupFlyoutBase` does not
+    /// retain `TextMenu`, `ITextMenuImpl`, or `TextMenu.UseSystemMenu` in apps without text controls.
+    static SHOW_FOR_CONTEXT_REQUEST: Cell<Option<fn(&Control, &ContextRequestedEventArgs) -> bool>> =
+        const { Cell::new(None) };
+    /// Hide hook set by [`TextMenu::register_text_control`] and [`TextMenu::show`].
+    static HIDE_FOR_CONTROL: Cell<Option<fn(&Control)>> = const { Cell::new(None) };
     /// The text control classes initialised on the thread, in the order of their initialisation.
     static TEXT_CONTROLS: RefCell<Vec<TextControl>> = const { RefCell::new(Vec::new()) };
     /// The text control (other than a text box, which keeps its own) whose menu of the platform
