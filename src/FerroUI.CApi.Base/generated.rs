@@ -1993,6 +1993,20 @@ pub mod enums {
             8 => Ok(::ferroui_base::input::text_input::TextInputContentType::Password),
             9 => Ok(::ferroui_base::input::text_input::TextInputContentType::Social),
             10 => Ok(::ferroui_base::input::text_input::TextInputContentType::Search),
+            11 => Ok(::ferroui_base::input::text_input::TextInputContentType::UserName),
+            12 => Ok(::ferroui_base::input::text_input::TextInputContentType::NewPassword),
+            13 => Ok(::ferroui_base::input::text_input::TextInputContentType::OneTimeCode),
+            14 => Ok(::ferroui_base::input::text_input::TextInputContentType::TelephoneNumber),
+            15 => Ok(::ferroui_base::input::text_input::TextInputContentType::GivenName),
+            16 => Ok(::ferroui_base::input::text_input::TextInputContentType::MiddleName),
+            17 => Ok(::ferroui_base::input::text_input::TextInputContentType::FamilyName),
+            18 => Ok(::ferroui_base::input::text_input::TextInputContentType::StreetAddress),
+            19 => Ok(::ferroui_base::input::text_input::TextInputContentType::AddressLine1),
+            20 => Ok(::ferroui_base::input::text_input::TextInputContentType::AddressLine2),
+            21 => Ok(::ferroui_base::input::text_input::TextInputContentType::AddressCity),
+            22 => Ok(::ferroui_base::input::text_input::TextInputContentType::AddressState),
+            23 => Ok(::ferroui_base::input::text_input::TextInputContentType::PostalCode),
+            24 => Ok(::ferroui_base::input::text_input::TextInputContentType::CountryName),
             _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
         }
     }
@@ -2011,6 +2025,20 @@ pub mod enums {
             ::ferroui_base::input::text_input::TextInputContentType::Password => 8,
             ::ferroui_base::input::text_input::TextInputContentType::Social => 9,
             ::ferroui_base::input::text_input::TextInputContentType::Search => 10,
+            ::ferroui_base::input::text_input::TextInputContentType::UserName => 11,
+            ::ferroui_base::input::text_input::TextInputContentType::NewPassword => 12,
+            ::ferroui_base::input::text_input::TextInputContentType::OneTimeCode => 13,
+            ::ferroui_base::input::text_input::TextInputContentType::TelephoneNumber => 14,
+            ::ferroui_base::input::text_input::TextInputContentType::GivenName => 15,
+            ::ferroui_base::input::text_input::TextInputContentType::MiddleName => 16,
+            ::ferroui_base::input::text_input::TextInputContentType::FamilyName => 17,
+            ::ferroui_base::input::text_input::TextInputContentType::StreetAddress => 18,
+            ::ferroui_base::input::text_input::TextInputContentType::AddressLine1 => 19,
+            ::ferroui_base::input::text_input::TextInputContentType::AddressLine2 => 20,
+            ::ferroui_base::input::text_input::TextInputContentType::AddressCity => 21,
+            ::ferroui_base::input::text_input::TextInputContentType::AddressState => 22,
+            ::ferroui_base::input::text_input::TextInputContentType::PostalCode => 23,
+            ::ferroui_base::input::text_input::TextInputContentType::CountryName => 24,
         }
     }
 
@@ -4423,6 +4451,23 @@ pub mod enums {
             ::ferroui_base::platform::SurfaceOrientation::Rotation90 => 1,
             ::ferroui_base::platform::SurfaceOrientation::Rotation180 => 2,
             ::ferroui_base::platform::SurfaceOrientation::Rotation270 => 3,
+        }
+    }
+
+    /// The member of `ferroui_base::platform::TextMenuKind` with the value `value`.
+    pub fn text_menu_kind_from(value: i32) -> Outcome<::ferroui_base::platform::TextMenuKind> {
+        match value {
+            0 => Ok(::ferroui_base::platform::TextMenuKind::Touch),
+            1 => Ok(::ferroui_base::platform::TextMenuKind::Context),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::TextMenuKind`.
+    pub fn text_menu_kind_to(value: ::ferroui_base::platform::TextMenuKind) -> i32 {
+        match value {
+            ::ferroui_base::platform::TextMenuKind::Touch => 0,
+            ::ferroui_base::platform::TextMenuKind::Context => 1,
         }
     }
 
@@ -8510,6 +8555,44 @@ impl FerroBaseAccentColorShades {
     /// The C struct of a struct of the framework.
     pub fn from_rust(value: &::ferroui_base::platform::AccentColorShades) -> Self {
         Self { dark1: crate::FerroBaseColor::from_rust(&value.dark1), dark2: crate::FerroBaseColor::from_rust(&value.dark2), dark3: crate::FerroBaseColor::from_rust(&value.dark3), light1: crate::FerroBaseColor::from_rust(&value.light1), light2: crate::FerroBaseColor::from_rust(&value.light2), light3: crate::FerroBaseColor::from_rust(&value.light3) }
+    }
+}
+
+/// `ferroui_base::platform::AutofillFieldId` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroBaseAutofillFieldId {
+    pub field0: u64,
+}
+
+impl FerroBaseAutofillFieldId {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_base::platform::AutofillFieldId> {
+        Ok(::ferroui_base::platform::AutofillFieldId(self.field0))
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_base::platform::AutofillFieldId) -> Self {
+        Self { field0: value.0 }
+    }
+}
+
+/// `ferroui_base::platform::AutofillSessionId` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroBaseAutofillSessionId {
+    pub field0: u64,
+}
+
+impl FerroBaseAutofillSessionId {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_base::platform::AutofillSessionId> {
+        Ok(::ferroui_base::platform::AutofillSessionId(self.field0))
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_base::platform::AutofillSessionId) -> Self {
+        Self { field0: value.0 }
     }
 }
 
@@ -17710,6 +17793,21 @@ pub unsafe extern "C" fn ferro_i_render_target_bitmap_impl_create_drawing_contex
     })
 }
 
+/// Calls `ferroui_base::platform::ICredentialImpl::is_supported` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_credential_impl_is_supported(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::ICredentialImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::ICredentialImpl::is_supported(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::IDrawingContextImpl::transform` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_drawing_context_impl_transform(this: FerroHandle, out: *mut crate::FerroBaseMatrix) -> FerroStatus {
@@ -20706,6 +20804,93 @@ pub unsafe extern "C" fn ferro_i_runtime_platform_get_runtime_info(this: FerroHa
     })
 }
 
+/// Calls `ferroui_base::platform::IAutofillImpl::begin_session` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_autofill_impl_begin_session(this: FerroHandle, session: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let session = crate::opaque::clone_value::<::ferroui_base::platform::AutofillSession>(session)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IAutofillImpl, _>(this, |receiver| {
+            ::ferroui_base::platform::IAutofillImpl::begin_session(receiver, session);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IAutofillImpl::focus_changed` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_autofill_impl_focus_changed(this: FerroHandle, session: crate::FerroBaseAutofillSessionId, field: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IAutofillImpl, _>(this, |receiver| {
+            crate::opaque::optional_with::<::ferroui_base::platform::AutofillField, _>(field, |field| {
+                ::ferroui_base::platform::IAutofillImpl::focus_changed(receiver, session.into_rust()?, field);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IAutofillImpl::value_changed` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_autofill_impl_value_changed(this: FerroHandle, session: crate::FerroBaseAutofillSessionId, field: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IAutofillImpl, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::platform::AutofillField, _>(field, |field| {
+                ::ferroui_base::platform::IAutofillImpl::value_changed(receiver, session.into_rust()?, field);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IAutofillImpl::commit` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_autofill_impl_commit(this: FerroHandle, session: crate::FerroBaseAutofillSessionId) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IAutofillImpl, _>(this, |receiver| {
+            ::ferroui_base::platform::IAutofillImpl::commit(receiver, session.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IAutofillImpl::cancel` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_autofill_impl_cancel(this: FerroHandle, session: crate::FerroBaseAutofillSessionId) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IAutofillImpl, _>(this, |receiver| {
+            ::ferroui_base::platform::IAutofillImpl::cancel(receiver, session.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IAutofillImpl::is_password_service` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_autofill_impl_is_password_service(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IAutofillImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IAutofillImpl::is_password_service(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::IFontManagerImpl::get_default_font_family_name` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_font_manager_impl_get_default_font_family_name(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -20761,6 +20946,63 @@ pub extern "C" fn ferro_i_font_manager_impl_dispose(this: FerroHandle) -> FerroS
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IFontManagerImpl, _>(this, |receiver| {
             ::ferroui_base::platform::IFontManagerImpl::dispose(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::ITextMenuImpl::show` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_text_menu_impl_show(this: FerroHandle, request: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let request = crate::opaque::clone_value::<::ferroui_base::platform::TextMenuRequest>(request)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::ITextMenuImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::ITextMenuImpl::show(receiver, request);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::ITextMenuImpl::update_anchor` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_text_menu_impl_update_anchor(this: FerroHandle, anchor: crate::FerroBaseRect) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::ITextMenuImpl, _>(this, |receiver| {
+            ::ferroui_base::platform::ITextMenuImpl::update_anchor(receiver, anchor.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::ITextMenuImpl::hide` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_text_menu_impl_hide(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::ITextMenuImpl, _>(this, |receiver| {
+            ::ferroui_base::platform::ITextMenuImpl::hide(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::ITextMenuImpl::is_open` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_text_menu_impl_is_open(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::ITextMenuImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::ITextMenuImpl::is_open(receiver);
+            out.set(result);
             Ok(())
         })?;
         Ok(())
@@ -46296,6 +46538,30 @@ pub unsafe extern "C" fn ferro_raw_text_input_event_args_text(this: FerroHandle,
             buffer.set(result)?;
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::text_input::TextInputContentType::keyboard_content_type` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_input_content_type_keyboard_content_type(this: i32, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::enums::text_input_content_type_from(this)?;
+        let result = ::ferroui_base::input::text_input::TextInputContentType::keyboard_content_type(receiver);
+        out.set(crate::enums::text_input_content_type_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::text_input::TextInputContentType::is_password` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_input_content_type_is_password(this: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::enums::text_input_content_type_from(this)?;
+        let result = ::ferroui_base::input::text_input::TextInputContentType::is_password(receiver);
+        out.set(result);
         Ok(())
     })
 }
@@ -79618,6 +79884,114 @@ pub unsafe extern "C" fn ferro_vector4_transform_vector2(position: crate::FerroB
     })
 }
 
+/// Calls `ferroui_base::platform::PasskeyCreationOptions::from_json` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_passkey_creation_options_from_json(json: *const c_char, json_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let json = unsafe { shim::text(json, json_length) }?;
+        let result = ::ferroui_base::platform::PasskeyCreationOptions::from_json(json);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::PasskeyCreationOptions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PasskeyCreationOptions::json` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_passkey_creation_options_json(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::platform::PasskeyCreationOptions, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::PasskeyCreationOptions::json(receiver);
+            buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PasskeyCreationOptions::validate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_passkey_creation_options_validate(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::platform::PasskeyCreationOptions, _>(this, |receiver| {
+            if let Err(error) = ::ferroui_base::platform::PasskeyCreationOptions::validate(receiver) {
+            return Err(shim::failed_display(&error));
+        }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PasskeyRequestOptions::from_json` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_passkey_request_options_from_json(json: *const c_char, json_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let json = unsafe { shim::text(json, json_length) }?;
+        let result = ::ferroui_base::platform::PasskeyRequestOptions::from_json(json);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::PasskeyRequestOptions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PasskeyRequestOptions::json` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_passkey_request_options_json(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::platform::PasskeyRequestOptions, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::PasskeyRequestOptions::json(receiver);
+            buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PasskeyRequestOptions::validate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_passkey_request_options_validate(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::platform::PasskeyRequestOptions, _>(this, |receiver| {
+            if let Err(error) = ::ferroui_base::platform::PasskeyRequestOptions::validate(receiver) {
+            return Err(shim::failed_display(&error));
+        }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PasskeyRegistration::validate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_passkey_registration_validate(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::platform::PasskeyRegistration, _>(this, |receiver| {
+            if let Err(error) = ::ferroui_base::platform::PasskeyRegistration::validate(receiver) {
+            return Err(shim::failed_display(&error));
+        }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PasskeyAssertion::validate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_passkey_assertion_validate(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::platform::PasskeyAssertion, _>(this, |receiver| {
+            if let Err(error) = ::ferroui_base::platform::PasskeyAssertion::validate(receiver) {
+            return Err(shim::failed_display(&error));
+        }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::PlatformRenderTargetState::READY` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_platform_render_target_state_ready(out: *mut crate::FerroBasePlatformRenderTargetState) -> FerroStatus {
@@ -81466,6 +81840,132 @@ pub extern "C" fn ferro_standard_runtime_platform_services_register(assembly: Fe
             ::ferroui_base::platform::StandardRuntimePlatformServices::register(assembly);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::TextMenuCommands::NONE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_menu_commands_none(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::TextMenuCommands::NONE;
+        out.set(crate::opaque::insert::<::ferroui_base::platform::TextMenuCommands>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::TextMenuCommands::CUT` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_menu_commands_cut(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::TextMenuCommands::CUT;
+        out.set(crate::opaque::insert::<::ferroui_base::platform::TextMenuCommands>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::TextMenuCommands::COPY` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_menu_commands_copy(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::TextMenuCommands::COPY;
+        out.set(crate::opaque::insert::<::ferroui_base::platform::TextMenuCommands>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::TextMenuCommands::PASTE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_menu_commands_paste(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::TextMenuCommands::PASTE;
+        out.set(crate::opaque::insert::<::ferroui_base::platform::TextMenuCommands>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::TextMenuCommands::SELECT_ALL` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_menu_commands_select_all(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::TextMenuCommands::SELECT_ALL;
+        out.set(crate::opaque::insert::<::ferroui_base::platform::TextMenuCommands>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::TextMenuCommands::UNDO` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_menu_commands_undo(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::TextMenuCommands::UNDO;
+        out.set(crate::opaque::insert::<::ferroui_base::platform::TextMenuCommands>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::TextMenuCommands::REDO` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_menu_commands_redo(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::TextMenuCommands::REDO;
+        out.set(crate::opaque::insert::<::ferroui_base::platform::TextMenuCommands>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::TextMenuCommands::DELETE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_menu_commands_delete(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::TextMenuCommands::DELETE;
+        out.set(crate::opaque::insert::<::ferroui_base::platform::TextMenuCommands>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::TextMenuCommands::contains` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_menu_commands_contains(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::TextMenuCommands>(this)?;
+        let other = crate::opaque::clone_value::<::ferroui_base::platform::TextMenuCommands>(other)?;
+        let result = ::ferroui_base::platform::TextMenuCommands::contains(receiver, other);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::TextMenuCommands::is_empty` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_menu_commands_is_empty(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::TextMenuCommands>(this)?;
+        let result = ::ferroui_base::platform::TextMenuCommands::is_empty(receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::TextMenuCommands::with` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_menu_commands_with(this: FerroHandle, other: FerroHandle, condition: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::TextMenuCommands>(this)?;
+        let other = crate::opaque::clone_value::<::ferroui_base::platform::TextMenuCommands>(other)?;
+        let result = ::ferroui_base::platform::TextMenuCommands::with(receiver, other, condition);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::TextMenuCommands>(result));
         Ok(())
     })
 }
@@ -131076,6 +131576,18 @@ pub extern "C" fn ferro_type_info_ensure_class_init(this: FerroHandle) -> FerroS
     shim::run(|| {
         crate::opaque::with::<::ferroui_base::TypeInfo, _>(this, |receiver| {
             ::ferroui_base::TypeInfo::ensure_class_init(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::TypeInfo::ensure_first_use_properties` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_type_info_ensure_first_use_properties(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::TypeInfo, _>(this, |receiver| {
+            ::ferroui_base::TypeInfo::ensure_first_use_properties(receiver);
             Ok(())
         })?;
         Ok(())

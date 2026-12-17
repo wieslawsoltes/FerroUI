@@ -65,6 +65,26 @@
 #define FERRO_IOS_POINTER_KIND_BUTTON 0
 #define FERRO_IOS_POINTER_KIND_TEXT 1
 
+/* The members of `ferroui_ios::text_input_responder::AutofillTextContentType`. */
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_USERNAME 0
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_PASSWORD 1
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_NEW_PASSWORD 2
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_ONE_TIME_CODE 3
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_EMAIL_ADDRESS 4
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_TELEPHONE_NUMBER 5
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_URL 6
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_NAME 7
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_GIVEN_NAME 8
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_MIDDLE_NAME 9
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_FAMILY_NAME 10
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_FULL_STREET_ADDRESS 11
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_STREET_ADDRESS_LINE1 12
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_STREET_ADDRESS_LINE2 13
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_ADDRESS_CITY 14
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_ADDRESS_STATE 15
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_POSTAL_CODE 16
+#define FERRO_IOS_AUTOFILL_TEXT_CONTENT_TYPE_COUNTRY_NAME 17
+
 /* The members of `ferroui_ios::text_input_responder::ReturnKeyAction`. */
 #define FERRO_IOS_RETURN_KEY_ACTION_NONE 0
 #define FERRO_IOS_RETURN_KEY_ACTION_MOVE_FOCUS_NEXT 1
@@ -496,6 +516,10 @@ FerroStatus ferro_ios_keyboard_type_of(FerroHandle options, int64_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_keyboard_type_with_scope(FerroHandle options, bool has_scope, int32_t scope, int64_t* out);
 
+// Calls `ferroui_ios::text_input_responder::autofill_text_content_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_autofill_text_content_type(int32_t content_type, bool is_password, int32_t* out, bool* present);
+
 // Calls `ferroui_ios::text_input_responder::return_key_type_of`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_return_key_type_of(FerroHandle options, int64_t* out);
@@ -708,6 +732,28 @@ FerroStatus ferro_i_ferro_view_controller_safe_area_padding_changed(FerroHandle 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_safe_area_padding_of(FerroBaseSize size, FerroBaseRect frame, FerroBaseThickness* out);
 
+// Calls `ferroui_ios::webauthn_json::base64url_encode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_base64url_encode(const uint8_t* bytes, int64_t bytes_count, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_ios::webauthn_json::attachment_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_attachment_name(bool has_attachment, int64_t attachment, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_ios::webauthn_json::registration`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_registration(const uint8_t* credential_id, int64_t credential_id_count, const uint8_t* client_data_json, int64_t client_data_json_count, const uint8_t* attestation_object, int64_t attestation_object_count, bool has_attachment, const char* attachment, int64_t attachment_length, FerroHandle* out);
+
+// `ASAuthorizationErrorDomain`. Any thread.
+//
+// Calls `ferroui_ios::webauthn_json::AUTHORIZATION_ERROR_DOMAIN`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_authorization_error_domain(char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_ios::webauthn_json::credential_error`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_credential_error(const char* domain, int64_t domain_length, int64_t code, const char* description, int64_t description_length, FerroHandle* out);
+
 // Calls `ferroui_ios::activatable_lifetime::ActivatableLifetime::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_activatable_lifetime_new(FerroHandle app_delegate, FerroHandle* out);
@@ -795,6 +841,26 @@ FerroStatus ferro_view_controller_state_prefers_status_bar_hidden_or(FerroHandle
 // Calls `ferroui_ios::view_controller::ViewControllerState::view_did_layout_subviews`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_view_controller_state_view_did_layout_subviews(FerroHandle this, FerroBaseSize size, FerroBaseRect frame);
+
+// Calls `ferroui_ios::webauthn_json::Json::parse`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_json_parse(const char* text, int64_t text_length, FerroHandle* out);
+
+// Calls `ferroui_ios::webauthn_json::Json::get`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_json_get(FerroHandle this, const char* key, int64_t key_length, FerroHandle* out);
+
+// Calls `ferroui_ios::webauthn_json::Json::as_str`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_json_as_str(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_ios::webauthn_json::CreationRequest::from_json`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_creation_request_from_json(const char* json, int64_t json_length, FerroHandle* out);
+
+// Calls `ferroui_ios::webauthn_json::AssertionRequest::from_json`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_assertion_request_from_json(const char* json, int64_t json_length, FerroHandle* out);
 
 #ifdef __cplusplus
 }

@@ -555,7 +555,7 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = -899287299476857910
+_API_FINGERPRINT = -3114398089081400856
 _SELECTION_FINGERPRINT = 0
 
 
@@ -9543,6 +9543,19 @@ class TopLevel(ContentControl):
     def frame_size(self) -> str:
         """FrameSize. Defines the `FrameSize` property."""
         return _get_str(self.handle, 336)
+
+    @staticmethod
+    def get_auto_input_pane_padding(target: "FerroObject") -> bool:
+        """TopLevel.AutoInputPanePadding (attached). Defines the AutoInputPanePadding attached
+        property: whether the main view of the top-level gets bottom padding for the part of it
+        the input pane (the soft keyboard) covers, so that the focused element can be scrolled
+        above it (#1810). Not in the original.
+        """
+        return _get_bool(target.handle, 1163)
+
+    @staticmethod
+    def set_auto_input_pane_padding(target: "FerroObject", value: bool) -> None:
+        _set_bool(target.handle, 1163, value)
 
     @staticmethod
     def get_auto_safe_area_padding(target: "FerroObject") -> bool:

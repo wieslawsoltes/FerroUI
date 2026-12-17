@@ -557,6 +557,141 @@
       "path": "ferroui_svg::AsyncSvgImage::from_uri",
       "kind": "constructor",
       "reason": "Rust convenience constructor taking `Option<url::Url>` (#2361); C callers construct `AsyncSvgImage` via `ferro_async_svg_image_from_request`."
+    },
+    {
+      "path": "ferroui_base::platform::ICredentialImpl::create_passkey",
+      "kind": "trait_method",
+      "reason": "Async passkey creation returning `LocalBoxFuture` (#1983); C ABI async operation lowering follows #2073."
+    },
+    {
+      "path": "ferroui_base::platform::ICredentialImpl::get_passkey",
+      "kind": "trait_method",
+      "reason": "Async passkey assertion returning `LocalBoxFuture` (#1983); C ABI async operation lowering follows #2073."
+    },
+    {
+      "path": "ferroui_base::platform::ICredentialImpl::is_conditional_mediation_available",
+      "kind": "trait_method",
+      "reason": "Async conditional mediation probe returning `LocalBoxFuture` (#1983); C ABI async operation lowering follows #2073."
+    },
+    {
+      "path": "ferroui_base::platform::ICredentialImpl::get_passkey_conditional",
+      "kind": "trait_method",
+      "reason": "Async conditional passkey assertion returning `LocalBoxFuture` (#1983); C ABI async operation lowering follows #2073."
+    },
+    {
+      "path": "ferroui_base::platform::PasskeyCreationOptions::new",
+      "kind": "constructor",
+      "reason": "Rust convenience constructor taking `String` fields (#1983); C callers use `ferro_passkey_creation_options_from_json`."
+    },
+    {
+      "path": "ferroui_base::platform::PasskeyRequestOptions::new",
+      "kind": "constructor",
+      "reason": "Rust convenience constructor taking `String` fields (#1983); C callers use `ferro_passkey_request_options_from_json`."
+    },
+    {
+      "path": "ferroui_base::TypeInfo::with_first_use_properties",
+      "kind": "method",
+      "reason": "Conditional reflection builder helper gated behind `full-reflection` / `test` (#1804); internal type-info hook."
+    },
+    {
+      "path": "ferroui_controls::CredentialManager::create_passkey",
+      "kind": "static_method",
+      "reason": "Async passkey creation helper returning `LocalBoxFuture` (#1983); C ABI async operation lowering follows #2073."
+    },
+    {
+      "path": "ferroui_controls::CredentialManager::get_passkey",
+      "kind": "static_method",
+      "reason": "Async passkey assertion helper returning `LocalBoxFuture` (#1983); C ABI async operation lowering follows #2073."
+    },
+    {
+      "path": "ferroui_controls::CredentialManager::is_conditional_mediation_available",
+      "kind": "static_method",
+      "reason": "Async conditional mediation probe returning `LocalBoxFuture` (#1983); C ABI async operation lowering follows #2073."
+    },
+    {
+      "path": "ferroui_controls::CredentialManager::get_passkey_conditional",
+      "kind": "static_method",
+      "reason": "Async conditional passkey assertion helper returning `LocalBoxFuture` (#1983); C ABI async operation lowering follows #2073."
+    },
+    {
+      "path": "ferroui_view::prelude::TopLevelProps::auto_input_pane_padding",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder method consuming `self` (#1813); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::AttachedProps::autofill_is_enabled",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder attached-property method consuming `self` (#1904); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::AttachedProps::autofill_group",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder attached-property method consuming `self` (#1904); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::AttachedProps::text_menu_use_system_menu",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder attached-property method consuming `self` (#1804); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::AttachedProps::top_level_auto_input_pane_padding",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder attached-property method consuming `self` (#1813); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_ios::ios_credentials::IosCredentials",
+      "kind": "struct",
+      "reason": "iOS-only `ASAuthorizationController` bridge struct (#2000); internal platform service registered via `ICredentialImpl`."
+    },
+    {
+      "path": "ferroui_ios::ios_credentials::IosCredentials::new",
+      "kind": "constructor",
+      "reason": "iOS-only constructor taking `Weak<FerroView>` (#2000); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::webauthn_json::base64url_decode",
+      "kind": "function",
+      "reason": "Internal WebAuthn helper returning `Option<Vec<u8>>` (#2000); internal iOS JSON codec."
+    },
+    {
+      "path": "ferroui_ios::webauthn_json::assertion",
+      "kind": "function",
+      "reason": "Internal WebAuthn helper taking `Option<&[u8]>` (#2000); internal iOS JSON codec."
+    },
+    {
+      "path": "ferroui_ios::webauthn_json::Json::as_array",
+      "kind": "method",
+      "reason": "Internal WebAuthn JSON slice accessor returning `Option<&[Json]>` (#2000); internal iOS JSON codec."
+    },
+    {
+      "path": "ferroui_browser::interop::autofill_helper::on_fill",
+      "kind": "function",
+      "reason": "Browser `#[cfg(feature = \"autofill\")]` JS interop callback (#1934); internal Emscripten bridge."
+    },
+    {
+      "path": "ferroui_browser::interop::autofill_helper::on_submit",
+      "kind": "function",
+      "reason": "Browser `#[cfg(feature = \"autofill\")]` JS interop callback (#1934); internal Emscripten bridge."
+    },
+    {
+      "path": "ferroui_browser::interop::passkeys_helper::create",
+      "kind": "function",
+      "reason": "Browser WebAuthn JS bridge returning `PromiseFuture` (#1994); internal Emscripten bridge."
+    },
+    {
+      "path": "ferroui_browser::interop::passkeys_helper::get",
+      "kind": "function",
+      "reason": "Browser WebAuthn JS bridge returning `PromiseFuture` (#1994); internal Emscripten bridge."
+    },
+    {
+      "path": "ferroui_browser::interop::passkeys_helper::get_conditional",
+      "kind": "function",
+      "reason": "Browser WebAuthn JS bridge returning `PromiseFuture` (#1994); internal Emscripten bridge."
+    },
+    {
+      "path": "ferroui_browser::interop::passkeys_helper::is_conditional_mediation_available",
+      "kind": "function",
+      "reason": "Browser WebAuthn JS bridge returning `PromiseFuture` (#1994); internal Emscripten bridge."
     }
   ]
 }

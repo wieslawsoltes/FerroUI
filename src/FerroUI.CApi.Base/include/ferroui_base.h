@@ -812,6 +812,20 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_PASSWORD 8
 #define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_SOCIAL 9
 #define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_SEARCH 10
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_USER_NAME 11
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_NEW_PASSWORD 12
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_ONE_TIME_CODE 13
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_TELEPHONE_NUMBER 14
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_GIVEN_NAME 15
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_MIDDLE_NAME 16
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_FAMILY_NAME 17
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_STREET_ADDRESS 18
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_ADDRESS_LINE1 19
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_ADDRESS_LINE2 20
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_ADDRESS_CITY 21
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_ADDRESS_STATE 22
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_POSTAL_CODE 23
+#define FERRO_BASE_TEXT_INPUT_CONTENT_TYPE_COUNTRY_NAME 24
 
 /* The members of `ferroui_base::input::text_input::TextInputMethodError`. */
 #define FERRO_BASE_TEXT_INPUT_METHOD_ERROR_UNAVAILABLE 0
@@ -1643,6 +1657,10 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_SURFACE_ORIENTATION_ROTATION90 1
 #define FERRO_BASE_SURFACE_ORIENTATION_ROTATION180 2
 #define FERRO_BASE_SURFACE_ORIENTATION_ROTATION270 3
+
+/* The members of `ferroui_base::platform::TextMenuKind`. */
+#define FERRO_BASE_TEXT_MENU_KIND_TOUCH 0
+#define FERRO_BASE_TEXT_MENU_KIND_CONTEXT 1
 
 /* The members of `ferroui_base::platform::jump_list::JumpListItemKind`. */
 #define FERRO_BASE_JUMP_LIST_ITEM_KIND_ARGUMENTS 0
@@ -2994,6 +3012,16 @@ typedef struct FerroBaseAccentColorShades {
     FerroBaseColor light2;
     FerroBaseColor light3;
 } FerroBaseAccentColorShades;
+
+/* `ferroui_base::platform::AutofillFieldId` as a C struct. */
+typedef struct FerroBaseAutofillFieldId {
+    uint64_t field0;
+} FerroBaseAutofillFieldId;
+
+/* `ferroui_base::platform::AutofillSessionId` as a C struct. */
+typedef struct FerroBaseAutofillSessionId {
+    uint64_t field0;
+} FerroBaseAutofillSessionId;
 
 /* `ferroui_base::platform::EffectRasterRegion` as a C struct. */
 typedef struct FerroBaseEffectRasterRegion {
@@ -5656,6 +5684,10 @@ FerroStatus ferro_i_readable_bitmap_impl_lock(FerroHandle this, FerroHandle* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_render_target_bitmap_impl_create_drawing_context(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_base::platform::ICredentialImpl::is_supported`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_credential_impl_is_supported(FerroHandle this, bool* out);
+
 // Calls `ferroui_base::platform::IDrawingContextImpl::transform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_drawing_context_impl_transform(FerroHandle this, FerroBaseMatrix* out);
@@ -6451,6 +6483,30 @@ FerroStatus ferro_i_drawing_context_with_acrylic_like_support_draw_rectangle_wit
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_runtime_platform_get_runtime_info(FerroHandle this, FerroBaseRuntimePlatformInfo* out);
 
+// Calls `ferroui_base::platform::IAutofillImpl::begin_session`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_autofill_impl_begin_session(FerroHandle this, FerroHandle session);
+
+// Calls `ferroui_base::platform::IAutofillImpl::focus_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_autofill_impl_focus_changed(FerroHandle this, FerroBaseAutofillSessionId session, FerroHandle field);
+
+// Calls `ferroui_base::platform::IAutofillImpl::value_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_autofill_impl_value_changed(FerroHandle this, FerroBaseAutofillSessionId session, FerroHandle field);
+
+// Calls `ferroui_base::platform::IAutofillImpl::commit`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_autofill_impl_commit(FerroHandle this, FerroBaseAutofillSessionId session);
+
+// Calls `ferroui_base::platform::IAutofillImpl::cancel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_autofill_impl_cancel(FerroHandle this, FerroBaseAutofillSessionId session);
+
+// Calls `ferroui_base::platform::IAutofillImpl::is_password_service`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_autofill_impl_is_password_service(FerroHandle this, bool* out);
+
 // Calls `ferroui_base::platform::IFontManagerImpl::get_default_font_family_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_font_manager_impl_get_default_font_family_name(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
@@ -6466,6 +6522,22 @@ FerroStatus ferro_i_font_manager_impl_try_create_glyph_typeface(FerroHandle this
 // Calls `ferroui_base::platform::IFontManagerImpl::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_font_manager_impl_dispose(FerroHandle this);
+
+// Calls `ferroui_base::platform::ITextMenuImpl::show`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_text_menu_impl_show(FerroHandle this, FerroHandle request, bool* out);
+
+// Calls `ferroui_base::platform::ITextMenuImpl::update_anchor`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_text_menu_impl_update_anchor(FerroHandle this, FerroBaseRect anchor);
+
+// Calls `ferroui_base::platform::ITextMenuImpl::hide`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_text_menu_impl_hide(FerroHandle this);
+
+// Calls `ferroui_base::platform::ITextMenuImpl::is_open`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_text_menu_impl_is_open(FerroHandle this, bool* out);
 
 // Calls `ferroui_base::platform::ITextShaperImpl::create_typeface`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -14357,6 +14429,14 @@ FerroStatus ferro_raw_text_input_event_args_is_from_input_method(FerroHandle thi
 // Calls `ferroui_base::input::raw::RawTextInputEventArgs::text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_raw_text_input_event_args_text(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::input::text_input::TextInputContentType::keyboard_content_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_input_content_type_keyboard_content_type(int32_t this, int32_t* out);
+
+// Calls `ferroui_base::input::text_input::TextInputContentType::is_password`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_input_content_type_is_password(int32_t this, bool* out);
 
 // Calls `ferroui_base::input::text_input::TextSelection::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -26601,6 +26681,38 @@ FerroStatus ferro_vector4_transform_vector3(FerroBaseVector3 position, FerroBase
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_transform_vector2(FerroBaseVector2 position, FerroBaseMatrix4x4 matrix, FerroBaseVector4* out);
 
+// Calls `ferroui_base::platform::PasskeyCreationOptions::from_json`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_passkey_creation_options_from_json(const char* json, int64_t json_length, FerroHandle* out);
+
+// Calls `ferroui_base::platform::PasskeyCreationOptions::json`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_passkey_creation_options_json(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::PasskeyCreationOptions::validate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_passkey_creation_options_validate(FerroHandle this);
+
+// Calls `ferroui_base::platform::PasskeyRequestOptions::from_json`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_passkey_request_options_from_json(const char* json, int64_t json_length, FerroHandle* out);
+
+// Calls `ferroui_base::platform::PasskeyRequestOptions::json`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_passkey_request_options_json(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::PasskeyRequestOptions::validate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_passkey_request_options_validate(FerroHandle this);
+
+// Calls `ferroui_base::platform::PasskeyRegistration::validate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_passkey_registration_validate(FerroHandle this);
+
+// Calls `ferroui_base::platform::PasskeyAssertion::validate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_passkey_assertion_validate(FerroHandle this);
+
 // Returns the constant `ferroui_base::platform::PlatformRenderTargetState::READY` (generated; see `include/ferroui_base.h`). Any thread.
 //
 // Calls `ferroui_base::platform::PlatformRenderTargetState::READY`. Returns FERRO_OK, or a negative status with the message in
@@ -27303,6 +27415,66 @@ FerroStatus ferro_standard_runtime_platform_new(FerroHandle* out);
 // Calls `ferroui_base::platform::StandardRuntimePlatformServices::register`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_standard_runtime_platform_services_register(FerroHandle assembly);
+
+// Returns the constant `ferroui_base::platform::TextMenuCommands::NONE` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::TextMenuCommands::NONE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_none(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::TextMenuCommands::CUT` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::TextMenuCommands::CUT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_cut(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::TextMenuCommands::COPY` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::TextMenuCommands::COPY`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_copy(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::TextMenuCommands::PASTE` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::TextMenuCommands::PASTE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_paste(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::TextMenuCommands::SELECT_ALL` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::TextMenuCommands::SELECT_ALL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_select_all(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::TextMenuCommands::UNDO` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::TextMenuCommands::UNDO`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_undo(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::TextMenuCommands::REDO` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::TextMenuCommands::REDO`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_redo(FerroHandle* out);
+
+// Returns the constant `ferroui_base::platform::TextMenuCommands::DELETE` (generated; see `include/ferroui_base.h`). Any thread.
+//
+// Calls `ferroui_base::platform::TextMenuCommands::DELETE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_delete(FerroHandle* out);
+
+// Calls `ferroui_base::platform::TextMenuCommands::contains`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_contains(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_base::platform::TextMenuCommands::is_empty`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_is_empty(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::TextMenuCommands::with`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_commands_with(FerroHandle this, FerroHandle other, bool condition, FerroHandle* out);
 
 // Calls `ferroui_base::platform::notifications::AppNotificationSoundEvent::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -42148,6 +42320,10 @@ FerroStatus ferro_type_info_full_name(FerroHandle this, char* buffer, int64_t ca
 // Calls `ferroui_base::TypeInfo::ensure_class_init`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_type_info_ensure_class_init(FerroHandle this);
+
+// Calls `ferroui_base::TypeInfo::ensure_first_use_properties`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_type_info_ensure_first_use_properties(FerroHandle this);
 
 // Calls `ferroui_base::TypeInfo::create_instance`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
