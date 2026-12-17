@@ -4445,6 +4445,13 @@
       "pattern": "const\\ NAMESPACES:\\ \\&\\[\\(\\&str,\\ \\&str\\)\\]\\ =\\ \\&\\["
     },
     {
+      "id": "components.ferroboard.controls.default_xmlns_definitions",
+      "file": "components/FerroBoard/src/FerroBoard.Controls/native_markup.rs",
+      "law": "FerroLean.Components.FerroBoard.FerroBoardControls.Root.ferroboard_controls_default_xmlns_complete_and_distinct",
+      "pattern": "xmlns_definitions: &\\[[\\s\\S]*?\"FerroBoard\\.Controls\"[\\s\\S]*?\"FerroBoard\\.Controls\\.Icons\"[\\s\\S]*?\"FerroBoard\\.Controls\\.Primitives\"[\\s\\S]*?\"FerroBoard\\.Controls\\.Themes\"[\\s\\S]*?\"FerroBoard\\.Controls\\.Views\"",
+      "dotall": true
+    },
+    {
       "id": "components.ferro_board_ferro_board_controls.on_screen_keyboard_owned_input_adapter_discriminants_valid",
       "file": "components/FerroBoard/src/FerroBoard.Controls/on_screen_keyboard.rs",
       "law": "FerroLean.Components.FerroBoard.FerroBoardControls.RootFiles.on_screen_keyboard_owned_input_adapter_discriminants_valid",
@@ -5331,6 +5338,13 @@
       "file": "components/FerroBoard/src/FerroBoard.Core.Ferro/lib.rs",
       "law": "FerroLean.Components.FerroBoard.FerroBoardCoreFerro.RootFilesPart01.lib_module_exports_contract",
       "pattern": "pub\\ fn\\ register_types\\(\\)\\ \\{"
+    },
+    {
+      "id": "components.ferroboard.core_ferro.default_xmlns_definitions",
+      "file": "components/FerroBoard/src/FerroBoard.Core.Ferro/lib.rs",
+      "law": "FerroLean.Components.FerroBoard.FerroBoardCoreFerro.Root.ferroboard_core_default_xmlns_complete_and_distinct",
+      "pattern": "xmlns_definitions: &\\[[\\s\\S]*?\"FerroBoard\\.Core\"[\\s\\S]*?\"FerroBoard\\.Editor\"[\\s\\S]*?\"FerroBoard\\.Emoji\"[\\s\\S]*?\"FerroBoard\\.Engine\"[\\s\\S]*?\"FerroBoard\\.Input\"[\\s\\S]*?\"FerroBoard\\.Keys\"[\\s\\S]*?\"FerroBoard\\.Layouts\"[\\s\\S]*?\"FerroBoard\\.Settings\"[\\s\\S]*?\"FerroBoard\\.Text\"",
+      "dotall": true
     },
     {
       "id": "components.ferro_board_ferro_board_core_ferro.locale_metadata_module_exports_contract",
