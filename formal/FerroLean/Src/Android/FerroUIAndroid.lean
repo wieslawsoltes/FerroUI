@@ -1,3 +1,4 @@
+import FerroLean.Src.Android.FerroUIAndroid.AppNotifications
 import FerroLean.Src.Android.FerroUIAndroid.Automation
 import FerroLean.Src.Android.FerroUIAndroid.AutomationFiles
 import FerroLean.Src.Android.FerroUIAndroid.Interop

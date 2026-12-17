@@ -548,6 +548,66 @@
       "path": "ferroui_svg::AsyncSvgImage::from_uri",
       "kind": "constructor",
       "reason": "Rust convenience constructor taking `Option<url::Url>` (#2361); C callers construct `AsyncSvgImage` via `ferro_async_svg_image_from_request`."
+    },
+    {
+      "path": "ferroui_base::platform::notifications::AppNotification::inline_image",
+      "kind": "method",
+      "reason": "Returns an optional Rust tuple `Option<(&str, AppNotificationImageCrop)>` (#1903); individual C ABI accessors cover the image fields."
+    },
+    {
+      "path": "ferroui_freedesktop::dbus_app_notification_manager::Notifications::get_capabilities",
+      "kind": "trait_method",
+      "reason": "Linux D-Bus `zbus` proxy trait method returning `zbus::Result<Vec<String>>` (#1963); internal freedesktop transport."
+    },
+    {
+      "path": "ferroui_freedesktop::dbus_app_notification_manager::Notifications::notification_replied",
+      "kind": "trait_method",
+      "reason": "Linux D-Bus `zbus` proxy signal method returning `zbus::Result<()>` (#1963); internal freedesktop transport."
+    },
+    {
+      "path": "ferroui_freedesktop::dbus_app_notification_manager::portal::PortalNotification",
+      "kind": "trait",
+      "reason": "Linux XDG Desktop Portal `zbus` proxy trait accepting `HashMap<&str, Value>` (#1963); internal freedesktop transport."
+    },
+    {
+      "path": "ferroui_freedesktop::dbus_app_notification_manager::portal::PortalNotification::add_notification",
+      "kind": "trait_method",
+      "reason": "Linux XDG Desktop Portal `zbus` proxy method taking `HashMap<&str, Value>` (#1963); internal freedesktop transport."
+    },
+    {
+      "path": "ferroui_freedesktop::dbus_app_notification_manager::portal::PortalNotification::remove_notification",
+      "kind": "trait_method",
+      "reason": "Linux XDG Desktop Portal `zbus` proxy method returning `zbus::Result<()>` (#1963); internal freedesktop transport."
+    },
+    {
+      "path": "ferroui_freedesktop::dbus_app_notification_manager::portal::PortalNotification::action_invoked",
+      "kind": "trait_method",
+      "reason": "Linux XDG Desktop Portal `zbus` proxy signal method using `zbus::zvariant::OwnedValue` (#1963); internal freedesktop transport."
+    },
+    {
+      "path": "ferroui_freedesktop::dbus_app_notification_manager::portal::PortalNotification::version",
+      "kind": "trait_method",
+      "reason": "Linux XDG Desktop Portal `zbus` proxy property returning `zbus::Result<u32>` (#1963); internal freedesktop transport."
+    },
+    {
+      "path": "ferroui_android::interop::java::new_optional_string_array",
+      "kind": "function",
+      "reason": "Android JNI interop helper taking `&[Option<&str>]` (#1975); internal JVM bridge."
+    },
+    {
+      "path": "ferroui_xaml_interactions_custom::AppNotificationButtonDefinition::construct",
+      "kind": "constructor",
+      "reason": "Rust `Ref<AppNotificationButtonDefinition>` constructor (#1903); C callers use `ferro_app_notification_button_definition_new`."
+    },
+    {
+      "path": "ferroui_xaml_interactions_custom::AppNotificationButtonDefinitions::list",
+      "kind": "method",
+      "reason": "Returns Rust `FerroList<Ref<AppNotificationButtonDefinition>>` (#1903); internal XAML collection backing."
+    },
+    {
+      "path": "ferroui_xaml_interactions_custom::ShowAppNotificationAction::construct",
+      "kind": "constructor",
+      "reason": "Rust `Ref<ShowAppNotificationAction>` constructor (#1903); C callers use `ferro_show_app_notification_action_new`."
     }
   ]
 }

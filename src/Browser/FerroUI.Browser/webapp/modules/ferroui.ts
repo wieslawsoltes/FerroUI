@@ -17,6 +17,7 @@ import { ScreenHelper } from "./ferroui/screens";
 import { NavigationHelper } from "./ferroui/navigationHelper";
 import { StreamHelper } from "./ferroui/stream";
 import { NativeControlHost } from "./ferroui/nativeControlHost";
+import { NotificationHelper } from "./ferroui/notifications";
 import { FerroAccessibility } from "./ferroui/accessibility";
 import { EditContextHelper } from "./ferroui/editContext";
 import { ElementBridge } from "./ferroui/elementBridge";
@@ -68,6 +69,7 @@ export {
     NavigationHelper,
     StreamHelper,
     NativeControlHost,
+    NotificationHelper,
     FerroAccessibility,
     EditContextHelper,
     ElementBridge,

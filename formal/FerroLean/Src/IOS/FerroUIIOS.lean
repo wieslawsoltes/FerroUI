@@ -1,3 +1,4 @@
+import FerroLean.Src.IOS.FerroUIIOS.AppNotifications
 import FerroLean.Src.IOS.FerroUIIOS.Clipboard
 import FerroLean.Src.IOS.FerroUIIOS.ClipboardFiles
 import FerroLean.Src.IOS.FerroUIIOS.Eagl

@@ -1,3 +1,4 @@
+import FerroLean.Src.FerroUIFreeDesktop.AppNotifications
 import FerroLean.Src.FerroUIFreeDesktop.AtSpiFilesPart01
 import FerroLean.Src.FerroUIFreeDesktop.AtSpiFilesPart02
 import FerroLean.Src.FerroUIFreeDesktop.DbusIme

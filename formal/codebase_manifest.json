@@ -75,7 +75,7 @@
     {
       "path": "src/Behaviors/FerroUI.Xaml.Interactions.Custom",
       "domain": "controlsAndThemes",
-      "fileCount": 428,
+      "fileCount": 430,
       "primaryLaw": "FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.RootPart01.behaviors_custom_range_rule_empty_and_monotone"
     },
     {
@@ -117,7 +117,7 @@
     {
       "path": "src/Browser/FerroUI.Browser",
       "domain": "platformOs",
-      "fileCount": 140,
+      "fileCount": 144,
       "primaryLaw": "FerroLean.Src.Browser.FerroUIBrowser.RootPart01.browser_seqlock_write_is_odd_and_commit_is_even"
     },
     {

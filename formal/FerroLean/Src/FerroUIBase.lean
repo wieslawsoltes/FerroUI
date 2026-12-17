@@ -4,6 +4,7 @@ import FerroLean.Src.FerroUIBase.AnimationFilesPart02
 import FerroLean.Src.FerroUIBase.AnimationFilesPart03
 import FerroLean.Src.FerroUIBase.AnimationFilesPart04
 import FerroLean.Src.FerroUIBase.AnimationFilesPart05
+import FerroLean.Src.FerroUIBase.AppNotifications
 import FerroLean.Src.FerroUIBase.Collections
 import FerroLean.Src.FerroUIBase.CollectionsFiles
 import FerroLean.Src.FerroUIBase.CompositorDamageAndCulling

@@ -1,3 +1,4 @@
+import FerroLean.Src.Windows.FerroUIWin32.AppNotifications
 import FerroLean.Src.Windows.FerroUIWin32.Automation
 import FerroLean.Src.Windows.FerroUIWin32.AutomationFiles
 import FerroLean.Src.Windows.FerroUIWin32.Com
