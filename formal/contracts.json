@@ -58917,6 +58917,13 @@
       "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_image_decode_worker_target_size_positive",
       "pattern": "export function targetSize\\(naturalWidth: number, naturalHeight: number, width: number, height: number\\)",
       "dotall": false
+    },
+    {
+      "id": "src.windows.ferro_ui_direct2d.wic_decoder_size_and_interpolation",
+      "file": "src/Windows/FerroUI.Direct2D/wic_decoder.rs",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.wic_decoder_size_limits_and_interpolation",
+      "pattern": "pub\\(crate\\) const MAX_SIDE: i32 = 16_384;[\\s\\S]*?size\\.width > MAX_SIDE \\|\\| size\\.height > MAX_SIDE",
+      "dotall": true
     }
   ]
 }
