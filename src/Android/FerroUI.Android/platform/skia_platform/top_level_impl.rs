@@ -582,6 +582,8 @@ impl IDisposable for TopLevelImpl {
         }
         self.system_navigation_manager.dispose();
         self.pointer_helper.dispose();
+        // The keyboard helper ignores the key events that still arrive after the top level is gone.
+        self.keyboard_helper.dispose();
         #[cfg(feature = "system-pickers")]
         if let Some(pickers) = self.pickers.get() {
             pickers.dismiss();
