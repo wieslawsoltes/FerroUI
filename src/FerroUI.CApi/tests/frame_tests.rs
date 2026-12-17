@@ -747,7 +747,7 @@ fn frame_selected_index_is_applied_after_children_on_create_and_reconcile() {
         // Signal-bound SelectedIndex: out-of-range on frame 1 -> populated on frame 2 re-applies
         // the slot's index even though neither attrs nor the signal slot changed.
         assert_eq!(ferro_frame_clear(root), FERRO_OK);
-        assert_eq!(ferro_signals_init(64), FERRO_OK);
+        assert_eq!(ferro_signals_init(256), FERRO_OK);
         let slot = ferro_signal_new(FERRO_SIGNAL_I64);
         assert!(slot >= 0);
         assert_eq!(ferro_signal_set_i64(slot, 1), FERRO_OK);
