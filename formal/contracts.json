@@ -27303,6 +27303,12 @@
       "pattern": "fn\\ target\\(object:\\ FerroHandle,\\ property:\\ i64\\)\\ \\->\\ Result<\\(Ref<FerroObject>,\\ Property\\)>\\ \\{"
     },
     {
+      "id": "src.ferro_ui_c_api.values_plain_property_resolves_value_markup",
+      "file": "src/FerroUI.CApi/values.rs",
+      "law": "FerroLean.Src.FerroUICApi.RootFiles.values_plain_property_resolves_value_markup",
+      "pattern": "(?s)text_value_with_markup\\(\\(property\\.value_markup\\)\\(\\)\\.or_else"
+    },
+    {
       "id": "src.ferro_ui_dependency_injection.activator_utilities_object_factory_type_contract",
       "file": "src/FerroUI.DependencyInjection/activator_utilities.rs",
       "law": "FerroLean.Src.FerroUIDependencyInjection.RootFiles.activator_utilities_object_factory_type_contract",
