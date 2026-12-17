@@ -661,7 +661,7 @@ export function progpuJsPendingAsyncPipelineCount() {
                         unsafe {
                             progpu_native_browser_bridge_end_frame(target_id, tex, view);
                         }
-                        surface.on_frame_presented(render_size, scaling);
+                        surface.on_frame_presented(render_size, effective_scaling);
                         Self::schedule_idle_prewarm(&prewarm, &gpu_for_prewarm, &engine, target_id);
                     }
                     *slot.borrow_mut() = Some(recording.scene);

@@ -66,6 +66,31 @@ export class WebGlRenderTarget extends WebRenderTarget {
             throw new Error("HTMLCanvasElement.getContext returned null.");
         }
 
+        // Emscripten skips `WEBGL_debug_renderer_info` when `enableExtensionsByDefault` is set
+        // (it filters out `*debug*` extensions), yet Skia / Emscripten's `glGetString` still
+        // queries `UNMASKED_VENDOR_WEBGL` (0x9245) and `UNMASKED_RENDERER_WEBGL` (0x9246),
+        // emitting two `WebGL: INVALID_ENUM: getParameter` console errors. Enable the extension
+        // when supported; otherwise return `null` cleanly for those enums.
+        const UNMASKED_VENDOR_WEBGL = 0x9245;
+        const UNMASKED_RENDERER_WEBGL = 0x9246;
+        let debugRendererInfo: unknown = null;
+        if (typeof context.getExtension === "function") {
+            try {
+                debugRendererInfo = context.getExtension("WEBGL_debug_renderer_info");
+            } catch {
+                debugRendererInfo = null;
+            }
+        }
+        if (debugRendererInfo == null && typeof context.getParameter === "function") {
+            const rawGetParameter = context.getParameter.bind(context);
+            context.getParameter = (pname: GLenum): any => {
+                if (pname === UNMASKED_VENDOR_WEBGL || pname === UNMASKED_RENDERER_WEBGL) {
+                    return null;
+                }
+                return rawGetParameter(pname);
+            };
+        }
+
         const handle = WebGlRenderTarget._gl.registerContext(context, attrs);
         (context as any).gl_handle = handle;
         super(canvas, "webgl");

@@ -118,18 +118,31 @@ const PATH_SAMPLE_GRID: u32 = 8;
 
 /// The coverage transfers of greyscale text (`progpu_native_scene_text_style::coverage_transfer`)
 /// by the lightness of its colour, darkest first: alpha = 1 - (1 - coverage)^e with e = 0.5 +
-/// (value - 14) / 32. The text the Skia backend draws on macOS gets heavier the lighter its
-/// colour is, in four steps; the exponents are measured against it
-/// (docs/porting/progpu-backend.md, the text quality check).
+/// (value - 14) / 32.
+///
+/// On macOS, the four-step curve matches CoreText's sRGB pre-blend measured against Skia CPU
+/// (docs/porting/progpu-backend.md). On browser (`emscripten`), Linux, Windows, and Android,
+/// the eight-step curve matches Chromium/Skia FreeType (`contrast = 0.2, gamma = 1.2`) across
+/// light and dark themes within <0.7% ink, eliminating dark-theme stroke bloat.
+#[cfg(target_os = "macos")]
 const TEXT_COVERAGE_TRANSFERS: [u32; 4] = [28, 35, 45, 56];
+#[cfg(not(target_os = "macos"))]
+const TEXT_COVERAGE_TRANSFERS: [u32; 8] = [28, 30, 31, 32, 32, 33, 34, 36];
 /// The identity transfer has exponent 1, encoded as 14 + (1 - 0.5) * 32.
 const LINEAR_TEXT_COVERAGE_TRANSFER: u32 = 30;
 
-/// The coverage transfer of greyscale text of a colour: by a quarter of its red and three
-/// quarters of its green, in four steps of 64 (measured on 25 colours; blue did not count).
-fn text_coverage_transfer(color: progpu_native_color) -> u32 {
-    let lightness = (0.25_f32 * color.r + 0.75_f32 * color.g).clamp(0.0, 1.0) * 255.0;
-    TEXT_COVERAGE_TRANSFERS[((lightness as u32) >> 6).min(3) as usize]
+/// The coverage transfer of greyscale text of a colour.
+pub(crate) fn text_coverage_transfer(color: progpu_native_color) -> u32 {
+    #[cfg(target_os = "macos")]
+    {
+        let lightness = (0.25_f32 * color.r + 0.75_f32 * color.g).clamp(0.0, 1.0) * 255.0;
+        TEXT_COVERAGE_TRANSFERS[((lightness as u32) >> 6).min(3) as usize]
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let luma = (0.2126_f32 * color.r + 0.7152_f32 * color.g + 0.0722_f32 * color.b).clamp(0.0, 1.0) * 255.0;
+        TEXT_COVERAGE_TRANSFERS[((luma as u32) >> 5).min(7) as usize]
+    }
 }
 
 /// Mipmap steps per doubling of `pixels_per_em` for non-snapped/zoomed `Placement::Free` text:
@@ -141,17 +154,19 @@ const FREE_MIP_STEPS_PER_OCTAVE: f64 = 2.0;
 const FREE_MIN_RASTER_EM_PX: f64 = 4.0;
 const FREE_MAX_RASTER_EM_PX: f64 = 256.0;
 
-/// True when `scale` is a crisp UI/DPI scale: either a standard quarter-integer step in
-/// `[0.5, 4.0]` (`0.5, 0.75, 1.0, 1.25, ..., 4.0`) or the active render target's own DPR/zoom
-/// scaling in `[0.5, 6.0]` (e.g. browser zoom 90%/110%/180% or mobile DPR 2.625/2.75).
-/// Continuous/arbitrary canvas zoom scales where `scale != target_scaling` continue to use
-/// quantized `Placement::Free` so zooming does not re-rasterize every glyph on every frame.
+/// True when `scale` is a crisp UI/DPI scale:
+/// - When `target_scaling` is known, only scales matching `target_scaling` in `[0.5, 6.0]` snap
+///   so continuous canvas zoom (`scale = target_scaling * canvas_zoom`) stays smoothly in
+///   `Placement::Free` instead of flipping to `Placement::Snapped` for a single frame at every
+///   quarter-integer crossing (`1.25`, `1.5`, `2.0`, ...).
+/// - When `target_scaling` is `None` (headless/offscreen contexts), standard quarter-integer UI
+///   scales in `[0.5, 4.0]` snap.
 #[inline]
-fn is_snapped_ui_scale(scale: f64, target_scaling: Option<f64>) -> bool {
-    if (0.5..=4.0).contains(&scale) && (scale * 4.0 - (scale * 4.0).round()).abs() <= 1e-4 {
-        return true;
+pub(crate) fn is_snapped_ui_scale(scale: f64, target_scaling: Option<f64>) -> bool {
+    match target_scaling {
+        Some(target) => (0.5..=6.0).contains(&target) && (scale - target).abs() <= 1e-4,
+        None => (0.5..=4.0).contains(&scale) && (scale * 4.0 - (scale * 4.0).round()).abs() <= 1e-4,
     }
-    target_scaling.is_some_and(|target| (0.5..=6.0).contains(&target) && (scale - target).abs() <= 1e-4)
 }
 
 /// The sigma of a blur radius, as the other backends convert it.
@@ -356,6 +371,16 @@ enum RegionHits {
     Empty,
     Single(Rect),
     Many(Vec<Rect>),
+}
+
+/// Result of preparing a vector clip mask resource.
+enum VectorMask {
+    /// A valid vector clip mask resource id in the scene stream.
+    Mask(u32),
+    /// The mask geometry covers no visible pixels (empty intersect clip / no-op difference cutout).
+    Empty,
+    /// Mask encoding failed (scene recording error or unbounded oversized mask without a viewport).
+    Failed,
 }
 
 /// One clip of the stack: what it set, to restore it.
@@ -2120,15 +2145,62 @@ impl ProGpuDrawingContext {
         2 // general
     }
 
+    /// Maximum raster extent in device pixels accepted by ProGPU's 4096x4096 path/clip atlas.
+    const MAX_PATH_RASTER: f64 = 4092.0;
+    const PATH_PADDING: f64 = 2.0;
+    /// Safe single-tile device-space clip side leaving headroom for +2 px AA padding and ceil/floor rounding.
+    const MAX_CLIP_TILE: f64 = 4080.0;
+
+    #[inline]
+    fn path_raster_exceeds_atlas(min_x: f32, min_y: f32, max_x: f32, max_y: f32, max_scale: f64) -> bool {
+        let raster_w = (f64::from(max_x) * max_scale).ceil() + Self::PATH_PADDING
+            - ((f64::from(min_x) * max_scale).floor() - Self::PATH_PADDING);
+        let raster_h = (f64::from(max_y) * max_scale).ceil() + Self::PATH_PADDING
+            - ((f64::from(min_y) * max_scale).floor() - Self::PATH_PADDING);
+        !raster_w.is_finite()
+            || !raster_h.is_finite()
+            || raster_w <= 0.0
+            || raster_h <= 0.0
+            || raster_w > Self::MAX_PATH_RASTER
+            || raster_h > Self::MAX_PATH_RASTER
+    }
+
+    /// Tight device-space visibility rectangle combining the target viewport, active clip rect,
+    /// and clip region (or `region_clip` slice when provided).
+    fn visible_clip_rect(&self, region_clip: Option<Rect>) -> Option<Rect> {
+        let mut clip = if self.viewport != UNKNOWN_VIEWPORT && self.viewport.width > 0 && self.viewport.height > 0 {
+            Some(Rect::new(0.0, 0.0, self.viewport.width as f64, self.viewport.height as f64))
+        } else {
+            None
+        };
+        if let Some(current) = self.current.clip_rect {
+            clip = Some(clip.map_or(current, |c| intersect(c, current)));
+        }
+        if let Some(rc) = region_clip {
+            clip = Some(clip.map_or(rc, |c| intersect(c, rc)));
+        } else if let Some(rects) = self.clip_region.as_deref() {
+            if let Some(first) = rects.first().copied() {
+                let (mut l, mut t, mut r, mut b) = (first.x, first.y, first.x + first.width, first.y + first.height);
+                for rect in &rects[1..] {
+                    l = l.min(rect.x);
+                    t = t.min(rect.y);
+                    r = r.max(rect.x + rect.width);
+                    b = b.max(rect.y + rect.height);
+                }
+                let union = Rect::new(l, t, (r - l).max(0.0), (b - t).max(0.0));
+                clip = Some(clip.map_or(union, |c| intersect(c, union)));
+            } else {
+                clip = Some(Rect::new(0.0, 0.0, 0.0, 0.0));
+            }
+        }
+        clip
+    }
+
     /// Fills the canonical segments of `data` (its filled figures) with a brush.
     fn fill_path(&mut self, data: &PathData, brush: &dyn IBrush) {
         if is_tile_brush(brush) {
             let bounds = data.bounds();
             self.fill_with_tile_brush(data, brush, bounds);
-            return;
-        }
-        let segments = data.filled_segments();
-        if segments.is_empty() {
             return;
         }
         let bounds = data.bounds();
@@ -2152,20 +2224,6 @@ impl ProGpuDrawingContext {
         {
             return;
         }
-        const MAX_PATH_RASTER: f64 = 4092.0;
-        const PATH_PADDING: f64 = 2.0;
-        let raster_w = (f64::from(max_x) * max_scale).ceil() + PATH_PADDING - ((f64::from(min_x) * max_scale).floor() - PATH_PADDING);
-        let raster_h = (f64::from(max_y) * max_scale).ceil() + PATH_PADDING - ((f64::from(min_y) * max_scale).floor() - PATH_PADDING);
-        if !raster_w.is_finite()
-            || !raster_h.is_finite()
-            || raster_w <= 0.0
-            || raster_h <= 0.0
-            || raster_w > MAX_PATH_RASTER
-            || raster_h > MAX_PATH_RASTER
-        {
-            notes::note_once("path-oversized", "a filled path exceeds the maximum raster extent of the ProGPU path atlas and was skipped");
-            return;
-        }
         let target_bounds = transform_bounds(bounds, &self.current.transform);
         if self.clipped_out(target_bounds) {
             return;
@@ -2182,6 +2240,121 @@ impl ProGpuDrawingContext {
         } else {
             None
         };
+        let visible = self.visible_clip_rect(region_clip);
+        if visible.is_some_and(|v| !has_area(intersect(target_bounds, v))) {
+            return;
+        }
+        let fill_rule = match data.fill_rule() {
+            ferroui_base::media::FillRule::EvenOdd => PROGPU_NATIVE_FILL_RULE_EVEN_ODD,
+            ferroui_base::media::FillRule::NonZero => PROGPU_NATIVE_FILL_RULE_NON_ZERO,
+        };
+        if Self::path_raster_exceeds_atlas(min_x, min_y, max_x, max_y, max_scale) {
+            let Some(visible) = visible else {
+                notes::note_once("path-oversized", "a filled path exceeds the maximum raster extent of the ProGPU path atlas and was skipped");
+                return;
+            };
+            let visible_target = intersect(target_bounds, visible);
+            if !has_area(visible_target) {
+                return;
+            }
+            let Some(brush_index) = self.brush(brush, bounds) else { return };
+            let multi_tile = visible_target.width + 4.0 > Self::MAX_CLIP_TILE || visible_target.height + 4.0 > Self::MAX_CLIP_TILE;
+            let inv = self.current.transform.try_invert();
+            let v_right = visible_target.x + visible_target.width;
+            let v_bottom = visible_target.y + visible_target.height;
+            let mut ty = visible_target.y;
+            while ty < v_bottom {
+                let next_y = (ty + Self::MAX_CLIP_TILE).min(v_bottom);
+                let mut tx = visible_target.x;
+                while tx < v_right {
+                    let next_x = (tx + Self::MAX_CLIP_TILE).min(v_right);
+                    let raw_tile = Rect::new(tx, ty, next_x - tx, next_y - ty);
+                    let clip_box = if multi_tile { raw_tile } else { raw_tile.inflate(2.0) };
+                    let tile_scissor = if multi_tile {
+                        Some(region_clip.map_or(raw_tile, |rc| intersect(rc, raw_tile)))
+                    } else {
+                        region_clip
+                    };
+                    if let Some((dev_segments, dev_bounds)) = data.clip_to_device_rect(&self.current.transform, clip_box, 0.25) {
+                        // Prefer inverse-transforming clipped segments back to local space so
+                        // gradient and image brushes evaluate in exact original local coordinates.
+                        let mut emitted_local = false;
+                        if let Some(inv_m) = inv {
+                            let mut local_segments = Vec::with_capacity(dev_segments.len());
+                            let (mut lmin_x, mut lmin_y, mut lmax_x, mut lmax_y) = (f32::INFINITY, f32::INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY);
+                            for seg in &dev_segments {
+                                let p0 = inv_m.transform(Point::new(f64::from(seg.p0.x), f64::from(seg.p0.y)));
+                                let p1 = inv_m.transform(Point::new(f64::from(seg.p1.x), f64::from(seg.p1.y)));
+                                let q0 = progpu_native_point { x: p0.x as f32, y: p0.y as f32 };
+                                let q1 = progpu_native_point { x: p1.x as f32, y: p1.y as f32 };
+                                lmin_x = lmin_x.min(q0.x).min(q1.x);
+                                lmin_y = lmin_y.min(q0.y).min(q1.y);
+                                lmax_x = lmax_x.max(q0.x).max(q1.x);
+                                lmax_y = lmax_y.max(q0.y).max(q1.y);
+                                local_segments.push(progpu_native_path_segment { p0: q0, p1: q1, ..*seg });
+                            }
+                            if lmin_x.is_finite()
+                                && lmin_y.is_finite()
+                                && lmax_x > lmin_x
+                                && lmax_y > lmin_y
+                                && !Self::path_raster_exceeds_atlas(lmin_x, lmin_y, lmax_x, lmax_y, max_scale)
+                            {
+                                if let Some(state) = self.state_for_bounds_with_clip(dev_bounds, tile_scissor) {
+                                    let path = progpu_native_scene_path_fill {
+                                        segment_offset: 0,
+                                        segment_count: local_segments.len() as u64,
+                                        boolean_node_offset: 0,
+                                        boolean_node_count: 0,
+                                        min_x: lmin_x,
+                                        min_y: lmin_y,
+                                        max_x: lmax_x,
+                                        max_y: lmax_y,
+                                        color: progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 },
+                                        transform: identity(),
+                                        fill_rule,
+                                        sample_grid: PATH_SAMPLE_GRID,
+                                    };
+                                    let result = self.scene().draw_paths(&[path], &local_segments, &[brush_index], image_rect(dev_bounds), state);
+                                    self.record(result);
+                                    emitted_local = true;
+                                }
+                            }
+                        }
+                        if !emitted_local {
+                            let (dmin_x, dmin_y) = (dev_bounds.x as f32, dev_bounds.y as f32);
+                            let (dmax_x, dmax_y) = ((dev_bounds.x + dev_bounds.width) as f32, (dev_bounds.y + dev_bounds.height) as f32);
+                            if !Self::path_raster_exceeds_atlas(dmin_x, dmin_y, dmax_x, dmax_y, 1.0) {
+                                if let Some(state) = self.glyph_state_for_bounds_with_clip(dev_bounds, 0.5, tile_scissor) {
+                                    let path = progpu_native_scene_path_fill {
+                                        segment_offset: 0,
+                                        segment_count: dev_segments.len() as u64,
+                                        boolean_node_offset: 0,
+                                        boolean_node_count: 0,
+                                        min_x: dmin_x,
+                                        min_y: dmin_y,
+                                        max_x: dmax_x,
+                                        max_y: dmax_y,
+                                        color: progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 },
+                                        transform: identity(),
+                                        fill_rule,
+                                        sample_grid: PATH_SAMPLE_GRID,
+                                    };
+                                    let result = self.scene().draw_paths(&[path], &dev_segments, &[brush_index], image_rect(dev_bounds), state);
+                                    self.record(result);
+                                }
+                            }
+                        }
+                    }
+                    tx = next_x;
+                }
+                ty = next_y;
+            }
+            return;
+        }
+        let segments = data.filled_segments();
+        if segments.is_empty() {
+            return;
+        }
         let Some(brush_index) = self.brush(brush, bounds) else { return };
         let Some(state) = self.state_for_bounds_with_clip(target_bounds, region_clip) else { return };
         let path = progpu_native_scene_path_fill {
@@ -2195,10 +2368,7 @@ impl ProGpuDrawingContext {
             max_y,
             color: progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 },
             transform: identity(),
-            fill_rule: match data.fill_rule() {
-                ferroui_base::media::FillRule::EvenOdd => PROGPU_NATIVE_FILL_RULE_EVEN_ODD,
-                ferroui_base::media::FillRule::NonZero => PROGPU_NATIVE_FILL_RULE_NON_ZERO,
-            },
+            fill_rule,
             sample_grid: PATH_SAMPLE_GRID,
         };
         let result = self.scene().draw_paths(&[path], &segments, &[brush_index], image_rect(target_bounds), state);
@@ -2536,19 +2706,86 @@ impl ProGpuDrawingContext {
     /// A clip of the shapes in `data` (vector mask), with an operation (intersect or difference).
     /// The mask is a texture of the size of the target: the clips of rectangles and rounded
     /// rectangles do not come here (see `push_analytic_clip`).
-    fn vector_mask(&mut self, data: &PathData, operation: u32) -> Option<u32> {
-        let segments = data.filled_segments();
-        if segments.is_empty() {
-            return None;
-        }
+    ///
+    /// Oversized zoomed masks (> 4092 px) are clipped into device space against the visible
+    /// viewport/clip rect so ProGPU's vector clip atlas never fails with `status 3`.
+    fn vector_mask(&mut self, data: &PathData, operation: u32) -> VectorMask {
         let bounds = data.bounds();
-        if !has_area(bounds) || path_transform_scales(&self.current.transform).is_none() {
-            return None;
+        if !has_area(bounds) {
+            return VectorMask::Empty;
         }
+        let Some((max_scale, _)) = path_transform_scales(&self.current.transform) else {
+            return VectorMask::Empty;
+        };
         let (min_x, min_y) = (bounds.x as f32, bounds.y as f32);
         let (max_x, max_y) = ((bounds.x + bounds.width) as f32, (bounds.y + bounds.height) as f32);
         if !min_x.is_finite() || !min_y.is_finite() || !max_x.is_finite() || !max_y.is_finite() || max_x <= min_x || max_y <= min_y {
-            return None;
+            return VectorMask::Empty;
+        }
+        let target_bounds = transform_bounds(bounds, &self.current.transform);
+        let visible = self.visible_clip_rect(None);
+        if self.clipped_out(target_bounds) || visible.is_some_and(|v| !has_area(intersect(target_bounds, v))) {
+            return VectorMask::Empty;
+        }
+        let fill_rule = match data.fill_rule() {
+            ferroui_base::media::FillRule::EvenOdd => PROGPU_NATIVE_FILL_RULE_EVEN_ODD,
+            ferroui_base::media::FillRule::NonZero => PROGPU_NATIVE_FILL_RULE_NON_ZERO,
+        };
+        if Self::path_raster_exceeds_atlas(min_x, min_y, max_x, max_y, max_scale) {
+            let Some(visible) = visible else {
+                return VectorMask::Failed;
+            };
+            let mut clip = intersect(target_bounds, visible);
+            if !has_area(clip) {
+                return VectorMask::Empty;
+            }
+            clip = clip.inflate(2.0);
+            if clip.width > Self::MAX_CLIP_TILE {
+                let cx = clip.x + clip.width * 0.5;
+                clip.x = cx - Self::MAX_CLIP_TILE * 0.5;
+                clip.width = Self::MAX_CLIP_TILE;
+            }
+            if clip.height > Self::MAX_CLIP_TILE {
+                let cy = clip.y + clip.height * 0.5;
+                clip.y = cy - Self::MAX_CLIP_TILE * 0.5;
+                clip.height = Self::MAX_CLIP_TILE;
+            }
+            let Some((dev_segments, dev_bounds)) = data.clip_to_device_rect(&self.current.transform, clip, 0.25) else {
+                return VectorMask::Empty;
+            };
+            let (dmin_x, dmin_y) = (dev_bounds.x as f32, dev_bounds.y as f32);
+            let (dmax_x, dmax_y) = ((dev_bounds.x + dev_bounds.width) as f32, (dev_bounds.y + dev_bounds.height) as f32);
+            if !dmin_x.is_finite()
+                || !dmin_y.is_finite()
+                || !dmax_x.is_finite()
+                || !dmax_y.is_finite()
+                || dmax_x <= dmin_x
+                || dmax_y <= dmin_y
+                || Self::path_raster_exceeds_atlas(dmin_x, dmin_y, dmax_x, dmax_y, 1.0)
+            {
+                return VectorMask::Failed;
+            }
+            let path = progpu_native_scene_clip_path {
+                segment_offset: 0,
+                segment_count: dev_segments.len() as u64,
+                boolean_node_offset: 0,
+                boolean_node_count: 0,
+                min_x: dmin_x,
+                min_y: dmin_y,
+                max_x: dmax_x,
+                max_y: dmax_y,
+                transform: identity(),
+                fill_rule,
+                sample_grid: PATH_SAMPLE_GRID,
+                operation,
+                reserved: 0,
+            };
+            let result = self.scene_raw().add_vector_clip_mask(&[path], &dev_segments, 1.0);
+            return self.record(result).map_or(VectorMask::Failed, VectorMask::Mask);
+        }
+        let segments = data.filled_segments();
+        if segments.is_empty() {
+            return VectorMask::Empty;
         }
         let path = progpu_native_scene_clip_path {
             segment_offset: 0,
@@ -2560,16 +2797,13 @@ impl ProGpuDrawingContext {
             max_x,
             max_y,
             transform: affine(&self.current.transform),
-            fill_rule: match data.fill_rule() {
-                ferroui_base::media::FillRule::EvenOdd => PROGPU_NATIVE_FILL_RULE_EVEN_ODD,
-                ferroui_base::media::FillRule::NonZero => PROGPU_NATIVE_FILL_RULE_NON_ZERO,
-            },
+            fill_rule,
             sample_grid: PATH_SAMPLE_GRID,
             operation,
             reserved: 0,
         };
         let result = self.scene_raw().add_vector_clip_mask(&[path], &segments, 1.0);
-        self.record(result)
+        self.record(result).map_or(VectorMask::Failed, VectorMask::Mask)
     }
 
     fn box_shadows(&mut self, brush: Option<&dyn IBrush>, rect: &RoundedRect, shadows: &BoxShadows) {
@@ -2595,13 +2829,16 @@ impl ProGpuDrawingContext {
                 (rect.rect.width + 2.0 * spread).max(0.0),
                 (rect.rect.height + 2.0 * spread).max(0.0),
             );
-            let color = native_color(shadow.color, 1.0);
-            let Some(brush_index) = self.solid_color_brush_index(color) else { return };
             let reach = 3.0 * sigma as f64;
             let bounds = transform_bounds(
                 Rect::new(box_rect.x - reach, box_rect.y - reach, box_rect.width + 2.0 * reach, box_rect.height + 2.0 * reach),
                 &self.current.transform,
             );
+            if self.clipped_out(bounds) || self.visible_clip_rect(None).is_some_and(|v| !has_area(intersect(bounds, v))) {
+                continue;
+            }
+            let color = native_color(shadow.color, 1.0);
+            let Some(brush_index) = self.solid_color_brush_index(color) else { return };
             // The shadow is outside its element: under an element that is not opaque, a
             // difference mask of the element keeps it out. When another clip mask is already
             // active on the draw state, apply the difference mask via a bounded masked layer so
@@ -2610,7 +2847,7 @@ impl ProGpuDrawingContext {
             let mut pushed_difference_layer = false;
             if !opaque && has_area(rect.rect) {
                 let element = Self::rounded_rect_path(rect);
-                if let Some(mask) = self.vector_mask(&element, PROGPU_NATIVE_CLIP_DIFFERENCE) {
+                if let VectorMask::Mask(mask) = self.vector_mask(&element, PROGPU_NATIVE_CLIP_DIFFERENCE) {
                     if self.current.mask == NO_INDEX {
                         self.current.mask = mask;
                         self.changed();
@@ -2824,11 +3061,18 @@ impl ProGpuDrawingContext {
 
     /// A clip of a mask with a texture (a geometry): the mask of the state, or under another
     /// mask a layer masked by it.
-    fn push_mask_clip(&mut self, mask: Option<u32>) {
-        let Some(mask) = mask else {
-            // The scene has failed: the frame is not drawn, and the clip is kept for its pop.
-            self.clips.push(self.state_entry());
-            return;
+    fn push_mask_clip(&mut self, mask: VectorMask) {
+        let mask = match mask {
+            VectorMask::Mask(id) => id,
+            VectorMask::Empty => {
+                self.push_empty_clip();
+                return;
+            }
+            VectorMask::Failed => {
+                // The scene has failed: the frame is not drawn, and the clip is kept for its pop.
+                self.clips.push(self.state_entry());
+                return;
+            }
         };
         if self.current.mask == NO_INDEX {
             self.clips.push(self.state_entry());
@@ -2935,7 +3179,10 @@ impl ProGpuDrawingContext {
         self.current.transform = Matrix::IDENTITY;
         let mask = self.vector_mask(&data, PROGPU_NATIVE_CLIP_INTERSECT);
         self.current.transform = saved;
-        mask
+        match mask {
+            VectorMask::Mask(id) => Some(id),
+            VectorMask::Empty | VectorMask::Failed => None,
+        }
     }
 
     fn try_draw_analytic_shape(&mut self, brush: Option<&dyn IBrush>, pen: Option<&dyn IPen>, shape: AnalyticShape) -> (bool, bool) {

@@ -325,8 +325,8 @@ pub(crate) fn encode(
 
 /// The error of what the image module of ProGPU does not do, noted once.
 pub(crate) fn unsupported_codec(what: &str) -> io::Error {
-    let message = format!("{what} is not in the image module of ProGPU, which reads PNG, JPEG, GIF and BMP");
-    notes::note_once("image-codec", &message);
+    let message = format!("{what} is not in the image module of ProGPU, which reads PNG, JPEG, GIF, BMP, ICO and WBMP");
+    notes::note_once_quiet("image-codec", &message);
     io::Error::new(io::ErrorKind::Unsupported, message)
 }
 
@@ -479,15 +479,48 @@ impl ProGpuBitmap {
     }
 
     /// The bitmap of an image file: `RGBA8888` pixels that are not premultiplied, at 96 dpi.
-    /// Recognises PNG, JPEG, GIF (the first frame), BMP, and ICO containers. Another format is
-    /// `Unsupported`, a damaged file is `InvalidData`.
+    /// Recognises PNG, JPEG, GIF (the first frame), BMP, ICO/CUR containers, and WBMP. Another
+    /// format is `Unsupported`, a damaged file is `InvalidData`.
     pub fn decode(file: &[u8]) -> io::Result<Self> {
         let mut bitmap = if is_ico_or_cur(file) {
             Self::decode_ico(file)?
+        } else if wbmp_header(file).is_some() {
+            Self::decode_wbmp(file)?
         } else {
             Self::decode_raster(file)?
         };
         bitmap.mutable = false;
+        Ok(bitmap)
+    }
+
+    fn decode_wbmp(file: &[u8]) -> io::Result<Self> {
+        let (width, height, offset) = wbmp_header(file)
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "the WBMP header is invalid"))?;
+        let rgba_bytes = width.checked_mul(height).and_then(|n| n.checked_mul(4)).unwrap_or(usize::MAX);
+        if width > i32::MAX as usize || height > i32::MAX as usize || rgba_bytes > DECODED_BYTES_LIMIT {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, format!("a WBMP of {width} x {height} pixels is too large")));
+        }
+        let bitmap = Self::new(
+            PixelSize::new(width as i32, height as i32),
+            Vector::new(96.0, 96.0),
+            PixelFormat::RGBA8888,
+            AlphaFormat::Unpremul,
+        );
+        let src_row_bytes = width.div_ceil(8);
+        {
+            let mut pixels = bitmap.pixels.data();
+            for (y, row) in file[offset..].chunks_exact(src_row_bytes).take(height).enumerate() {
+                let dst_row = &mut pixels[y * bitmap.row_bytes..y * bitmap.row_bytes + width * 4];
+                for x in 0..width {
+                    let v = if (row[x / 8] & (0x80 >> (x % 8))) != 0 { 255 } else { 0 };
+                    let dst = x * 4;
+                    dst_row[dst] = v;
+                    dst_row[dst + 1] = v;
+                    dst_row[dst + 2] = v;
+                    dst_row[dst + 3] = 255;
+                }
+            }
+        }
         Ok(bitmap)
     }
 
@@ -497,8 +530,11 @@ impl ProGpuBitmap {
         // SAFETY: `file` is a live slice and every out pointer is a live local.
         let read = unsafe { progpu_native_image_read_size(file.as_ptr(), file.len(), &mut format, &mut width, &mut height, &mut size, &mut error) };
         if read == 0 {
-            if format == PROGPU_NATIVE_IMAGE_FORMAT_UNKNOWN || error == PROGPU_NATIVE_IMAGE_ERROR_UNSUPPORTED_FORMAT {
-                return Err(unsupported_codec("decoding an image that is not a PNG, JPEG, GIF or BMP"));
+            if format == PROGPU_NATIVE_IMAGE_FORMAT_UNKNOWN {
+                return Err(unsupported_codec("decoding an image that is not a PNG, JPEG, GIF, BMP, ICO or WBMP"));
+            }
+            if error == PROGPU_NATIVE_IMAGE_ERROR_UNSUPPORTED_FORMAT {
+                return Err(unsupported_codec(&format!("decoding this kind of {}", format_name(format))));
             }
             return Err(io::Error::new(io::ErrorKind::InvalidData, format!("the {} could not be decoded (image error {error})", format_name(format))));
         }
@@ -521,6 +557,31 @@ impl ProGpuBitmap {
         }
         Ok(bitmap)
     }
+}
+
+/// Parses a WBMP type-0 header (`width`, `height`, `pixel_offset`) when `bytes` is a complete WBMP.
+fn wbmp_header(bytes: &[u8]) -> Option<(usize, usize, usize)> {
+    if bytes.len() < 4 || bytes[0] != 0 || (bytes[1] & 0x9f) != 0 {
+        return None;
+    }
+    let mut offset = 2usize;
+    let mut read_uintvar = || {
+        let mut value = 0usize;
+        loop {
+            let byte = *bytes.get(offset)?;
+            offset += 1;
+            value = (value << 7) | usize::from(byte & 0x7f);
+            if value > usize::from(u16::MAX) {
+                return None;
+            }
+            if (byte & 0x80) == 0 {
+                return Some(value);
+            }
+        }
+    };
+    let (width, height) = (read_uintvar()?, read_uintvar()?);
+    let expected = width.div_ceil(8).checked_mul(height).and_then(|n| offset.checked_add(n))?;
+    (width > 0 && height > 0 && bytes.len() == expected).then_some((width, height, offset))
 }
 
 /// A lock of the pixels of a bitmap. Disposing or dropping it advances the version of the bitmap.
