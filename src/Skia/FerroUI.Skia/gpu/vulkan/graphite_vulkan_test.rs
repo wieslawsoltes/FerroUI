@@ -284,3 +284,108 @@ fn graphite_draws_on_the_vulkan_device_offscreen_and_on_a_window_image() {
     drop(graphite);
     context.dispose();
 }
+
+#[test]
+fn graphite_vulkan_virtualized_scroll_clip_culling_and_writeable_bitmap_mutation() {
+    use ferroui_base::platform::{
+        AlphaFormat, IBitmapImpl, IDrawingContextImpl, IReadableBitmapImpl, MemoryTrimLevel, PixelFormat,
+    };
+    use ferroui_base::{Rect, Vector};
+    use ferroui_skia::{CreateInfo, DrawingContextImpl, ImmutableBitmap, WriteableBitmapImpl};
+
+    let Some(context) = headless_context(PixelSize::new(160, 96)) else { return };
+    let features: &dyn IOptionalFeatureProvider = &*context;
+    let vulkan = features.try_get::<dyn IVulkanPlatformGraphicsContext>().expect("the context is a Vulkan context");
+    // 16 MiB GPU budget -> 4 MiB inactive cap (1 MiB Small, 3 MiB Main).
+    let Some(gpu) = GraphiteVulkanSkiaGpu::try_new(vulkan.clone(), Some(16 * 1024 * 1024)) else {
+        return skip("Skia makes no Graphite context for the device");
+    };
+    let scoped = gpu.try_get_gr_context().expect("the Graphite context");
+    let gr = scoped.value();
+    let info = skia_safe::ImageInfo::new_n32_premul((160, 96), None);
+    let props = skia_safe::SurfaceProps::default();
+
+    // Forward virtualized scroll over 16 x 256x256 bitmaps + clip-culled offscreen draw.
+    let mut bitmaps = Vec::new();
+    for idx in 0..16u8 {
+        let mut pixels = vec![0u8; 256 * 256 * 4];
+        for px in pixels.chunks_exact_mut(4) {
+            px[0] = idx.wrapping_mul(15);
+            px[1] = 200u8.saturating_sub(idx.wrapping_mul(10));
+            px[2] = 64;
+            px[3] = 255;
+        }
+        let bmp = ImmutableBitmap::from_pixels(
+            PixelSize::new(256, 256),
+            Vector::new(96.0, 96.0),
+            256 * 4,
+            PixelFormat::RGBA8888,
+            AlphaFormat::Premul,
+            &pixels,
+        )
+        .unwrap();
+        let mut surface = gr.create_surface(&info, &props).expect("offscreen Graphite surface");
+        surface.canvas().clear(Color::BLACK);
+        let mut dc = DrawingContextImpl::new(
+            CreateInfo {
+                surface: Some(surface),
+                dpi: Vector::new(96.0, 96.0),
+                gr_context: Some(gr.clone()),
+                ..Default::default()
+            },
+            Vec::new(),
+        );
+        // Clip-culled offscreen bitmap must not fail or upload unnecessarily.
+        dc.draw_bitmap(&bmp, 1.0, Rect::new(0.0, 0.0, 256.0, 256.0), Rect::new(500.0, 500.0, 64.0, 64.0));
+        // Visible bitmap draw.
+        dc.draw_bitmap(&bmp, 1.0, Rect::new(0.0, 0.0, 256.0, 256.0), Rect::new(0.0, 0.0, 160.0, 96.0));
+        dc.dispose();
+        gr.flush();
+        bitmaps.push(bmp);
+    }
+
+    // WriteableBitmapImpl draw + mutation updates GPU texture and drops stale version cleanly.
+    let wb = WriteableBitmapImpl::new(
+        PixelSize::new(64, 64),
+        Vector::new(96.0, 96.0),
+        PixelFormat::RGBA8888,
+        AlphaFormat::Premul,
+    );
+    for (r, g, b) in [(255u8, 0u8, 0u8), (0u8, 255u8, 0u8)] {
+        {
+            let fb = wb.lock();
+            let slice = unsafe { std::slice::from_raw_parts_mut(fb.address(), (fb.row_bytes() * 64) as usize) };
+            for px in slice.chunks_exact_mut(4) {
+                px[0] = r;
+                px[1] = g;
+                px[2] = b;
+                px[3] = 255;
+            }
+            fb.dispose();
+        }
+        let mut surface = gr.create_surface(&info, &props).expect("offscreen Graphite surface");
+        surface.canvas().clear(Color::BLACK);
+        let mut dc = DrawingContextImpl::new(
+            CreateInfo {
+                surface: Some(surface),
+                dpi: Vector::new(96.0, 96.0),
+                gr_context: Some(gr.clone()),
+                ..Default::default()
+            },
+            Vec::new(),
+        );
+        dc.draw_bitmap(&*wb, 1.0, Rect::new(0.0, 0.0, 64.0, 64.0), Rect::new(0.0, 0.0, 64.0, 64.0));
+        dc.dispose();
+        gr.flush();
+    }
+    wb.dispose();
+    for bmp in bitmaps {
+        bmp.dispose();
+    }
+    gr.trim_memory(MemoryTrimLevel::Idle);
+    gr.trim_memory(MemoryTrimLevel::Background);
+    gr.flush();
+    scoped.dispose();
+    gpu.dispose();
+    context.dispose();
+}

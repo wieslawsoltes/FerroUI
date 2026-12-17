@@ -1,6 +1,7 @@
 //! The ProGPU render backend (docs/porting/progpu-backend.md): the render contracts of the base
 //! library on the native engine of ProGPU, its WGSL shaders and its text stack, on a WebGPU device.
 
+mod aat_morx;
 mod app;
 mod bitmap;
 #[cfg(any(target_os = "emscripten", test))]
@@ -25,12 +26,13 @@ mod gl_external_objects;
 mod glyph_run;
 mod gpu;
 mod groups;
+mod image_memory;
 mod layer;
 mod metal_libraries;
 mod notes;
 mod outline_log;
 mod perf;
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(not(target_os = "emscripten"))]
 mod pipelined_layer;
 mod platform;
 mod region;

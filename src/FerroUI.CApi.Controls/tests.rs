@@ -353,3 +353,38 @@ fn user_data_is_released_when_a_call_with_a_callback_fails() {
         ferro_release(button);
     });
 }
+
+#[test]
+fn service_interface_methods_dispatch_through_opaque_trait_handles() {
+    ui(|| {
+        let button = create(ferro_type_button());
+        let mut clickable: FerroHandle = 0;
+        assert_eq!(
+            unsafe { ferro_controls_as_clickable_control(button, &mut clickable) },
+            FERRO_OK
+        );
+        assert_ne!(clickable, 0);
+        let mut enabled = false;
+        assert_eq!(
+            unsafe {
+                ferroui_capi_base::ferro_i_clickable_control_is_effectively_enabled(
+                    clickable,
+                    &mut enabled,
+                )
+            },
+            FERRO_OK
+        );
+        assert!(enabled);
+        assert_eq!(ferroui_capi_base::ferro_opaque_release(clickable), FERRO_OK);
+        assert_eq!(
+            unsafe {
+                ferroui_capi_base::ferro_i_clickable_control_is_effectively_enabled(
+                    clickable,
+                    &mut enabled,
+                )
+            },
+            FERRO_BAD_HANDLE
+        );
+        ferro_release(button);
+    });
+}

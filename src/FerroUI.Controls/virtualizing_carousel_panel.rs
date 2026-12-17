@@ -166,6 +166,7 @@ impl VisualImpl for VirtualizingCarouselPanel {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
         this.teardown_gesture_recognizer();
+        this.clear_recycle_pool();
     }
 }
 
@@ -218,6 +219,9 @@ impl InputElementImpl for VirtualizingCarouselPanel {
 impl VirtualizingPanelImpl for VirtualizingCarouselPanel {
     fn on_items_control_changed(this: &Self, old_value: Option<&Ref<ItemsControl>>) {
         Self::parent_on_items_control_changed(this, old_value);
+        if old_value.is_some() {
+            this.clear_recycle_pool();
+        }
         // The items presenter attaches the panel to the visual tree before
         // attaching it to the items control, so the attachment to the visual
         // tree is notified with no items control; re-run setup here.
@@ -1234,7 +1238,35 @@ impl VirtualizingCarouselPanel {
             panic!("The recycle key of a container of the carousel panel cannot be null.");
         };
 
-        self.recycle_pool.borrow_mut().entry(recycle_key).or_default().push(element.clone());
+        const MAX_RECYCLED_PER_KEY: usize = 64;
+        let evicted = {
+            let mut pool = self.recycle_pool.borrow_mut();
+            let bucket = pool.entry(recycle_key).or_default();
+            let evicted = if bucket.len() >= MAX_RECYCLED_PER_KEY {
+                Some(bucket.remove(0))
+            } else {
+                None
+            };
+            bucket.push(element.clone());
+            evicted
+        };
+        if let Some(evicted) = evicted {
+            self.remove_internal_child(&evicted);
+        }
+    }
+
+    fn clear_recycle_pool(&self) {
+        let pooled: Vec<Ref<Control>> = {
+            let mut pool = self.recycle_pool.borrow_mut();
+            let mut items = Vec::new();
+            for (_, bucket) in pool.drain() {
+                items.extend(bucket);
+            }
+            items
+        };
+        for element in pooled {
+            self.remove_internal_child(&element);
+        }
     }
 
     fn get_transition(&self) -> Option<Rc<dyn IPageTransition>> {

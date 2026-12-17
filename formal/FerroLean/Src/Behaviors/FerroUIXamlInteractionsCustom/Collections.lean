@@ -2,7 +2,7 @@
   # FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Collections
 -/
 
-namespace FerroLean.InteractionsCustom.Collections
+namespace FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Collections
 
 def removeFirst (x : Nat) : List Nat → List Nat
   | [] => []
@@ -12,7 +12,7 @@ def removeRange (target : List Nat) : List Nat → List Nat
   | [] => target
   | x :: xs => removeRange (removeFirst x target) xs
 
-theorem removeFirst_len (x : Nat) (ys : List Nat) :
+theorem remove_first_len (x : Nat) (ys : List Nat) :
     ys.length - 1 ≤ (removeFirst x ys).length ∧ (removeFirst x ys).length ≤ ys.length := by
   induction ys with
   | nil => simp [removeFirst]
@@ -29,8 +29,8 @@ theorem remove_range_length_bounds_and_self_clear (target items : List Nat) :
   | nil => simp [removeRange]
   | cons x xs ih =>
     simp only [removeRange, List.length_cons]
-    have h1 := removeFirst_len x target
+    have h1 := remove_first_len x target
     have h2 := ih (removeFirst x target)
     omega
 
-end FerroLean.InteractionsCustom.Collections
+end FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.Collections

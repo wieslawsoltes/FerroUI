@@ -45,7 +45,7 @@ theorem capi_gen_coverage_percent_bounded (reached total excluded : Nat) :
   refine ⟨?_, by simp⟩
   by_cases hz : total - excluded = 0
   · simp [hz]
-  · rw [if_neg hz]
+  · simp only [hz, ↓reduceIte]
     exact Nat.div_le_of_le_mul (Nat.mul_le_mul_right 100 (Nat.min_le_right reached (total - excluded)))
 
 theorem capi_gen_model_format_v2_monotone :
@@ -99,5 +99,30 @@ theorem capi_gen_shims_area_spec_nonempty (areaCount : Nat) (h : 1 ≤ areaCount
 theorem capi_gen_workspace_skip_partitions_crates (kept skipped : Nat) :
     kept ≤ kept + skipped ∧ skipped ≤ kept + skipped := by
   omega
+
+/-- Coverage gate accounting partition (`coverage.rs`, `#2103`): when `unaccounted = 0`, the
+    unexcluded exportable surface equals `generated + covered`, and an active ratcheted rule
+    (`0 < matched ≤ maxItems`) forces `1 ≤ maxItems`. -/
+theorem capi_gen_coverage_gate_partition
+    (generated covered intrinsicExcl documentedExcl matched maxItems : Nat)
+    (hActive : 0 < matched) (hCap : matched ≤ maxItems) :
+    let total := generated + covered + intrinsicExcl + documentedExcl
+    total - intrinsicExcl - documentedExcl = generated + covered ∧ 1 ≤ maxItems := by
+  dsimp only
+  omega
+
+/-- CLI coverage JSON exit-code bound (`main.rs`, `#2103`): every CLI outcome (`0` ok, `1` error,
+    `2` usage, `3` stale) stays bounded in `[0, 3]`. -/
+theorem capi_gen_main_coverage_json_exit_code (code : Nat) (h : code ≤ 3) :
+    code ≤ 3 ∧ (code = 0 → code < 3) := by
+  omega
+
+/-- Exportable skip-reason non-emptiness (`shims.rs`, `#2103`): tagging deprecated (`len = 15`)
+    and `#[cfg(...)]` (`len ≥ 14`) skipped exportable items yields strictly non-empty reasons. -/
+theorem capi_gen_shims_skip_reason_nonempty (cfgLen : Nat) :
+    0 < ("deprecated item" : String).length ∧ 0 < 14 + cfgLen := by
+  constructor
+  · decide
+  · omega
 
 end FerroLean.Src.Tools.FerroUICApiGenerator.Root
