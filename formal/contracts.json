@@ -27216,6 +27216,14 @@
       "pattern": "enum\\ KeyRef\\ \\{"
     },
     {
+      "id": "src.ferro_ui_c_api.frame_post_children_selection_preserved",
+      "file": "src/FerroUI.CApi/frame.rs",
+      "law": "FerroLean.Src.FerroUICApi.RootFiles.frame_post_children_selection_preserved",
+      "pattern": "fn\\s+is_post_children_property\\([\\s\\S]*?fn\\s+update_after_children\\(",
+      "dotall": true,
+      "note": "#2362: C ABI frame reconciler applies child-dependent selection properties after reconcile_children on create and re-applies them when children change during reconcile."
+    },
+    {
       "id": "src.ferro_ui_c_api.hosted_kind_discriminants_valid",
       "file": "src/FerroUI.CApi/hosted.rs",
       "law": "FerroLean.Src.FerroUICApi.RootFiles.hosted_kind_discriminants_valid",
