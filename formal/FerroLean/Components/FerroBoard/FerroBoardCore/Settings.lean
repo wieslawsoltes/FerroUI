@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroBoard.FerroBoardCore.Settings
 -/
 
-namespace FerroLean.FerroBoardCore.Settings
+namespace FerroLean.Components.FerroBoard.FerroBoardCore.Settings
 
 def clampSetting (lo hi v : Int) : Int :=
   if v < lo then lo else if hi < v then hi else v
@@ -18,4 +18,4 @@ theorem keyboard_settings_clamp_bounds_idempotent_dedup (v : Int) :
     · simp [h1, h2]
     · simp [h1, h2]
 
-end FerroLean.FerroBoardCore.Settings
+end FerroLean.Components.FerroBoard.FerroBoardCore.Settings

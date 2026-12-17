@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroRibbon.FerroRibbonCore.Collections
 -/
 
-namespace FerroLean.FerroRibbonCore.Collections
+namespace FerroLean.Components.FerroRibbon.FerroRibbonCore.Collections
 
 def maxClrCap : Nat := 0x7FFFFFC7
 
@@ -22,4 +22,4 @@ theorem observable_collection_grown_capacity_bounds_and_monotone (cur req : Nat)
     have hle : min 4 0x7FFFFFC7 = 4 := by decide
     rw [hle]
 
-end FerroLean.FerroRibbonCore.Collections
+end FerroLean.Components.FerroRibbon.FerroRibbonCore.Collections

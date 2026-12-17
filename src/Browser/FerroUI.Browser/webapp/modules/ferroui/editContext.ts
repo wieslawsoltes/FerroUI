@@ -1,6 +1,7 @@
 import { FerroExports } from "./ferroExports";
 import { viewBoxOf } from "./pointerPosition";
 import type { ViewBox } from "./pointerPosition";
+import { ownerWindowOf } from "./realm";
 
 // Not in the original. The EditContext of a view (#1871, browser_text_input_method.rs): in a
 // browser with `EditContext` (Chrome and Edge 121 and later) the text of a client goes through a
@@ -161,7 +162,8 @@ export class EditContextHelper {
     }
 
     public static create(container: HTMLElement, topLevelId: number): EditContextState | null {
-        const constructor = (globalThis as { EditContext?: new () => EditContextLike }).EditContext;
+        const win = ownerWindowOf(container) as { EditContext?: new () => EditContextLike };
+        const constructor = win.EditContext ?? (globalThis as { EditContext?: new () => EditContextLike }).EditContext;
         if (!constructor) return null;
         const context = new constructor();
         const state = new EditContextState(container, context, topLevelId);
@@ -237,7 +239,8 @@ export class EditContextHelper {
 
     public static setBounds(state: EditContextState, x: number, y: number, width: number, height: number): void {
         const rect = clientRect(viewBoxOf(state.container), x, y, width, height);
-        state.caret = new DOMRect(rect.x, rect.y, rect.width, rect.height);
+        const DomRectCtor = ownerWindowOf(state.container).DOMRect ?? DOMRect;
+        state.caret = new DomRectCtor(rect.x, rect.y, rect.width, rect.height);
         state.context.updateControlBounds(state.container.getBoundingClientRect());
         state.context.updateSelectionBounds(state.caret);
     }

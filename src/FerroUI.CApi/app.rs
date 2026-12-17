@@ -15,7 +15,7 @@ use ferroui_base::threading::CancellationToken;
 use ferroui_base::Ref;
 use ferroui_controls::Window;
 use std::cell::{Cell, RefCell};
-#[cfg(feature = "headless")]
+#[cfg(any(feature = "headless", feature = "capture"))]
 use std::ffi::c_char;
 use std::ffi::c_void;
 
@@ -100,18 +100,27 @@ pub extern "C" fn ferro_show(window: FerroHandle) -> FerroStatus {
 }
 
 /// Writes the frame the shown window `window` renders now to the file at `path` (UTF-8, `length` bytes, as
-/// [`ferro_set_str`](crate::ferro_set_str) takes text) as a PNG, replacing the file. Lays the window out and
-/// renders it first, so the frame holds every change made before the call. Only while
-/// [`ferro_app_run`] runs on the headless platform (`FERROUI_HEADLESS=1`), whose pixels are the same for the
-/// same operating system version, processor architecture and fonts (docs/c-abi.md, section 37):
-/// [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) on any other platform,
-/// [`FERRO_INVALID_STATE`] for a window that is not shown and [`FERRO_ERROR`](crate::FERRO_ERROR) when the
-/// file cannot be written. Only in a library built with the feature `headless` (the area `headless`).
-/// UI thread only.
+/// [`ferro_set_str`](crate::ferro_set_str) takes text) as a PNG of the window's size in device pixels,
+/// replacing the file. The frame holds every change made before the call (docs/c-abi.md, section 37.6).
+/// On the headless platform ([`ferro_app_run`] with `FERROUI_HEADLESS=1`, or `ferro_headless_init`)
+/// the call lays the window out and renders it, and the pixels are the same for the same operating
+/// system version, processor architecture and fonts; in a library built with the feature `headless`.
+/// On the platform of the operating system the frame is read back from the renderer that drew it on
+/// the GPU, never drawn again by another renderer, in a library built with the feature `capture` (the
+/// area `capture`, section 37.11): the call waits for the render thread in a `DispatcherFrame` inside
+/// the call, for at most 10 seconds, so the loop keeps running and timers, events and other callbacks
+/// can run before it returns.
+///
+/// [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) when the renderer of the window cannot read
+/// its frame back, or when the library has no capture for the platform the window is on;
+/// [`FERRO_INVALID_STATE`] for a window that is not shown or that drew no frame within 10 seconds (a
+/// minimized window); [`FERRO_ERROR`](crate::FERRO_ERROR) when the file cannot be written or the
+/// render thread did not answer within 10 seconds. Only in a library built with the feature
+/// `headless` or `capture` (the areas `headless` and `capture`). UI thread only.
 ///
 /// # Safety
 /// `path` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
-#[cfg(feature = "headless")]
+#[cfg(any(feature = "headless", feature = "capture"))]
 #[no_mangle]
 pub unsafe extern "C" fn ferro_window_capture_png(window: FerroHandle, path: *const c_char, length: i64) -> FerroStatus {
     status(|| {
@@ -131,10 +140,7 @@ fn capture(window: &Ref<Window>, path: &str) -> Result<()> {
     use ferroui_headless::HeadlessWindowExtensions;
 
     if !APP.with(|app| app.headless.get()) {
-        return Err(Error::new(
-            crate::FERRO_NOT_SUPPORTED,
-            "a window is captured on the headless platform: ferro_headless_init, or FERROUI_HEADLESS=1",
-        ));
+        return capture_shown!(window, path);
     }
     if !window.is_visible() {
         return Err(Error::new(FERRO_INVALID_STATE, "the window is not shown (ferro_show)"));
@@ -146,6 +152,12 @@ fn capture(window: &Ref<Window>, path: &str) -> Result<()> {
     frame
         .save_to_file(path, &PngBitmapEncoderOptions::default().into())
         .map_err(|error| Error::new(crate::FERRO_ERROR, format!("{path}: {error}")))
+}
+
+/// Without the headless platform every shown window is captured from its renderer (the area `capture`).
+#[cfg(all(feature = "capture", not(feature = "headless")))]
+fn capture(window: &Ref<Window>, path: &str) -> Result<()> {
+    crate::capture::capture_shown(window, path)
 }
 
 /// Closes the window `window`, as its close button does. UI thread only.
@@ -293,8 +305,12 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
 
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut result = Ok(());
+    #[cfg(feature = "host-frames")]
+    let mut host_setup = crate::host_frames::begin_platform_setup();
     app_platform!(AppBuilder::configure::<Application>()).start(
         |app, _| {
+            #[cfg(feature = "host-frames")]
+            drop(host_setup.take());
             app.styles().add(theme().as_style());
             let stop = CancellationToken::new();
             APP.with(|state| *state.stop.borrow_mut() = Some(stop.clone()));
@@ -345,13 +361,23 @@ fn headless_requested() -> bool {
 }
 
 /// The headless platform of `FERROUI_HEADLESS=1`: Skia on the CPU, at one pixel per unit, with the embedded
-/// Inter family as the default, so no font or graphics device of the machine reaches the pixels.
+/// Inter family as the default and text drawn as glyph outlines, so no font scaler or graphics device of the
+/// machine reaches the pixels (#2257).
 #[cfg(all(feature = "headless", not(target_os = "android")))]
 fn headless_platform(builder: &ferroui_controls::AppBuilder) -> ferroui_controls::AppBuilder {
-    use ferroui_base::media::FontManagerOptions;
+    use ferroui_base::media::{BaselinePixelAlignment, FontManagerOptions, TextHintingMode, TextRenderingMode};
     use ferroui_fonts_inter::AppBuilderExtension;
     use ferroui_headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
-    use ferroui_skia::SkiaApplicationExtensions;
+    use ferroui_skia::{SkiaApplicationExtensions, TextRenderingOverride};
+
+    ferroui_skia::set_text_as_outlines(true);
+    ferroui_skia::set_text_rendering_override(TextRenderingOverride {
+        text_contrast: Some(0.0),
+        text_gamma: Some(1.0),
+        text_rendering_mode: Some(TextRenderingMode::Antialias),
+        text_hinting_mode: Some(TextHintingMode::None),
+        baseline_pixel_alignment: Some(BaselinePixelAlignment::Aligned),
+    });
 
     builder
         .use_skia()

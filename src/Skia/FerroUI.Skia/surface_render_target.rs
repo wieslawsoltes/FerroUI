@@ -106,6 +106,7 @@ pub struct SurfaceRenderTarget {
     frame_text_rendering: Option<Rc<Cell<TextRenderingSettings>>>,
     gr_context: Option<Rc<dyn ISkiaGrContext>>,
     gpu: Option<Rc<dyn ISkiaGpu>>,
+    flush_on_frame_end: bool,
     dpi: Vector,
     pixel_size: PixelSize,
     version: Rc<Cell<i32>>,
@@ -158,10 +159,18 @@ impl SurfaceRenderTarget {
             frame_text_rendering: create_info.frame_text_rendering,
             gr_context: create_info.gr_context,
             gpu: create_info.gpu,
+            flush_on_frame_end: false,
             dpi: create_info.dpi,
             pixel_size,
             version: Rc::new(Cell::new(1)),
         }
+    }
+
+    /// Configures whether disposing a drawing context flushes the owning GPU context (used for
+    /// standalone offscreen render targets that have no window render session).
+    pub(crate) fn with_flush_on_frame_end(mut self, flush: bool) -> Self {
+        self.flush_on_frame_end = flush;
+        self
     }
 
     /// The properties of this render target.
@@ -278,6 +287,12 @@ impl IBitmapImpl for SurfaceRenderTarget {
     }
 }
 
+impl Drop for SurfaceRenderTarget {
+    fn drop(&mut self) {
+        self.dispose();
+    }
+}
+
 impl IDrawingContextLayerImpl for SurfaceRenderTarget {
     fn blit(&self, context: &mut dyn IDrawingContextImpl) {
         let context = context
@@ -390,7 +405,8 @@ impl IDrawingContextLayerImpl for SurfaceRenderTarget {
             ..CreateInfo::default()
         };
 
-        let frame_end = FrameEnd::Surface { version: self.version.clone(), drawn };
+        let flush_gpu = self.flush_on_frame_end.then(|| self.gpu.clone()).flatten();
+        let frame_end = FrameEnd::Surface { version: self.version.clone(), drawn, flush_gpu };
         Box::new(DrawingContextImpl::with_frame_end(create_info, Vec::new(), Some(frame_end)))
     }
 

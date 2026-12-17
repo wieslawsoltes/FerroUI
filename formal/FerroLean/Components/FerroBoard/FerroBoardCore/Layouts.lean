@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroBoard.FerroBoardCore.Layouts
 -/
 
-namespace FerroLean.FerroBoardCore.Layouts
+namespace FerroLean.Components.FerroBoard.FerroBoardCore.Layouts
 
 structure KRect where
   x : Int
@@ -25,4 +25,4 @@ theorem key_rect_deflate_nonneg_and_subset_containment
   dsimp only
   omega
 
-end FerroLean.FerroBoardCore.Layouts
+end FerroLean.Components.FerroBoard.FerroBoardCore.Layouts

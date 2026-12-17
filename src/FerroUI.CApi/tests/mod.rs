@@ -4,7 +4,6 @@
 
 mod abi_tests;
 #[cfg(feature = "collections")]
-#[cfg(feature = "collections")]
 mod collections_tests;
 #[cfg(feature = "diagnostics")]
 mod diagnostics_tests;
@@ -16,6 +15,8 @@ mod api_tests;
 mod compiled_tests;
 #[cfg(any(feature = "animations", feature = "transitions", feature = "composition-animations"))]
 mod animations_tests;
+#[cfg(feature = "capture")]
+mod capture_tests;
 #[cfg(feature = "accessibility")]
 mod automation_tests;
 mod events_tests;
@@ -37,7 +38,6 @@ mod markup_tests;
 #[cfg(feature = "operations")]
 mod operation_tests;
 mod osprey_tests;
-#[cfg(feature = "services")]
 #[cfg(feature = "services")]
 mod services_tests;
 mod signals_tests;

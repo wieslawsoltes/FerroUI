@@ -343,8 +343,15 @@ A failed documentation build does not affect the crate on crates.io: it shows as
 | `scripts/release/sign_vsix_helpers.py` | Code-signs, optionally notarizes (macOS), and verifies bundled native VSIX helpers (`ferroui-xaml-lsp`, `ferroui-designer-preview`) on macOS and Windows. |
 | `scripts/release/set-version.sh <version>` | Section 3. |
 | `scripts/release/readme-crates-table.sh [--check]` | Regenerates the crate table of the README between its markers. |
+| `scripts/release/nuget_packages.py` | The .NET 11 NuGet shim catalog (`FerroUI.Avalonia.*`, `FerroUI.SkiaSharp.*`), version parity checks, version updates, and the README NuGet packages table. |
+| `scripts/release/set-nuget-version.sh ...` | Atomically updates `bindings/native-platforms.json`, `bindings/avalonia/Directory.Build.props`, and `bindings/skia/Directory.Build.props` (section 8.5). |
+| `scripts/release/readme-nuget-table.sh [--check]` | Regenerates the .NET 11 NuGet packages table of the README between its markers. |
+| `scripts/native_build.py` | Builds, strips, and verifies per-RID native C ABI binaries across all 11 platforms and slim flavors. |
+| `scripts/pack_nuget_suite.py` | Assembles granular per-RID, OS-group, Desktop, `runtime.json`, slim flavor, and managed bait-and-switch NuGet packages (Avalonia 12.2.1 + dual SkiaSharp v3 & v4) with `SHA256SUMS.txt` and `nuget-release-manifest.json`. |
+| `scripts/push_nuget_suite.py` | Verifies SHA-256 digests and bottom-up `(id, version)` topological dependency order and pushes NuGet packages with transient retry support. |
 | `scripts/release/publish.sh --dry-run` or `--publish` | The one list of what a release does, for the workflow and for a maintainer. |
-| `.github/workflows/release.yml` | The release workflow. |
+| `.github/workflows/release.yml` | The crates.io, C ABI archive, and VS Code VSIX release workflow. |
+| `.github/workflows/avalonia-nuget.yml` | The multi-platform `.NET 11` NuGet and GitHub Release workflow for `FerroUI.Avalonia.*` and `FerroUI.SkiaSharp.*` (section 8.5). |
 | `.github/workflows/ci.yml`, job `packaging` | Keeps the crates publishable. |
 | `scripts/perf/gate.py` | The performance gate, run on every platform before a release (section 8.4). |
 
@@ -398,7 +405,8 @@ For a VSIX-only release candidate, dispatch **Visual designer** on the branch wi
 1. Verifies that all four tested VSIXs and their checksums match the release commit. Checks the extension identity and version in both archive manifests against the checkout and verifies the tested workspace target. An existing tag for the requested version must identify that same commit.
 2. Runs `publish.sh --publish --no-verify` with `CARGO_REGISTRY_TOKEN` taken from the repository secret into the environment of that one step. The token is never printed or passed on a command line. The `verify` job has already built every crate from its package.
 3. Creates the GitHub release `v<version>` with generated notes if it does not exist. A preview is marked as a pre-release.
-4. Attaches the patched Skia binding, tested C ABI archives, and the four tested VSIXs with their `.sha256` files.
+4. Attaches the patched Skia binding, the tested C ABI archives of `capi-binaries`, `capi-universal` and
+   `capi-ios`, and the four tested VSIXs with their `.sha256` files.
 5. Publishes the four verified VSIXs to the VS Code Marketplace (`vsce publish --packagePath`) and Open VSX (`ovsx publish`) via `scripts/release/vsix.py publish` using the `crates-io` environment secrets `VSCE_PAT` and `OVSX_PAT` (never printed or passed on the command line; preview versions automatically pass `--pre-release`, and `--skip-duplicate` allows safe retries). If either token is unset, that registry logs a notice and is skipped without blocking the crates.io / GitHub release.
 
 **The C ABI** (docs/release-components.md, sections 1.2 to 1.7), after `verify`, on a dry run as on a release:
@@ -413,10 +421,19 @@ For a VSIX-only release candidate, dispatch **Visual designer** on the branch wi
   - builds its samples with its CMake package config (and, on Linux, the hello world with its pkg-config files);
   - runs the C tests of the ABI against the dynamic and the static library;
   - shows the hello world for three seconds where there is a display.
+- **`capi-universal`**, after `capi-binaries`, runs `capi_package.py --universal` with the two macOS archives: the
+  universal macOS archive, whose dynamic library and static library with the type tables are each a `lipo` of the
+  two, checked for both architectures. It has no library by use. `capi-test` tests it like the others, with its
+  samples built for both architectures and the C tests of the ABI also run as x86_64.
+- **`capi-ios`**, after `verify`, runs `capi_package.py --xcframework`: the static library with the type tables for
+  `aarch64-apple-ios`, `aarch64-apple-ios-sim` and `x86_64-apple-ios`, built without the desktop platform, as
+  `FerroUI.xcframework` in `ferroui-capi-<version>-apple-ios.zip`. The script checks the slices of the xcframework.
+- **`capi-test-ios`** links the C tests of the ABI against each slice and runs them in an iOS simulator.
 - **`capi-abi`** compares the header with the one of the last release that has it
   (`scripts/release/capi_abi_check.py`); a change other than an addition needs a raised `FERRO_ABI_VERSION`.
 
-`publish` waits for all three C ABI jobs and the installed VS Code package checks.
+`publish` waits for `capi-test`, `capi-test-ios`, `capi-abi` and the installed VS Code package checks
+(`vscode-packages`).
 
 **Order and waiting.** The crates are published one at a time in the order of section 1.3 with `cargo publish -p <crate>`. Cargo waits after an upload until the index has the new version before it returns (since Cargo 1.66; the toolchain of the workflow is the current stable, and the dry run requires 1.90 anyway). Because that wait has a timeout, the script also asks the index itself before it goes on to the next crate.
 
@@ -463,6 +480,24 @@ Every side of a gate builds from sources and archives already on the machine. No
 - **The Android emulator** keeps the two applications of an earlier gate. When they were signed with another key, `adb install` fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`; uninstall `org.ferroui.framebenchmarks.base` and `.candidate` first.
 - **A scene that draws no frame in its time on a loaded machine** (the wall scene of a virtual machine takes seconds to its first frame) stops the gate. It may be run again once; a second failure is a finding.
 
+### 8.5 .NET 11 NuGet shims (`FerroUI.Avalonia.*` and `FerroUI.SkiaSharp.*`)
+
+The binary-compatible `.NET 11` Avalonia 12.2.1 and dual-track SkiaSharp v3 (`3.119.4`) & v4 (`4.159.0` + Skia Graphite) shims ship to NuGet.org and GitHub Releases through `.github/workflows/avalonia-nuget.yml` (documented in detail in [docs/avalonia-native-packaging.md](avalonia-native-packaging.md)).
+
+- **Single source of truth for versions:** `bindings/native-platforms.json` (`avalonia_package_version`, `skia_package_version`, `skia_v4_package_version`), synchronized with `bindings/avalonia/Directory.Build.props` and `bindings/skia/Directory.Build.props` via:
+  ```sh
+  scripts/release/set-nuget-version.sh --suffix ferroui.2
+  python3 scripts/release/nuget_packages.py check
+  scripts/release/readme-nuget-table.sh --check
+  ```
+- **Zero PR CI runner cost:** `.github/workflows/avalonia-nuget.yml` runs only on explicit `workflow_dispatch`, `workflow_call`, or a pushed tag `avalonia-v<avalonia_package_version>` (while the fast metadata and README table checks run in `ci.yml`'s `conventions` job).
+- **Pipeline stages:**
+  1. `verify`: checks tag alignment against `bindings/native-platforms.json`, runs `nuget_packages.py check`, `readme-nuget-table.sh --check`, and `scripts/test_native_packaging.py` before launching platform runners.
+  2. `native-desktop` (6 runners: `linux-x64`, `linux-arm64`, `win-x64`, `win-arm64`, `osx-arm64`, `osx-x64`) and `native-mobile-browser` (5 targets: `android-arm64`, `android-x64`, `ios-arm64`, `iossimulator-arm64`, `browser-wasm`) build and verify `full` and slim zero-Skia native flavors with `scripts/native_build.py`.
+  3. `pack-nuget`: assembles all granular per-RID, OS-group, Desktop, `runtime.json`, slim flavor, and managed bait-and-switch `.nupkg` packages (both `FerroUI.SkiaSharp` v3 & v4) with `scripts/pack_nuget_suite.py`, verifies `0` upstream `libSkiaSharp` leakage, runs `FerroUI.SkiaSharp.Tests` and `FerroUI.Avalonia.Tests`, verifies SHA-256 checksums and bottom-up `(id, version)` topological DAG push order (`scripts/push_nuget_suite.py --dry-run`), and builds `ferroui-avalonia-nuget-<version>.tar.gz` + `.sha256`.
+  4. `smoke-test-nuget`: restores, runs, and publishes zero-Rust-toolchain `.NET 11` consumer apps (both Avalonia + SkiaSharp v3 and standalone SkiaSharp v4 + Graphite) across `linux-x64`, `linux-arm64`, `win-x64`, and `osx-arm64`.
+  5. `publish-nuget` (gated by the `nuget` GitHub environment + `NUGET_API_KEY` secret): pushes every `.nupkg` in bottom-up dependency order with `--skip-duplicate` and transient 429/5xx retries, creates or updates GitHub Release `avalonia-v<avalonia_package_version>` (marking `*-*` prereleases), and uploads the release archive, `.sha256`, `SHA256SUMS.txt`, and `nuget-release-manifest.json`.
+
 ## 9. What "ready" means: the checklist of a release
 
 Before the release:
@@ -473,6 +508,7 @@ Before the release:
 - [ ] `CHANGELOG.md` has the entry of the version, with what it contains and its known limitations, and the date.
 - [ ] `scripts/release/set-version.sh <version>` was run if the version changed, and the installation section of the README names the version.
 - [ ] `scripts/release/readme-crates-table.sh --check` passes.
+- [ ] `python3 scripts/release/nuget_packages.py check` and `scripts/release/readme-nuget-table.sh --check` pass (and `scripts/release/set-nuget-version.sh` was run if shipping updated `.NET 11` NuGet shims).
 - [ ] For a release that starts a minor version: the pull request sets the baseline of the API gate to the release, `python3 scripts/api-gate/set_baseline.py <version> --commit <the merge base of the release branch with main>`, which rewrites `BASELINE_VERSION`, `BASELINE_COMMIT` and their comment in `scripts/api-gate/semver_checks.py` (section 3.1).
 - [ ] The release workflow was run with `dry_run` on for the commit, and passed.
 - [ ] The platform benchmark gates of section 8.4 passed for the commit on macOS, Linux, Windows, Android, iOS and in the browser, and their tables are in the pull request of the release. Required: a release does not go out without them.
@@ -481,6 +517,7 @@ Before the release:
 The release:
 
 - [ ] Run the release workflow with `dry_run` off, or push the tag `v<version>` for the commit.
+- [ ] For a `.NET 11` NuGet shim release: push the tag `avalonia-v<avalonia_package_version>` (or dispatch `.github/workflows/avalonia-nuget.yml` with `platforms=all` and `publish=true`), and verify all packages on NuGet.org plus the `avalonia-v<avalonia_package_version>` GitHub Release assets (`ferroui-avalonia-nuget-<version>.tar.gz`, `.sha256`, `SHA256SUMS.txt`, `nuget-release-manifest.json`).
 - [ ] Check that the GitHub release has the patched Skia binding, `skia-bindings-<binding version>-ferroui-<version>.tar.gz` and its `.sha256` (#622; the release workflow uploads them with `scripts/release/skia_bindings_archive.py`, and `docs/apps.md` says how an application uses them).
 - [ ] Check that the GitHub release has `ferroui-designer-<version>-<target>.vsix` and `.vsix.sha256` for `darwin-arm64`, `linux-x64`, `linux-arm64`, and `win32-x64`.
 - [ ] If `VSCE_PAT` / `OVSX_PAT` are configured in the `crates-io` environment, check that the VS Code Marketplace and Open VSX listings show the new extension version across all four targets.

@@ -21,6 +21,8 @@ import { NativeControlHost } from "./ferroui/nativeControlHost";
 import { FerroAccessibility } from "./ferroui/accessibility";
 import { EditContextHelper } from "./ferroui/editContext";
 import { ElementBridge } from "./ferroui/elementBridge";
+import { BrowserWindowManager } from "./ferroui/browserWindows";
+import { AppStateHelper } from "./ferroui/appState";
 import { FormAutofill } from "./ferroui/autofill";
 
 function getModuleUrl(): string {
@@ -72,6 +74,8 @@ export {
     FerroAccessibility,
     EditContextHelper,
     ElementBridge,
+    BrowserWindowManager,
+    AppStateHelper,
     FormAutofill,
     StorageModule,
     registerServiceWorker,

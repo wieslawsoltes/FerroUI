@@ -2,7 +2,7 @@
   # FerroLean.Src.Vello.FerroUIVello.WebGl
 -/
 
-namespace FerroLean.Vello.WebGl
+namespace FerroLean.Src.Vello.FerroUIVello.WebGl
 
 def round32 (x : Nat) : Nat := ((max x 1 + 31) / 32) * 32
 
@@ -27,4 +27,4 @@ theorem vello_webgl_pooled_size_bounds_alignment_idempotent (v m : Nat) :
     have hge : max m 1 ≤ round32 (max m 1) := by unfold round32; omega
     exact Nat.min_eq_right hge
 
-end FerroLean.Vello.WebGl
+end FerroLean.Src.Vello.FerroUIVello.WebGl

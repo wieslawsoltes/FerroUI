@@ -6,14 +6,17 @@ use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{Layoutable, LayoutableImpl};
 use ferroui_base::media::imaging::Bitmap;
 use ferroui_base::media::{DrawingContext, IBrush, IImageBrushSource, ImageBrush, Stretch};
-use ferroui_base::utilities::Uri;
+use ferroui_base::platform::{ResourceDestination, WebResourceLoader, WebResourceRequest};
+use ferroui_base::threading::{CancellationToken, Dispatcher};
+use ferroui_base::utilities::{Uri, UriRef};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_properties, instantiate, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
     FerroPropertyChangedEventArgs, Ref, Size, StyledElementImpl, StyledProperty, Visual, VisualImpl,
+    VisualImplExt, VisualTreeAttachmentEventArgs,
 };
 use ferroui_controls::primitives::{TemplatedControl, TemplatedControlImpl};
 use ferroui_controls::{ControlImpl, IconElement};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// An icon that shows a bitmap, by default in the single color of its `Foreground`, with the
@@ -27,6 +30,20 @@ pub struct BitmapIcon {
     mask: RefCell<Option<Rc<dyn IBrush>>>,
     /// The result of loading `UriSource`; `None` until it is first needed.
     uri_bitmap: RefCell<Option<Option<Rc<Bitmap>>>>,
+    /// Active cancellation token for an in-flight async `UriSource` fetch.
+    active_load_token: RefCell<Option<CancellationToken>>,
+    /// Generation counter preventing stale async loads from overwriting newer URIs.
+    load_generation: Cell<u64>,
+}
+
+impl Drop for BitmapIcon {
+    fn drop(&mut self) {
+        if let Some(token) = self.active_load_token.borrow_mut().take() {
+            token.cancel();
+        }
+        *self.uri_bitmap.borrow_mut() = None;
+        *self.mask.borrow_mut() = None;
+    }
 }
 
 ferro_class!(BitmapIcon: IconElement);
@@ -37,9 +54,11 @@ impl FerroObjectImpl for BitmapIcon {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
         if change.property() == Self::uri_source_property().as_property() {
+            this.cancel_pending_load();
             *this.uri_bitmap.borrow_mut() = None;
             *this.mask.borrow_mut() = None;
         } else if change.property() == Self::source_property().as_property() {
+            this.cancel_pending_load();
             *this.mask.borrow_mut() = None;
         }
     }
@@ -56,6 +75,11 @@ impl LayoutableImpl for BitmapIcon {
 }
 
 impl VisualImpl for BitmapIcon {
+    fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
+        this.cancel_pending_load();
+        Self::parent_on_detached_from_visual_tree(this, e);
+    }
+
     fn render(this: &Self, context: &mut DrawingContext) {
         let Some(source) = this.displayed_bitmap() else { return };
         let Some(rect) = placement::image_rect(this.bounds().size(), source.size()) else { return };
@@ -107,7 +131,20 @@ impl BitmapIcon {
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {
-        Self { base: IconElement::construct(), mask: RefCell::new(None), uri_bitmap: RefCell::new(None) }
+        Self {
+            base: IconElement::construct(),
+            mask: RefCell::new(None),
+            uri_bitmap: RefCell::new(None),
+            active_load_token: RefCell::new(None),
+            load_generation: Cell::new(0),
+        }
+    }
+
+    fn cancel_pending_load(&self) {
+        self.load_generation.set(self.load_generation.get().wrapping_add(1));
+        if let Some(token) = self.active_load_token.borrow_mut().take() {
+            token.cancel();
+        }
     }
 
     /// Creates an icon without a bitmap.
@@ -134,11 +171,62 @@ impl BitmapIcon {
     }
 
     /// The bitmap the icon shows: `Source`, or the one loaded from `UriSource`, once.
+    ///
+    /// Local `file:` and embedded `ferres:`/`resm:` assets load synchronously; `data:` URIs and
+    /// remote/custom schemes handled by a registered [`ferroui_base::platform::IWebResourceLoader`]
+    /// load asynchronously via [`WebResourceLoader`] and invalidate measure/render on arrival.
     pub(crate) fn displayed_bitmap(&self) -> Option<Rc<Bitmap>> {
         if let Some(source) = self.source() {
             return Some(source);
         }
+        if let Some(cached) = self.uri_bitmap.borrow().as_ref() {
+            return cached.clone();
+        }
         let uri = self.uri_source()?;
+        if let Ok(uri_ref) = UriRef::try_from(&uri) {
+            let is_local_or_asset = uri.is_absolute_uri()
+                && (uri.scheme().eq_ignore_ascii_case("file")
+                    || uri.scheme().eq_ignore_ascii_case(ferroui_base::platform::ASSET_SCHEME)
+                    || uri.scheme().eq_ignore_ascii_case("resm"));
+            let is_data = uri.is_absolute_uri() && uri.scheme().eq_ignore_ascii_case("data");
+            if !is_local_or_asset {
+                let request = WebResourceRequest::new(uri_ref)
+                    .with_destination(ResourceDestination::Image);
+                let async_loader = if is_data {
+                    Some(WebResourceLoader::current())
+                } else {
+                    WebResourceLoader::try_current().filter(|loader| loader.can_load(&request))
+                };
+                if let Some(loader) = async_loader {
+                    // Mark pending so we do not re-trigger while in flight.
+                    *self.uri_bitmap.borrow_mut() = Some(None);
+                    let generation = self.load_generation.get().wrapping_add(1);
+                    self.load_generation.set(generation);
+                    let token = CancellationToken::new();
+                    *self.active_load_token.borrow_mut() = Some(token.clone());
+                    let weak = self.to_ref().downgrade();
+                    let _ = Dispatcher::ui_thread().spawn_local(async move {
+                        let fetched = loader.load(request, &token).await;
+                        let Some(icon) = weak.upgrade() else { return };
+                        if icon.load_generation.get() != generation || token.is_cancelled() {
+                            return;
+                        }
+                        icon.active_load_token.borrow_mut().take();
+                        if let Ok(lease) = fetched {
+                            let mut stream = lease.to_stream();
+                            let decoded = Bitmap::from_stream(&mut *stream).ok().map(Rc::new);
+                            drop(stream);
+                            drop(lease);
+                            *icon.uri_bitmap.borrow_mut() = Some(decoded);
+                            *icon.mask.borrow_mut() = None;
+                            icon.invalidate_measure();
+                            icon.invalidate_visual();
+                        }
+                    });
+                    return None;
+                }
+            }
+        }
         self.uri_bitmap.borrow_mut().get_or_insert_with(|| uri_bitmap::load(&uri)).clone()
     }
 

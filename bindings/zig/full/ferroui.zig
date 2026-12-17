@@ -7,7 +7,11 @@ const std = @import("std");
 
 pub const Handle = u64;
 pub const Status = i32;
-pub const Error = error{FerroFailed};
+pub const ferro_ok: Status = 0;
+pub const ferro_not_supported: Status = -12;
+pub const ferro_canceled: Status = -17;
+pub const ferro_pending: Status = 1;
+pub const Error = error{ FerroFailed, NotSupported };
 pub const EventFn = *const fn (data: ?*anyopaque, sender: Handle, arg: i64) callconv(.c) i64;
 pub const ReleaseFn = *const fn (data: ?*anyopaque) callconv(.c) void;
 pub const StartFn = *const fn (token: i64) callconv(.c) i64;
@@ -285,7 +289,7 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = 1773927416240753104;
+const api_fingerprint: i64 = -899287299476857910;
 const selection_fingerprint: i64 = 0;
 
 /// The fields of the event being handled (docs/c-abi.md, section 34).
@@ -565,6 +569,291 @@ pub fn animationClockManual(enabled: bool) Error!void {
 pub fn animationClockAdvance(seconds: f64) Error!void {
     return check(animations.ferro_animation_clock_advance(seconds));
 }
+
+const builtin = @import("builtin");
+
+const dl = struct {
+    extern "c" fn dlsym(handle: ?*anyopaque, symbol: [*:0]const u8) callconv(.c) ?*anyopaque;
+    extern "c" fn dlopen(path: ?[*:0]const u8, mode: c_int) callconv(.c) ?*anyopaque;
+    extern "c" fn getenv(name: [*:0]const u8) callconv(.c) ?[*:0]const u8;
+};
+
+var lazy_handle: ?*anyopaque = null;
+var lazy_initialized: bool = false;
+var not_supported_buf: [256]u8 = [_]u8{0} ** 256;
+var not_supported_len: usize = 0;
+
+fn defaultDlHandle() ?*anyopaque {
+    return switch (builtin.os.tag) {
+        .macos, .ios, .tvos, .watchos => @ptrFromInt(@as(usize, @bitCast(@as(isize, -2)))),
+        else => null,
+    };
+}
+
+fn resolveRawSymbol(name: [*:0]const u8) ?*anyopaque {
+    if (!lazy_initialized) {
+        lazy_initialized = true;
+        if (dl.getenv("FERROUI_LIBRARY")) |path| {
+            lazy_handle = dl.dlopen(path, 1);
+        } else {
+            lazy_handle = defaultDlHandle();
+        }
+    }
+    if (dl.dlsym(lazy_handle, name)) |sym| {
+        return sym;
+    }
+    if (lazy_handle != defaultDlHandle()) {
+        return dl.dlsym(defaultDlHandle(), name);
+    }
+    return null;
+}
+
+/// Returns true when `name` is exported by the loaded FerroUI library (#2105, #2118).
+pub fn hasSymbol(name: [*:0]const u8) bool {
+    return resolveRawSymbol(name) != null;
+}
+
+/// Returns the last missing-symbol error message (naming `ferroui.json`) recorded by `requireSymbol`.
+pub fn lastNotSupportedMessage() []const u8 {
+    return not_supported_buf[0..not_supported_len];
+}
+
+pub fn requireSymbol(comptime FnType: type, name: [:0]const u8) Error!FnType {
+    if (resolveRawSymbol(name.ptr)) |sym| {
+        return @ptrCast(@alignCast(sym));
+    }
+    const msg = std.fmt.bufPrint(
+        &not_supported_buf,
+        "symbol '{s}' is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library",
+        .{name},
+    ) catch "symbol is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library";
+    not_supported_len = msg.len;
+    return Error.NotSupported;
+}
+
+/// Asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21), resolved lazily.
+pub const Operation = struct {
+    id: i64,
+
+    pub fn create() Error!Operation {
+        const fn_ptr = try requireSymbol(*const fn () callconv(.c) i64, "ferro_operation_new");
+        const id = fn_ptr();
+        if (id <= 0) return Error.FerroFailed;
+        return .{ .id = id };
+    }
+
+    pub fn status(self: Operation) Error!Status {
+        const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) Status, "ferro_operation_status");
+        return fn_ptr(self.id);
+    }
+
+    pub fn progress(self: Operation) Error!f64 {
+        const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) f64, "ferro_operation_progress");
+        return fn_ptr(self.id);
+    }
+
+    pub fn setProgress(self: Operation, v: f64) Error!void {
+        const fn_ptr = try requireSymbol(*const fn (i64, f64) callconv(.c) Status, "ferro_operation_set_progress");
+        return check(fn_ptr(self.id, v));
+    }
+
+    pub fn value(self: Operation) Error!i64 {
+        const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) i64, "ferro_operation_value");
+        return fn_ptr(self.id);
+    }
+
+    pub fn setValue(self: Operation, v: i64) Error!void {
+        const fn_ptr = try requireSymbol(*const fn (i64, i64) callconv(.c) Status, "ferro_operation_set_value");
+        return check(fn_ptr(self.id, v));
+    }
+
+    pub fn complete(self: Operation, st: Status, message: []const u8) Error!void {
+        const fn_ptr = try requireSymbol(*const fn (i64, Status, ?[*]const u8, i64) callconv(.c) Status, "ferro_operation_complete");
+        return check(fn_ptr(self.id, st, if (message.len == 0) null else message.ptr, @intCast(message.len)));
+    }
+
+    pub fn cancel(self: Operation) Error!void {
+        const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) Status, "ferro_operation_cancel");
+        return check(fn_ptr(self.id));
+    }
+
+    pub fn release(self: *Operation) Error!void {
+        const id = self.id;
+        self.id = 0;
+        if (id != 0) {
+            const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) Status, "ferro_operation_release");
+            return check(fn_ptr(id));
+        }
+    }
+};
+
+/// Zero-copy Zig slice view over a `FerroSlice` returned by a generated `*_view` function
+/// (docs/c-abi-generator.md, section 8). Releases its token via lazy `ferro_slice_release`.
+pub fn SliceView(comptime T: type) type {
+    return struct {
+        const Self = @This();
+        data: ?*const anyopaque,
+        count: i64,
+        item_size: i64,
+        token: i64,
+
+        pub fn slice(self: Self) []const T {
+            if (self.data == null or self.count <= 0) return &[_]T{};
+            const ptr: [*]const T = @ptrCast(@alignCast(self.data.?));
+            return ptr[0..@intCast(self.count)];
+        }
+
+        pub fn release(self: *Self) Error!void {
+            const tok = self.token;
+            self.token = 0;
+            self.data = null;
+            self.count = 0;
+            if (tok != 0) {
+                const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) Status, "ferro_slice_release");
+                return check(fn_ptr(tok));
+            }
+        }
+    };
+}
+
+/// Reference-counted opaque handle returned by generated area functions (#2099).
+pub const OpaqueHandle = struct {
+    handle: Handle,
+
+    pub fn retain(self: OpaqueHandle) Error!void {
+        const fn_ptr = try requireSymbol(*const fn (Handle) callconv(.c) Status, "ferro_opaque_retain");
+        return check(fn_ptr(self.handle));
+    }
+
+    pub fn release(self: *OpaqueHandle) Error!void {
+        const h = self.handle;
+        self.handle = 0;
+        if (h != 0) {
+            const fn_ptr = try requireSymbol(*const fn (Handle) callconv(.c) Status, "ferro_opaque_release");
+            return check(fn_ptr(h));
+        }
+    }
+};
+
+// ---- model format 2: generated structs, constants and lazy area functions (#2105) ----
+pub const generated = struct {
+    pub const FERRO_BASE_COLOR_MATRIX_ALPHA_MODE_PREMULTIPLIED: i32 = 0;
+    pub const FERRO_BASE_COLOR_MATRIX_ALPHA_MODE_STRAIGHT: i32 = 1;
+    pub const FERRO_CONTROLS_CLICK_MODE_PRESS: i32 = 1;
+    pub const FERRO_CONTROLS_CLICK_MODE_RELEASE: i32 = 0;
+
+    pub const FerroBaseColorMatrix = extern struct {
+        rows: [5][4]f32,
+    };
+
+    pub const FerroBaseCornerRadius = extern struct {
+        top_left: f64,
+        top_right: f64,
+        bottom_right: f64,
+        bottom_left: f64,
+    };
+
+    pub const FerroBasePoint = extern struct {
+        x: f64,
+        y: f64,
+    };
+
+    pub const FerroBaseRect = extern struct {
+        x: f64,
+        y: f64,
+        width: f64,
+        height: f64,
+    };
+
+    pub const FerroBaseSharpenEffect = extern struct {
+        strength: f64,
+    };
+
+    pub const FerroBaseSize = extern struct {
+        width: f64,
+        height: f64,
+    };
+
+    pub const FerroBaseThickness = extern struct {
+        left: f64,
+        top: f64,
+        right: f64,
+        bottom: f64,
+    };
+
+    pub const FerroSlice = extern struct {
+        data: ?*const anyopaque,
+        count: i64,
+        item_size: i64,
+        token: i64,
+    };
+
+    pub fn ferro_slice_release(token: i64) Error!Status {
+        const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) Status, "ferro_slice_release");
+        return fn_ptr(token);
+    }
+
+    pub fn ferro_opaque_retain(handle: Handle) Error!Status {
+        const fn_ptr = try requireSymbol(*const fn (Handle) callconv(.c) Status, "ferro_opaque_retain");
+        return fn_ptr(handle);
+    }
+
+    pub fn ferro_opaque_release(handle: Handle) Error!Status {
+        const fn_ptr = try requireSymbol(*const fn (Handle) callconv(.c) Status, "ferro_opaque_release");
+        return fn_ptr(handle);
+    }
+
+    pub fn ferro_bidi_algorithm_is_left_to_right_text(text: ?[*]const u16, text_count: i64, out: ?[*]bool) Error!Status {
+        const fn_ptr = try requireSymbol(*const fn (?[*]const u16, i64, ?[*]bool) callconv(.c) Status, "ferro_bidi_algorithm_is_left_to_right_text");
+        return fn_ptr(text, text_count, out);
+    }
+
+    pub fn ferro_color_matrix_apply_to_rgba8(this: ?*const FerroBaseColorMatrix, mode: i32, pixels: ?[*]u8, pixels_count: i64) Error!Status {
+        const fn_ptr = try requireSymbol(*const fn (?*const FerroBaseColorMatrix, i32, ?[*]u8, i64) callconv(.c) Status, "ferro_color_matrix_apply_to_rgba8");
+        return fn_ptr(this, mode, pixels, pixels_count);
+    }
+
+    pub fn ferro_sharpen_effect_kernel(this: ?*const FerroBaseSharpenEffect, buffer: ?[*]f32, capacity: i64, count: ?[*]i64) Error!Status {
+        const fn_ptr = try requireSymbol(*const fn (?*const FerroBaseSharpenEffect, ?[*]f32, i64, ?[*]i64) callconv(.c) Status, "ferro_sharpen_effect_kernel");
+        return fn_ptr(this, buffer, capacity, count);
+    }
+
+    pub fn ferro_sharpen_effect_kernel_view(this: ?*const FerroBaseSharpenEffect, out: ?*FerroSlice) Error!Status {
+        const fn_ptr = try requireSymbol(*const fn (?*const FerroBaseSharpenEffect, ?*FerroSlice) callconv(.c) Status, "ferro_sharpen_effect_kernel_view");
+        return fn_ptr(this, out);
+    }
+
+    pub fn ferro_border_set_border_thickness(object: Handle, value: FerroBaseThickness) Error!Status {
+        const fn_ptr = try requireSymbol(*const fn (Handle, FerroBaseThickness) callconv(.c) Status, "ferro_border_set_border_thickness");
+        return fn_ptr(object, value);
+    }
+
+    pub fn ferro_border_border_thickness(object: Handle, out: ?*FerroBaseThickness) Error!Status {
+        const fn_ptr = try requireSymbol(*const fn (Handle, ?*FerroBaseThickness) callconv(.c) Status, "ferro_border_border_thickness");
+        return fn_ptr(object, out);
+    }
+
+    pub fn ferro_button_set_click_mode(object: Handle, value: i32) Error!Status {
+        const fn_ptr = try requireSymbol(*const fn (Handle, i32) callconv(.c) Status, "ferro_button_set_click_mode");
+        return fn_ptr(object, value);
+    }
+
+    pub fn ferro_button_click_mode(object: Handle, out: ?[*]i32) Error!Status {
+        const fn_ptr = try requireSymbol(*const fn (Handle, ?[*]i32) callconv(.c) Status, "ferro_button_click_mode");
+        return fn_ptr(object, out);
+    }
+
+    pub fn ferro_button_subscribe_click(object: Handle, function: ?EventFn, user_data: ?*anyopaque, release: ?ReleaseFn, subscription: ?[*]i64) Error!Status {
+        const fn_ptr = try requireSymbol(*const fn (Handle, ?EventFn, ?*anyopaque, ?ReleaseFn, ?[*]i64) callconv(.c) Status, "ferro_button_subscribe_click");
+        return fn_ptr(object, function, user_data, release, subscription);
+    }
+
+    pub fn ferro_text_block_text(object: Handle, buffer: ?[*]u8, capacity: i64, length: ?[*]i64, present: ?[*]bool) Error!Status {
+        const fn_ptr = try requireSymbol(*const fn (Handle, ?[*]u8, i64, ?[*]i64, ?[*]bool) callconv(.c) Status, "ferro_text_block_text");
+        return fn_ptr(object, buffer, capacity, length, present);
+    }
+
+};
 
 fn registerTypes() void {
 }
@@ -4527,11 +4816,6 @@ pub const props = struct {
     /// overscroll physics of the touch scrolling of a scroll viewer (not upstream, #1840).
     /// Inherited.
     pub const scroll_viewer_scroll_physics = Property(ScrollPhysicsKind, .enumeration, 1159, &.{"ScrollViewer"}, true, false);
-    /// TopLevel.AutoInputPanePadding. Defines the AutoInputPanePadding attached property: whether
-    /// the main view of the top-level gets bottom padding for the part of it the input pane (the
-    /// soft keyboard) covers, so that the focused element can be scrolled above it (#1810). Not in
-    /// the original.
-    pub const top_level_auto_input_pane_padding = Property(bool, .boolean, 1163, &.{"TopLevel"}, true, false);
 };
 
 /// The events of the selection, by name.

@@ -53,7 +53,7 @@ export class FerroExports {
             throw new Error("The module is not attached, or its memory is not exported");
         }
         let heap = FerroExports.heap;
-        if (heap?.buffer !== buffer) {
+        if (heap?.buffer !== buffer || heap.byteLength !== buffer.byteLength) {
             heap = new Uint8Array(buffer);
             FerroExports.heap = heap;
         }
@@ -159,7 +159,23 @@ export class FerroExports {
 
     private static readonly NAVIGATION_HELPER_NAMES = {
         OnBackRequested: "NavigationHelper_OnBackRequested",
-        OnHistoryTraversed: "NavigationHelper_OnHistoryTraversed"
+        OnHistoryTraversed: "NavigationHelper_OnHistoryTraversed",
+        OnHistoryChanged: "NavigationHelper_OnHistoryChanged"
+    } as const;
+
+    private static readonly WINDOW_HELPER_NAMES = {
+        OnActivated: "WindowHelper_OnActivated",
+        OnDeactivated: "WindowHelper_OnDeactivated",
+        OnPositionChanged: "WindowHelper_OnPositionChanged",
+        OnWindowStateChanged: "WindowHelper_OnWindowStateChanged",
+        OnClosing: "WindowHelper_OnClosing",
+        OnClosed: "WindowHelper_OnClosed",
+        OnGotInputWhenDisabled: "WindowHelper_OnGotInputWhenDisabled",
+        OnHostChanged: "WindowHelper_OnHostChanged",
+        OnPopupBlocked: "WindowHelper_OnPopupBlocked",
+        OnShutdownRequested: "WindowHelper_OnShutdownRequested",
+        OnBeforeUnload: "WindowHelper_OnBeforeUnload",
+        OnWindowVisibilityChanged: "WindowHelper_OnWindowVisibilityChanged"
     } as const;
 
     private static readonly COMPLETION_HELPER_NAMES = {
@@ -221,6 +237,10 @@ export class FerroExports {
 
     public static get NavigationHelper() {
         return FerroExports.group("NavigationHelper", FerroExports.NAVIGATION_HELPER_NAMES);
+    }
+
+    public static get WindowHelper() {
+        return FerroExports.group("WindowHelper", FerroExports.WINDOW_HELPER_NAMES);
     }
 
     public static get CompletionHelper() {

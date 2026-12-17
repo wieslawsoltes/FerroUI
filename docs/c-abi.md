@@ -8,7 +8,9 @@ of #636, with the changes #950 proposed for languages that have neither pointers
 closures in their FFI (Osprey, WebAssembly hosts, Dart, Go, Python).
 
 For application and binding authors, docs/c-abi-languages.md is the guide: how to call the ABI
-from each language and which path is the fastest for each kind of work.
+from each language and which path is the fastest for each kind of work. For the generated per-area
+reference catalog covering every function, struct, enum, callback table, and constant from API
+model format 2, see docs/c-abi-reference.md.
 
 Phase 1 is the "full" build of #636: the tables of types are on, so any registered type,
 property and routed event can be found by name, and there is no markup. The by-use mode links
@@ -78,6 +80,27 @@ cc app.c $(pkg-config --cflags --libs ferroui-static)   # static, with the nativ
 
 The dynamic library's name carries the ABI version (`FERRO_ABI_VERSION`, section 7): its install
 name is `@rpath/libferroui.1.dylib`, its SONAME `libferroui.so.1`.
+
+**macOS, both architectures.** `ferroui-capi-<version>-universal-apple-darwin.tar.gz` has the
+dynamic library and the static library with every class, each for arm64 and x86_64 (a `lipo` of the
+two macOS archives), with the same header, bindings, samples, pkg-config and CMake files. It has no
+library by use: `FerroUI::ferroui_by_use` is not defined, and a program by use links the archive of
+its architecture.
+
+**iOS.** `ferroui-capi-<version>-apple-ios.zip` has `FerroUI.xcframework`: the static library with
+every class (`libferroui.a`) for the device (arm64) and for the simulators (arm64 and x86_64), with
+`ferroui.h` and `ferroui.hpp` as its headers. An iOS application links statically.
+
+- It is built without the desktop platform. An iOS application starts through its host, and the ABI
+  has no entry for that host yet (section 10), so `ferro_app_run` returns `FERRO_NOT_SUPPORTED`.
+  Everything that runs on a thread the host drives works (`ferro_init`, `ferro_run_jobs`), as the C
+  tests of the ABI do.
+- An Xcode target adds the xcframework to the libraries it links; Xcode puts the headers on the
+  search path, and Swift code reaches `ferroui.h` through a bridging header.
+- The program also links the system libraries in `share/ferroui/native-libs.txt` (what `rustc`
+  names for a static link of the library).
+- The archive also has the C tests of the ABI (`share/ferroui/samples/abi_test.c`), the API model,
+  `LICENSE`, `NOTICE.md` and `THIRD-PARTY.md`.
 
 ## 2. Handles and lifetime
 
@@ -399,7 +422,8 @@ machine: the numbers say how large the overhead is, not its exact value.
   expensive (ctypes, a managed runtime); a scalar write stays one direct call, which also serves
   languages without arrays across their FFI (#950), and a frame is the batch of a view (section 13).
 - Mobile and the browser start through their hosts, not `ferro_app_run`; a host that owns its
-  loop uses the host-driven mode (section 19), on iOS and in the browser too (section 30).
+  loop uses the host-driven mode (section 19), on iOS and in the browser too (section 30); the
+  prebuilt iOS library (section 1.1) is built without the desktop platform.
 
 ## 11. Phase 2 and later
 
@@ -1194,7 +1218,15 @@ generator adds in a crate of its own, `ferroui-capi-<area>`, an optional depende
 is compiled only when they are on: the library of a manifest is built with the features of the
 areas it names (`app_library.py`, `selection.json`), and with no others, so an application that
 does not select an area does not compile it. The full library has every area (the feature
-`areas`, one of its default features).
+`areas`, one of its default features, and the features `headless` and `capture`, default features of
+their own because they need a renderer).
+
+An area may have no calls of its own (`"calls": false`) and change what existing calls do instead:
+`native-menus` (section 4), which a manifest also gets by naming one of its classes, and `capture`
+(section 37.11), which names the calls of another area it extends (`extends`:
+`ferro_window_capture_png` of `headless`). A manifest that names such an area exports the calls it
+extends, and their entries of the function table (section 28) are compiled with the feature of either
+area.
 
 ### 17.2 The size and dependency gate
 
@@ -1477,6 +1509,46 @@ check fails when:
 when it does not return `FerroStatus`, its failure), and keep `FERRO_ABI_VERSION` unless main's
 declarations change. The generator of #2107 writes its Rust files with `@generated` in their
 first line and marks its model entries `"generated": true`, and its output passes the same lint.
+
+### 20.4 The coverage gate
+
+The job `C ABI coverage gate` of `capi.yml` runs alongside `C ABI quality guard` and `C ABI size
+and dependency gate` on the same pull requests (#2103). Coverage is measured on the full library
+while the size and dependency gate (section 17.2) verifies that unused areas cost +0 bytes for
+applications that do not select them.
+
+```sh
+python3 scripts/capi/coverage_gate.py --check-stale \
+    --markdown-out target/capi-coverage.md \
+    --json-out target/capi-coverage.json
+python3 -m unittest discover -s scripts/capi -p 'test_*.py'
+```
+
+The gate checks three things and publishes the per-crate Markdown and JSON report as the CI
+artifact `capi-coverage-report`:
+
+1. **Staleness:** the generated area crates, headers and ID tables (`ferroui-capi-gen extract
+   --check`), the API model (`scripts/generate_api_model.py --check`), the function table
+   (`scripts/capi/generate_api_table.py --check`) and all eight language bindings
+   (`scripts/generate_*_bindings.py --check`) are up to date.
+2. **100 % accounting of the public API:** every public item across all 159 public crates has
+   either a C path (`generated` or `covered`), an intrinsic C-boundary exclusion with a non-empty
+   reason (`excluded`), or a documented exclusion with a concrete reason in
+   `bindings/model/exclusions.json` (`crates`, `rules`, or `items`).
+3. **Only-shrinking exclusions:** every entry in `bindings/model/exclusions.json` carries a
+   non-empty reason; stale entries matching zero items fail, and category rules are ratcheted at
+   `max_items` so new uncovered public API cannot enter without either a C path or an explicit
+   exclusion with a reason.
+
+Summary across the four coverage waves (#2099 to #2102):
+
+| Milestone | Public items | Generated | Covered | Intrinsic excluded | Documented exclusions | Raw C-path reach | Exportable surface |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Before Wave 1 (`#2095`) | 69,367 | 0 | 5,472 | 3,430 | — | 8.3 % | — |
+| Wave 1: `base` + `controls` (`#2099`) | 72,628 | 17,441 | 5,769 | 5,361 | — | 34.5 % | — |
+| Wave 2: 33 control crates (`#2100`) | 72,628 | 25,808 | 5,769 | 5,361 | — | 47.0 % | — |
+| Wave 3: 49 framework crates (`#2101`) | 72,628 | 32,671 | 5,769 | 5,361 | — | 57.2 % | — |
+| Wave 4: 64 platform and backend crates (`#2102`, `#2103`) | 72,628 | 42,434 | 5,769 | 5,361 | 19,064 | 71.7 % | 100.0 % |
 
 ## 21. Asynchronous operations
 
@@ -2108,11 +2180,12 @@ frames, a display link of its own) paces the frames of the framework:
 | `ferro_app_set_clock(clock, token)` | before the application is set up: `clock(token)` (microseconds) is the time of the compositors, so animations run at the host's time |
 
 The render loop and the compositor of a platform are made when it is set up, so both calls come
-before `ferro_app_init_hosted`. In `ferroui-base` they are the feature `host-frames`
-(`rendering::host_frames`), which only the C ABI enables: `RenderLoop::from_timer` takes the host's
-timer, and a compositor the host's clock. An application that does not enable it compiles none of
-it. Rendering stays on the GPU of the platform: only who decides when a frame starts changes.
-Behind the feature `host-frames` and the optional group `host`.
+before `ferro_app_init_hosted` (or `ferro_app_run`). The host integration lives entirely in
+`ferroui-capi` behind its `host-frames` feature (no feature on `ferroui-base`, #2260): during
+platform setup, a scoped resolver on `FerroLocator` supplies the host render loop and pairs the
+host's clock with it via `IRenderLoop::compositor_clock`, so the compositor picks up both without
+recompiling `ferroui-base`. Rendering stays on the GPU of the platform: only who decides when a
+frame starts changes. Behind the feature `host-frames` and the optional group `host`.
 
 ### 30.3 iOS and the browser
 
@@ -2681,8 +2754,9 @@ step by step (frames, the clock, input), hands its frames out through the shared
 section 32.1 without a copy, and compares them.
 
 The calls (`ferro_headless_*` and `ferro_window_capture_png`) are the area `headless` (section
-17.1): the library of a manifest that names it (`"abi": ["headless"]`) is built with the feature
-`headless` and exports them, and a manifest without `abi` leaves it out, so an application that
+17.1); the area `capture` extends `ferro_window_capture_png` to the shown windows of the platform of
+the operating system, read back from their GPU renderer (37.11). The library of a manifest that names
+`headless` (`"abi": ["headless"]`) is built with the feature `headless` and exports them, and a manifest without `abi` leaves it out, so an application that
 ships asks for it by name and the per-application libraries do not carry it. The headless platform,
 Skia on the CPU and the embedded Inter family are in the library built with the feature `headless`,
 which the full library has (a default feature). The calls exist only in such a library, as the calls
@@ -2813,16 +2887,16 @@ for a bitmap. Before the first frame a lock is `FERRO_INVALID_STATE`.
 | `ferro_headless_png_write(object, path, length)` | writes a frame or a bitmap as a PNG file |
 | `ferro_headless_png_encode(object, data, capacity, &length)` | the same into the caller's bytes, with the too-small rule of `ferro_get_str` |
 | `ferro_headless_png_read(path, length)` | a bitmap of an image file, a golden to compare with |
-| `ferro_window_capture_png(window, path, length)` | lays the shown window out, renders it and writes the frame to the file at `path` (UTF-8, as `ferro_set_str` takes text) as a PNG of the window's size, replacing the file, in one call (#2115) |
+| `ferro_window_capture_png(window, path, length)` | lays the shown window out, renders it and writes the frame to the file at `path` (UTF-8, as `ferro_set_str` takes text) as a PNG of the window's size, replacing the file, in one call (#2115); with the area `capture` also a window on the desktop (37.11) |
 
 PNG encoding is the one copy of the pixels, made only when a file or bytes are asked for; the same
 pixels give the same bytes.
 
 `ferro_window_capture_png` refuses a `NULL` path (`FERRO_NULL_POINTER`), an empty one
 (`FERRO_INVALID_ARGUMENT`), a handle that is not a window (`FERRO_TYPE_MISMATCH`), a window that is
-not shown (`FERRO_INVALID_STATE`) and any platform other than the headless one
-(`FERRO_NOT_SUPPORTED`: neither `ferro_headless_init` nor `FERROUI_HEADLESS=1`). A file that cannot
-be written is `FERRO_ERROR` with the reason in `ferro_last_error`. `samples/CApi/capture_test.c`
+not shown (`FERRO_INVALID_STATE`) and, in a library without the area `capture`, any platform other
+than the headless one (`FERRO_NOT_SUPPORTED`: neither `ferro_headless_init` nor `FERROUI_HEADLESS=1`).
+A file that cannot be written is `FERRO_ERROR` with the reason in `ferro_last_error`. `samples/CApi/capture_test.c`
 (`make -C samples/CApi test-capture`) captures a window under `FERROUI_HEADLESS=1`, captures it
 again unchanged, changes its text and its width, and checks each refusal.
 
@@ -2895,3 +2969,53 @@ Shift+Tab and gamepad keys; the clock; an element captured alone; the accessibil
 stability. It also renders the golden scenes of `samples/CApi/goldens` and compares them exactly:
 the workflow `capi.yml` runs it on macOS, Linux and Windows, so a golden made on one machine is
 proved on the three.
+
+### 37.11 Shown windows: the frame of the GPU renderer
+
+A test of an application as it runs on the desktop (native menus, detached windows, views a GPU
+draws) needs the frame the window shows, as its renderer drew it (#2257). The area `capture`
+(section 17.1: `"abi": ["capture"]`, the feature `capture`, in the full library) extends
+`ferro_window_capture_png` to the shown windows of the platform of the operating system. The call is
+the same: on the headless platform it captures as 37.6 describes, and on any other platform it reads
+the frame back from the renderer that drew it. The area has no calls of its own, so a binding has
+nothing new to declare, and a library without it keeps the refusal of 37.6 for a window on the
+desktop.
+
+**What is captured.** The call asks the composition target of the window for the frame of the next
+batch, which carries every change made before the call (a layout pass runs first), and writes it as a
+PNG of the size of the window in device pixels: a window of 320 by 200 units at a scaling of `2.0`
+gives a PNG of 640 by 400 pixels (`ferro_window_client_size`, section 25, reads both). The pixels are
+read back from the renderer that drew them: from the layer of the target on the GPU device of the
+Skia GPU backends (Metal with Graphite, OpenGL, Vulkan), or, for a target drawn directly on its
+surface, from the same backend drawing into an offscreen target on the same device. The frame is never
+drawn again by another renderer, and never on the CPU where the GPU drew: a backend that cannot read
+its frames back is `FERRO_NOT_SUPPORTED` with the reason in `ferro_last_error`. A window drawn in
+memory by a backend without a device is captured from that backend.
+
+**Waiting.** The frame is drawn on the render thread. The call runs the loop of the UI thread in a
+`DispatcherFrame` inside the call until the frame is read back: the window keeps drawing and taking
+input, and posted work, timers and event handlers of the application can run before the call
+returns, as in any modal loop. A target that has no frame yet (its surface is not ready, it has not
+drawn its new size) is asked again for the next batch. The call waits at most 10 seconds:
+
+| Result | When |
+| --- | --- |
+| `FERRO_OK` | the PNG is written |
+| `FERRO_INVALID_STATE` | the window is not shown, it drew no frame within 10 seconds (a minimized window), or the application stopped while the call waited |
+| `FERRO_NOT_SUPPORTED` | the renderer of the window cannot read its frame back, or the loop of the platform cannot run inside a call |
+| `FERRO_ERROR` | the file cannot be written, or the render thread did not answer within 10 seconds |
+
+**Goldens.** The pixels are those of the GPU and its driver on that machine: goldens of shown windows
+are kept per platform and per GPU or driver, in a pinned environment or compared with a tolerance
+(`ferro_headless_png_read` and `ferro_headless_compare`, 37.7, in a library with the area `headless`).
+Compared with the headless capture of the same window, a capture shows what only the GPU path changes.
+
+**Tests.** `src/FerroUI.CApi/tests/capture_tests.rs` checks the refusals and how the call waits for the
+frame and maps the answers of the renderer. `samples/CApi/capture_window_test.c`
+(`make -C samples/CApi test-capture-window`) runs an application on the desktop, shows a window,
+captures it from a timer, checks that the PNG has the size of the window in device pixels, changes its
+text and checks that the next capture shows it. Without a display, where the renderer cannot read
+its frame back, or where the session never lets the shown window draw a frame (`FERRO_INVALID_STATE`
+after 10 seconds, as on the desktop of a hosted macOS runner), it says it skipped; once a frame is
+captured, every check of the frame must pass. The workflow `capi.yml` runs it on macOS and on Linux
+under Xvfb.

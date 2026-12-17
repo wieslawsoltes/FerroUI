@@ -2,7 +2,7 @@
   # FerroLean.Components.FerroBoard.FerroBoardCore.Keys
 -/
 
-namespace FerroLean.FerroBoardCore.Keys
+namespace FerroLean.Components.FerroBoard.FerroBoardCore.Keys
 
 def isCharKey (c : Int) : Prop := 1 ≤ c ∧ c ≤ 0x10FFFF
 def isIntKey (c : Int) : Prop := -9999 ≤ c ∧ c ≤ -1
@@ -17,4 +17,4 @@ theorem key_code_character_internal_disjoint_and_subranges (c : Int) :
   unfold isCharKey isIntKey isCurrency isSpaceKey
   omega
 
-end FerroLean.FerroBoardCore.Keys
+end FerroLean.Components.FerroBoard.FerroBoardCore.Keys

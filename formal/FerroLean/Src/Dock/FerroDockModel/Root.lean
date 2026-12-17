@@ -2,7 +2,7 @@
   # FerroLean.Src.Dock.FerroDockModel.Root
 -/
 
-namespace FerroLean.Controls
+namespace FerroLean.Src.Dock.FerroDockModel.Root
 
 /-- `cleanup_orphaned_splitters` (`true` = splitter, `false` = dockable):
     removes leading, trailing, and consecutive splitters; preserves all dockables. -/
@@ -41,4 +41,4 @@ def resolveDockCapability (base : Bool) (rootP dockP ovrP : Option Bool) : Bool 
 theorem dock_capability_override_dominates (base : Bool) (r d : Option Bool) (v : Bool) :
     resolveDockCapability base r d (some v) = (v, 3) := rfl
 
-end FerroLean.Controls
+end FerroLean.Src.Dock.FerroDockModel.Root
