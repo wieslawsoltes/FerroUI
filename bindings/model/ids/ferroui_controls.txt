@@ -6496,3 +6496,8 @@
 6495	method ferroui_controls::TableViewColumn::set_header_tool_tip
 6496	method ferroui_controls::TableViewGroupInfo::key
 6497	constructor ferroui_controls::TableViewGroupInfo::from_item
+6498	enum ferroui_controls::NavigationViewShoulderNavigationEnabled
+6499	method ferroui_controls::NavigationView::shoulder_navigation_enabled
+6500	method ferroui_controls::NavigationView::set_shoulder_navigation_enabled
+6501	method ferroui_controls::NavigationView::is_title_bar_auto_padding_enabled
+6502	method ferroui_controls::NavigationView::set_is_title_bar_auto_padding_enabled

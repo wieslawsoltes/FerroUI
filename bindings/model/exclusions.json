@@ -559,12 +559,12 @@
       "reason": "Rust convenience constructor taking `Option<url::Url>` (#2361); C callers construct `AsyncSvgImage` via `ferro_async_svg_image_from_request`."
     },
     {
-      "path": "ferroui_view::generated::builders::NavigationViewProps::shoulder_navigation_enabled",
+      "path": "ferroui_view::prelude::NavigationViewProps::shoulder_navigation_enabled",
       "kind": "trait_method",
       "reason": "Rust consuming `self` fluent builder helper generated for `NavigationView::shoulder_navigation_enabled_property` (#1394); C ABI callers set the property directly through the generated `NavigationView` setters and property IDs."
     },
     {
-      "path": "ferroui_view::generated::builders::NavigationViewProps::is_title_bar_auto_padding_enabled",
+      "path": "ferroui_view::prelude::NavigationViewProps::is_title_bar_auto_padding_enabled",
       "kind": "trait_method",
       "reason": "Rust consuming `self` fluent builder helper generated for `NavigationView::is_title_bar_auto_padding_enabled_property` (#1394); C ABI callers set the property directly through the generated `NavigationView` setters and property IDs."
     }

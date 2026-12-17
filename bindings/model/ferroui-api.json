@@ -2,7 +2,7 @@
  "format": 2,
  "generated_by": "scripts/generate_api_model.py",
  "abi_version": 1,
- "fingerprint": -899287299476857910,
+ "fingerprint": -7130281976017107715,
  "naming": "Names are the names of the framework; `words` are their words in lower case, for each backend to apply the casing of its language.",
  "abi": {
   "functions": [
@@ -15257,6 +15257,7 @@
     "IsPaneToggleButtonVisible",
     "IsPaneVisible",
     "IsSettingsVisible",
+    "IsTitleBarAutoPaddingEnabled",
     "MenuItemContainerStyle",
     "MenuItemTemplate",
     "MenuItemTemplateSelector",
@@ -15272,10 +15273,11 @@
     "SelectedItem",
     "SelectionFollowsFocus",
     "SettingsItem",
+    "ShoulderNavigationEnabled",
     "TemplateSettings"
    ],
    "events": [],
-   "doc": "A navigation pane with menu items and a content area (WinUI's `NavigationView`). The pane is at the left (`Left`, `LeftCompact`, `LeftMinimal`, or chosen by the width in `Auto`: the display modes `Expanded`, `Compact` and `Minimal`) or at the top (`Top`). The template of the WinUI theme is WinUI's (`NavigationView.xaml`): the control finds WinUI's parts (`RootSplitView`, `TogglePaneButton`, `NavigationViewBackButton`, `NavigationViewCloseButton`, `PaneAutoSuggestButton`, `PaneTitleTextBlock`, `PaneTitleHolder`, `PaneTitlePresenter`, `PaneTitleOnTopPane`, `MenuItemsHost`, `FooterMenuItemsHost`, `TopNavMenuItemsHost`, `TopFooterMenuItemsHost`, the content controls of the pane header, custom content, footer and auto suggest box of the left and the top pane, `ContentLeftPadding`), sets their contents and the values of [`template_settings`](Self::template_settings) as WinUI's code does, and sets WinUI's visual states as pseudo-classes (`:compact`, `:expanded`, `:minimal`, `:top-navigation-minimal`, `:minimal-with-back-button`, `:toggle-pane-button-visible`, `:header-collapsed`, `:auto-suggest-box-collapsed`, `:closed-compact`, `:list-size-compact`, `:pane-not-overlaying`, `:back-button-collapsed`, `:pane-collapsed`, and `:back-button-row-visible` for the row WinUI sizes in code). The Fluent and Simple themes have no template. The top-level items that do not fit in the top pane move to the overflow menu of `TopNavOverflowButton`, the popup `TopNavOverflowFlyout` with the host `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their order, the selected item stays in the pane, and an item selected in the menu moves into the pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a hierarchical `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md, section 10.4): the animations of the pane, the shadow of the pane, the padding of the title bar, the shoulder navigation and the selectors of templates and styles."
+   "doc": "A navigation pane with menu items and a content area (WinUI's `NavigationView`). The pane is at the left (`Left`, `LeftCompact`, `LeftMinimal`, or chosen by the width in `Auto`: the display modes `Expanded`, `Compact` and `Minimal`) or at the top (`Top`). The template of the WinUI theme is WinUI's (`NavigationView.xaml`): the control finds WinUI's parts (`RootSplitView`, `TogglePaneButton`, `NavigationViewBackButton`, `NavigationViewCloseButton`, `PaneAutoSuggestButton`, `PaneTitleTextBlock`, `PaneTitleHolder`, `PaneTitlePresenter`, `PaneTitleOnTopPane`, `MenuItemsHost`, `FooterMenuItemsHost`, `TopNavMenuItemsHost`, `TopFooterMenuItemsHost`, the content controls of the pane header, custom content, footer and auto suggest box of the left and the top pane, `ContentLeftPadding`), sets their contents and the values of [`template_settings`](Self::template_settings) as WinUI's code does, and sets WinUI's visual states as pseudo-classes (`:compact`, `:expanded`, `:minimal`, `:top-navigation-minimal`, `:minimal-with-back-button`, `:toggle-pane-button-visible`, `:header-collapsed`, `:auto-suggest-box-collapsed`, `:closed-compact`, `:list-size-compact`, `:pane-not-overlaying`, `:back-button-collapsed`, `:pane-collapsed`, and `:back-button-row-visible` for the row WinUI sizes in code). The Fluent and Simple themes have no template. The top-level items that do not fit in the top pane move to the overflow menu of `TopNavOverflowButton`, the popup `TopNavOverflowFlyout` with the host `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their order, the selected item stays in the pane, and an item selected in the menu moves into the pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a hierarchical `SelectionModel` (follow-up F1). While the pane overlays the content, `ShadowCaster` casts its theme shadow and moves and fades with the pane by composition animations (`SetDropShadow`, `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the panes clear of the title bar of a window extended into its decorations (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a gamepad move the selection in the top pane (`ShoulderNavigationEnabled`). Missing (docs/porting/winui-controls.md, section 10.4): the selectors of templates and styles."
   },
   {
    "id": 251,
@@ -56397,6 +56399,56 @@
      "doc": "Defines the `ScrollPhysics` attached property: the fling and the overscroll physics of the touch scrolling of a scroll viewer (not upstream, #1840). Inherited."
     }
    ]
+  },
+  {
+   "id": 1160,
+   "name": "IsTitleBarAutoPaddingEnabled",
+   "words": [
+    "is",
+    "title",
+    "bar",
+    "auto",
+    "padding",
+    "enabled"
+   ],
+   "declarations": [
+    {
+     "owner": "NavigationView",
+     "kind": "styled",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": "true",
+     "read_only": false,
+     "doc": "Defines the `IsTitleBarAutoPaddingEnabled` property: whether the panes keep clear of the title bar of a window extended into its decorations (`TemplateSettings.TopPadding`). `true` by default."
+    }
+   ]
+  },
+  {
+   "id": 1161,
+   "name": "ShoulderNavigationEnabled",
+   "words": [
+    "shoulder",
+    "navigation",
+    "enabled"
+   ],
+   "declarations": [
+    {
+     "owner": "NavigationView",
+     "kind": "styled",
+     "value": {
+      "rust": "NavigationViewShoulderNavigationEnabled",
+      "nullable": false,
+      "kind": "enum",
+      "enum": "NavigationViewShoulderNavigationEnabled"
+     },
+     "default": "NavigationViewShoulderNavigationEnabled::WhenSelectionFollowsFocus",
+     "read_only": false,
+     "doc": "Defines the `ShoulderNavigationEnabled` property: when the shoulder buttons of a gamepad move the selection in the top pane. `WhenSelectionFollowsFocus` by default."
+    }
+   ]
   }
  ],
  "events": [
@@ -64380,6 +64432,26 @@
      ],
      "value": 100027,
      "doc": "Remote control Previous Channel"
+    },
+    {
+     "name": "GamepadLeftShoulder",
+     "words": [
+      "gamepad",
+      "left",
+      "shoulder"
+     ],
+     "value": 200000,
+     "doc": "The left shoulder button (bumper) of a gamepad (WinUI `VirtualKey.GamepadLeftShoulder`; not in upstream)."
+    },
+    {
+     "name": "GamepadRightShoulder",
+     "words": [
+      "gamepad",
+      "right",
+      "shoulder"
+     ],
+     "value": 200001,
+     "doc": "The right shoulder button (bumper) of a gamepad (WinUI `VirtualKey.GamepadRightShoulder`; not in upstream)."
     }
    ],
    "doc": "Defines the keys available on a keyboard."
@@ -65278,6 +65350,47 @@
     }
    ],
    "doc": "Whether the selection of a navigation view follows the keyboard focus (WinUI's `NavigationViewSelectionFollowsFocus`, with its values)."
+  },
+  {
+   "name": "NavigationViewShoulderNavigationEnabled",
+   "words": [
+    "navigation",
+    "view",
+    "shoulder",
+    "navigation",
+    "enabled"
+   ],
+   "rust_path": "ferroui_controls::NavigationViewShoulderNavigationEnabled",
+   "members": [
+    {
+     "name": "WhenSelectionFollowsFocus",
+     "words": [
+      "when",
+      "selection",
+      "follows",
+      "focus"
+     ],
+     "value": 0,
+     "doc": "While `SelectionFollowsFocus` is `Enabled`."
+    },
+    {
+     "name": "Always",
+     "words": [
+      "always"
+     ],
+     "value": 1,
+     "doc": ""
+    },
+    {
+     "name": "Never",
+     "words": [
+      "never"
+     ],
+     "value": 2,
+     "doc": ""
+    }
+   ],
+   "doc": "When the shoulder buttons of a gamepad move the selection between the items of the top pane (WinUI's `NavigationViewShoulderNavigationEnabled`, with its values)."
   },
   {
    "name": "NotificationPosition",
@@ -70479,7 +70592,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 3181759281888698472,
+ "model_fingerprint": -3221494103474755690,
  "generated_areas": [
   {
    "name": "base",
@@ -83611,6 +83724,10 @@
     "ferro_navigation_view_set_pane_display_mode",
     "ferro_navigation_view_selection_follows_focus",
     "ferro_navigation_view_set_selection_follows_focus",
+    "ferro_navigation_view_shoulder_navigation_enabled",
+    "ferro_navigation_view_set_shoulder_navigation_enabled",
+    "ferro_navigation_view_is_title_bar_auto_padding_enabled",
+    "ferro_navigation_view_set_is_title_bar_auto_padding_enabled",
     "ferro_navigation_view_pane_title",
     "ferro_navigation_view_set_pane_title",
     "ferro_navigation_view_header",
