@@ -18,9 +18,9 @@ use ferroui_base::{FerroObject, ObjectType, Ref};
 use std::ffi::c_char;
 
 pub use crate::{
-    FerroEventDataFn, FerroHandle, FerroReleaseFn, FerroStatus, FERRO_BUFFER_TOO_SMALL,
-    FERRO_ERROR, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_FOUND, FERRO_NULL_POINTER,
-    FERRO_OK, FERRO_TYPE_MISMATCH,
+    FerroBuffer, FerroEventDataFn, FerroHandle, FerroReleaseFn, FerroStatus,
+    FERRO_BUFFER_TOO_SMALL, FERRO_ERROR, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
+    FERRO_NOT_FOUND, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
 
 /// The failure of a generated function: a status and its message.
@@ -451,4 +451,96 @@ impl<F: Copy> Drop for Callback<F> {
             unsafe { release(self.user_data) };
         }
     }
+}
+
+/// Describes a locked framebuffer in a [`FerroBuffer`] without copying pixels (#2069, #2097).
+#[inline]
+pub fn framebuffer_descriptor(
+    framebuffer: &dyn ferroui_base::platform::ILockedFramebuffer,
+    generation: u64,
+) -> FerroBuffer {
+    use ferroui_base::platform::{AlphaFormat, PixelFormats};
+    let size = framebuffer.size();
+    let stride = framebuffer.row_bytes();
+    let format = match framebuffer.format() {
+        f if f == PixelFormats::BGRA8888 => 1,
+        f if f == PixelFormats::RGBA8888 => 2,
+        f if f == PixelFormats::RGB565 => 3,
+        f if f == PixelFormats::GRAY8 => 4,
+        _ => 0,
+    };
+    let alpha = match framebuffer.alpha_format() {
+        AlphaFormat::Premul => 0,
+        AlphaFormat::Unpremul => 1,
+        AlphaFormat::Opaque => 2,
+    };
+    let length = i64::from(stride)
+        .saturating_mul(i64::from(size.height))
+        .max(0);
+    FerroBuffer {
+        layout: 1,
+        format,
+        alpha,
+        width: size.width,
+        height: size.height,
+        stride,
+        data: framebuffer.address(),
+        length,
+        generation,
+    }
+}
+
+/// The completed payload of a generated asynchronous operation (`ferro_operation_*`, #2073, #2098).
+pub struct OperationOutcome(crate::operation::Outcome);
+
+impl OperationOutcome {
+    /// An operation that succeeded with no value (`()`).
+    #[inline]
+    pub fn unit() -> Self {
+        Self(crate::operation::Outcome::default())
+    }
+
+    /// An operation that succeeded with an integer result (flag, count, enum, handle).
+    #[inline]
+    pub fn value(value: i64) -> Self {
+        Self(crate::operation::Outcome::value(value))
+    }
+
+    /// An operation that succeeded with a UTF-8 text item (`ferro_operation_str`, index `0`).
+    #[inline]
+    pub fn text(text: impl Into<String>) -> Self {
+        Self(crate::operation::Outcome::items(vec![
+            crate::operation::Item::text(text),
+        ]))
+    }
+
+    /// An operation that succeeded with a byte-buffer item (`ferro_operation_bytes`, index `0`).
+    #[inline]
+    pub fn bytes(bytes: Vec<u8>) -> Self {
+        Self(crate::operation::Outcome::items(vec![
+            crate::operation::Item::bytes(bytes),
+        ]))
+    }
+
+    /// An operation that succeeded with a list of UTF-8 text items (`ferro_operation_count` / `ferro_operation_str`).
+    #[inline]
+    pub fn texts(items: impl IntoIterator<Item = String>) -> Self {
+        Self(crate::operation::Outcome::items(
+            items.into_iter().map(crate::operation::Item::text).collect(),
+        ))
+    }
+}
+
+/// Spawns `work` on the UI thread dispatcher as a `ferro_operation_*` operation and returns its
+/// positive operation ID (#2073, #2098). UI thread only.
+#[inline]
+pub fn spawn_operation(
+    work: impl std::future::Future<Output = Outcome<OperationOutcome>> + 'static,
+) -> Outcome<i64> {
+    crate::operation::spawn(async move {
+        work.await
+            .map(|outcome| outcome.0)
+            .map_err(|fault| fault.0)
+    })
+    .map_err(Fault)
 }
