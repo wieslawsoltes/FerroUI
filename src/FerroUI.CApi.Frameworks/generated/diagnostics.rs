@@ -303,7 +303,7 @@ pub unsafe extern "C" fn ferro_application_closed(object: FerroHandle, handler: 
             unsafe { function(handler.user_data()) }
         };
         let result = ::ferroui_diagnostics::diagnostics::controls::Application::closed(&receiver, handler);
-        out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(result));
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::Subscription>(result));
         Ok(())
     })
 }

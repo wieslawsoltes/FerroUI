@@ -627,7 +627,7 @@ impl ScrollBar {
                     }
 
                     sender_timer.stop();
-                });
+                }).detach();
                 self.timer.set(Some(timer.clone()));
                 timer
             }

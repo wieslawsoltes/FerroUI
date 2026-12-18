@@ -21,13 +21,16 @@ that adds a warning does not land; CI builds every crate with warnings as errors
   crate that includes it; fix the generator, not its output.
 - Check the targets and features a change touches before pushing: `cargo check` of the changed
   crates for each target CI builds them for, with and without their optional features. A warning
-  that only one target or feature shows is still a warning.
+  that only one target or feature shows is still a warning. The gate of CI reads the JSON messages
+  of cargo the same way by hand: `cargo check --all-targets -p <crate> --message-format=json |
+  python3 scripts/conventions/warnings_gate.py check --cargo-json -` (docs/ci.md, section 5).
 - Performance-sensitive code is the exception: a warning whose fix could change performance stays
   as it is until a run of the local performance gate shows the fix neutral. This covers code on the
   hot paths of the property system, layout, styling, rendering, text, input and collections, the
   layout of types those paths use, and code whose inlining could change. Such a warning is listed
   in `docs/warnings/` (file and line, lint, why it is performance-sensitive, what a fix needs); the
-  CI gate treats the listed ones as known.
+  CI gate treats the listed ones as known. The format of a row the gate reads is in docs/ci.md,
+  section 5; remove the row when its warning is gone.
 - Clippy runs separately with `-D warnings` (docs/ci.md).
 
 ## Validate locally, then use CI once
