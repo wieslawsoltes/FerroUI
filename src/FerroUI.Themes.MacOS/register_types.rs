@@ -36,7 +36,6 @@ const TYPES: &[&TypeInfo] =
 
 const MARKUP_TYPES: &[&MarkupType] = &[
     <ControlSize as MarkupTyped>::MARKUP,
-    <DensityStyle as MarkupTyped>::MARKUP,
     <CornerRadiusToThicknessConverter as MarkupTyped>::MARKUP,
     <CornerRadiusToThicknessConverterKind as MarkupTyped>::MARKUP,
 ];
@@ -66,6 +65,9 @@ pub fn register_types() {
 /// forms of the enumerations and of the converter, and the converter as its contract.
 fn register_value_types() {
     ValueTypes::register_nullable_enum::<ControlSize>();
+    // `DensityStyle` is declared in ferroui-controls; the theme, whose property it is, registers
+    // its nullable form with the tables of the enumeration (docs/binary-size.md, section 10, rule 6;
+    // section 4.36).
     ValueTypes::register_nullable_enum::<DensityStyle>();
     ValueTypes::register_nullable_enum::<CornerRadiusToThicknessConverterKind>();
     ValueTypes::register_nullable::<Rc<CornerRadiusToThicknessConverter>>();

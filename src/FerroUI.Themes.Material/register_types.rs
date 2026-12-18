@@ -91,7 +91,6 @@ const MARKUP_TYPES: &[&MarkupType] = &[
     <MaterialTimeSelection as MarkupTyped>::MARKUP,
     <MaterialTimeDisplayMode as MarkupTyped>::MARKUP,
 
-    <DensityStyle as MarkupTyped>::MARKUP,
     <MaterialMotionScheme as MarkupTyped>::MARKUP,
     <MaterialSheetState as MarkupTyped>::MARKUP,
     <MaterialTextFieldSlot as MarkupTyped>::MARKUP,
@@ -136,6 +135,9 @@ fn register_value_types() {
     ValueTypes::register_nullable_enum::<MaterialTimeSelection>();
     ValueTypes::register_nullable_enum::<MaterialTimeDisplayMode>();
 
+    // `DensityStyle` is declared in ferroui-controls; the theme, whose property it is, registers
+    // its nullable form with the tables of the enumeration (docs/binary-size.md, section 10, rule 6;
+    // section 4.36).
     ValueTypes::register_nullable_enum::<DensityStyle>();
     ValueTypes::register_nullable_enum::<MaterialMotionScheme>();
     ValueTypes::register_nullable_enum::<MaterialSheetState>();
