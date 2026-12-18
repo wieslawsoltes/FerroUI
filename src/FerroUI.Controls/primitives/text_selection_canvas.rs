@@ -791,7 +791,7 @@ impl TextSelectionHandleCanvas {
                         if let Some(this) = weak.upgrade() {
                             this.text_box_property_changed(e);
                         }
-                    })
+                    }).detach()
                 };
                 let scroll_gesture = text_box.add_handler_with(
                     InputElement::scroll_gesture_event(),
