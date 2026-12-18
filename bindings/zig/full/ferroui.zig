@@ -289,7 +289,7 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = 7200269323904964931;
+const api_fingerprint: i64 = -7130281976017107715;
 const selection_fingerprint: i64 = 0;
 
 /// The fields of the event being handled (docs/c-abi.md, section 34).
@@ -1563,6 +1563,8 @@ pub const Key = enum(i64) {
     media_subtitle = 100025,
     media_tv_guide = 100026,
     media_previous_channel = 100027,
+    gamepad_left_shoulder = 200000,
+    gamepad_right_shoulder = 200001,
     _,
 };
 
@@ -1732,6 +1734,15 @@ pub const NavigationViewPaneDisplayMode = enum(i64) {
 pub const NavigationViewSelectionFollowsFocus = enum(i64) {
     disabled = 0,
     enabled = 1,
+    _,
+};
+
+/// When the shoulder buttons of a gamepad move the selection between the items of the top pane
+/// (WinUI's `NavigationViewShoulderNavigationEnabled`, with its values).
+pub const NavigationViewShoulderNavigationEnabled = enum(i64) {
+    when_selection_follows_focus = 0,
+    always = 1,
+    never = 2,
     _,
 };
 
@@ -4816,6 +4827,14 @@ pub const props = struct {
     /// overscroll physics of the touch scrolling of a scroll viewer (not upstream, #1840).
     /// Inherited.
     pub const scroll_viewer_scroll_physics = Property(ScrollPhysicsKind, .enumeration, 1159, &.{"ScrollViewer"}, true, false);
+    /// IsTitleBarAutoPaddingEnabled. Defines the `IsTitleBarAutoPaddingEnabled` property: whether
+    /// the panes keep clear of the title bar of a window extended into its decorations
+    /// (`TemplateSettings.TopPadding`). `true` by default.
+    pub const is_title_bar_auto_padding_enabled = Property(bool, .boolean, 1160, &.{"NavigationView"}, false, false);
+    /// ShoulderNavigationEnabled. Defines the `ShoulderNavigationEnabled` property: when the
+    /// shoulder buttons of a gamepad move the selection in the top pane.
+    /// `WhenSelectionFollowsFocus` by default.
+    pub const shoulder_navigation_enabled = Property(NavigationViewShoulderNavigationEnabled, .enumeration, 1161, &.{"NavigationView"}, false, false);
 };
 
 /// The events of the selection, by name.
@@ -5034,15 +5053,6 @@ pub const events = struct {
     pub const window_closed = Event(102, &.{"Window"});
     /// WindowOpened. Routed event that can be used for global tracking of opening windows.
     pub const window_opened = Event(103, &.{"Window"});
-    /// BackGestureCancelled. Defines the `BackGestureCancelled` event: a running back gesture is
-    /// cancelled.
-    pub const back_gesture_cancelled = Event(105, &.{"TopLevel"});
-    /// BackGestureProgressed. Defines the `BackGestureProgressed` event: a running back gesture
-    /// moves.
-    pub const back_gesture_progressed = Event(106, &.{"TopLevel"});
-    /// BackGestureStarted. Defines the `BackGestureStarted` event: a back gesture of the platform
-    /// starts.
-    pub const back_gesture_started = Event(107, &.{"TopLevel"});
 };
 
 /// Base class for all animatable objects.
@@ -6023,9 +6033,12 @@ pub const NavigationPageAutomationPeer = Class(.{ .name = "NavigationPageAutomat
 /// `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their
 /// order, the selected item stays in the pane, and an item selected in the menu moves into the
 /// pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a hierarchical
-/// `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md, section 10.4): the
-/// animations of the pane, the shadow of the pane, the padding of the title bar, the shoulder
-/// navigation and the selectors of templates and styles.
+/// `SelectionModel` (follow-up F1). While the pane overlays the content, `ShadowCaster` casts its
+/// theme shadow and moves and fades with the pane by composition animations (`SetDropShadow`,
+/// `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the panes clear of the title bar of a
+/// window extended into its decorations (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a
+/// gamepad move the selection in the top pane (`ShoulderNavigationEnabled`). Missing
+/// (docs/porting/winui-controls.md, section 10.4): the selectors of templates and styles.
 pub const NavigationView = Class(.{ .name = "NavigationView", .id = 250, .creatable = true, .chain = &.{"NavigationView", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// The automation peer of a [`NavigationView`]: the selection pattern over its realized containers,
 /// as WinUI's peer. The peer holds its owner weakly.

@@ -1395,7 +1395,7 @@ namespace FerroUI.Bindings
     {
         internal const int AbiVersion = 1;
         internal const int BufferTooSmall = -14;
-        internal const long ApiFingerprint = 7200269323904964931L;
+        internal const long ApiFingerprint = -7130281976017107715L;
         internal const long SelectionFingerprint = 0L;
 
         internal static void RegisterTypes()
@@ -2674,6 +2674,8 @@ namespace FerroUI.Bindings
         MediaSubtitle = 100025,
         MediaTvGuide = 100026,
         MediaPreviousChannel = 100027,
+        GamepadLeftShoulder = 200000,
+        GamepadRightShoulder = 200001,
     }
 
     /// <summary>Whether the tooltip of an element shows its keyboard accelerator (WinUI's `KeyboardAcceleratorPlacementMode`); see [`ToolTip::keyboard_accelerator_placement_mode_property`].</summary>
@@ -2829,6 +2831,14 @@ namespace FerroUI.Bindings
     {
         Disabled = 0,
         Enabled = 1,
+    }
+
+    /// <summary>When the shoulder buttons of a gamepad move the selection between the items of the top pane (WinUI's `NavigationViewShoulderNavigationEnabled`, with its values).</summary>
+    public enum NavigationViewShoulderNavigationEnabled : long
+    {
+        WhenSelectionFollowsFocus = 0,
+        Always = 1,
+        Never = 2,
     }
 
     /// <summary>Describes the possible positions for notifications that are displayed by a [`WindowNotificationManager`](super::WindowNotificationManager).</summary>
@@ -9550,18 +9560,6 @@ namespace FerroUI.Bindings
         public static string TransparencyLevelHint<T>(this T self) where T : struct, ITopLevel => Native.GetString(self.Handle, 1041);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T TransparencyLevelHint<T>(this T self, string value) where T : struct, ITopLevel { Native.SetString(self.Handle, 1041, value); return self; }
-        /// <summary>BackGestureCancelled: the sender is valid for the call. Defines the `BackGestureCancelled` event: a running back gesture is cancelled.</summary>
-        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        public static Subscription OnBackGestureCancelled<T>(this T self, global::System.Action<T> handler) where T : struct, ITopLevel =>
-            Native.Subscribe(self.Handle, 105, sender => handler(Native.Wrap<T>(sender)));
-        /// <summary>BackGestureProgressed: the sender is valid for the call. Defines the `BackGestureProgressed` event: a running back gesture moves.</summary>
-        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        public static Subscription OnBackGestureProgressed<T>(this T self, global::System.Action<T> handler) where T : struct, ITopLevel =>
-            Native.Subscribe(self.Handle, 106, sender => handler(Native.Wrap<T>(sender)));
-        /// <summary>BackGestureStarted: the sender is valid for the call. Defines the `BackGestureStarted` event: a back gesture of the platform starts.</summary>
-        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        public static Subscription OnBackGestureStarted<T>(this T self, global::System.Action<T> handler) where T : struct, ITopLevel =>
-            Native.Subscribe(self.Handle, 107, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>BackRequested: the sender is valid for the call. Defines the `BackRequested` event.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnBackRequested<T>(this T self, global::System.Action<T> handler) where T : struct, ITopLevel =>
@@ -13031,10 +13029,10 @@ namespace FerroUI.Bindings
         public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
     }
 
-    /// <summary>A navigation pane with menu items and a content area (WinUI's `NavigationView`). The pane is at the left (`Left`, `LeftCompact`, `LeftMinimal`, or chosen by the width in `Auto`: the display modes `Expanded`, `Compact` and `Minimal`) or at the top (`Top`). The template of the WinUI theme is WinUI's (`NavigationView.xaml`): the control finds WinUI's parts (`RootSplitView`, `TogglePaneButton`, `NavigationViewBackButton`, `NavigationViewCloseButton`, `PaneAutoSuggestButton`, `PaneTitleTextBlock`, `PaneTitleHolder`, `PaneTitlePresenter`, `PaneTitleOnTopPane`, `MenuItemsHost`, `FooterMenuItemsHost`, `TopNavMenuItemsHost`, `TopFooterMenuItemsHost`, the content controls of the pane header, custom content, footer and auto suggest box of the left and the top pane, `ContentLeftPadding`), sets their contents and the values of [`template_settings`](Self::template_settings) as WinUI's code does, and sets WinUI's visual states as pseudo-classes (`:compact`, `:expanded`, `:minimal`, `:top-navigation-minimal`, `:minimal-with-back-button`, `:toggle-pane-button-visible`, `:header-collapsed`, `:auto-suggest-box-collapsed`, `:closed-compact`, `:list-size-compact`, `:pane-not-overlaying`, `:back-button-collapsed`, `:pane-collapsed`, and `:back-button-row-visible` for the row WinUI sizes in code). The Fluent and Simple themes have no template. The top-level items that do not fit in the top pane move to the overflow menu of `TopNavOverflowButton`, the popup `TopNavOverflowFlyout` with the host `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their order, the selected item stays in the pane, and an item selected in the menu moves into the pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a hierarchical `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md, section 10.4): the animations of the pane, the shadow of the pane, the padding of the title bar, the shoulder navigation and the selectors of templates and styles.</summary>
+    /// <summary>A navigation pane with menu items and a content area (WinUI's `NavigationView`). The pane is at the left (`Left`, `LeftCompact`, `LeftMinimal`, or chosen by the width in `Auto`: the display modes `Expanded`, `Compact` and `Minimal`) or at the top (`Top`). The template of the WinUI theme is WinUI's (`NavigationView.xaml`): the control finds WinUI's parts (`RootSplitView`, `TogglePaneButton`, `NavigationViewBackButton`, `NavigationViewCloseButton`, `PaneAutoSuggestButton`, `PaneTitleTextBlock`, `PaneTitleHolder`, `PaneTitlePresenter`, `PaneTitleOnTopPane`, `MenuItemsHost`, `FooterMenuItemsHost`, `TopNavMenuItemsHost`, `TopFooterMenuItemsHost`, the content controls of the pane header, custom content, footer and auto suggest box of the left and the top pane, `ContentLeftPadding`), sets their contents and the values of [`template_settings`](Self::template_settings) as WinUI's code does, and sets WinUI's visual states as pseudo-classes (`:compact`, `:expanded`, `:minimal`, `:top-navigation-minimal`, `:minimal-with-back-button`, `:toggle-pane-button-visible`, `:header-collapsed`, `:auto-suggest-box-collapsed`, `:closed-compact`, `:list-size-compact`, `:pane-not-overlaying`, `:back-button-collapsed`, `:pane-collapsed`, and `:back-button-row-visible` for the row WinUI sizes in code). The Fluent and Simple themes have no template. The top-level items that do not fit in the top pane move to the overflow menu of `TopNavOverflowButton`, the popup `TopNavOverflowFlyout` with the host `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their order, the selected item stays in the pane, and an item selected in the menu moves into the pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a hierarchical `SelectionModel` (follow-up F1). While the pane overlays the content, `ShadowCaster` casts its theme shadow and moves and fades with the pane by composition animations (`SetDropShadow`, `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the panes clear of the title bar of a window extended into its decorations (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a gamepad move the selection in the top pane (`ShoulderNavigationEnabled`). Missing (docs/porting/winui-controls.md, section 10.4): the selectors of templates and styles.</summary>
     public interface INavigationView : IContentControl { }
 
-    /// <summary>A navigation pane with menu items and a content area (WinUI's `NavigationView`). The pane is at the left (`Left`, `LeftCompact`, `LeftMinimal`, or chosen by the width in `Auto`: the display modes `Expanded`, `Compact` and `Minimal`) or at the top (`Top`). The template of the WinUI theme is WinUI's (`NavigationView.xaml`): the control finds WinUI's parts (`RootSplitView`, `TogglePaneButton`, `NavigationViewBackButton`, `NavigationViewCloseButton`, `PaneAutoSuggestButton`, `PaneTitleTextBlock`, `PaneTitleHolder`, `PaneTitlePresenter`, `PaneTitleOnTopPane`, `MenuItemsHost`, `FooterMenuItemsHost`, `TopNavMenuItemsHost`, `TopFooterMenuItemsHost`, the content controls of the pane header, custom content, footer and auto suggest box of the left and the top pane, `ContentLeftPadding`), sets their contents and the values of [`template_settings`](Self::template_settings) as WinUI's code does, and sets WinUI's visual states as pseudo-classes (`:compact`, `:expanded`, `:minimal`, `:top-navigation-minimal`, `:minimal-with-back-button`, `:toggle-pane-button-visible`, `:header-collapsed`, `:auto-suggest-box-collapsed`, `:closed-compact`, `:list-size-compact`, `:pane-not-overlaying`, `:back-button-collapsed`, `:pane-collapsed`, and `:back-button-row-visible` for the row WinUI sizes in code). The Fluent and Simple themes have no template. The top-level items that do not fit in the top pane move to the overflow menu of `TopNavOverflowButton`, the popup `TopNavOverflowFlyout` with the host `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their order, the selected item stays in the pane, and an item selected in the menu moves into the pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a hierarchical `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md, section 10.4): the animations of the pane, the shadow of the pane, the padding of the title bar, the shoulder navigation and the selectors of templates and styles.</summary>
+    /// <summary>A navigation pane with menu items and a content area (WinUI's `NavigationView`). The pane is at the left (`Left`, `LeftCompact`, `LeftMinimal`, or chosen by the width in `Auto`: the display modes `Expanded`, `Compact` and `Minimal`) or at the top (`Top`). The template of the WinUI theme is WinUI's (`NavigationView.xaml`): the control finds WinUI's parts (`RootSplitView`, `TogglePaneButton`, `NavigationViewBackButton`, `NavigationViewCloseButton`, `PaneAutoSuggestButton`, `PaneTitleTextBlock`, `PaneTitleHolder`, `PaneTitlePresenter`, `PaneTitleOnTopPane`, `MenuItemsHost`, `FooterMenuItemsHost`, `TopNavMenuItemsHost`, `TopFooterMenuItemsHost`, the content controls of the pane header, custom content, footer and auto suggest box of the left and the top pane, `ContentLeftPadding`), sets their contents and the values of [`template_settings`](Self::template_settings) as WinUI's code does, and sets WinUI's visual states as pseudo-classes (`:compact`, `:expanded`, `:minimal`, `:top-navigation-minimal`, `:minimal-with-back-button`, `:toggle-pane-button-visible`, `:header-collapsed`, `:auto-suggest-box-collapsed`, `:closed-compact`, `:list-size-compact`, `:pane-not-overlaying`, `:back-button-collapsed`, `:pane-collapsed`, and `:back-button-row-visible` for the row WinUI sizes in code). The Fluent and Simple themes have no template. The top-level items that do not fit in the top pane move to the overflow menu of `TopNavOverflowButton`, the popup `TopNavOverflowFlyout` with the host `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their order, the selected item stays in the pane, and an item selected in the menu moves into the pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a hierarchical `SelectionModel` (follow-up F1). While the pane overlays the content, `ShadowCaster` casts its theme shadow and moves and fades with the pane by composition animations (`SetDropShadow`, `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the panes clear of the title bar of a window extended into its decorations (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a gamepad move the selection in the top pane (`ShoulderNavigationEnabled`). Missing (docs/porting/winui-controls.md, section 10.4): the selectors of templates and styles.</summary>
     public readonly struct NavigationView : INavigationView
     {
         public const long TypeId = 250;
@@ -13128,6 +13126,11 @@ namespace FerroUI.Bindings
         public static bool IsSettingsVisible<T>(this T self) where T : struct, INavigationView => Native.GetBool(self.Handle, 488);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T IsSettingsVisible<T>(this T self, bool value) where T : struct, INavigationView { Native.SetBool(self.Handle, 488, value); return self; }
+        /// <summary>Reads IsTitleBarAutoPaddingEnabled. Defines the `IsTitleBarAutoPaddingEnabled` property: whether the panes keep clear of the title bar of a window extended into its decorations (`TemplateSettings.TopPadding`). `true` by default.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsTitleBarAutoPaddingEnabled<T>(this T self) where T : struct, INavigationView => Native.GetBool(self.Handle, 1160);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T IsTitleBarAutoPaddingEnabled<T>(this T self, bool value) where T : struct, INavigationView { Native.SetBool(self.Handle, 1160, value); return self; }
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject MenuItemContainerStyle<T>(this T self) where T : struct, INavigationView => Native.GetObject(self.Handle, 607);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
@@ -13190,6 +13193,11 @@ namespace FerroUI.Bindings
         public static string SettingsItem<T>(this T self) where T : struct, INavigationView => Native.GetString(self.Handle, 856);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject SettingsItemObject<T>(this T self) where T : struct, INavigationView => Native.GetObject(self.Handle, 856);
+        /// <summary>Reads ShoulderNavigationEnabled. Defines the `ShoulderNavigationEnabled` property: when the shoulder buttons of a gamepad move the selection in the top pane. `WhenSelectionFollowsFocus` by default.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.NavigationViewShoulderNavigationEnabled ShoulderNavigationEnabled<T>(this T self) where T : struct, INavigationView => (global::FerroUI.Bindings.NavigationViewShoulderNavigationEnabled)Native.GetI64(self.Handle, 1161);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T ShoulderNavigationEnabled<T>(this T self, global::FerroUI.Bindings.NavigationViewShoulderNavigationEnabled value) where T : struct, INavigationView { Native.SetI64(self.Handle, 1161, (long)value); return self; }
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject TemplateSettings<T>(this T self) where T : struct, INavigationView => Native.GetObject(self.Handle, 941);
     }

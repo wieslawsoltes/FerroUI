@@ -12563,7 +12563,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       },
@@ -13452,7 +13454,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       }
@@ -16018,7 +16022,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       },
@@ -16220,7 +16226,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       },
@@ -16422,7 +16430,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       },
@@ -18258,7 +18268,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ]
       },
       "KeyModifiers": {
@@ -18609,7 +18621,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       },
@@ -21685,6 +21699,27 @@
         "values": [
           "Disabled",
           "Enabled"
+        ],
+        "attached": false
+      },
+      "ShoulderNavigationEnabled": {
+        "name": "ShoulderNavigationEnabled",
+        "type_name": "NavigationViewShoulderNavigationEnabled",
+        "documentation": "NavigationView.ShoulderNavigationEnabled: NavigationViewShoulderNavigationEnabled",
+        "values": [
+          "WhenSelectionFollowsFocus",
+          "Always",
+          "Never"
+        ],
+        "attached": false
+      },
+      "IsTitleBarAutoPaddingEnabled": {
+        "name": "IsTitleBarAutoPaddingEnabled",
+        "type_name": "bool",
+        "documentation": "NavigationView.IsTitleBarAutoPaddingEnabled: bool",
+        "values": [
+          "True",
+          "False"
         ],
         "attached": false
       },

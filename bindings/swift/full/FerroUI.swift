@@ -324,7 +324,7 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = 7200269323904964931
+let ferroApiFingerprintOfBindings: Int64 = -7130281976017107715
 let ferroSelectionFingerprintOfBindings: Int64 = 0
 
 private let ferroEventValue = Library.function("ferro_event_value", (@convention(c) (Int32) -> Double).self)
@@ -1659,6 +1659,8 @@ public struct Key: RawRepresentable, Hashable, Sendable {
     public static let mediaSubtitle = Key(rawValue: 100025)
     public static let mediaTvGuide = Key(rawValue: 100026)
     public static let mediaPreviousChannel = Key(rawValue: 100027)
+    public static let gamepadLeftShoulder = Key(rawValue: 200000)
+    public static let gamepadRightShoulder = Key(rawValue: 200001)
 }
 
 /// Whether the tooltip of an element shows its keyboard accelerator (WinUI's
@@ -1844,6 +1846,16 @@ public struct NavigationViewSelectionFollowsFocus: RawRepresentable, Hashable, S
     public init(rawValue: Int64) { self.rawValue = rawValue }
     public static let disabled = NavigationViewSelectionFollowsFocus(rawValue: 0)
     public static let enabled = NavigationViewSelectionFollowsFocus(rawValue: 1)
+}
+
+/// When the shoulder buttons of a gamepad move the selection between the items of the top pane
+/// (WinUI's `NavigationViewShoulderNavigationEnabled`, with its values).
+public struct NavigationViewShoulderNavigationEnabled: RawRepresentable, Hashable, Sendable {
+    public let rawValue: Int64
+    public init(rawValue: Int64) { self.rawValue = rawValue }
+    public static let whenSelectionFollowsFocus = NavigationViewShoulderNavigationEnabled(rawValue: 0)
+    public static let always = NavigationViewShoulderNavigationEnabled(rawValue: 1)
+    public static let never = NavigationViewShoulderNavigationEnabled(rawValue: 2)
 }
 
 /// Describes the possible positions for notifications that are displayed by a
@@ -7794,24 +7806,6 @@ extension TopLevelProtocol {
         get { ferroGetStringValue(handle, 1041) }
         nonmutating set { ferroSetStringValue(handle, 1041, newValue) }
     }
-    /// BackGestureCancelled: the sender is valid for the call. Defines the `BackGestureCancelled`
-    /// event: a running back gesture is cancelled.
-    @discardableResult
-    public func onBackGestureCancelled(_ handler: @escaping (Self) -> Void) -> Subscription {
-        ferroSubscribe(handle, 105) { handler(Self(handle: $0)) }
-    }
-    /// BackGestureProgressed: the sender is valid for the call. Defines the `BackGestureProgressed`
-    /// event: a running back gesture moves.
-    @discardableResult
-    public func onBackGestureProgressed(_ handler: @escaping (Self) -> Void) -> Subscription {
-        ferroSubscribe(handle, 106) { handler(Self(handle: $0)) }
-    }
-    /// BackGestureStarted: the sender is valid for the call. Defines the `BackGestureStarted`
-    /// event: a back gesture of the platform starts.
-    @discardableResult
-    public func onBackGestureStarted(_ handler: @escaping (Self) -> Void) -> Subscription {
-        ferroSubscribe(handle, 107) { handler(Self(handle: $0)) }
-    }
     /// BackRequested: the sender is valid for the call. Defines the `BackRequested` event.
     @discardableResult
     public func onBackRequested(_ handler: @escaping (Self) -> Void) -> Subscription {
@@ -10670,9 +10664,12 @@ public struct NavigationPageAutomationPeer: NavigationPageAutomationPeerProtocol
 /// `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their
 /// order, the selected item stays in the pane, and an item selected in the menu moves into the
 /// pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a hierarchical
-/// `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md, section 10.4): the
-/// animations of the pane, the shadow of the pane, the padding of the title bar, the shoulder
-/// navigation and the selectors of templates and styles.
+/// `SelectionModel` (follow-up F1). While the pane overlays the content, `ShadowCaster` casts its
+/// theme shadow and moves and fades with the pane by composition animations (`SetDropShadow`,
+/// `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the panes clear of the title bar of a
+/// window extended into its decorations (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a
+/// gamepad move the selection in the top pane (`ShoulderNavigationEnabled`). Missing
+/// (docs/porting/winui-controls.md, section 10.4): the selectors of templates and styles.
 public protocol NavigationViewProtocol: ContentControlProtocol {}
 
 public struct NavigationView: NavigationViewProtocol, Hashable {
@@ -10768,6 +10765,13 @@ extension NavigationViewProtocol {
         get { ferroGetBoolValue(handle, 488) }
         nonmutating set { ferroSetBoolValue(handle, 488, newValue) }
     }
+    /// IsTitleBarAutoPaddingEnabled. Defines the `IsTitleBarAutoPaddingEnabled` property: whether
+    /// the panes keep clear of the title bar of a window extended into its decorations
+    /// (`TemplateSettings.TopPadding`). `true` by default.
+    public var isTitleBarAutoPaddingEnabled: Bool {
+        get { ferroGetBoolValue(handle, 1160) }
+        nonmutating set { ferroSetBoolValue(handle, 1160, newValue) }
+    }
     /// MenuItemContainerStyle. Defines the `MenuItemContainerStyle` property: the control theme of
     /// the containers.
     public var menuItemContainerStyle: FerroObject {
@@ -10836,6 +10840,13 @@ extension NavigationViewProtocol {
     /// SettingsItem. Defines the `SettingsItem` property: the settings item (read-only).
     public var settingsItem: String { ferroGetStringValue(handle, 856) }
     public var settingsItemObject: FerroObject { ferroGetObjectValue(handle, 856) }
+    /// ShoulderNavigationEnabled. Defines the `ShoulderNavigationEnabled` property: when the
+    /// shoulder buttons of a gamepad move the selection in the top pane.
+    /// `WhenSelectionFollowsFocus` by default.
+    public var shoulderNavigationEnabled: NavigationViewShoulderNavigationEnabled {
+        get { NavigationViewShoulderNavigationEnabled(rawValue: ferroGetI64Value(handle, 1161)) }
+        nonmutating set { ferroSetI64Value(handle, 1161, newValue.rawValue) }
+    }
     /// TemplateSettings. Defines the `TemplateSettings` property: the values the template binds to
     /// (read-only).
     public var templateSettings: FerroObject { ferroGetObjectValue(handle, 941) }

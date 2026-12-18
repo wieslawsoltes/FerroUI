@@ -8,7 +8,7 @@
 
 namespace ferroviews;
 
-import ferroui::{accessibilityViewName, acrylicBackgroundSourceName, acrylicBrushBackgroundSourceName, alignmentXName, alignmentYName, applicationThemeName, autoCompleteFilterModeName, automationControlTypeName, automationLandmarkTypeName, automationLiveSettingName, backgroundSizingName, barLayoutBehaviorName, baselineAlignmentName, bitmapBlendingModeName, calendarDatePickerFormatName, calendarModeName, calendarSelectionModeName, calendarWeekRuleName, clickModeName, commandBarDefaultLabelPositionName, commandBarOverflowButtonVisibilityName, containerSizingName, contentDialogButtonName, dateTimePickerPanelTypeName, dayOfWeekName, dockName, drawerBehaviorName, drawerLayoutBehaviorName, drawerPlacementName, easingModeName, expandDirectionName, feedbackTypeName, ferro_raise, fillBehaviorName, fillRuleName, flexAlignContentName, flexAlignItemsName, flexDirectionName, flexJustifyContentName, flexWrapName, flowDirectionName, flyoutShowModeName, fontCapitalsName, fontEastAsianLanguageName, fontEastAsianWidthsName, fontFractionName, fontNumeralAlignmentName, fontNumeralStyleName, fontStretchName, fontStyleName, fontVariantsName, geometryCombineModeName, gradientSpreadMethodName, gridResizeBehaviorName, gridResizeDirectionName, groupHeaderPlacementName, horizontalAlignmentName, incrementalLoadingTriggerName, infoBarSeverityName, inputPaneAwareBehaviorName, inputScopeNameValueName, isOffscreenBehaviorName, itemsUpdatingScrollModeName, keyName, keyboardAcceleratorPlacementModeName, keyboardNavigationModeName, lineSpacingRuleName, lineStackingStrategyName, listViewReorderModeName, listViewSelectionModeName, locationName, markerAlignmentName, markerStyleName, markerTypeName, menuItemToggleTypeName, micaKindName, navigationCacheModeName, navigationViewBackButtonVisibleName, navigationViewPaneDisplayModeName, navigationViewSelectionFollowsFocusName, notificationPositionName, notificationTypeName, numberBoxSpinButtonPlacementModeName, numberBoxValidationModeName, orientationName, overscrollEffectName, pagerControlButtonVisibilityName, pagerControlDisplayModeName, penLineCapName, penLineJoinName, pipsPagerButtonVisibilityName, pipsPagerWrapModeName, pivotHeaderFocusVisualPlacementName, pivotSlideInAnimationGroupName, placementModeName, pullDirectionName, refreshVisualizerOrientationName, revealBrushStateName, richEditCharacterCasingName, richEditClipboardFormatName, scrollBarVisibilityName, scrollPhysicsKindName, scrollingChainModeName, scrollingContentOrientationName, scrollingRailModeName, scrollingScrollBarVisibilityName, scrollingScrollModeName, scrollingZoomModeName, sliderSnapsToName, snapPointsAlignmentName, snapPointsTypeName, splitViewDisplayModeName, splitViewPanePlacementName, standardUiCommandKindName, stretchDirectionName, stretchName, sweepDirectionName, swipeBehaviorOnInvokedName, swipeModeName, symbolName, tabPlacementName, tabViewCloseButtonOverlayModeName, tabViewWidthModeName, tableViewDensityName, tableViewFrozenEdgeName, tableViewGridLinesVisibilityName, tableViewSortCycleName, tableViewSortDirectionName, textAlignmentName, textDecorationLocationName, textDecorationUnitName, textInputContentTypeName, textInputReturnKeyTypeName, textLayoutRoundingPlacementName, textLineBoundsName, textWrappingName, thumbDragStartPolicyName, tickBarPlacementName, tickPlacementName, tileModeName, underlineStyleName, verticalAlignmentName, win32HitTestValueName, windowClosingBehaviorName, windowCornerPreferenceName, windowDecorationsElementRoleName, windowDecorationsName, windowStartupLocationName, windowStateName, wrapPanelItemsAlignmentName, wrapPanelItemsStretchName, x11NetWmWindowTypeName, zoomModeName}
+import ferroui::{accessibilityViewName, acrylicBackgroundSourceName, acrylicBrushBackgroundSourceName, alignmentXName, alignmentYName, applicationThemeName, autoCompleteFilterModeName, automationControlTypeName, automationLandmarkTypeName, automationLiveSettingName, backgroundSizingName, barLayoutBehaviorName, baselineAlignmentName, bitmapBlendingModeName, calendarDatePickerFormatName, calendarModeName, calendarSelectionModeName, calendarWeekRuleName, clickModeName, commandBarDefaultLabelPositionName, commandBarOverflowButtonVisibilityName, containerSizingName, contentDialogButtonName, dateTimePickerPanelTypeName, dayOfWeekName, dockName, drawerBehaviorName, drawerLayoutBehaviorName, drawerPlacementName, easingModeName, expandDirectionName, feedbackTypeName, ferro_raise, fillBehaviorName, fillRuleName, flexAlignContentName, flexAlignItemsName, flexDirectionName, flexJustifyContentName, flexWrapName, flowDirectionName, flyoutShowModeName, fontCapitalsName, fontEastAsianLanguageName, fontEastAsianWidthsName, fontFractionName, fontNumeralAlignmentName, fontNumeralStyleName, fontStretchName, fontStyleName, fontVariantsName, geometryCombineModeName, gradientSpreadMethodName, gridResizeBehaviorName, gridResizeDirectionName, groupHeaderPlacementName, horizontalAlignmentName, incrementalLoadingTriggerName, infoBarSeverityName, inputPaneAwareBehaviorName, inputScopeNameValueName, isOffscreenBehaviorName, itemsUpdatingScrollModeName, keyName, keyboardAcceleratorPlacementModeName, keyboardNavigationModeName, lineSpacingRuleName, lineStackingStrategyName, listViewReorderModeName, listViewSelectionModeName, locationName, markerAlignmentName, markerStyleName, markerTypeName, menuItemToggleTypeName, micaKindName, navigationCacheModeName, navigationViewBackButtonVisibleName, navigationViewPaneDisplayModeName, navigationViewSelectionFollowsFocusName, navigationViewShoulderNavigationEnabledName, notificationPositionName, notificationTypeName, numberBoxSpinButtonPlacementModeName, numberBoxValidationModeName, orientationName, overscrollEffectName, pagerControlButtonVisibilityName, pagerControlDisplayModeName, penLineCapName, penLineJoinName, pipsPagerButtonVisibilityName, pipsPagerWrapModeName, pivotHeaderFocusVisualPlacementName, pivotSlideInAnimationGroupName, placementModeName, pullDirectionName, refreshVisualizerOrientationName, revealBrushStateName, richEditCharacterCasingName, richEditClipboardFormatName, scrollBarVisibilityName, scrollPhysicsKindName, scrollingChainModeName, scrollingContentOrientationName, scrollingRailModeName, scrollingScrollBarVisibilityName, scrollingScrollModeName, scrollingZoomModeName, sliderSnapsToName, snapPointsAlignmentName, snapPointsTypeName, splitViewDisplayModeName, splitViewPanePlacementName, standardUiCommandKindName, stretchDirectionName, stretchName, sweepDirectionName, swipeBehaviorOnInvokedName, swipeModeName, symbolName, tabPlacementName, tabViewCloseButtonOverlayModeName, tabViewWidthModeName, tableViewDensityName, tableViewFrozenEdgeName, tableViewGridLinesVisibilityName, tableViewSortCycleName, tableViewSortDirectionName, textAlignmentName, textDecorationLocationName, textDecorationUnitName, textInputContentTypeName, textInputReturnKeyTypeName, textLayoutRoundingPlacementName, textLineBoundsName, textWrappingName, thumbDragStartPolicyName, tickBarPlacementName, tickPlacementName, tileModeName, underlineStyleName, verticalAlignmentName, win32HitTestValueName, windowClosingBehaviorName, windowCornerPreferenceName, windowDecorationsElementRoleName, windowDecorationsName, windowStartupLocationName, windowStateName, wrapPanelItemsAlignmentName, wrapPanelItemsStretchName, x11NetWmWindowTypeName, zoomModeName}
 
 // ---- elements ------------------------------------------------------------------------------
 
@@ -510,9 +510,13 @@ fn navigationPage(attrs) = Element { elementType: 248, elementAttrs: attrs, elem
 // `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their
 // order, the selected item stays in the pane, and an item selected in the menu moves into the
 // pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a
-// hierarchical `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md,
-// section 10.4): the animations of the pane, the shadow of the pane, the padding of the title
-// bar, the shoulder navigation and the selectors of templates and styles.
+// hierarchical `SelectionModel` (follow-up F1). While the pane overlays the content,
+// `ShadowCaster` casts its theme shadow and moves and fades with the pane by composition
+// animations (`SetDropShadow`, `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the
+// panes clear of the title bar of a window extended into its decorations
+// (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a gamepad move the selection in the
+// top pane (`ShoulderNavigationEnabled`). Missing (docs/porting/winui-controls.md, section
+// 10.4): the selectors of templates and styles.
 fn navigationView(attrs, children) = Element { elementType: 250, elementAttrs: attrs, elementChildren: children }
 // navigationViewItem(attrs: List<Attr<M>>, children: List<Element<M>>) -> Element<M>: an
 // element of the class NavigationViewItem. A selectable item of a
@@ -3519,9 +3523,12 @@ fn scrollViewerOverscrollEffect(value) = AttrText { attrTextProperty: 1158, attr
 // scrollViewerScrollPhysics(value: ScrollPhysicsKind) -> Attr<M>: sets
 // ScrollViewer.ScrollPhysics (ScrollViewer).
 fn scrollViewerScrollPhysics(value) = AttrText { attrTextProperty: 1159, attrTextValue: scrollPhysicsKindName(value: value) }
-// systemNavigationManagerIsBackGestureEnabled(value: bool) -> Attr<M>: sets
-// SystemNavigationManager.IsBackGestureEnabled (SystemNavigationManager).
-fn systemNavigationManagerIsBackGestureEnabled(value) = AttrBool { attrBoolProperty: 1160, attrBoolValue: value }
+// isTitleBarAutoPaddingEnabled(value: bool) -> Attr<M>: sets IsTitleBarAutoPaddingEnabled
+// (NavigationView).
+fn isTitleBarAutoPaddingEnabled(value) = AttrBool { attrBoolProperty: 1160, attrBoolValue: value }
+// shoulderNavigationEnabled(value: NavigationViewShoulderNavigationEnabled) -> Attr<M>: sets
+// ShoulderNavigationEnabled (NavigationView).
+fn shoulderNavigationEnabled(value) = AttrText { attrTextProperty: 1161, attrTextValue: navigationViewShoulderNavigationEnabledName(value: value) }
 
 // ---- attributes of events ------------------------------------------------------------------
 
@@ -3802,15 +3809,6 @@ fn onWindowOpened(message) = AttrOn { attrOnEvent: 103, attrOnMessage: message }
 // onTextInputMethodClientRequeryRequested(message: M) -> Attr<M>: sends the message on every
 // TextInputMethodClientRequeryRequested (InputMethod).
 fn onTextInputMethodClientRequeryRequested(message) = AttrOn { attrOnEvent: 104, attrOnMessage: message }
-// onBackGestureCancelled(message: M) -> Attr<M>: sends the message on every
-// BackGestureCancelled (TopLevel).
-fn onBackGestureCancelled(message) = AttrOn { attrOnEvent: 105, attrOnMessage: message }
-// onBackGestureProgressed(message: M) -> Attr<M>: sends the message on every
-// BackGestureProgressed (TopLevel).
-fn onBackGestureProgressed(message) = AttrOn { attrOnEvent: 106, attrOnMessage: message }
-// onBackGestureStarted(message: M) -> Attr<M>: sends the message on every BackGestureStarted
-// (TopLevel).
-fn onBackGestureStarted(message) = AttrOn { attrOnEvent: 107, attrOnMessage: message }
 
 // ---- driving an interface from a script --------------------------------------------------
 

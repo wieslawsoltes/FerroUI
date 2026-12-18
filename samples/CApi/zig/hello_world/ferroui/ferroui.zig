@@ -289,8 +289,8 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = 7200269323904964931;
-const selection_fingerprint: i64 = -6624925613963099552;
+const api_fingerprint: i64 = -7130281976017107715;
+const selection_fingerprint: i64 = 8285071186314461271;
 
 const builtin = @import("builtin");
 
@@ -950,15 +950,6 @@ pub const events = struct {
     pub const window_closed = Event(102, &.{"Window"});
     /// WindowOpened. Routed event that can be used for global tracking of opening windows.
     pub const window_opened = Event(103, &.{"Window"});
-    /// BackGestureCancelled. Defines the `BackGestureCancelled` event: a running back gesture is
-    /// cancelled.
-    pub const back_gesture_cancelled = Event(105, &.{"TopLevel"});
-    /// BackGestureProgressed. Defines the `BackGestureProgressed` event: a running back gesture
-    /// moves.
-    pub const back_gesture_progressed = Event(106, &.{"TopLevel"});
-    /// BackGestureStarted. Defines the `BackGestureStarted` event: a back gesture of the platform
-    /// starts.
-    pub const back_gesture_started = Event(107, &.{"TopLevel"});
 };
 
 /// Base class for all animatable objects.

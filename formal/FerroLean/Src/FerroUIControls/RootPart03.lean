@@ -69,5 +69,70 @@ theorem back_navigation_dispatch_priority_and_enable_guard
     cancelBackGesture (cancelBackGesture activeTarget) = none := by
   cases appHandled <;> cases isBackGestureEnabled <;> cases hasTarget <;>
     simp [navControlTakesBack, cancelBackGesture]
+/-- `NavigationView` overlaying pane shadow and title bar padding (`navigation_view_pane_shadow.rs`,
+    `navigation_view.rs`, #1394):
+    settling to `overlaying` yields opacity `1` (or `0` when closing) and clears a pending shadow
+    removal iff closing; title bar `TopPadding` is non-zero only when auto-padding is enabled, the
+    window extends into decorations, is not full screen, and the view sits at the top. -/
+def paneShadowSettle (overlaying clearPending : Bool) : Nat × Bool × Bool :=
+  let opacity := if overlaying then 1 else 0
+  let clearsShadow := !overlaying && clearPending
+  let nextClearPending := if !overlaying then false else clearPending
+  (opacity, clearsShadow, nextClearPending)
+
+def titleBarTopPadding (autoEnabled extended fullScreen atTop : Bool) (marginTop : Nat) : Nat :=
+  if autoEnabled && extended && !fullScreen && atTop then marginTop else 0
+
+theorem navigation_view_pane_shadow_and_title_bar_padding_postconditions
+    (overlaying clearPending autoEnabled extended fullScreen atTop : Bool) (marginTop : Nat) :
+    (paneShadowSettle true clearPending).1 = 1 ∧
+    (paneShadowSettle true clearPending).2.1 = false ∧
+    (paneShadowSettle false clearPending).1 = 0 ∧
+    (paneShadowSettle false true).2.1 = true ∧
+    (paneShadowSettle false clearPending).2.2 = false ∧
+    (paneShadowSettle overlaying clearPending).1 ≤ 1 ∧
+    titleBarTopPadding false extended fullScreen atTop marginTop = 0 ∧
+    titleBarTopPadding autoEnabled false fullScreen atTop marginTop = 0 ∧
+    titleBarTopPadding autoEnabled extended true atTop marginTop = 0 ∧
+    titleBarTopPadding autoEnabled extended fullScreen false marginTop = 0 ∧
+    titleBarTopPadding autoEnabled extended fullScreen atTop marginTop ≤ marginTop := by
+  cases overlaying <;> cases clearPending <;> cases autoEnabled <;> cases extended <;>
+    cases fullScreen <;> cases atTop <;>
+    simp [paneShadowSettle, titleBarTopPadding]
+
+/-- `NavigationView` gamepad shoulder navigation (`navigation_view_events.rs`, `navigation_view.rs`,
+    `key.rs`, `android_keyboard_device.rs`, #1394):
+    `NavigationViewShoulderNavigationEnabled` (`0 = WhenSelectionFollowsFocus`, `1 = Always`,
+    `2 = Never`) activates shoulder navigation iff `Always` or (`WhenSelectionFollowsFocus` and
+    `selectionFollowsFocus`); `GamepadLeftShoulder = 200000` and `GamepadRightShoulder = 200001`
+    are distinct, above the media key range (`100027`), and match Android `BUTTON_L1 = 102` /
+    `BUTTON_R1 = 103` with unit step offsets `-1` / `+1`. -/
+def shoulderNavActive (mode : Nat) (selectionFollowsFocus : Bool) : Bool :=
+  match mode with
+  | 0 => selectionFollowsFocus
+  | 1 => true
+  | _ => false
+
+def androidShoulderKeyCode (keycode : Nat) : Option Nat :=
+  if keycode == 102 then some 200000
+  else if keycode == 103 then some 200001
+  else none
+
+def shoulderKeyOffset (key : Nat) : Int :=
+  if key == 200000 then -1
+  else if key == 200001 then 1
+  else 0
+
+theorem navigation_view_shoulder_navigation_mode_and_gamepad_keys (selectionFollowsFocus : Bool) :
+    shoulderNavActive 0 selectionFollowsFocus = selectionFollowsFocus ∧
+    shoulderNavActive 1 selectionFollowsFocus = true ∧
+    shoulderNavActive 2 selectionFollowsFocus = false ∧
+    androidShoulderKeyCode 102 = some 200000 ∧
+    androidShoulderKeyCode 103 = some 200001 ∧
+    shoulderKeyOffset 200000 = -1 ∧
+    shoulderKeyOffset 200001 = 1 ∧
+    100027 < (200000 : Nat) ∧ (200000 : Nat) < 200001 := by
+  cases selectionFollowsFocus <;>
+    simp [shoulderNavActive, androidShoulderKeyCode, shoulderKeyOffset]
 
 end FerroLean.Src.FerroUIControls.RootPart03
