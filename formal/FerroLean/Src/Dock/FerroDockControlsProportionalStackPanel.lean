@@ -1,3 +1,0 @@
-import FerroLean.Src.Dock.FerroDockControlsProportionalStackPanel.InternalFiles
-import FerroLean.Src.Dock.FerroDockControlsProportionalStackPanel.Root
-import FerroLean.Src.Dock.FerroDockControlsProportionalStackPanel.RootFiles

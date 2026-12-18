@@ -79,7 +79,7 @@ impl TimerInstance {
             let ticked_at = clock.elapsed(timer.dispatcher());
             let _reschedule = RescheduleOnExit { timer, clock: &clock, next_tick_at: ticked_at + interval };
             tick(ticked_at);
-        });
+        }).detach();
         // The first tick is not delayed: the timer starts with a zero
         // interval, the frame interval applies from the first tick on.
         timer.set_interval(Duration::ZERO);

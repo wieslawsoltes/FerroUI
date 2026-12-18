@@ -168,6 +168,7 @@ impl TextEditBuffer {
         Some(if start >= end { String::new() } else { utf16_substring(&text, start, end - start) })
     }
 
+    #[cfg(test)]
     pub fn composing_text(&self) -> Option<String> {
         match self.composition() {
             Some(composition) if self.has_composition() => {
