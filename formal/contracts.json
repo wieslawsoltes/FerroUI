@@ -2418,7 +2418,7 @@
       "id": "src.vello.ferro_ui_vello.bitmap_decoder_worker_binding",
       "file": "src/Vello/FerroUI.Vello/platform_render_interface.rs",
       "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.platform_render_interface_stride_align_idempotent",
-      "pattern": "fn bitmap_decoder\\(&self\\) -> Option<&'static ferroui_base::platform::BitmapDecoder>[\\s\\S]*?static BITMAP_DECODER:",
+      "pattern": "ferroui_base::platform::set_backend_bitmap_decoder\\(&BITMAP_DECODER\\);[\\s\\S]*?static BITMAP_DECODER:",
       "dotall": true
     },
     {
@@ -55087,7 +55087,7 @@
     {
       "id": "src.ferro_ui_skia.skia_two_level_cache_bounded_2",
       "file": "src/Skia/FerroUI.Skia/Cargo.toml",
-      "pattern": "default = \\[\"opengl\", \"metal\", \"vulkan-interop\"\\][\\s\\S]*?vulkan-interop = \\[\"dep:ferroui-vulkan\"\\]",
+      "pattern": "default = \\[\"opengl\", \"metal\", \"vulkan-interop\", \"async-bitmap-decode\"\\][\\s\\S]*?vulkan-interop = \\[\"dep:ferroui-vulkan\"\\]",
       "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"
     },
     {
@@ -55917,7 +55917,7 @@
       "id": "src.skia.ferro_ui_skia.bitmap_decoder_worker_binding",
       "file": "src/Skia/FerroUI.Skia/platform_render_interface.rs",
       "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.platform_render_interface_stride_align_idempotent",
-      "pattern": "fn bitmap_decoder\\(&self\\) -> Option<&'static ferroui_base::platform::BitmapDecoder>[\\s\\S]*?static BITMAP_DECODER:",
+      "pattern": "ferroui_base::platform::set_backend_bitmap_decoder\\(&BITMAP_DECODER\\);[\\s\\S]*?static BITMAP_DECODER:",
       "dotall": true
     },
     {
@@ -59776,7 +59776,7 @@
       "id": "src.ferro_ui_controls.image_source_load_resume",
       "file": "src/FerroUI.Controls/image.rs",
       "law": "FerroLean.Src.FerroUIControls.RootFilesPart03.image_property_slot_precedence",
-      "pattern": "subscribed_to_source: Cell<bool>,[\\s\\S]*?this\\.resume_source_load\\(\\);",
+      "pattern": "subscribed_to_source: Cell<bool>,[\\s\\S]*?this\\.subscribe_source_load\\(&source, &lease\\);",
       "dotall": true
     },
     {
