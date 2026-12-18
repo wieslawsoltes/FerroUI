@@ -2,7 +2,7 @@
 """Verify Cargo feature coherence across multi-target FerroUI dependency graphs.
 
 When Cargo builds multiple targets in one workspace (e.g. an app library,
-`ferroui-headless` tests, `ferrodock-runtime`, and a `ferroui-desktop` host),
+`ferroui-headless` tests, `ferrodock`, and a `ferroui-desktop` host),
 any extra Cargo feature enabled on a transitive dependency of `ferroui-base`
 changes the crate's metadata hash and forces Cargo to recompile `ferroui-base`,
 `ferroui-controls`, themes, and downstream app crates from scratch.
@@ -45,7 +45,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 DEFAULT_GROUPS: list[tuple[str, list[str]]] = [
     ("app", ["ferroui-themes-winui"]),
-    ("app+dock", ["ferroui-themes-winui", "ferrodock-runtime"]),
+    ("app+dock", ["ferroui-themes-winui", "ferrodock"]),
     ("headless", ["ferroui-themes-winui", "ferroui-headless"]),
     ("desktop", ["ferroui-themes-winui", "ferroui-desktop"]),
 ]

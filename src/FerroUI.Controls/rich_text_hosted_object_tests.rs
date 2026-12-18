@@ -537,7 +537,7 @@ fn rich_hosted_arrange_property_callback_cannot_install_retired_objects() {
             view.blocks().clear();
             view.blocks().add(Paragraph::with_text("replacement"));
         }
-    });
+    }).detach();
     view.arrange(Rect::new(0.0, 0.0, 20.0, 60.0));
     assert_eq!(view.text(), "replacement");
     assert!(child.visual_parent().is_none());
@@ -575,7 +575,7 @@ fn rich_hosted_child_replacement_preserves_logical_detach_visual_transfer() {
                     .add(visual);
             }
         }
-    });
+    }).detach();
     let replacement = HostedProbe::new(Size::new(25.0, 25.0));
     inline.set_child(replacement.clone());
     assert_eq!(child.visual_parent(), Some(successor.upcast()));
@@ -604,7 +604,7 @@ fn rich_hosted_child_replacement_callback_supersedes_the_outer_setter() {
                 .unwrap()
                 .set_child(weak_nested.upgrade().unwrap());
         }
-    });
+    }).detach();
     let outer = HostedProbe::new(Size::new(25.0, 25.0));
     inline.set_child(outer.clone());
     assert_eq!(inline.child(), Some(nested.clone().upcast()));

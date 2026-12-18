@@ -792,7 +792,7 @@ impl AutoCompleteBox {
                     if let Some(this) = weak.upgrade() {
                         this.populate_drop_down();
                     }
-                });
+                }).detach();
                 *self.delay_timer.borrow_mut() = Some((timer.clone(), tick));
                 timer
             });
