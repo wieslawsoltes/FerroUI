@@ -191,6 +191,25 @@ Sharing a link, text, an image or a file is a platform service everywhere: users
   `ferroui-browser/share`), as the native text menu of the desktop, so that hello world does not
   grow (docs/binary-size.md, section 10, rule 10).
 
+#### Share on Windows and Linux (#1848)
+
+- **Windows.** Each window answers `IShareImpl` (`win32_share.rs`), made when it is asked for:
+  `IDataTransferManagerInterop::GetForWindow` and `ShowShareUIForWindow`. The package is turned into
+  values of the Windows Runtime on the UI thread first (title, description, application name, text,
+  web and application links, the bitmap as a PNG stream, files as `StorageFile`), so `DataRequested`,
+  on whatever thread the system raises it, only fills the system's package. A title is always given,
+  since the share UI of Windows shows nothing without one. `ShareCompleted` resolves to shared with
+  the target's application user model ID; `ShareCanceled` (Windows 10 version 2004 and later), or
+  before it the destruction of the package, to cancelled. The desktop interop takes no anchor and no
+  theme, so `ShareUIOptions` is not used; folders are not shared. `is_supported` is `true` where
+  `DataTransferManager` and its interop interface are present. It is the `share` feature of
+  `ferroui-win32`, off by default; an application that shares turns it on through
+  `ferroui-desktop/share`.
+- **Linux.** There is no share portal: the X11 and Wayland top levels have no `IShareImpl`, so
+  `DataTransferManager::is_supported` is `false` and `show_share_ui` fails with `NotSupported`
+  without raising `DataRequested`. An application offers its own targets there (the Email portal is
+  reached through the launcher).
+
 #### macOS (#1848)
 
 The top level of the macOS backend answers `IShareImpl` with `MacShare`

@@ -54,6 +54,16 @@ fn winrt_idl_generates() {
     // WinRT boolean: one byte, not a Win32 `BOOL`.
     assert!(rs.contains("pub fn animations_enabled(&self) -> Result<u8, HResult>"));
     assert!(rs.contains("const IID: Guid = Guid::from_u128(0x853616001c634627bcb13a89e0bc9c55);"));
+    // The share UI (#1848): the window's manager is asked for through a raw identifier, and the
+    // identifiers of the parameterized interfaces are those of their WinRT signatures.
+    assert!(rs.contains(
+        "pub unsafe fn get_for_window(&self, app_window: isize, riid: *const Guid) -> Result<Option<ComPtr<IDataTransferManager>>, HResult>"
+    ));
+    assert!(rs.contains("pub fn show_share_ui_for_window(&self, app_window: isize) -> Result<(), HResult>"));
+    assert!(rs.contains("const IID: Guid = Guid::from_u128(0xec6f9cc846d05e0eb4d27d7773ae37a0);"));
+    assert!(rs.contains("const IID: Guid = Guid::from_u128(0x5e52f8ceaced5a4295b4f674dd84885e);"));
+    assert!(rs.contains("const IID: Guid = Guid::from_u128(0xbb8b841865d1544bb0836d172f568c73);"));
+    assert!(rs.contains("pub trait IIteratorIStorageItemImpl: IInspectableImpl"));
 }
 
 /// The provider interfaces of UI Automation, written from the C# declarations of the reference.
