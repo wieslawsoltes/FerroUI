@@ -96,7 +96,7 @@ type PropertyChange = (&'static str, Option<String>, String);
 fn record_changes(target: &Ref<Class1>) -> Recorder<PropertyChange> {
     let result: Recorder<PropertyChange> = Recorder::new();
     let r = result.clone();
-    target.property_changed(move |e| r.push((e.property().name_static(), old_string(e), new_string(e))));
+    target.property_changed(move |e| r.push((e.property().name_static(), old_string(e), new_string(e)))).detach();
     result
 }
 
