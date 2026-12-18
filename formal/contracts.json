@@ -17160,7 +17160,7 @@
       "id": "src.ferro_ui_themes_fluent.fluent_theme_density_style_discriminants_valid",
       "file": "src/FerroUI.Themes.Fluent/fluent_theme.rs",
       "law": "FerroLean.Src.FerroUIThemesFluent.RootFiles.fluent_theme_density_style_discriminants_valid",
-      "pattern": "pub\\ enum\\ DensityStyle\\ \\{"
+      "pattern": "pub\\ use\\ ferroui_controls::DensityStyle;"
     },
     {
       "id": "src.ferro_ui_themes_fluent.keys_color_premul8_bounds",
@@ -17412,7 +17412,7 @@
       "id": "src.ferro_ui_themes_material.material_theme_density_style_discriminants_valid",
       "file": "src/FerroUI.Themes.Material/material_theme.rs",
       "law": "FerroLean.Src.FerroUIThemesMaterial.RootFilesPart01.material_theme_density_style_discriminants_valid",
-      "pattern": "pub\\ enum\\ DensityStyle\\ \\{"
+      "pattern": "pub\\ use\\ ferroui_controls::DensityStyle;"
     },
     {
       "id": "src.ferro_ui_themes_material.motion_material_motion_scheme_discriminants_valid",
@@ -57877,7 +57877,7 @@
       "id": "src.ferro_dock.controls_drag_preview_window_drag_preview_window_type_contract",
       "file": "src/Dock/FerroDock/controls/drag_preview_window.rs",
       "law": "FerroLean.Src.Dock.FerroDock.ControlsFilesPart02.controls_drag_preview_window_drag_preview_window_type_contract",
-      "pattern": "pub\\ struct\\ DragPreviewWindow\\ \\{"
+      "pattern": "pub\\ struct\\ DockDragPreviewWindow\\ \\{"
     },
     {
       "id": "src.ferro_dock.controls_generated_theme_module_exports_contract",
