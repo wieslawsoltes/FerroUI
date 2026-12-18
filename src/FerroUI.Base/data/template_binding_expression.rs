@@ -174,7 +174,10 @@ impl TemplateBindingExpression {
                     }
                 })
             });
-            let token = templated_parent.add_property_changed_handler(handler.clone());
+            let token = match self.property {
+                Some(property) => templated_parent.add_property_changed_handler_for(property.id(), handler.clone()),
+                None => templated_parent.add_property_changed_handler(handler.clone()),
+            };
             self.parent_subscription.set(Some(Subscription { object: templated_parent.downgrade(), token }));
         }
         self.publish();
@@ -218,7 +221,10 @@ impl UntypedBindingExpression for TemplateBindingExpression {
                 });
                 Box::new(TargetLink { handler, subscription: OptionCell::new() })
             });
-            let token = target.add_property_changed_handler(link.handler.clone());
+            let token = match self.base.target_property() {
+                Some(property) => target.add_property_changed_handler_for(property.id(), link.handler.clone()),
+                None => target.add_property_changed_handler(link.handler.clone()),
+            };
             // As before, a subscription that was left is dropped without being disposed.
             link.subscription.set(Some(Subscription { object: target.downgrade(), token }));
         }

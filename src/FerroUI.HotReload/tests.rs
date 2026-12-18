@@ -1770,7 +1770,7 @@ fn component_refresh_replaces_cached_controls_and_disposes_subscriptions_transac
             let events = self.events.clone();
             let subscription = self
                 .after
-                .property_changed(move |_| events.set(events.get() + 1));
+                .property_changed(move |_| events.set(events.get() + 1)).detach();
             self.new_subscription = Some(subscription.clone());
             *self.subscription.borrow_mut() = Some(subscription);
             *self.cached.borrow_mut() = Some(self.after.clone());
@@ -2397,7 +2397,7 @@ fn partial_owned_root_assignment_failure_restores_every_value_and_graph() {
         if event.property().id() == Layoutable::height_property().id() && once.replace(false) {
             panic!("application rejected height assignment");
         }
-    });
+    }).detach();
     session.submit(
         uri.into(),
         initial
@@ -3121,7 +3121,7 @@ fn paused_binding_drains_reentrant_source_changes_without_target_writes() {
             source_for_callback.set_width(30.0);
             target_for_callback.set_current_value(Layoutable::width_property(), 999.0);
         }
-    });
+    }).detach();
     assert!(expression.pause_for_reload());
     source.set_width(20.0);
     expression.resume_after_reload();
@@ -3419,7 +3419,7 @@ fn local_binding_reload_unwinds_a_failed_initial_publication() {
         {
             panic!("observer failed");
         }
-    });
+    }).detach();
     assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let mut change = LocalBindingReload::prepare(
             &target.clone().upcast(),
@@ -3467,7 +3467,7 @@ fn local_binding_reload_does_not_claim_reentrant_application_writes() {
                 target.set_width(20.0);
             }
         }
-    });
+    }).detach();
     let mut change = LocalBindingReload::prepare(
         &target.clone().upcast(),
         Layoutable::width_property(),

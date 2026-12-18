@@ -160,6 +160,162 @@ fn capture(window: &Ref<Window>, path: &str) -> Result<()> {
     crate::capture::capture_shown(window, path)
 }
 
+/// Compares the next rendered frame of the window `window` with the decoded reference image
+/// `reference` (a bitmap from [`ferro_bitmap_decode`](crate::ferro_bitmap_decode),
+/// [`ferro_bitmap_from_pixels`](crate::ferro_bitmap_from_pixels) or
+/// [`ferro_headless_png_read`](crate::ferro_headless_png_read), kept across calls), without
+/// encoding or decoding PNGs (#2368).
+///
+/// On a shown window backed by a GPU composition target (the area `capture`), matching frames are
+/// checked directly on the GPU through a tiled shader reduction to skip full-frame readback; when
+/// pixels differ or GPU comparison is unavailable, the rendered frame is compared in memory
+/// without PNG encoding. On a headless window (the area `headless`), the window's rendered frame
+/// is compared in place.
+///
+/// A pixel differs when any premultiplied RGBA channel differs by more than `tolerance` (`0` to
+/// `255`). Every out-parameter may be `NULL` to omit: `*differing_pixels` receives the number of
+/// differing pixels (`0` on a match), `*total_pixels` receives `width * height`, `*diff_x`,
+/// `*diff_y`, `*diff_width`, and `*diff_height` receive the tight pixel bounding box of differing
+/// pixels (`0, 0, 0, 0` when none differ), and `*diff_image` receives a new reference counted
+/// bitmap handle highlighting differing pixels in red over a faded copy of the frame (allocated
+/// only when `diff_image` is not `NULL`, released by the caller with
+/// [`ferro_release`](crate::ferro_release)).
+///
+/// Returns [`FERRO_INVALID_ARGUMENT`] when `tolerance` is outside `0..=255` or the frame and
+/// reference sizes differ, [`FERRO_TYPE_MISMATCH`] when `window` is not a window or `reference` is
+/// not a bitmap, [`FERRO_INVALID_STATE`] when `window` is not shown or has no frame, or
+/// [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) when the backend cannot compare its frame.
+/// Only in a library built with the feature `headless` or `capture` (the areas `headless` and
+/// `capture`). UI thread only.
+///
+/// # Safety
+/// Every non-NULL out-parameter (`differing_pixels`, `total_pixels`, `diff_x`, `diff_y`,
+/// `diff_width`, `diff_height`, `diff_image`) points to writable storage of its type.
+#[cfg(any(feature = "headless", feature = "capture"))]
+#[no_mangle]
+pub unsafe extern "C" fn ferro_window_compare_frame(
+    window: FerroHandle,
+    reference: FerroHandle,
+    tolerance: i32,
+    differing_pixels: *mut i64,
+    total_pixels: *mut i64,
+    diff_x: *mut i32,
+    diff_y: *mut i32,
+    diff_width: *mut i32,
+    diff_height: *mut i32,
+    diff_image: *mut FerroHandle,
+) -> FerroStatus {
+    status(|| {
+        if !(0..=255).contains(&tolerance) {
+            return Err(Error::new(FERRO_INVALID_ARGUMENT, format!("the tolerance {tolerance} is not 0 to 255")));
+        }
+        let window = self::window(window)?;
+        let reference = handles::get(reference)?;
+        let (diff_count, total, bounds, image) =
+            compare_frame(&window, &reference, tolerance as u8, !diff_image.is_null())?;
+        if !differing_pixels.is_null() {
+            // SAFETY: the caller passes NULL or a writable pointer to `int64_t`.
+            unsafe { differing_pixels.write(diff_count) };
+        }
+        if !total_pixels.is_null() {
+            // SAFETY: the caller passes NULL or a writable pointer to `int64_t`.
+            unsafe { total_pixels.write(total) };
+        }
+        if !diff_x.is_null() {
+            // SAFETY: the caller passes NULL or a writable pointer to `int32_t`.
+            unsafe { diff_x.write(bounds[0]) };
+        }
+        if !diff_y.is_null() {
+            // SAFETY: the caller passes NULL or a writable pointer to `int32_t`.
+            unsafe { diff_y.write(bounds[1]) };
+        }
+        if !diff_width.is_null() {
+            // SAFETY: the caller passes NULL or a writable pointer to `int32_t`.
+            unsafe { diff_width.write(bounds[2]) };
+        }
+        if !diff_height.is_null() {
+            // SAFETY: the caller passes NULL or a writable pointer to `int32_t`.
+            unsafe { diff_height.write(bounds[3]) };
+        }
+        if !diff_image.is_null() {
+            // SAFETY: the caller passes NULL or a writable pointer to `FerroHandle`.
+            unsafe { diff_image.write(image) };
+        }
+        Ok(())
+    })
+}
+
+#[cfg(all(feature = "capture", feature = "images"))]
+fn compare_shown_window(
+    window: &Ref<Window>,
+    reference: &Ref<ferroui_base::FerroObject>,
+    tolerance: u8,
+    want_diff_image: bool,
+) -> Result<(i64, i64, [i32; 4], FerroHandle)> {
+    let bitmap = crate::images::bitmap_from_object(reference).ok_or_else(|| {
+        Error::new(FERRO_TYPE_MISMATCH, format!("a {} is not a bitmap", reference.get_type().name()))
+    })?;
+    let result = crate::capture::compare_shown(window, &bitmap, tolerance, want_diff_image)?;
+    let image = match result.diff_image {
+        Some(bitmap) => crate::images::insert_fixed(bitmap)?,
+        None => 0,
+    };
+    let bounds = [
+        result.diff_bounds.x,
+        result.diff_bounds.y,
+        result.diff_bounds.width,
+        result.diff_bounds.height,
+    ];
+    Ok((result.differing_pixels as i64, result.total_pixels as i64, bounds, image))
+}
+
+#[cfg(all(feature = "capture", not(feature = "images")))]
+fn compare_shown_window(
+    _window: &Ref<Window>,
+    _reference: &Ref<ferroui_base::FerroObject>,
+    _tolerance: u8,
+    _want_diff_image: bool,
+) -> Result<(i64, i64, [i32; 4], FerroHandle)> {
+    Err(Error::new(
+        crate::FERRO_NOT_SUPPORTED,
+        "ferro_window_compare_frame requires the `images` area to decode a reference bitmap",
+    ))
+}
+
+#[cfg(feature = "headless")]
+fn compare_frame(
+    window: &Ref<Window>,
+    reference: &Ref<ferroui_base::FerroObject>,
+    tolerance: u8,
+    want_diff_image: bool,
+) -> Result<(i64, i64, [i32; 4], FerroHandle)> {
+    if !APP.with(|app| app.headless.get()) {
+        #[cfg(feature = "capture")]
+        {
+            return compare_shown_window(window, reference, tolerance, want_diff_image);
+        }
+        #[cfg(not(feature = "capture"))]
+        {
+            return Err(Error::new(
+                crate::FERRO_NOT_SUPPORTED,
+                "ferro_window_compare_frame on a shown window requires the `capture` area",
+            ));
+        }
+    }
+    let result = crate::headless::compare_window(window, reference, tolerance, want_diff_image)?;
+    Ok((result.differing_pixels, result.total_pixels, result.bounds, result.diff_image))
+}
+
+#[cfg(all(feature = "capture", not(feature = "headless")))]
+fn compare_frame(
+    window: &Ref<Window>,
+    reference: &Ref<ferroui_base::FerroObject>,
+    tolerance: u8,
+    want_diff_image: bool,
+) -> Result<(i64, i64, [i32; 4], FerroHandle)> {
+    compare_shown_window(window, reference, tolerance, want_diff_image)
+}
+
 /// Closes the window `window`, as its close button does. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_close(window: FerroHandle) -> FerroStatus {

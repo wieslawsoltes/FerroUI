@@ -33,6 +33,10 @@ FerroStatus ferro_view_ms(uint64_t milliseconds, int64_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_view_animation(int64_t duration, FerroHandle* out);
 
+// Calls `ferroui_view::sleep`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_view_sleep(int64_t duration, int64_t* operation);
+
 // The runs of a component in one propagation of changes beyond which it is
 // reported as running away. Any thread.
 //

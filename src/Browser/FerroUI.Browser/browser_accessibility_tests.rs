@@ -188,9 +188,12 @@ use ferroui_controls::{StackPanel, Window};
 /// `d`: six peers with an element.
 struct View {
     root: Ref<StackPanel>,
+    a: Ref<Button>,
     outer: Ref<StackPanel>,
+    b: Ref<Button>,
     inner: Ref<StackPanel>,
     c: Ref<Button>,
+    d: Ref<Button>,
     mirror: Rc<BrowserAccessibility>,
     _window: Ref<Window>,
     _app: UnitTestApplicationScope,
@@ -208,13 +211,16 @@ impl View {
         let window = Window::new();
         let inner = StackPanel::new();
         let c = button("c");
+        let d = button("d");
         inner.children().add(c.clone());
-        inner.children().add(button("d"));
+        inner.children().add(d.clone());
         let outer = StackPanel::new();
-        outer.children().add(button("b"));
+        let b = button("b");
+        outer.children().add(b.clone());
         outer.children().add(inner.clone());
         let root = StackPanel::new();
-        root.children().add(button("a"));
+        let a = button("a");
+        root.children().add(a.clone());
         root.children().add(outer.clone());
 
         let root_peer = ControlAutomationPeer::create_peer_for_element(&root);
@@ -234,14 +240,18 @@ impl View {
             structure_dirty: RefCell::new(HashSet::from([root_key])),
             attributes_dirty: RefCell::new(HashSet::new()),
             layout_dirty: Cell::new(true),
+            bounds_queue: RefCell::new(VecDeque::new()),
+            bounds_queued: RefCell::new(HashSet::new()),
+            layout_bounds_budget: Cell::new(LAYOUT_BOUNDS_BUDGET_PER_FRAME),
             focus_dirty: Cell::new(false),
             focused: Cell::new(0),
             requested: Cell::new(true),
             subscriptions: RefCell::new(Vec::new()),
             walked: Cell::new(0),
             ordered: Cell::new(0),
+            bounds_refreshed: Cell::new(0),
         });
-        let view = Self { root, outer, inner, c, mirror, _window: window, _app: app };
+        let view = Self { root, a, outer, b, inner, c, d, mirror, _window: window, _app: app };
         assert!(view.mirror.frame_batch().is_some(), "the first frame sends the tree");
         assert_eq!(view.mirror.walked.get(), 6);
         assert_eq!(view.mirror.element_count(), 6);
@@ -263,6 +273,7 @@ impl View {
     fn reset(&self) {
         self.mirror.walked.set(0);
         self.mirror.ordered.set(0);
+        self.mirror.bounds_refreshed.set(0);
     }
 
     fn key(control: &Control) -> usize {
@@ -373,4 +384,92 @@ fn the_highest_dirty_peers_with_missing_and_inconsistent_parents() {
     assert_eq!(sorted(highest_dirty(HashSet::from([2, 6, 7]), 1, 12, parent_of)), vec![2, 6, 7]);
     // Recorded parents that form a loop end the chain after `limit` steps.
     assert_eq!(sorted(highest_dirty(HashSet::from([3, 11]), 1, 12, parent_of)), vec![3, 11]);
+}
+
+#[test]
+fn is_near_viewport_respects_margin_and_empty_bounds() {
+    let viewport = Rect::new(0.0, 0.0, 800.0, 600.0);
+    // Inside viewport.
+    assert!(is_near_viewport(Rect::new(10.0, 10.0, 100.0, 32.0), viewport, 128.0));
+    // Outside viewport but within margin.
+    assert!(is_near_viewport(Rect::new(0.0, 700.0, 100.0, 32.0), viewport, 128.0));
+    // Far outside viewport + margin.
+    assert!(!is_near_viewport(Rect::new(0.0, 900.0, 100.0, 32.0), viewport, 128.0));
+    // Unlaid-out zero-size peers stay prioritized so newly shown controls are not starved.
+    assert!(is_near_viewport(Rect::default(), viewport, 128.0));
+}
+
+#[test]
+fn layout_bounds_refresh_spreads_across_frames_within_budget() {
+    let view = View::new();
+    view.mirror.layout_bounds_budget.set(2);
+    view.mirror.layout_dirty.set(true);
+
+    // Frame 1: enqueues all 6 non-root peers, refreshes at most 2 within budget.
+    view.mirror.frame_batch();
+    assert_eq!(view.mirror.walked.get(), 0);
+    assert_eq!(view.mirror.ordered.get(), 7);
+    assert_eq!(view.mirror.bounds_refreshed.get(), 2);
+    assert!(view.mirror.has_pending_bounds());
+
+    // Frame 2: drains next 2 without re-walking tree order.
+    view.reset();
+    view.mirror.frame_batch();
+    assert_eq!(view.mirror.ordered.get(), 0);
+    assert_eq!(view.mirror.bounds_refreshed.get(), 2);
+    assert!(view.mirror.has_pending_bounds());
+
+    // Frame 3: drains final 2; queue is now empty.
+    view.reset();
+    view.mirror.frame_batch();
+    assert_eq!(view.mirror.ordered.get(), 0);
+    assert_eq!(view.mirror.bounds_refreshed.get(), 2);
+    assert!(!view.mirror.has_pending_bounds());
+
+    // Frame 4: completely idle.
+    view.reset();
+    assert!(view.mirror.frame_batch().is_none());
+    assert_eq!(view.mirror.bounds_refreshed.get(), 0);
+}
+
+#[test]
+fn layout_bounds_refresh_prioritizes_near_viewport_peers() {
+    let view = View::new();
+    // Attach `root` to the window so `get_bounding_rectangle()` resolves a real non-zero viewport.
+    view._window.set_width(800.0);
+    view._window.set_height(600.0);
+    view._window.set_content(Some(Rc::new(view.root.clone())));
+    view._window.show();
+    view.root.set_bounds(Rect::new(0.0, 0.0, 800.0, 600.0));
+    view.settle();
+    let root_bounds = view.mirror.root.borrow().as_ref().expect("root").get_bounding_rectangle();
+    assert!(root_bounds.width > 0.0 && root_bounds.height > 0.0, "root must have non-zero viewport bounds");
+    // Place `a`, `outer`, `inner`, `b` far off-screen and `c`, `d` inside the viewport.
+    let far_rect = Rect::new(0.0, root_bounds.y + root_bounds.height + 5000.0, 100.0, 30.0);
+    let near_rect = Rect::new(root_bounds.x + 10.0, root_bounds.y + 10.0, 100.0, 30.0);
+    let far_keys = [View::key(&view.a), View::key(&view.outer), View::key(&view.inner), View::key(&view.b)];
+    let near_keys = [View::key(&view.c), View::key(&view.d)];
+    {
+        let mut nodes = view.mirror.nodes.borrow_mut();
+        for (&key, node) in nodes.iter_mut() {
+            if near_keys.contains(&key) {
+                node.absolute = near_rect;
+            } else {
+                node.absolute = far_rect;
+            }
+        }
+    }
+    view.mirror.layout_bounds_budget.set(2);
+    view.mirror.layout_dirty.set(true);
+
+    // Frame 1 should consume the 2 near-viewport peers first, leaving only the 4 far peers queued.
+    view.mirror.frame_batch();
+    assert_eq!(view.mirror.bounds_refreshed.get(), 2);
+    let remaining: HashSet<usize> = view.mirror.bounds_queue.borrow().iter().copied().collect();
+    for key in near_keys {
+        assert!(!remaining.contains(&key), "near-viewport peer should refresh in frame 1");
+    }
+    for key in far_keys {
+        assert!(remaining.contains(&key), "far off-screen peer should wait behind near-viewport peers");
+    }
 }

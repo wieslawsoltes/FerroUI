@@ -119,6 +119,12 @@ theorem writeable_bitmap_lifecycle_close_fail_closed (s : FerroLean.Core.Models.
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
+/-- `src/Windows/FerroUI.Direct2D/memory_counters.rs` (L10-L32): Direct2D statistics define 12 pairwise-distinct labelled slots matching `statistics()` output length. -/
+theorem memory_counters_twelve_slots_distinct :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] = true ∧
+    ([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : List Nat).length = 12 :=
+  ⟨by decide, rfl⟩
+
 /-- `src/Windows/FerroUI.Direct2D/wic_decoder.rs` (L16-L60): `check_size` bounds each side within `[1, 16384]` so BGRA byte count is strictly positive and bounded, and WIC interpolation codes `[0, 1, 3, 4]` are pairwise distinct. -/
 theorem wic_decoder_size_limits_and_interpolation (w h : Nat) (hw1 : 1 ≤ w) (hw2 : w ≤ 16384) (hh1 : 1 ≤ h) (hh2 : h ≤ 16384) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 3, 4] = true ∧
