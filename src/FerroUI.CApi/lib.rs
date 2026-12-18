@@ -273,7 +273,7 @@ pub use host_types::*;
 pub use compiled::ferro_compiled_load;
 pub use app::{ferro_app_run, ferro_close, ferro_quit, ferro_show};
 #[cfg(any(feature = "headless", feature = "capture"))]
-pub use app::ferro_window_capture_png;
+pub use app::{ferro_window_capture_png, ferro_window_compare_frame};
 #[cfg(feature = "app-name")]
 pub use app_name::ferro_app_set_name;
 pub use hosted::{

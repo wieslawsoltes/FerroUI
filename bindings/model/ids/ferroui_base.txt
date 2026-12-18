@@ -11240,3 +11240,4 @@
 11239	method ferroui_base::platform::WebResourcePayload::to_stream
 11240	static_method ferroui_base::rendering::composition::Compositor::register_memory_trim_callback
 11241	method ferroui_base::rendering::composition::frames::GpuCompletion::wait
+11242	method ferroui_base::media::TextOptions::for_device_transform

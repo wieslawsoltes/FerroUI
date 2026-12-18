@@ -105,7 +105,7 @@ fn set_value_sets_value_and_raises_property_changed() {
         assert_eq!(e.get_old_and_new_value::<String>(), ("foodefault".to_string(), "newvalue".to_string()));
         assert_eq!(e.priority(), BindingPriority::LocalValue);
         r.set(r.get() + 1);
-    });
+    }).detach();
     target.set_value(Class1::foo_property(), "newvalue".to_string());
     assert_eq!(target.get_value(Class1::foo_property()), "newvalue");
     assert_eq!(raised.get(), 1);
@@ -464,3 +464,26 @@ fn instance_data_adds_nothing_to_an_object() {
 /// inheritance children are made with the first one (section 9.107).
 #[cfg(all(target_pointer_width = "64", not(feature = "tagged-weak-references")))]
 const FERRO_OBJECT_SIZE: usize = 216;
+
+#[test]
+fn dropping_the_property_changed_guard_unsubscribes_and_detach_keeps_it() {
+    // #1911: the guard ends the subscription when it is dropped.
+    let target = Class1::new();
+    let count = Rc::new(Cell::new(0));
+    let counter = count.clone();
+    let guard = target.property_changed(move |_| counter.set(counter.get() + 1));
+    target.set_value(Class1::foo_property(), "one".to_string());
+    assert_eq!(1, count.get());
+    drop(guard);
+    target.set_value(Class1::foo_property(), "two".to_string());
+    assert_eq!(1, count.get());
+
+    // A detached handle keeps the handler until it is disposed.
+    let counter = count.clone();
+    let handle = target.property_changed(move |_| counter.set(counter.get() + 1)).detach();
+    target.set_value(Class1::foo_property(), "three".to_string());
+    assert_eq!(2, count.get());
+    handle.dispose();
+    target.set_value(Class1::foo_property(), "four".to_string());
+    assert_eq!(2, count.get());
+}

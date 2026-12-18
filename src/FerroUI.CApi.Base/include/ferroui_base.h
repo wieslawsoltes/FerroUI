@@ -25535,6 +25535,10 @@ FerroStatus ferro_text_options_get_baseline_pixel_alignment(FerroHandle visual, 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_options_set_baseline_pixel_alignment(FerroHandle visual, int32_t value);
 
+// Calls `ferroui_base::media::TextOptions::for_device_transform`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_options_for_device_transform(const FerroBaseTextOptions* this, float m11, float m12, float m21, float m22, FerroBaseTextOptions* out);
+
 // Calls `ferroui_base::media::TextLineBounds::trims_top`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_line_bounds_trims_top(int32_t this, bool* out);
