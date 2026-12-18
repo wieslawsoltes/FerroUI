@@ -447,7 +447,9 @@ fn bridge_preserves_live_identity_payloads_events_disposal_and_failures() {
         assert!(Rc::ptr_eq(&source_core_command(&native).unwrap(), &core));
         let count = Rc::new(Cell::new(0));
         let calls = count.clone();
-        let token = native.can_execute_changed(Rc::new(move || calls.set(calls.get() + 1)));
+        let token = native
+            .can_execute_changed(Rc::new(move || calls.set(calls.get() + 1)))
+            .detach();
         source.raise();
         assert_eq!(count.get(), 1);
         token.dispose();
