@@ -231,3 +231,20 @@ pub unsafe extern "C" fn ferro_pending_web_gl_frame_poll(this: FerroHandle, out:
     })
 }
 
+/// Calls `ferroui_media_browser::PendingWebGlFrame::finish` (generated; see `include/ferroui_media_browser.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pending_web_gl_frame_finish(this: FerroHandle, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        shim::ui()?;
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_media_browser::PendingWebGlFrame>(this)?;
+        let id = shim::spawn_operation(async move {
+            let result = ::ferroui_media_browser::PendingWebGlFrame::finish(receiver).await;
+            let result = match result { Ok(result) => result, Err(error) => return Err(shim::failed_display(&error)) };
+            Ok(shim::OperationOutcome::value(::ferroui_capi_base::opaque::insert::<::ferroui_base::rendering::composition::frames::FrameLease>(result) as i64))
+        })?;
+        operation.set(id);
+        Ok(())
+    })
+}
+

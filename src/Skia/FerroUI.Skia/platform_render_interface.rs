@@ -54,6 +54,8 @@ impl PlatformRenderInterface {
     /// `use_stencil_buffers` opts into stencil-based path rendering; both
     /// only matter for GPU contexts.
     pub fn new(max_resource_bytes: Option<i64>, use_stencil_buffers: Option<bool>) -> Self {
+        #[cfg(feature = "async-bitmap-decode")]
+        ferroui_base::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
         Self { max_resource_bytes, use_stencil_buffers, default_pixel_format: to_pixel_format(ColorType::N32) }
     }
 
@@ -257,12 +259,6 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         self.load_bitmap(&mut stream)
     }
 
-    fn bitmap_decoder(&self) -> Option<&'static ferroui_base::platform::BitmapDecoder> {
-        // The loading of the bitmaps every application links: decoding off the UI thread adds no
-        // code of the backend (docs/binary-size.md, section 4.36).
-        Some(&BITMAP_DECODER)
-    }
-
     fn load_bitmap(&self, stream: &mut dyn Read) -> io::Result<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> {
         Ok(std::sync::Arc::new(ImmutableBitmap::from_stream(stream)?))
     }
@@ -387,6 +383,7 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
 /// between threads, so an image is decoded on a worker straight into the bitmap the UI thread then
 /// takes. Its loading uses none of the options of a render interface (the limits of the GPU, the
 /// pixel format of the platform), so one for the process serves every thread.
+#[cfg(feature = "async-bitmap-decode")]
 static BITMAP_LOADING: PlatformRenderInterface = PlatformRenderInterface {
     max_resource_bytes: None,
     use_stencil_buffers: None,
@@ -394,5 +391,6 @@ static BITMAP_LOADING: PlatformRenderInterface = PlatformRenderInterface {
 };
 
 /// The decoder of the image workers: the loading of [`BITMAP_LOADING`].
+#[cfg(feature = "async-bitmap-decode")]
 static BITMAP_DECODER: ferroui_base::platform::BitmapDecoder =
     ferroui_base::platform::BitmapDecoder::RenderInterface(&BITMAP_LOADING);

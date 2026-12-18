@@ -10,7 +10,7 @@
 namespace ferroui;
 
 // apiFingerprint() -> int: the fingerprint of the API model (ferro_api_fingerprint), format 2.
-fn apiFingerprint() = -899287299476857910
+fn apiFingerprint() = 2179395295635467954
 // selectionFingerprint() -> int: the fingerprint of the selection of these bindings, which a
 // library built for the same manifest returns (ferro_selection_fingerprint); 0 for every class.
 fn selectionFingerprint() = 0
@@ -565,6 +565,7 @@ fn xamlAmbientLightTypeId() = 540
 fn xamlCompositionBrushBaseTypeId() = 541
 fn xamlLightTypeId() = 542
 fn xamlUiCommandTypeId() = 543
+fn bitmapImageTypeId() = 544
 fn acceptsExpressionPropertyId() = 1
 fn acceptsReturnPropertyId() = 2
 fn acceptsTabPropertyId() = 3
@@ -1724,6 +1725,11 @@ fn zoomedOutViewPropertyId() = 1156
 fn hapticFeedbackIsEnabledPropertyId() = 1157
 fn scrollViewerOverscrollEffectPropertyId() = 1158
 fn scrollViewerScrollPhysicsPropertyId() = 1159
+fn createOptionsPropertyId() = 1160
+fn decodePixelHeightPropertyId() = 1161
+fn decodePixelTypePropertyId() = 1162
+fn decodePixelWidthPropertyId() = 1163
+fn uriSourcePropertyId() = 1164
 fn accessKeyEventId() = 1
 fn accessKeyPressedEventId() = 2
 fn backRequestedEventId() = 3
@@ -4137,6 +4143,7 @@ extern fn ferro_type_xaml_ambient_light() -> int
 extern fn ferro_type_xaml_composition_brush_base() -> int
 extern fn ferro_type_xaml_light() -> int
 extern fn ferro_type_xaml_ui_command() -> int
+extern fn ferro_type_bitmap_image() -> int
 fn registerTypes() = 0
 
 // Whether `symbol` is part of this selection's exported ABI (#2105, #2118).
@@ -4473,6 +4480,16 @@ fn dayOfWeekName(value) = match value {
     DayOfWeekThursday => "Thursday"
     DayOfWeekFriday => "Friday"
     DayOfWeekSaturday => "Saturday"
+}
+
+// How [`BitmapImage::decode_pixel_width`](super::BitmapImage::decode_pixel_width) and
+// [`decode_pixel_height`](super::BitmapImage::decode_pixel_height) are read (WinUI's
+// `DecodePixelType`).
+type DecodePixelType = DecodePixelTypePhysical | DecodePixelTypeLogical
+// decodePixelTypeName(value: DecodePixelType) -> string: the name of a member, which the ABI sets by name.
+fn decodePixelTypeName(value) = match value {
+    DecodePixelTypePhysical => "Physical"
+    DecodePixelTypeLogical => "Logical"
 }
 
 // Defines the available docking modes for a control in a [`DockPanel`].

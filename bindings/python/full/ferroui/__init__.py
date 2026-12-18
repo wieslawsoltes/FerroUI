@@ -555,7 +555,7 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = -899287299476857910
+_API_FINGERPRINT = 2179395295635467954
 _SELECTION_FINGERPRINT = 0
 
 
@@ -1431,6 +1431,15 @@ class DayOfWeek(_enum.IntEnum):
     THURSDAY = 4
     FRIDAY = 5
     SATURDAY = 6
+
+
+class DecodePixelType(_enum.IntEnum):
+    """How [`BitmapImage::decode_pixel_width`](super::BitmapImage::decode_pixel_width) and
+    [`decode_pixel_height`](super::BitmapImage::decode_pixel_height) are read (WinUI's
+    `DecodePixelType`).
+    """
+    PHYSICAL = 0
+    LOGICAL = 1
 
 
 class Dock(_enum.IntEnum):
@@ -23315,3 +23324,77 @@ class XamlAmbientLight(XamlLight):
     @staticmethod
     def set_is_target(target: "FerroObject", value: bool) -> None:
         _set_bool(target.handle, 1146, value)
+
+
+class BitmapImage(FerroObject):
+    """An image loaded from a URI (WinUI's `BitmapImage`): an application asset, a file, or an
+    `http:`/`https:` URL. The load is asynchronous and starts when something asks for the image:
+    an `Image` that shows it, or a handler of [`image_opened`](Self::image_opened),
+    [`image_failed`](Self::image_failed) or [`download_progress`](Self::download_progress).
+    Files are read on a worker thread, URLs are fetched by the
+    [`IImageFetcher`](super::IImageFetcher) an application binds in the locator, else by the
+    platform's ([`set_platform_image_fetcher`](super::set_platform_image_fetcher); the framework
+    crates have no HTTP client), and the bitmap is published on the UI thread. A load is
+    cancelled when the URI or the decode size changes, and when the last subscription goes away
+    (the last `Image` showing the image unloads); a later subscription loads it again. Neither
+    the image nor the load keeps an `Image` alive. Unless
+    [`create_options`](Self::create_options) has
+    [`IGNORE_IMAGE_CACHE`](BitmapCreateOptions::IGNORE_IMAGE_CACHE), the bitmap comes from the
+    shared [`ImageCache`](super::ImageCache): images with the same URI and decode size share one
+    bitmap, and their loads that run at the same time share one download and one decode.
+    [`decode_pixel_width`](Self::decode_pixel_width) and
+    [`decode_pixel_height`](Self::decode_pixel_height) decode the image to a smaller size: with
+    one of them the aspect ratio is kept, with both the image is decoded to exactly that size.
+    With [`DecodePixelType::Logical`] they are device-independent pixels, multiplied by the
+    render scaling of the `Image` that shows the bitmap. In XAML, `<Image
+    Source="https://..."/>` makes a `BitmapImage`, and a binding of text or of a `Uri` to an
+    image source converts it to one.
+    """
+    __slots__ = ()
+    TYPE_ID = 544
+    CREATABLE = True
+
+    @property
+    def create_options(self) -> str:
+        """CreateOptions. Defines the `CreateOptions` property."""
+        return _get_str(self.handle, 1160)
+
+    @create_options.setter
+    def create_options(self, value: str) -> None:
+        _set_str(self.handle, 1160, value)
+
+    @property
+    def decode_pixel_height(self) -> int:
+        """DecodePixelHeight. Defines the `DecodePixelHeight` property."""
+        return _get_i64(self.handle, 1161)
+
+    @decode_pixel_height.setter
+    def decode_pixel_height(self, value: int) -> None:
+        _set_i64(self.handle, 1161, value)
+
+    @property
+    def decode_pixel_type(self) -> "DecodePixelType":
+        """DecodePixelType. Defines the `DecodePixelType` property."""
+        return _enum_value(DecodePixelType, _get_i64(self.handle, 1162))
+
+    @decode_pixel_type.setter
+    def decode_pixel_type(self, value: "DecodePixelType") -> None:
+        _set_i64(self.handle, 1162, value)
+
+    @property
+    def decode_pixel_width(self) -> int:
+        """DecodePixelWidth. Defines the `DecodePixelWidth` property."""
+        return _get_i64(self.handle, 1163)
+
+    @decode_pixel_width.setter
+    def decode_pixel_width(self, value: int) -> None:
+        _set_i64(self.handle, 1163, value)
+
+    @property
+    def uri_source(self) -> str:
+        """UriSource. Defines the `UriSource` property."""
+        return _get_str(self.handle, 1164)
+
+    @uri_source.setter
+    def uri_source(self, value: str) -> None:
+        _set_str(self.handle, 1164, value)

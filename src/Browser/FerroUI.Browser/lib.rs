@@ -34,6 +34,7 @@ mod browser_data_transfer_helper;
 mod browser_drag_data_transfer;
 mod browser_drag_data_transfer_item;
 mod browser_element_bridge;
+mod browser_image_fetcher;
 mod browser_input_handler;
 mod browser_input_pane;
 mod browser_insets_manager;
@@ -71,6 +72,7 @@ pub use browser_app_builder::{
 pub use browser_app_state::{BrowserAppState, BrowserWindowSnapshot, DEFAULT_WINDOWS_STORAGE_KEY};
 pub use browser_app_notification_manager::BrowserAppNotificationManager;
 pub use browser_badge_notification_manager::BrowserBadgeNotificationManager;
+pub use browser_image_fetcher::BrowserImageFetcher;
 pub use browser_bitmap_decoder::BrowserBitmapDecoder;
 pub use browser_element_bridge::{
     BrowserElement, BrowserElementAction, BrowserElementBridge, BrowserElementCompletion, BrowserElementError,

@@ -1,3 +1,6 @@
+// The `image-fetcher` feature of ferroui-native (FRN_IMAGE_FETCHER): without it nothing of the
+// URL session fetcher is compiled into the whole-archive Objective-C library.
+#if FRN_IMAGE_FETCHER
 // Not common.h: it defines a category of NSScreen, and every file that includes it links another
 // copy of its method (an Objective-C method is never stripped).
 #include "comimpl.h"
@@ -166,3 +169,4 @@ extern "C" HRESULT FrnStartUrlDownload(const char* url, IFrnUrlDownloadEvents* e
         return S_OK;
     }
 }
+#endif

@@ -136,6 +136,22 @@ FerroStatus ferro_ferro_application_delegate_customize_app_builder(FerroHandle t
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ios_user_activity_type_browsing_web(char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_ios::image_fetcher::outcome_of_response`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_outcome_of_response(bool has_status, int64_t status, const uint8_t* bytes, int64_t bytes_count, uint8_t* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_ios::image_fetcher::outcome_of_response`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_outcome_of_response_view(bool has_status, int64_t status, const uint8_t* bytes, int64_t bytes_count, FerroSlice* out);
+
+// Calls `ferroui_ios::image_fetcher::error_of_url_error`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_error_of_url_error(int64_t code, const char* description, int64_t description_length, FerroHandle* out);
+
+// Calls `ferroui_ios::image_fetcher::expected_total`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_expected_total(int64_t expected, uint64_t* out, bool* present);
+
 // Calls `ferroui_ios::input_handler::device_kind`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_device_kind(int64_t touch_type, int32_t* out, bool* present);

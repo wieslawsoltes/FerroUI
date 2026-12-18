@@ -28,6 +28,10 @@ extern "C" {
 // token that was released or never issued). UI thread only.
 FerroStatus ferro_slice_release(int64_t token);
 
+// Describes a locked framebuffer opaque handle (ferro_writeable_bitmap_lock, etc.) in a zero-copy
+// FerroBuffer descriptor without copying pixels (#2069, #2097). Any thread.
+FerroStatus ferro_framebuffer_buffer(FerroHandle framebuffer, FerroBuffer* out);
+
 // Counts one more reference to an opaque handle issued by a generated area function (FERRO_OK, or
 // a negative status for a released or unknown handle). Any thread.
 FerroStatus ferro_opaque_retain(FerroHandle handle);
@@ -1170,6 +1174,10 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_COMPRESSION_LEVEL_FASTEST 1
 #define FERRO_BASE_COMPRESSION_LEVEL_NO_COMPRESSION 2
 #define FERRO_BASE_COMPRESSION_LEVEL_SMALLEST_SIZE 3
+
+/* The members of `ferroui_base::media::imaging::DecodePixelType`. */
+#define FERRO_BASE_DECODE_PIXEL_TYPE_PHYSICAL 0
+#define FERRO_BASE_DECODE_PIXEL_TYPE_LOGICAL 1
 
 /* The members of `ferroui_base::media::text_formatting::LogicalDirection`. */
 #define FERRO_BASE_LOGICAL_DIRECTION_BACKWARD 0
@@ -2825,6 +2833,17 @@ typedef struct FerroBaseVerticalGlyphMetric {
     uint16_t advance_height;
     int16_t top_side_bearing;
 } FerroBaseVerticalGlyphMetric;
+
+/* `ferroui_base::media::imaging::ImageCacheStatistics` as a C struct. */
+typedef struct FerroBaseImageCacheStatistics {
+    int64_t used_bytes;
+    int64_t entry_count;
+    int64_t weak_entry_count;
+    int64_t loads_in_flight;
+    uint64_t hits;
+    uint64_t misses;
+    uint64_t evictions;
+} FerroBaseImageCacheStatistics;
 
 /* `ferroui_base::media::imaging::JpegBitmapEncoderOptions` as a C struct. */
 typedef struct FerroBaseJpegBitmapEncoderOptions {
@@ -5624,6 +5643,14 @@ FerroStatus ferro_i_platform_render_surface_text_rendering_parameters(FerroHandl
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_platform_render_surface_render_target_state(FerroHandle this, FerroBasePlatformRenderTargetState* out);
 
+// Calls `ferroui_base::platform::IAsyncBitmapDecoder::decode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_async_bitmap_decoder_decode(FerroHandle this, const uint8_t* bytes, int64_t bytes_count, int32_t width, int32_t height, int32_t interpolation_mode, int64_t* operation);
+
+// Calls `ferroui_base::platform::set_backend_bitmap_decoder`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_set_backend_bitmap_decoder(FerroHandle decoder);
+
 // Calls `ferroui_base::platform::IBitmapImpl::dpi`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_bitmap_impl_dpi(FerroHandle this, FerroBaseVector* out);
@@ -5651,6 +5678,10 @@ FerroStatus ferro_i_readable_bitmap_impl_alpha_format(FerroHandle this, int32_t*
 // Calls `ferroui_base::platform::IReadableBitmapImpl::lock`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_readable_bitmap_impl_lock(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::platform::IReadableBitmapImpl::lock`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_readable_bitmap_impl_lock_buffer(FerroHandle this, FerroHandle* lock, FerroBuffer* buffer);
 
 // Calls `ferroui_base::platform::IRenderTargetBitmapImpl::create_drawing_context`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -19284,6 +19315,14 @@ FerroStatus ferro_async_bitmap_image_dispose(FerroHandle this);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_bitmap_create_scaled_bitmap(FerroHandle this, FerroBasePixelSize destination_size, int32_t interpolation_mode, FerroHandle* out);
 
+// Calls `ferroui_base::media::imaging::Bitmap::decode_async`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_bitmap_decode_async(const uint8_t* bytes, int64_t bytes_count, int32_t width, int32_t height, int32_t interpolation_mode, int64_t* operation);
+
+// Calls `ferroui_base::media::imaging::Bitmap::from_decoded`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_bitmap_from_decoded(FerroHandle image, FerroHandle* out);
+
 // Calls `ferroui_base::media::imaging::Bitmap::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_bitmap_dispose(FerroHandle this);
@@ -19316,6 +19355,86 @@ FerroStatus ferro_bitmap_copy_pixels(FerroHandle this, FerroBasePixelRect source
 // ferro_last_error(). Any thread.
 FerroStatus ferro_bitmap_copy_pixels_to_framebuffer(FerroHandle this, FerroHandle buffer_);
 
+// Calls `ferroui_base::media::imaging::DownloadProgressEventArgs::progress`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_download_progress_event_args_progress(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::media::imaging::BitmapImage::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_bitmap_image_new(FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::BitmapImage::with_uri_source`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_bitmap_image_with_uri_source(FerroHandle uri, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::BitmapImage::from_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_bitmap_image_from_text(const char* text, int64_t text_length, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::BitmapImage::register_value_conversions`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_bitmap_image_register_value_conversions(void);
+
+// Calls `ferroui_base::media::imaging::BitmapImage::uri_source`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_bitmap_image_uri_source(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::BitmapImage::set_uri_source`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_bitmap_image_set_uri_source(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_base::media::imaging::BitmapImage::decode_pixel_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_bitmap_image_decode_pixel_width(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_base::media::imaging::BitmapImage::set_decode_pixel_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_bitmap_image_set_decode_pixel_width(FerroHandle object, int32_t value);
+
+// Calls `ferroui_base::media::imaging::BitmapImage::decode_pixel_height`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_bitmap_image_decode_pixel_height(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_base::media::imaging::BitmapImage::set_decode_pixel_height`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_bitmap_image_set_decode_pixel_height(FerroHandle object, int32_t value);
+
+// Calls `ferroui_base::media::imaging::BitmapImage::decode_pixel_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_bitmap_image_decode_pixel_type(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_base::media::imaging::BitmapImage::set_decode_pixel_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_bitmap_image_set_decode_pixel_type(FerroHandle object, int32_t value);
+
+// Calls `ferroui_base::media::imaging::BitmapImage::pixel_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_bitmap_image_pixel_width(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_base::media::imaging::BitmapImage::pixel_height`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_bitmap_image_pixel_height(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_base::media::imaging::BitmapImage::bitmap`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_bitmap_image_bitmap(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::BitmapImage::is_loading`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_bitmap_image_is_loading(FerroHandle object, bool* out);
+
+// Calls `ferroui_base::media::imaging::BitmapImage::image_opened`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_bitmap_image_image_opened(FerroHandle object, void (*handler)(void*), void* handler_data, FerroReleaseFn handler_release, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::BitmapImage::invalidated`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_bitmap_image_invalidated(FerroHandle object, void (*handler)(void*), void* handler_data, FerroReleaseFn handler_release, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::BitmapImage::size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_bitmap_image_size(FerroHandle object, FerroBaseSize* out);
+
 // Calls `ferroui_base::media::imaging::CroppedBitmap::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_cropped_bitmap_new(FerroHandle* out);
@@ -19347,6 +19466,74 @@ FerroStatus ferro_cropped_bitmap_set_source_rect(FerroHandle object, FerroBasePi
 // Calls `ferroui_base::media::imaging::CroppedBitmap::size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_cropped_bitmap_size(FerroHandle object, FerroBaseSize* out);
+
+// Calls `ferroui_base::media::imaging::ImageCacheKey::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_image_cache_key_new(const char* uri, int64_t uri_length, int32_t decode_width, int32_t decode_height, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::ImageCacheKey::uri`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_image_cache_key_uri(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::media::imaging::ImageCacheKey::decode_width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_image_cache_key_decode_width(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::media::imaging::ImageCacheKey::decode_height`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_image_cache_key_decode_height(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::media::imaging::ImageCache::is_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_image_cache_is_enabled(bool* out);
+
+// Calls `ferroui_base::media::imaging::ImageCache::set_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_image_cache_set_enabled(bool enabled);
+
+// Calls `ferroui_base::media::imaging::ImageCache::budget_bytes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_image_cache_budget_bytes(int64_t* out);
+
+// Calls `ferroui_base::media::imaging::ImageCache::set_budget_bytes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_image_cache_set_budget_bytes(int64_t bytes);
+
+// Calls `ferroui_base::media::imaging::ImageCache::max_entries`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_image_cache_max_entries(int64_t* out);
+
+// Calls `ferroui_base::media::imaging::ImageCache::set_max_entries`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_image_cache_set_max_entries(int64_t entries);
+
+// Calls `ferroui_base::media::imaging::ImageCache::trim`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_image_cache_trim(int64_t bytes);
+
+// Calls `ferroui_base::media::imaging::ImageCache::clear`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_image_cache_clear(void);
+
+// Calls `ferroui_base::media::imaging::ImageCache::statistics`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_image_cache_statistics(FerroBaseImageCacheStatistics* out);
+
+// Calls `ferroui_base::media::imaging::ImageCache::get`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_image_cache_get(FerroHandle key, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::ImageCache::insert`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_image_cache_insert(FerroHandle key, FerroHandle bitmap, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::ImageFetchSink::report_progress`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_image_fetch_sink_report_progress(FerroHandle this, uint64_t received, bool has_total, uint64_t total);
+
+// Calls `ferroui_base::media::imaging::ImageFetchSink::is_cancelled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_image_fetch_sink_is_cancelled(FerroHandle this, bool* out);
 
 // The default options: full quality. Any thread.
 //
@@ -19395,6 +19582,10 @@ FerroStatus ferro_writeable_bitmap_format(FerroHandle this, FerroHandle* out);
 // Calls `ferroui_base::media::imaging::WriteableBitmap::lock`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_writeable_bitmap_lock(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::WriteableBitmap::lock`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_writeable_bitmap_lock_buffer(FerroHandle this, FerroHandle* lock, FerroBuffer* buffer);
 
 // Calls `ferroui_base::media::imaging::WriteableBitmap::copy_pixels`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -26601,6 +26792,10 @@ FerroStatus ferro_vector4_transform_vector3(FerroBaseVector3 position, FerroBase
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_transform_vector2(FerroBaseVector2 position, FerroBaseMatrix4x4 matrix, FerroBaseVector4* out);
 
+// Calls `ferroui_base::platform::DecodedImage::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_decoded_image_new(const uint8_t* pixels, int64_t pixels_count, FerroBasePixelSize size, FerroHandle format, int32_t alpha_format, FerroHandle* out);
+
 // Returns the constant `ferroui_base::platform::PlatformRenderTargetState::READY` (generated; see `include/ferroui_base.h`). Any thread.
 //
 // Calls `ferroui_base::platform::PlatformRenderTargetState::READY`. Returns FERRO_OK, or a negative status with the message in
@@ -28235,6 +28430,10 @@ FerroStatus ferro_gpu_completion_complete(FerroHandle this);
 // Calls `ferroui_base::rendering::composition::frames::GpuCompletion::mark_indeterminate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_gpu_completion_mark_indeterminate(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::frames::GpuCompletion::wait`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_gpu_completion_wait(FerroHandle this, int64_t* operation);
 
 // Calls `ferroui_base::rendering::composition::frames::GpuCompletion::retained_frames`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

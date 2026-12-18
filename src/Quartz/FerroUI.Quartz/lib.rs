@@ -62,6 +62,7 @@ impl QuartzApplicationExtensions for AppBuilder {
         }
         self.use_rendering_subsystem(
             || {
+                ferroui_base::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
                 FerroLocator::current_mutable()
                     .bind::<dyn IPlatformRenderInterface>()
                     .to_constant(Rc::new(QuartzRenderInterface) as Rc<dyn IPlatformRenderInterface>)
@@ -81,6 +82,17 @@ impl QuartzApplicationExtensions for AppBuilder {
     }
 }
 pub struct QuartzRenderInterface;
+
+static BITMAP_DECODER: ferroui_base::platform::BitmapDecoder =
+    ferroui_base::platform::BitmapDecoder::Decoder(&ImageIoDecoder);
+
+impl QuartzRenderInterface {
+    #[cfg(test)]
+    pub(crate) fn bitmap_decoder(&self) -> Option<&'static ferroui_base::platform::BitmapDecoder> {
+        Some(&BITMAP_DECODER)
+    }
+}
+
 /// The decoder of this backend on any thread (#1908): ImageIO decodes on the worker (a thumbnail
 /// at the decode size, so a large image is never decoded whole) and the pixels are uploaded to the
 /// surface of the bitmap there, so the UI thread only takes the finished bitmap. A decoder of the
@@ -191,11 +203,6 @@ impl IPlatformRenderInterface for QuartzRenderInterface {
     }
     fn load_bitmap(&self, s: &mut dyn Read) -> io::Result<Arc<SharedBitmapImpl>> {
         Ok(Arc::new(Bitmap::decode(s)?))
-    }
-    fn bitmap_decoder(&self) -> Option<&'static ferroui_base::platform::BitmapDecoder> {
-        static DECODER: ferroui_base::platform::BitmapDecoder =
-            ferroui_base::platform::BitmapDecoder::Decoder(&ImageIoDecoder);
-        Some(&DECODER)
     }
     fn load_writeable_bitmap_to_width(
         &self,

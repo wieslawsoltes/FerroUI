@@ -15,8 +15,11 @@ categories.workspace = true
 path = "lib.rs"
 
 [features]
-default = ["skia"]
-skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz", "ferroui-win32/angle"]
+default = ["skia", "image-fetcher"]
+skia = ["dep:ferroui-skia", "ferroui-skia/opengl", "ferroui-skia/metal", "ferroui-skia/vulkan-interop", "dep:ferroui-harfbuzz", "ferroui-win32/angle"]
+# Network image fetching and off-UI-thread bitmap decoding hooks (#1906, #1908). On by default for
+# desktop Rust apps; disabled in by-use C ABI builds that do not enable the `images` area.
+image-fetcher = ["ferroui-native/image-fetcher", "ferroui-skia?/async-bitmap-decode"]
 # Opt-in native Windows backend (Direct2D, DirectWrite, Direct3D 11): select it with
 # `--no-default-features --features direct2d`; it does not build beside `skia` on Windows.
 direct2d = ["dep:ferroui-direct2d", "ferroui-win32/native-d3d11"]
@@ -55,7 +58,7 @@ trackpad-scroll = ["ferroui-native/trackpad-scroll"]
 [dependencies]
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
-ferroui-skia = { workspace = true, optional = true }
+ferroui-skia = { path = "../Skia/FerroUI.Skia", version = "=0.7.0-preview.1", optional = true, default-features = false }
 ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }
 

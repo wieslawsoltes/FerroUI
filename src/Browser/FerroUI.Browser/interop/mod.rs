@@ -18,6 +18,7 @@ pub mod dom_helper;
 pub mod edit_context_helper;
 pub mod element_bridge_helper;
 pub mod ferro_module;
+pub mod image_fetcher_helper;
 pub mod image_decoding_helper;
 pub mod input_helper;
 pub mod native_control_host_helper;

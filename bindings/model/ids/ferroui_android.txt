@@ -60,3 +60,4 @@
 59	constructor ferroui_android::AndroidBackRequestedEventArgs::new
 60	method ferroui_android::AndroidBackRequestedEventArgs::handled
 61	method ferroui_android::AndroidBackRequestedEventArgs::set_handled
+62	struct ferroui_android::platform::AndroidImageFetcher

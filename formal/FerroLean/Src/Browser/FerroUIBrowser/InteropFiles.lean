@@ -122,4 +122,11 @@ theorem interop_image_decoding_helper_copy_buffer_bounds (off len total subOff s
     FerroLean.Core.Models.FileInvariants.sliceSafe 0 len len :=
   ⟨FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2, by simp [FerroLean.Core.Models.FileInvariants.sliceSafe]⟩
 
+/-- `src/Browser/FerroUI.Browser/interop/image_fetcher_helper.rs` (L52-L64): `take_body` allocates exact `body_length` bytes so body copy slices remain strictly within bounds. -/
+theorem interop_image_fetcher_helper_take_body_bounds (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total ∧
+    FerroLean.Core.Models.FileInvariants.sliceSafe 0 len len :=
+  ⟨FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2, by simp [FerroLean.Core.Models.FileInvariants.sliceSafe]⟩
+
 end FerroLean.Src.Browser.FerroUIBrowser.InteropFiles

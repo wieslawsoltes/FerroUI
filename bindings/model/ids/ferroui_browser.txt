@@ -412,3 +412,7 @@
 411	method ferroui_browser::BrowserWindowImpl::snapshot
 412	constructor ferroui_browser::BrowserWindowIcon::from_bytes
 413	method ferroui_browser::BrowserWindowIcon::to_data_url
+414	function ferroui_browser::interop::ferro_module::import_storage
+415	method ferroui_browser::storage::WriteableStream::close_async
+416	struct ferroui_browser::BrowserBitmapDecoder
+417	struct ferroui_browser::BrowserImageFetcher

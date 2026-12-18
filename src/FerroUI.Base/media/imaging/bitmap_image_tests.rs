@@ -222,7 +222,7 @@ fn http_images_fail_without_a_fetcher() {
     });
 }
 
-thread_local! {
+crate::ferro_thread_local! {
     /// The fetcher the platform hook of the test makes: only on the thread of that test, so that
     /// the hook, which is of the process, makes no fetcher for the other tests.
     static PLATFORM_FETCHER_OF_TEST: RefCell<Option<Rc<RecordingFetcher>>> = const { RefCell::new(None) };

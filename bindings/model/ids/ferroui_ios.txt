@@ -168,3 +168,6 @@
 167	method ferroui_ios::view_controller::ViewControllerState::preferred_status_bar_style_override
 168	method ferroui_ios::view_controller::ViewControllerState::prefers_status_bar_hidden_or
 169	method ferroui_ios::view_controller::ViewControllerState::view_did_layout_subviews
+170	function ferroui_ios::image_fetcher::outcome_of_response
+171	function ferroui_ios::image_fetcher::error_of_url_error
+172	function ferroui_ios::image_fetcher::expected_total
