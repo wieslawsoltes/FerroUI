@@ -2,7 +2,7 @@
 
 package ferroui
 
-const apiFingerprint int64 = -899287299476857910
+const apiFingerprint int64 = -7130281976017107715
 const selectionFingerprint int64 = 0
 
 // AcrylicBackgroundSource: Background sources for acrylic.
@@ -769,6 +769,8 @@ const (
 	KeyMediaSubtitle Key = 100025
 	KeyMediaTvGuide Key = 100026
 	KeyMediaPreviousChannel Key = 100027
+	KeyGamepadLeftShoulder Key = 200000
+	KeyGamepadRightShoulder Key = 200001
 )
 
 // KeyboardAcceleratorPlacementMode: Whether the tooltip of an element shows its keyboard
@@ -958,6 +960,17 @@ type NavigationViewSelectionFollowsFocus int64
 const (
 	NavigationViewSelectionFollowsFocusDisabled NavigationViewSelectionFollowsFocus = 0
 	NavigationViewSelectionFollowsFocusEnabled NavigationViewSelectionFollowsFocus = 1
+)
+
+// NavigationViewShoulderNavigationEnabled: When the shoulder buttons of a gamepad move the
+// selection between the items of the top pane (WinUI's
+// `NavigationViewShoulderNavigationEnabled`, with its values).
+type NavigationViewShoulderNavigationEnabled int64
+
+const (
+	NavigationViewShoulderNavigationEnabledWhenSelectionFollowsFocus NavigationViewShoulderNavigationEnabled = 0
+	NavigationViewShoulderNavigationEnabledAlways NavigationViewShoulderNavigationEnabled = 1
+	NavigationViewShoulderNavigationEnabledNever NavigationViewShoulderNavigationEnabled = 2
 )
 
 // NotificationPosition: Describes the possible positions for notifications that are displayed
@@ -9000,9 +9013,13 @@ type NavigationPageAutomationPeer struct{ ControlAutomationPeer }
 // `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their
 // order, the selected item stays in the pane, and an item selected in the menu moves into the
 // pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a
-// hierarchical `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md,
-// section 10.4): the animations of the pane, the shadow of the pane, the padding of the title
-// bar, the shoulder navigation and the selectors of templates and styles.
+// hierarchical `SelectionModel` (follow-up F1). While the pane overlays the content,
+// `ShadowCaster` casts its theme shadow and moves and fades with the pane by composition
+// animations (`SetDropShadow`, `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the
+// panes clear of the title bar of a window extended into its decorations
+// (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a gamepad move the selection in the
+// top pane (`ShoulderNavigationEnabled`). Missing (docs/porting/winui-controls.md, section
+// 10.4): the selectors of templates and styles.
 type NavigationView struct{ ContentControl }
 
 // NewNavigationView creates a NavigationView, with one reference counted.
@@ -9111,6 +9128,13 @@ func (o NavigationView) IsSettingsVisible() bool { return getBool(o.h, 488) }
 // SetIsSettingsVisible writes IsSettingsVisible.
 func (o NavigationView) SetIsSettingsVisible(value bool) error { return setBool(o.h, 488, value) }
 
+// IsTitleBarAutoPaddingEnabled reads IsTitleBarAutoPaddingEnabled. Defines the
+// `IsTitleBarAutoPaddingEnabled` property: whether the panes keep clear of the title bar of a
+// window extended into its decorations (`TemplateSettings.TopPadding`). `true` by default.
+func (o NavigationView) IsTitleBarAutoPaddingEnabled() bool { return getBool(o.h, 1160) }
+// SetIsTitleBarAutoPaddingEnabled writes IsTitleBarAutoPaddingEnabled.
+func (o NavigationView) SetIsTitleBarAutoPaddingEnabled(value bool) error { return setBool(o.h, 1160, value) }
+
 // MenuItemContainerStyle reads MenuItemContainerStyle. Defines the `MenuItemContainerStyle`
 // property: the control theme of the containers.
 // MenuItemContainerStyle is the object the property holds, with one reference counted: release it.
@@ -9191,6 +9215,13 @@ func (o NavigationView) SetSelectionFollowsFocus(value NavigationViewSelectionFo
 func (o NavigationView) SettingsItem() string { return getString(o.h, 856) }
 // SettingsItemObject is the object the property holds, with one reference counted: release it.
 func (o NavigationView) SettingsItemObject() Object { return getObject(o.h, 856) }
+
+// ShoulderNavigationEnabled reads ShoulderNavigationEnabled. Defines the
+// `ShoulderNavigationEnabled` property: when the shoulder buttons of a gamepad move the
+// selection in the top pane. `WhenSelectionFollowsFocus` by default.
+func (o NavigationView) ShoulderNavigationEnabled() NavigationViewShoulderNavigationEnabled { return NavigationViewShoulderNavigationEnabled(getI64(o.h, 1161)) }
+// SetShoulderNavigationEnabled writes ShoulderNavigationEnabled.
+func (o NavigationView) SetShoulderNavigationEnabled(value NavigationViewShoulderNavigationEnabled) error { return setI64(o.h, 1161, int64(value)) }
 
 // TemplateSettings reads TemplateSettings. Defines the `TemplateSettings` property: the values
 // the template binds to (read-only).
