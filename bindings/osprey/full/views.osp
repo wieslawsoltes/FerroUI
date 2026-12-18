@@ -3519,6 +3519,11 @@ fn scrollViewerOverscrollEffect(value) = AttrText { attrTextProperty: 1158, attr
 // scrollViewerScrollPhysics(value: ScrollPhysicsKind) -> Attr<M>: sets
 // ScrollViewer.ScrollPhysics (ScrollViewer).
 fn scrollViewerScrollPhysics(value) = AttrText { attrTextProperty: 1159, attrTextValue: scrollPhysicsKindName(value: value) }
+// textMenuUseSystemMenu(value: bool) -> Attr<M>: sets TextMenu.UseSystemMenu (TextMenu).
+fn textMenuUseSystemMenu(value) = AttrBool { attrBoolProperty: 1160, attrBoolValue: value }
+// topLevelAutoInputPanePadding(value: bool) -> Attr<M>: sets TopLevel.AutoInputPanePadding
+// (TopLevel).
+fn topLevelAutoInputPanePadding(value) = AttrBool { attrBoolProperty: 1161, attrBoolValue: value }
 
 // ---- attributes of events ------------------------------------------------------------------
 

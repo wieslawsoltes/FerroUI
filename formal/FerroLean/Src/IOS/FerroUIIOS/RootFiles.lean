@@ -208,4 +208,12 @@ theorem view_controller_status_bar_style_discriminants_valid (raw : Nat) :
     FerroLean.Core.Models.FileInvariants.clampNat 0 3 (FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
+/-- `src/iOS/FerroUI.iOS/ios_text_menu.rs` (L45-L89): ios_text_menu.rs (`SystemAction`): 2 system actions (LookUp, Share) have distinct discriminants and bounded clamp [0, 1]. -/
+theorem ios_text_menu_system_action_discriminants_valid (raw : Nat) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1] = true ∧
+    ([0, 1] : List Nat).length = 2 ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ∧
+     FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ≤ 1) :=
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega)⟩
+
 end FerroLean.Src.IOS.FerroUIIOS.RootFiles

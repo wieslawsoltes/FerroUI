@@ -165,8 +165,9 @@ error-locations = []
 devtools = ["desktop", "diagnostics", "dep:ferroui-diagnostics"]
 # The helpers of the generated functions (`ferroui_capi::shim`, docs/c-abi-generator.md, section 7):
 # the area crates turn it on. A library without an area compiles none of it, so the core is the
-# same code as without the generated ABI (#2118; the C ABI size gate of #2121).
-shim = []
+# same code as without the generated ABI (#2118; the C ABI size gate of #2121). Enables `operations`
+# so generated async functions lower onto `ferro_operation_*` (#2098).
+shim = ["operations"]
 
 [dependencies]
 ferroui-base = { workspace = true }

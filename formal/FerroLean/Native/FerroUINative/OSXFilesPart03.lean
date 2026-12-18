@@ -28,4 +28,20 @@ theorem src_osx_trayicon_module_exports_contract (off len total subOff subLen : 
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
+/-- `native/FerroUI.Native/src/OSX/FrnTextMenu.h` (L13-L27): FrnTextMenu.h (`FrnTextMenu`): closing the native text menu lifecycle transitions fail-closed and strictly advances generation. -/
+theorem src_osx_frn_text_menu_header_contract (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
+
+/-- `native/FerroUI.Native/src/OSX/FrnTextMenu.mm` (L19-L34): FrnTextMenu.mm (`LookUpTitle`): clamping title length to `maxLength = 20` keeps length in [0, 20] and is idempotent. -/
+theorem src_osx_frn_text_menu_lookup_title_bounded (len : Nat) :
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 20 len ∧
+     FerroLean.Core.Models.FileInvariants.clampNat 0 20 len ≤ 20) ∧
+    FerroLean.Core.Models.FileInvariants.clampNat 0 20 (FerroLean.Core.Models.FileInvariants.clampNat 0 20 len) =
+      FerroLean.Core.Models.FileInvariants.clampNat 0 20 len :=
+  ⟨FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega),
+   FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
+
 end FerroLean.Native.FerroUINative.OSXFilesPart03

@@ -123,7 +123,7 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIView.VisualStates.visual_states_native_tick_floor_100ns_and_rule_count" "View" "src/FerroUI.View/visual_states/styles.rs" "L11-L82" "Visual state animations floor duration at NATIVE_TICK = 100ns (> 0) and build_style emits states + routes rules.",
   LawEntry.mk "FerroLean.Src.FerroUIView.RootFilesPart02.xaml_module_exports_contract" "coreFramework" "src/FerroUI.View/xaml.rs" "L21-L41" "xaml.rs: 6 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing.",
   LawEntry.mk "FerroLean.Src.FerroUI.Facade.ferroui_facade_always_exports_core_triad" "Core/Facade" "src/FerroUI/lib.rs" "L139-L143" "FerroUI forbid(unsafe_code) facade unconditionally exports base, controls, and markup.",
-  LawEntry.mk "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.theme_step_inflationary_and_keeps_ambient" "BuildTasks/Xaml" "src/FerroUI.Build.Tasks/diagnostics.rs" "L60-L105" "Theme step inflationary and keeps ambient.",
+LawEntry.mk "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.theme_step_inflationary_and_keeps_ambient" "BuildTasks/Xaml" "src/FerroUI.Build.Tasks/diagnostics.rs" "L60-L105" "Theme step inflationary and keeps ambient.",
   LawEntry.mk "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.hot_reload_precedence_laws" "BuildTasks/Xaml" "src/FerroUI.Build.Tasks/diagnostics.rs" "L60-L105" "Hot reload precedence laws.",
   LawEntry.mk "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.diagnostics_cap_skip_none_preserves_error_visibility" "BuildTasks/Xaml" "src/FerroUI.Build.Tasks/diagnostics.rs" "L60-L105" "Diagnostics cap skip none preserves error visibility.",
   LawEntry.mk "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.diagnostics_fixed_emits_error_after_arbitrary_silenced" "BuildTasks/Xaml" "src/FerroUI.Build.Tasks/diagnostics.rs" "L60-L105" "Diagnostics fixed emits error after arbitrary silenced.",
@@ -165,7 +165,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBase.WebResources.base_web_resources_cache_budget_and_trim_levels" "coreFramework" "src/FerroUI.Base/platform/web_resources/cache.rs" "L1-L320" "WebResourceCache bypasses oversized entries and trims monotonically across Idle, Background, and Critical.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.WebResources.base_web_resources_coalescing_cancels_only_on_last_waiter" "coreFramework" "src/FerroUI.Base/platform/web_resources/loader.rs" "L1-L672" "StandardWebResourceLoader coalesced requests cancel upstream fetches iff the last active waiter drops.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.WebResources.base_web_resources_module_exports_contract" "coreFramework" "src/FerroUI.Base/platform/web_resources/mod.rs" "L1-L40" "Universal web_resources module exports 16 pairwise-distinct public API symbols.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.WebResources.base_async_bitmap_image_dispose_cancels_and_terminal" "coreFramework" "src/FerroUI.Base/media/imaging/async_bitmap_image.rs" "L1-L570" "AsyncBitmapImage rejects stale generation completions and makes dispose() permanently block future commits."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.WebResources.base_async_bitmap_image_dispose_cancels_and_terminal" "coreFramework" "src/FerroUI.Base/media/imaging/async_bitmap_image.rs" "L1-L570" "AsyncBitmapImage rejects stale generation completions and makes dispose() permanently block future commits.",
+LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformFilesPart04.platform_i_text_menu_impl_commands_bitflags_disjoint" "coreFramework" "src/FerroUI.Base/platform/i_text_menu_impl.rs" "L30-L71" "i_text_menu_impl.rs: TextMenuCommands 7 bitflags are pairwise disjoint and TextMenuKind discriminants [0, 1] are distinct."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart06

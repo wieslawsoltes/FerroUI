@@ -2078,6 +2078,10 @@ FerroStatus ferro_i_screen_impl_screen_from_point(FerroHandle this, FerroBasePix
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_screen_impl_screen_from_rect(FerroHandle this, FerroBasePixelRect rect, FerroHandle* out);
 
+// Calls `ferroui_controls::platform::IScreenImpl::request_screen_details`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_screen_impl_request_screen_details(FerroHandle this, int64_t* operation);
+
 // Calls `ferroui_controls::platform::ITopLevelImpl::desktop_scaling`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_top_level_impl_desktop_scaling(FerroHandle this, double* out);
@@ -2727,6 +2731,22 @@ FerroStatus ferro_i_inline_host_invalidate_render(FerroHandle this);
 // Calls `ferroui_controls::documents::IInlineHost::as_text_block`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_inline_host_as_text_block(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_controls::ITextMenuTarget::text_menu_commands`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_text_menu_target_text_menu_commands(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_controls::ITextMenuTarget::text_menu_selected_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_text_menu_target_text_menu_selected_text(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_controls::ITextMenuTarget::text_menu_is_read_only`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_text_menu_target_text_menu_is_read_only(FerroHandle this, bool* out);
+
+// Calls `ferroui_controls::ITextMenuTarget::text_menu_anchor`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_text_menu_target_text_menu_anchor(FerroHandle this, FerroBaseRect* out);
 
 // Calls `ferroui_controls::selection::ISelectionModel::source`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -10663,6 +10683,10 @@ FerroStatus ferro_screens_screen_from_point(FerroHandle this, FerroBasePixelPoin
 // ferro_last_error(). Any thread.
 FerroStatus ferro_screens_screen_from_visual(FerroHandle this, FerroHandle visual, FerroHandle* out);
 
+// Calls `ferroui_controls::Screens::request_screen_details`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_screens_request_screen_details(FerroHandle this, int64_t* operation);
+
 // The named parts expected in the control template. Any thread.
 //
 // Calls `ferroui_controls::TopLevel::TEMPLATE_PARTS`. Returns FERRO_OK, or a negative status with the message in
@@ -10676,6 +10700,14 @@ FerroStatus ferro_top_level_visual_layer_manager(FerroHandle object, FerroHandle
 // Calls `ferroui_controls::TopLevel::enable_visual_layer_manager_layers`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_enable_visual_layer_manager_layers(FerroHandle object);
+
+// Calls `ferroui_controls::TopLevel::enable_input_pane_padding`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_top_level_enable_input_pane_padding(void);
+
+// Calls `ferroui_controls::TopLevel::enable_insets_padding`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_top_level_enable_insets_padding(void);
 
 // Calls `ferroui_controls::TopLevel::opened`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -10804,6 +10836,14 @@ FerroStatus ferro_top_level_set_auto_safe_area_padding(FerroHandle control, bool
 // Calls `ferroui_controls::TopLevel::get_auto_safe_area_padding`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_get_auto_safe_area_padding(FerroHandle control, bool* out);
+
+// Calls `ferroui_controls::TopLevel::set_auto_input_pane_padding`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_top_level_set_auto_input_pane_padding(FerroHandle control, bool value);
+
+// Calls `ferroui_controls::TopLevel::get_auto_input_pane_padding`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_top_level_get_auto_input_pane_padding(FerroHandle control, bool* out);
 
 // Calls `ferroui_controls::TopLevel::render_scaling`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -18878,9 +18918,25 @@ FerroStatus ferro_rich_text_transfer_create(FerroHandle fragment, int32_t format
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rich_text_transfer_create_with_default_tab_stop(FerroHandle fragment, int32_t format, double default_tab_stop, FerroHandle* out);
 
+// Calls `ferroui_controls::rich_text::RichTextTransfer::read`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_transfer_read(FerroHandle data, bool plain_text_only, int64_t* operation);
+
+// Calls `ferroui_controls::rich_text::RichTextTransfer::read_for_insertion`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_transfer_read_for_insertion(FerroHandle data, bool plain_text_only, double default_tab_stop, int64_t* operation);
+
 // Calls `ferroui_controls::rich_text::RichTextTransfer::can_read`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rich_text_transfer_can_read(FerroHandle data, int32_t format, bool* out);
+
+// Calls `ferroui_controls::rich_text::RichTextTransfer::read_with_format`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_transfer_read_with_format(FerroHandle data, int32_t format, int64_t* operation);
+
+// Calls `ferroui_controls::rich_text::RichTextTransfer::read_with_format_for_insertion`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_transfer_read_with_format_for_insertion(FerroHandle data, int32_t format, double default_tab_stop, int64_t* operation);
 
 // Calls `ferroui_controls::rich_text::RtfReader::read`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -19939,6 +19995,34 @@ FerroStatus ferro_text_box_redo(FerroHandle object);
 // Calls `ferroui_controls::TextBox::is_restoring_text_history`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_is_restoring_text_history(FerroHandle object, bool* out);
+
+// Calls `ferroui_controls::TextMenu::get_use_system_menu`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_get_use_system_menu(FerroHandle element, bool* out);
+
+// Calls `ferroui_controls::TextMenu::set_use_system_menu`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_set_use_system_menu(FerroHandle element, bool value);
+
+// Calls `ferroui_controls::TextMenu::try_show_for_target`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_try_show_for_target(FerroHandle control, FerroHandle target_, int32_t kind, bool has_anchor, FerroBaseRect anchor, bool* out);
+
+// Calls `ferroui_controls::TextMenu::try_show_for_target_context_request`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_try_show_for_target_context_request(FerroHandle control, FerroHandle target_, FerroHandle e, bool* out);
+
+// Calls `ferroui_controls::TextMenu::is_open_for`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_is_open_for(FerroHandle control, bool* out);
+
+// Calls `ferroui_controls::TextMenu::update_anchor_for`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_update_anchor_for(FerroHandle control, FerroBaseRect anchor);
+
+// Calls `ferroui_controls::TextMenu::hide_for`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_menu_hide_for(FerroHandle control);
 
 // Calls `ferroui_controls::MaskedTextBox::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
