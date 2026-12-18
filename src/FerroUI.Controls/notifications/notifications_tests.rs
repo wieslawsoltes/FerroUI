@@ -317,7 +317,7 @@ mod additional_tests {
             if e.property() == NotificationCard::is_closing_property().as_property() {
                 changes.set(changes.get() + 1);
             }
-        });
+        }).detach();
         button.raise_event(&ferroui_base::interactivity::RoutedEventArgs::with_event(Button::click_event()));
         assert!(card.is_closing());
 

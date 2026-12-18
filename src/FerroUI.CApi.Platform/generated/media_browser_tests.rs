@@ -32,5 +32,6 @@ fn generated_functions_0() {
     assert!(ferro_browser_frame_stream_clear(0) < 0, "ferro_browser_frame_stream_clear");
     assert!(unsafe { ferro_browser_frame_stream_has_pending_frame_work(0, std::ptr::null_mut()) } < 0, "ferro_browser_frame_stream_has_pending_frame_work");
     assert!(unsafe { ferro_pending_web_gl_frame_poll(0, std::ptr::null_mut()) } < 0, "ferro_pending_web_gl_frame_poll");
+    assert!(unsafe { ferro_pending_web_gl_frame_finish(0, std::ptr::null_mut()) } < 0, "ferro_pending_web_gl_frame_finish");
 }
 

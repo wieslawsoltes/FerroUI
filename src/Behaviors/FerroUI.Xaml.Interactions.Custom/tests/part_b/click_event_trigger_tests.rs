@@ -17,7 +17,7 @@ use crate::ClickEventTrigger;
 use ferroui_base::input::{ICommand, InputElement, Key, KeyEventArgs, KeyModifiers, MouseButton, PointerPressedEventArgs};
 use ferroui_base::input::{PointerReleasedEventArgs, RawInputModifiers};
 use ferroui_base::interactivity::{Interactive, RoutedEventArgs, RoutingStrategies};
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
     ferro_class, ferro_class_info, instantiate, BoxedValue, FerroObject, FerroObjectImpl, Point, Ref, Visual,
@@ -49,8 +49,8 @@ impl ICommand for Command {
         (self.execute)(parameter);
     }
 
-    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::create(|| {})
+    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::create(|| {}))
     }
 }
 
@@ -91,16 +91,16 @@ impl ICommand for ObservableCommand {
 
     fn execute(&self, _parameter: Option<&BoxedValue>) {}
 
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
         let token = self.can_execute_changed.add(handler);
         self.subscription_count.set(self.subscription_count.get() + 1);
         let this = self.this.clone();
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             if let Some(this) = this.upgrade() {
                 this.can_execute_changed.remove(token);
                 this.subscription_count.set(this.subscription_count.get() - 1);
             }
-        })
+        }))
     }
 }
 

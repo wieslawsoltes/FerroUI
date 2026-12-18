@@ -167,6 +167,21 @@ theorem media_text_options_text_options_type_contract (s : FerroLean.Core.Models
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
+/-- `src/FerroUI.Base/media/text_options.rs` (L83-L110): `TextOptions::for_device_transform` (#2217):
+    under an upright scale >= 1 (`distorted = false`), `(hinting, baseline)` is unchanged; under
+    skew, rotation, or scale < 1 (`distorted = true`), `Unspecified` (`0`) resolves to `None`/`Unaligned`
+    while explicit options (`≠ 0`) are preserved, and the resolution is idempotent. -/
+theorem media_text_options_for_device_transform_preserves_explicit_and_unhints_nonupright
+    (distorted : Bool) (h b : Nat) :
+    let resolve := fun (d : Bool) (hint base : Nat) =>
+      if d then (if hint = 0 then 1 else hint, if base = 0 then 2 else base) else (hint, base)
+    (distorted = false → resolve distorted h b = (h, b)) ∧
+    (distorted = true → resolve distorted 0 0 = (1, 2)) ∧
+    (h ≠ 0 → (resolve distorted h b).1 = h) ∧
+    (b ≠ 0 → (resolve distorted h b).2 = b) ∧
+    resolve distorted (resolve distorted h b).1 (resolve distorted h b).2 = resolve distorted h b := by
+  cases distorted <;> by_cases hh : h = 0 <;> by_cases hb : b = 0 <;> simp [hh, hb]
+
 /-- `src/FerroUI.Base/media/text_path_segment_ellipsis.rs` (L192-L207): text_path_segment_ellipsis.rs: bounded arithmetic / clamping preserves [lo, hi] containment, idempotence, and order monotonicity for all lo <= hi. -/
 theorem media_text_path_segment_ellipsis_bounded_clamp_order_safe (lo hi x y : Int) (h : lo ≤ hi) (hxy : x ≤ y) :
     (lo ≤ FerroLean.Core.Models.FileInvariants.clampInt lo hi x ∧ FerroLean.Core.Models.FileInvariants.clampInt lo hi x ≤ hi) ∧
