@@ -49,6 +49,16 @@
         "FerroLean.Src.FerroUIControls.ChromeFiles.chrome_drawn_decorations_targets_module_exports_contract"
       ],
       "reason": "Test-only update inside #[cfg(test)] mod tests adding Browser/FerroUI.Browser/browser_window_impl.rs (target_arch = wasm32) to the backend table check; zero shipped runtime behavior change."
+    },
+    {
+      "unit": "src/Markup/FerroUI.Markup.Xaml.Loader",
+      "files": [
+        "src/Markup/FerroUI.Markup.Xaml.Loader/built_in_types.txt"
+      ],
+      "laws": [
+        "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.BackEnd.assignment_plan_value_type_singleton_nonempty"
+      ],
+      "reason": "Generated built_in_types.txt updated by ferroui-build-scan xml_namespaces --write-built-in-types to register ferroui-controls-map; no runtime logic change."
     }
   ]
 }
