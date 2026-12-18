@@ -7,10 +7,17 @@
 
 ## Compiler warnings
 
-None known. All platform-specific paths (retained groups on macOS/iOS and tests, custom effect
+On native desktop/mobile targets, all platform-specific paths (retained groups on macOS/iOS and tests, custom effect
 prewarm on macOS/iOS/browser, and external texture import/raw handle helpers) are gated with exact
-target `cfg` attributes rather than blanket `allow` attributes, validated against the Skia pixel
-parity suite, desktop Metal Cranpose frame/startup benchmarks, and browser WebGPU benchmarks.
+target `cfg` attributes. On `wasm32-unknown-emscripten`, native-only background QOI compaction helpers remain
+unreferenced until gated:
+
+| File:line | Lint | Builds | Why it is left | What a fix needs |
+|---|---|---|---|---|
+| `src/ProGPU/FerroUI.ProGPU/bitmap.rs:76` | `dead_code` (variant `CompressedQoi` is never constructed) | `wasm32-unknown-emscripten` | background QOI cold-bitmap compaction runs on native worker threads | gate `CompressedQoi` and its match arms with `#[cfg(not(target_family = "wasm"))]` |
+| `src/ProGPU/FerroUI.ProGPU/bitmap.rs:87` | `dead_code` (field `width` is never read) | `wasm32-unknown-emscripten` | stored on cold bitmap backing for native QOI compaction | gate with `#[cfg(not(target_family = "wasm"))]` |
+| `src/ProGPU/FerroUI.ProGPU/image_memory.rs:73` | `dead_code` (constant `QOI_END_MARKER` is never used) | `wasm32-unknown-emscripten` | used by `qoi_encode_if_smaller` on native compaction workers | gate with `#[cfg(not(target_family = "wasm"))]` |
+| `src/ProGPU/FerroUI.ProGPU/image_memory.rs:89` | `dead_code` (function `qoi_encode_if_smaller` is never used) | `wasm32-unknown-emscripten` | QOI cold-bitmap encoder invoked by native compaction workers | gate with `#[cfg(not(target_family = "wasm"))]` |
 
 ## Clippy warnings
 

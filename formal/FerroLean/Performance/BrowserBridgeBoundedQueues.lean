@@ -63,4 +63,22 @@ theorem browser_a11y_next_id_never_zero_root_sentinel (id : Nat) :
     have hlt : (id + 1) % 4294967296 < 4294967296 := Nat.mod_lt _ (by omega)
     by_cases h0 : (id + 1) % 4294967296 = 0 <;> simp only [h0, ↓reduceIte] <;> omega
 
+/-- Incremental layout bounds drain (`browser_accessibility.rs`, #2220):
+    each animation frame refreshes at most `max 1 budget` queued peers, strictly reduces any
+    non-empty queue, and finishes any queue of length `≤ max 1 budget` in one frame. -/
+def drainBoundsStep (queued budget : Nat) : Nat × Nat :=
+  let stepBudget := max 1 budget
+  let processed := min queued stepBudget
+  (processed, queued - processed)
+
+theorem browser_a11y_incremental_bounds_budget_terminates (queued budget : Nat) :
+    let stepBudget := max 1 budget
+    let (processed, remaining) := drainBoundsStep queued budget
+    processed ≤ stepBudget ∧
+    processed + remaining = queued ∧
+    (0 < queued → remaining < queued) ∧
+    (queued ≤ stepBudget → remaining = 0) := by
+  dsimp only [drainBoundsStep]
+  omega
+
 end FerroLean.Performance.BrowserBridgeBoundedQueues
