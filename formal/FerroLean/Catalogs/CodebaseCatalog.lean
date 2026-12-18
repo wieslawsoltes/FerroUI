@@ -69,7 +69,7 @@ private def fcbChunk2 : List CodebaseUnit := [
 
 private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.AnimatedVisuals", .coreFramework, 29, "FerroLean.Src.FerroUIAnimatedVisuals.Root.anim_visuals_clock_bounded"⟩,
-  ⟨"src/FerroUI.Base", .coreFramework, 1820, "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"⟩,
+  ⟨"src/FerroUI.Base", .coreFramework, 1821, "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"⟩,
   ⟨"src/FerroUI.Build.Scan", .coreFramework, 56, "FerroLean.Src.FerroUIBuildScan.Root.build_scan_names_collide_refl_symm"⟩,
   ⟨"src/FerroUI.Build.Tasks", .coreFramework, 20, "FerroLean.Src.FerroUIBuildTasks.Root.build_tasks_deterministic_ids_distinct_mod_u32"⟩,
   ⟨"src/FerroUI.CApi", .dataReactiveDi, 99, "FerroLean.Src.FerroUICApi.Root.capi_handle_nonzero_and_roundtrip"⟩,
@@ -119,7 +119,7 @@ private def fcbChunk5 : List CodebaseUnit := [
   ⟨"src/FerroUI.DesignerSupport", .designerAndDevTools, 44, "FerroLean.Src.FerroUIDesignerSupport.RootPart01.designer_support_hosted_anim_strictly_monotonic"⟩,
   ⟨"src/FerroUI.Desktop", .controlsAndThemes, 4, "FerroLean.Src.FerroUIDesktop.Root.desktop_macos_renderer_branches_mutually_exclusive"⟩,
   ⟨"src/FerroUI.DevTools", .designerAndDevTools, 7, "FerroLean.Src.FerroUIDevTools.Root.devtools_cdp_depth_bounded"⟩,
-  ⟨"src/FerroUI.Diagnostics", .designerAndDevTools, 81, "FerroLean.Src.FerroUIDiagnostics.RootPart01.diagnostics_thickness_reentrancy_no_cycle"⟩,
+  ⟨"src/FerroUI.Diagnostics", .designerAndDevTools, 82, "FerroLean.Src.FerroUIDiagnostics.RootPart01.diagnostics_thickness_reentrancy_no_cycle"⟩,
   ⟨"src/FerroUI.Dialogs", .controlsAndThemes, 29, "FerroLean.Src.FerroUIDialogs.RootPart01.dialogs_glob_prefix_suffix_non_overlapping"⟩,
   ⟨"src/FerroUI.DynamicData", .dataReactiveDi, 469, "FerroLean.Src.FerroUIDynamicData.List.dd_batch_insert_sound_position"⟩,
   ⟨"src/FerroUI.Edit", .textAndEdit, 110, "FerroLean.Src.FerroUIEdit.Root.edit_bracket_bitset_slot_in_bounds"⟩
@@ -235,15 +235,15 @@ private def fcbChunk11 : List CodebaseUnit := [
 ]
 
 private def fcbChunk12 : List CodebaseUnit := [
-  ⟨"src/Quartz/FerroUI.Quartz", .graphicsAndGpu, 24, "FerroLean.Src.Quartz.FerroUIQuartz.Root.blend_screen_multiply_demorgan"⟩,
-  ⟨"src/Skia/FerroUI.Skia", .graphicsAndGpu, 154, "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"⟩,
+  ⟨"src/Quartz/FerroUI.Quartz", .graphicsAndGpu, 25, "FerroLean.Src.Quartz.FerroUIQuartz.Root.blend_screen_multiply_demorgan"⟩,
+  ⟨"src/Skia/FerroUI.Skia", .graphicsAndGpu, 155, "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator", .markupAndReload, 6, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocator.Root.svl_table_first_entry_wins"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator.Build", .markupAndReload, 19, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocatorBuild.Root.svl_immutable_snapshot_order_independent"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator.Macros", .markupAndReload, 1, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocatorMacros.Root.svl_macros_mapping_requires_exact_pair"⟩,
   ⟨"src/TreeDataGrid/FerroUI.Controls.TreeDataGrid", .dockAndGrid, 147, "FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Primitives.tdg_items_replaced_overlap_captured"⟩,
   ⟨"src/TreeDataGrid/FerroUI.TreeDataGrid.Core", .dockAndGrid, 50, "FerroLean.Src.TreeDataGrid.FerroUITreeDataGridCore.Root.tdg_index_path_inline_roundtrip"⟩,
-  ⟨"src/Vello/FerroUI.Vello", .graphicsAndGpu, 126, "FerroLean.Src.Vello.FerroUIVello.Helpers.vello_premul_le_alpha"⟩,
-  ⟨"src/Windows/FerroUI.Direct2D", .graphicsAndGpu, 20, "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"⟩,
+  ⟨"src/Vello/FerroUI.Vello", .graphicsAndGpu, 127, "FerroLean.Src.Vello.FerroUIVello.Helpers.vello_premul_le_alpha"⟩,
+  ⟨"src/Windows/FerroUI.Direct2D", .graphicsAndGpu, 21, "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"⟩,
   ⟨"src/Windows/FerroUI.Win32", .platformOs, 165, "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"⟩,
   ⟨"src/Windows/FerroUI.WinUI", .platformOs, 37, "FerroLean.Src.Windows.FerroUIWinUI.Root.winui_surrogate_pair_in_astral_range"⟩,
   ⟨"src/iOS/FerroUI.iOS", .platformOs, 52, "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area"⟩,
