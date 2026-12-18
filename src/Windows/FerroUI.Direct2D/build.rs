@@ -2,6 +2,10 @@ fn main() {
     println!("cargo:rerun-if-changed=native.cpp");
     println!("cargo:rerun-if-changed=effects.hlsl");
     println!("cargo:rerun-if-env-changed=FXC");
+    println!("cargo:rustc-check-cfg=cfg(ferro_memory_diagnostics)");
+    if std::env::var_os("DEP_FERROUI_BASE_XAML_MEMORY_DIAGNOSTICS").is_some() {
+        println!("cargo:rustc-cfg=ferro_memory_diagnostics");
+    }
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }

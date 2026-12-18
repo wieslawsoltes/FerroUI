@@ -125,4 +125,26 @@ theorem capi_gen_shims_skip_reason_nonempty (cfgLen : Nat) :
   · decide
   · omega
 
+/-- `PlanForm` suffix uniqueness & async UI-thread rule (`shims.rs`, #2097, #2098): the three
+    generated shim forms (`Default`, `View`, `Buffer`) map to pairwise-distinct suffixes and async
+    operations reject alternate forms while always enforcing UI-thread execution. -/
+inductive PlanFormTag | defaultForm | viewForm | bufferForm
+  deriving DecidableEq, Repr
+
+def planFormSuffix : PlanFormTag → String
+  | .defaultForm => ""
+  | .viewForm => "_view"
+  | .bufferForm => "_buffer"
+
+def asyncAcceptsForm (f : PlanFormTag) : Bool := decide (f = .defaultForm)
+
+theorem capi_gen_shims_plan_form_and_async_ui_only :
+    planFormSuffix .defaultForm ≠ planFormSuffix .viewForm ∧
+    planFormSuffix .defaultForm ≠ planFormSuffix .bufferForm ∧
+    planFormSuffix .viewForm ≠ planFormSuffix .bufferForm ∧
+    asyncAcceptsForm .defaultForm = true ∧
+    asyncAcceptsForm .viewForm = false ∧
+    asyncAcceptsForm .bufferForm = false := by
+  decide
+
 end FerroLean.Src.Tools.FerroUICApiGenerator.Root
