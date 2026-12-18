@@ -4725,14 +4725,11 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn prefers_primitive_batches(&self) -> bool {
-        #[cfg(any(not(target_os = "emscripten"), test))]
-        {
-            self.groups.is_none()
-        }
-        #[cfg(not(any(not(target_os = "emscripten"), test)))]
-        {
-            true
-        }
+        // ProGPU performs its own scene-wide analytic, glyph, and retained-group coalescing
+        // (`pending_bg`, `deferred_fg_analytic`, `pending_glyphs`, `pending_rrect4`). Going through
+        // `BoundsOrderIndex` per-primitive `push_clip`/`pop_clip` invalidates ProGPU's shared state
+        // cache and multiplies analytic clips under rotated transforms (e.g. Browser WebGPU gauntlet).
+        false
     }
 
     fn draw_primitive_batches(&mut self, batches: &[ferroui_base::rendering::UiPrimitiveBatch<'_>]) {
@@ -4797,7 +4794,14 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                                 if let Some(ref rr) = rrect {
                                     self.rrect4_solid(rr, 0.0, index, bounds);
                                 } else {
-                                    let family = if kind == PROGPU_NATIVE_PRIMITIVE_RECTANGLE { 0 } else { 1 };
+                                    let family = if kind == PROGPU_NATIVE_PRIMITIVE_RECTANGLE
+                                        && quad.fill_rgba[3] >= 1.0
+                                        && opacity >= 1.0
+                                    {
+                                        0
+                                    } else {
+                                        1
+                                    };
                                     self.analytic_with_family(Self::primitive(kind, local, radius, 0.0), index, bounds, family);
                                 }
                             }

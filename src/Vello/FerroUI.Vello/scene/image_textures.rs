@@ -20,24 +20,50 @@ pub(crate) const IMAGE_TEXTURE_LIFETIME: u64 = 4;
 #[allow(dead_code)]
 pub(crate) const IMAGE_TEXTURE_IDLE_LIFETIME: u64 = 300;
 
-/// The bytes of the textures of images the renders keep beyond those they
-/// drew in the last [`IMAGE_TEXTURE_LIFETIME`] renders: those drawn the
+/// The default bytes of the textures of images the renders keep beyond those
+/// they drew in the last [`IMAGE_TEXTURE_LIFETIME`] renders: those drawn the
 /// longest ago are released first.
-#[cfg(target_family = "wasm")]
 #[allow(dead_code)]
-pub(crate) const IMAGE_TEXTURE_BUDGET: u64 = 48 * 1024 * 1024;
-#[cfg(all(not(target_family = "wasm"), any(target_os = "ios", target_os = "android")))]
-#[allow(dead_code)]
-pub(crate) const IMAGE_TEXTURE_BUDGET: u64 = 64 * 1024 * 1024;
-#[cfg(not(any(target_family = "wasm", target_os = "ios", target_os = "android")))]
-#[allow(dead_code)]
-pub(crate) const IMAGE_TEXTURE_BUDGET: u64 = 128 * 1024 * 1024;
+pub(crate) const IMAGE_TEXTURE_BUDGET: u64 =
+    crate::vello_options::DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES as u64;
 
-/// Hard burst cap: even recently drawn (not current-frame) textures are
+/// Default hard burst cap: even recently drawn (not current-frame) textures are
 /// evicted oldest-first once total bytes exceed this cap so fast scroll
 /// bursts never spike VRAM unboundedly.
 #[allow(dead_code)]
 pub(crate) const HARD_IMAGE_TEXTURE_BUDGET: u64 = IMAGE_TEXTURE_BUDGET * 2;
+
+static CONFIGURED_IMAGE_TEXTURE_BUDGET: AtomicU64 = AtomicU64::new(IMAGE_TEXTURE_BUDGET);
+
+/// Resolves [`VelloOptions::max_gpu_resource_size_bytes`](crate::VelloOptions::max_gpu_resource_size_bytes)
+/// into the active soft GPU image texture budget in bytes (#1910).
+///
+/// `None` and negative values fall back to [`IMAGE_TEXTURE_BUDGET`]; `Some(0)`
+/// disables idle retention beyond [`IMAGE_TEXTURE_LIFETIME`].
+pub(crate) fn resolve_image_texture_budget(max_gpu_resource_size_bytes: Option<i64>) -> u64 {
+    match max_gpu_resource_size_bytes {
+        Some(bytes) if bytes >= 0 => bytes as u64,
+        _ => IMAGE_TEXTURE_BUDGET,
+    }
+}
+
+/// Applies the configured GPU image texture budget from [`VelloOptions`](crate::VelloOptions).
+pub(crate) fn set_image_texture_budget(max_gpu_resource_size_bytes: Option<i64>) {
+    CONFIGURED_IMAGE_TEXTURE_BUDGET
+        .store(resolve_image_texture_budget(max_gpu_resource_size_bytes), Ordering::Release);
+}
+
+/// Returns the active soft GPU image texture budget in bytes.
+#[allow(dead_code)]
+pub(crate) fn image_texture_budget() -> u64 {
+    CONFIGURED_IMAGE_TEXTURE_BUDGET.load(Ordering::Acquire)
+}
+
+/// Returns the hard burst cap (`2 * soft_budget`, saturating) for a soft budget.
+#[allow(dead_code)]
+pub(crate) fn hard_image_texture_budget(soft_budget: u64) -> u64 {
+    soft_budget.saturating_mul(2)
+}
 
 const RETIRED_RING_CAPACITY: usize = 4096;
 
@@ -170,18 +196,40 @@ pub(crate) fn rgba_bytes(width: u32, height: u32) -> u64 {
 }
 
 /// Releases the textures of `textures` that render `render_count` does not
-/// keep: one drawn in the last [`IMAGE_TEXTURE_LIFETIME`] renders is kept
-/// (subject to [`HARD_IMAGE_TEXTURE_BUDGET`]); one drawn before is kept while
-/// it was drawn in the last [`IMAGE_TEXTURE_IDLE_LIFETIME`] renders and all
-/// the textures, the older ones released first, fit [`IMAGE_TEXTURE_BUDGET`].
+/// keep under the active configured budget ([`image_texture_budget`]): one
+/// drawn in the last [`IMAGE_TEXTURE_LIFETIME`] renders is kept (subject to
+/// [`hard_image_texture_budget`]); one drawn before is kept while it was drawn
+/// in the last [`IMAGE_TEXTURE_IDLE_LIFETIME`] renders and all the textures,
+/// the older ones released first, fit the soft budget.
 /// Returns how many textures were released.
 #[allow(dead_code)]
 pub(crate) fn release_unused_textures<T>(
     textures: &mut HashMap<u64, T>,
     render_count: u64,
     usage: impl Fn(&T) -> (u64, u64),
+    release: impl FnMut(T),
+) -> usize {
+    release_unused_textures_with_budget(
+        textures,
+        render_count,
+        image_texture_budget(),
+        usage,
+        release,
+    )
+}
+
+/// Releases the textures of `textures` that render `render_count` does not
+/// keep under an explicit `soft_budget` in bytes (with hard burst cap
+/// `hard_image_texture_budget(soft_budget)`).
+#[allow(dead_code)]
+pub(crate) fn release_unused_textures_with_budget<T>(
+    textures: &mut HashMap<u64, T>,
+    render_count: u64,
+    soft_budget: u64,
+    usage: impl Fn(&T) -> (u64, u64),
     mut release: impl FnMut(T),
 ) -> usize {
+    let hard_budget = hard_image_texture_budget(soft_budget);
     let mut total: u64 = 0;
     let mut idle = Vec::new();
     let mut recent = Vec::new();
@@ -199,7 +247,7 @@ pub(crate) fn release_unused_textures<T>(
 
     let mut released = 0;
     for (last_used, bytes, id) in idle {
-        if total <= IMAGE_TEXTURE_BUDGET && render_count.saturating_sub(last_used) < IMAGE_TEXTURE_IDLE_LIFETIME {
+        if total <= soft_budget && render_count.saturating_sub(last_used) < IMAGE_TEXTURE_IDLE_LIFETIME {
             break;
         }
         if let Some(texture) = textures.remove(&id) {
@@ -209,10 +257,10 @@ pub(crate) fn release_unused_textures<T>(
         }
     }
 
-    if total > HARD_IMAGE_TEXTURE_BUDGET && !recent.is_empty() {
+    if total > hard_budget && !recent.is_empty() {
         recent.sort_unstable();
         for (_, bytes, id) in recent {
-            if total <= HARD_IMAGE_TEXTURE_BUDGET {
+            if total <= hard_budget {
                 break;
             }
             if let Some(texture) = textures.remove(&id) {
@@ -231,9 +279,23 @@ mod tests {
     use super::*;
 
     fn release(textures: &mut HashMap<u64, (u64, u64)>, render_count: u64) -> Vec<u64> {
+        release_with_budget(textures, render_count, IMAGE_TEXTURE_BUDGET)
+    }
+
+    fn release_with_budget(
+        textures: &mut HashMap<u64, (u64, u64)>,
+        render_count: u64,
+        soft_budget: u64,
+    ) -> Vec<u64> {
         let mut released = Vec::new();
         let ids: HashMap<(u64, u64), u64> = textures.iter().map(|(id, usage)| (*usage, *id)).collect();
-        release_unused_textures(textures, render_count, |usage| *usage, |usage| released.push(ids[&usage]));
+        release_unused_textures_with_budget(
+            textures,
+            render_count,
+            soft_budget,
+            |usage| *usage,
+            |usage| released.push(ids[&usage]),
+        );
         released.sort_unstable();
         released
     }
@@ -291,5 +353,58 @@ mod tests {
     fn a_texture_not_drawn_for_long_is_released_within_the_budget() {
         let mut textures = HashMap::from([(1, (1, 1000)), (2, (IMAGE_TEXTURE_IDLE_LIFETIME, 1000))]);
         assert_eq!(release(&mut textures, IMAGE_TEXTURE_IDLE_LIFETIME + 1), vec![1]);
+    }
+
+    #[test]
+    fn resolve_image_texture_budget_respects_explicit_values_and_defaults() {
+        assert_eq!(resolve_image_texture_budget(None), IMAGE_TEXTURE_BUDGET);
+        assert_eq!(resolve_image_texture_budget(Some(-1)), IMAGE_TEXTURE_BUDGET);
+        assert_eq!(resolve_image_texture_budget(Some(0)), 0);
+        assert_eq!(resolve_image_texture_budget(Some(16 * 1024 * 1024)), 16 * 1024 * 1024);
+        assert_eq!(hard_image_texture_budget(16 * 1024 * 1024), 32 * 1024 * 1024);
+        assert_eq!(hard_image_texture_budget(u64::MAX), u64::MAX);
+    }
+
+    #[test]
+    fn custom_budget_evicts_idle_and_burst_textures_at_configured_limit() {
+        let mb = 1024 * 1024;
+        let mut textures = HashMap::from([
+            (1, (10, 6 * mb)),
+            (2, (20, 6 * mb)),
+            (3, (100, 6 * mb)),
+        ]);
+        // Under a 10 MiB budget, oldest idle texture (1) is evicted so 12 -> 12 MiB? No: 18 - 6 = 12 > 10, so (2) also evicts -> 6 <= 10.
+        assert_eq!(release_with_budget(&mut textures, 100, 10 * mb), vec![1, 2]);
+        assert_eq!(textures.len(), 1);
+        assert!(textures.contains_key(&3));
+
+        // Zero budget evicts every idle texture once it leaves the active window.
+        let mut zero_case = HashMap::from([(1, (90, 1024)), (2, (100, 1024))]);
+        assert_eq!(release_with_budget(&mut zero_case, 100, 0), vec![1]);
+
+        // Scroll burst beyond 2 * soft_budget evicts non-current recent textures oldest-first.
+        let mut burst = HashMap::from([
+            (1, (97, 8 * mb)),
+            (2, (98, 8 * mb)),
+            (3, (99, 8 * mb)),
+            (4, (100, 8 * mb)),
+        ]);
+        assert_eq!(release_with_budget(&mut burst, 100, 10 * mb), vec![1, 2]);
+        assert_eq!(burst.len(), 2);
+    }
+
+    #[test]
+    fn platform_render_interface_applies_vello_options_gpu_budget() {
+        let custom = 24 * 1024 * 1024;
+        let options = crate::VelloOptions {
+            max_gpu_resource_size_bytes: Some(custom),
+            ..crate::VelloOptions::default()
+        };
+        let _interface = crate::PlatformRenderInterface::new(options);
+        assert_eq!(image_texture_budget(), custom as u64);
+
+        // Restore default so parallel tests in the process observe the platform default.
+        let _default = crate::PlatformRenderInterface::new(crate::VelloOptions::default());
+        assert_eq!(image_texture_budget(), IMAGE_TEXTURE_BUDGET);
     }
 }

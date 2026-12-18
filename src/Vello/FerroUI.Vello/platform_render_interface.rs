@@ -39,6 +39,7 @@ pub struct PlatformRenderInterface {
 impl PlatformRenderInterface {
     /// Creates the render interface of the given options.
     pub fn new(options: VelloOptions) -> Self {
+        crate::scene::image_textures::set_image_texture_budget(options.max_gpu_resource_size_bytes);
         Self { rendering_modes: options.rendering_mode_order() }
     }
 
