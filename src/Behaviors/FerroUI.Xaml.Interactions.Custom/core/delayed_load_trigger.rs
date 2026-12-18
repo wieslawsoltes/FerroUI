@@ -44,7 +44,7 @@ ferroui_base::ferro_overrides! {
                 if let Some(trigger) = trigger.upgrade() {
                     trigger.on_tick();
                 }
-            });
+            }).detach();
             timer.start();
 
             // The reference replaces the field without stopping a running timer.
