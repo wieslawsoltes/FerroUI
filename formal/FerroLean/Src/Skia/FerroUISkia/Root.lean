@@ -24,4 +24,13 @@ theorem glyph_run_offset_preserves_width (minX maxX offX : Int) :
     (maxX + offX) - (minX + offX) = maxX - minX := by
   omega
 
+/-- `src/Skia/FerroUI.Skia/surface_render_target.rs` (`compare_frame_matches_on_gpu_impl`, #2368):
+    reducing 8x8 tile pixel-diff flags via logical OR is `false` iff every pixel matched. -/
+def skiaTileMaxDiff (pixels : List Bool) : Bool :=
+  pixels.any id
+
+theorem skia_compare_frame_gpu_tile_reduction_sound (pixels : List Bool) :
+    skiaTileMaxDiff pixels = false ↔ ∀ p ∈ pixels, p = false := by
+  simp [skiaTileMaxDiff, List.any_eq_false]
+
 end FerroLean.Src.Skia.FerroUISkia.Root

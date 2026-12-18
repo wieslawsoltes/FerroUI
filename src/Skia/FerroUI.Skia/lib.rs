@@ -32,6 +32,8 @@ mod image_memory;
 mod immutable_bitmap;
 mod line_geometry_impl;
 mod locked_framebuffer;
+#[cfg(ferro_memory_diagnostics)]
+mod memory_counters;
 mod metal_libraries;
 mod picture_render_target;
 mod pipeline_records;

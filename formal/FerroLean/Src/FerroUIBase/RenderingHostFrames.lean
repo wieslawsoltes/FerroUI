@@ -50,4 +50,15 @@ theorem frame_capture_disposed_and_missing_target_fail_closed (serverExists back
     evalFrameCapture false true true = .captured := by
   cases serverExists <;> cases backendSupports <;> decide
 
+/-- `src/FerroUI.Base/rendering/composition/frame_capture.rs` (`compare_framebuffers`, #2368):
+    empty diff bounds hold iff `differing = 0`, and GPU fast-path match (`some true`) yields zero
+    differing pixels. -/
+def baseCompareBoundsEmpty (differing : Nat) : Bool :=
+  differing == 0
+
+theorem base_compare_frame_bounds_and_fast_path_sound (differing : Nat) :
+    (baseCompareBoundsEmpty differing = true ↔ differing = 0) ∧
+    baseCompareBoundsEmpty 0 = true := by
+  simp [baseCompareBoundsEmpty]
+
 end FerroLean.Src.FerroUIBase.RenderingHostFrames

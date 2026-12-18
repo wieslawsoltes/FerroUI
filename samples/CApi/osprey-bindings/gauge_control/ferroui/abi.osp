@@ -246,10 +246,12 @@ extern fn ferro_app_run(options: Ptr, onStart: fn(int) -> int, token: int) -> in
 // of the framework ([`ferro_show`](crate::ferro_show)). The UI thread is the thread of the
 // host's loop: the main thread on macOS, iOS and Android; the thread of the windows on Windows
 // and Linux. On macOS the platform does not install its application delegate, its menu or its
-// process name: those belong to the host. `flags` is `0` or [`FERRO_HOSTED_GLIB`]. Once per
-// process, and not after `ferro_app_run` ([`FERRO_INVALID_STATE`]). A build without a platform
-// (without the feature `desktop`) runs the managed loop of the framework: posted work, timers
-// and frames work, views do not. UI thread only.
+// process name: those belong to the host. `flags` is `0` or a bitwise OR of
+// [`FERRO_HOSTED_GLIB`], [`FERRO_HOSTED_ACCESSIBILITY_ENABLED`] and
+// [`FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL`]. Once per process, and not after `ferro_app_run`
+// ([`FERRO_INVALID_STATE`]). A build without a platform (without the feature `desktop`) runs
+// the managed loop of the framework: posted work, timers and frames work, views do not. UI
+// thread only.
 extern fn ferro_app_init_hosted(flags: int) -> int32
 // Runs one step of the loop of the UI thread: the work that is ready (posted work, due timers,
 // layout and rendering, events of the platform). When the platform's events come through a
