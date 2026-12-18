@@ -49,3 +49,4 @@ uri https://github.com/protranslate/xaml # kept as an alias of the default XML n
 uri https://github.com/wieslawsoltes/RibbonSpace # #1578: Ribbon's markup from before it joined the workspace; every type is also in the default namespace
 
 # Names in two namespaces. The decisions are in docs/porting/default-xml-namespace.md.
+collision MapInteractionMode # FerroUI.Controls (MapControl) and FerroUI.LiveCharts (GeoMap)

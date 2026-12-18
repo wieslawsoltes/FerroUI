@@ -203,6 +203,16 @@
         "FerroLean.Src.FerroUIThemesWinUI.Accents.winui_system_colors_variant_selection_and_eight_keys"
       ],
       "reason": "Regenerated compiled_xaml.rs reference via cargo test -p ferroui-themes-winui --lib tests::compiled_xaml_tests::regenerate_compiled_xaml -- --ignored after merging NavigationView template updates; zero handwritten runtime logic change."
+    },
+    {
+      "unit": "src/Markup/FerroUI.Markup.Xaml.Loader",
+      "files": [
+        "src/Markup/FerroUI.Markup.Xaml.Loader/built_in_types.txt"
+      ],
+      "laws": [
+        "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.BackEnd.assignment_plan_value_type_singleton_nonempty"
+      ],
+      "reason": "Generated built_in_types.txt updated by ferroui-build-scan xml_namespaces --write-built-in-types to register ferroui-controls-map; no runtime logic change."
     }
   ]
 }
