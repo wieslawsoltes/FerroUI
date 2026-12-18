@@ -5,8 +5,8 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-FLUENT_URI = 'ferres://FerroDock.Ferro.Themes.Fluent/'
-SIMPLE_URI = 'ferres://FerroDock.Ferro.Themes.Simple/'
+FLUENT_URI = 'ferres://FerroDock/themes/fluent/'
+SIMPLE_URI = 'ferres://FerroDock/themes/simple/'
 
 
 def check_links(fluent: Path, simple: Path) -> list[str]:
@@ -29,7 +29,7 @@ def check_links(fluent: Path, simple: Path) -> list[str]:
 
 
 def main() -> int:
-    errors = check_links(ROOT / 'src/Dock/FerroDock.Ferro.Themes.Fluent', ROOT / 'src/Dock/FerroDock.Ferro.Themes.Simple')
+    errors = check_links(ROOT / 'src/Dock/FerroDock/themes/fluent', ROOT / 'src/Dock/FerroDock/themes/simple')
     for error in errors:
         print(f'ERROR: {error}', file=sys.stderr)
     if errors:

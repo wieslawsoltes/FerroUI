@@ -1,8 +1,5 @@
 use crate::*;
-use ferroui_base::platform::{
-    IWebResourceLoader, MemoryTrimLevel, ResourceCacheMode, WebResourceError, WebResourceLoader,
-    WebResourceRequest,
-};
+use ferroui_base::platform::WebResourceLoader;
 use ferroui_base::FerroLocator;
 use ferroui_system::task::block_on;
 use ferroui_system::threading::CancellationToken;

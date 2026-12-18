@@ -191,7 +191,7 @@ pub(crate) use kept_composition_visuals::{release_kept_composition_visuals, Kept
 pub use kept_composition_visuals::KeptCompositionVisuals;
 pub use container_visual::CompositionContainerVisual;
 #[cfg(any(test, feature = "frame-capture"))]
-pub use frame_capture::{FrameCaptureError, FrameCaptureErrorKind};
+pub use frame_capture::{compare_framebuffers, FrameCaptureError, FrameCaptureErrorKind, FrameComparison};
 pub use element_composition_preview::ElementComposition;
 pub use theme_shadow_visual::ThemeShadowVisual;
 pub use server::RenderSurfaces;
