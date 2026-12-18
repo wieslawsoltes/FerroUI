@@ -230,7 +230,7 @@ fn foreign_bindings(
         command,
     );
     add(
-        "Option<::ferrodock_model_ferro::document_factory_reference::DocumentFactoryReference>",
+        "Option<::ferrodock::model::document_factory_reference::DocumentFactoryReference>",
         constructed(
             c,
             excluded,
@@ -319,7 +319,13 @@ pub(super) fn compilation(
         })
         .collect();
     roots.extend(direct.iter().flatten().copied());
-    let source = read_source_declarations(scan).unwrap();
+    let mut source = read_source_declarations(scan).unwrap();
+    for declaration in &mut source.types {
+        select_reactiveui_feature(&mut declaration.cfg);
+    }
+    for implementation in &mut source.implementations {
+        select_reactiveui_feature(&mut implementation.cfg);
+    }
     let mut source_types = Vec::new();
     let mut native_types = Vec::new();
     let mut compilation =
@@ -394,6 +400,18 @@ pub(super) fn compilation(
                     property_overrides: Vec::new(),
                 });
             }
+            // Every declaration reaches the binding unconditional for this target: a condition
+            // left after the feature selection is named here instead of a bare binding error.
+            for metadata in &metadata {
+                let definition = source.metadata_definition(metadata).unwrap();
+                assert!(
+                    metadata.cfg.is_empty() && definition.cfg.is_empty(),
+                    "unselected cfg on {}: model {:?}, source {:?}",
+                    metadata.name,
+                    metadata.cfg,
+                    definition.cfg
+                );
+            }
             let declarations: Vec<_> = metadata
                 .iter()
                 .zip(&options)
@@ -431,4 +449,22 @@ pub(super) fn compilation(
         source_types,
         native_types,
     }
+}
+
+/// The module `reactiveui` of `ferrodock` is behind its feature `reactiveui`, which this crate
+/// turns on (Cargo.toml): the declarations of the module carry that cfg, and the bindings refuse a
+/// conditional declaration without the selection of the target. The feature is selected for this
+/// target, so exactly that condition is dropped; any other condition still reaches the bindings
+/// and fails there.
+/// The scan records a condition as `feature = "reactiveui"`; the source declarations record the
+/// whole attribute, `cfg (feature = "reactiveui")`: both forms are the selected feature.
+pub(super) fn select_reactiveui_feature(cfg: &mut Vec<String>) {
+    cfg.retain(|condition| {
+        let condition: String = condition.split_whitespace().collect();
+        let condition = condition
+            .strip_prefix("cfg(")
+            .and_then(|inner| inner.strip_suffix(')'))
+            .unwrap_or(&condition);
+        condition != "feature=\"reactiveui\""
+    });
 }

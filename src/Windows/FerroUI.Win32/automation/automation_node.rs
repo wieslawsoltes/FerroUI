@@ -45,7 +45,7 @@ use ferroui_base::threading::Dispatcher;
 use ferroui_base::utilities::{current_locale, CultureInfo};
 use ferroui_base::{Rect, Ref, WeakRef};
 use ferroui_controls::automation::peers::{
-    AutomationControlType, AutomationLandmarkType, AutomationPeer, InteropAutomationPeer,
+    AutomationControlType, AutomationLandmarkType, AutomationPeer, InteropAutomationPeer, TextBoxAutomationPeer,
 };
 use ferroui_controls::automation::provider as aap;
 use ferroui_controls::automation::{
@@ -387,7 +387,10 @@ impl AutomationNode {
     pub fn get_provider_options(&self) -> ProviderOptions {
         match self.kind {
             NodeKind::Interop { .. } => InteropAutomationNode::get_provider_options(),
-            _ => ProviderOptions::ServerSideProvider,
+            // Server-side UIA providers with cross-thread COM marshaling (`UseComThreading`)
+            // allow screen readers such as Narrator to query providers and subscribe to events
+            // cleanly without bypassing apartment marshaling (#430).
+            _ => ProviderOptions::ServerSideProvider | ProviderOptions::UseComThreading,
         }
     }
 
@@ -440,11 +443,15 @@ impl AutomationNode {
                 let center = self.get_bounding_rectangle()?.center();
                 return Ok(Some(VariantValue::Array(VariantArray::R8(vec![center.x, center.y]))));
             }
-            UiaPropertyId::Culture => return Ok(Some(VariantValue::I4(CultureInfo::from(&current_locale()).lcid()))),
+            UiaPropertyId::Culture => {
+                let lcid = CultureInfo::from(&current_locale()).lcid();
+                return Ok((lcid != 0).then_some(VariantValue::I4(lcid)));
+            }
             // The reference answers the name of its framework.
             UiaPropertyId::FrameworkId => return Ok(Some(VariantValue::Bstr("FerroUI".to_owned()))),
             UiaPropertyId::ProcessId => return Ok(Some(VariantValue::I4(Self::get_process_id()))),
-            UiaPropertyId::RuntimeId => return Ok(Some(VariantValue::Array(VariantArray::I4(self.runtime_id.to_vec())))),
+            // Per UI Automation specification, RuntimeId is synthesized by UIA from the host HWND
+            // and `IRawElementProviderFragment::GetRuntimeId`; GetPropertyValue must leave it unset.
             _ => {}
         }
         // An enumeration is its number (`Convert.ToInt32`).
@@ -461,6 +468,10 @@ impl AutomationNode {
             UiaPropertyId::IsEnabled => Plain::Bool(peer.is_enabled()),
             UiaPropertyId::IsKeyboardFocusable => Plain::Bool(peer.is_keyboard_focusable()),
             UiaPropertyId::IsOffscreen => Plain::Bool(peer.is_offscreen()),
+            UiaPropertyId::IsPassword => Plain::Bool(
+                peer.cast::<TextBoxAutomationPeer>()
+                    .is_some_and(|tb| tb.owner().password_char() != '\0'),
+            ),
             UiaPropertyId::IsWindowPatternAvailable if peer.get_provider::<dyn aap::IWindowProvider>().is_some() => {
                 Plain::Bool(true)
             }
@@ -506,8 +517,39 @@ impl AutomationNode {
             }
         }
 
+        fn is_uia_exposed(peer: &Ref<AutomationPeer>) -> bool {
+            peer.get_provider::<dyn aap::IRootProvider>().is_some()
+                || peer.is_control_element()
+                || peer.is_content_element()
+                || peer.has_keyboard_focus()
+                || peer.cast::<InteropAutomationPeer>().is_some()
+        }
+
+        fn uia_parent(peer: &Ref<AutomationPeer>) -> Option<Ref<AutomationPeer>> {
+            let mut cur = peer.get_parent();
+            while let Some(parent) = cur {
+                if is_uia_exposed(&parent) {
+                    return Some(parent);
+                }
+                cur = parent.get_parent();
+            }
+            None
+        }
+
+        fn collect_uia_children(peer: &Ref<AutomationPeer>, out: &mut Vec<Ref<AutomationPeer>>) {
+            for child in peer.get_children().iter() {
+                if is_uia_exposed(child) {
+                    out.push(child.clone());
+                } else {
+                    collect_uia_children(child, out);
+                }
+            }
+        }
+
         fn get_sibling(peer: &Ref<AutomationPeer>, direction: isize) -> Option<ComPtr<IRawElementProviderSimple>> {
-            let children = peer.get_parent()?.get_children();
+            let parent = uia_parent(peer)?;
+            let mut children = Vec::new();
+            collect_uia_children(&parent, &mut children);
             let i = children.iter().position(|child| child.ptr_eq(peer))?;
             let j = i.checked_add_signed(direction)?;
             AutomationNode::get_or_create(children.get(j))
@@ -515,11 +557,19 @@ impl AutomationNode {
 
         let result = self.invoke_sync(move |peer| {
             match direction {
-                NavigateDirection::Parent => Self::get_or_create(peer.get_parent().as_ref()),
+                NavigateDirection::Parent => Self::get_or_create(uia_parent(peer).as_ref()),
                 NavigateDirection::NextSibling => get_sibling(peer, 1),
                 NavigateDirection::PreviousSibling => get_sibling(peer, -1),
-                NavigateDirection::FirstChild => Self::get_or_create(peer.get_children().first()),
-                NavigateDirection::LastChild => Self::get_or_create(peer.get_children().last()),
+                NavigateDirection::FirstChild => {
+                    let mut children = Vec::new();
+                    collect_uia_children(peer, &mut children);
+                    Self::get_or_create(children.first())
+                }
+                NavigateDirection::LastChild => {
+                    let mut children = Vec::new();
+                    collect_uia_children(peer, &mut children);
+                    Self::get_or_create(children.last())
+                }
                 _ => None,
             }
             .map(SendProvider)
@@ -658,7 +708,7 @@ impl AutomationNode {
 
     /// `GetRoot`: the node of the root of the tree of `peer`, when it is
     /// the node of a window.
-    fn get_root(peer: &Ref<AutomationPeer>) -> Option<ComPtr<IRawElementProviderSimple>> {
+    pub(super) fn get_root(peer: &Ref<AutomationPeer>) -> Option<ComPtr<IRawElementProviderSimple>> {
         Dispatcher::ui_thread().verify_access();
         let root = peer.get_automation_root()?;
         let node = Self::get_or_create(Some(&root))?;
@@ -857,7 +907,12 @@ impl IRawElementProviderSimpleImpl for AutomationNode {
     fn get_property_value(&self, property_id: i32) -> Result<ComVariant, HResult> {
         traced(Node(self.id()), format_args!("GetPropertyValue {property_id}"), || {
             let value = AutomationNode::get_property_value(self, property_id)?;
-            ComVariantMarshaller::convert_to_unmanaged(value.as_ref()).map_err(|_| HResult(E_INVALIDARG))
+            // Per UIA `IRawElementProviderSimple::GetPropertyValue`, unsupported properties
+            // must return `VT_EMPTY` rather than `VT_NULL`.
+            match value {
+                Some(ref v) => ComVariantMarshaller::convert_to_unmanaged(Some(v)).map_err(|_| HResult(E_INVALIDARG)),
+                None => Ok(ComVariant::default()),
+            }
         })
     }
 
@@ -879,7 +934,13 @@ impl IRawElementProviderFragmentImpl for AutomationNode {
 
     fn get_runtime_id(&self) -> Result<SafeArrayRef, HResult> {
         traced(Node(self.id()), "GetRuntimeId", || {
-            SafeArrayMarshaller::<i32>::convert_to_unmanaged(Some(&AutomationNode::get_runtime_id(self)))
+            // A fragment root hosted by an HWND returns `NULL` so UIA assigns the host window's
+            // `[42, hwnd]` runtime ID; descendants return `[UiaAppendRuntimeId, id]`.
+            let rid = match self.kind {
+                NodeKind::Root => None,
+                _ => Some(AutomationNode::get_runtime_id(self)),
+            };
+            SafeArrayMarshaller::<i32>::convert_to_unmanaged(rid.as_ref().map(|r| r.as_slice()))
                 .map_err(|_| HResult(E_FAIL))
         })
     }
