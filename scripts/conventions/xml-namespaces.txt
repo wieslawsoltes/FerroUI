@@ -58,3 +58,4 @@ collision Chart # decision 3
 collision ChartSeriesCollection # decision 3
 collision DateTimeAxis # decision 3
 collision LineSeries # decision 3
+collision MapInteractionMode # FerroUI.Controls (MapControl) and FerroUI.LiveCharts (GeoMap)
