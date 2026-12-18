@@ -58808,6 +58808,44 @@
       "dotall": true
     },
     {
+      "id": "src.ferro_ui_base.text_options_for_device_transform",
+      "file": "src/FerroUI.Base/media/text_options.rs",
+      "pattern": "pub fn for_device_transform\\(mut self, m11: f32, m12: f32, m21: f32, m22: f32\\) -> TextOptions",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart13.media_text_options_for_device_transform_preserves_explicit_and_unhints_nonupright"
+    },
+    {
+      "id": "src.ferro_ui_skia.drawing_context_resolves_device_text_options",
+      "file": "src/Skia/FerroUI.Skia/drawing_context_impl.rs",
+      "pattern": "effective_text_options\\.for_device_transform\\(m\\.scale_x\\(\\), m\\.skew_y\\(\\), m\\.skew_x\\(\\), m\\.scale_y\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart13.media_text_options_for_device_transform_preserves_explicit_and_unhints_nonupright"
+    },
+    {
+      "id": "src.ferro_ui_quartz.drawing_snaps_baseline_uses_device_transform",
+      "file": "src/Quartz/FerroUI.Quartz/drawing.rs",
+      "pattern": "fn snaps_baseline\\(&self, text: TextOptions\\) -> bool[\\s\\S]*?\\.for_device_transform\\(",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart13.media_text_options_for_device_transform_preserves_explicit_and_unhints_nonupright",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.drawing_context_resolves_device_text_options",
+      "file": "src/Vello/FerroUI.Vello/drawing_context_impl.rs",
+      "pattern": "let device_text_options = effective_text_options\\.for_device_transform\\(a as f32, b as f32, c as f32, d as f32\\);",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart13.media_text_options_for_device_transform_preserves_explicit_and_unhints_nonupright"
+    },
+    {
+      "id": "src.ferro_ui_direct2d.drawing_snaps_baseline_uses_device_transform",
+      "file": "src/Windows/FerroUI.Direct2D/drawing.rs",
+      "pattern": "fn snaps_baseline\\(&self, text: TextOptions\\) -> bool[\\s\\S]*?\\.for_device_transform\\(",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart13.media_text_options_for_device_transform_preserves_explicit_and_unhints_nonupright",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api_base.text_options_for_device_transform_capi_shim",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "pub unsafe extern \"C\" fn ferro_text_options_for_device_transform\\(",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip"
+    },
+    {
       "id": "src.ferro_ui_resources_web.http_provider_https_policy",
       "file": "src/FerroUI.Resources.Web/http_provider.rs",
       "pattern": "pub struct HttpWebResourceProvider",
