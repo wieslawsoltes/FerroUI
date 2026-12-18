@@ -772,3 +772,31 @@ fn cropped_bitmap_needs_a_bitmap_source() {
     let drawing: Rc<dyn IImage> = crate::media::DrawingImage::new().into();
     CroppedBitmap::new().set_source(Some(drawing));
 }
+
+#[test]
+fn a_dropped_framebuffer_unlocks_and_commits() {
+    with_backend(|backend| {
+        // The framebuffer of the platform bitmap.
+        let bitmap = WriteableBitmap::new(PixelSize::new(2, 2), DPI_96, None, None);
+        let fb = bitmap.lock();
+        fb.with_data(&mut |data| data[0] = 9);
+        assert_eq!(1, backend.last().locks.get());
+        drop(fb);
+        assert_eq!(0, backend.last().locks.get());
+        assert_eq!(9, backend.last().pixels.borrow()[0]);
+        // Disposed, then dropped: unlocked once.
+        let fb = bitmap.lock();
+        fb.dispose();
+        drop(fb);
+        assert_eq!(0, backend.last().locks.get());
+
+        // The framebuffer of the bitmap's own memory commits its pixels.
+        let gray = WriteableBitmap::new(PixelSize::new(2, 1), DPI_96, Some(PixelFormats::GRAY8), None);
+        let platform = backend.last();
+        let fb = gray.lock();
+        fb.with_data(&mut |data| data[..2].copy_from_slice(&[0x20, 0xf0]));
+        drop(fb);
+        assert_eq!(vec![0x20, 0x20, 0x20, 0xff, 0xf0, 0xf0, 0xf0, 0xff], platform.row(0, 8));
+        assert_eq!(0, platform.locks.get());
+    });
+}

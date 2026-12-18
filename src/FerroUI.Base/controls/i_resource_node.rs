@@ -17,6 +17,40 @@ pub trait IResourceNode {
     /// dictionaries of a resource dictionary for how `theme` is used.
     fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue>;
 
+    /// Returns `(contains_key, may_vary_by_theme)` for `key` without materializing deferred
+    /// resources. Conservative default: `(true, true)`.
+    #[doc(hidden)]
+    fn resource_key_variance(&self, _key: (&ResourceKey,)) -> (bool, bool) {
+        (true, true)
+    }
+
+    /// Like [`try_get_resource`](Self::try_get_resource), also returning whether the found entry
+    /// is guaranteed theme-invariant (cannot change on a pure `ThemeVariant` switch without
+    /// `ResourcesChanged`).
+    #[doc(hidden)]
+    fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        self.try_get_resource(key, theme).map(|value| (value, false))
+    }
+
+    /// Optional fast path for hosts (such as `ApplicationHost`) that cache pre-converted
+    /// target-typed `BoxedValue`s per `(key, theme, target_type)`.
+    /// Returns `Some((converted_value, theme_invariant))` when the host resolved and converted the
+    /// key (or `None` to fall back to `try_get_resource_with_variance` + caller conversion).
+    #[doc(hidden)]
+    fn try_get_cached_resource_for_target(
+        &self,
+        _key: &ResourceKey,
+        _theme: Option<&ThemeVariant>,
+        _target_type: crate::data::core::ValueType,
+        _convert_color_to_brush: fn(Option<BoxedValue>) -> Option<BoxedValue>,
+    ) -> Option<(Option<BoxedValue>, bool)> {
+        None
+    }
+
     /// The identity of the node, used for reference equality: the address
     /// of the object the node is, whichever adapter it is seen through.
     #[doc(hidden)]

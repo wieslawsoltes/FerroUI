@@ -54,7 +54,7 @@ impl StyleActivator for PropertyEqualsActivator {
                         this.reevaluate_is_active();
                     }
                 }
-            });
+            }).detach();
             *self.subscription.borrow_mut() = Some(Subscription::new(subscription));
         }
     }

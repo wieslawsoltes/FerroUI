@@ -127,142 +127,112 @@
       "primaryLaw": "FerroLean.Src.Browser.FerroUIBrowserBrotli.Root.browser_brotli_rejects_trailing_bytes"
     },
     {
-      "path": "src/Dock/FerroDock.Controls.DeferredContentControl",
+      "path": "src/Dock/FerroDock",
       "domain": "dockAndGrid",
-      "fileCount": 14,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockControlsDeferredContentControl.Root.dock_deferred_batch_size_bounded"
-    },
-    {
-      "path": "src/Dock/FerroDock.Controls.ProportionalStackPanel",
-      "domain": "dockAndGrid",
-      "fileCount": 22,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockControlsProportionalStackPanel.Root.dock_resizer_conserves_sum_and_bounds"
-    },
-    {
-      "path": "src/Dock/FerroDock.Controls.Recycling",
-      "domain": "dockAndGrid",
-      "fileCount": 9,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockControlsRecycling.Root.dock_recycling_key_requires_non_whitespace_id"
-    },
-    {
-      "path": "src/Dock/FerroDock.Controls.Recycling.Model",
-      "domain": "dockAndGrid",
-      "fileCount": 5,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockControlsRecyclingModel.Root.dock_recycling_model_addr_eq_equiv"
-    },
-    {
-      "path": "src/Dock/FerroDock.Controls.Recycling.Model.Ferro",
-      "domain": "dockAndGrid",
-      "fileCount": 4,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockControlsRecyclingModelFerro.Root.dock_recycling_ferro_bridge_preserves_option"
-    },
-    {
-      "path": "src/Dock/FerroDock.Ferro",
-      "domain": "dockAndGrid",
-      "fileCount": 244,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockFerro.Mdi.dock_ferro_mdi_clamp_contained"
-    },
-    {
-      "path": "src/Dock/FerroDock.Ferro.Diagnostics",
-      "domain": "dockAndGrid",
-      "fileCount": 41,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockFerroDiagnostics.Root.dock_diagnostics_overlay_no_duplicate_attach"
-    },
-    {
-      "path": "src/Dock/FerroDock.Ferro.Themes.Browser",
-      "domain": "dockAndGrid",
-      "fileCount": 6,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockFerroThemesBrowser.Root.dock_themes_browser_compact_precedence"
-    },
-    {
-      "path": "src/Dock/FerroDock.Ferro.Themes.Fluent",
-      "domain": "dockAndGrid",
-      "fileCount": 7,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockFerroThemesFluent.Root.dock_themes_fluent_presets_bijection"
-    },
-    {
-      "path": "src/Dock/FerroDock.Ferro.Themes.Simple",
-      "domain": "dockAndGrid",
-      "fileCount": 6,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockFerroThemesSimple.Root.dock_themes_simple_override_singleton_idempotent"
-    },
-    {
-      "path": "src/Dock/FerroDock.MarkupExtension",
-      "domain": "dockAndGrid",
-      "fileCount": 5,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockMarkupExtension.Root.dock_markup_ext_fallback_preserves_hit"
+      "fileCount": 453,
+      "primaryLaw": "FerroLean.Src.Dock.FerroDock.Mdi.dock_ferro_mdi_clamp_contained",
+      "lawRefs": [
+        "FerroLean.Src.Dock.FerroDock.Automation.dock_automation_peer_four_tier_fallback_priority",
+        "FerroLean.Src.Dock.FerroDock.Behaviors.dock_lifecycle_attach_detach_reverse_and_dedup",
+        "FerroLean.Src.Dock.FerroDock.CommandBars.dock_command_bar_build_filter_len_le",
+        "FerroLean.Src.Dock.FerroDock.Commands.scroll_viewer_line_direction_unit_steps_orthogonal",
+        "FerroLean.Src.Dock.FerroDock.Contract.external_dock_surface_ptr_eq_equivalence_relation",
+        "FerroLean.Src.Dock.FerroDock.Controls.dock_selector_overlay_visibility_hit_test_lockstep",
+        "FerroLean.Src.Dock.FerroDock.Converters.int_less_than_converter_irreflexive_monotone_antitone",
+        "FerroLean.Src.Dock.FerroDock.DeferredContentControl.dock_deferred_batch_size_bounded",
+        "FerroLean.Src.Dock.FerroDock.Diagnostics.dock_diagnostic_multicast_snapshot_count_invariant",
+        "FerroLean.Src.Dock.FerroDock.DiagnosticsBehaviors.root_dock_debug_detach_clears_slots_and_filter_notifying",
+        "FerroLean.Src.Dock.FerroDock.DiagnosticsControls.debug_overlay_adorner_tag_index_and_idempotent_hover",
+        "FerroLean.Src.Dock.FerroDock.DiagnosticsHelpers.debug_overlay_helper_disjunction_and_idempotent_remove",
+        "FerroLean.Src.Dock.FerroDock.DiagnosticsInfrastructure.local_event_log_clock_timestamp_pattern_length_12",
+        "FerroLean.Src.Dock.FerroDock.DiagnosticsRoot.dock_diagnostics_overlay_no_duplicate_attach",
+        "FerroLean.Src.Dock.FerroDock.DiagnosticsViewModels.root_dock_debug_vm_filter_count_bounds_and_unfiltered",
+        "FerroLean.Src.Dock.FerroDock.Internal.dock_window_state_bijection_and_mdi_retraction",
+        "FerroLean.Src.Dock.FerroDock.Mdi.dock_ferro_mdi_clamp_contained",
+        "FerroLean.Src.Dock.FerroDock.ModelIntegration.dock_model_ferro_enum_parse_arity_exact",
+        "FerroLean.Src.Dock.FerroDock.ProportionalStackPanel.dock_resizer_conserves_sum_and_bounds",
+        "FerroLean.Src.Dock.FerroDock.ProportionalStackPanel.dock_safe_clamp_never_inverts",
+        "FerroLean.Src.Dock.FerroDock.ProportionalStackPanel.dock_single_pass_conserves_pixels",
+        "FerroLean.Src.Dock.FerroDock.ReactiveUIModelPart01.dock_model_rxui_ferro_blocks_self_cast_cycle",
+        "FerroLean.Src.Dock.FerroDock.ReactiveUIModelPart02.reactive_dock_ferro_assembly_three_distinct_namespaces",
+        "FerroLean.Src.Dock.FerroDock.ReactiveUIServicesPart01.dock_services_ferro_serial_single_active",
+        "FerroLean.Src.Dock.FerroDock.ReactiveUIServicesPart02.dock_services_ferro_assembly_namespace_mapping",
+        "FerroLean.Src.Dock.FerroDock.Recycling.dock_recycling_key_requires_non_whitespace_id",
+        "FerroLean.Src.Dock.FerroDock.RecyclingModel.dock_recycling_ferro_bridge_preserves_option",
+        "FerroLean.Src.Dock.FerroDock.Root.dock_model_items_index_and_typed_notifying_gate",
+        "FerroLean.Src.Dock.FerroDock.Selectors.dock_selector_item_title_fallback_preserves_flags",
+        "FerroLean.Src.Dock.FerroDock.Services.dock_factory_prune_removes_exact_intersection",
+        "FerroLean.Src.Dock.FerroDock.Settings.dock_settings_host_mode_never_default",
+        "FerroLean.Src.Dock.FerroDock.Themes.dock_preset_theme_switch_variant_and_bounds_guard",
+        "FerroLean.Src.Dock.FerroDock.ThemesBrowser.dock_themes_browser_compact_precedence",
+        "FerroLean.Src.Dock.FerroDock.ThemesFluent.dock_themes_fluent_presets_bijection",
+        "FerroLean.Src.Dock.FerroDock.ThemesSimple.dock_themes_simple_override_singleton_idempotent"
+      ]
     },
     {
       "path": "src/Dock/FerroDock.Model",
       "domain": "dockAndGrid",
-      "fileCount": 227,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockModel.Root.dock_capability_override_dominates"
-    },
-    {
-      "path": "src/Dock/FerroDock.Model.Ferro",
-      "domain": "dockAndGrid",
-      "fileCount": 68,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockModelFerro.Root.dock_model_ferro_enum_parse_arity_exact"
+      "fileCount": 240,
+      "primaryLaw": "FerroLean.Src.Dock.FerroDockModel.Root.dock_capability_override_dominates",
+      "lawRefs": [
+        "FerroLean.Src.Dock.FerroDockModel.Adapters.tracking_adapter_five_coordinate_slots_noninterference",
+        "FerroLean.Src.Dock.FerroDockModel.Collections.readonly_list_handle_identity_equiv_and_enum_len",
+        "FerroLean.Src.Dock.FerroDockModel.CommandBars.dock_command_bar_merge_mode_try_from_exact_inverse",
+        "FerroLean.Src.Dock.FerroDockModel.Controls.iroot_dock_addr_eq_equivalence_and_five_channels",
+        "FerroLean.Src.Dock.FerroDockModel.Core.dock_operation_mask_six_bits_disjoint_union_63",
+        "FerroLean.Src.Dock.FerroDockModel.Io.dock_memory_stream_read_clamp_and_set_len_bounds",
+        "FerroLean.Src.Dock.FerroDockModel.MarkupExtension.dock_markup_ext_fallback_preserves_hit",
+        "FerroLean.Src.Dock.FerroDockModel.RecyclingModel.dock_recycling_model_addr_eq_equiv",
+        "FerroLean.Src.Dock.FerroDockModel.Root.dock_capability_override_dominates",
+        "FerroLean.Src.Dock.FerroDockModel.Root.dock_cleanup_splitters_sound",
+        "FerroLean.Src.Dock.FerroDockModel.Runtime.dock_runtime_value_bridge_roundtrip",
+        "FerroLean.Src.Dock.FerroDockModel.Services.dialog_result_typed_projection_roundtrip_and_fallback"
+      ]
     },
     {
       "path": "src/Dock/FerroDock.Model.ReactiveUI",
       "domain": "dockAndGrid",
-      "fileCount": 73,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockModelReactiveUI.RootPart01.dock_model_rxui_nan_eq_reflexive"
+      "fileCount": 129,
+      "primaryLaw": "FerroLean.Src.Dock.FerroDockModelReactiveUI.RootPart01.dock_model_rxui_nan_eq_reflexive",
+      "lawRefs": [
+        "FerroLean.Src.Dock.FerroDockModelReactiveUI.Controls.split_view_dock_toggle_involution_and_open_close",
+        "FerroLean.Src.Dock.FerroDockModelReactiveUI.RootPart01.dock_model_rxui_nan_eq_reflexive",
+        "FerroLean.Src.Dock.FerroDockModelReactiveUI.RootPart02.reactive_dock_factory_root_initializes_four_pinned_lists",
+        "FerroLean.Src.Dock.FerroDockModelReactiveUI.Services.dock_dispatcher_shared_terminal_outcome_idempotent",
+        "FerroLean.Src.Dock.FerroDockModelReactiveUI.ServicesLifecycle.dock_window_lifecycle_cleanup_at_most_once_per_key",
+        "FerroLean.Src.Dock.FerroDockModelReactiveUI.ServicesNavigation.dock_try_navigate_back_preserves_nonempty_stack",
+        "FerroLean.Src.Dock.FerroDockModelReactiveUI.ServicesRootPart01.dock_busy_service_balanced_scope",
+        "FerroLean.Src.Dock.FerroDockModelReactiveUI.ServicesRootPart02.dock_services_root_exports_four_distinct_subsystems",
+        "FerroLean.Src.Dock.FerroDockModelReactiveUI.ServicesThreading.dock_action_disposable_executes_at_most_once"
+      ]
     },
     {
-      "path": "src/Dock/FerroDock.Model.ReactiveUI.Ferro",
+      "path": "src/Dock/FerroDock.Serializer.Json",
       "domain": "dockAndGrid",
-      "fileCount": 28,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockModelReactiveUIFerro.RootPart01.dock_model_rxui_ferro_blocks_self_cast_cycle"
-    },
-    {
-      "path": "src/Dock/FerroDock.Model.ReactiveUI.Services",
-      "domain": "dockAndGrid",
-      "fileCount": 57,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockModelReactiveUIServices.RootPart01.dock_busy_service_balanced_scope"
-    },
-    {
-      "path": "src/Dock/FerroDock.Model.ReactiveUI.Services.Ferro",
-      "domain": "dockAndGrid",
-      "fileCount": 6,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockModelReactiveUIServicesFerro.RootPart01.dock_services_ferro_serial_single_active"
-    },
-    {
-      "path": "src/Dock/FerroDock.Runtime",
-      "domain": "dockAndGrid",
-      "fileCount": 3,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockRuntime.Root.dock_runtime_value_bridge_roundtrip"
-    },
-    {
-      "path": "src/Dock/FerroDock.Serializer.SystemTextJson",
-      "domain": "dockAndGrid",
-      "fileCount": 25,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockSerializerSystemTextJson.Root.dock_serializer_polymorphic_rejects_ambiguous_or_cyclic"
+      "fileCount": 31,
+      "primaryLaw": "FerroLean.Src.Dock.FerroDockSerializerJson.Root.dock_serializer_polymorphic_rejects_ambiguous_or_cyclic",
+      "lawRefs": [
+        "FerroLean.Src.Dock.FerroDockSerializerJson.ReactiveUI.dock_serializer_rxui_custom_model_preserves_nodup",
+        "FerroLean.Src.Dock.FerroDockSerializerJson.Root.dock_serializer_polymorphic_rejects_ambiguous_or_cyclic"
+      ]
     },
     {
       "path": "src/Dock/FerroDock.Serializer.SystemTextJson.Generators",
       "domain": "dockAndGrid",
       "fileCount": 7,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockSerializerSystemTextJsonGenerators.Root.dock_serializer_gen_rejects_open_or_abstract"
+      "primaryLaw": "FerroLean.Src.Dock.FerroDockSerializerSystemTextJsonGenerators.Root.dock_serializer_gen_rejects_open_or_abstract",
+      "lawRefs": [
+        "FerroLean.Src.Dock.FerroDockSerializerSystemTextJsonGenerators.Root.dock_serializer_gen_rejects_open_or_abstract"
+      ]
     },
     {
       "path": "src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust",
       "domain": "dockAndGrid",
       "fileCount": 21,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockSerializerSystemTextJsonGeneratorsRust.Root.dock_serializer_gen_rust_only_last_segment"
-    },
-    {
-      "path": "src/Dock/FerroDock.Serializer.SystemTextJson.ReactiveUI",
-      "domain": "dockAndGrid",
-      "fileCount": 6,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockSerializerSystemTextJsonReactiveUI.Root.dock_serializer_rxui_custom_model_preserves_nodup"
-    },
-    {
-      "path": "src/Dock/FerroDock.Settings",
-      "domain": "dockAndGrid",
-      "fileCount": 14,
-      "primaryLaw": "FerroLean.Src.Dock.FerroDockSettings.Root.dock_settings_host_mode_never_default"
+      "primaryLaw": "FerroLean.Src.Dock.FerroDockSerializerSystemTextJsonGeneratorsRust.Root.dock_serializer_gen_rust_only_last_segment",
+      "lawRefs": [
+        "FerroLean.Src.Dock.FerroDockSerializerSystemTextJsonGeneratorsRust.Root.dock_serializer_gen_rust_only_last_segment"
+      ]
     },
     {
       "path": "src/FerroUI",
@@ -279,7 +249,7 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1827,
+      "fileCount": 1828,
       "primaryLaw": "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"
     },
     {
@@ -543,7 +513,7 @@
     {
       "path": "src/FerroUI.Diagnostics",
       "domain": "designerAndDevTools",
-      "fileCount": 81,
+      "fileCount": 82,
       "primaryLaw": "FerroLean.Src.FerroUIDiagnostics.RootPart01.diagnostics_thickness_reentrancy_no_cycle"
     },
     {
@@ -1113,13 +1083,13 @@
     {
       "path": "src/Quartz/FerroUI.Quartz",
       "domain": "graphicsAndGpu",
-      "fileCount": 24,
+      "fileCount": 25,
       "primaryLaw": "FerroLean.Src.Quartz.FerroUIQuartz.Root.blend_screen_multiply_demorgan"
     },
     {
       "path": "src/Skia/FerroUI.Skia",
       "domain": "graphicsAndGpu",
-      "fileCount": 154,
+      "fileCount": 155,
       "primaryLaw": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"
     },
     {
@@ -1161,7 +1131,7 @@
     {
       "path": "src/Windows/FerroUI.Direct2D",
       "domain": "graphicsAndGpu",
-      "fileCount": 20,
+      "fileCount": 21,
       "primaryLaw": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"
     },
     {
@@ -1206,5 +1176,6 @@
       "fileCount": 8,
       "primaryLaw": "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_coherence_single_root_invariant"
     }
-  ]
+  ],
+  "totalUnits": 183
 }

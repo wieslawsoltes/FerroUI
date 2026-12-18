@@ -16,7 +16,7 @@ pub use generated::*;
 
 // The views of the sequences the generated functions return, shared by every area (#2097).
 pub mod memory;
-pub use memory::{ferro_slice_release, FerroSlice};
+pub use memory::{ferro_framebuffer_buffer, ferro_slice_release, FerroSlice};
 
 // Opaque generational handles for non-class structs, shared pointers and trait objects (#2099).
 pub mod opaque;
