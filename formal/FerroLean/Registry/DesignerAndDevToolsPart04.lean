@@ -83,6 +83,7 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_shape_generic_mention_monotone" "Tools/CApiGenerator" "src/tools/FerroUI.CApi.Generator/shape.rs" "L1-L60" "C-ABI generator Shape::mentions_generic is monotone under disjunction.",
   LawEntry.mk "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_shims_area_spec_nonempty" "Tools/CApiGenerator" "src/tools/FerroUI.CApi.Generator/shims.rs" "L1-L60" "C-ABI generator AreaSpec list is non-empty for generated area crates.",
   LawEntry.mk "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_shims_skip_reason_nonempty" "Tools/CApiGenerator" "src/tools/FerroUI.CApi.Generator/shims.rs" "L4144-L4160" "C-ABI generator skipped deprecated and cfg-gated exportable items record strictly non-empty reasons.",
+  LawEntry.mk "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_shims_plan_form_and_async_ui_only" "Tools/CApiGenerator" "src/tools/FerroUI.CApi.Generator/shims.rs" "L1848-L5625" "C-ABI generator PlanForm suffixes are distinct and async operations enforce UI-thread-only execution.",
   LawEntry.mk "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_workspace_skip_partitions_crates" "Tools/CApiGenerator" "src/tools/FerroUI.CApi.Generator/workspace.rs" "L1-L60" "C-ABI generator workspace discovery cleanly partitions kept vs skipped crates.",
   LawEntry.mk "FerroLean.Src.Tools.MicroComCodeGenerator.RootFiles.ast_idl_type_contract" "designerAndDevTools" "src/tools/MicroCom.CodeGenerator/ast.rs" "L4-L29" "ast.rs (`Idl` + 10 more): 11 distinct declared types satisfy PropSlot state-update & reset laws.",
   LawEntry.mk "FerroLean.Src.Tools.MicroComCodeGenerator.RootFiles.cpp_module_exports_contract" "designerAndDevTools" "src/tools/MicroCom.CodeGenerator/cpp.rs" "L8-L28" "cpp.rs: 4 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing.",
@@ -101,7 +102,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_lib_normalize_prefix_idempotent" "Tools/CargoFerro" "src/tools/cargo-ferro/lib.rs" "L1-L80" "cargo-ferro normalize_args strips a leading cargo subcommand `ferro` prefix idempotently.",
   LawEntry.mk "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_main_exit_code_bounded" "Tools/CargoFerro" "src/tools/cargo-ferro/main.rs" "L1-L15" "cargo-ferro main entrypoint maps Ok/Err cleanly to bounded process exit codes.",
   LawEntry.mk "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_sccache_split_incremental_monotone" "Tools/CargoFerro" "src/tools/cargo-ferro/sccache.rs" "L36-L100" "cargo-ferro build_cargo_plan disables profile incremental globally and emits 2*k per-package split-incremental overrides.",
-  LawEntry.mk "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_workspace_member_partition" "Tools/CargoFerro" "src/tools/cargo-ferro/workspace.rs" "L1-L120" "cargo-ferro workspace discovery cleanly partitions editable app packages vs FerroUI framework packages."
+  LawEntry.mk "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_workspace_member_partition" "Tools/CargoFerro" "src/tools/cargo-ferro/workspace.rs" "L1-L120" "cargo-ferro workspace discovery cleanly partitions editable app packages vs FerroUI framework packages.",
+  LawEntry.mk "FerroLean.Src.FerroUIDiagnostics.FilesPart03.diagnostics_views_memory_page_top_classes_bound" "designerAndDevTools" "src/FerroUI.Diagnostics/diagnostics/views/memory_page.rs" "L13-L69" "MemoryPage caps visual-tree class reporting at TOP_CLASSES = 15."
 ]
 
 end FerroLean.Registry.DesignerAndDevToolsPart04

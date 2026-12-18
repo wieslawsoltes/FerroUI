@@ -1,7 +1,7 @@
 //! Native nullable search roots/callables preserve source virtual and iterator contracts.
 use crate::markup_extension_tests::run;
 use ferrodock_model::{core::*, FactoryBase, FactoryBaseImpl};
-use ferrodock_model_ferro::{
+use ferrodock::model::{
     DockablePredicateReference, DockableQueryEnumeratorReference, DockableQueryReference,
     FactoryBaseReference, IFactoryMetadata,
 };

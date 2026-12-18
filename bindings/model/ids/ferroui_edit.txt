@@ -641,3 +641,5 @@
 640	method ferroui_edit::VisualLineElementTextRunProperties::snapshot
 641	constructor ferroui_edit::VisualLineLinkText::new
 642	constructor ferroui_edit::VisualLineText::new
+643	method ferroui_edit::TextEditor::load_file
+644	method ferroui_edit::TextEditor::save_file

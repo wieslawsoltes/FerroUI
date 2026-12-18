@@ -30,7 +30,7 @@ impl FerroObjectImpl for NumericUpDownAutomationPeer {
             if let Some(this) = weak.upgrade() {
                 this.owner_property_changed(e);
             }
-        });
+        }).detach();
     }
 }
 
