@@ -100,7 +100,7 @@ impl VisualImpl for InputPaneAwareDecorator {
 
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
-        if let Some(top_level) = e.root().cast::<TopLevel>() {
+        if let Some(top_level) = e.root_visual().cast::<TopLevel>() {
             top_level.input_pane_aware_view_attached(false);
         }
         let subscription = this.input_pane_state_changed.borrow_mut().take();
