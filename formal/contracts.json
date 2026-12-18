@@ -58953,6 +58953,30 @@
       "file": "src/iOS/FerroUI.iOS/ios_share.rs",
       "law": "FerroLean.Src.IOS.FerroUIIOS.Share.ios_share_items_nonempty_iff_any_source",
       "pattern": "pub fn share_items\\(package: &DataPackage\\) -> Vec<ShareItem>"
+    },
+    {
+      "id": "native.ferro_ui_native.frn_share_picker_header",
+      "file": "native/FerroUI.Native/src/OSX/FrnSharePicker.h",
+      "law": "FerroLean.Native.FerroUINative.SharePicker.frn_share_picker_fail_closed_empty_or_detached",
+      "pattern": "@interface FrnSharePicker : NSObject"
+    },
+    {
+      "id": "native.ferro_ui_native.frn_share_picker_impl",
+      "file": "native/FerroUI.Native/src/OSX/FrnSharePicker.mm",
+      "law": "FerroLean.Native.FerroUINative.SharePicker.frn_share_picker_reports_once",
+      "pattern": "@implementation FrnSharePicker"
+    },
+    {
+      "id": "src.ferro_ui_native.macos_share_module",
+      "file": "src/FerroUI.Native/mac_os_share.rs",
+      "law": "FerroLean.Src.FerroUINative.Share.macos_share_requires_feature_and_top_level",
+      "pattern": "use ferroui_base::platform::\\{IShareImpl, ShareError, ShareRequest, ShareResult\\};"
+    },
+    {
+      "id": "src.ferro_ui_desktop.share_feature_gate",
+      "file": "src/FerroUI.Desktop/Cargo.toml",
+      "law": "FerroLean.Src.FerroUIDesktop.Root.desktop_macos_renderer_branches_mutually_exclusive",
+      "pattern": "share = \\[[^\\]]*\"ferroui-native/share\""
     }
   ]
 }

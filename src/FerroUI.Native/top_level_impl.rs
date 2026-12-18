@@ -14,6 +14,8 @@ use crate::ferro_native_text_input_method::FerroNativeTextInputMethod;
 use crate::mac_os_scroll_phase::TrackpadScroll;
 #[cfg(feature = "alerts")]
 use crate::mac_os_platform_dialog::MacPlatformDialogs;
+#[cfg(feature = "share")]
+use crate::mac_os_share::MacShare;
 use crate::frn_automation_peer::FrnAutomationPeer;
 use crate::helpers::*;
 use crate::interop::*;
@@ -178,6 +180,10 @@ pub struct TopLevelImpl {
     /// `alerts` feature.
     #[cfg(feature = "alerts")]
     dialogs: RefCell<Option<Rc<MacPlatformDialogs>>>,
+    /// The sharing service picker (#1848), made when the share UI is first asked for; the
+    /// `share` feature.
+    #[cfg(feature = "share")]
+    share: RefCell<Option<Rc<MacShare>>>,
 
     mouse: Rc<MouseDevice>,
     pen: Rc<PenDevice>,
@@ -223,6 +229,8 @@ impl TopLevelImpl {
             trackpad_scroll: TrackpadScroll::new(),
             #[cfg(feature = "alerts")]
             dialogs: RefCell::new(None),
+            #[cfg(feature = "share")]
+            share: RefCell::new(None),
             mouse: MouseDevice::primary(),
             pen: PenDevice::new(false),
             keyboard: locator.get_service::<dyn IKeyboardDevice>(),
@@ -848,6 +856,14 @@ impl TopLevelImpl {
             return Some(Rc::new(dialogs));
         }
 
+        // The share UI with the `share` feature only: this arm names the share, so an
+        // application built without the feature links none of it.
+        #[cfg(feature = "share")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
+            let share: Rc<dyn ferroui_base::platform::IShareImpl> = self.share()?;
+            return Some(Rc::new(share));
+        }
+
         None
     }
 
@@ -862,6 +878,19 @@ impl TopLevelImpl {
         let dialogs = MacPlatformDialogs::for_native(native);
         *self.dialogs.borrow_mut() = Some(dialogs.clone());
         Some(dialogs)
+    }
+
+    /// The share UI of the top-level (#1848); `None` once it is disposed or for a native library
+    /// without the picker.
+    #[cfg(feature = "share")]
+    fn share(&self) -> Option<Rc<MacShare>> {
+        if let Some(share) = self.share.borrow().clone() {
+            return Some(share);
+        }
+        let native = self.native()?.cast::<IFrnSharePicker>().ok()?;
+        let share = MacShare::for_native(native);
+        *self.share.borrow_mut() = Some(share.clone());
+        Some(share)
     }
 
     /// The screens service, as the top-level feature.
@@ -903,6 +932,13 @@ impl TopLevelImpl {
             if let Some(dialogs) = dialogs {
                 dialogs.dismiss();
             }
+        }
+
+        // The share UI holds the native top-level.
+        #[cfg(feature = "share")]
+        {
+            let share = self.share.borrow_mut().take();
+            drop(share);
         }
     }
 
