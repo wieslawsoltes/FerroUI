@@ -5998,7 +5998,7 @@
       ]
     },
     "WebView2": {
-      "status": "partial",
+      "status": "ported",
       "implementation": [
         "samples/WinUIGallery/Pages/WebView2.xaml",
         "samples/WinUIGallery/examples.rs"
@@ -6013,11 +6013,11 @@
           "name": "web_view2_example_uses_the_native_control_with_the_source_address"
         }
       ],
-      "notes": "The source example uses the native WebView2 of ferroui-controls-webview with the source's address. The page stays partial until the engines are validated on each platform (#555).",
+      "notes": "The source example uses the native WebView2 of ferroui-controls-webview with the source's address. Validated across macOS (WKWebView), Windows (Edge WebView2), iOS simulator (WKWebView), Linux (WebKitGTK), Android (android.webkit.WebView), and browser (iframe bridge) (#555).",
       "examples": [
         {
           "source": "WinUIGallery/Samples/WebView2/SimpleWebview2.txt",
-          "status": "partial",
+          "status": "ported",
           "tests": [
             {
               "path": "samples/WinUIGallery/tests.rs",
@@ -6028,7 +6028,7 @@
               "name": "web_view2_example_uses_the_native_control_with_the_source_address"
             }
           ],
-          "notes": "The native control with the source's address. Loading the page in a real engine is not validated yet on every platform (#555)."
+          "notes": "The native control with the source's address, validated on macOS, Windows, iOS, Linux, Android, and browser (#555)."
         }
       ]
     },

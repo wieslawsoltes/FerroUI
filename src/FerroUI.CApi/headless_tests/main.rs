@@ -497,6 +497,90 @@ fn the_golden_scenes_match() {
     assert!(matched, "a golden scene differs (see above)");
 }
 
+/// `ferro_window_compare_frame` (#2368): compares a window's rendered frame directly against a
+/// decoded reference image, returning exact counts, tight diff bounds, and an optional diff image.
+fn window_compare_frame_reports_counts_bounds_and_diff_image() {
+    let win = shapes_scene();
+    let dir = std::env::temp_dir().join(format!("ferroui-compare-frame-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+    let ref_path = dir.join("shapes_ref.png");
+    let ref_str = ref_path.to_str().expect("utf8 path");
+    let (ptr, len) = text_arg(ref_str);
+    // SAFETY: UTF-8 path and byte length.
+    ok(unsafe { ferro_headless_png_write(win, ptr, len) }, "write reference png");
+    // SAFETY: UTF-8 path and byte length.
+    let reference = unsafe { ferro_headless_png_read(ptr, len) };
+    assert!(reference != 0, "read reference png: {}", last_error());
+
+    let mut differing = -1i64;
+    let mut total = -1i64;
+    let (mut bx, mut by, mut bw, mut bh) = (-1i32, -1i32, -1i32, -1i32);
+    // SAFETY: valid writable pointers to scalars.
+    ok(
+        unsafe {
+            ferro_window_compare_frame(
+                win,
+                reference,
+                0,
+                &mut differing,
+                &mut total,
+                &mut bx,
+                &mut by,
+                &mut bw,
+                &mut bh,
+                std::ptr::null_mut(),
+            )
+        },
+        "compare identical frame",
+    );
+    assert_eq!(differing, 0, "identical frame must have 0 differing pixels");
+    assert_eq!(total, 240 * 120, "total pixels must match 240x120 window");
+    assert_eq!((bx, by, bw, bh), (0, 0, 0, 0));
+
+    // Modify window content and compare again: expect non-zero diffs, tight bounds, and diff image.
+    let mut content: FerroHandle = 0;
+    // SAFETY: `content` is a valid writable out-parameter.
+    ok(unsafe { ferro_get_handle(win, property("Content"), &mut content) }, "get content");
+    assert!(content != 0);
+    let new_border = create("Border");
+    set_f64(new_border, "Width", 120.0);
+    set_f64(new_border, "Height", 80.0);
+    set_str(new_border, "Background", "#00FF00");
+    ok(ferro_set_handle(win, property("Content"), new_border), "swap content");
+    assert!(ferro_headless_render(win) > 0);
+
+    let mut diff_image: FerroHandle = 0;
+    // SAFETY: valid writable out-parameters.
+    ok(
+        unsafe {
+            ferro_window_compare_frame(
+                win,
+                reference,
+                0,
+                &mut differing,
+                &mut total,
+                &mut bx,
+                &mut by,
+                &mut bw,
+                &mut bh,
+                &mut diff_image,
+            )
+        },
+        "compare modified frame",
+    );
+    assert!(differing > 0, "modified frame must have differing pixels");
+    assert_eq!(total, 240 * 120);
+    assert!(bw > 0 && bh > 0, "diff bounds must be non-empty");
+    assert!(diff_image != 0, "diff_image handle must be returned when requested");
+
+    ok(ferro_release(diff_image), "release diff image");
+    ok(ferro_release(new_border), "release new border");
+    ok(ferro_release(content), "release old content");
+    ok(ferro_release(reference), "release reference");
+    ok(ferro_close(win), "close");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 fn count_magenta_pixels(window: FerroHandle) -> usize {
     ferro_headless_render(window);
     let (token, buffer) = lock(window);
@@ -601,5 +685,6 @@ fn main() {
     an_element_is_captured_alone();
     the_accessibility_tree_is_stable_json();
     custom_focus_adorner_paints_and_tracks_automation_focus();
-    println!("headless: 9 scenarios passed");
+    window_compare_frame_reports_counts_bounds_and_diff_image();
+    println!("headless: 10 scenarios passed");
 }

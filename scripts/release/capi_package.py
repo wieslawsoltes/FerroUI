@@ -73,6 +73,30 @@ IOS_TARGETS = ("aarch64-apple-ios", "aarch64-apple-ios-sim", "x86_64-apple-ios")
 IOS_FEATURES = ["--no-default-features", "--features", "type-tables"]
 # The C tests of the ABI need no window; the other samples call `ferro_app_run`.
 IOS_SAMPLES = ("abi_test.c", "gauge.h")
+# Browser WebAssembly (`wasm32-unknown-emscripten`, #2371): static libraries only (no `cdylib`
+# because Emscripten `-sSIDE_MODULE=2` clashes with `-sWASM_BINDGEN -sMODULARIZE -sEXPORT_ES6`).
+WASM_TARGET = "wasm32-unknown-emscripten"
+WASM_FULL_FEATURES = ["--no-default-features", "--features", "browser,type-tables,areas"]
+WASM_BY_USE_FEATURES = ["--no-default-features", "--features", "browser"]
+# Base Emscripten link flags required to link `libferroui.a` into a browser ES module matching
+# `.cargo/config.toml` and `ferroui.js` / `ferroui-loader.js`.
+WASM_EMCC_BASE_FLAGS = (
+    "-fwasm-exceptions",
+    "-mbulk-memory",
+    "-mmutable-globals",
+    "-msign-ext",
+    "-mnontrapping-fptoint",
+    "-sWASM_BINDGEN",
+    "-sMODULARIZE",
+    "-sEXPORT_ES6",
+    "-sENVIRONMENT=web",
+    "-sALLOW_MEMORY_GROWTH=1",
+    "-sSTACK_SIZE=8MB",
+    "-sMAX_WEBGL_VERSION=2",
+    "-sGL_ENABLE_GET_PROC_ADDRESS=1",
+    "-sINVOKE_RUN=0",
+    "-sERROR_ON_UNDEFINED_SYMBOLS=0",
+)
 # The crates whose native libraries are compiled into the library, with the notice of each.
 NATIVE_NOTICES = (
     ("skia-bindings", "Skia", "skia-LICENSE",
@@ -113,6 +137,8 @@ def kind(target):
         return "ios"
     if "windows" in target:
         return "windows"
+    if "wasm32" in target:
+        return "wasm"
     return "linux"
 
 
@@ -146,6 +172,8 @@ def file_names(system):
         return "ferroui_capi.lib", "ferroui_capi.dll", "ferroui_capi.dll.lib"
     if system in ("macos", "ios"):
         return "libferroui_capi.a", "libferroui_capi.dylib", None
+    if system == "wasm":
+        return "libferroui_capi.a", None, None
     return "libferroui_capi.a", "libferroui_capi.so", None
 
 
@@ -204,7 +232,7 @@ def place_libraries(system, abi, full_dir, by_use_static, lib):
     shutil.copy2(os.path.join(full_dir, static), os.path.join(lib, "libferroui.a"))
     shutil.copy2(by_use_static, os.path.join(lib, "libferroui-by-use.a"))
     names.update(static="libferroui.a", by_use="libferroui-by-use.a")
-    if system == "ios":
+    if system in ("ios", "wasm"):
         return names
     if system == "macos":
         versioned, plain = f"libferroui.{abi}.dylib", "libferroui.dylib"
@@ -680,6 +708,114 @@ def package_xcframework(out, profile, libs_from):
     return 0
 
 
+def wasm_emcc_flags(native_libs):
+    """Link flags for linking a C/C++ program with `em++` against the prebuilt browser archive (#2371)."""
+    flags = list(WASM_EMCC_BASE_FLAGS)
+    for flag in link_flags(native_libs):
+        if flag not in flags:
+            flags.append(flag)
+    return flags
+
+
+def command_version(command):
+    """First line of `<command> --version`, or `(not found)` if unavailable."""
+    try:
+        out = subprocess.run([command, "--version"], capture_output=True, text=True, check=True).stdout
+        return out.strip().splitlines()[0] if out.strip() else ""
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        return "(not found)"
+
+
+def wasm_toolchain_info(target, profile):
+    """Exact toolchain versions used to produce static wasm32-unknown-emscripten archives (#2371)."""
+    return {
+        "target": target,
+        "profile": profile,
+        "rustc": command_version("rustc"),
+        "emcc": command_version("emcc"),
+        "wasm_bindgen": command_version("wasm-bindgen"),
+    }
+
+
+def package_wasm(out, target, profile, libs_from):
+    """Builds and packages `ferroui-capi-<version>-wasm32-unknown-emscripten.tar.gz` (#2371)."""
+    version = framework_version()
+    name = f"ferroui-capi-{version}-{target}"
+    out = os.path.abspath(out)
+    folder = fresh(os.path.join(out, name))
+    os.makedirs(os.path.join(folder, "lib"))
+    stage = os.path.join(out, "stage-" + target)
+    os.makedirs(stage, exist_ok=True)
+    static, _, _ = file_names("wasm")
+
+    if libs_from:
+        full_dir = os.path.join(libs_from, "full")
+        by_use_static = os.path.join(libs_from, "by-use-" + static)
+        native = json.load(open(os.path.join(libs_from, "native-libs.json"), encoding="utf-8"))
+    else:
+        built = output_dir(target, True, profile)
+        # Build staticlib only (`--crate-type staticlib`) so Cargo never links `cdylib` (`-sSIDE_MODULE=2`).
+        build(target, True, profile, WASM_BY_USE_FEATURES, [], crate_type="staticlib")
+        by_use_static = os.path.join(stage, "by-use-" + static)
+        shutil.copy2(os.path.join(built, static), by_use_static)
+        native = build(target, True, profile, WASM_FULL_FEATURES, [], crate_type="staticlib")
+        full_dir = os.path.join(stage, "full")
+        os.makedirs(full_dir, exist_ok=True)
+        shutil.copy2(os.path.join(built, static), os.path.join(full_dir, static))
+
+    with open(os.path.join(stage, "native-libs.json"), "w", encoding="utf-8") as file:
+        json.dump(native, file)
+    place_libraries("wasm", abi_version(), full_dir, by_use_static, os.path.join(folder, "lib"))
+
+    include = os.path.join(folder, "include")
+    os.makedirs(include)
+    shutil.copy2(os.path.join(ROOT, "src", "FerroUI.CApi", "include", "ferroui.h"), include)
+    shutil.copy2(os.path.join(ROOT, "src", "FerroUI.CApi", "include", "ferroui_helpers.h"), include)
+    shutil.copy2(os.path.join(ROOT, "bindings", "cpp", "full", "ferroui.hpp"), include)
+
+    # Build/bundle the browser host JS assets (`ferroui.js`, `storage.js`, `ferroui-sw.js`, `ferroui-loader.js`).
+    # `src/Browser/FerroUI.Browser/webapp/build.js` emits bundled assets to `src/Browser/FerroUI.Browser/dist`.
+    run(["node", os.path.join(ROOT, "scripts", "browser", "build-webapp.mjs"), "build"], cwd=ROOT)
+    web = os.path.join(folder, "web")
+    os.makedirs(web)
+    webapp_dist = os.path.join(ROOT, "src", "Browser", "FerroUI.Browser", "dist")
+    for js_file in ("ferroui.js", "storage.js", "ferroui-sw.js"):
+        src = os.path.join(webapp_dist, js_file)
+        if not os.path.isfile(src):
+            raise SystemExit(f"missing built browser host script: {src}")
+        shutil.copy2(src, os.path.join(web, js_file))
+    loader_src = os.path.join(ROOT, "scripts", "browser", "threads", "ferroui-loader.js")
+    if not os.path.isfile(loader_src):
+        raise SystemExit(f"missing browser module loader script: {loader_src}")
+    shutil.copy2(loader_src, os.path.join(web, "ferroui-loader.js"))
+
+    share = os.path.join(folder, "share", "ferroui")
+    shutil.copytree(os.path.join(ROOT, "bindings", "osprey", "full"), os.path.join(share, "osprey"))
+    shutil.copytree(os.path.join(ROOT, "bindings", "osprey", "runtime"), os.path.join(share, "osprey", "runtime"))
+    os.makedirs(os.path.join(share, "model"))
+    shutil.copy2(os.path.join(ROOT, "bindings", "model", "ferroui-api.json"), os.path.join(share, "model"))
+
+    with open(os.path.join(share, "emcc-flags.txt"), "w", encoding="utf-8") as file:
+        file.write("\n".join(wasm_emcc_flags(native)) + "\n")
+    with open(os.path.join(share, "toolchain.json"), "w", encoding="utf-8") as file:
+        json.dump(wasm_toolchain_info(target, profile), file, indent=2)
+        file.write("\n")
+
+    samples = os.path.join(share, "samples")
+    os.makedirs(samples)
+    shutil.copy2(os.path.join(ROOT, "samples", "CApi", "browser_hello.c"), samples)
+    shutil.copy2(os.path.join(ROOT, "samples", "CApi", "browser", "index.html"), samples)
+    shutil.copy2(os.path.join(ROOT, "samples", "CApi", "browser", "build.sh"), samples)
+    os.chmod(os.path.join(samples, "build.sh"), 0o755)
+
+    shutil.copy2(os.path.join(ROOT, "LICENSE"), folder)
+    shutil.copy2(os.path.join(ROOT, "NOTICE.md"), folder)
+    with open(os.path.join(folder, "THIRD-PARTY.md"), "w", encoding="utf-8") as file:
+        file.write(third_party_text(third_party_crates(target, True, WASM_FULL_FEATURES)))
+    report(os.path.join(folder, "lib"), write_archive(out, folder, name, "wasm"))
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", required=True, help="where the folder and the archive go")
@@ -701,6 +837,9 @@ def main():
     system = kind(target)
     if system == "ios":
         raise SystemExit("the iOS targets are packaged together: --xcframework")
+    if system == "wasm":
+        wasm_profile = "browser" if options.profile == "dist" else options.profile
+        return package_wasm(options.out, target, wasm_profile, options.libs_from)
     version, abi = framework_version(), abi_version()
     name = f"ferroui-capi-{version}-{target}"
     out = os.path.abspath(options.out)

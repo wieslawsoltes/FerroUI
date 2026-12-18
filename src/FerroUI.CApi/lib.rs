@@ -273,7 +273,7 @@ pub use host_types::*;
 pub use compiled::ferro_compiled_load;
 pub use app::{ferro_app_run, ferro_close, ferro_quit, ferro_show};
 #[cfg(any(feature = "headless", feature = "capture"))]
-pub use app::ferro_window_capture_png;
+pub use app::{ferro_window_capture_png, ferro_window_compare_frame};
 #[cfg(feature = "app-name")]
 pub use app_name::ferro_app_set_name;
 pub use hosted::{
@@ -464,6 +464,14 @@ pub const FERRO_ACCESS_DENIED: FerroStatus = -18;
 /// main context of GLib, which a GTK host (a Flutter application) runs. Without it they come
 /// through [`ferro_app_pump`] and [`ferro_app_wait_handle`]. Ignored elsewhere.
 pub const FERRO_HOSTED_GLIB: i64 = 1;
+/// A flag of [`ferro_app_init_hosted`] in the browser (`wasm32-unknown-emscripten`): enable the
+/// DOM accessibility tree immediately (`BrowserAccessibilityMode::Enabled`) instead of waiting for
+/// the hidden activation button (#2371). Ignored elsewhere.
+pub const FERRO_HOSTED_ACCESSIBILITY_ENABLED: i64 = 1 << 1;
+/// A flag of [`ferro_app_init_hosted`] in the browser (`wasm32-unknown-emscripten`): allow
+/// software WebGL contexts (`fail_if_major_performance_caveat = false`), such as SwiftShader on
+/// headless CI runners (#2371). Ignored elsewhere.
+pub const FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL: i64 = 1 << 2;
 /// [`ferro_app_next_wake`]: nothing is scheduled; the wake callback tells when that changes.
 pub const FERRO_WAKE_NONE: i64 = 9223372036854775807;
 /// [`ferro_app_loop_kind`]: the host's loop of the system (the run loop of the main thread, the
