@@ -558,6 +558,11 @@
       "path": "ferroui_view::prelude::NavigationViewProps::is_title_bar_auto_padding_enabled",
       "kind": "trait_method",
       "reason": "Rust consuming `self` fluent builder helper generated for `NavigationView::is_title_bar_auto_padding_enabled_property` (#1394); C ABI callers set the property directly through the generated `NavigationView` setters and property IDs."
+    },
+    {
+      "path": "ferroui_vello::DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES",
+      "kind": "const",
+      "reason": "Target-conditional default GPU image texture budget constant (`#[cfg(target_family = \"wasm\")]` vs desktop) added in #1910; configured through `VelloOptions`."
     }
   ]
 }

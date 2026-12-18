@@ -12528,7 +12528,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       },
@@ -13417,7 +13419,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       }
@@ -15983,7 +15987,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       },
@@ -16185,7 +16191,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       },
@@ -16387,7 +16395,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       },
@@ -18576,7 +18586,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       },
