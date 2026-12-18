@@ -35,8 +35,8 @@ GROUPS = {
     # controls written in another language (section 34). Before `controls`, whose `ferro_class_`
     # the input calls of a class would otherwise fall under.
     "input": ("ferro_event_value", "ferro_event_text", "ferro_event_set_handled", "ferro_event_source",
-              "ferro_event_capture", "ferro_focus_move", "ferro_subscribe_routes", "ferro_class_on_input",
-              "ferro_class_set_text_input", "ferro_text_input_set_caret"),
+              "ferro_event_capture", "ferro_focus_move", "ferro_focus_set_adorner", "ferro_subscribe_routes",
+              "ferro_class_on_input", "ferro_class_set_text_input", "ferro_text_input_set_caret"),
     # The accessibility of controls written in another language (section 35). Before `controls`, whose
     # `ferro_class_` the automation call of a class would otherwise fall under.
     "accessibility": ("ferro_automation_", "ferro_class_set_automation"),
@@ -85,7 +85,7 @@ GROUPS = {
     "composition-animations": ("ferro_composition_",),
     # The headless API: deterministic rendering, frames, input and the testing calls (#2042), and
     # the capture of a window to PNG (section 37), which the area `capture` extends to shown windows.
-    "headless": ("ferro_headless_", "ferro_window_capture_png"),
+    "headless": ("ferro_headless_", "ferro_window_capture_png", "ferro_window_compare_frame"),
     # The capture of a shown window from the renderer that drew it (section 37.11, #2257): no calls of
     # its own; it extends `ferro_window_capture_png` of `headless` (`extends` of its area).
     "capture": (),
@@ -197,7 +197,7 @@ AREAS = [
     # the operating system, read back from their GPU renderer. Like `headless`, a default feature of its
     # own, not one of `areas`, whose builds have no renderer.
     {"name": "capture", "prefixes": list(GROUPS["capture"]), "crate": None, "features": ["capture"],
-     "default": False, "calls": False, "extends": ["ferro_window_capture_png"],
+     "default": False, "calls": False, "extends": ["ferro_window_capture_png", "ferro_window_compare_frame"],
      "budget_bytes": 32768,
      "budget_rule": "28,638 bytes of sections measured (2026-12-13, release, macOS arm64, vcheck --size, capi/2257-capture-shown 53a6cc354 on the headless stack 2042) + 10 %, rounded up to 4 KiB"},
     {"name": "app-name", "prefixes": list(GROUPS["app-name"]), "crate": None, "features": ["app-name"],

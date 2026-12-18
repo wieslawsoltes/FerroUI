@@ -1,0 +1,76 @@
+<Styles xmlns="https://github.com/ferroui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:FerroDock.Ferro.Controls"
+        x:Class="FerroDock.Ferro.Themes.Fluent.DockFluentTheme">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="ferres://FerroDock/controls/proportional_stack_panel/ProportionalStackPanelSplitter.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/ControlStrings.xaml" />
+        <ResourceInclude Source="/themes/fluent/Accents/Fluent.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/WindowChromeResources.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/WindowDrawnDecorations.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/ScrollViewer.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/DocumentTabStripItem.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/DocumentTabStrip.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/DockCommandBarHost.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/DockSelectorOverlay.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/MdiDocumentWindow.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/MdiDocumentControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/ToolTabStripItem.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/ToolTabStrip.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/DockTarget.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/GlobalDockTarget.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/DocumentControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/ToolChromeControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/ToolControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/ToolPinItemControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/ToolPinnedControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/DockDockControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/DocumentContentControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/DocumentDockControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/PinnedDockControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/ProportionalDockControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/StackDockControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/GridDockControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/WrapDockControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/UniformGridDockControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/RootDockControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/ToolContentControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/ToolDockControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/SplitViewDockControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/DockControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/ManagedWindowLayer.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/HostWindowTitleBar.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/HostWindow.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/BusyOverlayControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/DialogOverlayControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/ConfirmationOverlayControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/OverlayLayerStyles.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/OverlayLayerDefaults.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/OverlayDataTemplates.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/DialogShellControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/ConfirmationDialogControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/DragPreviewControl.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/DragPreviewWindow.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/PinnedDockWindow.xaml" />
+        <ResourceInclude Source="/themes/fluent/Controls/DockAdornerWindow.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+
+      <!-- Keep compact density styles outside merged dictionaries so they can be activated by theme API. -->
+      <ResourceInclude x:Key="CompactStyles" Source="/themes/fluent/DensityStyles/Compact.xaml" />
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <Style Selector="controls|ManagedWindowLayer controls|ToolChromeControl" x:DataType="controls:ToolChromeControl">
+    <Setter Property="Template">
+      <ControlTemplate x:DataType="controls:ToolChromeControl">
+        <ContentPresenter Background="{TemplateBinding Background}"
+                          BorderBrush="{TemplateBinding BorderBrush}"
+                          BorderThickness="{TemplateBinding BorderThickness}"
+                          Content="{TemplateBinding Content}"
+                          Padding="{TemplateBinding Padding}" />
+      </ControlTemplate>
+    </Setter>
+  </Style>
+</Styles>
