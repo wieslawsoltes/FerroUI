@@ -59,7 +59,9 @@ application. An Osprey developer builds it with the variables of its README, fro
 ### 1.2 For other languages: prebuilt libraries
 
 One archive per target, attached to the GitHub release: `ferroui-capi-<version>-<target>.tar.gz` (`.zip` on
-Windows).
+Windows and iOS), including the browser WebAssembly target `wasm32-unknown-emscripten` (`lib/libferroui.a`,
+`lib/libferroui-by-use.a`, `include/ferroui.h`, `web/ferroui.js`, `web/ferroui-loader.js`,
+`share/ferroui/emcc-flags.txt`, `share/ferroui/toolchain.json`, and `share/ferroui/samples/browser_hello.c`; #2371).
 
 ```text
 ferroui-capi-0.7.0-aarch64-apple-darwin/
