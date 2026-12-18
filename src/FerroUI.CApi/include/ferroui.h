@@ -19,6 +19,16 @@
 // through [`ferro_app_pump`] and [`ferro_app_wait_handle`]. Ignored elsewhere.
 #define FERRO_HOSTED_GLIB 1
 
+// A flag of [`ferro_app_init_hosted`] in the browser (`wasm32-unknown-emscripten`): enable the
+// DOM accessibility tree immediately (`BrowserAccessibilityMode::Enabled`) instead of waiting for
+// the hidden activation button (#2371). Ignored elsewhere.
+#define FERRO_HOSTED_ACCESSIBILITY_ENABLED (1 << 1)
+
+// A flag of [`ferro_app_init_hosted`] in the browser (`wasm32-unknown-emscripten`): allow
+// software WebGL contexts (`fail_if_major_performance_caveat = false`), such as SwiftShader on
+// headless CI runners (#2371). Ignored elsewhere.
+#define FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL (1 << 2)
+
 // [`ferro_app_next_wake`]: nothing is scheduled; the wake callback tells when that changes.
 #define FERRO_WAKE_NONE 9223372036854775807
 
@@ -3130,7 +3140,8 @@ int64_t ferro_headless_compare(FerroHandle actual,
 // thread of the windows on Windows and Linux. On macOS the platform does not install its
 // application delegate, its menu or its process name: those belong to the host.
 //
-// `flags` is `0` or [`FERRO_HOSTED_GLIB`]. Once per process, and not after `ferro_app_run`
+// `flags` is `0` or a bitwise OR of [`FERRO_HOSTED_GLIB`], [`FERRO_HOSTED_ACCESSIBILITY_ENABLED`]
+// and [`FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL`]. Once per process, and not after `ferro_app_run`
 // ([`FERRO_INVALID_STATE`]). A build without a platform (without the feature `desktop`) runs
 // the managed loop of the framework: posted work, timers and frames work, views do not. UI
 // thread only.

@@ -26966,6 +26966,19 @@
       "pattern": "enum\\ Kind\\ \\{"
     },
     {
+      "id": "src.ferro_ui_c_api.hosted_browser_flags_decode_options",
+      "file": "src/FerroUI.CApi/hosted.rs",
+      "law": "FerroLean.Src.FerroUICApi.RootFiles.hosted_browser_flags_disjoint_and_decode_options",
+      "pattern": "pub\\(crate\\) const fn browser_options_from_flags\\(flags: i64\\) -> \\(bool, bool\\)"
+    },
+    {
+      "id": "src.ferro_ui_c_api.lib_hosted_browser_flag_constants",
+      "file": "src/FerroUI.CApi/lib.rs",
+      "law": "FerroLean.Src.FerroUICApi.RootFiles.hosted_browser_flags_disjoint_and_decode_options",
+      "pattern": "pub const FERRO_HOSTED_ACCESSIBILITY_ENABLED: i64 = 1 << 1;[\\s\\S]*?pub const FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL: i64 = 1 << 2;",
+      "dotall": true
+    },
+    {
       "id": "src.ferro_ui_c_api.capi_event_ids_model_dynamic_disjoint",
       "file": "src/FerroUI.CApi/ids.rs",
       "law": "FerroLean.Src.FerroUICApi.EventTablePayForUse.capi_event_ids_model_dynamic_disjoint",
