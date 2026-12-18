@@ -128,15 +128,6 @@
       "reason": "Closure parameter requires `Send + Sync`, mutable borrowed arguments, or complex captured signatures beyond the single-threaded C callback trampoline."
     },
     {
-      "id": "async-operation-pending",
-      "status": "exportable",
-      "match": {
-        "reason_contains": "completion pattern of #2073"
-      },
-      "max_items": 31,
-      "reason": "Async method returning a Future whose typed `ferro_operation_*` generated wrapper awaits model-format-2 async lowering."
-    },
-    {
       "id": "covered-by-hand-written-core",
       "status": "exportable",
       "match": {
@@ -181,7 +172,7 @@
         ],
         "reason_prefix": "not generated yet:"
       },
-      "max_items": 1339,
+      "max_items": 1351,
       "reason": "Exportable item using a parameter, optional, sequence, error, or view shape not yet emitted by the code generator."
     },
     {
@@ -574,11 +565,6 @@
       "reason": "Platform bitmap decoder trait returning crate-internal `Result<DecodedImage, Box<dyn Error>>` (#1943); internal decoding bridge."
     },
     {
-      "path": "ferroui_base::platform::IAsyncBitmapDecoder::decode",
-      "kind": "trait_method",
-      "reason": "Async platform bitmap decoder trait returning a Rust future (#1943); internal decoding bridge."
-    },
-    {
       "path": "ferroui_base::platform::set_platform_bitmap_decoder",
       "kind": "function",
       "reason": "Registers a Rust factory closure (`PlatformBitmapDecoderFactory`) for the platform bitmap decoder (#1943); internal platform wiring."
@@ -587,11 +573,6 @@
       "path": "ferroui_base::media::imaging::Bitmap::decode_to_size",
       "kind": "constructor",
       "reason": "Rust bitmap decoder constructor returning crate-internal error shape (#1943); C callers load bitmaps via `ferro_image_*` and `BitmapImage`."
-    },
-    {
-      "path": "ferroui_base::media::imaging::Bitmap::decode_async",
-      "kind": "static_method",
-      "reason": "Async Rust bitmap decode returning a Rust future (#1943); internal async helper."
     },
     {
       "path": "ferroui_base::media::imaging::BitmapImage::construct",
@@ -712,6 +693,11 @@
       "path": "ferroui_browser::interop::image_decoding_helper::take_pixels",
       "kind": "function",
       "reason": "Browser wasm-bindgen interop helper taking `JsValue` (#1985); browser JS bridge not part of desktop C ABI."
+    },
+    {
+      "path": "ferroui_vello::DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES",
+      "kind": "const",
+      "reason": "Target-conditional default GPU image texture budget constant (`#[cfg(target_family = \"wasm\")]` vs desktop) added in #1910; configured through `VelloOptions`."
     }
   ]
 }
