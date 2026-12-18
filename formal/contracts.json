@@ -58983,6 +58983,42 @@
       "file": "src/Windows/FerroUI.Win32/win32_share.rs",
       "law": "FerroLean.Src.Windows.FerroUIWin32.Share.win32_share_title_never_empty",
       "pattern": "pub\\(crate\\) struct ShareContent"
+    },
+    {
+      "id": "src.ferro_ui_browser.browser_share_content",
+      "file": "src/Browser/FerroUI.Browser/browser_share.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Share.browser_share_requires_support_and_activation",
+      "pattern": "pub\\(crate\\) struct ShareContent"
+    },
+    {
+      "id": "src.ferro_ui_browser.share_helper_js_bridge",
+      "file": "src/Browser/FerroUI.Browser/interop/share_helper.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Share.browser_share_helper_support_identity",
+      "pattern": "js_namespace = ShareHelper, js_name = isSupported"
+    },
+    {
+      "id": "src.ferro_ui_browser.share_ts_data_of",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/share.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Share.browser_share_filtered_files_bounded",
+      "pattern": "export function shareDataOf\\("
+    },
+    {
+      "id": "src.ferro_ui.share_facade_feature",
+      "file": "src/FerroUI/Cargo.toml",
+      "law": "FerroLean.Src.FerroUI.Facade.ferroui_facade_always_exports_core_triad",
+      "pattern": "share = \\[\"ferroui-desktop\\?/share\", \"ferroui-browser\\?/share\"\\]"
+    },
+    {
+      "id": "src.ferro_ui_capi_base.share_ui_theme_enum_conv",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip",
+      "pattern": "pub fn share_ui_theme_from\\(value: i32\\)"
+    },
+    {
+      "id": "src.ferro_ui_capi_controls.data_transfer_manager_selection_rect",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound",
+      "pattern": "pub unsafe extern \\\"C\\\" fn ferro_data_transfer_manager_selection_rect_of"
     }
   ]
 }

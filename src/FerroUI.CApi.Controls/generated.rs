@@ -48716,6 +48716,109 @@ pub extern "C" fn ferro_application_run_with_token(object: FerroHandle, token: F
     })
 }
 
+/// Calls `ferroui_controls::DataTransferManager::for_top_level` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_transfer_manager_for_top_level(top_level: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let top_level = shim::object::<::ferroui_controls::TopLevel>(top_level)?;
+        let result = ::ferroui_controls::DataTransferManager::for_top_level(&top_level);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_controls::DataTransferManager>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::DataTransferManager::is_supported` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_transfer_manager_is_supported(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::DataTransferManager, _>(this, |receiver| {
+            let result = ::ferroui_controls::DataTransferManager::is_supported(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::DataTransferManager::selection_rect_of` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_transfer_manager_selection_rect_of(element: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseRect, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let element = shim::object::<::ferroui_base::Visual>(element)?;
+        let result = ::ferroui_controls::DataTransferManager::selection_rect_of(&element);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseRect::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::DataRequest::data` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_request_data(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::DataRequest, _>(this, |receiver| {
+            let result = ::ferroui_controls::DataRequest::data(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_base::input::DataPackage>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::DataRequest::set_data` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_data_request_set_data(this: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let value = ::ferroui_capi_base::opaque::get_rc::<::ferroui_base::input::DataPackage>(value)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::DataRequest, _>(this, |receiver| {
+            ::ferroui_controls::DataRequest::set_data(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::DataRequest::fail_with_display_text` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_request_fail_with_display_text(this: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let value = unsafe { shim::text(value, value_length_) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::DataRequest, _>(this, |receiver| {
+            ::ferroui_controls::DataRequest::fail_with_display_text(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::DataRequest::get_deferral` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_request_get_deferral(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::DataRequest, _>(this, |receiver| {
+            let result = ::ferroui_controls::DataRequest::get_deferral(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::DataRequestDeferral>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::DataRequestDeferral::complete` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_data_request_deferral_complete(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_controls::DataRequestDeferral>(this)?;
+        ::ferroui_controls::DataRequestDeferral::complete(receiver);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::Window::new` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_window_new(out: *mut FerroHandle) -> FerroStatus {

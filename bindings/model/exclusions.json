@@ -550,6 +550,116 @@
       "reason": "Rust convenience constructor taking `Option<url::Url>` (#2361); C callers construct `AsyncSvgImage` via `ferro_async_svg_image_from_request`."
     },
     {
+      "path": "ferroui_base::platform::IShareImpl::show_share_ui",
+      "kind": "trait_method",
+      "reason": "Platform share trait method returning a Rust `LocalBoxFuture` (#1914); internal platform bridge not exported directly in the C header."
+    },
+    {
+      "path": "ferroui_base::input::DataPackagePropertySet::content_source_web_link",
+      "kind": "method",
+      "reason": "Returns external `url::Url` for share package metadata (#1914); string link accessors are exposed where plain UTF-8 applies."
+    },
+    {
+      "path": "ferroui_base::input::DataPackagePropertySet::set_content_source_web_link",
+      "kind": "method",
+      "reason": "Takes external `url::Url` for share package metadata (#1914); external `Url` type has no direct C shape."
+    },
+    {
+      "path": "ferroui_base::input::DataPackage::properties",
+      "kind": "method",
+      "reason": "Returns borrowed `&DataPackagePropertySet` tied to the Rust `DataPackage` lifetime (#1914); non-Clone borrow cannot escape across C ABI."
+    },
+    {
+      "path": "ferroui_base::input::DataPackage::requested_operation",
+      "kind": "method",
+      "reason": "Returns `DataPackageOperation` bitflags alias (#1914) without a direct syn-expanded C shape."
+    },
+    {
+      "path": "ferroui_base::input::DataPackage::set_requested_operation",
+      "kind": "method",
+      "reason": "Takes `DataPackageOperation` bitflags alias (#1914) without a direct syn-expanded C shape."
+    },
+    {
+      "path": "ferroui_base::input::DataPackage::set_web_link",
+      "kind": "method",
+      "reason": "Takes external `url::Url` for share payloads (#1914); external `Url` type has no direct C shape."
+    },
+    {
+      "path": "ferroui_base::input::DataPackage::web_link",
+      "kind": "method",
+      "reason": "Returns external `url::Url` for share payloads (#1914); external `Url` type has no direct C shape."
+    },
+    {
+      "path": "ferroui_base::input::DataPackage::set_application_link",
+      "kind": "method",
+      "reason": "Takes external `url::Url` for share payloads (#1914); external `Url` type has no direct C shape."
+    },
+    {
+      "path": "ferroui_base::input::DataPackage::application_link",
+      "kind": "method",
+      "reason": "Returns external `url::Url` for share payloads (#1914); external `Url` type has no direct C shape."
+    },
+    {
+      "path": "ferroui_base::input::DataPackage::encoded_bitmap",
+      "kind": "method",
+      "reason": "Returns `Option<Result<Vec<u8>, Error>>` for lazy bitmap encoding (#1914); nested Result/Error shape is not lowered by the C ABI generator."
+    },
+    {
+      "path": "ferroui_base::input::DataPackage::set_storage_items",
+      "kind": "method",
+      "reason": "Takes an iterator of `Rc<dyn IStorageItem>` (#1914); generic trait-object iterator has no direct flat C representation."
+    },
+    {
+      "path": "ferroui_base::input::DataPackage::storage_items",
+      "kind": "method",
+      "reason": "Returns a vector of `Rc<dyn IStorageItem>` (#1914); sequence of trait objects has no flat C buffer representation."
+    },
+    {
+      "path": "ferroui_controls::DataTransferManager::data_requested",
+      "kind": "method",
+      "reason": "Takes `&Rc<Self>` receiver for event subscription on `DataTransferManager` (#1914); smart-pointer receiver cannot be borrowed directly from the C handle table."
+    },
+    {
+      "path": "ferroui_controls::DataTransferManager::show_share_ui",
+      "kind": "method",
+      "reason": "Returns Rust `LocalBoxFuture` for async share sheet invocation (#1914); Rust-future async bridge not exported directly in the C header."
+    },
+    {
+      "path": "ferroui_controls::DataRequestedEventArgs::request",
+      "kind": "method",
+      "reason": "Returns borrowed `&DataRequest` tied to the event args lifetime (#1914); non-Clone borrow cannot escape across C ABI."
+    },
+    {
+      "path": "ferroui_ios::ios_share::ShareItem",
+      "kind": "enum",
+      "reason": "iOS-specific tagged-union payload enum behind `#[cfg(feature = \"share\")]` (#1969); internal platform marshaling type not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_ios::ios_share::share_items",
+      "kind": "function",
+      "reason": "iOS-specific helper returning `Vec<ShareItem>` behind `#[cfg(feature = \"share\")]` (#1969); internal platform marshaling helper not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_ios::ios_share::share_result",
+      "kind": "function",
+      "reason": "iOS-specific result-mapping helper behind `#[cfg(feature = \"share\")]` (#1969); internal platform bridge not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_ios::ios_share::IosShare",
+      "kind": "struct",
+      "reason": "iOS-only `#[cfg(all(feature = \"share\", target_os = \"ios\"))]` opaque UIActivityViewController bridge (#1969); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_ios::ios_share::IosShare::new",
+      "kind": "constructor",
+      "reason": "iOS-only `#[cfg(all(feature = \"share\", target_os = \"ios\"))]` constructor taking `Weak<FerroView>` (#1969); internal platform bridge not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_android::interop::java::new_byte_array",
+      "kind": "function",
+      "reason": "Android-only `#[cfg(target_os = \"android\")]` JNI byte-array helper returning `JavaLocal` (#1971); internal JNI interop helper not part of the cross-platform C ABI."
+    },
+    {
       "path": "ferroui_vello::DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES",
       "kind": "const",
       "reason": "Target-conditional default GPU image texture budget constant (`#[cfg(target_family = \"wasm\")]` vs desktop) added in #1910; configured through `VelloOptions`."

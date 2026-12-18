@@ -74,7 +74,7 @@ vello-gpu = ["vello", "ferroui-vello/gpu"]
 # `ferroui-vello`: the CPU reference of `ferroui-render3d` until their GPU executors).
 media3d = ["dep:ferroui-media3d", "ferroui-skia?/media3d", "ferroui-vello?/media3d"]
 # The share UI of the platform for `DataTransferManager` (#1848) on the desktop and in the browser.
-share = ["ferroui-desktop?/share"]
+share = ["ferroui-desktop?/share", "ferroui-browser?/share"]
 # The scroll gestures of a trackpad on macOS (`ferroui-desktop/trackpad-scroll`, #1842).
 trackpad-scroll = ["ferroui-desktop?/trackpad-scroll"]
 # The headless platform, for tests.
