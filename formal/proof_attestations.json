@@ -140,6 +140,69 @@
         "FerroLean.Src.FerroUIView.AsyncDataStaleImmunity.use_future_stale_completion_immune_and_empty_ready_distinct"
       ],
       "reason": "Generated declarative builder methods for NavigationView title bar auto-padding and shoulder navigation properties; no custom logic."
+    },
+    {
+      "unit": "src/FerroUI.CApi",
+      "files": [
+        "src/FerroUI.CApi/api_ids.rs"
+      ],
+      "laws": [
+        "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection"
+      ],
+      "reason": "Generated C ABI property/enum ID entries for NavigationView title bar auto-padding and shoulder navigation; no custom logic."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Base",
+      "files": [
+        "src/FerroUI.CApi.Base/generated.rs",
+        "src/FerroUI.CApi.Base/include/ferroui_base.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip"
+      ],
+      "reason": "Generated C ABI base enum/type bindings for NavigationView shoulder navigation; no custom logic."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Controls",
+      "files": [
+        "src/FerroUI.CApi.Controls/generated.rs",
+        "src/FerroUI.CApi.Controls/include/ferroui_controls.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"
+      ],
+      "reason": "Generated C ABI controls bindings for NavigationView title bar auto-padding and shoulder navigation; no custom logic."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Platform",
+      "files": [
+        "src/FerroUI.CApi.Platform/generated/remote_protocol.rs",
+        "src/FerroUI.CApi.Platform/include/ferroui_remote_protocol.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
+      ],
+      "reason": "Generated C ABI remote protocol bindings refreshed by capi-gen for NavigationView shoulder navigation; no custom logic."
+    },
+    {
+      "unit": "src/FerroUI.Themes.MacOS",
+      "files": [
+        "src/FerroUI.Themes.MacOS/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesMacOS.Accents.macos_system_accent_seven_shade_ladder_strict_order"
+      ],
+      "reason": "Regenerated compiled_xaml.rs reference via cargo test -p ferroui-themes-macos --lib tests::compiled_xaml_tests::regenerate_compiled_xaml -- --ignored after merging NavigationView template updates; zero handwritten runtime logic change."
+    },
+    {
+      "unit": "src/FerroUI.Themes.WinUI",
+      "files": [
+        "src/FerroUI.Themes.WinUI/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesWinUI.Accents.winui_system_colors_variant_selection_and_eight_keys"
+      ],
+      "reason": "Regenerated compiled_xaml.rs reference via cargo test -p ferroui-themes-winui --lib tests::compiled_xaml_tests::regenerate_compiled_xaml -- --ignored after merging NavigationView template updates; zero handwritten runtime logic change."
     }
   ]
 }
