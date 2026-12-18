@@ -149,7 +149,7 @@ pub type PlatformBitmapDecoderFactory = fn() -> Option<Rc<dyn IAsyncBitmapDecode
 static BACKEND_DECODER: AtomicPtr<()> = AtomicPtr::new(std::ptr::null_mut());
 
 #[cfg(test)]
-thread_local! {
+crate::ferro_thread_local! {
     static TEST_BACKEND_DECODER: std::cell::Cell<Option<Option<&'static BitmapDecoder>>> =
         const { std::cell::Cell::new(None) };
 }
@@ -212,7 +212,7 @@ pub(crate) fn current_async_bitmap_decoder() -> Option<Rc<dyn IAsyncBitmapDecode
     if let Some(decoder) = FerroLocator::current().get_service::<dyn IAsyncBitmapDecoder>() {
         return Some(decoder);
     }
-    thread_local! {
+    crate::ferro_thread_local! {
         static PLATFORM: OnceCell<Rc<dyn IAsyncBitmapDecoder>> = const { OnceCell::new() };
     }
     PLATFORM.with(|platform| {

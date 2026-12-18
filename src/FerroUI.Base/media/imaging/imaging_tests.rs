@@ -965,7 +965,7 @@ fn the_decoder_of_the_backend_comes_before_the_decoder_of_the_platform() {
     });
 }
 
-thread_local! {
+crate::ferro_thread_local! {
     /// The decoder the platform hook of the test makes: only on the thread of that test, so that
     /// the hook, which is of the process, makes no decoder for the other tests.
     static PLATFORM_DECODER_OF_TEST: RefCell<Option<Rc<MockAsyncDecoder>>> = const { RefCell::new(None) };
