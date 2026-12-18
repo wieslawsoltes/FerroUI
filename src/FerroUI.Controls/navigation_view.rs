@@ -197,7 +197,7 @@ pub struct NavigationView {
     indicator_layout: RefCell<Option<Subscription>>,
     pane_shadow: PaneShadow,
     /// The changes of the window's title bar (`OnTitleBarMetricsChanged`, `OnTitleBarIsVisibleChanged`).
-    title_bar: RefCell<Option<Rc<dyn IDisposable>>>,
+    title_bar: RefCell<Option<Subscription>>,
     pending_invocation: RefCell<Option<Ref<NavigationViewItemBase>>>,
     pending_selection: Cell<bool>,
     pending_selection_revision: Cell<u64>,
@@ -2497,9 +2497,7 @@ impl VisualImpl for NavigationView {
                     }
                 }
             });
-            if let Some(old) = this.title_bar.replace(Some(subscription)) {
-                old.dispose();
-            }
+            this.title_bar.replace(Some(subscription));
         }
     }
 
@@ -2507,9 +2505,7 @@ impl VisualImpl for NavigationView {
         this.indicator_layout.take();
         this.indicator_animation.clear();
         this.pane_shadow.clear();
-        if let Some(title_bar) = this.title_bar.take() {
-            title_bar.dispose();
-        }
+        this.title_bar.take();
         Self::parent_on_detached_from_visual_tree(this, e);
     }
 }
