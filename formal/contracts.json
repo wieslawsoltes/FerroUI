@@ -47328,7 +47328,7 @@
       "id": "src.ferro_ui_android.platform_android_platform_feedback_i32_const_bound",
       "file": "src/Android/FerroUI.Android/platform/android_platform_feedback.rs",
       "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_android_platform_feedback_i32_const_bound",
-      "pattern": "pub\\(crate\\)\\ const\\ SOUND_EFFECT_KEY_CLICK:\\ i32\\ =\\ 0;"
+      "pattern": "pub\\(crate\\)\\ const\\ SOUND_EFFECT_CLICK:\\ i32\\ =\\ 0;"
     },
     {
       "id": "src.ferro_ui_android.platform_android_platform_settings_accent_colors_discriminants_valid",
