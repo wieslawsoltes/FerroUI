@@ -86,6 +86,12 @@ jobs:
           key: ios
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
+      # The compiler warnings of this job (docs/ci.md, "Compiler warnings"): from here on, every
+      # compilation of a member of the workspace keeps its diagnostics for the last step.
+      - uses: ./.github/actions/warnings-gate
+        with:
+          step: setup
+          job: ios
       - name: Skia features of the target
         run: |
           # Graphite on Metal, as on macOS: the feature set a Skia binary is published for. Another
@@ -122,3 +128,10 @@ jobs:
           plutil -p "$app/Info.plist"
           codesign --verify --verbose "$app"
           bash -n scripts/ios/sim-smoke.sh
+      # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
+      - name: Compiler warnings
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/warnings-gate
+        with:
+          step: check
+          job: ios

@@ -54,6 +54,22 @@ impl ResourceProviderImpl for SystemAccentColors {
         Some(into_markup_value(color.get()))
     }
 
+    fn resource_key_variance(_this: &Self, key: &ResourceKey) -> (bool, bool) {
+        let contains = matches!(
+            key.as_str(),
+            Some(
+                Self::ACCENT_KEY
+                    | Self::ACCENT_DARK1_KEY
+                    | Self::ACCENT_DARK2_KEY
+                    | Self::ACCENT_DARK3_KEY
+                    | Self::ACCENT_LIGHT1_KEY
+                    | Self::ACCENT_LIGHT2_KEY
+                    | Self::ACCENT_LIGHT3_KEY
+            )
+        );
+        (contains, false)
+    }
+
     fn on_add_owner(this: &Self, owner: &ResourceHostRef) {
         if let Some(platform_settings) = Self::get_from_owner(Some(owner)) {
             let weak = this.to_ref().downgrade();
@@ -170,7 +186,12 @@ impl SystemAccentColors {
         )
     }
 
-    fn platform_settings_on_color_values_changed(&self, _e: &PlatformColorValues) {
+    fn platform_settings_on_color_values_changed(&self, e: &PlatformColorValues) {
+        // Switching OS Light/Dark mode fires `color_values_changed` even when the system accent
+        // color is unchanged. Avoid broadcasting a redundant full-tree `ResourcesChanged` pass.
+        if !self.invalidate_colors.get() && self.system_accent_color.get() == e.accent_color1() {
+            return;
+        }
         self.invalidate_colors.set(true);
         if let Some(owner) = self.owner() {
             owner.notify_hosted_resources_changed(ResourcesChangedEventArgs::create());
