@@ -122,8 +122,10 @@ await run([
                 `the switch to ${navigation.page} did not update the mirror: ${JSON.stringify(navigation)}`);
         }
         const total = mirrored.navigations.reduce((sum, navigation) => sum + navigation.accessibilityMs, 0);
+        const totalFrames = mirrored.navigations.reduce((sum, navigation) => sum + navigation.accessibilityFrames, 0);
+        const perFrame = totalFrames > 0 ? (total / totalFrames).toFixed(1) : "0.0";
         measured(`accessibility on: ${mirrored.navigations.length} switches, `
-            + `${mirrored.navigations.reduce((sum, navigation) => sum + navigation.accessibilityFrames, 0)} mirror frames, `
-            + `${total.toFixed(1)} ms in the framework`);
+            + `${totalFrames} mirror frames, `
+            + `${total.toFixed(1)} ms in the framework (${perFrame} ms/frame)`);
     }],
 ]);
