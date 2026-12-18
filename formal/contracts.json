@@ -57695,6 +57695,12 @@
       "law": "FerroLean.Src.FerroUICApi.CoreSurfaceAreas.capi_focus_move_tab_boundary_partition"
     },
     {
+      "id": "src.ferro_ui_c_api.capi_focus_set_adorner_modes_partition",
+      "file": "src/FerroUI.CApi/input.rs",
+      "pattern": "(?s)pub extern \"C\" fn ferro_focus_set_adorner.*?match build \\{\\s*Some\\(build\\) => \\{.*?control\\.set_focus_adorner\\(Some\\(template\\)\\);.*?None => \\{.*?control\\.set_focus_adorner\\(None\\);",
+      "law": "FerroLean.Src.FerroUICApi.CoreSurfaceAreas.capi_focus_set_adorner_modes_partition"
+    },
+    {
       "id": "src.ferro_ui_c_api.capi_text_wrapping_modes_distinct",
       "file": "src/FerroUI.CApi/text.rs",
       "pattern": "pub const FERRO_TEXT_WRAP_OVERFLOW: i32 = 2;",
