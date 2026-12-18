@@ -20709,7 +20709,7 @@
       "id": "src.ferro_ui_base.markup_types_enums_color_premul8_bounds",
       "file": "src/FerroUI.Base/markup_types/enums.rs",
       "law": "FerroLean.Src.FerroUIBase.MarkupTypesFiles.markup_types_enums_color_premul8_bounds",
-      "pattern": "Normal,\\ Alpha,\\ Digits,\\ Pin,\\ Number,\\ Email,\\ Url,\\ Name,\\ Password,\\ Social,\\ Search,"
+      "pattern": "Default,\\ Return,\\ Done,\\ Go,\\ Send,\\ Search,\\ Next,\\ Previous,"
     },
     {
       "id": "src.ferro_ui_base.markup_types_mod_module_exports_contract",
