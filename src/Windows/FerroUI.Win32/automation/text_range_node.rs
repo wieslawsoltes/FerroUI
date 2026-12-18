@@ -246,10 +246,16 @@ impl ITextRangeProviderImpl for TextRangeNode {
             let identity = identity_of(range.ok_or(HResult(E_INVALIDARG))?)?;
             let key = identity.as_ptr() as usize;
             self.invoke(move |range| {
-                range
-                    .compare(&*Self::target(key)?)
-                    .map(i32::from)
-                    .map_err(provider_error)
+                // Per UIA `ITextRangeProvider::Compare`, comparing ranges from different text
+                // providers returns `FALSE` (0) rather than `E_INVALIDARG`.
+                let Ok(target) = Self::target(key) else {
+                    return Ok(0);
+                };
+                match range.compare(&*target).map_err(provider_error) {
+                    Ok(equal) => Ok(i32::from(equal)),
+                    Err(hr) if hr.0 == E_INVALIDARG => Ok(0),
+                    Err(hr) => Err(hr),
+                }
             })
         })
     }

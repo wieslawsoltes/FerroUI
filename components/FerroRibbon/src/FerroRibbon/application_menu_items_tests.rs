@@ -5,7 +5,7 @@ use crate::controls::{
 use ferroui_base::{
     BoxedValue,
     input::ICommand,
-    reactive::{Disposable, IDisposable},
+    reactive::{Disposable, IDisposable, Subscription},
 };
 use ferroui_system::component_model::INotifyPropertyChanged;
 use serde_json::{Value, json};
@@ -19,8 +19,8 @@ impl ICommand for Command {
         true
     }
     fn execute(&self, _: Option<&BoxedValue>) {}
-    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }
 fn text(value: Option<BoxedValue>) -> String {

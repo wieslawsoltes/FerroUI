@@ -12577,7 +12577,7 @@ pub unsafe extern "C" fn ferro_i_closeable_closed(this: FerroHandle, handler: Op
         };
         crate::opaque::with_dyn::<dyn ::ferroui_base::input::ICloseable, _>(this, |receiver| {
             let result = ::ferroui_base::input::ICloseable::closed(receiver, std::rc::Rc::new(handler));
-            out.set(crate::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(result));
+            out.set(crate::opaque::insert::<::ferroui_system::Subscription>(result));
             Ok(())
         })?;
         Ok(())
@@ -12627,7 +12627,7 @@ pub unsafe extern "C" fn ferro_i_command_can_execute_changed(this: FerroHandle, 
         };
         crate::opaque::with_dyn::<dyn ::ferroui_base::input::ICommand, _>(this, |receiver| {
             let result = ::ferroui_base::input::ICommand::can_execute_changed(receiver, std::rc::Rc::new(handler));
-            out.set(crate::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(result));
+            out.set(crate::opaque::insert::<::ferroui_system::Subscription>(result));
             Ok(())
         })?;
         Ok(())
@@ -76538,6 +76538,18 @@ pub extern "C" fn ferro_text_options_set_baseline_pixel_alignment(visual: FerroH
     shim::run(|| {
         let visual = shim::object::<::ferroui_base::Visual>(visual)?;
         ::ferroui_base::media::TextOptions::set_baseline_pixel_alignment(&visual, crate::enums::baseline_pixel_alignment_from(value)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::TextOptions::for_device_transform` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_options_for_device_transform(this: *const crate::FerroBaseTextOptions, m11: f32, m12: f32, m21: f32, m22: f32, out: *mut crate::FerroBaseTextOptions) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::TextOptions::for_device_transform(receiver, m11, m12, m21, m22);
+        out.set(crate::FerroBaseTextOptions::from_rust(&result));
         Ok(())
     })
 }

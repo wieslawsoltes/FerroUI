@@ -695,7 +695,7 @@ fn native_metadata_inheritance_direct_notifications_contract_identity_and_releas
             if e.property() == ControlRecycling::try_to_use_id_as_key_property().as_property() {
                 seen.set(seen.get() + 1);
             }
-        });
+        }).detach();
         cache.set_value_untyped(
             ControlRecycling::try_to_use_id_as_key_property().as_property(),
             &true,

@@ -126,7 +126,7 @@ impl ElementCompositionPreview {
                 return;
             };
             write_manipulation(&set, scroll_viewer.offset(), scroll_viewer.zoom_factor());
-        });
+        }).detach();
         MANIPULATION_SETS.with(|sets| {
             sets.borrow_mut().push((scroll_viewer.to_ref().downgrade(), set.clone(), subscription));
         });
