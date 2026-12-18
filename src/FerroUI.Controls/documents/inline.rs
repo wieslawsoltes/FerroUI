@@ -1,5 +1,6 @@
 use super::{TextElement, TextElementImpl, Typography};
 use crate::Control;
+use ferroui_base::diagnostics::DesignTextEnvironment;
 use ferroui_base::media::text_formatting::{GenericTextRunProperties, TextRun, TextRunProperties};
 use ferroui_base::media::{
     subscribe_invalidated, BaselineAlignment, IBrush, TextDecorationCollection, Typeface,
@@ -133,12 +134,12 @@ impl Inline {
         }));
         for decoration in decorations.iter() {
             let weak = self.to_ref().downgrade();
-            subscriptions.push(Subscription::new(decoration.property_changed(move |_| {
+            subscriptions.push(decoration.property_changed(move |_| {
                 if let Some(inline) = weak.upgrade() {
                     inline.refresh_decoration_subscriptions();
                     inline.invalidate_decoration_change();
                 }
-            })));
+            }));
             if let Some(dashes) = decoration.stroke_dash_array() {
                 let weak = self.to_ref().downgrade();
                 subscriptions.push(dashes.collection_changed(move |_| {
@@ -213,7 +214,7 @@ impl Inline {
 
         Rc::new(GenericTextRunProperties::with_all(
             typeface,
-            self.font_size(),
+            DesignTextEnvironment::font_size(self, self.font_size()),
             self.text_decorations(),
             self.foreground(),
             parent_or_self_background,

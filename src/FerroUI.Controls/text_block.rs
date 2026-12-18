@@ -2,6 +2,7 @@ use crate::utils::debug_display::{append_optional_value, build_base_debug_displa
 use crate::documents::{EmbeddedControlRun, IInlineHost, Inline, InlineCollection, TextElement, Typography};
 use crate::{Border, Control, ControlImpl, Decorator, TextLayoutRoundingPlacement};
 use ferroui_base::collections::FerroList;
+use ferroui_base::diagnostics::DesignTextEnvironment;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEvent, RoutedEventArgs, RoutingStrategies};
 use ferroui_base::layout::{LayoutHelper, LayoutableImpl, LayoutableImplExt, VerticalAlignment};
@@ -71,6 +72,10 @@ pub struct TextBlock {
     /// Whether the last layout trimmed the text (`IsTextTrimmed`), updated after each measure
     /// and arrange.
     is_text_trimmed: Cell<bool>,
+    /// Set when `Foreground` changed on a plain `TextBlock`: the cached `TextLayout` remains
+    /// valid for layout and is repainted via `draw_with_foreground` without re-measuring or
+    /// re-shaping.
+    text_layout_foreground_dirty: Cell<bool>,
 }
 
 ferro_class! {
@@ -131,6 +136,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBlock {
                     | "TextLineBounds"
                     | "LayoutRoundingPlacement"
                     | "Inlines"
+                    | "DesignTextEnvironment"
             ))
         .into()
     });
@@ -165,11 +171,16 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBlock {
         match change.property().name() {
             // Properties that affect shaping: invalidate the run cache + layout.
             "FontSize" | "FontWeight" | "FontStyle" | "FontFamily" | "FontStretch" | "FlowDirection"
-            | "LetterSpacing" | "FontFeatures" => {
+            | "LetterSpacing" | "FontFeatures" | "DesignTextEnvironment" => {
                 this.invalidate_text_layout();
             }
+            // Color-only foreground change on plain text: repaint existing layout without
+            // re-shaping or invalidating measure.
+            "Foreground" => {
+                this.invalidate_text_foreground();
+            }
             // What the text is drawn with: the shaped runs stay, with the new style.
-            "TextDecorations" | "Foreground" => {
+            "TextDecorations" => {
                 this.invalidate_text_layout_for_style();
             }
             // The text: the shaped runs go, the run and paragraph properties are not made of it.
@@ -317,6 +328,15 @@ impl LayoutableImpl for TextBlock {
                 if !kept {
                     if this.has_text_layout() {
                         ferroui_base::perf_count!(TextBlockLayoutDropsMeasureConstraint);
+                        // Lazily enable shaped-run caching once a wrapped plain TextBlock
+                        // reflows to a new width, avoiding HarfBuzz re-shaping on resize/animation
+                        // without allocating a TextRunCache for static TextBlocks.
+                        if !this.has_complex_content()
+                            && this.text_run_cache.get().is_none()
+                            && this.text_wrapping() != TextWrapping::NoWrap
+                        {
+                            let _ = this.text_run_cache();
+                        }
                     }
                     this.drop_drawn_text_layout();
                 }
@@ -388,6 +408,12 @@ impl LayoutableImpl for TextBlock {
                 if !this.keeps_text_layout_for(available_size) {
                     if this.has_text_layout() {
                         ferroui_base::perf_count!(TextBlockLayoutDropsArrangeConstraint);
+                        if !this.has_complex_content()
+                            && this.text_run_cache.get().is_none()
+                            && this.text_wrapping() != TextWrapping::NoWrap
+                        {
+                            let _ = this.text_run_cache();
+                        }
                     }
                     this.drop_drawn_text_layout();
                 }
@@ -457,7 +483,7 @@ impl TextBlockImpl for TextBlock {
         }
 
         let mut top = padding.top;
-        let text_layout = this.text_layout();
+        let text_layout = this.text_layout_for_render();
         let text_height = text_layout.height();
         let bounds_height = this.bounds().height;
 
@@ -479,7 +505,12 @@ impl TextBlockImpl for TextBlock {
     }
 
     fn render_text_layout(this: &Self, context: &mut DrawingContext, origin: Point) {
-        this.text_layout().draw(context, origin);
+        if this.text_layout_foreground_dirty.get() && !this.has_complex_content() {
+            let foreground = this.foreground();
+            this.text_layout_for_render().draw_with_foreground(context, origin, foreground.as_ref());
+        } else {
+            this.text_layout().draw(context, origin);
+        }
     }
 
     fn create_text_layout(this: &Self, text: Option<&str>) -> Rc<TextLayout> {
@@ -563,11 +594,92 @@ struct KeptRunProperties {
     kept: Vec<Rc<dyn TextRunProperties>>,
 }
 
+struct KeptParagraphProperties {
+    generation: u64,
+    kept: Vec<Rc<GenericTextParagraphProperties>>,
+}
+
 ferroui_base::ferro_thread_local! {
     /// The default run properties made last that hold nothing but values: a typeface, a size and
     /// a foreground brush.
     static RUN_PROPERTIES: RefCell<KeptRunProperties> =
         const { RefCell::new(KeptRunProperties { generation: 0, kept: Vec::new() }) };
+
+    /// Shared immutable `GenericTextParagraphProperties` across `TextBlock`s with identical
+    /// run properties and paragraph settings.
+    static PARAGRAPH_PROPERTIES: RefCell<KeptParagraphProperties> =
+        const { RefCell::new(KeptParagraphProperties { generation: 0, kept: Vec::new() }) };
+}
+
+fn shared_paragraph_properties(
+    flow_direction: FlowDirection,
+    text_alignment: TextAlignment,
+    default_properties: &Rc<dyn TextRunProperties>,
+    text_wrapping: TextWrapping,
+    line_height: f64,
+    letter_spacing: f64,
+    line_spacing: f64,
+    text_line_bounds: TextLineBounds,
+) -> Rc<GenericTextParagraphProperties> {
+    let found = PARAGRAPH_PROPERTIES.try_with(|shared| {
+        let mut shared = shared.borrow_mut();
+        let generation = FontManager::glyph_typeface_generation();
+        if shared.generation != generation {
+            shared.generation = generation;
+            let stale = std::mem::take(&mut shared.kept);
+            drop(shared);
+            drop(stale);
+            return None;
+        }
+        let kept = &mut shared.kept;
+        let index = kept.iter().position(|p| {
+            Rc::ptr_eq(&p.default_text_run_properties(), default_properties)
+                && p.flow_direction() == flow_direction
+                && p.text_alignment() == text_alignment
+                && p.text_wrapping() == text_wrapping
+                && p.line_height().to_bits() == line_height.to_bits()
+                && p.letter_spacing().to_bits() == letter_spacing.to_bits()
+                && p.line_spacing().to_bits() == line_spacing.to_bits()
+                && p.text_line_bounds() == text_line_bounds
+        })?;
+        let properties = kept[index].clone();
+        let last = kept.len() - 1;
+        if index != last {
+            let entry = kept.remove(index);
+            kept.push(entry);
+        }
+        Some(properties)
+    });
+    if let Ok(Some(properties)) = found {
+        return properties;
+    }
+    let properties = GenericTextParagraphProperties::with_all(
+        flow_direction,
+        text_alignment,
+        true,
+        false,
+        default_properties.clone(),
+        text_wrapping,
+        line_height,
+        0.0,
+        letter_spacing,
+    );
+    properties.set_line_spacing(line_spacing);
+    properties.set_text_line_bounds(text_line_bounds);
+    let properties = Rc::new(properties);
+    let _ = PARAGRAPH_PROPERTIES.try_with(|shared| {
+        let mut shared = shared.borrow_mut();
+        shared.generation = FontManager::glyph_typeface_generation();
+        if shared.kept.len() >= SHARED_RUN_PROPERTIES {
+            let evicted = shared.kept.remove(0);
+            shared.kept.push(properties.clone());
+            drop(shared);
+            drop(evicted);
+        } else {
+            shared.kept.push(properties.clone());
+        }
+    });
+    properties
 }
 
 /// The default run properties of a text block: the ones another text block made for the same
@@ -591,6 +703,7 @@ fn shared_run_properties(
     text_decorations: Option<TextDecorationCollection>,
     foreground: Option<Rc<dyn IBrush>>,
     font_features: Option<FontFeatureCollection>,
+    locale: Option<ferroui_base::utilities::Locale>,
 ) -> Rc<dyn TextRunProperties> {
     let shareable = text_decorations.is_none() && font_features.is_none();
     let same_brush = |kept: Option<&Rc<dyn IBrush>>| match (kept, foreground.as_ref()) {
@@ -613,6 +726,7 @@ fn shared_run_properties(
             let kept = &mut shared.kept;
             let index = kept.iter().position(|properties| {
                 properties.font_rendering_em_size() == font_size
+                    && properties.culture_info() == locale.as_ref()
                     && same_brush(properties.foreground_brush())
                     && *properties.typeface() == typeface
             })?;
@@ -633,7 +747,7 @@ fn shared_run_properties(
         foreground,
         None,
         Default::default(),
-        None,
+        locale,
         font_features,
     ));
     if shareable {
@@ -918,6 +1032,7 @@ impl TextBlock {
             alpha_mask: OnceCell::new(),
             font_features_subscription: OptionCell::new(),
             is_text_trimmed: Cell::new(false),
+            text_layout_foreground_dirty: Cell::new(false),
         }
     }
 
@@ -1006,6 +1121,9 @@ impl TextBlock {
     /// The layout is cached until a property it depends on, the measure of
     /// the control or its constraint changes.
     pub fn text_layout(&self) -> Rc<TextLayout> {
+        if self.text_layout_foreground_dirty.replace(false) {
+            self.text_layout.set(None);
+        }
         if let Some(text_layout) = self.text_layout.get() {
             return text_layout;
         }
@@ -1018,6 +1136,16 @@ impl TextBlock {
         let text_layout = self.create_text_layout_core();
         self.text_layout.set(Some(text_layout.clone()));
         text_layout
+    }
+
+    /// Returns the cached `TextLayout` for rendering even when only `Foreground` changed, so
+    /// color-only theme switches draw with the new foreground brush without rebuilding or
+    /// re-shaping the layout.
+    fn text_layout_for_render(&self) -> Rc<TextLayout> {
+        if let Some(text_layout) = self.text_layout.get() {
+            return text_layout;
+        }
+        self.text_layout()
     }
 
     /// The physical alignment of a logical one for the flow direction of the
@@ -1468,12 +1596,15 @@ impl TextBlock {
         }
         let typeface =
             Typeface::with_style(self.font_family(), self.font_style(), self.font_weight(), self.font_stretch());
+        let environment = DesignTextEnvironment::get(self);
+        let size = self.font_size();
         let properties = shared_run_properties(
             typeface,
-            self.font_size(),
+            environment.as_ref().map_or(size, |settings| settings.scale_font(size)),
             self.text_decorations(),
             self.foreground(),
             Typography::effective_font_features(self),
+            environment.as_ref().and_then(DesignTextEnvironment::locale).cloned(),
         );
         self.run_properties.set(Some(properties.clone()));
         properties
@@ -1491,20 +1622,16 @@ impl TextBlock {
                 return properties.clone();
             }
         }
-        let properties = GenericTextParagraphProperties::with_all(
+        let properties = shared_paragraph_properties(
             self.flow_direction(),
             text_alignment,
-            true,
-            false,
-            default_properties.clone(),
+            default_properties,
             self.text_wrapping(),
             self.line_height(),
-            0.0,
             self.letter_spacing(),
+            self.line_spacing(),
+            self.text_line_bounds(),
         );
-        properties.set_line_spacing(self.line_spacing());
-        properties.set_text_line_bounds(self.text_line_bounds());
-        let properties = Rc::new(properties);
         self.paragraph_properties.set(Some((text_alignment, properties.clone())));
         properties
     }
@@ -1524,6 +1651,23 @@ impl TextBlock {
         self.dispose_text_layout();
         self.invalidate_visual();
         self.invalidate_measure();
+    }
+
+    /// Repaints a plain `TextBlock` for a new `Foreground` brush without dropping its shaped
+    /// `TextLayout` or invalidating layout measurement.
+    fn invalidate_text_foreground(&self) {
+        if self.has_complex_content() {
+            self.invalidate_text_layout();
+            return;
+        }
+        self.run_properties.set(None);
+        self.paragraph_properties.set(None);
+        if let Some(text_run_cache) = self.text_run_cache.get().as_ref() {
+            text_run_cache.restyle_later();
+        }
+        if self.has_text_layout() {
+            self.text_layout_foreground_dirty.set(true);
+        }
     }
 
     /// Invalidates the text layout for a new foreground or new decorations, which do not change
@@ -1669,6 +1813,7 @@ impl TextBlock {
     }
 
     fn dispose_text_layout(&self) {
+        self.text_layout_foreground_dirty.set(false);
         let text_layout = self.text_layout.take();
         if let Some(text_layout) = text_layout {
             text_layout.dispose();

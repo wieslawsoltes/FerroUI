@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="ControlCatalog.Pages.LayoutPanelsPage">
+  <StackPanel Spacing="12" Margin="16">
+    <TextBlock Text="Layout Panels (Grid, DockPanel, StackPanel, WrapPanel, Canvas, UniformGrid, Expander, SplitView)" FontSize="16" />
+    <Grid x:Name="DemoGrid" ColumnDefinitions="140,*,2*" RowDefinitions="40,60" Margin="4">
+      <Border Grid.Row="0" Grid.Column="0" Background="#2563EB" CornerRadius="6" Margin="2" Padding="8">
+        <TextBlock Text="140px" Foreground="White" />
+      </Border>
+      <Border Grid.Row="0" Grid.Column="1" Background="#059669" CornerRadius="6" Margin="2" Padding="8">
+        <TextBlock Text="1*" Foreground="White" />
+      </Border>
+      <Border Grid.Row="0" Grid.Column="2" Background="#7C3AED" CornerRadius="6" Margin="2" Padding="8">
+        <TextBlock Text="2*" Foreground="White" />
+      </Border>
+      <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Background="#E2E8F0" CornerRadius="6" Margin="2" Padding="8">
+        <TextBlock Text="ColumnSpan=3 across full Grid" Foreground="#0F172A" />
+      </Border>
+    </Grid>
+    <Canvas x:Name="DemoCanvas" Width="400" Height="80" Background="#DBEAFE">
+      <Border Canvas.Left="12" Canvas.Top="12" Width="110" Height="44" Background="#1D4ED8" CornerRadius="6">
+        <TextBlock Text="Canvas (12,12)" Foreground="White" Margin="8" />
+      </Border>
+      <Border Canvas.Left="150" Canvas.Top="24" Width="130" Height="44" Background="#047857" CornerRadius="6">
+        <TextBlock Text="Canvas (150,24)" Foreground="White" Margin="8" />
+      </Border>
+    </Canvas>
+    <Expander Header="Expandable FerroUI Details" IsExpanded="True">
+      <TextBlock Text="Layout bounds and DesiredSize are computed natively by FerroUI in Rust." Margin="8" />
+    </Expander>
+  </StackPanel>
+</UserControl>

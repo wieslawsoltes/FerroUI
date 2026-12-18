@@ -1,8 +1,9 @@
 #!/bin/bash
 # Builds a browser application and assembles its site.
 #
-#   scripts/build-browser.sh <application> [--debug] [--out <directory>] [--threads | --both]
-#                            [--features <list>] [--no-default-features] [--webapp-prebuilt]
+#   scripts/build-browser.sh <application> [--debug | --debug-symbols | --unwind] [--out <directory>] [--threads | --both]
+#                            [--features <list>] [--no-default-features]
+#                            [--webapp-prebuilt | --reuse-webapp] [--editor-messages <file>]
 #                            [--brotli [--brotli-quality <1..11>] [--keep-raw-wasm]]
 #
 # <application> is either an example of the browser crate (src/Browser/FerroUI.Browser/examples/
@@ -22,6 +23,8 @@
 # invocation installs, type checks, lints and bundles the module. --both does that
 # once for its two sites when a reusable receipt can cover their shared script inputs;
 # custom external tool configuration falls back to full validation in each child.
+# --reuse-webapp verifies the current receipt and rebuilds the script module if it is stale.
+# --editor-messages records Cargo's JSON messages and prints the rendered compiler diagnostics.
 #
 # An application in a repository of its own, with this repository as a submodule: set
 # FERROUI_BROWSER_WORKSPACE to the directory of its cargo workspace. The binary package is looked
@@ -32,8 +35,9 @@
 # scripts/apps/sync-workspace.py copies it there (docs/apps.md).
 #
 # The module is built with the `browser` profile of the workspace (optimised for size, see
-# docs/porting/browser-platform.md, section 18), or with the `dev` profile with --debug. --unwind
-# builds with `browser-unwind`, the `browser` profile with unwinding, for a module that links code
+# docs/porting/browser-platform.md, section 18), or with the `dev` profile with --debug.
+# The ordinary development output preserves function names. --debug-symbols also retains DWARF.
+# --unwind builds with `browser-unwind`, the `browser` profile with unwinding, for a module that links code
 # which throws exceptions (C++ compiled with -fwasm-exceptions).
 #
 # --features <list> turns on features of the package that is built (cargo's --features): `vello`
@@ -57,13 +61,17 @@
 # that neither replaces the output of a build without the option. The site also gets one file of
 # scripts/browser/threads/, the check for cross-origin isolation (the service worker that provides
 # the isolation on a host that cannot set headers is the one every site has, ferroui-sw.js); the
-# other two are linked into the script of the module, for the web workers that run its threads. The
-# memory of such a module does not grow: it has the size below from the start. Variables of the mode:
-#   FERROUI_BROWSER_THREAD_POOL_SIZE   web workers created before the application starts (default 2);
+# other two are linked into the script of the module, for the web workers that run its threads.
+# The shared memory grows on demand up to the maximum below (`-sALLOW_MEMORY_GROWTH=1`,
+# with `patch-threads-memory.mjs` guarding wasm-bindgen's `HEAP_DATA_VIEW` reads via Emscripten's
+# `growMemViews()` buffer-identity check; `-sGROWABLE_ARRAYBUFFERS` stays 0 because WebGL2 rejects
+# resizable SharedArrayBuffers in calls such as `uniform4fv`).
+# Variables of the mode:
+#   FERROUI_BROWSER_THREAD_POOL_SIZE   web workers created before the application starts (default 1);
 #                                      a thread beyond the pool cannot start until the main thread
 #                                      returns to the browser
-#   FERROUI_BROWSER_THREAD_MEMORY_MB   the size of the memory of the module in megabytes (default
-#                                      512): all the application can ever allocate
+#   FERROUI_BROWSER_THREAD_MEMORY_MB   maximum size of the growable shared memory in megabytes
+#                                      (default 512, 16..2048)
 #   FERROUI_BROWSER_NIGHTLY            the nightly toolchain (default: the pin of setup.sh)
 #   FERROUI_BROWSER_SKIA_THREADS       the directory of the Skia binaries of the mode (default:
 #                                      skia-threads next to the Emscripten SDK, where setup.sh
@@ -99,6 +107,9 @@ THREADS=""
 BOTH=""
 FEATURES=""
 WEBAPP_PREBUILT=""
+REUSE_WEBAPP=""
+EDITOR_MESSAGES=""
+DEBUG_SYMBOLS=""
 NO_DEFAULT_FEATURES=""
 BROTLI=""
 BROTLI_QUALITY="11"
@@ -106,13 +117,16 @@ KEEP_RAW_WASM=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --debug) PROFILE="debug";;
-    --unwind) PROFILE="browser-unwind";;
+    --debug-symbols) PROFILE="debug"; DEBUG_SYMBOLS="1";;
+    --unwind) PROFILE="browser-unwind"; DEBUG_SYMBOLS="";;
     --out) shift; OUT="$1";;
     --threads) THREADS="1";;
     --both) BOTH="1";;
     --features) shift; FEATURES="$1";;
     --no-default-features) NO_DEFAULT_FEATURES="1";;
     --webapp-prebuilt) WEBAPP_PREBUILT="1";;
+    --reuse-webapp) REUSE_WEBAPP="1";;
+    --editor-messages) shift; EDITOR_MESSAGES="$1";;
     --brotli) BROTLI="1";;
     --brotli-quality) shift; BROTLI_QUALITY="${1:-}";;
     --keep-raw-wasm) KEEP_RAW_WASM="1";;
@@ -122,7 +136,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 if [ -z "$APPLICATION" ]; then
-  echo "usage: scripts/build-browser.sh <application> [--debug] [--out <directory>] [--threads | --both] [--features <list>] [--no-default-features] [--webapp-prebuilt] [--brotli [--brotli-quality <1..11>] [--keep-raw-wasm]]" >&2
+  echo "usage: scripts/build-browser.sh <application> [--debug | --debug-symbols | --unwind] [--out <directory>] [--threads | --both] [--features <list>] [--no-default-features] [--webapp-prebuilt | --reuse-webapp] [--editor-messages <file>] [--brotli [--brotli-quality <1..11>] [--keep-raw-wasm]]" >&2
   exit 2
 fi
 case "$BROTLI_QUALITY" in
@@ -145,12 +159,26 @@ if [ -n "$BOTH" ] && [ -n "$THREADS" ]; then
   echo "--both builds the site with threads too: give one of --threads and --both" >&2
   exit 2
 fi
+if [ -n "$BOTH" ] && [ -n "$EDITOR_MESSAGES" ]; then
+  echo "write editor messages for one browser target at a time" >&2
+  exit 2
+fi
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CRATE="$ROOT/src/Browser/FerroUI.Browser"
 # The cargo workspace of the application: this repository, or that of FERROUI_BROWSER_WORKSPACE.
 WORKSPACE="$(cd "${FERROUI_BROWSER_WORKSPACE:-$ROOT}" && pwd)"
 TARGET_DIR="${CARGO_TARGET_DIR:-$WORKSPACE/target}"
+prepare_webapp() {
+  local builder="$ROOT/scripts/browser/build-webapp.mjs"
+  if [ -n "$WEBAPP_PREBUILT" ]; then
+    node "$builder" verify
+  elif [ -n "$REUSE_WEBAPP" ] && node "$builder" verify >/dev/null 2>&1; then
+    echo "Reusing the validated browser script module."
+  else
+    node "$builder" build
+  fi
+}
 # Where cargo builds. The threaded mode has its own directory: its standard library and its flags
 # differ, and sharing the directory would rebuild everything at each change of mode.
 BUILD_DIR="$TARGET_DIR"
@@ -159,17 +187,18 @@ BUILD_DIR="$TARGET_DIR"
 if [ -n "$BOTH" ]; then
   command -v node >/dev/null || { echo "node is not on PATH" >&2; exit 1; }
   MODE=()
+  prepare_webapp
   if [ -n "$WEBAPP_PREBUILT" ]; then
-    node "$ROOT/scripts/browser/build-webapp.mjs" verify
     MODE+=(--webapp-prebuilt)
   else
-    node "$ROOT/scripts/browser/build-webapp.mjs" build
     # An ordinary full build can succeed with custom external configuration whose inputs
     # cannot be bounded by a receipt. Keep --both usable in that case; each child runs all
     # validation gates. A present receipt is always verified again by the child before reuse.
     if [ -f "$CRATE/dist/.ferroui-validated-webapp.json" ]; then MODE+=(--webapp-prebuilt); fi
   fi
-  [ "$PROFILE" = "debug" ] && MODE+=(--debug)
+  if [ -n "$DEBUG_SYMBOLS" ]; then MODE+=(--debug-symbols)
+  elif [ "$PROFILE" = "debug" ]; then MODE+=(--debug)
+  elif [ "$PROFILE" = "browser-unwind" ]; then MODE+=(--unwind); fi
   [ -n "$FEATURES" ] && MODE+=(--features "$FEATURES")
   [ -n "$NO_DEFAULT_FEATURES" ] && MODE+=(--no-default-features)
   "$0" "$APPLICATION" ${MODE[@]+"${MODE[@]}"}
@@ -192,19 +221,33 @@ fi
 if [ -n "$THREADS" ]; then
   BUILD_DIR="$TARGET_DIR/threads"
   OUT="${OUT:-$TARGET_DIR/browser-threads$SITE_SUFFIX/$APPLICATION}"
-  THREAD_POOL_SIZE="${FERROUI_BROWSER_THREAD_POOL_SIZE:-2}"
+  THREAD_POOL_SIZE="${FERROUI_BROWSER_THREAD_POOL_SIZE:-1}"
   case "$THREAD_POOL_SIZE" in
     ''|*[!0-9]*) echo "FERROUI_BROWSER_THREAD_POOL_SIZE is not a number: $THREAD_POOL_SIZE" >&2; exit 2;;
   esac
-  # Measured (docs/porting/browser-render-worker.md, "B3 follow-ups"): one visit to every page of the
-  # ControlCatalog ends at 289 MB and a second one at 470 MB, so nothing smaller is supported, and
-  # the memory in use grows with the session until its cause is found. The stack alone is 8 MB.
+  # Initial and maximum size of the growable shared memory (WebAssembly shared memories require an
+  # explicit initial size when imported by JS under -pthread, and a static upper bound).
+  # 64 MB initial accommodates large apps (ControlCatalog's static data + 8 MB stack is ~19.5 MB)
+  # while staying 8x smaller than the old 512 MB fixed reservation on mobile devices; the memory
+  # then grows on demand up to 512 MB (ControlCatalog 162 pages x 3 passes peaks around 153 MB,
+  # leaving >3x headroom) (#2221).
   THREAD_MEMORY_MB="${FERROUI_BROWSER_THREAD_MEMORY_MB:-512}"
   case "$THREAD_MEMORY_MB" in
     ''|*[!0-9]*) echo "FERROUI_BROWSER_THREAD_MEMORY_MB is not a number: $THREAD_MEMORY_MB" >&2; exit 2;;
   esac
   if [ "$THREAD_MEMORY_MB" -lt 16 ] || [ "$THREAD_MEMORY_MB" -gt 2048 ]; then
     echo "FERROUI_BROWSER_THREAD_MEMORY_MB is not between 16 and 2048: $THREAD_MEMORY_MB" >&2; exit 2
+  fi
+  DEFAULT_INITIAL_MB=64
+  if [ "$THREAD_MEMORY_MB" -lt "$DEFAULT_INITIAL_MB" ]; then
+    DEFAULT_INITIAL_MB="$THREAD_MEMORY_MB"
+  fi
+  THREAD_INITIAL_MEMORY_MB="${FERROUI_BROWSER_THREAD_INITIAL_MEMORY_MB:-$DEFAULT_INITIAL_MB}"
+  case "$THREAD_INITIAL_MEMORY_MB" in
+    ''|*[!0-9]*) echo "FERROUI_BROWSER_THREAD_INITIAL_MEMORY_MB is not a number: $THREAD_INITIAL_MEMORY_MB" >&2; exit 2;;
+  esac
+  if [ "$THREAD_INITIAL_MEMORY_MB" -lt 16 ] || [ "$THREAD_INITIAL_MEMORY_MB" -gt "$THREAD_MEMORY_MB" ]; then
+    echo "FERROUI_BROWSER_THREAD_INITIAL_MEMORY_MB ($THREAD_INITIAL_MEMORY_MB) must be between 16 and FERROUI_BROWSER_THREAD_MEMORY_MB ($THREAD_MEMORY_MB)" >&2; exit 2
   fi
   # The pin lives in setup.sh, next to the pin of the stable toolchain.
   NIGHTLY="${FERROUI_BROWSER_NIGHTLY:-$(sed -n 's/^RUST_NIGHTLY="\(.*\)"$/\1/p' "$ROOT/scripts/browser/setup.sh")}"
@@ -216,8 +259,10 @@ fi
 OUT="${OUT:-$TARGET_DIR/browser$SITE_SUFFIX/$APPLICATION}"
 
 command -v node >/dev/null || { echo "node is not on PATH" >&2; exit 1; }
-# An example of the browser crate, or else the binary of the workspace package of that name.
-if [ -d "$CRATE/examples/$APPLICATION" ]; then
+ROOT_REAL="$(cd "$ROOT" && pwd -P)"
+WORKSPACE_REAL="$(cd "$WORKSPACE" && pwd -P)"
+# Bundled examples belong to the toolkit workspace. An external workspace can use the same name.
+if [ "$WORKSPACE_REAL" = "$ROOT_REAL" ] && [ -d "$CRATE/examples/$APPLICATION" ]; then
   KIND="example"
   WWWROOT="$CRATE/examples/$APPLICATION/wwwroot"
   CARGO_SELECTION=(-p ferroui-browser --example "$APPLICATION")
@@ -266,8 +311,6 @@ abspath() {
   esac
 }
 [ -n "$OUT" ] || { echo "the output directory is empty" >&2; exit 2; }
-ROOT_REAL="$(cd "$ROOT" && pwd -P)"
-WORKSPACE_REAL="$(cd "$WORKSPACE" && pwd -P)"
 TARGET_REAL="$(abspath "$TARGET_DIR")"
 OUT_REAL="$(abspath "$OUT")"
 case "$OUT_REAL" in
@@ -348,13 +391,9 @@ if [ -n "$THREADS" ]; then
 fi
 
 echo "== script module"
-if [ -n "$WEBAPP_PREBUILT" ]; then
-  node "$ROOT/scripts/browser/build-webapp.mjs" verify
-else
-  node "$ROOT/scripts/browser/build-webapp.mjs" build
-fi
+prepare_webapp
 
-echo "== WebAssembly module ($PROFILE${THREADS:+, threads})"
+echo "== WebAssembly module ($PROFILE${THREADS:+, threads}${DEBUG_SYMBOLS:+, DWARF})"
 FLAGS=()
 [ "$PROFILE" != "debug" ] && FLAGS+=(--profile "$PROFILE")
 [ -n "$FEATURES" ] && FLAGS+=(--features "$FEATURES")
@@ -375,20 +414,21 @@ if [ -n "$THREADS" ]; then
   # PThread joins the exported runtime methods of the file (the setting given later replaces the
   # earlier one): the script side finds the web worker of a thread in its table when it transfers
   # a canvas to the thread that renders (WebRenderTargetRegistry.create).
-  # The memory is fixed (-sALLOW_MEMORY_GROWTH=0 after the 1 of the file, and the whole size as
-  # -sINITIAL_MEMORY). A shared memory that grows leaves every other thread with views that end
-  # where the memory ended before. Emscripten's own script and the port's (FerroExports.heapU8)
-  # look for the new buffer at each use, but the wasm-bindgen glue keeps a DataView that it only
-  # replaces when Emscripten replaces its views, and writes through it without asking: after a
-  # growth by another thread such a write fails. That cannot be repaired from outside the glue, so
-  # the memory does not grow until the glue is right (docs/porting/browser-render-worker.md,
-  # section 5 and "B2.2"). The build without threads keeps its growing memory.
+  # The shared memory starts at -sINITIAL_MEMORY=${THREAD_INITIAL_MEMORY_MB}MB and grows on demand
+  # up to -sMAXIMUM_MEMORY=${THREAD_MEMORY_MB}MB (#2221).
+  # Emscripten's `growMemViews()` invalidates `HEAP8..HEAPU64` (and calls wasm-bindgen's wrapped
+  # `updateMemoryViews()`, which replaces `HEAP_DATA_VIEW`) by comparing `wasmMemory.buffer`
+  # identity whenever any thread grows memory; `FerroExports.heapU8()` does the same for the port's
+  # script. After the link, `patch-threads-memory.mjs` guards every `HEAP_DATA_VIEW` read with
+  # `(growMemViews(),HEAP_DATA_VIEW)` and verifies `TextDecoder.decode` copies out of shared memory.
+  # `-sGROWABLE_ARRAYBUFFERS` is intentionally left at 0 because WebGL2 rejects resizable
+  # SharedArrayBuffers (`uniform4fv` throws TypeError in Chromium).
   # The two scripts of scripts/browser/threads/ that are linked into the script of the module make
   # a web worker that runs a thread attach its own copy of ferroui.js to its own module, and start
   # the wasm-bindgen glue there (docs/porting/browser-render-worker.md, "B2.1"). The paths go into
   # a TOML string as they are: a repository path with a quote or a backslash in it would break it.
   THREADS_DIR="$ROOT/scripts/browser/threads"
-  FLAGS+=(--config "target.wasm32-unknown-emscripten.rustflags=[\"-Ctarget-feature=+atomics,+bulk-memory\", \"-Clink-arg=-pthread\", $NO_CHECK_FEATURES\"-Clink-arg=-sPTHREAD_POOL_SIZE=$THREAD_POOL_SIZE\", \"-Clink-arg=-sENVIRONMENT=web,worker\", \"-Clink-arg=-sEXPORTED_RUNTIME_METHODS=GL,HEAPU8,wasmMemory,PThread\", \"-Clink-arg=-sALLOW_MEMORY_GROWTH=0\", \"-Clink-arg=-sINITIAL_MEMORY=${THREAD_MEMORY_MB}MB\", \"-Clink-arg=--extern-pre-js=$THREADS_DIR/ferroui-worker-import.js\", \"-Clink-arg=--post-js=$THREADS_DIR/ferroui-worker-attach.js\"]")
+  FLAGS+=(--config "target.wasm32-unknown-emscripten.rustflags=[\"-Ctarget-feature=+atomics,+bulk-memory,+mutable-globals,+sign-ext,+nontrapping-fptoint\", \"-Clink-arg=-pthread\", $NO_CHECK_FEATURES\"-Clink-arg=-sPTHREAD_POOL_SIZE=$THREAD_POOL_SIZE\", \"-Clink-arg=-sENVIRONMENT=web,worker\", \"-Clink-arg=-sEXPORTED_RUNTIME_METHODS=GL,HEAPU8,wasmMemory,PThread\", \"-Clink-arg=-sALLOW_MEMORY_GROWTH=1\", \"-Clink-arg=-sINITIAL_MEMORY=${THREAD_INITIAL_MEMORY_MB}MB\", \"-Clink-arg=-sMAXIMUM_MEMORY=${THREAD_MEMORY_MB}MB\", \"-Clink-arg=-Wno-pthreads-mem-growth\", \"-Clink-arg=--extern-pre-js=$THREADS_DIR/ferroui-worker-import.js\", \"-Clink-arg=--post-js=$THREADS_DIR/ferroui-worker-attach.js\"]")
 fi
 # The messages of the build name the output directories of the build scripts.
 MESSAGES="$(mktemp)"
@@ -396,13 +436,34 @@ trap 'rm -f -- "$MESSAGES"' EXIT
 # Outside this repository cargo finds the configuration of the browser target only when the
 # configuration of the application includes it (docs/apps.md); otherwise it is given here. Given
 # twice, its link arguments would be repeated.
-if [ "$WORKSPACE" != "$ROOT" ] \
+if [ "$WORKSPACE_REAL" != "$ROOT_REAL" ] \
     && ! grep -qsF "${ROOT_REAL#"$WORKSPACE_REAL"/}/.cargo/config.toml" "$WORKSPACE/.cargo/config.toml"; then
   FLAGS+=(--config "$ROOT/.cargo/config.toml")
 fi
+# Pass the flags through Cargo so a cached ordinary build cannot satisfy a DWARF build.
+# cargo rustc applies them only to the selected binary or example, reusing its dependencies.
+CARGO_COMMAND=build
+RUSTC_FLAGS=()
+if [ -n "$DEBUG_SYMBOLS" ]; then
+  CARGO_COMMAND=rustc
+  RUSTC_FLAGS+=(-- -Cdebuginfo=2 -Cstrip=none -Clink-arg=-g3)
+elif [ "$PROFILE" = "debug" ]; then
+  CARGO_COMMAND=rustc
+  RUSTC_FLAGS+=(-- -Cdebuginfo=0 -Clink-arg=-g2)
+fi
 # Bash 3 (the macOS system shell) treats an empty array as unset under -u.
-(cd "$WORKSPACE" && cargo build --locked --target wasm32-unknown-emscripten "${CARGO_SELECTION[@]}" ${FLAGS[@]+"${FLAGS[@]}"} \
-  --message-format=json-render-diagnostics > "$MESSAGES")
+STATUS=0
+(cd "$WORKSPACE" && cargo "$CARGO_COMMAND" --locked --target wasm32-unknown-emscripten "${CARGO_SELECTION[@]}" ${FLAGS[@]+"${FLAGS[@]}"} \
+  --message-format=json-render-diagnostics ${RUSTC_FLAGS[@]+"${RUSTC_FLAGS[@]}"} > "$MESSAGES") || STATUS=$?
+if [ -n "$EDITOR_MESSAGES" ]; then
+  cp -- "$MESSAGES" "$EDITOR_MESSAGES"
+  node -e 'for (const line of require("fs").readFileSync(process.argv[1], "utf8").split("\n")) {
+    let message;
+    try { message = JSON.parse(line); } catch { continue; }
+    if (message.reason === "compiler-message" && message.message?.rendered) process.stderr.write(message.message.rendered);
+  }' "$MESSAGES"
+fi
+[ "$STATUS" -eq 0 ] || exit "$STATUS"
 
 echo "== site"
 BUILT="$BUILD_DIR/wasm32-unknown-emscripten/$PROFILE"
@@ -480,6 +541,8 @@ cp "$ROOT/scripts/browser/threads/ferroui-loader.js" "$OUT"/
 # The threaded mode: the check for cross-origin isolation, which a host page written for threads
 # imports before it creates the module.
 if [ -n "$THREADS" ]; then
+  echo "== shared memory guards (threads)"
+  node "$ROOT/scripts/browser/patch-threads-memory.mjs" "$OUT/$APPLICATION.js"
   cp "$ROOT/scripts/browser/threads/ferroui-threads.js" "$OUT"/
   # The worker of a thread loads the script of the module by the name the linker gave it, which
   # is the name of the module file: for an application with a hyphen in its name that is not the

@@ -6,7 +6,7 @@ use ferroui_base::input::platform::{ClipboardContentOptions, ClipboardExtensions
 use ferroui_base::input::{DataFormat, DataPackageOperation, DataTransfer, DataTransferItem, IAsyncDataTransfer};
 use ferroui_base::media::IImage;
 use ferroui_base::platform::storage::{FilePickerOpenOptions, IStorageItem};
-use ferroui_base::reactive::{IDisposable, Subscription};
+use ferroui_base::reactive::Subscription;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
 use ferroui_base::{BoxedValue, ObjectType, Ref, WeakRef};
 use ferroui_controls::primitives::{Popup, ToggleButton};
@@ -375,7 +375,7 @@ fn wire_clipboard(root: &Ref<Control>) {
             "Monitoring the clipboard changes of this application: this platform does not report the changes of other applications."
         };
         set_status(&weak_root, "OtherOperationsStatusText", message);
-    });
+    }).detach();
 }
 
 /// Balances the acquired deferral even if the page disappears before the work

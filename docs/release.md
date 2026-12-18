@@ -80,6 +80,8 @@ The first preview added the five other names of section 2.2 as placeholders (37 
 `ferroui-controls-inking` (`src/FerroUI.Controls.Inking`, Controls and themes; the port of the inking controls of WinUI with the WinUI styles of the toolbar, docs/porting/winui-inking.md) joined with #283. It compiles its theme documents in its build script (`links = "ferroui_controls_inking_xaml"`) and depends on the WinUI theme, so it is published after it; it is an optional part of the facade (`inking`).
 `ferroui-controls-items-view` (`src/FerroUI.Controls.ItemsView`, Controls and themes; the port of `ItemsView` and `ItemContainer` of WinUI with their control themes) joined with #418 for `0.6.0`. It is an optional part of the framework: an application that does not depend on it links none of it.
 `ferroui-controls-markdown` (`src/FerroUI.Controls.Markdown`, Controls and themes; `MarkdownTextBlock`, Markdown on the rich text elements, with pulldown-cmark, docs/markdown.md) joined with #284. It compiles its theme documents in its build script (`links = "ferroui_controls_markdown_xaml"`), one for each theme of FerroUI, and is not part of the facade; `ferroui-view` has its builders behind the feature `markdown`.
+`ferroui-controls-pdf` (`src/FerroUI.Controls.Pdf`, Controls and themes; `PdfView` and the conversion of PDF page objects to drawing commands, docs/pdf.md) joined with #285. It compiles its theme documents in its build script (`links = "ferroui_controls_pdf_xaml"`), one for each theme of FerroUI, depends on `ferroui-pdfium-sys` and is not part of the facade.
+`ferroui-pdfium-sys` (`src/FerroUI.Pdfium.Sys`, Controls and themes; hand-written declarations of the C API of PDFium and of FerroUI's read-only PDFium patch, external/pdfium/README.md) joined with #285. Its build script links a static PDFium built by `.github/workflows/pdfium.yml`, found through `FERROUI_PDFIUM_DIR`, `FERROUI_PDFIUM_ARCHIVE` or, by default in an online build, a download of the archive of its target from the GitHub release in `pdfium-archives.txt`, checked against its SHA-256 (`FERROUI_PDFIUM_DOWNLOAD=0` turns the download off, `=1` requires it); without one its functions are stubs. Nothing in the facade depends on it.
 `ferroui-controls-repeater` (`src/FerroUI.Controls.Repeater`, Controls and themes; the port of the Repeater of WinUI, docs/porting/winui-repeater/README.md) joined with #269. It is an optional part of the facade (`repeater`).
 `ferroui-controls-password-box` (`src/FerroUI.Controls.PasswordBox`, Controls and themes; WinUI's `PasswordBox` on `TextBox`) joined with #418. It exports its type model in its build script (`links = "ferroui_controls_password_box_xaml"`), has no theme documents and is not part of the facade.
 `ferroui-controls-split-menu` (`src/FerroUI.Controls.SplitMenu`, Controls and themes; WinUI's `SplitMenuFlyoutItem` on `MenuItem`) joined with #418. It exports its type model in its build script (`links = "ferroui_controls_split_menu_xaml"`), has no theme documents and is not part of the facade.
@@ -88,6 +90,8 @@ The first preview added the five other names of section 2.2 as placeholders (37 
 `ferroui-controls-wizard` (`src/FerroUI.Controls.Wizard`, Controls and themes; the guided workflow engine with the `Wizard` control, its parts and their Fluent, Simple and WinUI control themes, docs/wizard.md) joined with #1638 for `0.7.0`, moved from Pdf Studio. It compiles its theme documents in its build script (`links = "ferroui_controls_wizard_xaml"`) and is not part of the facade.
 `ferroui-animated-visuals` (`src/FerroUI.AnimatedVisuals`, Controls and themes; the Lottie runtime compiled to composition visuals, WinUI's `AnimatedVisualPlayer`, `AnimatedIcon`, `AnimatedIconSource`, `LottieVisualSource`, the animated visuals WinUI ships and the `ProgressRing` visual host, #557) joins for `0.7.0`. It exports its type model in its build script (`links = "ferroui_animated_visuals_xaml"`), has no theme documents and is not part of the facade.
 `ferroui-markup-xaml-winui` (`src/Markup/FerroUI.Markup.Xaml.WinUI`, Markup; the WinUI XAML importer and its run-time loading entry points, from #286, W9; its x:Bind property-path adapter was removed in #525, X6, for the x:Bind core of `ferroui-markup-xaml`) joined with the W9 pull request. It exports its type model in its build script (`links = "ferroui_markup_xaml_winui_xaml"`) and is an optional part of the facade (`winui-xaml`).
+
+The five crates of Dock joined for `0.7.0` (#1578, docs/release-components.md, section 2), made from the 23 crates of the port: `ferrodock-model` (`src/Dock/FerroDock.Model`, Controls and themes; the model with the recycling contracts, the value bridge and the `Load` and `Reference` markup extensions), `ferrodock-model-reactiveui` (`src/Dock/FerroDock.Model.ReactiveUI`; the ReactiveUI models with their services), `ferrodock` (`src/Dock/FerroDock`; the controls, the model metadata and the settings, with the themes `fluent` (default), `simple` and `browser`, the inspector views `diagnostics` and the ReactiveUI metadata `reactiveui` as features), `ferrodock-serializer-json` (`src/Dock/FerroDock.Serializer.Json`; with the feature `reactiveui`). `ferrodock-model` exports its type model and `ferrodock` compiles its markup in their build scripts (`links = "ferrodock_model_xaml"`, `"ferrodock_xaml"`); the markup assembly of `ferrodock` is `FerroDock`. They are optional parts of the facade (`dock`, `dock-reactiveui`, `dock-serializer`). The two generators of the JSON metadata (`ferrodock-serializer-system-text-json-generators`, `-generators-rust`), the sample and the four test crates of Dock are not published.
 
 `ferroui-ident-macros` (`src/FerroUI.Ident.Macros`, Core; the procedural macro `ferro_idents!`, which joins identifiers inside the declarative macros of the framework) joined with #1026 for `0.6.0`, in place of the unmaintained `paste`. It has no dependencies, so `ferroui-base` does not compile `syn` for it, and it is published before `ferroui-system` and `ferroui-base`. It is a new name on crates.io: the token of the release has to be allowed to create crates, and the crate counts against the rate limit of new crates (section 8.3).
 `ferroui-controls-motion` (`src/FerroUI.Controls.Motion`, Controls and themes; the motion controls of WinUI on the composition API, #1272).
@@ -123,6 +127,9 @@ Each states `publish = false`.
 | `generated-rust-fixture-library`, `generated-rust-fixture-consumer` | `tests/GeneratedRustFixture/Library`, `tests/GeneratedRustFixture/Consumer` | Test fixture: the generated Rust of classes another crate constructs, and of names that collide (#849) |
 | `ferroui-render-backends-comparison` | `tests/FerroUI.RenderBackends.Comparison` | Comparison harness of the render backends |
 | `ferroui-render-tests` | `tests/FerroUI.RenderTests` | Upstream's render tests against its expected images |
+| `ferrodock-serializer-system-text-json-generators`, `ferrodock-serializer-system-text-json-generators-rust` | `src/Dock/FerroDock.Serializer.SystemTextJson.Generators`, `src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust` | Compile-time tools of the JSON metadata of Dock, used by its test crates |
+| `ferrodock-reactiveui-sample` | `samples/Dock/FerroDockReactiveUISample` | Sample application of Dock |
+| `ferrodock-markup-tests`, `ferrodock-settings-markup-tests`, `ferrodock-serializer-generated-tests`, `ferrodock-bindings-tests` | `tests/Dock/*` | Test crates of Dock: compiled markup consumers, the generated JSON metadata, the bindings of the Fluent dock theme without the tables of types |
 | `ferroribbon-sample`, `ferroribbon-native-probe`, `ferroribbon-browser` | `components/FerroRibbon/samples/FerroRibbon.Sample`, `.NativeProbe`, `.Browser` | The Ribbon gallery (desktop and browser) and the sample of its layout on native controls |
 | `ferroribbon-core-consumer`, `ferroribbon-markup-consumer`, `ferroribbon-search-consumer` | `components/FerroRibbon/tests/...` | Consumers of the Ribbon libraries, with the framework fixtures |
 | `ferroboard-sample`, `ferroboard-browser`, `ferroboard-ios`, `ferroboard-android` | `components/FerroBoard/samples/...` | The FerroBoard sample and its browser, iOS and Android hosts |
@@ -190,6 +197,9 @@ Two names are not under the `ferroui-` prefix. The owner decided on 2026-10-10 t
   | `headless` | `ferroui-headless` | `headless` | no |
   | `media3d` | `ferroui-media3d` (WPF-style 3D: `Viewport3D` and the Media3D scene model, #608, added for 0.5), and the feature `media3d` of `ferroui-skia` and `ferroui-vello` where they are enabled, which draws the scenes through `ferroui-render3d` (its wgpu executor in the GPU modes of Vello) | `media3d` | no |
   | `opengl`, `metal`, `vulkan` | the platform graphics contracts `ferroui-opengl`, `ferroui-metal`, `ferroui-vulkan` | `opengl`, `metal`, `vulkan` | no |
+  | `dock` | `ferrodock` (the dock controls; its Fluent and Simple dock themes with the features `fluent` and `simple` of the facade) and `ferrodock-model` (added for 0.7, #1578) | `dock`, `dock_model` | no |
+  | `dock-reactiveui` | `ferrodock-model-reactiveui` and the feature `reactiveui` of `ferrodock` (turns on `dock` and `reactiveui`) | `dock_model_reactiveui` | no |
+  | `dock-serializer` | `ferrodock-serializer-json` (with its feature `reactiveui` when `dock-reactiveui` is on) | `dock_serializer_json` | no |
 
   The modules of the components are named after the component, not the crate (`ferroribbon` is `ribbon`, `ferroboard-controls` is `board`), as Dock's are (docs/release-components.md, section 2.3). The last row was not in the proposal. The contracts are what an application names when a control of its own draws with the graphics API (an OpenGL control, the import of external objects), and upstream's meta package brings them; they are small and of Rust alone, so they are features and not defaults. An application for the browser turns the default features off and names `browser` and a theme.
 - **The prelude** (`ferroui::prelude`) holds what a minimal application names, which is what the minimal applications of the repository import (`src/FerroUI.Desktop/examples/hello_window.rs`, `src/FerroUI.Themes.Simple/examples/themed_window.rs`, the `App` and `Program` of the small samples): the declaration of an application class (`ferro_class!`, `ferro_impl_classes!`, `instantiate`, `Ref`, `FerroObjectImpl`, `Application`, `ApplicationImpl`, `ApplicationImplExt`, `NewApplication`), starting it (`AppBuilder`, and `AppBuilderDesktopExtensions` with `desktop`), the window and the common controls and panels (`Window`, `Control`, `Border`, `Button`, `CheckBox`, `TextBlock`, `TextBox`, `StackPanel`, `Grid`), the values of a layout (`Thickness`, `CornerRadius`, `HorizontalAlignment`, `VerticalAlignment`, `Orientation`, `Color`) and the theme of the features that are on (`FluentTheme`, `SimpleTheme`). Nothing else: the rest is reached through the modules, so that a glob import of the prelude does not shadow the names of an application.
@@ -336,10 +346,19 @@ A failed documentation build does not affect the crate on crates.io: it shows as
 | File | What it does |
 |---|---|
 | `scripts/release/crates.py` | The set, the order, the checks, the version, the README table, and the question whether crates.io has a version (the sparse index; no token). |
+| `scripts/release/vsix.py` | Verifies, records, replays, and publishes (`vsce` / `ovsx`) tested platform VSIX packages. |
+| `scripts/release/sign_vsix_helpers.py` | Code-signs, optionally notarizes (macOS), and verifies bundled native VSIX helpers (`ferroui-xaml-lsp`, `ferroui-designer-preview`) on macOS and Windows. |
 | `scripts/release/set-version.sh <version>` | Section 3. |
 | `scripts/release/readme-crates-table.sh [--check]` | Regenerates the crate table of the README between its markers. |
+| `scripts/release/nuget_packages.py` | The .NET 11 NuGet shim catalog (`FerroUI.Avalonia.*`, `FerroUI.SkiaSharp.*`), version parity checks, version updates, and the README NuGet packages table. |
+| `scripts/release/set-nuget-version.sh ...` | Atomically updates `bindings/native-platforms.json`, `bindings/avalonia/Directory.Build.props`, and `bindings/skia/Directory.Build.props` (section 8.5). |
+| `scripts/release/readme-nuget-table.sh [--check]` | Regenerates the .NET 11 NuGet packages table of the README between its markers. |
+| `scripts/native_build.py` | Builds, strips, and verifies per-RID native C ABI binaries across all 11 platforms and slim flavors. |
+| `scripts/pack_nuget_suite.py` | Assembles granular per-RID, OS-group, Desktop, `runtime.json`, slim flavor, and managed bait-and-switch NuGet packages (Avalonia 12.2.1 + dual SkiaSharp v3 & v4) with `SHA256SUMS.txt` and `nuget-release-manifest.json`. |
+| `scripts/push_nuget_suite.py` | Verifies SHA-256 digests and bottom-up `(id, version)` topological dependency order and pushes NuGet packages with transient retry support. |
 | `scripts/release/publish.sh --dry-run` or `--publish` | The one list of what a release does, for the workflow and for a maintainer. |
-| `.github/workflows/release.yml` | The release workflow. |
+| `.github/workflows/release.yml` | The crates.io, C ABI archive, and VS Code VSIX release workflow. |
+| `.github/workflows/avalonia-nuget.yml` | The multi-platform `.NET 11` NuGet and GitHub Release workflow for `FerroUI.Avalonia.*` and `FerroUI.SkiaSharp.*` (section 8.5). |
 | `.github/workflows/ci.yml`, job `packaging` | Keeps the crates publishable. |
 | `scripts/perf/gate.py` | The performance gate, run on every platform before a release (section 8.4). |
 
@@ -375,11 +394,27 @@ The job `packaging` of `ci.yml` runs `publish.sh --dry-run --no-verify` on Linux
 5. Runs the tests of the workspace (`cargo test --workspace --locked --no-fail-fast --lib --tests`, the command of the CI). They are run here and not taken from the CI because the macOS job of the CI runs for pull requests only, not for a push to main: the commit of a release has not necessarily been tested as it is.
 6. Runs the full dry run: every crate is packaged and built from its package.
 
-**`publish`** (Linux; only for a real release, only after `verify`, in the environment `crates-io`):
+**`vscode-packages`** runs after `verify` for both a dry run and a real release. It calls the installed-package job in Visual designer at the release commit.
 
-1. Runs `publish.sh --publish --no-verify` with `CARGO_REGISTRY_TOKEN` taken from the repository secret into the environment of that one step. The token is never printed or passed on a command line. `--no-verify` because `verify` has just built every crate from the same packages; building them again on the runner that waits for crates.io adds nothing.
-2. Creates the GitHub release `v<version>` with generated notes (marked as a pre-release for a preview), unless it exists.
-3. Attaches the patched Skia binding and the C ABI archives of `capi-binaries` to the release.
+FerroUI Designer has its own version in `editors/vscode/package.json` and `package-lock.json`. Bump those together when publishing an extension update. VS Code uses the extension’s version for upgrades. The toolkit version still identifies the tag and release asset filenames.
+
+1. Builds the workspace-host helpers and packages a VSIX on macOS ARM64, Linux x64 and ARM64, and Windows x64. Intel macOS (`macos-15-x64` -> `darwin-x64`) and Windows ARM64 (`windows-11-arm` -> `win32-arm64`) can also be dispatched individually in **Visual designer** (`installed-vsix=true`) and packaged with `package-platform.mjs --target <target>`.
+2. On macOS and Windows release/candidate runs, `scripts/release/sign_vsix_helpers.py sign` signs `ferroui-xaml-lsp` and `ferroui-designer-preview` before VSIX packaging when signing secrets are configured (macOS Developer ID: `APPLE_DEVELOPER_CERTIFICATE_P12`, `APPLE_DEVELOPER_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, plus optional notarization via `APPLE_NOTARY_API_KEY_P8`/`APPLE_NOTARY_KEY_ID`/`APPLE_NOTARY_ISSUER_ID` or `APPLE_ID`/`APPLE_TEAM_ID`/`APPLE_APP_SPECIFIC_PASSWORD`; Windows Authenticode: `WINDOWS_SIGNING_CERT_PFX`, `WINDOWS_SIGNING_CERT_PASSWORD`, optional `WINDOWS_TIMESTAMP_URL`). When those secrets are not configured, signing logs a notice and is skipped.
+3. Installs and smoke-tests each VSIX in the minimum supported and current stable versions of VS Code. Find the results in the corresponding host job.
+4. Verifies bundled helper signatures inside the packaged `.vsix` (`scripts/release/sign_vsix_helpers.py verify-vsix`) when signing credentials are configured, then checks the extension identity, version, and target before recording it with `vsix.py record`. Its user guide opens at the same commit as the package. The workflow retains each passed package, checksum, and source record, which includes the toolkit version, extension version, target, commit, and checksum. The package is named `ferroui-designer-<version>-<target>.vsix`, where `<version>` is the FerroUI release version and `<target>` identifies the VS Code workspace host.
+
+**`vscode-verify`** runs after `vscode-packages` on both dry runs and real releases. It downloads all four release VSIXs, verifies their provenance and checksums with `scripts/release/vsix.py verify`, and rehearses Marketplace / Open VSX publication with `scripts/release/vsix.py publish --dry-run` (uploading nothing).
+
+For a VSIX-only release candidate, dispatch **Visual designer** on the branch with **Validate the four release VSIXs without publishing** enabled. This runs the same four installed-package jobs from that commit and retains their release evidence as workflow artifacts. [VS Code extension guide](designer/vscode/README.md)
+
+**`publish`** runs on Linux in the `crates-io` environment after the checks for a real release pass.
+
+1. Verifies that all four tested VSIXs and their checksums match the release commit. Checks the extension identity and version in both archive manifests against the checkout and verifies the tested workspace target. An existing tag for the requested version must identify that same commit.
+2. Runs `publish.sh --publish --no-verify` with `CARGO_REGISTRY_TOKEN` taken from the repository secret into the environment of that one step. The token is never printed or passed on a command line. The `verify` job has already built every crate from its package.
+3. Creates the GitHub release `v<version>` with generated notes if it does not exist. A preview is marked as a pre-release.
+4. Attaches the patched Skia binding, the tested C ABI archives of `capi-binaries`, `capi-universal` and
+   `capi-ios`, and the four tested VSIXs with their `.sha256` files.
+5. Publishes the four verified VSIXs to the VS Code Marketplace (`vsce publish --packagePath`) and Open VSX (`ovsx publish`) via `scripts/release/vsix.py publish` using the `crates-io` environment secrets `VSCE_PAT` and `OVSX_PAT` (never printed or passed on the command line; preview versions automatically pass `--pre-release`, and `--skip-duplicate` allows safe retries). If either token is unset, that registry logs a notice and is skipped without blocking the crates.io / GitHub release.
 
 **The C ABI** (docs/release-components.md, sections 1.2 to 1.7), after `verify`, on a dry run as on a release:
 
@@ -393,10 +428,19 @@ The job `packaging` of `ci.yml` runs `publish.sh --dry-run --no-verify` on Linux
   - builds its samples with its CMake package config (and, on Linux, the hello world with its pkg-config files);
   - runs the C tests of the ABI against the dynamic and the static library;
   - shows the hello world for three seconds where there is a display.
+- **`capi-universal`**, after `capi-binaries`, runs `capi_package.py --universal` with the two macOS archives: the
+  universal macOS archive, whose dynamic library and static library with the type tables are each a `lipo` of the
+  two, checked for both architectures. It has no library by use. `capi-test` tests it like the others, with its
+  samples built for both architectures and the C tests of the ABI also run as x86_64.
+- **`capi-ios`**, after `verify`, runs `capi_package.py --xcframework`: the static library with the type tables for
+  `aarch64-apple-ios`, `aarch64-apple-ios-sim` and `x86_64-apple-ios`, built without the desktop platform, as
+  `FerroUI.xcframework` in `ferroui-capi-<version>-apple-ios.zip`. The script checks the slices of the xcframework.
+- **`capi-test-ios`** links the C tests of the ABI against each slice and runs them in an iOS simulator.
 - **`capi-abi`** compares the header with the one of the last release that has it
   (`scripts/release/capi_abi_check.py`); a change other than an addition needs a raised `FERRO_ABI_VERSION`.
 
-`publish` waits for all three.
+`publish` waits for `capi-test`, `capi-test-ios`, `capi-abi` and the installed VS Code package checks
+(`vscode-packages`).
 
 **Order and waiting.** The crates are published one at a time in the order of section 1.3 with `cargo publish -p <crate>`. Cargo waits after an upload until the index has the new version before it returns (since Cargo 1.66; the toolchain of the workflow is the current stable, and the dry run requires 1.90 anyway). Because that wait has a timeout, the script also asks the index itself before it goes on to the next crate.
 
@@ -443,6 +487,24 @@ Every side of a gate builds from sources and archives already on the machine. No
 - **The Android emulator** keeps the two applications of an earlier gate. When they were signed with another key, `adb install` fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`; uninstall `org.ferroui.framebenchmarks.base` and `.candidate` first.
 - **A scene that draws no frame in its time on a loaded machine** (the wall scene of a virtual machine takes seconds to its first frame) stops the gate. It may be run again once; a second failure is a finding.
 
+### 8.5 .NET 11 NuGet shims (`FerroUI.Avalonia.*` and `FerroUI.SkiaSharp.*`)
+
+The binary-compatible `.NET 11` Avalonia 12.2.1 and dual-track SkiaSharp v3 (`3.119.4`) & v4 (`4.159.0` + Skia Graphite) shims ship to NuGet.org and GitHub Releases through `.github/workflows/avalonia-nuget.yml` (documented in detail in [docs/avalonia-native-packaging.md](avalonia-native-packaging.md)).
+
+- **Single source of truth for versions:** `bindings/native-platforms.json` (`avalonia_package_version`, `skia_package_version`, `skia_v4_package_version`), synchronized with `bindings/avalonia/Directory.Build.props` and `bindings/skia/Directory.Build.props` via:
+  ```sh
+  scripts/release/set-nuget-version.sh --suffix ferroui.2
+  python3 scripts/release/nuget_packages.py check
+  scripts/release/readme-nuget-table.sh --check
+  ```
+- **Zero PR CI runner cost:** `.github/workflows/avalonia-nuget.yml` runs only on explicit `workflow_dispatch`, `workflow_call`, or a pushed tag `avalonia-v<avalonia_package_version>` (while the fast metadata and README table checks run in `ci.yml`'s `conventions` job).
+- **Pipeline stages:**
+  1. `verify`: checks tag alignment against `bindings/native-platforms.json`, runs `nuget_packages.py check`, `readme-nuget-table.sh --check`, and `scripts/test_native_packaging.py` before launching platform runners.
+  2. `native-desktop` (6 runners: `linux-x64`, `linux-arm64`, `win-x64`, `win-arm64`, `osx-arm64`, `osx-x64`) and `native-mobile-browser` (5 targets: `android-arm64`, `android-x64`, `ios-arm64`, `iossimulator-arm64`, `browser-wasm`) build and verify `full` and slim zero-Skia native flavors with `scripts/native_build.py`.
+  3. `pack-nuget`: assembles all granular per-RID, OS-group, Desktop, `runtime.json`, slim flavor, and managed bait-and-switch `.nupkg` packages (both `FerroUI.SkiaSharp` v3 & v4) with `scripts/pack_nuget_suite.py`, verifies `0` upstream `libSkiaSharp` leakage, runs `FerroUI.SkiaSharp.Tests` and `FerroUI.Avalonia.Tests`, verifies SHA-256 checksums and bottom-up `(id, version)` topological DAG push order (`scripts/push_nuget_suite.py --dry-run`), and builds `ferroui-avalonia-nuget-<version>.tar.gz` + `.sha256`.
+  4. `smoke-test-nuget`: restores, runs, and publishes zero-Rust-toolchain `.NET 11` consumer apps (both Avalonia + SkiaSharp v3 and standalone SkiaSharp v4 + Graphite) across `linux-x64`, `linux-arm64`, `win-x64`, and `osx-arm64`.
+  5. `publish-nuget` (gated by the `nuget` GitHub environment + `NUGET_API_KEY` secret): pushes every `.nupkg` in bottom-up dependency order with `--skip-duplicate` and transient 429/5xx retries, creates or updates GitHub Release `avalonia-v<avalonia_package_version>` (marking `*-*` prereleases), and uploads the release archive, `.sha256`, `SHA256SUMS.txt`, and `nuget-release-manifest.json`.
+
 ## 9. What "ready" means: the checklist of a release
 
 Before the release:
@@ -453,6 +515,7 @@ Before the release:
 - [ ] `CHANGELOG.md` has the entry of the version, with what it contains and its known limitations, and the date.
 - [ ] `scripts/release/set-version.sh <version>` was run if the version changed, and the installation section of the README names the version.
 - [ ] `scripts/release/readme-crates-table.sh --check` passes.
+- [ ] `python3 scripts/release/nuget_packages.py check` and `scripts/release/readme-nuget-table.sh --check` pass (and `scripts/release/set-nuget-version.sh` was run if shipping updated `.NET 11` NuGet shims).
 - [ ] For a release that starts a minor version: the pull request sets the baseline of the API gate to the release, `python3 scripts/api-gate/set_baseline.py <version> --commit <the merge base of the release branch with main>`, which rewrites `BASELINE_VERSION`, `BASELINE_COMMIT` and their comment in `scripts/api-gate/semver_checks.py` (section 3.1).
 - [ ] The release workflow was run with `dry_run` on for the commit, and passed.
 - [ ] The platform benchmark gates of section 8.4 passed for the commit on macOS, Linux, Windows, Android, iOS and in the browser, and their tables are in the pull request of the release. Required: a release does not go out without them.
@@ -461,7 +524,10 @@ Before the release:
 The release:
 
 - [ ] Run the release workflow with `dry_run` off, or push the tag `v<version>` for the commit.
+- [ ] For a `.NET 11` NuGet shim release: push the tag `avalonia-v<avalonia_package_version>` (or dispatch `.github/workflows/avalonia-nuget.yml` with `platforms=all` and `publish=true`), and verify all packages on NuGet.org plus the `avalonia-v<avalonia_package_version>` GitHub Release assets (`ferroui-avalonia-nuget-<version>.tar.gz`, `.sha256`, `SHA256SUMS.txt`, `nuget-release-manifest.json`).
 - [ ] Check that the GitHub release has the patched Skia binding, `skia-bindings-<binding version>-ferroui-<version>.tar.gz` and its `.sha256` (#622; the release workflow uploads them with `scripts/release/skia_bindings_archive.py`, and `docs/apps.md` says how an application uses them).
+- [ ] Check that the GitHub release has `ferroui-designer-<version>-<target>.vsix` and `.vsix.sha256` for `darwin-arm64`, `linux-x64`, `linux-arm64`, and `win32-x64`.
+- [ ] If `VSCE_PAT` / `OVSX_PAT` are configured in the `crates-io` environment, check that the VS Code Marketplace and Open VSX listings show the new extension version across all four targets.
 - [ ] Check that crates.io lists every crate of section 1.1 at the version (the last lines of the job say how many were published and how many skipped).
 
 After the release:

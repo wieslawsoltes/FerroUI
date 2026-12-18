@@ -53,17 +53,34 @@ pub struct TextRenderingSettings {
     pub default_baseline_pixel_alignment: BaselinePixelAlignment,
 }
 
+/// Default FreeType text contrast on browser builds, matching Chromium's FreeType mask tuning
+/// (`0.2` contrast, `1.2` gamma) rather than Skia's `(0.5, sRGB)` default, which with
+/// `SK_GAMMA_APPLY_TO_A8` active thins dark-on-light text and bloats light-on-dark text.
+#[cfg(target_os = "emscripten")]
+const BROWSER_DEFAULT_TEXT_CONTRAST: f32 = 0.2;
+
+/// Default FreeType text gamma on browser builds (docs/porting/text-rendering.md).
+#[cfg(target_os = "emscripten")]
+const BROWSER_DEFAULT_TEXT_GAMMA: f32 = 1.2;
+
 impl Default for TextRenderingSettings {
     /// The settings of a surface the platform says nothing about (an
     /// offscreen surface, a render target bitmap): greyscale text by
-    /// default, Skia's own contrast and gamma, horizontal RGB for explicit
-    /// subpixel text.
+    /// default, Skia's own contrast and gamma on native targets (and
+    /// Chromium's FreeType contrast and gamma on browser builds),
+    /// horizontal RGB for explicit subpixel text.
     fn default() -> Self {
-        let defaults = SurfaceProps::default();
+        #[cfg(target_os = "emscripten")]
+        let (text_contrast, text_gamma) = (BROWSER_DEFAULT_TEXT_CONTRAST, BROWSER_DEFAULT_TEXT_GAMMA);
+        #[cfg(not(target_os = "emscripten"))]
+        let (text_contrast, text_gamma) = {
+            let defaults = SurfaceProps::default();
+            (defaults.text_contrast(), defaults.text_gamma())
+        };
         Self {
             pixel_geometry: PixelGeometry::RGBH,
-            text_contrast: defaults.text_contrast(),
-            text_gamma: defaults.text_gamma(),
+            text_contrast,
+            text_gamma,
             default_text_rendering_mode: TextRenderingMode::Antialias,
             default_text_hinting_mode: TextHintingMode::Unspecified,
             default_baseline_pixel_alignment: BaselinePixelAlignment::Unspecified,
@@ -354,5 +371,24 @@ mod tests {
         assert_eq!(None, none.parameters());
         assert_eq!(TextRenderingSettings::default(), none.settings(1.0, OPAQUE));
         assert!(reporting.0.is_some());
+    }
+
+    #[test]
+    fn browser_freetype_parameters_select_greyscale_with_calibrated_contrast_and_gamma() {
+        let browser = PlatformTextRenderingParameters {
+            subpixel_antialiasing: false,
+            subpixel_geometry: SubpixelGeometry::Unknown,
+            composited: true,
+            text_contrast: Some(0.2),
+            text_gamma: Some(1.2),
+        };
+        let settings = TextRenderingSettings::for_scene(Some(browser), 1.0, OPAQUE);
+        assert_eq!(TextRenderingMode::Antialias, settings.default_text_rendering_mode);
+        assert_eq!(PixelGeometry::RGBH, settings.pixel_geometry);
+        assert_eq!(0.2, settings.text_contrast);
+        assert_eq!(1.2, settings.text_gamma);
+        let props = settings.surface_props();
+        assert_eq!(0.2, props.text_contrast());
+        assert_eq!(1.2, props.text_gamma());
     }
 }
