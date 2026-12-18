@@ -12,7 +12,7 @@ path = "lib.rs"
 [dependencies]
 ferrodock-model.workspace = true
 ferrodock-model-reactiveui = { path="../../../src/Dock/FerroDock.Model.ReactiveUI" }
-ferrodock-serializer-system-text-json = { path="../../../src/Dock/FerroDock.Serializer.SystemTextJson" }
+ferrodock-serializer-json.workspace = true
 [build-dependencies]
 ferrodock-serializer-system-text-json-generators-rust = { path="../../../src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust" }
 ferroui-build-scan.workspace = true

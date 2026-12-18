@@ -28,6 +28,10 @@ extern "C" {
 // token that was released or never issued). UI thread only.
 FerroStatus ferro_slice_release(int64_t token);
 
+// Describes a locked framebuffer opaque handle (ferro_writeable_bitmap_lock, etc.) in a zero-copy
+// FerroBuffer descriptor without copying pixels (#2069, #2097). Any thread.
+FerroStatus ferro_framebuffer_buffer(FerroHandle framebuffer, FerroBuffer* out);
+
 // Counts one more reference to an opaque handle issued by a generated area function (FERRO_OK, or
 // a negative status for a released or unknown handle). Any thread.
 FerroStatus ferro_opaque_retain(FerroHandle handle);
@@ -152,6 +156,10 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_I_VALUE_FRAME_DIAGNOSTIC_FRAME_TYPE_THEME 2
 #define FERRO_BASE_I_VALUE_FRAME_DIAGNOSTIC_FRAME_TYPE_STYLE 3
 #define FERRO_BASE_I_VALUE_FRAME_DIAGNOSTIC_FRAME_TYPE_TEMPLATE 4
+
+/* The members of `ferroui_base::diagnostics::MemoryCounterUnit`. */
+#define FERRO_BASE_MEMORY_COUNTER_UNIT_COUNT 0
+#define FERRO_BASE_MEMORY_COUNTER_UNIT_BYTES 1
 
 /* The members of `ferroui_base::diagnostics::ValueContributorKind`. */
 #define FERRO_BASE_VALUE_CONTRIBUTOR_KIND_DIRECT 0
@@ -3833,6 +3841,10 @@ FerroStatus ferro_i_value_frame_diagnostic_is_active(FerroHandle this, bool* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_value_frame_diagnostic_values(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
+// Calls `ferroui_base::diagnostics::format_bytes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_format_bytes(uint64_t bytes, char* buffer, int64_t capacity, int64_t* length);
+
 // Whether the counters are compiled in (the feature `perf-counters`). Any thread.
 //
 // Calls `ferroui_base::diagnostics::perf_counters::ENABLED`. Returns FERRO_OK, or a negative status with the message in
@@ -5651,6 +5663,10 @@ FerroStatus ferro_i_readable_bitmap_impl_alpha_format(FerroHandle this, int32_t*
 // Calls `ferroui_base::platform::IReadableBitmapImpl::lock`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_readable_bitmap_impl_lock(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::platform::IReadableBitmapImpl::lock`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_readable_bitmap_impl_lock_buffer(FerroHandle this, FerroHandle* lock, FerroBuffer* buffer);
 
 // Calls `ferroui_base::platform::IRenderTargetBitmapImpl::create_drawing_context`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -13809,6 +13825,40 @@ FerroStatus ferro_ferro_property_value_is_overridden_current_value(FerroHandle t
 // ferro_last_error(). Any thread.
 FerroStatus ferro_value_entry_diagnostic_new(FerroHandle property, FerroHandle value, FerroHandle* out);
 
+// Calls `ferroui_base::diagnostics::MemoryCounter::key`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_memory_counter_key(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::diagnostics::MemoryCounter::display_value`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_memory_counter_display_value(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Whether memory counter tracking is compiled in (`ferroui-base/memory-diagnostics`).
+// 
+// Backends guard their registration and per-flush reporting with `if MemoryDiagnostics::ENABLED`
+// so applications without developer tools compile out every backend counter hook with zero
+// runtime or binary-size cost. Any thread.
+//
+// Calls `ferroui_base::diagnostics::MemoryDiagnostics::ENABLED`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_memory_diagnostics_enabled(bool* out);
+
+// Calls `ferroui_base::diagnostics::MemoryDiagnostics::snapshot`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_memory_diagnostics_snapshot(FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::diagnostics::MemoryDiagnostics::value`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_memory_diagnostics_value(const char* key, int64_t key_length, uint64_t* out, bool* present);
+
+// Calls `ferroui_base::diagnostics::MemoryDiagnostics::visual_tree_counters`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_memory_diagnostics_visual_tree_counters(FerroHandle root, int64_t top_classes, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::diagnostics::MemoryDiagnostics::report`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_memory_diagnostics_report(char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::diagnostics::perf_counters::PerfCountersSnapshot::virtual_calls_total`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_perf_counters_snapshot_virtual_calls_total(FerroHandle this, uint64_t* out);
@@ -19395,6 +19445,10 @@ FerroStatus ferro_writeable_bitmap_format(FerroHandle this, FerroHandle* out);
 // Calls `ferroui_base::media::imaging::WriteableBitmap::lock`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_writeable_bitmap_lock(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::media::imaging::WriteableBitmap::lock`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_writeable_bitmap_lock_buffer(FerroHandle this, FerroHandle* lock, FerroBuffer* buffer);
 
 // Calls `ferroui_base::media::imaging::WriteableBitmap::copy_pixels`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -25523,6 +25577,10 @@ FerroStatus ferro_text_options_get_baseline_pixel_alignment(FerroHandle visual, 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_options_set_baseline_pixel_alignment(FerroHandle visual, int32_t value);
 
+// Calls `ferroui_base::media::TextOptions::for_device_transform`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_options_for_device_transform(const FerroBaseTextOptions* this, float m11, float m12, float m21, float m22, FerroBaseTextOptions* out);
+
 // Calls `ferroui_base::media::TextLineBounds::trims_top`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_line_bounds_trims_top(int32_t this, bool* out);
@@ -28235,6 +28293,10 @@ FerroStatus ferro_gpu_completion_complete(FerroHandle this);
 // Calls `ferroui_base::rendering::composition::frames::GpuCompletion::mark_indeterminate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_gpu_completion_mark_indeterminate(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::frames::GpuCompletion::wait`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_gpu_completion_wait(FerroHandle this, int64_t* operation);
 
 // Calls `ferroui_base::rendering::composition::frames::GpuCompletion::retained_frames`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
