@@ -5,7 +5,7 @@
   <Panel.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/ManagedWindowLayer.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/ManagedWindowLayer.xaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Panel.Resources>

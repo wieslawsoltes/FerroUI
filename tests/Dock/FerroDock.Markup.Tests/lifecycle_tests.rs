@@ -1,4 +1,4 @@
-use ferrodock_ferro::behaviors::VisualTreeLifecycleBehavior as Behavior;
+use ferrodock::behaviors::VisualTreeLifecycleBehavior as Behavior;
 use ferrodock_model::services::IVisualTreeLifecycle;
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::Ref;
@@ -34,7 +34,7 @@ fn external_compiled_attached_behavior_invokes_the_original_domain_contract_acro
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             || {
-                ferrodock_ferro::register_types();
+                ferrodock::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let value = crate::compiled_xaml::try_load(
