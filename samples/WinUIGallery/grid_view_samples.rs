@@ -53,7 +53,8 @@ fn on_combo_box(root: &Ref<Control>, name: &str, on_change: impl Fn(&Ref<Control
             if let (Some(root), Some(combo_box)) = (weak_root.upgrade(), weak_combo_box.upgrade()) {
                 on_change(&root, &selected_text(&combo_box));
             }
-        });
+        })
+        .detach();
 }
 
 /// `on_change` runs with the page and the state of the check box when it changes.
@@ -68,7 +69,8 @@ fn on_check_box(root: &Ref<Control>, name: &str, on_change: impl Fn(&Ref<Control
             if let (Some(root), Some(check_box)) = (weak_root.upgrade(), weak_check_box.upgrade()) {
                 on_change(&root, check_box.is_checked() == Some(true));
             }
-        });
+        })
+        .detach();
 }
 
 /// The first example and `BasicGridView_ItemClick`: the title of the clicked item below the grid.
