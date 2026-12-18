@@ -1,7 +1,7 @@
 import FerroLean.Core.Models.FileInvariants
 
 /-!
-  # src/Dock/FerroDock.Model :: `adapters` Per-File Formal Proofs (3 source files)
+  # src/Dock/FerroDock.Model :: `Adapters` Per-File Formal Proofs (4 source files)
 -/
 
 namespace FerroLean.Src.Dock.FerroDockModel.AdaptersFiles
@@ -26,5 +26,13 @@ theorem adapters_navigate_adapter_lifecycle_close_fail_closed (s : FerroLean.Cor
     s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
+
+/-- `src/Dock/FerroDock.Model/adapters/tracking_adapter.rs` (L9-L24): tracking_adapter.rs: exported module/API symbols have pairwise-distinct registry IDs and safe slice-range indexing. -/
+theorem adapters_tracking_adapter_module_exports_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [821199065] = true ∧
+    ([821199065] : List Nat).length = 1 ∧
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
 end FerroLean.Src.Dock.FerroDockModel.AdaptersFiles

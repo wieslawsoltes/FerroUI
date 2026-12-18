@@ -138,4 +138,37 @@ theorem capi_headless_env_enables_os_independent_text_outlines :
     headlessEnvTextConfig.alignedBaseline = true := by
   exact ⟨rfl, rfl, rfl, rfl⟩
 
+/-- Tight bounding box model of `compare_framebuffers` / `ferro_window_compare_frame` (#2368). -/
+structure DiffBounds where
+  x : Nat
+  y : Nat
+  width : Nat
+  height : Nat
+  deriving DecidableEq, Repr
+
+def computeDiffBounds (differing minX minY maxX maxY : Nat) : DiffBounds :=
+  if differing = 0 then ⟨0, 0, 0, 0⟩
+  else ⟨minX, minY, maxX - minX + 1, maxY - minY + 1⟩
+
+/-- `src/FerroUI.CApi/app.rs` (`ferro_window_compare_frame`, #2368):
+    `diff_bounds` is `(0, 0, 0, 0)` iff `differing_pixels = 0`, and strictly positive in both width
+    and height whenever `differing_pixels > 0`. -/
+theorem capi_compare_frame_bounds_empty_iff_zero_diffs
+    (differing minX minY maxX maxY : Nat) :
+    (computeDiffBounds differing minX minY maxX maxY = ⟨0, 0, 0, 0⟩ ↔ differing = 0) ∧
+    (differing > 0 →
+      (computeDiffBounds differing minX minY maxX maxY).width > 0 ∧
+      (computeDiffBounds differing minX minY maxX maxY).height > 0) := by
+  constructor
+  · constructor
+    · intro h
+      by_cases hz : differing = 0
+      · exact hz
+      · simp [computeDiffBounds, hz] at h
+    · intro hz
+      simp [computeDiffBounds, hz]
+  · intro hpos
+    have hz : differing ≠ 0 := Nat.ne_of_gt hpos
+    simp [computeDiffBounds, hz]
+
 end FerroLean.Src.FerroUICApi.FrameCapture

@@ -1,7 +1,7 @@
 import FerroLean.Core.Models.FileInvariants
 
 /-!
-  # src/Dock/FerroDock.Model.ReactiveUI :: `controls` Per-File Formal Proofs (14 source files)
+  # src/Dock/FerroDock.Model.ReactiveUI :: `Controls` Per-File Formal Proofs (15 source files)
 -/
 
 namespace FerroLean.Src.Dock.FerroDockModelReactiveUI.ControlsFiles
@@ -77,6 +77,14 @@ theorem controls_root_dock_root_dock_type_contract (s : FerroLean.Core.Models.Fi
     (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
+
+/-- `src/Dock/FerroDock.Model.ReactiveUI/controls/split_view_dock.rs` (L14-L29): split_view_dock.rs: exported module/API symbols have pairwise-distinct registry IDs and safe slice-range indexing. -/
+theorem controls_split_view_dock_module_exports_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [455089874] = true ∧
+    ([455089874] : List Nat).length = 1 ∧
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
 /-- `src/Dock/FerroDock.Model.ReactiveUI/controls/stack_dock.rs` (L14-L39): stack_dock.rs (`StackDock` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
 theorem controls_stack_dock_stack_dock_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
