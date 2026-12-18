@@ -2328,6 +2328,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-controls-map"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-controls",
+]
+
+[[package]]
 name = "ferroui-controls-markdown"
 version = "0.7.0-preview.1"
 dependencies = [
