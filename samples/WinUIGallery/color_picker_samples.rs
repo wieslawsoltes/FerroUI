@@ -45,7 +45,7 @@ pub(crate) fn wire(root: &Ref<Control>) {
                     update_options(&root);
                 }
             }
-        });
+        }).detach();
     }
 
     // ColorSpectrumShapeRadioButtons_SelectionChanged

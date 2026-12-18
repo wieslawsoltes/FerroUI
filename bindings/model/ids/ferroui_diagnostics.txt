@@ -550,3 +550,10 @@
 549	constructor ferroui_diagnostics::diagnostics::SingleViewTopLevelGroup::new
 550	constructor ferroui_diagnostics::diagnostics::ViewLocator::new
 551	static_method ferroui_diagnostics::diagnostics::VisualTreeDebug::print_visual_tree
+552	struct ferroui_diagnostics::diagnostics::views::MemoryPage
+553	assoc_const ferroui_diagnostics::diagnostics::view_models::MainViewModel::MEMORY_TAB
+554	method ferroui_diagnostics::diagnostics::view_models::MainViewModel::memory_page
+555	constructor ferroui_diagnostics::diagnostics::views::MemoryPage::new
+556	method ferroui_diagnostics::diagnostics::views::MemoryPage::view
+557	method ferroui_diagnostics::diagnostics::views::MemoryPage::refresh
+558	static_method ferroui_diagnostics::diagnostics::views::MemoryPage::report

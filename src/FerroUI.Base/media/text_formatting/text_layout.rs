@@ -752,6 +752,25 @@ impl TextLayout {
         }
     }
 
+    /// Draws the already shaped text layout with `foreground` substituting for each run's
+    /// foreground brush, avoiding re-shaping and layout invalidation on color-only updates.
+    #[doc(hidden)]
+    pub fn draw_with_foreground(
+        &self,
+        context: &mut dyn ITextDrawingSink,
+        origin: Point,
+        foreground: Option<&Rc<dyn crate::media::IBrush>>,
+    ) {
+        if self.text_lines.is_empty() {
+            return;
+        }
+
+        for (index, text_line) in self.text_lines.iter().enumerate() {
+            let offset = self.line_origin(index);
+            text_line.draw_with_foreground(context, Point::new(origin.x + offset.x, origin.y + offset.y), (foreground,));
+        }
+    }
+
     /// Obtains the scalable contours of this already shaped layout at `origin`.
     ///
     /// The geometry follows the same line positions, bidi ordering, style runs,

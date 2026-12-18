@@ -132,6 +132,7 @@ case "$app" in
         label="ControlCatalog"
         # The web view of the embed page loads a page of the network.
         permissions='    <uses-permission android:name="android.permission.INTERNET" />'
+        extra_java_sources+=("$repo/src/FerroUI.Controls.WebView/java")
         ;;
     safearea)
         cargo_args=(-p safe-area-demo-android --lib)

@@ -144,7 +144,7 @@ impl CommandBarEventsPage {
             if let Some(this) = weak.upgrade() {
                 this.on_bar_property_changed(e);
             }
-        }));
+        }).detach());
 
         self.attach_item_handlers(&demo_bar.primary_commands());
         self.attach_item_handlers(&demo_bar.secondary_commands());
