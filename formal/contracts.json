@@ -59801,6 +59801,12 @@
       "pattern": "fn shoulder_navigation_enabled<M>"
     },
     {
+      "id": "src.ferro_ui_view.system_navigation_manager_is_back_gesture_enabled_builder",
+      "file": "src/FerroUI.View/generated/builders.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.back_navigation_dispatch_priority_and_enable_guard",
+      "pattern": "fn system_navigation_manager_is_back_gesture_enabled<M>"
+    },
+    {
       "id": "src.ferro_ui_controls.navigation_view_pane_shadow_depth",
       "file": "src/FerroUI.Controls/navigation_view_pane_shadow.rs",
       "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_pane_shadow_and_title_bar_padding_postconditions",
