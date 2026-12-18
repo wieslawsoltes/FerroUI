@@ -149,6 +149,29 @@ impl IResourceNode for StyleInclude {
 
         None
     }
+
+    fn resource_key_variance(&self, key: (&ResourceKey,)) -> (bool, bool) {
+        if self.is_loading.get() {
+            return (true, true);
+        }
+        let loaded = self.loaded.borrow().as_ref().and_then(|v| v.first().cloned());
+        match loaded {
+            Some(loaded) => loaded.resource_key_variance(key),
+            None => (true, true),
+        }
+    }
+
+    fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        if !self.is_loading.get() {
+            return self.loaded_or_reported()?.try_get_resource_with_variance(key, theme);
+        }
+
+        None
+    }
 }
 
 impl IStyle for StyleInclude {

@@ -104,7 +104,7 @@ impl CarouselPage {
             } else if e.property() == Carousel::viewport_fraction_property().as_property() {
                 this.update_viewport_fraction_display();
             }
-        });
+        }).detach();
 
         this.carousel().set_viewport_fraction(this.viewport_fraction().value());
         this.update_button_state();
