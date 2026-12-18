@@ -24,8 +24,10 @@ use std::cell::RefCell;
 /// `SymbolThemeFontFamily` or the icon's `FontFamily` (docs/porting/winui-controls.md, section
 /// 5.2). The WinUI theme has the template; the Fluent and Simple themes have none.
 ///
-/// Missing (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled` (FerroUI has no
-/// text scale factor).
+/// `IsTextScaleFactorEnabled` is the property of the control
+/// ([`TemplatedControl::is_text_scale_factor_enabled_property`]); as in WinUI, the glyph keeps its
+/// size and weight with the text size and bold text settings of the system: the text part of the
+/// template has text scaling off (`CFontIcon::ApplyTemplate`, #1829).
 #[repr(C)]
 pub struct FontIcon {
     base: IconElement,
@@ -73,7 +75,12 @@ impl VisualImpl for FontIcon {
 impl TemplatedControlImpl for FontIcon {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, args);
-        *this.text.borrow_mut() = args.name_scope().find_as::<TextBlock>("PART_Text");
+        let text = args.name_scope().find_as::<TextBlock>("PART_Text");
+        // CFontIcon::ApplyTemplate: the glyph is not scaled with the text of the system.
+        if let Some(text) = &text {
+            text.set_is_text_scale_factor_enabled(false);
+        }
+        *this.text.borrow_mut() = text;
         this.update_child_text_block();
     }
 }
