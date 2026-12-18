@@ -10,23 +10,6 @@ use std::ffi::c_char;
 pub mod enums {
     use ferroui_capi::shim::{self, Outcome};
 
-    /// The member of `ferroui_themes_material::DensityStyle` with the value `value`.
-    pub fn density_style_from(value: i32) -> Outcome<::ferroui_themes_material::DensityStyle> {
-        match value {
-            0 => Ok(::ferroui_themes_material::DensityStyle::Normal),
-            1 => Ok(::ferroui_themes_material::DensityStyle::Compact),
-            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
-        }
-    }
-
-    /// The value of a member of `ferroui_themes_material::DensityStyle`.
-    pub fn density_style_to(value: ::ferroui_themes_material::DensityStyle) -> i32 {
-        match value {
-            ::ferroui_themes_material::DensityStyle::Normal => 0,
-            ::ferroui_themes_material::DensityStyle::Compact => 1,
-        }
-    }
-
     /// The member of `ferroui_themes_material::MaterialAndroidColorSource` with the value `value`.
     pub fn material_android_color_source_from(value: i32) -> Outcome<::ferroui_themes_material::MaterialAndroidColorSource> {
         match value {
@@ -7760,7 +7743,7 @@ pub unsafe extern "C" fn ferro_material_theme_density_style(object: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_themes_material::MaterialTheme>(object)?;
         let result = ::ferroui_themes_material::MaterialTheme::density_style(&receiver);
-        out.set(crate::themes_material::enums::density_style_to(result));
+        out.set(::ferroui_capi_controls::enums::density_style_to(result));
         Ok(())
     })
 }
@@ -7770,7 +7753,7 @@ pub unsafe extern "C" fn ferro_material_theme_density_style(object: FerroHandle,
 pub extern "C" fn ferro_material_theme_set_density_style(object: FerroHandle, value: i32) -> FerroStatus {
     shim::run(|| {
         let receiver = shim::object::<::ferroui_themes_material::MaterialTheme>(object)?;
-        ::ferroui_themes_material::MaterialTheme::set_density_style(&receiver, crate::themes_material::enums::density_style_from(value)?);
+        ::ferroui_themes_material::MaterialTheme::set_density_style(&receiver, ::ferroui_capi_controls::enums::density_style_from(value)?);
         Ok(())
     })
 }

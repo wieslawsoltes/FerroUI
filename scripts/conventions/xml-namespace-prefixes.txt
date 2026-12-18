@@ -1,5 +1,6 @@
 # Prefixes for mapped built-in namespaces still in markup and docs (#1282, #1283, #1284).
 # Generated: cargo run -p ferroui-build-scan --example xml_namespaces -- --write-prefixes
+CHANGELOG.md	https://ferroui.dev/livecharts	1
 docs/mvvm.md	ReactiveUI.FerroUI	1
 samples/BehaviorsGallery/pages/AttentionAnimationsView.xaml	FerroUI.Xaml.Interactions.Custom	1
 samples/BehaviorsGallery/pages/ClickEventTriggerView.xaml	FerroUI.Controls.Primitives	1
