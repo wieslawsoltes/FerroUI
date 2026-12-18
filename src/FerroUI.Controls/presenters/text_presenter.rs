@@ -179,11 +179,15 @@ impl FerroObjectImpl for TextPresenter {
 
         match property.name() {
             // Properties that affect shaping: invalidate the run cache + layout.
-            "PreeditText" | "Foreground" | "FontSize" | "FontStyle" | "FontWeight" | "FontFamily" | "FontStretch"
+            "PreeditText" | "FontSize" | "FontStyle" | "FontWeight" | "FontFamily" | "FontStretch"
             | "Text" | "LetterSpacing" | "PasswordChar" | "RevealPassword" | "FlowDirection"
             | "FontFeatures" | "TextStyleOverrides" | "TextParagraphStyles"
-            | "SelectionForegroundBrush" | "ShowSelectionHighlight" | "DesignTextEnvironment" => {
+            | "ShowSelectionHighlight" | "DesignTextEnvironment" => {
                 this.invalidate_text_layout();
+            }
+            // Color-only brush changes: shaped runs and measure size stay identical.
+            "Foreground" | "SelectionForegroundBrush" => {
+                this.invalidate_text_layout_for_color();
             }
             // Properties that do not affect shaping: preserve the run cache.
             "TextAlignment" | "TextWrapping" | "LineHeight" => {
@@ -966,6 +970,9 @@ impl TextPresenter {
         let max_height = if MathUtilities::is_zero(constraint.height) { f64::INFINITY } else { constraint.height };
 
         let text_run_cache = self.text_run_cache.borrow_mut().get_or_insert_with(|| Rc::new(TextRunCache::new())).clone();
+        if text_style_overrides.is_none() {
+            text_run_cache.apply_style_change(|| (self.foreground(), None));
+        }
 
         let source = Rc::new(FormattedTextSource::new(
             text.unwrap_or_default(), defaults.clone(), text_style_overrides,
@@ -1198,6 +1205,20 @@ impl TextPresenter {
         combined.extend_from_slice(&text[caret_index..]);
 
         Some(ReadOnlyMemory::from_vec(combined))
+    }
+
+    fn invalidate_text_layout_for_color(&self) {
+        // Color-only changes do not alter glyph metrics or layout bounds; skip `invalidate_measure`.
+        // Preserve shaped runs when there are no per-range style/selection foreground overrides.
+        if let Some(text_run_cache) = self.text_run_cache.borrow().as_ref() {
+            if self.text_style_overrides().is_none() && self.selection_foreground_brush().is_none() {
+                text_run_cache.restyle_later();
+            } else {
+                text_run_cache.invalidate();
+            }
+        }
+        self.dispose_text_layout();
+        self.invalidate_visual();
     }
 
     fn invalidate_text_layout_keep_cache(&self) {

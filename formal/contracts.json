@@ -59582,6 +59582,72 @@
       "file": "src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust/source_declarations.rs",
       "law": "FerroLean.Src.Dock.FerroDockSerializerSystemTextJsonGeneratorsRust.RootFiles.source_declarations_rust_declaration_kind_discriminants_valid",
       "pattern": "pub\\ enum\\ RustDeclarationKind\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_system.handler_list_sparse_tombstone_compaction",
+      "file": "src/FerroUI.System/events/handler_list.rs",
+      "law": "FerroLean.Src.FerroUISystem.Events.handler_list_strictly_sorted_append_and_remove",
+      "pattern": "enum\\ HandlerState<F:\\ \\?Sized>"
+    },
+    {
+      "id": "src.ferro_ui_base.property_changed_filtered_listener_dispatch",
+      "file": "src/FerroUI.Base/ferro_object.rs",
+      "law": "FerroLean.Src.FerroUIBase.RootFilesPart01.ferro_object_value_marker_discriminants_valid",
+      "pattern": "pub\\ fn\\ property_changed_for\\("
+    },
+    {
+      "id": "src.ferro_ui_base.resource_dict_non_materializing_theme_variance",
+      "file": "src/FerroUI.Base/controls/resource_dictionary.rs",
+      "law": "FerroLean.Src.FerroUIBase.Controls.resource_dict_own_wins",
+      "pattern": "pub\\ fn\\ may_vary_by_theme\\(&self,\\ key:\\ &ResourceKey\\)\\ ->\\ bool"
+    },
+    {
+      "id": "src.ferro_ui_controls.text_block_foreground_color_only_draw_fast_path",
+      "file": "src/FerroUI.Controls/text_block.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootFilesPart07.text_block_bounded_clamp_order_safe",
+      "pattern": "text_layout_foreground_dirty:\\ Cell<bool>,"
+    },
+    {
+      "id": "src.ferro_ui_controls.top_level_theme_value_frame_disposed_on_switch",
+      "file": "src/FerroUI.Controls/top_level.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootFilesPart08.top_level_property_slot_precedence",
+      "pattern": "application_theme_value:\\ RefCell<Option<Subscription>>,"
+    },
+    {
+      "id": "src.ferro_ui_controls.application_host_target_typed_string_resource_cache",
+      "file": "src/FerroUI.Controls/application.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootFilesPart01.application_property_slot_precedence",
+      "pattern": "fn\\ try_get_cached_resource_for_target\\("
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml.dynamic_resource_theme_invariant_subscription_sync",
+      "file": "src/Markup/FerroUI.Markup.Xaml/data/dynamic_resource_expression.rs",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXaml.Data.dynamic_resource_seq_gate_rejects_stale_and_dup",
+      "pattern": "fn\\ sync_theme_variant_subscription\\(&self\\)"
+    },
+    {
+      "id": "src.ferro_ui_themes_win_ui.winui_theme_per_key_theme_variance_query",
+      "file": "src/FerroUI.Themes.WinUI/winui_theme.rs",
+      "law": "FerroLean.Src.FerroUIThemesWinUI.RootPart02.winui_high_contrast_refcount_edges_and_idempotent",
+      "pattern": "pub\\ fn\\ may_vary_by_theme\\(&self,\\ key:\\ &ResourceKey\\)\\ ->\\ bool"
+    },
+    {
+      "id": "src.ferro_ui_themes_fluent.fluent_theme_per_key_theme_variance_query",
+      "file": "src/FerroUI.Themes.Fluent/fluent_theme.rs",
+      "law": "FerroLean.Src.FerroUIThemesFluent.RootFiles.fluent_theme_density_style_discriminants_valid",
+      "pattern": "pub\\ fn\\ may_vary_by_theme\\(&self,\\ key:\\ &ResourceKey\\)\\ ->\\ bool"
+    },
+    {
+      "id": "src.ferro_ui_themes_mac_os.macos_system_accent_unchanged_color_skips_broadcast",
+      "file": "src/FerroUI.Themes.MacOS/Accents/system_accent_colors.rs",
+      "law": "FerroLean.Src.FerroUIThemesMacOS.Accents.macos_system_accent_seven_shade_ladder_strict_order",
+      "pattern": "if\\ !self\\.invalidate_colors\\.get\\(\\)\\ &&\\ self\\.system_accent_color\\.get\\(\\)\\ ==\\ e\\.accent_color1\\(\\)"
+    },
+    {
+      "id": "src.ferro_ui_themes_material.material_theme_per_key_theme_variance_query",
+      "file": "src/FerroUI.Themes.Material/material_theme.rs",
+      "law": "FerroLean.Src.FerroUIThemesMaterial.RootFilesPart01.material_theme_density_style_discriminants_valid",
+      "pattern": "pub\\ fn\\ may_vary_by_theme\\(&self,\\ key:\\ &ResourceKey\\)\\ ->\\ bool"
     }
   ]
 }

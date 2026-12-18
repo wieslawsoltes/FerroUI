@@ -146,6 +146,50 @@ and include **frame-time-over-time graphs** rather than relying on averages alon
    and optionally `--graph <path.svg>` for standalone visual inspection. Use
    `GATE_SAMPLES_JSON=<path>` when diagnosing exact frame indices of hitches or drift.
 
+## Theme-switching performance rules
+
+Switching `ActualThemeVariant` (Light ↔ Dark ↔ HighContrast) must behave like a single-pass
+color/brush update + repaint — never a full-tree re-layout, re-shaping storm, or O(N²)
+notification cascade (see `docs/porting/desktop-performance.md`, section 9.112, and #2396):
+
+1. **Zero layout invalidation on color-only brush changes**:
+   - Plain `TextBlock::Foreground`, `TextPresenter::Foreground`/`SelectionForegroundBrush`,
+     `Shape::Stroke` (`Some -> Some`), and `Border` brushes must **not** call
+     `invalidate_measure()` or drop shaped HarfBuzz runs/`TextLayout`. Paint plain `TextBlock`
+     foreground swaps via `TextLayout::draw_with_foreground` (rebuilding lazily only if
+     `text_layout()` is inspected externally), and only invalidate measure on `Shape::Stroke`
+     when brush presence changes (`old.is_some() != new.is_some()`).
+2. **O(1) theme-switch `DynamicResource` resolution and theme-invariant skipping**:
+   - Implement non-materializing `may_vary_by_theme` and `contains_resource_key` on every custom
+     `IResourceNode` / `ResourceProviderImpl` (never materialize `Deferred`/`IndexedDeferred`
+     entries in inactive theme variants).
+   - Keep theme-invariant `DynamicResourceExpression`s unsubscribed from
+     `actual_theme_variant_changed` (while retaining `resources_changed` so dynamic dictionary
+     edits re-subscribe and refresh) and preserve `ApplicationHost`'s pre-cast
+     `(key, theme, target_type)` string resource cache and `ColorToBrushConverter` ARGB brush
+     interning.
+   - Only clear a `DynamicResourceExpression`'s resolution cache on `resources_changed` when
+     `e.is_newer_than(looked_up_at)` is true.
+3. **Use per-property `property_changed_for` instead of wildcard `property_changed`**:
+   - Binding expressions and expression nodes (`TemplateBindingExpression`, `DataContextNode`,
+     `TemplatedParentNode`, `FerroPropertyAccessorNode`, and new binding accessors) must subscribe
+     via `FerroObject::property_changed_for(property_id, ...)` so `hears_inherited` pruning stays
+     intact and theme switches do not fan out across unrelated property listeners.
+4. **No O(K²) handler removal, leaked value frames, or redundant OS broadcasts**:
+   - Shared theme brushes and global events can accumulate hundreds to thousands of FIFO
+     subscribers; keep `HandlerList` sparse tombstoned compaction above 32 entries.
+   - Always retain and replace (set new before disposing old) the `Subscription`/`IDisposable`
+     returned by `set_value_with_priority` (e.g. `TopLevel::application_theme_value`) so repeated
+     theme toggles never leak `ImmediateValueFrame`s.
+   - In `IPlatformSettings::color_values_changed` listeners (`SystemAccentColors`, `SystemColors`),
+     skip `notify_hosted_resources_changed` when the observed colors are unchanged.
+5. **Gate theme-switching and resource/property PRs**:
+   - Run `frames/theme_switch` (`scripts/perf/gate.py --only frames --frames-filter theme_switch`
+     on raster and Metal), `FERROUI_BENCH_FILTER=ThemeSwitch cargo test --release -p ferroui-benchmarks --lib run_benchmarks -- --ignored --nocapture`,
+     `cargo test --release -p control-catalog --lib theme_switch_benchmark -- --ignored --nocapture`
+     (and `theme_switch_updates_rendered_pixels_on_catalog_pages`), and verify zero element-size
+     growth with `sizes_of_an_element`.
+
 ## Documenting optimizations across repositories
 
 Whenever a binary-size, startup, rendering, or compiler/toolchain optimization is implemented,
