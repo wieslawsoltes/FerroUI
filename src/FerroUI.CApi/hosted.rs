@@ -15,9 +15,9 @@
 use crate::error::{guard, status, status_or_value, Error, Result};
 use crate::{app, handles, thread};
 use crate::{
-    FerroHandle, FerroStatus, FerroWakeFn, FERRO_HOSTED_GLIB, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
-    FERRO_LOOP_PUMPED, FERRO_LOOP_SYSTEM, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_TYPE_MISMATCH,
-    FERRO_WAKE_NONE,
+    FerroHandle, FerroStatus, FerroWakeFn, FERRO_HOSTED_ACCESSIBILITY_ENABLED, FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL,
+    FERRO_HOSTED_GLIB, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_LOOP_PUMPED, FERRO_LOOP_SYSTEM,
+    FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_TYPE_MISMATCH, FERRO_WAKE_NONE,
 };
 use ferroui_base::threading::{HostWakeFn, HostedDispatcherImpl};
 use std::cell::{Cell, RefCell};
@@ -43,6 +43,20 @@ fn hosted() -> Result<Rc<HostedDispatcherImpl>> {
     })
 }
 
+/// Mask of all recognized `ferro_app_init_hosted` option flags.
+const FERRO_HOSTED_FLAGS: i64 =
+    FERRO_HOSTED_GLIB | FERRO_HOSTED_ACCESSIBILITY_ENABLED | FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL;
+
+/// Decodes browser platform option booleans `(accessibility_enabled, fail_if_major_performance_caveat)`
+/// from `ferro_app_init_hosted` `flags` (#2371).
+#[cfg_attr(not(any(test, all(feature = "browser", target_family = "wasm"))), allow(dead_code))]
+pub(crate) const fn browser_options_from_flags(flags: i64) -> (bool, bool) {
+    (
+        flags & FERRO_HOSTED_ACCESSIBILITY_ENABLED != 0,
+        flags & FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL == 0,
+    )
+}
+
 /// Sets the framework up on the calling thread for a host that owns its loop: makes it the UI
 /// thread ([`ferro_init`](crate::ferro_init)), sets the platform of the operating system up as
 /// [`ferro_app_run`](crate::ferro_app_run) does (with the Fluent theme), but runs no loop and
@@ -54,14 +68,15 @@ fn hosted() -> Result<Rc<HostedDispatcherImpl>> {
 /// thread of the windows on Windows and Linux. On macOS the platform does not install its
 /// application delegate, its menu or its process name: those belong to the host.
 ///
-/// `flags` is `0` or [`FERRO_HOSTED_GLIB`]. Once per process, and not after `ferro_app_run`
+/// `flags` is `0` or a bitwise OR of [`FERRO_HOSTED_GLIB`], [`FERRO_HOSTED_ACCESSIBILITY_ENABLED`]
+/// and [`FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL`]. Once per process, and not after `ferro_app_run`
 /// ([`FERRO_INVALID_STATE`]). A build without a platform (without the feature `desktop`) runs
 /// the managed loop of the framework: posted work, timers and frames work, views do not. UI
 /// thread only.
 #[no_mangle]
 pub extern "C" fn ferro_app_init_hosted(flags: i64) -> FerroStatus {
     status(|| {
-        if flags & !FERRO_HOSTED_GLIB != 0 {
+        if flags & !FERRO_HOSTED_FLAGS != 0 {
             return Err(Error::new(FERRO_INVALID_ARGUMENT, format!("unknown flags {flags:#x}")));
         }
         thread::init()?;
@@ -335,15 +350,35 @@ mod platform {
         Ok(())
     }
 
-    /// The browser: the page runs the event loop; the platform is set up without a view, for views
-    /// placed in elements of the page (#2113).
+    /// The browser: the page runs the event loop; the platform is set up without a view, with the
+    /// embedded Inter font collection as the default family (since browsers expose no system fonts
+    /// to WASM) and `BrowserPlatformOptions` mapped from `flags`, for views placed in elements of
+    /// the page (#2113, #2371).
     #[cfg(all(feature = "browser", target_family = "wasm"))]
-    pub(super) fn set_up(_flags: i64) -> Result<()> {
+    pub(super) fn set_up(flags: i64) -> Result<()> {
         use crate::error::Error;
-        use ferroui_browser::BrowserAppBuilder;
+        use ferroui_base::media::FontManagerOptions;
+        use ferroui_browser::{BrowserAccessibilityMode, BrowserAppBuilder, BrowserPlatformOptions};
         use ferroui_controls::{AppBuilder, Application};
+        use ferroui_fonts_inter::AppBuilderExtension;
 
-        AppBuilder::configure::<Application>().setup_browser_app(None);
+        let (accessibility_enabled, fail_if_major_performance_caveat) = super::browser_options_from_flags(flags);
+        let options = BrowserPlatformOptions {
+            accessibility: if accessibility_enabled {
+                BrowserAccessibilityMode::Enabled
+            } else {
+                BrowserAccessibilityMode::OnDemand
+            },
+            fail_if_major_performance_caveat,
+            ..BrowserPlatformOptions::default()
+        };
+        AppBuilder::configure::<Application>()
+            .with_inter_font()
+            .with(std::rc::Rc::new(FontManagerOptions {
+                default_family_name: Some("fonts:Inter#Inter".into()),
+                ..FontManagerOptions::default()
+            }))
+            .setup_browser_app(Some(options));
         let application =
             Application::current().ok_or_else(|| Error::new(crate::FERRO_ERROR, "the application was not set up"))?;
         application.styles().add(crate::app::theme().as_style());

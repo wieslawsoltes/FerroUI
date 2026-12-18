@@ -31,5 +31,15 @@ pub(crate) fn manual_time() -> Option<Duration> {
 /// Advances the manual clock by `by` (saturating).
 pub(crate) fn advance(by: Duration) {
     let by = u64::try_from(by.as_nanos()).unwrap_or(u64::MAX);
-    let _ = NANOS.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |nanos| Some(nanos.saturating_add(by)));
+    // A loop of `compare_exchange_weak`: `fetch_update` is deprecated, and `try_update` is newer
+    // than the minimum Rust version of the workspace.
+    let mut nanos = NANOS.load(Ordering::Relaxed);
+    while let Err(current) = NANOS.compare_exchange_weak(
+        nanos,
+        nanos.saturating_add(by),
+        Ordering::Relaxed,
+        Ordering::Relaxed,
+    ) {
+        nanos = current;
+    }
 }

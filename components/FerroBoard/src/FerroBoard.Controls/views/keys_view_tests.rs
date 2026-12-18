@@ -584,14 +584,16 @@ fn reentrant_native_property_callback_invalidates_source_view_enumeration() {
         let engine = f.engine.clone();
         let once = Rc::new(Cell::new(false));
         let changed = once.clone();
-        let subscription = first.property_changed(move |e| {
-            if e.property() == ferroui_base::layout::Layoutable::width_property().as_property()
-                && !changed.replace(true)
-            {
-                engine.set_mode(KeyboardMode::Numeric).unwrap();
-                weak.upgrade().unwrap().refresh(true).unwrap();
-            }
-        });
+        let subscription = first
+            .property_changed(move |e| {
+                if e.property() == ferroui_base::layout::Layoutable::width_property().as_property()
+                    && !changed.replace(true)
+                {
+                    engine.set_mode(KeyboardMode::Numeric).unwrap();
+                    weak.upgrade().unwrap().refresh(true).unwrap();
+                }
+            })
+            .detach();
         f.engine.update_layout(777.25, 240.0, None).unwrap();
         assert!(matches!(
             f.view.refresh(true),

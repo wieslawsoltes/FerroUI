@@ -52,13 +52,25 @@ impl AstGroupTransformationContext {
     }
 
     /// `Document`: the file path of the current document.
+    ///
+    /// Deviation: a document without a file source (the documents a build compiles from their
+    /// text) is named by the name its parse gave it (`XamlDocument::document`), as the
+    /// per-document transform names it, so a diagnostic of a group transformer names the
+    /// document too.
     pub fn document(&self) -> String {
-        self.current_document
-            .borrow()
-            .as_ref()
-            .and_then(|d| d.file_source())
-            .map(|f| f.file_path())
-            .unwrap_or_else(|| "{unknown document}".to_string())
+        let current: Option<Rc<dyn IXamlDocumentResource>> = self.current_document.borrow().clone();
+        let Some(current) = current else {
+            return "{unknown document}".to_string();
+        };
+        if let Some(file) = current.file_source() {
+            return file.file_path();
+        }
+        let parsed = current.xaml_document();
+        let name: Option<String> = match parsed.try_borrow() {
+            Ok(parsed) => parsed.document.clone(),
+            Err(_) => None,
+        };
+        name.unwrap_or_else(|| "{unknown document}".to_string())
     }
 
     pub fn current_document(&self) -> Option<Rc<dyn IXamlDocumentResource>> {
