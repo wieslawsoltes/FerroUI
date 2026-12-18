@@ -64,7 +64,7 @@ impl GestureRecognizerCollection {
                     recognizer.set_templated_parent(e.get_new_value::<Option<Ref<FerroObject>>>());
                 }
             }
-        });
+        }).detach();
     }
 
     /// Detaches a recognizer from the element. Returns whether it was

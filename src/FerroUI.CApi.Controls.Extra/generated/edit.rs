@@ -5576,6 +5576,40 @@ pub extern "C" fn ferro_text_editor_set_write_bom(object: FerroHandle, write_bom
     })
 }
 
+/// Calls `ferroui_edit::TextEditor::load_file` (generated; see `include/ferroui_edit.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_editor_load_file(object: FerroHandle, file: FerroHandle, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        let receiver = shim::object::<::ferroui_edit::TextEditor>(object)?;
+        let file = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::platform::storage::IStorageFile>(file)?;
+        let id = shim::spawn_operation(async move {
+            let result = ::ferroui_edit::TextEditor::load_file(&receiver, file.as_ref()).await;
+            if let Err(error) = result { return Err(shim::failed_display(&error)); }
+            Ok(shim::OperationOutcome::unit())
+        })?;
+        operation.set(id);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit::TextEditor::save_file` (generated; see `include/ferroui_edit.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_editor_save_file(object: FerroHandle, file: FerroHandle, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        let receiver = shim::object::<::ferroui_edit::TextEditor>(object)?;
+        let file = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::platform::storage::IStorageFile>(file)?;
+        let id = shim::spawn_operation(async move {
+            let result = ::ferroui_edit::TextEditor::save_file(&receiver, file.as_ref()).await;
+            if let Err(error) = result { return Err(shim::failed_display(&error)); }
+            Ok(shim::OperationOutcome::unit())
+        })?;
+        operation.set(id);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_edit::TextEditor::text_area` (generated; see `include/ferroui_edit.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_editor_text_area(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
