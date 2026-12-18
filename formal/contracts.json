@@ -6709,7 +6709,7 @@
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_icons_color_premul8_bounds",
       "file": "components/FerroRibbon/src/FerroRibbon.Core/model/ribbon_icons.rs",
       "law": "FerroLean.Components.FerroRibbon.FerroRibbonCore.ModelFiles.model_ribbon_icons_color_premul8_bounds",
-      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\";"
+      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\ue790\";"
     },
     {
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_item_containers_ribbon_button_group_model_type_contract",
@@ -58923,6 +58923,24 @@
       "file": "src/FerroUI.CApi.Frameworks/include/ferroui_fonts_web.h",
       "pattern": "ferro_web_resource_font_fetcher_new",
       "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_fonts_web_contract"
+    },
+    {
+      "id": "src.ferro_ui_base.data_package_property_set",
+      "file": "src/FerroUI.Base/input/data_package.rs",
+      "law": "FerroLean.Src.FerroUIBase.SharePackage.data_package_empty_iff_no_payload",
+      "pattern": "pub struct DataPackagePropertySet"
+    },
+    {
+      "id": "src.ferro_ui_base.share_ui_theme_enum",
+      "file": "src/FerroUI.Base/platform/i_share_impl.rs",
+      "law": "FerroLean.Src.FerroUIBase.SharePackage.share_ui_theme_discriminants_roundtrip",
+      "pattern": "pub enum ShareUITheme"
+    },
+    {
+      "id": "src.ferro_ui_controls.data_transfer_manager_struct",
+      "file": "src/FerroUI.Controls/data_transfer_manager.rs",
+      "law": "FerroLean.Src.FerroUIControls.DataTransferManager.data_transfer_deferral_balanced",
+      "pattern": "pub struct DataTransferManager"
     }
   ]
 }

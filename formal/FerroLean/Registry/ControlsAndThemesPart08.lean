@@ -290,7 +290,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIControlsVirtualImage.Controls.virtual_image_build_namespace_valid" "controlsAndThemes" "src/FerroUI.Controls.VirtualImage/build.rs" "L1-L15" "Build scan targets the non-empty FerroUI.Controls.VirtualImage XAML namespace and link key.",
   LawEntry.mk "FerroLean.Src.FerroUIControlsVirtualImage.Controls.virtual_image_lib_pay_for_use_features" "controlsAndThemes" "src/FerroUI.Controls.VirtualImage/lib.rs" "L1-L78" "ferroui-controls-virtual-image ships pay-for-use with 3 distinct opt-in features (http, browser, svg) and zero default features.",
   LawEntry.mk "FerroLean.Components.FerroBoard.FerroBoardControls.Root.ferroboard_controls_default_xmlns_complete_and_distinct" "FerroBoard Controls Default XML Namespace" "components/FerroBoard/src/FerroBoard.Controls/native_markup.rs" "L30-L42" "FerroBoard.Controls maps all 5 public namespaces uniquely to the default FerroUI XML namespace.",
-  LawEntry.mk "FerroLean.Components.FerroBoard.FerroBoardCoreFerro.Root.ferroboard_core_default_xmlns_complete_and_distinct" "FerroBoard Core Default XML Namespace" "components/FerroBoard/src/FerroBoard.Core.Ferro/lib.rs" "L15-L31" "FerroBoard.Core maps all 9 public namespaces uniquely to the default FerroUI XML namespace."
+  LawEntry.mk "FerroLean.Components.FerroBoard.FerroBoardCoreFerro.Root.ferroboard_core_default_xmlns_complete_and_distinct" "FerroBoard Core Default XML Namespace" "components/FerroBoard/src/FerroBoard.Core.Ferro/lib.rs" "L15-L31" "FerroBoard.Core maps all 9 public namespaces uniquely to the default FerroUI XML namespace.",
+  LawEntry.mk "FerroLean.Src.FerroUIControls.DataTransferManager.data_transfer_deferral_balanced" "controlsAndThemes" "src/FerroUI.Controls/data_transfer_manager.rs" "L1-L45" "DataTransferManager deferral acquire/complete preserves balance and dispatches iff pending hits zero."
 ]
 
 end FerroLean.Registry.ControlsAndThemesPart08
