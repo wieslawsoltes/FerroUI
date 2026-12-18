@@ -108,6 +108,28 @@
         "FerroLean.Src.FerroUIControls.ChromeFiles.chrome_drawn_decorations_targets_module_exports_contract"
       ],
       "reason": "Test-only update inside #[cfg(test)] mod tests adding Browser/FerroUI.Browser/browser_window_impl.rs (target_arch = wasm32) to the backend table check; zero shipped runtime behavior change."
+    },
+    {
+      "unit": "src/FerroUI.Build.Scan",
+      "files": [
+        "src/FerroUI.Build.Scan/model_set.rs",
+        "src/FerroUI.Build.Scan/scanner/source.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIBuildScan.RootFiles.model_set_buffer_capacity_and_subslice_safe",
+        "FerroLean.Src.FerroUIBuildScan.ScannerFiles.scanner_source_category_discriminants_valid"
+      ],
+      "reason": "Introduce type aliases ModelsRead and ByModuleAndName<T> to simplify clippy type_complexity signatures with zero behavioral change."
+    },
+    {
+      "unit": "src/FerroUI.System",
+      "files": [
+        "src/FerroUI.System/component_model/property_path.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUISystem.ComponentModel.property_path_then_associative_and_additive_len"
+      ],
+      "reason": "Introduce private type aliases Getter<M, V> and StepFn<R> to simplify clippy type_complexity signatures with zero behavioral change."
     }
   ]
 }
