@@ -58,6 +58,9 @@ text-menu = ["ferroui-native/text-menu", "ferroui-win32/text-menu"]
 # edges and the momentum of the system in the scroll viewers. Opt-in on the desktop, so an
 # application that does not ask for them links none of it.
 trackpad-scroll = ["ferroui-native/trackpad-scroll"]
+# Shown-window frame capture and GPU frame comparison (#2257, #2368). Off by default so
+# applications that do not capture frames link none of it.
+frame-capture = ["ferroui-base/frame-capture", "ferroui-skia?/frame-capture"]
 
 [dependencies]
 ferroui-base.workspace = true

@@ -19,6 +19,7 @@ fn zeroed<T: Copy>() -> T {
 fn generated_functions_0() {
     assert!(unsafe { ferro_view_ms(0, std::ptr::null_mut()) } < 0, "ferro_view_ms");
     assert!(unsafe { ferro_view_animation(0, std::ptr::null_mut()) } < 0, "ferro_view_animation");
+    assert!(unsafe { ferro_view_sleep(0, std::ptr::null_mut()) } < 0, "ferro_view_sleep");
     assert!(unsafe { ferro_view_runaway_runs(std::ptr::null_mut()) } < 0, "ferro_view_runaway_runs");
     assert!(ferro_view_clear_diagnostics_handler() < 0, "ferro_view_clear_diagnostics_handler");
     assert!(unsafe { ferro_any_value_eq_item_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_any_value_eq_item_equals");
@@ -80,11 +81,11 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_component_host_new(std::ptr::null_mut()) } < 0, "ferro_component_host_new");
     assert!(unsafe { ferro_component_host_component(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_component_host_component");
     assert!(unsafe { ferro_component_host_set_component(0, false, std::ptr::null(), 0) } < 0, "ferro_component_host_set_component");
-    assert!(ferro_component_host_set_parent_owner(0, 0) < 0, "ferro_component_host_set_parent_owner");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(ferro_component_host_set_parent_owner(0, 0) < 0, "ferro_component_host_set_parent_owner");
     assert!(unsafe { ferro_control_element_new(0, std::ptr::null_mut()) } < 0, "ferro_control_element_new");
     assert!(unsafe { ferro_element_mount(0, std::ptr::null_mut()) } < 0, "ferro_element_mount");
     assert!(unsafe { ferro_element_mount_root(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_element_mount_root");
@@ -148,11 +149,11 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_resource_dictionary_builder_merged(0, 0, std::ptr::null_mut()) } < 0, "ferro_resource_dictionary_builder_merged");
     assert!(unsafe { ferro_resource_dictionary_builder_build(0, std::ptr::null_mut()) } < 0, "ferro_resource_dictionary_builder_build");
     assert!(unsafe { ferro_transforms_translate(0, 0.0, 0.0, std::ptr::null_mut()) } < 0, "ferro_transforms_translate");
-    assert!(unsafe { ferro_transforms_rotate(0, 0.0, std::ptr::null_mut()) } < 0, "ferro_transforms_rotate");
 }
 
 #[test]
 fn generated_functions_2() {
+    assert!(unsafe { ferro_transforms_rotate(0, 0.0, std::ptr::null_mut()) } < 0, "ferro_transforms_rotate");
     assert!(unsafe { ferro_transforms_scale(0, 0.0, 0.0, std::ptr::null_mut()) } < 0, "ferro_transforms_scale");
     assert!(unsafe { ferro_transforms_skew(0, 0.0, 0.0, std::ptr::null_mut()) } < 0, "ferro_transforms_skew");
     assert!(unsafe { ferro_transforms_matrix(0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_transforms_matrix");

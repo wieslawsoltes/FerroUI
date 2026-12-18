@@ -56,6 +56,26 @@ fn frame_submit_info(frame_id: u64) -> graphite::SubmitInfo {
     info
 }
 
+/// The budgeted bytes and the budget of the context and of the recorder (`currentBudgetedBytes`,
+/// `maxBudgetedBytes`, which skia-safe does not have), for the memory diagnostics (#1909).
+#[cfg(ferro_memory_diagnostics)]
+fn budgets(context: &graphite::Context, recorder: &graphite::Recorder) -> [u64; 4] {
+    // SAFETY: `RefHandle` is `repr(transparent)` over the pointer to the native object, which both
+    // handles own and which is alive for the calls; the context is behind its lock and the
+    // recorder is used on its thread. The calls only read the sizes of the caches.
+    unsafe {
+        let context = &**(context as *const graphite::Context).cast::<*const skia_bindings::skgpu_graphite_Context>();
+        let recorder =
+            &**(recorder as *const graphite::Recorder).cast::<*const skia_bindings::skgpu_graphite_Recorder>();
+        [
+            context.currentBudgetedBytes() as u64,
+            context.maxBudgetedBytes() as u64,
+            recorder.currentBudgetedBytes() as u64,
+            recorder.maxBudgetedBytes() as u64,
+        ]
+    }
+}
+
 /// Default GPU budget for Graphite contexts and recorders when the caller did not specify one.
 pub(crate) fn default_graphite_gpu_budget(max_resource_bytes: Option<i64>) -> usize {
     const MIN_BUDGET: usize = 8 * 1024 * 1024;
@@ -386,6 +406,13 @@ pub struct GraphiteGrContext {
     flushes: Cell<u64>,
 }
 
+#[cfg(ferro_memory_diagnostics)]
+impl Drop for GraphiteGrContext {
+    fn drop(&mut self) {
+        crate::memory_counters::remove_graphite(self.frame_context_id);
+    }
+}
+
 /// The surface of a window frame and the state its texture is left in once the frame's recording
 /// has run (`fTargetSurface` and `fTargetTextureState` of the insertion): on Vulkan the layout the
 /// present path expects the image in, which Graphite's record of the layout keeps from then on.
@@ -609,6 +636,8 @@ impl GraphiteGrContext {
         }
         *state = None;
         drop(state);
+        #[cfg(ferro_memory_diagnostics)]
+        crate::memory_counters::remove_graphite(self.frame_context_id);
         #[cfg(feature = "graphite-vulkan")]
         self.retired.borrow_mut().clear();
     }
@@ -622,6 +651,8 @@ impl GraphiteGrContext {
     #[cfg(not(feature = "graphite-vulkan"))]
     fn flush_now(&self, state: &mut GraphiteState) {
         Self::flush_state(state, self.layer_blit.take(), None);
+        #[cfg(ferro_memory_diagnostics)]
+        Self::report_memory(self.frame_context_id, state);
         self.flushes.set(self.flushes.get().wrapping_add(1));
         self.last_flush_end.set(Some(Instant::now()));
     }
@@ -633,6 +664,8 @@ impl GraphiteGrContext {
         let retiring = std::mem::take(&mut *self.retired.borrow_mut());
         let target = self.frame_target.borrow_mut().take();
         Self::flush_state(state, self.layer_blit.take(), target.as_ref());
+        #[cfg(ferro_memory_diagnostics)]
+        Self::report_memory(self.frame_context_id, state);
         self.flushes.set(self.flushes.get().wrapping_add(1));
         if !retiring.is_empty() {
             // What the layers let go of since the last flush (the images of layers on Vulkan) goes once the GPU
@@ -643,6 +676,25 @@ impl GraphiteGrContext {
         drop(retiring);
         drop(target);
         self.last_flush_end.set(Some(Instant::now()));
+    }
+
+    #[cfg(ferro_memory_diagnostics)]
+    #[cold]
+    #[inline(never)]
+    fn report_memory(context_id: u64, state: &GraphiteState) {
+        let context = state.context.lock();
+        let [context_bytes, context_budget, recorder_bytes, recorder_budget] = budgets(&context, &state.recorder);
+        crate::memory_counters::report_graphite(
+            context_id,
+            [
+                state.uploaded_images.len() as u64,
+                state.uploaded_image_bytes as u64,
+                context_bytes,
+                context_budget,
+                recorder_bytes,
+                recorder_budget,
+            ],
+        );
     }
 
     /// `blitted`: a pipelined layer was drawn onto a canvas of the recorder

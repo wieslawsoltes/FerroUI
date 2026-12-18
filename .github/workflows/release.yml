@@ -321,6 +321,58 @@ jobs:
           cd capi-in/build
           if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a ./hello_world_static; else ./hello_world_static; fi
 
+  # The prebuilt browser WebAssembly C ABI archive (`wasm32-unknown-emscripten`, #2371): static
+  # archives (`libferroui.a` and `libferroui-by-use.a`), `ferroui.h`, browser host JS (`ferroui.js`,
+  # `ferroui-loader.js`), required `em++` link flags, toolchain versions, and a C sample.
+  capi-browser:
+    name: C ABI (wasm32-unknown-emscripten)
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
+      - uses: ./.github/actions/browser-toolchain
+        with:
+          cache-key: release-capi-browser
+      - name: Build and package browser C ABI
+        env:
+          EMCC_CFLAGS: -s ERROR_ON_UNDEFINED_SYMBOLS=0
+        run: python3 scripts/release/capi_package.py --out capi-out --target wasm32-unknown-emscripten --profile browser
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: capi-wasm32-unknown-emscripten
+          path: |
+            capi-out/*.tar.gz
+            capi-out/*.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  # Browser C ABI smoke test (#2371): unpacks the release archive, links `browser_hello.c` with
+  # `em++`, opens it in headless Chrome, and verifies FerroUI paints the canvas.
+  capi-test-browser:
+    name: C ABI test (wasm32-unknown-emscripten)
+    needs: capi-browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/browser-toolchain
+        with:
+          cache-key: release-capi-browser
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: capi-wasm32-unknown-emscripten
+          path: capi-in
+      - name: Unpack, link C sample with em++, and verify canvas paint in headless Chrome
+        run: |
+          (cd capi-in && sha256sum -c *.sha256)
+          tar -xzf capi-in/ferroui-capi-*-wasm32-unknown-emscripten.tar.gz -C capi-in
+          archive_dir=$(find capi-in -maxdepth 1 -type d -name 'ferroui-capi-*-wasm32-unknown-emscripten' | head -n 1)
+          "$archive_dir/share/ferroui/samples/build.sh" "$archive_dir" capi-in/site
+          node scripts/browser/tests/capi_browser.test.mjs capi-in/site
+
   # The iOS xcframework (docs/release-components.md, section 1.2): the static library with the tables
   # of types for the device (aarch64-apple-ios) and the two simulators (aarch64-apple-ios-sim and
   # x86_64-apple-ios, one slice), built without the desktop platform: an iOS application starts
@@ -460,7 +512,7 @@ jobs:
   # crates.io imposes between new crates is hours for a first release (docs/release.md, "Rate limits").
   publish:
     name: Publish to crates.io
-    needs: [verify, capi-test, capi-test-ios, capi-abi, vscode-packages, vscode-verify]
+    needs: [verify, capi-test, capi-test-ios, capi-test-browser, capi-abi, vscode-packages, vscode-verify]
     if: needs.verify.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 350
