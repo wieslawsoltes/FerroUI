@@ -13,14 +13,18 @@ if (!site) {
     process.exit(2);
 }
 
-run("capi browser sample paints the canvas (#2371)", async () => {
-    const page = await open(site, { width: 480, height: 320 });
-    try {
-        await page.waitForView();
-        const palette = await colours(page);
-        assert(palette.length >= 2, `expected FerroUI C ABI canvas to paint multiple colours, got ${palette.length}: ${JSON.stringify(palette)}`);
-        console.log(`capi browser sample painted ${palette.length} distinct colours`);
-    } finally {
-        await page.close();
-    }
-});
+run([
+    ["capi browser sample paints the canvas (#2371)", async () => {
+        const page = await open(site, { width: 480, height: 320 });
+        try {
+            await page.waitForView();
+            const shot = await page.screenshot();
+            const count = colours(shot);
+            assert(count >= 3, `expected FerroUI C ABI canvas to paint multiple colours, got ${count}`);
+            assert(page.errors.length === 0, `unexpected page errors: ${page.errors.join("; ")}`);
+            console.log(`capi browser sample painted ${count} distinct colours`);
+        } finally {
+            await page.close();
+        }
+    }],
+]);
