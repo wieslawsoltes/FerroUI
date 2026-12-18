@@ -130,6 +130,16 @@
         "FerroLean.Src.FerroUISystem.ComponentModel.property_path_then_associative_and_additive_len"
       ],
       "reason": "Introduce private type aliases Getter<M, V> and StepFn<R> to simplify clippy type_complexity signatures with zero behavioral change."
+    },
+    {
+      "unit": "src/FerroUI.View",
+      "files": [
+        "src/FerroUI.View/generated/builders.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIView.AsyncDataStaleImmunity.use_future_stale_completion_immune_and_empty_ready_distinct"
+      ],
+      "reason": "Generated declarative builder methods for NavigationView title bar auto-padding and shoulder navigation properties; no custom logic."
     }
   ]
 }

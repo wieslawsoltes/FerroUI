@@ -10901,6 +10901,12 @@
       "pattern": "enum\\ VisualStateDisplayMode\\ \\{"
     },
     {
+      "id": "src.ferro_ui_controls.navigation_view_title_bar_auto_padding",
+      "file": "src/FerroUI.Controls/navigation_view.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_pane_shadow_and_title_bar_padding_postconditions",
+      "pattern": "pub fn is_title_bar_auto_padding_enabled\\(&self\\) -> bool"
+    },
+    {
       "id": "src.ferro_ui_controls.navigation_view_events_navigation_view_display_mode_discriminants_valid",
       "file": "src/FerroUI.Controls/navigation_view_events.rs",
       "law": "FerroLean.Src.FerroUIControls.RootFilesPart04.navigation_view_events_navigation_view_display_mode_discriminants_valid",
@@ -59694,6 +59700,12 @@
       "file": "src/FerroUI.Controls/application.rs",
       "law": "FerroLean.Src.FerroUIControls.RootFilesPart01.application_property_slot_precedence",
       "pattern": "fn\\ try_get_cached_resource_for_target\\("
+    },
+    {
+      "id": "src.ferro_ui_controls.navigation_view_pane_shadow_depth",
+      "file": "src/FerroUI.Controls/navigation_view_pane_shadow.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_pane_shadow_and_title_bar_padding_postconditions",
+      "pattern": "pub\\(crate\\) const PANE_OVERLAY_SHADOW_DEPTH: f64 = 16\\.0;"
     },
     {
       "id": "src.ferro_ui_markup_xaml.dynamic_resource_theme_invariant_subscription_sync",
