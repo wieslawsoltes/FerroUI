@@ -10901,6 +10901,51 @@
       "pattern": "enum\\ VisualStateDisplayMode\\ \\{"
     },
     {
+      "id": "src.ferro_ui_controls.navigation_view_title_bar_auto_padding",
+      "file": "src/FerroUI.Controls/navigation_view.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_pane_shadow_and_title_bar_padding_postconditions",
+      "pattern": "pub fn is_title_bar_auto_padding_enabled\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_controls.navigation_view_shoulder_nav_enum",
+      "file": "src/FerroUI.Controls/navigation_view_events.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "pub enum NavigationViewShoulderNavigationEnabled \\{"
+    },
+    {
+      "id": "src.ferro_ui_base.gamepad_shoulder_keys",
+      "file": "src/FerroUI.Base/input/key.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "GamepadLeftShoulder = 200000,[\\s\\S]*?GamepadRightShoulder = 200001,",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_remote_protocol.gamepad_shoulder_keys",
+      "file": "src/FerroUI.Remote.Protocol/input/key.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "GamepadLeftShoulder = 200000,[\\s\\S]*?GamepadRightShoulder = 200001,",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_android.gamepad_shoulder_keycodes",
+      "file": "src/Android/FerroUI.Android/platform/input/android_keyboard_device.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "pub const BUTTON_L1: i32 = 102;\\s*pub const BUTTON_R1: i32 = 103;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml_winui.shoulder_nav_migration",
+      "file": "src/Markup/FerroUI.Markup.Xaml.WinUI/importer/migration.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "\"NavigationViewShoulderNavigationEnabled\""
+    },
+    {
+      "id": "src.ferro_ui_view.shoulder_navigation_enabled_builder",
+      "file": "src/FerroUI.View/generated/builders.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "fn shoulder_navigation_enabled<M>"
+    },
+    {
       "id": "src.ferro_ui_controls.navigation_view_events_navigation_view_display_mode_discriminants_valid",
       "file": "src/FerroUI.Controls/navigation_view_events.rs",
       "law": "FerroLean.Src.FerroUIControls.RootFilesPart04.navigation_view_events_navigation_view_display_mode_discriminants_valid",
@@ -16157,12 +16202,6 @@
       "pattern": "FerroProperty,\\ Ref,\\ StyledProperty,"
     },
     {
-      "id": "src.ferro_ui_controls_live_charts.live_chart_default_xmlns_name",
-      "file": "src/FerroUI.Controls.LiveCharts/chart.rs",
-      "law": "FerroLean.Src.FerroUIControlsLiveCharts.Root.controls_livecharts_tooltip_progress_unit_and_zero_dur_safe",
-      "pattern": "pub\\ struct\\ LiveChart\\ \\{"
-    },
-    {
       "id": "src.ferro_ui_controls_markdown.assets_module_exports_contract",
       "file": "src/FerroUI.Controls.Markdown/assets.rs",
       "law": "FerroLean.Src.FerroUIControlsMarkdown.RootFiles.assets_module_exports_contract",
@@ -17121,7 +17160,7 @@
       "id": "src.ferro_ui_themes_fluent.fluent_theme_density_style_discriminants_valid",
       "file": "src/FerroUI.Themes.Fluent/fluent_theme.rs",
       "law": "FerroLean.Src.FerroUIThemesFluent.RootFiles.fluent_theme_density_style_discriminants_valid",
-      "pattern": "pub\\ use\\ ferroui_controls::DensityStyle;"
+      "pattern": "pub\\ enum\\ DensityStyle\\ \\{"
     },
     {
       "id": "src.ferro_ui_themes_fluent.keys_color_premul8_bounds",
@@ -17188,6 +17227,12 @@
       "file": "src/FerroUI.Themes.MacOS/register_types.rs",
       "law": "FerroLean.Src.FerroUIThemesMacOS.RootFiles.register_types_module_exports_contract",
       "pattern": "pub\\ fn\\ register_types\\(\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_themes_mac_os.default_xmlns_mapping",
+      "file": "src/FerroUI.Themes.MacOS/register_types.rs",
+      "law": "FerroLean.Src.FerroUIThemesMacOS.Accents.macos_system_accent_seven_shade_ladder_strict_order",
+      "pattern": "FERRO_XML_NAMESPACE,\\ namespace:\\ \\\"FerroUI\\.Themes\\.MacOS\\\""
     },
     {
       "id": "src.ferro_ui_themes_mac_os.rust_paths_module_exports_contract",
@@ -17367,7 +17412,7 @@
       "id": "src.ferro_ui_themes_material.material_theme_density_style_discriminants_valid",
       "file": "src/FerroUI.Themes.Material/material_theme.rs",
       "law": "FerroLean.Src.FerroUIThemesMaterial.RootFilesPart01.material_theme_density_style_discriminants_valid",
-      "pattern": "pub\\ use\\ ferroui_controls::DensityStyle;"
+      "pattern": "pub\\ enum\\ DensityStyle\\ \\{"
     },
     {
       "id": "src.ferro_ui_themes_material.motion_material_motion_scheme_discriminants_valid",
@@ -17590,6 +17635,12 @@
       "file": "src/FerroUI.Themes.WinUI/register_types.rs",
       "law": "FerroLean.Src.FerroUIThemesWinUI.RootFiles.register_types_module_exports_contract",
       "pattern": "pub\\ fn\\ register_types\\(\\)\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_themes_win_ui.default_xmlns_mapping",
+      "file": "src/FerroUI.Themes.WinUI/register_types.rs",
+      "law": "FerroLean.Src.FerroUIThemesWinUI.Accents.winui_system_colors_variant_selection_and_eight_keys",
+      "pattern": "FERRO_XML_NAMESPACE,\\ namespace:\\ \\\"FerroUI\\.Themes\\.WinUI\\\""
     },
     {
       "id": "src.ferro_ui_themes_win_ui.rust_paths_module_exports_contract",
@@ -26558,6 +26609,12 @@
       "pattern": "pub\\ enum\\ ModelTypeKind\\ \\{"
     },
     {
+      "id": "src.ferro_ui_build_tasks.model_assembly_xmlns_type_aliases",
+      "file": "src/FerroUI.Build.Tasks/type_system/types.rs",
+      "law": "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.deterministic_id_positive_below_i32_max",
+      "pattern": "fn\\ xmlns_type_aliases\\(&self\\)\\ ->\\ Vec<XmlnsTypeAlias>"
+    },
+    {
       "id": "src.ferro_ui_motion.src_animatable_clamp_bounds_and_mono",
       "file": "src/FerroUI.Motion/src/animatable.rs",
       "law": "FerroLean.Src.FerroUIMotion.RootFiles.src_animatable_clamp_bounds_and_mono",
@@ -32643,6 +32700,12 @@
       "pattern": "pub\\ fn\\ register_types\\(\\)\\ \\{"
     },
     {
+      "id": "src.ferro_ui_reactive_ui_controls.default_xmlns_mapping",
+      "file": "src/FerroUI.ReactiveUI.Controls/register_types.rs",
+      "law": "FerroLean.Src.FerroUIReactiveUIControls.Root.reactiveui_controls_scheduler_single_in_flight_drain",
+      "pattern": "FERRO_XML_NAMESPACE,\\ namespace:\\ \\\"ReactiveUI\\.FerroUI\\\""
+    },
+    {
       "id": "src.ferro_ui_reactive_ui_controls.routed_view_host_property_slot_precedence",
       "file": "src/FerroUI.ReactiveUI.Controls/routed_view_host.rs",
       "law": "FerroLean.Src.FerroUIReactiveUIControls.RootFilesPart01.routed_view_host_property_slot_precedence",
@@ -32707,12 +32770,6 @@
       "file": "src/FerroUI.ReactiveUI.Controls/view_registrar.rs",
       "law": "FerroLean.Src.FerroUIReactiveUIControls.RootFilesPart02.view_registrar_view_assembly_type_type_contract",
       "pattern": "pub\\ struct\\ ViewAssemblyType\\ \\{"
-    },
-    {
-      "id": "src.ferro_ui_reactive_ui_controls.default_xmlns_mapping",
-      "file": "src/FerroUI.ReactiveUI.Controls/register_types.rs",
-      "law": "FerroLean.Src.FerroUIReactiveUIControls.Root.reactiveui_controls_scheduler_single_in_flight_drain",
-      "pattern": "FERRO_XML_NAMESPACE,\\ namespace:\\ \\\"ReactiveUI\\.FerroUI\\\""
     },
     {
       "id": "src.ferro_ui_reactive_ui_testing.app_builder_test_base_app_builder_test_base_type_contract",
@@ -38103,6 +38160,12 @@
       "pattern": "pub\\ fn\\ register_types\\(\\)\\ \\{"
     },
     {
+      "id": "src.ferro_ui_diagnostics.internal_xmlns_namespace_split",
+      "file": "src/FerroUI.Diagnostics/register_types.rs",
+      "law": "FerroLean.Src.FerroUIDiagnostics.FilesPart01.diagnostics_behaviors_mod_module_exports_contract",
+      "pattern": "FerroUI\\.Diagnostics\\.Internal"
+    },
+    {
       "id": "src.ferro_ui_diagnostics.rust_paths_module_exports_contract",
       "file": "src/FerroUI.Diagnostics/rust_paths.rs",
       "law": "FerroLean.Src.FerroUIDiagnostics.RootFiles.rust_paths_module_exports_contract",
@@ -41008,6 +41071,12 @@
       "pattern": "pub\\ fn\\ register_types\\(\\)\\ \\{"
     },
     {
+      "id": "src.ferro_ui_live_charts.core_default_xmlns_mapping",
+      "file": "src/FerroUI.LiveCharts/register_types.rs",
+      "law": "FerroLean.Src.FerroUILiveCharts.Easing.cubic_easing_endpoints_duality_and_midpoint",
+      "pattern": "FERRO_XML_NAMESPACE,\\ namespace:\\ \\\"FerroUI\\.LiveCharts\\.Core\\\""
+    },
+    {
       "id": "src.ferro_ui_live_charts.sankey_chart_engine_sankey_label_position_discriminants_valid",
       "file": "src/FerroUI.LiveCharts/sankey_chart_engine.rs",
       "law": "FerroLean.Src.FerroUILiveCharts.RootFiles.sankey_chart_engine_sankey_label_position_discriminants_valid",
@@ -41222,12 +41291,6 @@
       "file": "src/FerroUI.LiveCharts/visual_states/state_behavior.rs",
       "law": "FerroLean.Src.FerroUILiveCharts.VisualStatesFiles.visual_states_state_behavior_istate_behavior_type_contract",
       "pattern": "pub\\ trait\\ IStateBehavior\\ \\{"
-    },
-    {
-      "id": "src.ferro_ui_live_charts.core_default_xmlns_mapping",
-      "file": "src/FerroUI.LiveCharts/register_types.rs",
-      "law": "FerroLean.Src.FerroUILiveCharts.Easing.cubic_easing_endpoints_duality_and_midpoint",
-      "pattern": "FERRO_XML_NAMESPACE,\\ namespace:\\ \\\"FerroUI\\.LiveCharts\\.Core\\\""
     },
     {
       "id": "src.ferro_ui_media3_d.build_module_exports_contract",
@@ -44306,6 +44369,12 @@
       "pattern": "pub\\ struct\\ XamlLanguageTypeMappings\\ \\{"
     },
     {
+      "id": "external.xamlx.unambiguous_xml_namespaces_field",
+      "file": "external/XamlX/src/XamlX/transform/xaml_language_type_mappings.rs",
+      "law": "FerroLean.External.XamlX.XamlX.Ast.ns_inner_shadows_outer",
+      "pattern": "pub\\ unambiguous_xml_namespaces:\\ Vec<String>,"
+    },
+    {
       "id": "external.xaml_x_xaml_x.transform_xaml_transform_helpers_buffer_capacity_and_subslice_safe",
       "file": "external/XamlX/src/XamlX/transform/xaml_transform_helpers.rs",
       "law": "FerroLean.External.XamlX.XamlX.TransformFilesPart02.transform_xaml_transform_helpers_buffer_capacity_and_subslice_safe",
@@ -45930,6 +45999,12 @@
       "file": "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/transform.rs",
       "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.RustEmitterFiles.rust_emitter_transform_xaml_backend_discriminants_valid",
       "pattern": "pub\\ enum\\ XamlBackend\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml_loader.unambiguous_default_xmlns_enforcement",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/transform.rs",
+      "law": "FerroLean.Interconnected.MarkupLoaderHotReloadDesigner.hot_reload_2pc_atomic_commit_or_exact_rollback",
+      "pattern": "mappings\\.unambiguous_xml_namespaces\\.push\\(FERRO_XML_NAMESPACE\\.to_owned\\(\\)\\);"
     },
     {
       "id": "src.ferro_ui_markup_xaml_win_ui.build_module_exports_contract",
@@ -54589,6 +54664,12 @@
       "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_header_enum_discriminants_distinct"
     },
     {
+      "id": "src.ferro_ui_c_api_controls.density_style_header_constants",
+      "file": "src/FerroUI.CApi.Controls/include/ferroui_controls.h",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_header_enum_discriminants_distinct",
+      "pattern": "#define\\ FERRO_CONTROLS_DENSITY_STYLE_NORMAL\\ 0"
+    },
+    {
       "id": "src.ferro_ui_c_api_generator.capi_gen_ids_20bit_pack_bijection",
       "file": "src/tools/FerroUI.CApi.Generator/ids.rs",
       "pattern": "pub const ITEM_BITS: u32 = (\\d+);",
@@ -55467,6 +55548,12 @@
       "law": "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_columnar_kinds_exact"
     },
     {
+      "id": "src.ferro_ui_c_api_controls_extra.livecharts_abi1_compat_aliases",
+      "file": "src/FerroUI.CApi.Controls.Extra/include/ferroui_livecharts.h",
+      "law": "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_charts_contract",
+      "pattern": "FerroStatus\\ ferro_live_chart_new\\("
+    },
+    {
       "id": "src.ferro_ui_c_api_app.capi_app_controls_extra_areas_pay_for_use",
       "file": "src/FerroUI.CApi.App/lib.rs",
       "pattern": "pub use ferroui_capi_controls_extra as controls_extra;",
@@ -55542,22 +55629,10 @@
       "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_opaque_and_interface_dispatch_fail_closed"
     },
     {
-      "id": "src.ferro_ui_c_api_controls.density_style_header_constants",
-      "file": "src/FerroUI.CApi.Controls/include/ferroui_controls.h",
-      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_header_enum_discriminants_distinct",
-      "pattern": "#define\\ FERRO_CONTROLS_DENSITY_STYLE_NORMAL\\ 0"
-    },
-    {
       "id": "src.ferro_ui_c_api_controls_extra.async_text_editor_load_file_op",
       "file": "src/FerroUI.CApi.Controls.Extra/generated/edit.rs",
       "pattern": "pub unsafe extern \"C\" fn ferro_text_editor_load_file\\(object: FerroHandle, file: FerroHandle, operation: \\*mut i64\\) -> FerroStatus",
       "law": "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_lib_pay_for_use_isolation"
-    },
-    {
-      "id": "src.ferro_ui_c_api_controls_extra.livecharts_abi1_compat_aliases",
-      "file": "src/FerroUI.CApi.Controls.Extra/include/ferroui_livecharts.h",
-      "law": "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_charts_contract",
-      "pattern": "FerroStatus\\ ferro_live_chart_new\\("
     },
     {
       "id": "src.ferro_ui_c_api_frameworks.async_view_sleep_op",
@@ -56100,6 +56175,12 @@
       "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_fonts_web_contract"
     },
     {
+      "id": "src.ferro_ui_c_api_frameworks.themes_density_style_abi1_compat",
+      "file": "src/FerroUI.CApi.Frameworks/include/ferroui_themes_fluent.h",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_diagnostics_contract",
+      "pattern": "#define\\ FERRO_THEMES_FLUENT_DENSITY_STYLE_NORMAL\\ 0"
+    },
+    {
       "id": "components.ferroboard_src_ferroboard_controls.subscription_guard",
       "file": "components/FerroBoard/src/FerroBoard.Controls/primitives/touch_button.rs",
       "pattern": "\\}\\)\\s*\\.detach\\(\\);",
@@ -56191,6 +56272,12 @@
       "description": "src/FerroUI.Controls.LiveCharts: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
     },
     {
+      "id": "src.ferro_ui_controls_live_charts.live_chart_default_xmlns_name",
+      "file": "src/FerroUI.Controls.LiveCharts/chart.rs",
+      "law": "FerroLean.Src.FerroUIControlsLiveCharts.Root.controls_livecharts_tooltip_progress_unit_and_zero_dur_safe",
+      "pattern": "pub\\ struct\\ LiveChart\\ \\{"
+    },
+    {
       "id": "src.ferroui_controls_motion.subscription_guard",
       "file": "src/FerroUI.Controls.Motion/parallax_view.rs",
       "pattern": "\\}\\)\\.detach\\(\\);",
@@ -56224,12 +56311,6 @@
       "law": "FerroLean.Src.FerroUIDiagnostics.FilesPart03.diagnostics_views_memory_page_top_classes_bound",
       "pattern": "const TOP_CLASSES: usize = 15;[\\s\\S]*?MemoryDiagnostics::visual_tree_counters\\(visual, TOP_CLASSES\\)",
       "dotall": true
-    },
-    {
-      "id": "src.ferro_ui_diagnostics.internal_xmlns_namespace_split",
-      "file": "src/FerroUI.Diagnostics/register_types.rs",
-      "law": "FerroLean.Src.FerroUIDiagnostics.FilesPart01.diagnostics_behaviors_mod_module_exports_contract",
-      "pattern": "FerroUI\\.Diagnostics\\.Internal"
     },
     {
       "id": "src.ferroui_edit.subscription_guard",
@@ -56363,12 +56444,6 @@
       "law": "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation",
       "pattern": "pub unsafe extern \"C\" fn ferro_main_view_model_memory_tab\\([\\s\\S]*?pub unsafe extern \"C\" fn ferro_main_view_model_memory_page\\(",
       "dotall": true
-    },
-    {
-      "id": "src.ferro_ui_c_api_frameworks.themes_density_style_abi1_compat",
-      "file": "src/FerroUI.CApi.Frameworks/include/ferroui_themes_fluent.h",
-      "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_diagnostics_contract",
-      "pattern": "#define\\ FERRO_THEMES_FLUENT_DENSITY_STYLE_NORMAL\\ 0"
     },
     {
       "id": "src.ferro_ui.dock_facade_reexports",
@@ -56965,12 +57040,6 @@
       "pattern": "pub fn model_types\\(mut self, types: Vec<model::TypeModel>\\) -> Self"
     },
     {
-      "id": "src.ferro_ui_build_tasks.model_assembly_xmlns_type_aliases",
-      "file": "src/FerroUI.Build.Tasks/type_system/types.rs",
-      "law": "FerroLean.Src.FerroUIBuildTasks.BuildSoundness.deterministic_id_positive_below_i32_max",
-      "pattern": "fn\\ xmlns_type_aliases\\(&self\\)\\ ->\\ Vec<XmlnsTypeAlias>"
-    },
-    {
       "id": "src.ferro_dock_model.lib_module_exports_contract_3",
       "file": "src/Dock/FerroDock.Model/lib.rs",
       "law": "FerroLean.Src.Dock.FerroDockModel.RootFilesPart03.lib_module_exports_contract",
@@ -56987,12 +57056,6 @@
       "file": "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/group_transformers/i_xaml_ast_group_transformer.rs",
       "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.CompilerExtensionsFilesPart01.compiler_extensions_group_transformers_i_xaml_ast_gr_type_contract",
       "pattern": "let parsed = current\\.xaml_document\\(\\);"
-    },
-    {
-      "id": "src.ferro_ui_markup_xaml_loader.unambiguous_default_xmlns_enforcement",
-      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/rust_emitter/transform.rs",
-      "law": "FerroLean.Interconnected.MarkupLoaderHotReloadDesigner.hot_reload_2pc_atomic_commit_or_exact_rollback",
-      "pattern": "mappings\\.unambiguous_xml_namespaces\\.push\\(FERRO_XML_NAMESPACE\\.to_owned\\(\\)\\);"
     },
     {
       "id": "src.ferro_dock_model.dock_capability_resolver_module_exports_contract",
@@ -57814,7 +57877,7 @@
       "id": "src.ferro_dock.controls_drag_preview_window_drag_preview_window_type_contract",
       "file": "src/Dock/FerroDock/controls/drag_preview_window.rs",
       "law": "FerroLean.Src.Dock.FerroDock.ControlsFilesPart02.controls_drag_preview_window_drag_preview_window_type_contract",
-      "pattern": "pub\\ struct\\ DockDragPreviewWindow\\ \\{"
+      "pattern": "pub\\ struct\\ DragPreviewWindow\\ \\{"
     },
     {
       "id": "src.ferro_dock.controls_generated_theme_module_exports_contract",
@@ -59750,10 +59813,10 @@
       "pattern": "fn\\ try_get_cached_resource_for_target\\("
     },
     {
-      "id": "src.ferro_ui_controls.shared_density_style_enum",
-      "file": "src/FerroUI.Controls/density_style.rs",
-      "law": "FerroLean.Src.FerroUIControls.RootPart03.density_style_discriminants_valid",
-      "pattern": "pub\\ enum\\ DensityStyle\\ \\{"
+      "id": "src.ferro_ui_controls.navigation_view_pane_shadow_depth",
+      "file": "src/FerroUI.Controls/navigation_view_pane_shadow.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_pane_shadow_and_title_bar_padding_postconditions",
+      "pattern": "pub\\(crate\\) const PANE_OVERLAY_SHADOW_DEPTH: f64 = 16\\.0;"
     },
     {
       "id": "src.ferro_ui_markup_xaml.dynamic_resource_theme_invariant_subscription_sync",
@@ -59768,12 +59831,6 @@
       "pattern": "pub\\ fn\\ may_vary_by_theme\\(&self,\\ key:\\ &ResourceKey\\)\\ ->\\ bool"
     },
     {
-      "id": "src.ferro_ui_themes_win_ui.default_xmlns_mapping",
-      "file": "src/FerroUI.Themes.WinUI/register_types.rs",
-      "law": "FerroLean.Src.FerroUIThemesWinUI.Accents.winui_system_colors_variant_selection_and_eight_keys",
-      "pattern": "FERRO_XML_NAMESPACE,\\ namespace:\\ \\\"FerroUI\\.Themes\\.WinUI\\\""
-    },
-    {
       "id": "src.ferro_ui_themes_fluent.fluent_theme_per_key_theme_variance_query",
       "file": "src/FerroUI.Themes.Fluent/fluent_theme.rs",
       "law": "FerroLean.Src.FerroUIThemesFluent.RootFiles.fluent_theme_density_style_discriminants_valid",
@@ -59786,22 +59843,16 @@
       "pattern": "if\\ !self\\.invalidate_colors\\.get\\(\\)\\ &&\\ self\\.system_accent_color\\.get\\(\\)\\ ==\\ e\\.accent_color1\\(\\)"
     },
     {
-      "id": "src.ferro_ui_themes_mac_os.default_xmlns_mapping",
-      "file": "src/FerroUI.Themes.MacOS/register_types.rs",
-      "law": "FerroLean.Src.FerroUIThemesMacOS.Accents.macos_system_accent_seven_shade_ladder_strict_order",
-      "pattern": "FERRO_XML_NAMESPACE,\\ namespace:\\ \\\"FerroUI\\.Themes\\.MacOS\\\""
-    },
-    {
       "id": "src.ferro_ui_themes_material.material_theme_per_key_theme_variance_query",
       "file": "src/FerroUI.Themes.Material/material_theme.rs",
       "law": "FerroLean.Src.FerroUIThemesMaterial.RootFilesPart01.material_theme_density_style_discriminants_valid",
       "pattern": "pub\\ fn\\ may_vary_by_theme\\(&self,\\ key:\\ &ResourceKey\\)\\ ->\\ bool"
     },
     {
-      "id": "external.xamlx.unambiguous_xml_namespaces_field",
-      "file": "external/XamlX/src/XamlX/transform/xaml_language_type_mappings.rs",
-      "law": "FerroLean.External.XamlX.XamlX.Ast.ns_inner_shadows_outer",
-      "pattern": "pub\\ unambiguous_xml_namespaces:\\ Vec<String>,"
+      "id": "src.ferro_ui_controls.shared_density_style_enum",
+      "file": "src/FerroUI.Controls/density_style.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.density_style_discriminants_valid",
+      "pattern": "pub\\ enum\\ DensityStyle\\ \\{"
     }
   ]
 }
