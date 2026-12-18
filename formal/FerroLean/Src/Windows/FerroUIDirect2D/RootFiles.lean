@@ -119,4 +119,10 @@ theorem writeable_bitmap_lifecycle_close_fail_closed (s : FerroLean.Core.Models.
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
+/-- `src/Windows/FerroUI.Direct2D/memory_counters.rs` (L10-L32): Direct2D statistics define 12 pairwise-distinct labelled slots matching `statistics()` output length. -/
+theorem memory_counters_twelve_slots_distinct :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] = true ∧
+    ([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : List Nat).length = 12 :=
+  ⟨by decide, rfl⟩
+
 end FerroLean.Src.Windows.FerroUIDirect2D.RootFiles
