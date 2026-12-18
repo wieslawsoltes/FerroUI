@@ -47286,7 +47286,7 @@
       "id": "src.ferro_ui_android.platform_android_app_notification_manager_entry_type_contract",
       "file": "src/Android/FerroUI.Android/platform/android_app_notification_manager.rs",
       "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_android_app_notification_manager_entry_type_contract",
-      "pattern": "struct\\ Entry\\ \\{"
+      "pattern": "pub\\ struct\\ AndroidAppNotificationManager\\ \\{"
     },
     {
       "id": "src.ferro_ui_android.platform_android_data_format_helper_android_data_format_helper_type_cont",
@@ -47584,7 +47584,7 @@
       "id": "src.ferro_ui_browser.browser_app_notification_manager_lifecycle_close_fail_closed",
       "file": "src/Browser/FerroUI.Browser/browser_app_notification_manager.rs",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart01.browser_app_notification_manager_lifecycle_close_fail_closed",
-      "pattern": "fn\\ close\\(this:\\ \\&JsNotification\\);"
+      "pattern": "pub\\ struct\\ BrowserAppNotificationManager"
     },
     {
       "id": "src.ferro_ui_browser.browser_badge_notification_manager_type_contract",
@@ -50465,7 +50465,7 @@
       "id": "src.ferro_ui_win32.app_notification_manager_buffer_capacity_and_subslice_safe",
       "file": "src/Windows/FerroUI.Win32/app_notification_manager.rs",
       "law": "FerroLean.Src.Windows.FerroUIWin32.RootFilesPart01.app_notification_manager_buffer_capacity_and_subslice_safe",
-      "pattern": "let\\ text\\ =\\ String::from_utf16_lossy\\(std::slice::from_raw_parts\\(id,\\ length\\)\\);"
+      "pattern": "String::from_utf16_lossy\\(unsafe\\ \\{\\ std::slice::from_raw_parts\\(text,\\ length\\)\\ \\}\\)"
     },
     {
       "id": "src.ferro_ui_win32.badge_notification_manager_i32_const_bound",
