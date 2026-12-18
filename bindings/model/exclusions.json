@@ -47,8 +47,24 @@
       "reason": "Viewport-gated async virtual image loader crate added in #2352 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
     },
     {
+      "crate": "ferrodock",
+      "reason": "Docking layout control crate consolidated into the five-crate Dock workspace in #2024; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferrodock_model",
+      "reason": "Docking layout data model crate consolidated into the five-crate Dock workspace in #2024; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferrodock_model_reactiveui",
+      "reason": "ReactiveUI docking model adapter crate consolidated into the five-crate Dock workspace in #2024; Rust ReactiveUI integration not part of the cross-platform C ABI."
+    },
+    {
       "crate": "ferroui_resources_web",
       "reason": "Opt-in cross-platform async web-resource transport and disk-cache crate added in #2361 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferrodock_serializer_json",
+      "reason": "Docking JSON layout serializer crate consolidated into the five-crate Dock workspace in #2024; tracked for its own pay-for-use C ABI area in a follow-up."
     }
   ],
   "rules": [
