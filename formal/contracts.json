@@ -26903,7 +26903,7 @@
       "id": "src.ferro_ui_c_api.capi_event_table_append_only_preserves_prefix",
       "file": "src/FerroUI.CApi/api_ids.rs",
       "law": "FerroLean.Src.FerroUICApi.EventTablePayForUse.capi_event_table_append_only_preserves_prefix",
-      "pattern": "pub\\(crate\\)\\ const\\ EVENT_COUNT:\\ usize\\ =\\ 104;"
+      "pattern": "pub\\(crate\\)\\ const\\ EVENT_COUNT:\\ usize\\ =\\ 107;"
     },
     {
       "id": "src.ferro_ui_c_api.api_types_module_exports_contract",
