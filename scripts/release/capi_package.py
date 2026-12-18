@@ -774,15 +774,19 @@ def package_wasm(out, target, profile, libs_from):
     shutil.copy2(os.path.join(ROOT, "bindings", "cpp", "full", "ferroui.hpp"), include)
 
     # Build/bundle the browser host JS assets (`ferroui.js`, `storage.js`, `ferroui-sw.js`, `ferroui-loader.js`).
+    # `src/Browser/FerroUI.Browser/webapp/build.js` emits bundled assets to `src/Browser/FerroUI.Browser/dist`.
     run(["node", os.path.join(ROOT, "scripts", "browser", "build-webapp.mjs"), "build"], cwd=ROOT)
     web = os.path.join(folder, "web")
     os.makedirs(web)
-    webapp_dist = os.path.join(ROOT, "src", "Browser", "FerroUI.Browser", "webapp", "dist")
+    webapp_dist = os.path.join(ROOT, "src", "Browser", "FerroUI.Browser", "dist")
     for js_file in ("ferroui.js", "storage.js", "ferroui-sw.js"):
         src = os.path.join(webapp_dist, js_file)
-        if os.path.isfile(src):
-            shutil.copy2(src, os.path.join(web, js_file))
+        if not os.path.isfile(src):
+            raise SystemExit(f"missing built browser host script: {src}")
+        shutil.copy2(src, os.path.join(web, js_file))
     loader_src = os.path.join(ROOT, "scripts", "browser", "threads", "ferroui-loader.js")
+    if not os.path.isfile(loader_src):
+        raise SystemExit(f"missing browser module loader script: {loader_src}")
     shutil.copy2(loader_src, os.path.join(web, "ferroui-loader.js"))
 
     share = os.path.join(folder, "share", "ferroui")
