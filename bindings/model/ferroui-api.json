@@ -370,6 +370,53 @@
     "doc": "Writes the frame the shown window `window` renders now to the file at `path` (UTF-8, `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text) as a PNG of the window's size in device pixels, replacing the file. The frame holds every change made before the call (docs/c-abi.md, section 37.6). On the headless platform ([`ferro_app_run`] with `FERROUI_HEADLESS=1`, or `ferro_headless_init`) the call lays the window out and renders it, and the pixels are the same for the same operating system version, processor architecture and fonts; in a library built with the feature `headless`. On the platform of the operating system the frame is read back from the renderer that drew it on the GPU, never drawn again by another renderer, in a library built with the feature `capture` (the area `capture`, section 37.11): the call waits for the render thread in a `DispatcherFrame` inside the call, for at most 10 seconds, so the loop keeps running and timers, events and other callbacks can run before it returns. [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) when the renderer of the window cannot read its frame back, or when the library has no capture for the platform the window is on; [`FERRO_INVALID_STATE`] for a window that is not shown or that drew no frame within 10 seconds (a minimized window); [`FERRO_ERROR`](crate::FERRO_ERROR) when the file cannot be written or the render thread did not answer within 10 seconds. Only in a library built with the feature `headless` or `capture` (the areas `headless` and `capture`). UI thread only. # Safety `path` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str)."
    },
    {
+    "name": "ferro_window_compare_frame",
+    "returns": "status",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     },
+     {
+      "name": "reference",
+      "type": "handle"
+     },
+     {
+      "name": "tolerance",
+      "type": "i32"
+     },
+     {
+      "name": "differing_pixels",
+      "type": "out_i64"
+     },
+     {
+      "name": "total_pixels",
+      "type": "out_i64"
+     },
+     {
+      "name": "diff_x",
+      "type": "out_i32"
+     },
+     {
+      "name": "diff_y",
+      "type": "out_i32"
+     },
+     {
+      "name": "diff_width",
+      "type": "out_i32"
+     },
+     {
+      "name": "diff_height",
+      "type": "out_i32"
+     },
+     {
+      "name": "diff_image",
+      "type": "out_handle"
+     }
+    ],
+    "doc": "Compares the next rendered frame of the window `window` with the decoded reference image `reference` (a bitmap from [`ferro_bitmap_decode`](crate::ferro_bitmap_decode), [`ferro_bitmap_from_pixels`](crate::ferro_bitmap_from_pixels) or [`ferro_headless_png_read`](crate::ferro_headless_png_read), kept across calls), without encoding or decoding PNGs (#2368). On a shown window backed by a GPU composition target (the area `capture`), matching frames are checked directly on the GPU through a tiled shader reduction to skip full-frame readback; when pixels differ or GPU comparison is unavailable, the rendered frame is compared in memory without PNG encoding. On a headless window (the area `headless`), the window's rendered frame is compared in place. A pixel differs when any premultiplied RGBA channel differs by more than `tolerance` (`0` to `255`). Every out-parameter may be `NULL` to omit: `*differing_pixels` receives the number of differing pixels (`0` on a match), `*total_pixels` receives `width * height`, `*diff_x`, `*diff_y`, `*diff_width`, and `*diff_height` receive the tight pixel bounding box of differing pixels (`0, 0, 0, 0` when none differ), and `*diff_image` receives a new reference counted bitmap handle highlighting differing pixels in red over a faded copy of the frame (allocated only when `diff_image` is not `NULL`, released by the caller with [`ferro_release`](crate::ferro_release)). Returns [`FERRO_INVALID_ARGUMENT`] when `tolerance` is outside `0..=255` or the frame and reference sizes differ, [`FERRO_TYPE_MISMATCH`] when `window` is not a window or `reference` is not a bitmap, [`FERRO_INVALID_STATE`] when `window` is not shown or has no frame, or [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) when the backend cannot compare its frame. Only in a library built with the feature `headless` or `capture` (the areas `headless` and `capture`). UI thread only. # Safety Every non-NULL out-parameter (`differing_pixels`, `total_pixels`, `diff_x`, `diff_y`, `diff_width`, `diff_height`, `diff_image`) points to writable storage of its type."
+   },
+   {
     "name": "ferro_close",
     "returns": "status",
     "params": [
@@ -1112,7 +1159,7 @@
       "type": "i64"
      }
     ],
-    "doc": "Sets the framework up on the calling thread for a host that owns its loop: makes it the UI thread ([`ferro_init`](crate::ferro_init)), sets the platform of the operating system up as [`ferro_app_run`](crate::ferro_app_run) does (with the Fluent theme), but runs no loop and returns. The host then drives the thread from its loop ([`ferro_app_pump`]), creates content, and shows it in views placed in its windows ([`ferro_view_create`]) or in windows of the framework ([`ferro_show`](crate::ferro_show)). The UI thread is the thread of the host's loop: the main thread on macOS, iOS and Android; the thread of the windows on Windows and Linux. On macOS the platform does not install its application delegate, its menu or its process name: those belong to the host. `flags` is `0` or [`FERRO_HOSTED_GLIB`]. Once per process, and not after `ferro_app_run` ([`FERRO_INVALID_STATE`]). A build without a platform (without the feature `desktop`) runs the managed loop of the framework: posted work, timers and frames work, views do not. UI thread only."
+    "doc": "Sets the framework up on the calling thread for a host that owns its loop: makes it the UI thread ([`ferro_init`](crate::ferro_init)), sets the platform of the operating system up as [`ferro_app_run`](crate::ferro_app_run) does (with the Fluent theme), but runs no loop and returns. The host then drives the thread from its loop ([`ferro_app_pump`]), creates content, and shows it in views placed in its windows ([`ferro_view_create`]) or in windows of the framework ([`ferro_show`](crate::ferro_show)). The UI thread is the thread of the host's loop: the main thread on macOS, iOS and Android; the thread of the windows on Windows and Linux. On macOS the platform does not install its application delegate, its menu or its process name: those belong to the host. `flags` is `0` or a bitwise OR of [`FERRO_HOSTED_GLIB`], [`FERRO_HOSTED_ACCESSIBILITY_ENABLED`] and [`FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL`]. Once per process, and not after `ferro_app_run` ([`FERRO_INVALID_STATE`]). A build without a platform (without the feature `desktop`) runs the managed loop of the framework: posted work, timers and frames work, views do not. UI thread only."
    },
    {
     "name": "ferro_app_pump",
@@ -4137,6 +4184,29 @@
      }
     ],
     "doc": "Moves the keyboard focus from the focus of the window of `from` (an element of that window) in `direction` (`FERRO_NAVIGATE_*`): the tab order (next, previous, first, last), or XY navigation to the nearest element in a direction, as the arrow keys of a keyboard, the directional pad of a gamepad or a remote move it. [`FERRO_INVALID_STATE`] when nothing takes the focus that way. UI thread only."
+   },
+   {
+    "name": "ferro_focus_set_adorner",
+    "returns": "status",
+    "params": [
+     {
+      "name": "control",
+      "type": "handle"
+     },
+     {
+      "name": "build",
+      "type": "FerroFocusAdornerFn"
+     },
+     {
+      "name": "user_data",
+      "type": "pointer"
+     },
+     {
+      "name": "release",
+      "type": "callback:FerroReleaseFn"
+     }
+    ],
+    "doc": "Sets a custom focus adorner template on `control` (a [`Control`], including C-registered controls derived from `FERRO_BASE_CONTROL`, across desktop, mobile, and browser WebAssembly; #2384). When `build` is non-NULL, FerroUI calls `build(user_data, control)` whenever keyboard or directional focus enters `control` and places the returned `Control` handle in the window's `AdornerLayer` (taking ownership of the returned handle; returning `0` paints no adorner). When `build` is NULL, the control's focus adorner is suppressed (`FocusAdorner = None`), overriding the layer's default adorner. Call `ferro_clear(control, ferro_property_id(\"FocusAdorner\", -1))` to restore the layer's default focus adorner. `release` (which may be NULL) is called with `user_data` once the template is replaced, cleared, dropped with the control, or if this call fails. UI thread only."
    },
    {
     "name": "ferro_markup_load",
@@ -7206,6 +7276,20 @@
      }
     ],
     "doc": "The input of an instance beyond presses, releases, moves and keys (`FERRO_INPUT_*`): the callback reads the data of the event with `ferro_event_value` and `ferro_event_text`. A status of `1` marks the event as handled."
+   },
+   "FerroFocusAdornerFn": {
+    "returns": "handle",
+    "params": [
+     {
+      "name": "user_data",
+      "type": "pointer"
+     },
+     {
+      "name": "control",
+      "type": "handle"
+     }
+    ],
+    "doc": "Builds a custom focus adorner control for `control` ([`ferro_focus_set_adorner`]): `control` is a borrowed handle to the focused control, and the returned handle is a `Control` whose ownership transfers to FerroUI (`0` paints no focus adorner)."
    }
   },
   "statuses": [
@@ -9088,6 +9172,7 @@
     "ferro_event_source",
     "ferro_event_capture",
     "ferro_focus_move",
+    "ferro_focus_set_adorner",
     "ferro_subscribe_routes",
     "ferro_class_on_input",
     "ferro_class_set_text_input",
@@ -9158,7 +9243,8 @@
    "name": "headless",
    "prefixes": [
     "ferro_headless_",
-    "ferro_window_capture_png"
+    "ferro_window_capture_png",
+    "ferro_window_compare_frame"
    ],
    "crate": null,
    "features": [
@@ -9178,7 +9264,8 @@
    "default": false,
    "calls": false,
    "extends": [
-    "ferro_window_capture_png"
+    "ferro_window_capture_png",
+    "ferro_window_compare_frame"
    ],
    "budget_bytes": 32768,
    "budget_rule": "28,638 bytes of sections measured (2026-12-13, release, macOS arm64, vcheck --size, capi/2257-capture-shown 53a6cc354 on the headless stack 2042) + 10 %, rounded up to 4 KiB"
@@ -70479,7 +70566,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": -4885822973705681167,
+ "model_fingerprint": -6887386613513223145,
  "generated_areas": [
   {
    "name": "base",
@@ -70765,6 +70852,7 @@
     "ferro_i_value_frame_diagnostic_type",
     "ferro_i_value_frame_diagnostic_is_active",
     "ferro_i_value_frame_diagnostic_values",
+    "ferro_base_format_bytes",
     "ferro_base_enabled",
     "ferro_base_snapshot",
     "ferro_base_reset",
@@ -73195,6 +73283,13 @@
     "ferro_ferro_property_value_diagnostic",
     "ferro_ferro_property_value_is_overridden_current_value",
     "ferro_value_entry_diagnostic_new",
+    "ferro_memory_counter_key",
+    "ferro_memory_counter_display_value",
+    "ferro_memory_diagnostics_enabled",
+    "ferro_memory_diagnostics_snapshot",
+    "ferro_memory_diagnostics_value",
+    "ferro_memory_diagnostics_visual_tree_counters",
+    "ferro_memory_diagnostics_report",
     "ferro_perf_counters_snapshot_virtual_calls_total",
     "ferro_perf_counters_snapshot_since",
     "ferro_perf_counters_snapshot_plus",
@@ -75823,6 +75918,7 @@
     "ferro_text_options_set_text_hinting_mode",
     "ferro_text_options_get_baseline_pixel_alignment",
     "ferro_text_options_set_baseline_pixel_alignment",
+    "ferro_text_options_for_device_transform",
     "ferro_text_line_bounds_trims_top",
     "ferro_text_line_bounds_trims_bottom",
     "ferro_typeface_new",
@@ -98460,6 +98556,7 @@
     "ferro_main_view_model_visual_tree_tab",
     "ferro_main_view_model_events_tab",
     "ferro_main_view_model_hot_keys_tab",
+    "ferro_main_view_model_memory_tab",
     "ferro_main_view_model_first_extension_tab",
     "ferro_main_view_model_new",
     "ferro_main_view_model_root",
@@ -98512,6 +98609,7 @@
     "ferro_main_view_model_select_focus_highlighter",
     "ferro_main_view_model_register_page",
     "ferro_main_view_model_registered_pages",
+    "ferro_main_view_model_memory_page",
     "ferro_main_view_model_extension_pages",
     "ferro_property_view_model_construct",
     "ferro_property_view_model_is_pinned",
@@ -98633,6 +98731,10 @@
     "ferro_main_window_set_root",
     "ferro_main_window_set_options",
     "ferro_main_window_selected_control",
+    "ferro_memory_page_new",
+    "ferro_memory_page_view",
+    "ferro_memory_page_refresh",
+    "ferro_memory_page_report",
     "ferro_property_value_editor_view_new",
     "ferro_tree_page_view_document_uri",
     "ferro_tree_page_view_new",

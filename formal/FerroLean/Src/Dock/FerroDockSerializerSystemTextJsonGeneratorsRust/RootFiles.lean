@@ -1,7 +1,7 @@
 import FerroLean.Core.Models.FileInvariants
 
 /-!
-  # src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust :: `(root)` Per-File Formal Proofs (8 source files)
+  # src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust :: `Root` Per-File Formal Proofs (9 source files)
 -/
 
 namespace FerroLean.Src.Dock.FerroDockSerializerSystemTextJsonGeneratorsRust.RootFiles
@@ -27,6 +27,14 @@ theorem generation_attributes_lifecycle_close_fail_closed (s : FerroLean.Core.Mo
     s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
+
+/-- `src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust/generic_metadata.rs` (L12-L27): generic_metadata.rs: exported module/API symbols have pairwise-distinct registry IDs and safe slice-range indexing. -/
+theorem generic_metadata_module_exports_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [336555897] = true ∧
+    ([336555897] : List Nat).length = 1 ∧
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
 /-- `src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust/lib.rs` (L8-L28): lib.rs: 16 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
 theorem lib_module_exports_contract (off len total subOff subLen : Nat)

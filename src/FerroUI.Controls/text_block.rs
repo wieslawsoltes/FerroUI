@@ -72,6 +72,10 @@ pub struct TextBlock {
     /// Whether the last layout trimmed the text (`IsTextTrimmed`), updated after each measure
     /// and arrange.
     is_text_trimmed: Cell<bool>,
+    /// Set when `Foreground` changed on a plain `TextBlock`: the cached `TextLayout` remains
+    /// valid for layout and is repainted via `draw_with_foreground` without re-measuring or
+    /// re-shaping.
+    text_layout_foreground_dirty: Cell<bool>,
 }
 
 ferro_class! {
@@ -170,8 +174,13 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBlock {
             | "LetterSpacing" | "FontFeatures" | "DesignTextEnvironment" => {
                 this.invalidate_text_layout();
             }
+            // Color-only foreground change on plain text: repaint existing layout without
+            // re-shaping or invalidating measure.
+            "Foreground" => {
+                this.invalidate_text_foreground();
+            }
             // What the text is drawn with: the shaped runs stay, with the new style.
-            "TextDecorations" | "Foreground" => {
+            "TextDecorations" => {
                 this.invalidate_text_layout_for_style();
             }
             // The text: the shaped runs go, the run and paragraph properties are not made of it.
@@ -474,7 +483,7 @@ impl TextBlockImpl for TextBlock {
         }
 
         let mut top = padding.top;
-        let text_layout = this.text_layout();
+        let text_layout = this.text_layout_for_render();
         let text_height = text_layout.height();
         let bounds_height = this.bounds().height;
 
@@ -496,7 +505,12 @@ impl TextBlockImpl for TextBlock {
     }
 
     fn render_text_layout(this: &Self, context: &mut DrawingContext, origin: Point) {
-        this.text_layout().draw(context, origin);
+        if this.text_layout_foreground_dirty.get() && !this.has_complex_content() {
+            let foreground = this.foreground();
+            this.text_layout_for_render().draw_with_foreground(context, origin, foreground.as_ref());
+        } else {
+            this.text_layout().draw(context, origin);
+        }
     }
 
     fn create_text_layout(this: &Self, text: Option<&str>) -> Rc<TextLayout> {
@@ -1018,6 +1032,7 @@ impl TextBlock {
             alpha_mask: OnceCell::new(),
             font_features_subscription: OptionCell::new(),
             is_text_trimmed: Cell::new(false),
+            text_layout_foreground_dirty: Cell::new(false),
         }
     }
 
@@ -1106,6 +1121,9 @@ impl TextBlock {
     /// The layout is cached until a property it depends on, the measure of
     /// the control or its constraint changes.
     pub fn text_layout(&self) -> Rc<TextLayout> {
+        if self.text_layout_foreground_dirty.replace(false) {
+            self.text_layout.set(None);
+        }
         if let Some(text_layout) = self.text_layout.get() {
             return text_layout;
         }
@@ -1118,6 +1136,16 @@ impl TextBlock {
         let text_layout = self.create_text_layout_core();
         self.text_layout.set(Some(text_layout.clone()));
         text_layout
+    }
+
+    /// Returns the cached `TextLayout` for rendering even when only `Foreground` changed, so
+    /// color-only theme switches draw with the new foreground brush without rebuilding or
+    /// re-shaping the layout.
+    fn text_layout_for_render(&self) -> Rc<TextLayout> {
+        if let Some(text_layout) = self.text_layout.get() {
+            return text_layout;
+        }
+        self.text_layout()
     }
 
     /// The physical alignment of a logical one for the flow direction of the
@@ -1625,6 +1653,23 @@ impl TextBlock {
         self.invalidate_measure();
     }
 
+    /// Repaints a plain `TextBlock` for a new `Foreground` brush without dropping its shaped
+    /// `TextLayout` or invalidating layout measurement.
+    fn invalidate_text_foreground(&self) {
+        if self.has_complex_content() {
+            self.invalidate_text_layout();
+            return;
+        }
+        self.run_properties.set(None);
+        self.paragraph_properties.set(None);
+        if let Some(text_run_cache) = self.text_run_cache.get().as_ref() {
+            text_run_cache.restyle_later();
+        }
+        if self.has_text_layout() {
+            self.text_layout_foreground_dirty.set(true);
+        }
+    }
+
     /// Invalidates the text layout for a new foreground or new decorations, which do not change
     /// the shaping of a plain text: its shaped runs are kept with the new style (step 4 of
     /// docs/porting/text-layout-performance.md). The runs of inlines have styles of their own.
@@ -1768,6 +1813,7 @@ impl TextBlock {
     }
 
     fn dispose_text_layout(&self) {
+        self.text_layout_foreground_dirty.set(false);
         let text_layout = self.text_layout.take();
         if let Some(text_layout) = text_layout {
             text_layout.dispose();

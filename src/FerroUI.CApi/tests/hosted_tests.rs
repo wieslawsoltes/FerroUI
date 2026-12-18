@@ -11,8 +11,27 @@ use crate::*;
 
 #[test]
 fn unknown_flags_are_refused_before_anything_is_set_up() {
-    assert_eq!(ferro_app_init_hosted(2), FERRO_INVALID_ARGUMENT);
+    assert_eq!(ferro_app_init_hosted(1 << 3), FERRO_INVALID_ARGUMENT);
     assert_eq!(ferro_app_init_hosted(-1), FERRO_INVALID_ARGUMENT);
+}
+
+#[test]
+fn browser_hosted_flags_decode_accessibility_and_webgl_options() {
+    assert_eq!(crate::hosted::browser_options_from_flags(0), (false, true));
+    assert_eq!(
+        crate::hosted::browser_options_from_flags(FERRO_HOSTED_ACCESSIBILITY_ENABLED),
+        (true, true)
+    );
+    assert_eq!(
+        crate::hosted::browser_options_from_flags(FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL),
+        (false, false)
+    );
+    assert_eq!(
+        crate::hosted::browser_options_from_flags(
+            FERRO_HOSTED_GLIB | FERRO_HOSTED_ACCESSIBILITY_ENABLED | FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL
+        ),
+        (true, false)
+    );
 }
 
 #[test]
