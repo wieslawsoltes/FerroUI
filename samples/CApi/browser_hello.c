@@ -52,9 +52,9 @@ int32_t ferro_browser_sample_start(const char *element_id) {
         fprintf(stderr, "ferro_view_create failed: %s\n", ferro_last_error());
         return (int32_t)FERRO_ERROR;
     }
-    st = ferro_view_set_content(g_view, root);
+    st = ferro_set_handle(g_view, ferro_property_id("Content", -1), root);
     if (st != FERRO_OK) {
-        fprintf(stderr, "ferro_view_set_content failed: %s\n", ferro_last_error());
+        fprintf(stderr, "ferro_set_handle(Content) failed: %s\n", ferro_last_error());
         return (int32_t)st;
     }
 
