@@ -7,5 +7,6 @@ import FerroLean.Src.IOS.FerroUIIOS.MetalFiles
 import FerroLean.Src.IOS.FerroUIIOS.PointerInteraction
 import FerroLean.Src.IOS.FerroUIIOS.Root
 import FerroLean.Src.IOS.FerroUIIOS.RootFiles
+import FerroLean.Src.IOS.FerroUIIOS.Share
 import FerroLean.Src.IOS.FerroUIIOS.Storage
 import FerroLean.Src.IOS.FerroUIIOS.StorageFiles

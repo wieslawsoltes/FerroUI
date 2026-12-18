@@ -58947,6 +58947,12 @@
       "file": "src/Android/FerroUI.Android/platform/android_share.rs",
       "law": "FerroLean.Src.Android.FerroUIAndroid.Share.android_share_send_multiple_iff_gt_one",
       "pattern": "pub\\(crate\\) fn share_spec\\(package: &DataPackage\\)"
+    },
+    {
+      "id": "src.ferro_ui_ios.ios_share_items",
+      "file": "src/iOS/FerroUI.iOS/ios_share.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Share.ios_share_items_nonempty_iff_any_source",
+      "pattern": "pub fn share_items\\(package: &DataPackage\\) -> Vec<ShareItem>"
     }
   ]
 }
