@@ -5,7 +5,7 @@ use crate::controls::{sample_page_class, SamplePage};
 use crate::markup::xaml_class;
 use ferroui_base::input::ICommand;
 use ferroui_base::interactivity::{IRoutedEventArgs, RoutedEventArgs};
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::{ferro_class_info, instantiate, BoxedValue, ElementRef, Ref};
 use ferroui_controls::{Button, TextBlock};
@@ -197,16 +197,16 @@ impl ICommand for RelayCommand {
         (self.execute)()
     }
 
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
         let token = self.next_token.get();
         self.next_token.set(token + 1);
         self.can_execute_changed.borrow_mut().push((token, handler));
         let this = self.this.clone();
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             if let Some(this) = this.upgrade() {
                 this.can_execute_changed.borrow_mut().retain(|(t, _)| *t != token);
             }
-        })
+        }))
     }
 }
 

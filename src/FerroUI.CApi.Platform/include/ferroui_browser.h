@@ -185,6 +185,10 @@ FerroStatus ferro_browser_resolve_service_worker_path(char* buffer, int64_t capa
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_browser_register_service_worker(const char* path, int64_t path_length, bool has_scope, const char* scope, int64_t scope_length);
 
+// Calls `ferroui_browser::interop::ferro_module::import_storage`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_import_storage(int64_t* operation);
+
 // Calls `ferroui_browser::interop::input_helper::on_key_down`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_browser_on_key_down(int32_t top_level_id, bool has_code, const char* code, int64_t code_length, bool has_key, const char* key, int64_t key_length, int32_t modifier, bool* out);
@@ -889,6 +893,10 @@ FerroStatus ferro_writeable_stream_length(FerroHandle this, uint64_t* out);
 // Calls `ferroui_browser::storage::WriteableStream::position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_writeable_stream_position(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_browser::storage::WriteableStream::close_async`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_writeable_stream_close_async(FerroHandle this, int64_t* operation);
 
 // Calls `ferroui_browser::BrowserAccessibility::of`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

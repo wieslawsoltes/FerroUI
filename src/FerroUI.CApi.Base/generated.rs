@@ -406,6 +406,23 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::diagnostics::MemoryCounterUnit` with the value `value`.
+    pub fn memory_counter_unit_from(value: i32) -> Outcome<::ferroui_base::diagnostics::MemoryCounterUnit> {
+        match value {
+            0 => Ok(::ferroui_base::diagnostics::MemoryCounterUnit::Count),
+            1 => Ok(::ferroui_base::diagnostics::MemoryCounterUnit::Bytes),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::diagnostics::MemoryCounterUnit`.
+    pub fn memory_counter_unit_to(value: ::ferroui_base::diagnostics::MemoryCounterUnit) -> i32 {
+        match value {
+            ::ferroui_base::diagnostics::MemoryCounterUnit::Count => 0,
+            ::ferroui_base::diagnostics::MemoryCounterUnit::Bytes => 1,
+        }
+    }
+
     /// The member of `ferroui_base::diagnostics::ValueContributorKind` with the value `value`.
     pub fn value_contributor_kind_from(value: i32) -> Outcome<::ferroui_base::diagnostics::ValueContributorKind> {
         match value {
@@ -11522,6 +11539,18 @@ pub unsafe extern "C" fn ferro_i_value_frame_diagnostic_values(this: FerroHandle
     })
 }
 
+/// Calls `ferroui_base::diagnostics::format_bytes` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_format_bytes(bytes: u64, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        shim::ui()?;
+        let result = ::ferroui_base::diagnostics::format_bytes(bytes);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::diagnostics::perf_counters::ENABLED` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_base_enabled(out: *mut bool) -> FerroStatus {
@@ -12660,7 +12689,7 @@ pub unsafe extern "C" fn ferro_i_closeable_closed(this: FerroHandle, handler: Op
         };
         crate::opaque::with_dyn::<dyn ::ferroui_base::input::ICloseable, _>(this, |receiver| {
             let result = ::ferroui_base::input::ICloseable::closed(receiver, std::rc::Rc::new(handler));
-            out.set(crate::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(result));
+            out.set(crate::opaque::insert::<::ferroui_system::Subscription>(result));
             Ok(())
         })?;
         Ok(())
@@ -12710,7 +12739,7 @@ pub unsafe extern "C" fn ferro_i_command_can_execute_changed(this: FerroHandle, 
         };
         crate::opaque::with_dyn::<dyn ::ferroui_base::input::ICommand, _>(this, |receiver| {
             let result = ::ferroui_base::input::ICommand::can_execute_changed(receiver, std::rc::Rc::new(handler));
-            out.set(crate::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(result));
+            out.set(crate::opaque::insert::<::ferroui_system::Subscription>(result));
             Ok(())
         })?;
         Ok(())
@@ -17772,6 +17801,22 @@ pub unsafe extern "C" fn ferro_i_readable_bitmap_impl_lock(this: FerroHandle, ou
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IReadableBitmapImpl, _>(this, |receiver| {
             let result = ::ferroui_base::platform::IReadableBitmapImpl::lock(receiver);
             out.set(crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::ILockedFramebuffer>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IReadableBitmapImpl::lock` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_readable_bitmap_impl_lock_buffer(this: FerroHandle, lock: *mut FerroHandle, buffer: *mut shim::FerroBuffer) -> FerroStatus {
+    shim::run(|| {
+        let lock = unsafe { shim::out(lock) }?;
+        let buffer = unsafe { shim::out(buffer) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IReadableBitmapImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IReadableBitmapImpl::lock(receiver);
+            crate::memory::lock_framebuffer_buffer(result, lock, buffer);
             Ok(())
         })?;
         Ok(())
@@ -44780,6 +44825,92 @@ pub unsafe extern "C" fn ferro_value_entry_diagnostic_new(property: FerroHandle,
     })
 }
 
+/// Calls `ferroui_base::diagnostics::MemoryCounter::key` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_memory_counter_key(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::diagnostics::MemoryCounter, _>(this, |receiver| {
+            let result = ::ferroui_base::diagnostics::MemoryCounter::key(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::diagnostics::MemoryCounter::display_value` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_memory_counter_display_value(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::diagnostics::MemoryCounter, _>(this, |receiver| {
+            let result = ::ferroui_base::diagnostics::MemoryCounter::display_value(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::diagnostics::MemoryDiagnostics::ENABLED` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_memory_diagnostics_enabled(out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::diagnostics::MemoryDiagnostics::ENABLED;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::diagnostics::MemoryDiagnostics::snapshot` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_memory_diagnostics_snapshot(buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_base::diagnostics::MemoryDiagnostics::snapshot();
+        buffer.set(result.into_iter().map(crate::opaque::insert))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::diagnostics::MemoryDiagnostics::value` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_memory_diagnostics_value(key: *const c_char, key_length: i64, out: *mut u64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let key = unsafe { shim::text(key, key_length) }?;
+        let result = ::ferroui_base::diagnostics::MemoryDiagnostics::value(key);
+        match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::diagnostics::MemoryDiagnostics::visual_tree_counters` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_memory_diagnostics_visual_tree_counters(root: FerroHandle, top_classes: i64, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let root = shim::object::<::ferroui_base::Visual>(root)?;
+        let result = ::ferroui_base::diagnostics::MemoryDiagnostics::visual_tree_counters(&root, shim::index(top_classes)?);
+        buffer.set(result.into_iter().map(crate::opaque::insert))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::diagnostics::MemoryDiagnostics::report` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_memory_diagnostics_report(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::diagnostics::MemoryDiagnostics::report();
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::diagnostics::perf_counters::PerfCountersSnapshot::virtual_calls_total` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_perf_counters_snapshot_virtual_calls_total(this: FerroHandle, out: *mut u64) -> FerroStatus {
@@ -59621,6 +59752,21 @@ pub unsafe extern "C" fn ferro_writeable_bitmap_lock(this: FerroHandle, out: *mu
         crate::opaque::with::<::ferroui_base::media::imaging::WriteableBitmap, _>(this, |receiver| {
             let result = ::ferroui_base::media::imaging::WriteableBitmap::lock(receiver);
             out.set(crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::ILockedFramebuffer>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::WriteableBitmap::lock` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_writeable_bitmap_lock_buffer(this: FerroHandle, lock: *mut FerroHandle, buffer: *mut shim::FerroBuffer) -> FerroStatus {
+    shim::run(|| {
+        let lock = unsafe { shim::out(lock) }?;
+        let buffer = unsafe { shim::out(buffer) }?;
+        crate::opaque::with::<::ferroui_base::media::imaging::WriteableBitmap, _>(this, |receiver| {
+            let result = ::ferroui_base::media::imaging::WriteableBitmap::lock(receiver);
+            crate::memory::lock_framebuffer_buffer(result, lock, buffer);
             Ok(())
         })?;
         Ok(())
@@ -76777,6 +76923,18 @@ pub extern "C" fn ferro_text_options_set_baseline_pixel_alignment(visual: FerroH
     })
 }
 
+/// Calls `ferroui_base::media::TextOptions::for_device_transform` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_options_for_device_transform(this: *const crate::FerroBaseTextOptions, m11: f32, m12: f32, m21: f32, m22: f32, out: *mut crate::FerroBaseTextOptions) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::TextOptions::for_device_transform(receiver, m11, m12, m21, m22);
+        out.set(crate::FerroBaseTextOptions::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::TextLineBounds::trims_top` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_line_bounds_trims_top(this: i32, out: *mut bool) -> FerroStatus {
@@ -84998,6 +85156,25 @@ pub extern "C" fn ferro_gpu_completion_mark_indeterminate(this: FerroHandle) -> 
             ::ferroui_base::rendering::composition::frames::GpuCompletion::mark_indeterminate(receiver);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::frames::GpuCompletion::wait` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gpu_completion_wait(this: FerroHandle, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        shim::ui()?;
+        let future = crate::opaque::with::<::ferroui_base::rendering::composition::frames::GpuCompletion, _>(this, |receiver| {
+            Ok(::ferroui_base::rendering::composition::frames::GpuCompletion::wait(receiver))
+        })?;
+        let id = shim::spawn_operation(async move {
+            let result = future.await;
+            if let Err(error) = result { return Err(shim::failed_display(&error)); }
+            Ok(shim::OperationOutcome::unit())
+        })?;
+        operation.set(id);
         Ok(())
     })
 }

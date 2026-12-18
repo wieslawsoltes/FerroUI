@@ -120,8 +120,8 @@ impl HeadlessVncPlatformExtensions for AppBuilder {
                 .expect("the listener of the VNC server is shared");
             let vnc_logger = vnc_logger.clone();
             let password = password.clone();
-            // The subscription lasts as long as the lifetime: the handle is not needed.
-            drop(lt.startup(Rc::new(move |_| {
+            // The subscription lasts as long as the lifetime: the guard is detached.
+            lt.startup(Rc::new(move |_| {
                 let tcp_server = tcp_server
                     .try_clone()
                     .expect("the listener of the VNC server is shared");
@@ -131,7 +131,8 @@ impl HeadlessVncPlatformExtensions for AppBuilder {
                     .name("VNC server".to_owned())
                     .spawn(move || accept_clients(tcp_server, vnc_logger, password))
                     .expect("the thread of the VNC server starts");
-            })));
+            }))
+            .detach();
         })
         .start_with_classic_desktop_lifetime_and_shutdown_mode(args, shutdown_mode)
     }

@@ -2,7 +2,7 @@
  "format": 2,
  "generated_by": "scripts/generate_api_model.py",
  "abi_version": 1,
- "fingerprint": -3114398089081400856,
+ "fingerprint": -899287299476857910,
  "naming": "Names are the names of the framework; `words` are their words in lower case, for each backend to apply the casing of its language.",
  "abi": {
   "functions": [
@@ -368,6 +368,53 @@
      }
     ],
     "doc": "Writes the frame the shown window `window` renders now to the file at `path` (UTF-8, `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text) as a PNG of the window's size in device pixels, replacing the file. The frame holds every change made before the call (docs/c-abi.md, section 37.6). On the headless platform ([`ferro_app_run`] with `FERROUI_HEADLESS=1`, or `ferro_headless_init`) the call lays the window out and renders it, and the pixels are the same for the same operating system version, processor architecture and fonts; in a library built with the feature `headless`. On the platform of the operating system the frame is read back from the renderer that drew it on the GPU, never drawn again by another renderer, in a library built with the feature `capture` (the area `capture`, section 37.11): the call waits for the render thread in a `DispatcherFrame` inside the call, for at most 10 seconds, so the loop keeps running and timers, events and other callbacks can run before it returns. [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) when the renderer of the window cannot read its frame back, or when the library has no capture for the platform the window is on; [`FERRO_INVALID_STATE`] for a window that is not shown or that drew no frame within 10 seconds (a minimized window); [`FERRO_ERROR`](crate::FERRO_ERROR) when the file cannot be written or the render thread did not answer within 10 seconds. Only in a library built with the feature `headless` or `capture` (the areas `headless` and `capture`). UI thread only. # Safety `path` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str)."
+   },
+   {
+    "name": "ferro_window_compare_frame",
+    "returns": "status",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     },
+     {
+      "name": "reference",
+      "type": "handle"
+     },
+     {
+      "name": "tolerance",
+      "type": "i32"
+     },
+     {
+      "name": "differing_pixels",
+      "type": "out_i64"
+     },
+     {
+      "name": "total_pixels",
+      "type": "out_i64"
+     },
+     {
+      "name": "diff_x",
+      "type": "out_i32"
+     },
+     {
+      "name": "diff_y",
+      "type": "out_i32"
+     },
+     {
+      "name": "diff_width",
+      "type": "out_i32"
+     },
+     {
+      "name": "diff_height",
+      "type": "out_i32"
+     },
+     {
+      "name": "diff_image",
+      "type": "out_handle"
+     }
+    ],
+    "doc": "Compares the next rendered frame of the window `window` with the decoded reference image `reference` (a bitmap from [`ferro_bitmap_decode`](crate::ferro_bitmap_decode), [`ferro_bitmap_from_pixels`](crate::ferro_bitmap_from_pixels) or [`ferro_headless_png_read`](crate::ferro_headless_png_read), kept across calls), without encoding or decoding PNGs (#2368). On a shown window backed by a GPU composition target (the area `capture`), matching frames are checked directly on the GPU through a tiled shader reduction to skip full-frame readback; when pixels differ or GPU comparison is unavailable, the rendered frame is compared in memory without PNG encoding. On a headless window (the area `headless`), the window's rendered frame is compared in place. A pixel differs when any premultiplied RGBA channel differs by more than `tolerance` (`0` to `255`). Every out-parameter may be `NULL` to omit: `*differing_pixels` receives the number of differing pixels (`0` on a match), `*total_pixels` receives `width * height`, `*diff_x`, `*diff_y`, `*diff_width`, and `*diff_height` receive the tight pixel bounding box of differing pixels (`0, 0, 0, 0` when none differ), and `*diff_image` receives a new reference counted bitmap handle highlighting differing pixels in red over a faded copy of the frame (allocated only when `diff_image` is not `NULL`, released by the caller with [`ferro_release`](crate::ferro_release)). Returns [`FERRO_INVALID_ARGUMENT`] when `tolerance` is outside `0..=255` or the frame and reference sizes differ, [`FERRO_TYPE_MISMATCH`] when `window` is not a window or `reference` is not a bitmap, [`FERRO_INVALID_STATE`] when `window` is not shown or has no frame, or [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) when the backend cannot compare its frame. Only in a library built with the feature `headless` or `capture` (the areas `headless` and `capture`). UI thread only. # Safety Every non-NULL out-parameter (`differing_pixels`, `total_pixels`, `diff_x`, `diff_y`, `diff_width`, `diff_height`, `diff_image`) points to writable storage of its type."
    },
    {
     "name": "ferro_close",
@@ -1112,7 +1159,7 @@
       "type": "i64"
      }
     ],
-    "doc": "Sets the framework up on the calling thread for a host that owns its loop: makes it the UI thread ([`ferro_init`](crate::ferro_init)), sets the platform of the operating system up as [`ferro_app_run`](crate::ferro_app_run) does (with the Fluent theme), but runs no loop and returns. The host then drives the thread from its loop ([`ferro_app_pump`]), creates content, and shows it in views placed in its windows ([`ferro_view_create`]) or in windows of the framework ([`ferro_show`](crate::ferro_show)). The UI thread is the thread of the host's loop: the main thread on macOS, iOS and Android; the thread of the windows on Windows and Linux. On macOS the platform does not install its application delegate, its menu or its process name: those belong to the host. `flags` is `0` or [`FERRO_HOSTED_GLIB`]. Once per process, and not after `ferro_app_run` ([`FERRO_INVALID_STATE`]). A build without a platform (without the feature `desktop`) runs the managed loop of the framework: posted work, timers and frames work, views do not. UI thread only."
+    "doc": "Sets the framework up on the calling thread for a host that owns its loop: makes it the UI thread ([`ferro_init`](crate::ferro_init)), sets the platform of the operating system up as [`ferro_app_run`](crate::ferro_app_run) does (with the Fluent theme), but runs no loop and returns. The host then drives the thread from its loop ([`ferro_app_pump`]), creates content, and shows it in views placed in its windows ([`ferro_view_create`]) or in windows of the framework ([`ferro_show`](crate::ferro_show)). The UI thread is the thread of the host's loop: the main thread on macOS, iOS and Android; the thread of the windows on Windows and Linux. On macOS the platform does not install its application delegate, its menu or its process name: those belong to the host. `flags` is `0` or a bitwise OR of [`FERRO_HOSTED_GLIB`], [`FERRO_HOSTED_ACCESSIBILITY_ENABLED`] and [`FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL`]. Once per process, and not after `ferro_app_run` ([`FERRO_INVALID_STATE`]). A build without a platform (without the feature `desktop`) runs the managed loop of the framework: posted work, timers and frames work, views do not. UI thread only."
    },
    {
     "name": "ferro_app_pump",
@@ -4137,6 +4184,29 @@
      }
     ],
     "doc": "Moves the keyboard focus from the focus of the window of `from` (an element of that window) in `direction` (`FERRO_NAVIGATE_*`): the tab order (next, previous, first, last), or XY navigation to the nearest element in a direction, as the arrow keys of a keyboard, the directional pad of a gamepad or a remote move it. [`FERRO_INVALID_STATE`] when nothing takes the focus that way. UI thread only."
+   },
+   {
+    "name": "ferro_focus_set_adorner",
+    "returns": "status",
+    "params": [
+     {
+      "name": "control",
+      "type": "handle"
+     },
+     {
+      "name": "build",
+      "type": "FerroFocusAdornerFn"
+     },
+     {
+      "name": "user_data",
+      "type": "pointer"
+     },
+     {
+      "name": "release",
+      "type": "callback:FerroReleaseFn"
+     }
+    ],
+    "doc": "Sets a custom focus adorner template on `control` (a [`Control`], including C-registered controls derived from `FERRO_BASE_CONTROL`, across desktop, mobile, and browser WebAssembly; #2384). When `build` is non-NULL, FerroUI calls `build(user_data, control)` whenever keyboard or directional focus enters `control` and places the returned `Control` handle in the window's `AdornerLayer` (taking ownership of the returned handle; returning `0` paints no adorner). When `build` is NULL, the control's focus adorner is suppressed (`FocusAdorner = None`), overriding the layer's default adorner. Call `ferro_clear(control, ferro_property_id(\"FocusAdorner\", -1))` to restore the layer's default focus adorner. `release` (which may be NULL) is called with `user_data` once the template is replaced, cleared, dropped with the control, or if this call fails. UI thread only."
    },
    {
     "name": "ferro_markup_load",
@@ -7206,6 +7276,20 @@
      }
     ],
     "doc": "The input of an instance beyond presses, releases, moves and keys (`FERRO_INPUT_*`): the callback reads the data of the event with `ferro_event_value` and `ferro_event_text`. A status of `1` marks the event as handled."
+   },
+   "FerroFocusAdornerFn": {
+    "returns": "handle",
+    "params": [
+     {
+      "name": "user_data",
+      "type": "pointer"
+     },
+     {
+      "name": "control",
+      "type": "handle"
+     }
+    ],
+    "doc": "Builds a custom focus adorner control for `control` ([`ferro_focus_set_adorner`]): `control` is a borrowed handle to the focused control, and the returned handle is a `Control` whose ownership transfers to FerroUI (`0` paints no focus adorner)."
    }
   },
   "statuses": [
@@ -9088,6 +9172,7 @@
     "ferro_event_source",
     "ferro_event_capture",
     "ferro_focus_move",
+    "ferro_focus_set_adorner",
     "ferro_subscribe_routes",
     "ferro_class_on_input",
     "ferro_class_set_text_input",
@@ -9158,7 +9243,8 @@
    "name": "headless",
    "prefixes": [
     "ferro_headless_",
-    "ferro_window_capture_png"
+    "ferro_window_capture_png",
+    "ferro_window_compare_frame"
    ],
    "crate": null,
    "features": [
@@ -9178,7 +9264,8 @@
    "default": false,
    "calls": false,
    "extends": [
-    "ferro_window_capture_png"
+    "ferro_window_capture_png",
+    "ferro_window_compare_frame"
    ],
    "budget_bytes": 32768,
    "budget_rule": "28,638 bytes of sections measured (2026-12-13, release, macOS arm64, vcheck --size, capi/2257-capture-shown 53a6cc354 on the headless stack 2042) + 10 %, rounded up to 4 KiB"
@@ -20755,7 +20842,6 @@
     "ClientSize",
     "FrameSize",
     "SystemBackdrop",
-    "TopLevel.AutoInputPanePadding",
     "TopLevel.AutoSafeAreaPadding",
     "TopLevel.SystemBarColor",
     "TransparencyBackgroundFallback",
@@ -56398,102 +56484,6 @@
      "doc": "Defines the `ScrollPhysics` attached property: the fling and the overscroll physics of the touch scrolling of a scroll viewer (not upstream, #1840). Inherited."
     }
    ]
-  },
-  {
-   "id": 1160,
-   "name": "Autofill.Group",
-   "words": [
-    "autofill",
-    "group"
-   ],
-   "declarations": [
-    {
-     "owner": "Autofill",
-     "kind": "attached",
-     "value": {
-      "rust": "Option<String>",
-      "nullable": true,
-      "kind": "string"
-     },
-     "default": "None",
-     "read_only": false,
-     "doc": "Defines the `Group` attached property."
-    }
-   ]
-  },
-  {
-   "id": 1161,
-   "name": "Autofill.IsEnabled",
-   "words": [
-    "autofill",
-    "is",
-    "enabled"
-   ],
-   "declarations": [
-    {
-     "owner": "Autofill",
-     "kind": "attached",
-     "value": {
-      "rust": "bool",
-      "nullable": false,
-      "kind": "bool"
-     },
-     "default": "true",
-     "read_only": false,
-     "doc": "Defines the `IsEnabled` attached property."
-    }
-   ]
-  },
-  {
-   "id": 1162,
-   "name": "TextMenu.UseSystemMenu",
-   "words": [
-    "text",
-    "menu",
-    "use",
-    "system",
-    "menu"
-   ],
-   "declarations": [
-    {
-     "owner": "TextMenu",
-     "kind": "attached",
-     "value": {
-      "rust": "bool",
-      "nullable": false,
-      "kind": "bool"
-     },
-     "default": "true",
-     "read_only": false,
-     "doc": "Defines the `UseSystemMenu` attached property."
-    }
-   ]
-  },
-  {
-   "id": 1163,
-   "name": "TopLevel.AutoInputPanePadding",
-   "words": [
-    "top",
-    "level",
-    "auto",
-    "input",
-    "pane",
-    "padding"
-   ],
-   "declarations": [
-    {
-     "owner": "TopLevel",
-     "kind": "attached",
-     "value": {
-      "rust": "bool",
-      "nullable": false,
-      "kind": "bool"
-     },
-     "default": "true",
-     "read_only": false,
-     "doc": "Defines the AutoInputPanePadding attached property: whether the main view of the top-level gets bottom padding for the part of it the input pane (the soft keyboard) covers, so that the focused element can be scrolled above it (#1810). Not in the original."
-    }
-   ]
   }
  ],
  "events": [
@@ -69450,136 +69440,9 @@
      ],
      "value": 10,
      "doc": "Display a keyboard for entering a search keyword."
-    },
-    {
-     "name": "UserName",
-     "words": [
-      "user",
-      "name"
-     ],
-     "value": 11,
-     "doc": "The user name or account of a sign-in form."
-    },
-    {
-     "name": "NewPassword",
-     "words": [
-      "new",
-      "password"
-     ],
-     "value": 12,
-     "doc": "A new password, for a sign-up form or a password change: the platform can suggest a strong one and offer to save it."
-    },
-    {
-     "name": "OneTimeCode",
-     "words": [
-      "one",
-      "time",
-      "code"
-     ],
-     "value": 13,
-     "doc": "A one-time code, as received in a message or an email."
-    },
-    {
-     "name": "TelephoneNumber",
-     "words": [
-      "telephone",
-      "number"
-     ],
-     "value": 14,
-     "doc": "A whole telephone number."
-    },
-    {
-     "name": "GivenName",
-     "words": [
-      "given",
-      "name"
-     ],
-     "value": 15,
-     "doc": "The given (first) name of a person."
-    },
-    {
-     "name": "MiddleName",
-     "words": [
-      "middle",
-      "name"
-     ],
-     "value": 16,
-     "doc": "The middle name of a person."
-    },
-    {
-     "name": "FamilyName",
-     "words": [
-      "family",
-      "name"
-     ],
-     "value": 17,
-     "doc": "The family (last) name of a person."
-    },
-    {
-     "name": "StreetAddress",
-     "words": [
-      "street",
-      "address"
-     ],
-     "value": 18,
-     "doc": "The whole street address, in one (multiline) input."
-    },
-    {
-     "name": "AddressLine1",
-     "words": [
-      "address",
-      "line1"
-     ],
-     "value": 19,
-     "doc": "The first line of the street address."
-    },
-    {
-     "name": "AddressLine2",
-     "words": [
-      "address",
-      "line2"
-     ],
-     "value": 20,
-     "doc": "The second line of the street address."
-    },
-    {
-     "name": "AddressCity",
-     "words": [
-      "address",
-      "city"
-     ],
-     "value": 21,
-     "doc": "The city or town of an address."
-    },
-    {
-     "name": "AddressState",
-     "words": [
-      "address",
-      "state"
-     ],
-     "value": 22,
-     "doc": "The state, province or region of an address."
-    },
-    {
-     "name": "PostalCode",
-     "words": [
-      "postal",
-      "code"
-     ],
-     "value": 23,
-     "doc": "The postal code of an address."
-    },
-    {
-     "name": "CountryName",
-     "words": [
-      "country",
-      "name"
-     ],
-     "value": 24,
-     "doc": "The name of the country of an address."
     }
    ],
-   "doc": "The kind of content a text input expects, which lets the platform show an appropriate (on-screen) keyboard and tells the autofill of the platform what the input holds (docs/porting/native-os-integration.md, #1817). The values from `UserName` on are the autofill kinds the platforms share (Android's autofill hints, the text content types of iOS and macOS, the `autocomplete` tokens of the browser); each also chooses a keyboard, the one of [`keyboard_content_type`](Self::keyboard_content_type)."
+   "doc": "The kind of content a text input expects, which lets the platform show an appropriate (on-screen) keyboard."
   },
   {
    "name": "TextInputReturnKeyType",
@@ -70703,7 +70566,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": -86991183684189380,
+ "model_fingerprint": 1918136993590119100,
  "generated_areas": [
   {
    "name": "base",
@@ -70820,8 +70683,6 @@
     "FerroBaseVector3",
     "FerroBaseVector4",
     "FerroBaseAccentColorShades",
-    "FerroBaseAutofillFieldId",
-    "FerroBaseAutofillSessionId",
     "FerroBaseEffectRasterRegion",
     "FerroBaseLtrbPixelRect",
     "FerroBaseLtrbRect",
@@ -70991,6 +70852,7 @@
     "ferro_i_value_frame_diagnostic_type",
     "ferro_i_value_frame_diagnostic_is_active",
     "ferro_i_value_frame_diagnostic_values",
+    "ferro_base_format_bytes",
     "ferro_base_enabled",
     "ferro_base_snapshot",
     "ferro_base_reset",
@@ -71418,8 +71280,8 @@
     "ferro_i_readable_bitmap_impl_format",
     "ferro_i_readable_bitmap_impl_alpha_format",
     "ferro_i_readable_bitmap_impl_lock",
+    "ferro_i_readable_bitmap_impl_lock_buffer",
     "ferro_i_render_target_bitmap_impl_create_drawing_context",
-    "ferro_i_credential_impl_is_supported",
     "ferro_i_drawing_context_impl_transform",
     "ferro_i_drawing_context_impl_set_transform",
     "ferro_i_drawing_context_impl_clear",
@@ -71618,20 +71480,10 @@
     "ferro_i_drawing_context_impl_with_scene3_d_draw_scene_3d",
     "ferro_i_drawing_context_with_acrylic_like_support_draw_rectangle_with_material",
     "ferro_i_runtime_platform_get_runtime_info",
-    "ferro_i_autofill_impl_begin_session",
-    "ferro_i_autofill_impl_focus_changed",
-    "ferro_i_autofill_impl_value_changed",
-    "ferro_i_autofill_impl_commit",
-    "ferro_i_autofill_impl_cancel",
-    "ferro_i_autofill_impl_is_password_service",
     "ferro_i_font_manager_impl_get_default_font_family_name",
     "ferro_i_font_manager_impl_is_family_alias",
     "ferro_i_font_manager_impl_try_create_glyph_typeface",
     "ferro_i_font_manager_impl_dispose",
-    "ferro_i_text_menu_impl_show",
-    "ferro_i_text_menu_impl_update_anchor",
-    "ferro_i_text_menu_impl_hide",
-    "ferro_i_text_menu_impl_is_open",
     "ferro_i_text_shaper_impl_create_typeface",
     "ferro_i_app_notification_manager_impl_is_supported",
     "ferro_i_app_notification_manager_impl_register",
@@ -73430,6 +73282,13 @@
     "ferro_ferro_property_value_diagnostic",
     "ferro_ferro_property_value_is_overridden_current_value",
     "ferro_value_entry_diagnostic_new",
+    "ferro_memory_counter_key",
+    "ferro_memory_counter_display_value",
+    "ferro_memory_diagnostics_enabled",
+    "ferro_memory_diagnostics_snapshot",
+    "ferro_memory_diagnostics_value",
+    "ferro_memory_diagnostics_visual_tree_counters",
+    "ferro_memory_diagnostics_report",
     "ferro_perf_counters_snapshot_virtual_calls_total",
     "ferro_perf_counters_snapshot_since",
     "ferro_perf_counters_snapshot_plus",
@@ -73566,8 +73425,6 @@
     "ferro_raw_text_input_event_args_with_input_method_origin",
     "ferro_raw_text_input_event_args_is_from_input_method",
     "ferro_raw_text_input_event_args_text",
-    "ferro_text_input_content_type_keyboard_content_type",
-    "ferro_text_input_content_type_is_password",
     "ferro_text_selection_new",
     "ferro_text_input_method_client_events_new",
     "ferro_text_input_method_connection_owner",
@@ -74643,6 +74500,7 @@
     "ferro_writeable_bitmap_from_pixels",
     "ferro_writeable_bitmap_format",
     "ferro_writeable_bitmap_lock",
+    "ferro_writeable_bitmap_lock_buffer",
     "ferro_writeable_bitmap_copy_pixels",
     "ferro_immutable_conic_gradient_brush_new",
     "ferro_immutable_conic_gradient_brush_from_stops",
@@ -76044,6 +75902,7 @@
     "ferro_text_options_set_text_hinting_mode",
     "ferro_text_options_get_baseline_pixel_alignment",
     "ferro_text_options_set_baseline_pixel_alignment",
+    "ferro_text_options_for_device_transform",
     "ferro_text_line_bounds_trims_top",
     "ferro_text_line_bounds_trims_bottom",
     "ferro_typeface_new",
@@ -76298,14 +76157,6 @@
     "ferro_vector4_transform",
     "ferro_vector4_transform_vector3",
     "ferro_vector4_transform_vector2",
-    "ferro_passkey_creation_options_from_json",
-    "ferro_passkey_creation_options_json",
-    "ferro_passkey_creation_options_validate",
-    "ferro_passkey_request_options_from_json",
-    "ferro_passkey_request_options_json",
-    "ferro_passkey_request_options_validate",
-    "ferro_passkey_registration_validate",
-    "ferro_passkey_assertion_validate",
     "ferro_platform_render_target_state_ready",
     "ferro_platform_render_target_state_not_ready_try_later",
     "ferro_platform_render_target_state_corrupted",
@@ -76459,17 +76310,6 @@
     "ferro_standard_asset_loader_new",
     "ferro_standard_runtime_platform_new",
     "ferro_standard_runtime_platform_services_register",
-    "ferro_text_menu_commands_none",
-    "ferro_text_menu_commands_cut",
-    "ferro_text_menu_commands_copy",
-    "ferro_text_menu_commands_paste",
-    "ferro_text_menu_commands_select_all",
-    "ferro_text_menu_commands_undo",
-    "ferro_text_menu_commands_redo",
-    "ferro_text_menu_commands_delete",
-    "ferro_text_menu_commands_contains",
-    "ferro_text_menu_commands_is_empty",
-    "ferro_text_menu_commands_with",
     "ferro_app_notification_sound_event_name",
     "ferro_app_notification_sound_event_uri",
     "ferro_app_notification_scenario_toast_scenario",
@@ -76703,6 +76543,7 @@
     "ferro_gpu_completion_status",
     "ferro_gpu_completion_complete",
     "ferro_gpu_completion_mark_indeterminate",
+    "ferro_gpu_completion_wait",
     "ferro_gpu_completion_retained_frames",
     "ferro_frame_mailbox_subscription_dispose",
     "ferro_frame_mailbox_new",
@@ -80146,7 +79987,6 @@
     "ferro_type_info_namespace_of_module",
     "ferro_type_info_full_name",
     "ferro_type_info_ensure_class_init",
-    "ferro_type_info_ensure_first_use_properties",
     "ferro_type_info_create_instance",
     "ferro_type_info_markup",
     "ferro_type_info_content_property",
@@ -80554,6 +80394,7 @@
     "ferro_i_screen_impl_screen_from_top_level",
     "ferro_i_screen_impl_screen_from_point",
     "ferro_i_screen_impl_screen_from_rect",
+    "ferro_i_screen_impl_request_screen_details",
     "ferro_i_top_level_impl_desktop_scaling",
     "ferro_i_top_level_impl_handle",
     "ferro_i_top_level_impl_client_size",
@@ -82557,7 +82398,6 @@
     "ferro_control_bring_into_view",
     "ferro_control_bring_into_view_rect",
     "ferro_controls_new",
-    "ferro_credential_manager_is_supported",
     "ferro_decorator_new",
     "ferro_decorator_child",
     "ferro_decorator_padding",
@@ -82686,11 +82526,10 @@
     "ferro_screens_screen_from_top_level",
     "ferro_screens_screen_from_point",
     "ferro_screens_screen_from_visual",
+    "ferro_screens_request_screen_details",
     "ferro_top_level_template_parts",
     "ferro_top_level_visual_layer_manager",
     "ferro_top_level_enable_visual_layer_manager_layers",
-    "ferro_top_level_enable_input_pane_padding",
-    "ferro_top_level_enable_insets_padding",
     "ferro_top_level_opened",
     "ferro_top_level_closed",
     "ferro_top_level_scaling_changed",
@@ -82723,8 +82562,6 @@
     "ferro_top_level_get_system_bar_color",
     "ferro_top_level_set_auto_safe_area_padding",
     "ferro_top_level_get_auto_safe_area_padding",
-    "ferro_top_level_set_auto_input_pane_padding",
-    "ferro_top_level_get_auto_input_pane_padding",
     "ferro_top_level_render_scaling",
     "ferro_top_level_storage_provider",
     "ferro_top_level_insets_manager",
@@ -84735,7 +84572,11 @@
     "ferro_rich_text_editor_remove_list_on_backspace",
     "ferro_rich_text_transfer_create",
     "ferro_rich_text_transfer_create_with_default_tab_stop",
+    "ferro_rich_text_transfer_read",
+    "ferro_rich_text_transfer_read_for_insertion",
     "ferro_rich_text_transfer_can_read",
+    "ferro_rich_text_transfer_read_with_format",
+    "ferro_rich_text_transfer_read_with_format_for_insertion",
     "ferro_rtf_reader_read",
     "ferro_rtf_reader_read_str",
     "ferro_rtf_reader_read_with_limits",
@@ -84911,12 +84752,6 @@
     "ferro_popup_flyout_base_overlay_input_pass_through_element",
     "ferro_popup_flyout_base_to_popup_host_provider",
     "ferro_popup_flyout_base_show_at_with",
-    "ferro_autofill_get_is_enabled",
-    "ferro_autofill_set_is_enabled",
-    "ferro_autofill_get_group",
-    "ferro_autofill_set_group",
-    "ferro_autofill_commit",
-    "ferro_autofill_cancel",
     "ferro_text_box_cut_gesture",
     "ferro_text_box_copy_gesture",
     "ferro_text_box_paste_gesture",
@@ -85006,8 +84841,6 @@
     "ferro_text_box_undo",
     "ferro_text_box_redo",
     "ferro_text_box_is_restoring_text_history",
-    "ferro_text_menu_get_use_system_menu",
-    "ferro_text_menu_set_use_system_menu",
     "ferro_masked_text_box_new",
     "ferro_masked_text_box_with_provider",
     "ferro_masked_text_box_ascii_only",
@@ -89827,6 +89660,8 @@
     "ferro_text_editor_set_encoding",
     "ferro_text_editor_write_bom",
     "ferro_text_editor_set_write_bom",
+    "ferro_text_editor_load_file",
+    "ferro_text_editor_save_file",
     "ferro_text_editor_text_area",
     "ferro_text_editor_search_panel",
     "ferro_text_editor_installed_search_panel",
@@ -95529,6 +95364,7 @@
     "ferro_picker_action_base_create_suggested_start_location_directory",
     "ferro_picker_action_base_set_create_suggested_start_location_directory",
     "ferro_picker_action_base_resolve_storage_provider",
+    "ferro_picker_action_base_resolve_suggested_start_location",
     "ferro_picker_behavior_base_title",
     "ferro_picker_behavior_base_set_title",
     "ferro_picker_behavior_base_suggested_start_location_path",
@@ -95538,6 +95374,7 @@
     "ferro_picker_behavior_base_create_suggested_start_location_directory",
     "ferro_picker_behavior_base_set_create_suggested_start_location_directory",
     "ferro_picker_behavior_base_resolve_storage_provider",
+    "ferro_picker_behavior_base_resolve_suggested_start_location",
     "ferro_save_file_picker_event_args_handled",
     "ferro_save_file_picker_event_args_set_handled",
     "ferro_menu_item_open_file_picker_behavior_new",
@@ -95552,11 +95389,13 @@
     "ferro_open_file_picker_behavior_base_set_allow_multiple",
     "ferro_open_file_picker_behavior_base_file_type_filter",
     "ferro_open_file_picker_behavior_base_set_file_type_filter",
+    "ferro_open_file_picker_behavior_base_execute",
     "ferro_open_folder_picker_action_new",
     "ferro_open_folder_picker_action_allow_multiple",
     "ferro_open_folder_picker_action_set_allow_multiple",
     "ferro_open_folder_picker_behavior_base_allow_multiple",
     "ferro_open_folder_picker_behavior_base_set_allow_multiple",
+    "ferro_open_folder_picker_behavior_base_execute",
     "ferro_save_file_picker_action_new",
     "ferro_save_file_picker_action_default_extension",
     "ferro_save_file_picker_action_set_default_extension",
@@ -95569,7 +95408,8 @@
     "ferro_save_file_picker_behavior_base_file_type_choices",
     "ferro_save_file_picker_behavior_base_set_file_type_choices",
     "ferro_save_file_picker_behavior_base_show_overwrite_prompt",
-    "ferro_save_file_picker_behavior_base_set_show_overwrite_prompt"
+    "ferro_save_file_picker_behavior_base_set_show_overwrite_prompt",
+    "ferro_save_file_picker_behavior_base_execute"
    ]
   },
   {
@@ -96924,6 +96764,7 @@
    "functions": [
     "ferro_view_ms",
     "ferro_view_animation",
+    "ferro_view_sleep",
     "ferro_view_runaway_runs",
     "ferro_view_clear_diagnostics_handler",
     "ferro_any_value_eq_item_equals",
@@ -98689,6 +98530,7 @@
     "ferro_main_view_model_visual_tree_tab",
     "ferro_main_view_model_events_tab",
     "ferro_main_view_model_hot_keys_tab",
+    "ferro_main_view_model_memory_tab",
     "ferro_main_view_model_first_extension_tab",
     "ferro_main_view_model_new",
     "ferro_main_view_model_root",
@@ -98741,6 +98583,7 @@
     "ferro_main_view_model_select_focus_highlighter",
     "ferro_main_view_model_register_page",
     "ferro_main_view_model_registered_pages",
+    "ferro_main_view_model_memory_page",
     "ferro_main_view_model_extension_pages",
     "ferro_property_view_model_construct",
     "ferro_property_view_model_is_pinned",
@@ -98862,6 +98705,10 @@
     "ferro_main_window_set_root",
     "ferro_main_window_set_options",
     "ferro_main_window_selected_control",
+    "ferro_memory_page_new",
+    "ferro_memory_page_view",
+    "ferro_memory_page_refresh",
+    "ferro_memory_page_report",
     "ferro_property_value_editor_view_new",
     "ferro_tree_page_view_document_uri",
     "ferro_tree_page_view_new",
@@ -102041,6 +101888,7 @@
     "ferro_browser_main_module_name",
     "ferro_browser_resolve_service_worker_path",
     "ferro_browser_register_service_worker",
+    "ferro_browser_import_storage",
     "ferro_browser_on_key_down",
     "ferro_browser_on_key_up",
     "ferro_browser_on_gamepad_key",
@@ -102209,6 +102057,7 @@
     "ferro_writeable_stream_can_write",
     "ferro_writeable_stream_length",
     "ferro_writeable_stream_position",
+    "ferro_writeable_stream_close_async",
     "ferro_browser_accessibility_of",
     "ferro_browser_accessibility_is_enabled",
     "ferro_browser_accessibility_set_enabled",
@@ -108172,7 +108021,6 @@
     "ferro_ios_character_range_by_extending",
     "ferro_ios_keyboard_type_of",
     "ferro_ios_keyboard_type_with_scope",
-    "ferro_ios_autofill_text_content_type",
     "ferro_ios_return_key_type_of",
     "ferro_ios_is_secure_entry",
     "ferro_ios_suggestions_trait_of",
@@ -108213,11 +108061,6 @@
     "ferro_i_ferro_view_controller_safe_area_padding",
     "ferro_i_ferro_view_controller_safe_area_padding_changed",
     "ferro_ios_safe_area_padding_of",
-    "ferro_ios_base64url_encode",
-    "ferro_ios_attachment_name",
-    "ferro_ios_registration",
-    "ferro_ios_authorization_error_domain",
-    "ferro_ios_credential_error",
     "ferro_activatable_lifetime_new",
     "ferro_accessibility_scroll_direction_from_native",
     "ferro_app_delegate_events_new",
@@ -108239,12 +108082,7 @@
     "ferro_view_controller_state_new",
     "ferro_view_controller_state_preferred_status_bar_style_override",
     "ferro_view_controller_state_prefers_status_bar_hidden_or",
-    "ferro_view_controller_state_view_did_layout_subviews",
-    "ferro_json_parse",
-    "ferro_json_get",
-    "ferro_json_as_str",
-    "ferro_creation_request_from_json",
-    "ferro_assertion_request_from_json"
+    "ferro_view_controller_state_view_did_layout_subviews"
    ]
   },
   {
@@ -108601,7 +108439,8 @@
     "ferro_web_gl_frame_producer_quadrants",
     "ferro_browser_frame_stream_clear",
     "ferro_browser_frame_stream_has_pending_frame_work",
-    "ferro_pending_web_gl_frame_poll"
+    "ferro_pending_web_gl_frame_poll",
+    "ferro_pending_web_gl_frame_finish"
    ]
   },
   {
