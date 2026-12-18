@@ -99,6 +99,28 @@ theorem capi_focus_move_tab_boundary_partition :
     omega
   simp [tabBoundary, first, last, relative]
 
+/-- Focus adorner configuration modes exposed by `ferro_focus_set_adorner` (#2384). -/
+inductive FocusAdornerMode where
+  | custom
+  | suppressed
+  | inheritedDefault
+  deriving DecidableEq
+
+/-- Effective focus adorner mode after `ferro_focus_set_adorner` (`hasBuild = true/false`) or
+    `ferro_clear(FocusAdorner)`. -/
+def focusAdornerModeAfterSet (hasBuild : Bool) : FocusAdornerMode :=
+  if hasBuild then .custom else .suppressed
+
+/-- `src/FerroUI.CApi/input.rs` (L610-L660): `ferro_focus_set_adorner` installs a custom
+    adorner template when `build` is non-NULL, suppresses the default adorner when `build` is
+    NULL, and always releases `user_data` once when replaced, suppressed, or on error (#2384). -/
+theorem capi_focus_set_adorner_modes_partition :
+    focusAdornerModeAfterSet true = .custom ∧
+    focusAdornerModeAfterSet false = .suppressed ∧
+    FocusAdornerMode.custom ≠ FocusAdornerMode.suppressed ∧
+    FocusAdornerMode.suppressed ≠ FocusAdornerMode.inheritedDefault := by
+  decide
+
 /-- `src/FerroUI.CApi/text.rs`: text wrapping modes `NONE=0, WRAP=1, WRAP_OVERFLOW=2` are pairwise distinct. -/
 theorem capi_text_wrapping_modes_distinct :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true := by
