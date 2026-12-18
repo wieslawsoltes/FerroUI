@@ -1014,6 +1014,75 @@ impl ServerCompositionTarget {
         result
     }
 
+    /// Compares the frame the target drew last against `reference` (#2368): tries GPU comparison
+    /// directly on the layer when `want_diff_image` is false so matching frames avoid a full-frame
+    /// GPU readback, and falls back to exact in-memory framebuffer comparison without PNG encoding.
+    pub(crate) fn compare_frame(
+        &self,
+        compositor: &ServerCompositor,
+        reference: &Arc<crate::platform::SharedBitmapImpl>,
+        tolerance: u8,
+        want_diff_image: bool,
+    ) -> Result<crate::rendering::composition::FrameComparison, crate::rendering::composition::FrameCaptureError> {
+        use crate::rendering::composition::{compare_framebuffers, FrameCaptureError, FrameComparison};
+
+        if self.is_disposed() {
+            return Err(FrameCaptureError::not_ready("the target is disposed"));
+        }
+        if !self.is_enabled() {
+            return Err(FrameCaptureError::not_ready("the target is not enabled (a hidden or minimized window)"));
+        }
+        let Some(root) = self.root() else {
+            return Err(FrameCaptureError::not_ready("the target has no tree"));
+        };
+        let pixel_size = self.pixel_size();
+        if pixel_size.width <= 0 || pixel_size.height <= 0 {
+            return Err(FrameCaptureError::not_ready("the target has no area"));
+        }
+        let ref_size = reference.pixel_size();
+        if pixel_size != ref_size {
+            return Err(FrameCaptureError::invalid_argument("the frame and reference images differ in size"));
+        }
+        if self.render_target.borrow().is_none() || self.is_waiting_for_ready_render_target() {
+            return Err(FrameCaptureError::not_ready("the target has not drawn a frame"));
+        }
+
+        let render_interface = compositor.render_interface();
+        let current = render_interface.ensure_current();
+        let frame_or_match = match self.layer.borrow().clone() {
+            Some(layer) if self.layer_size.get() == pixel_size && !layer.is_corrupted() => {
+                if !want_diff_image && layer.compare_frame_matches_on_gpu(&**reference, tolerance) == Some(true) {
+                    let total_pixels = (pixel_size.width.max(0) as u64).saturating_mul(pixel_size.height.max(0) as u64);
+                    Ok(Ok(FrameComparison {
+                        differing_pixels: 0,
+                        total_pixels,
+                        diff_bounds: crate::PixelRect::new(0, 0, 0, 0),
+                        diff_image: None,
+                    }))
+                } else {
+                    Ok(Err(shared_snapshot(&*layer)))
+                }
+            }
+            Some(_) => Err(FrameCaptureError::not_ready("the target has not drawn its new size")),
+            None => self.capture_frame_offscreen(compositor, &root, pixel_size).map(Err),
+        };
+        current.dispose();
+
+        let frame = match frame_or_match? {
+            Ok(matched) => return Ok(matched),
+            Err(frame) => frame,
+        };
+        let Some(actual_readable) = frame.as_readable_bitmap() else {
+            return Err(FrameCaptureError::not_supported("the captured frame pixels cannot be locked for reading"));
+        };
+        let Some(ref_readable) = reference.as_readable_bitmap() else {
+            return Err(FrameCaptureError::not_supported("the reference bitmap pixels cannot be locked for reading"));
+        };
+        let actual_lock = actual_readable.lock();
+        let ref_lock = ref_readable.lock();
+        compare_framebuffers(&*actual_lock, &*ref_lock, tolerance, want_diff_image)
+    }
+
     /// The frame of a target without a layer: its tree drawn by the same backend into an offscreen
     /// target. A backend with a graphics device does it only on that device: an offscreen target
     /// that is not bound to the device would be another renderer.
