@@ -14,6 +14,6 @@ impl DockLayoutLifetimeBehavior {
             Rc::new(ReactiveCommand::create(move || model.close_layout()));
         let command = close.clone();
         window.closing(move |_| command.execute(None)).detach();
-        lifetime.exit(Rc::new(move |_| close.execute(None)));
+        lifetime.exit(Rc::new(move |_| close.execute(None))).detach();
     }
 }

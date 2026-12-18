@@ -20,7 +20,7 @@ use ferroui_base::interactivity::{
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
 use ferroui_base::utilities::WeakEvents;
-use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
+use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, ferro_routed_event, instantiate, BoxedValue, DirectProperty,
     FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Nullable, Ref, StyledElementImpl,
@@ -463,14 +463,14 @@ impl ICommandSource for ButtonHandle {
 }
 
 impl IClickableControl for ButtonHandle {
-    fn click(&self, handler: Rc<dyn Fn(&RoutedEventArgs)>) -> Rc<dyn IDisposable> {
+    fn click(&self, handler: Rc<dyn Fn(&RoutedEventArgs)>) -> Subscription {
         let token = self.0.click(move |_, e| handler(e));
         let button = self.0.downgrade();
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             if let Some(button) = button.upgrade() {
                 button.remove_handler(Button::click_event(), token);
             }
-        })
+        }))
     }
 
     fn raise_click(&self) {
