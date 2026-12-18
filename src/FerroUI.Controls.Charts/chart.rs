@@ -302,12 +302,12 @@ impl Chart {
         }
         for axis in self.axes.snapshot().iter() {
             let weak = self.to_ref().downgrade();
-            subscriptions.push(Subscription::new(axis.property_changed(move |_| {
+            subscriptions.push(axis.property_changed(move |_| {
                 if let Some(chart) = weak.upgrade() {
                     chart.refresh_subscriptions();
                     chart.invalidate_scene();
                 }
-            })));
+            }));
             if let Some(axis) = axis.cast::<crate::CartesianAxis>() {
                 brushes.extend([
                     axis.axis_line_brush(),
@@ -320,12 +320,12 @@ impl Chart {
         }
         for series in self.series.snapshot().iter() {
             let weak = self.to_ref().downgrade();
-            subscriptions.push(Subscription::new(series.property_changed(move |_| {
+            subscriptions.push(series.property_changed(move |_| {
                 if let Some(chart) = weak.upgrade() {
                     chart.refresh_subscriptions();
                     chart.invalidate_scene();
                 }
-            })));
+            }));
             for sample in [series.x_values(), series.y_values()].into_iter().flatten() {
                 if !samples.contains(&sample) {
                     samples.push(sample);

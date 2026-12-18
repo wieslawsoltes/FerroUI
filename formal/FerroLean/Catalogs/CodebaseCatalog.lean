@@ -55,38 +55,21 @@ private def fcbChunk1 : List CodebaseUnit := [
   ⟨"src/Behaviors/FerroUI.Xaml.Interactivity", .controlsAndThemes, 98, "FerroLean.Src.Behaviors.FerroUIXamlInteractivity.RootPart01.behaviors_interactivity_cmp_duality"⟩,
   ⟨"src/Browser/FerroUI.Browser", .platformOs, 140, "FerroLean.Src.Browser.FerroUIBrowser.RootPart01.browser_seqlock_write_is_odd_and_commit_is_even"⟩,
   ⟨"src/Browser/FerroUI.Browser.Brotli", .platformOs, 2, "FerroLean.Src.Browser.FerroUIBrowserBrotli.Root.browser_brotli_rejects_trailing_bytes"⟩,
-  ⟨"src/Dock/FerroDock.Controls.DeferredContentControl", .dockAndGrid, 14, "FerroLean.Src.Dock.FerroDockControlsDeferredContentControl.Root.dock_deferred_batch_size_bounded"⟩,
-  ⟨"src/Dock/FerroDock.Controls.ProportionalStackPanel", .dockAndGrid, 22, "FerroLean.Src.Dock.FerroDockControlsProportionalStackPanel.Root.dock_resizer_conserves_sum_and_bounds"⟩,
-  ⟨"src/Dock/FerroDock.Controls.Recycling", .dockAndGrid, 9, "FerroLean.Src.Dock.FerroDockControlsRecycling.Root.dock_recycling_key_requires_non_whitespace_id"⟩,
-  ⟨"src/Dock/FerroDock.Controls.Recycling.Model", .dockAndGrid, 5, "FerroLean.Src.Dock.FerroDockControlsRecyclingModel.Root.dock_recycling_model_addr_eq_equiv"⟩,
-  ⟨"src/Dock/FerroDock.Controls.Recycling.Model.Ferro", .dockAndGrid, 4, "FerroLean.Src.Dock.FerroDockControlsRecyclingModelFerro.Root.dock_recycling_ferro_bridge_preserves_option"⟩,
-  ⟨"src/Dock/FerroDock.Ferro", .dockAndGrid, 244, "FerroLean.Src.Dock.FerroDockFerro.Mdi.dock_ferro_mdi_clamp_contained"⟩,
-  ⟨"src/Dock/FerroDock.Ferro.Diagnostics", .dockAndGrid, 41, "FerroLean.Src.Dock.FerroDockFerroDiagnostics.Root.dock_diagnostics_overlay_no_duplicate_attach"⟩,
-  ⟨"src/Dock/FerroDock.Ferro.Themes.Browser", .dockAndGrid, 6, "FerroLean.Src.Dock.FerroDockFerroThemesBrowser.Root.dock_themes_browser_compact_precedence"⟩,
-  ⟨"src/Dock/FerroDock.Ferro.Themes.Fluent", .dockAndGrid, 7, "FerroLean.Src.Dock.FerroDockFerroThemesFluent.Root.dock_themes_fluent_presets_bijection"⟩
+  ⟨"src/Dock/FerroDock", .dockAndGrid, 453, "FerroLean.Src.Dock.FerroDock.Mdi.dock_ferro_mdi_clamp_contained"⟩,
+  ⟨"src/Dock/FerroDock.Model", .dockAndGrid, 240, "FerroLean.Src.Dock.FerroDockModel.Root.dock_capability_override_dominates"⟩,
+  ⟨"src/Dock/FerroDock.Model.ReactiveUI", .dockAndGrid, 129, "FerroLean.Src.Dock.FerroDockModelReactiveUI.RootPart01.dock_model_rxui_nan_eq_reflexive"⟩,
+  ⟨"src/Dock/FerroDock.Serializer.Json", .dockAndGrid, 31, "FerroLean.Src.Dock.FerroDockSerializerJson.Root.dock_serializer_polymorphic_rejects_ambiguous_or_cyclic"⟩
 ]
 
 private def fcbChunk2 : List CodebaseUnit := [
-  ⟨"src/Dock/FerroDock.Ferro.Themes.Simple", .dockAndGrid, 6, "FerroLean.Src.Dock.FerroDockFerroThemesSimple.Root.dock_themes_simple_override_singleton_idempotent"⟩,
-  ⟨"src/Dock/FerroDock.MarkupExtension", .dockAndGrid, 5, "FerroLean.Src.Dock.FerroDockMarkupExtension.Root.dock_markup_ext_fallback_preserves_hit"⟩,
-  ⟨"src/Dock/FerroDock.Model", .dockAndGrid, 227, "FerroLean.Src.Dock.FerroDockModel.Root.dock_capability_override_dominates"⟩,
-  ⟨"src/Dock/FerroDock.Model.Ferro", .dockAndGrid, 68, "FerroLean.Src.Dock.FerroDockModelFerro.Root.dock_model_ferro_enum_parse_arity_exact"⟩,
-  ⟨"src/Dock/FerroDock.Model.ReactiveUI", .dockAndGrid, 73, "FerroLean.Src.Dock.FerroDockModelReactiveUI.RootPart01.dock_model_rxui_nan_eq_reflexive"⟩,
-  ⟨"src/Dock/FerroDock.Model.ReactiveUI.Ferro", .dockAndGrid, 28, "FerroLean.Src.Dock.FerroDockModelReactiveUIFerro.RootPart01.dock_model_rxui_ferro_blocks_self_cast_cycle"⟩,
-  ⟨"src/Dock/FerroDock.Model.ReactiveUI.Services", .dockAndGrid, 57, "FerroLean.Src.Dock.FerroDockModelReactiveUIServices.RootPart01.dock_busy_service_balanced_scope"⟩,
-  ⟨"src/Dock/FerroDock.Model.ReactiveUI.Services.Ferro", .dockAndGrid, 6, "FerroLean.Src.Dock.FerroDockModelReactiveUIServicesFerro.RootPart01.dock_services_ferro_serial_single_active"⟩,
-  ⟨"src/Dock/FerroDock.Runtime", .dockAndGrid, 3, "FerroLean.Src.Dock.FerroDockRuntime.Root.dock_runtime_value_bridge_roundtrip"⟩,
-  ⟨"src/Dock/FerroDock.Serializer.SystemTextJson", .dockAndGrid, 25, "FerroLean.Src.Dock.FerroDockSerializerSystemTextJson.Root.dock_serializer_polymorphic_rejects_ambiguous_or_cyclic"⟩,
   ⟨"src/Dock/FerroDock.Serializer.SystemTextJson.Generators", .dockAndGrid, 7, "FerroLean.Src.Dock.FerroDockSerializerSystemTextJsonGenerators.Root.dock_serializer_gen_rejects_open_or_abstract"⟩,
   ⟨"src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust", .dockAndGrid, 21, "FerroLean.Src.Dock.FerroDockSerializerSystemTextJsonGeneratorsRust.Root.dock_serializer_gen_rust_only_last_segment"⟩,
-  ⟨"src/Dock/FerroDock.Serializer.SystemTextJson.ReactiveUI", .dockAndGrid, 6, "FerroLean.Src.Dock.FerroDockSerializerSystemTextJsonReactiveUI.Root.dock_serializer_rxui_custom_model_preserves_nodup"⟩,
-  ⟨"src/Dock/FerroDock.Settings", .dockAndGrid, 14, "FerroLean.Src.Dock.FerroDockSettings.Root.dock_settings_host_mode_never_default"⟩,
   ⟨"src/FerroUI", .coreFramework, 2, "FerroLean.Src.FerroUI.Facade.ferroui_facade_always_exports_core_triad"⟩
 ]
 
 private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.AnimatedVisuals", .coreFramework, 29, "FerroLean.Src.FerroUIAnimatedVisuals.Root.anim_visuals_clock_bounded"⟩,
-  ⟨"src/FerroUI.Base", .coreFramework, 1825, "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"⟩,
+  ⟨"src/FerroUI.Base", .coreFramework, 1826, "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"⟩,
   ⟨"src/FerroUI.Build.Scan", .coreFramework, 56, "FerroLean.Src.FerroUIBuildScan.Root.build_scan_names_collide_refl_symm"⟩,
   ⟨"src/FerroUI.Build.Tasks", .coreFramework, 20, "FerroLean.Src.FerroUIBuildTasks.Root.build_tasks_deterministic_ids_distinct_mod_u32"⟩,
   ⟨"src/FerroUI.CApi", .dataReactiveDi, 99, "FerroLean.Src.FerroUICApi.Root.capi_handle_nonzero_and_roundtrip"⟩,
@@ -136,7 +119,7 @@ private def fcbChunk5 : List CodebaseUnit := [
   ⟨"src/FerroUI.DesignerSupport", .designerAndDevTools, 44, "FerroLean.Src.FerroUIDesignerSupport.RootPart01.designer_support_hosted_anim_strictly_monotonic"⟩,
   ⟨"src/FerroUI.Desktop", .controlsAndThemes, 4, "FerroLean.Src.FerroUIDesktop.Root.desktop_macos_renderer_branches_mutually_exclusive"⟩,
   ⟨"src/FerroUI.DevTools", .designerAndDevTools, 7, "FerroLean.Src.FerroUIDevTools.Root.devtools_cdp_depth_bounded"⟩,
-  ⟨"src/FerroUI.Diagnostics", .designerAndDevTools, 81, "FerroLean.Src.FerroUIDiagnostics.RootPart01.diagnostics_thickness_reentrancy_no_cycle"⟩,
+  ⟨"src/FerroUI.Diagnostics", .designerAndDevTools, 82, "FerroLean.Src.FerroUIDiagnostics.RootPart01.diagnostics_thickness_reentrancy_no_cycle"⟩,
   ⟨"src/FerroUI.Dialogs", .controlsAndThemes, 29, "FerroLean.Src.FerroUIDialogs.RootPart01.dialogs_glob_prefix_suffix_non_overlapping"⟩,
   ⟨"src/FerroUI.DynamicData", .dataReactiveDi, 469, "FerroLean.Src.FerroUIDynamicData.List.dd_batch_insert_sound_position"⟩,
   ⟨"src/FerroUI.Edit", .textAndEdit, 110, "FerroLean.Src.FerroUIEdit.Root.edit_bracket_bitset_slot_in_bounds"⟩
@@ -252,15 +235,15 @@ private def fcbChunk11 : List CodebaseUnit := [
 ]
 
 private def fcbChunk12 : List CodebaseUnit := [
-  ⟨"src/Quartz/FerroUI.Quartz", .graphicsAndGpu, 24, "FerroLean.Src.Quartz.FerroUIQuartz.Root.blend_screen_multiply_demorgan"⟩,
-  ⟨"src/Skia/FerroUI.Skia", .graphicsAndGpu, 154, "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"⟩,
+  ⟨"src/Quartz/FerroUI.Quartz", .graphicsAndGpu, 25, "FerroLean.Src.Quartz.FerroUIQuartz.Root.blend_screen_multiply_demorgan"⟩,
+  ⟨"src/Skia/FerroUI.Skia", .graphicsAndGpu, 155, "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator", .markupAndReload, 6, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocator.Root.svl_table_first_entry_wins"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator.Build", .markupAndReload, 19, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocatorBuild.Root.svl_immutable_snapshot_order_independent"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator.Macros", .markupAndReload, 1, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocatorMacros.Root.svl_macros_mapping_requires_exact_pair"⟩,
   ⟨"src/TreeDataGrid/FerroUI.Controls.TreeDataGrid", .dockAndGrid, 147, "FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Primitives.tdg_items_replaced_overlap_captured"⟩,
   ⟨"src/TreeDataGrid/FerroUI.TreeDataGrid.Core", .dockAndGrid, 50, "FerroLean.Src.TreeDataGrid.FerroUITreeDataGridCore.Root.tdg_index_path_inline_roundtrip"⟩,
-  ⟨"src/Vello/FerroUI.Vello", .graphicsAndGpu, 126, "FerroLean.Src.Vello.FerroUIVello.Helpers.vello_premul_le_alpha"⟩,
-  ⟨"src/Windows/FerroUI.Direct2D", .graphicsAndGpu, 20, "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"⟩,
+  ⟨"src/Vello/FerroUI.Vello", .graphicsAndGpu, 127, "FerroLean.Src.Vello.FerroUIVello.Helpers.vello_premul_le_alpha"⟩,
+  ⟨"src/Windows/FerroUI.Direct2D", .graphicsAndGpu, 21, "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"⟩,
   ⟨"src/Windows/FerroUI.Win32", .platformOs, 165, "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"⟩,
   ⟨"src/Windows/FerroUI.WinUI", .platformOs, 37, "FerroLean.Src.Windows.FerroUIWinUI.Root.winui_surrogate_pair_in_astral_range"⟩,
   ⟨"src/iOS/FerroUI.iOS", .platformOs, 52, "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area"⟩,
@@ -321,11 +304,11 @@ private theorem fcb_prefix2_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++ 
   rw [List.map_append]
   apply strictly_sorted_append _ _ fcb_prefix1_sorted fcb_chunk2_sorted
   intro a b ha hb
-  have ha_eq : a = "src/Dock/FerroDock.Ferro.Themes.Fluent" := by
-    have hlast : ((fcbChunk0 ++ fcbChunk1).map CodebaseUnit.path).getLast? = some "src/Dock/FerroDock.Ferro.Themes.Fluent" := by decide
+  have ha_eq : a = "src/Dock/FerroDock.Serializer.Json" := by
+    have hlast : ((fcbChunk0 ++ fcbChunk1).map CodebaseUnit.path).getLast? = some "src/Dock/FerroDock.Serializer.Json" := by decide
     rw [hlast] at ha; injection ha with h; exact h.symm
-  have hb_eq : b = "src/Dock/FerroDock.Ferro.Themes.Simple" := by
-    have hhead : (fcbChunk2.map CodebaseUnit.path).head? = some "src/Dock/FerroDock.Ferro.Themes.Simple" := by decide
+  have hb_eq : b = "src/Dock/FerroDock.Serializer.SystemTextJson.Generators" := by
+    have hhead : (fcbChunk2.map CodebaseUnit.path).head? = some "src/Dock/FerroDock.Serializer.SystemTextJson.Generators" := by decide
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
@@ -449,8 +432,8 @@ private theorem fcb_prefix12_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
-/-- Exact count of ALL cataloged FerroUI codebase crates (201 crates across 10 domains). -/
-theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 201 := by
+/-- Exact count of ALL cataloged FerroUI codebase crates (184 crates across 10 domains). -/
+theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 184 := by
   unfold allFerroCodebaseUnits
   simp only [List.length_append]
   decide
