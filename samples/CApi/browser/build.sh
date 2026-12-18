@@ -21,14 +21,23 @@ while IFS= read -r flag; do
   [ -n "$flag" ] && FLAGS+=("$flag")
 done < "$ARCHIVE/share/ferroui/emcc-flags.txt"
 
-em++ -O2 \
+# Compile the C entry point with `emcc` (C linkage, `EMSCRIPTEN_KEEPALIVE`), then link with `em++`
+# against `libferroui.a`. Do not pass `-sEXPORTED_FUNCTIONS`: in Emscripten `-sWASM_BINDGEN` mode,
+# overriding `EXPORTED_FUNCTIONS` disables Emscripten's automatic discovery of `wasm-bindgen`
+# descriptor exports inside `libferroui.a`.
+EMCC_CFLAGS="" emcc -O2 -c \
   -I"$ARCHIVE/include" \
-  -x c "$ARCHIVE/share/ferroui/samples/browser_hello.c" -x none \
+  "$ARCHIVE/share/ferroui/samples/browser_hello.c" \
+  -o "$OUT/browser_hello.o"
+
+em++ -O2 \
+  "$OUT/browser_hello.o" \
   "$ARCHIVE/lib/libferroui.a" \
   "${FLAGS[@]}" \
-  -sEXPORTED_FUNCTIONS=_ferro_browser_sample_start,_malloc,_free \
   -sEXPORTED_RUNTIME_METHODS=GL,HEAPU8,wasmMemory,stringToNewUTF8 \
   -o "$OUT/browser_hello.js"
+
+rm -f "$OUT/browser_hello.o"
 
 cp "$ARCHIVE/web/"* "$OUT/"
 cp "$ARCHIVE/share/ferroui/samples/index.html" "$OUT/index.html"

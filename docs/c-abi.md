@@ -2201,7 +2201,9 @@ frame starts changes. Behind the feature `host-frames` and the optional group `h
   static archives (`ferroui-capi-<version>-wasm32-unknown-emscripten.tar.gz`, built with
   `cargo rustc --crate-type staticlib` so `cdylib` `-sSIDE_MODULE=2` never clashes with Emscripten
   ES-module flags) ship with `ferroui.h`, `web/ferroui.js`, `web/ferroui-loader.js`,
-  `share/ferroui/emcc-flags.txt`, `share/ferroui/toolchain.json`, and the `browser_hello.c` sample.
+  `share/ferroui/emcc-flags.txt`, `share/ferroui/toolchain.json`, and the `browser_hello.c` sample
+  (mark host entry points with `EMSCRIPTEN_KEEPALIVE` and omit `-sEXPORTED_FUNCTIONS` so Emscripten
+  discovers the `wasm-bindgen` descriptors embedded in `libferroui.a`).
 - On both, `ferro_app_run` returns `FERRO_NOT_SUPPORTED`: the host owns the loop, as on Android.
 
 The tests are `src/FerroUI.CApi/tests/assets_tests.rs`, `host_frames_tests.rs`, `hosted_tests.rs`,

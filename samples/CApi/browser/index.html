@@ -24,7 +24,7 @@
       FerroExports.attach(runtime);
       const idPtr = runtime.stringToNewUTF8("out");
       const rc = runtime._ferro_browser_sample_start(idPtr);
-      runtime._free(idPtr);
+      runtime._ferro_browser_sample_free(idPtr);
       if (rc !== 0) {
         throw new Error(`ferro_browser_sample_start failed with status ${rc}`);
       }

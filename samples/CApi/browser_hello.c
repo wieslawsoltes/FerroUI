@@ -4,6 +4,7 @@
 #include <emscripten.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "ferroui.h"
 
 static FerroHandle g_view = 0;
@@ -63,4 +64,9 @@ int32_t ferro_browser_sample_start(const char *element_id) {
     ferro_release(panel);
     ferro_release(root);
     return 0;
+}
+
+EMSCRIPTEN_KEEPALIVE
+void ferro_browser_sample_free(void *ptr) {
+    free(ptr);
 }
