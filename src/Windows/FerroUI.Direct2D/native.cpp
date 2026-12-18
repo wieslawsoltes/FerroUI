@@ -2100,8 +2100,8 @@ API int d2_present(Ptr window,Ptr source) try { std::lock_guard<std::recursive_m
         desc.AlphaMode=DXGI_ALPHA_MODE_PREMULTIPLIED;desc.Scaling=DXGI_SCALING_STRETCH;
         check(e.dxgiFactory->CreateSwapChainForComposition(e.d3d.Get(),&desc,nullptr,&w.chain));
         ComPtr<IDXGIDevice> dxgi;check(e.d3d.As(&dxgi));
-        ComPtr<IDXGIDevice1> dxgi1;
-        if(SUCCEEDED(dxgi.As(&dxgi1))&&dxgi1) { dxgi1->SetMaximumFrameLatency(1); }
+        // Keep the default DXGI maximum frame latency: capping it to 1 serializes CPU/GPU
+        // submission across Present(0, 0) on the flip-sequential composition swap chain.
         check(DCompositionCreateDevice(dxgi.Get(),IID_PPV_ARGS(&w.compositor)));
         check(w.compositor->CreateTargetForHwnd(w.hwnd,TRUE,&w.target));
         check(w.compositor->CreateVisual(&w.visual));check(w.visual->SetContent(w.chain.Get()));

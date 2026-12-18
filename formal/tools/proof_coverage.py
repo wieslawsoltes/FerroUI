@@ -72,7 +72,7 @@ CORE_UNITS = [
     "src/Skia/FerroUI.Skia",
     "src/Vello/FerroUI.Vello",
     "src/Dock/FerroDock.Model",
-    "src/Dock/FerroDock.Ferro",
+    "src/Dock/FerroDock",
 ]
 
 SYMBOL_PATTERNS: dict[str, re.Pattern[str]] = {

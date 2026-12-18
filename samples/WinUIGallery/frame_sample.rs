@@ -164,7 +164,7 @@ fn wire_transition_modes(root: &Ref<Control>, transition: Rc<Cell<Option<Navigat
             .unwrap_or_default();
         value.set_text(Some(&transition_parameter(&content)));
         transition.set(transition_info(&content));
-    });
+    }).detach();
 }
 
 fn load_error(error: NavigationError) -> XamlLoadError {

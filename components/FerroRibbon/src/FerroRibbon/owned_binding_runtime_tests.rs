@@ -97,7 +97,7 @@ fn observe_case(case: &Value, family: usize, compiled: bool) -> (Value, usize) {
                 apply(&item, None);
             }
         }
-    });
+    }).detach();
     let mut actual = Vec::new();
     apply(&item, Some("helper"));
     actual.push(snapshot("seed", &item, &source, baseline, &trace));
