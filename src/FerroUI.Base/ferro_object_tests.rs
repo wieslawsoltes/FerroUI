@@ -105,7 +105,7 @@ fn set_value_sets_value_and_raises_property_changed() {
         assert_eq!(e.get_old_and_new_value::<String>(), ("foodefault".to_string(), "newvalue".to_string()));
         assert_eq!(e.priority(), BindingPriority::LocalValue);
         r.set(r.get() + 1);
-    });
+    }).detach();
     target.set_value(Class1::foo_property(), "newvalue".to_string());
     assert_eq!(target.get_value(Class1::foo_property()), "newvalue");
     assert_eq!(raised.get(), 1);
@@ -464,3 +464,86 @@ fn instance_data_adds_nothing_to_an_object() {
 /// inheritance children are made with the first one (section 9.107).
 #[cfg(all(target_pointer_width = "64", not(feature = "tagged-weak-references")))]
 const FERRO_OBJECT_SIZE: usize = 216;
+
+#[test]
+fn dropping_the_property_changed_guard_unsubscribes_and_detach_keeps_it() {
+    // #1911: the guard ends the subscription when it is dropped.
+    let target = Class1::new();
+    let count = Rc::new(Cell::new(0));
+    let counter = count.clone();
+    let guard = target.property_changed(move |_| counter.set(counter.get() + 1));
+    target.set_value(Class1::foo_property(), "one".to_string());
+    assert_eq!(1, count.get());
+    drop(guard);
+    target.set_value(Class1::foo_property(), "two".to_string());
+    assert_eq!(1, count.get());
+
+    // A detached handle keeps the handler until it is disposed.
+    let counter = count.clone();
+    let handle = target.property_changed(move |_| counter.set(counter.get() + 1)).detach();
+    target.set_value(Class1::foo_property(), "three".to_string());
+    assert_eq!(2, count.get());
+    handle.dispose();
+    target.set_value(Class1::foo_property(), "four".to_string());
+    assert_eq!(2, count.get());
+}
+
+#[test]
+fn property_changed_for_filters_and_preserves_interleaved_order_and_hears_inherited() {
+    let foo_id = Class1::foo_property().id();
+    let baz_prop = Class1::baz_property();
+    let baz_id = baz_prop.id();
+
+    // Test `hears_inherited` on a plain FerroObject (ChangeHandlerLayer::Absent).
+    let plain = FerroObject::new();
+    let sub_plain_foo = plain.property_changed_for(foo_id, |_| {});
+    assert!(!plain.hears_inherited(baz_prop));
+
+    let sub_plain_baz = plain.property_changed_for(baz_id, |_| {});
+    assert!(plain.hears_inherited(baz_prop));
+    sub_plain_baz.dispose();
+    assert!(!plain.hears_inherited(baz_prop));
+
+    let sub_plain_wild = plain.property_changed(|_| {});
+    assert!(plain.hears_inherited(baz_prop));
+    sub_plain_wild.dispose();
+    assert!(!plain.hears_inherited(baz_prop));
+    sub_plain_foo.dispose();
+
+    // Interleave wildcard + filtered listeners and verify exact registration order is preserved.
+    let target = Class1::new();
+    let log = Rc::new(RefCell::new(Vec::<(&'static str, u32)>::new()));
+    let l1 = log.clone();
+    let sub_foo = target.property_changed_for(foo_id, move |e| {
+        l1.borrow_mut().push(("foo", e.property().id()));
+    });
+    let l2 = log.clone();
+    let sub_wild = target.property_changed(move |e| {
+        l2.borrow_mut().push(("wild", e.property().id()));
+    });
+    let l3 = log.clone();
+    let sub_foo2 = target.property_changed_for(foo_id, move |e| {
+        l3.borrow_mut().push(("foo2", e.property().id()));
+    });
+    let l4 = log.clone();
+    let sub_baz = target.property_changed_for(baz_id, move |e| {
+        l4.borrow_mut().push(("baz", e.property().id()));
+    });
+
+    target.set_value(Class1::foo_property(), "hello".to_string());
+    assert_eq!(*log.borrow(), vec![("foo", foo_id), ("wild", foo_id), ("foo2", foo_id)]);
+
+    log.borrow_mut().clear();
+    target.set_value(Class1::baz_property(), "world".to_string());
+    assert_eq!(*log.borrow(), vec![("wild", baz_id), ("baz", baz_id)]);
+
+    sub_wild.dispose();
+
+    log.borrow_mut().clear();
+    target.set_value(Class1::foo_property(), "again".to_string());
+    assert_eq!(*log.borrow(), vec![("foo", foo_id), ("foo2", foo_id)]);
+
+    sub_foo.dispose();
+    sub_foo2.dispose();
+    sub_baz.dispose();
+}
