@@ -47,8 +47,9 @@ how the tests and the benchmark run.
 
 The crate is on crates.io from 0.7: a Rust build (`cargo build -p ferroui-capi`, or a dependency on
 it) makes the libraries for any target. Each release also has the prebuilt C ABI of every desktop
-target as a file of its GitHub release, `ferroui-capi-<version>-<target>.tar.gz` (`.zip` on
-Windows), with its SHA-256 (docs/release-components.md, section 1.2):
+target, iOS (`apple-ios`), and the browser (`wasm32-unknown-emscripten`, #2371) as files of its
+GitHub release, `ferroui-capi-<version>-<target>.tar.gz` (`.zip` on Windows and iOS), with its
+SHA-256 (docs/release-components.md, section 1.2):
 
 | In the archive | What |
 | --- | --- |
@@ -2193,14 +2194,24 @@ frame starts changes. Behind the feature `host-frames` and the optional group `h
   `ferro_view_create(parent, FERRO_VIEW_UIVIEW)` adds a view of the framework (Metal, the input of
   UIKit, the accessibility container of its top level) to the host's `UIView`.
 - **The browser** (the feature `browser`): the WebAssembly module of the page calls
-  `ferro_app_init_hosted`; the platform of `ferroui-browser` is set up without a view, and
-  `ferro_view_create(id, FERRO_VIEW_BROWSER)` shows a view in the element with that ID.
+  `ferro_app_init_hosted` (passing `0` or a bitwise OR of `FERRO_HOSTED_ACCESSIBILITY_ENABLED`
+  and `FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL`; #2371); the platform of `ferroui-browser` is set up
+  without a view, with the embedded Inter font family registered as the default font, and
+  `ferro_view_create(id, FERRO_VIEW_BROWSER)` shows a view in the element with that ID. Prebuilt
+  static archives (`ferroui-capi-<version>-wasm32-unknown-emscripten.tar.gz`, built with
+  `cargo rustc --crate-type staticlib` so `cdylib` `-sSIDE_MODULE=2` never clashes with Emscripten
+  ES-module flags) ship with `ferroui.h`, `web/ferroui.js`, `web/ferroui-loader.js`,
+  `share/ferroui/emcc-flags.txt`, `share/ferroui/toolchain.json`, and the `browser_hello.c` sample
+  (mark host entry points with `EMSCRIPTEN_KEEPALIVE` and omit `-sEXPORTED_FUNCTIONS` so Emscripten
+  discovers the `wasm-bindgen` descriptors embedded in `libferroui.a`).
 - On both, `ferro_app_run` returns `FERRO_NOT_SUPPORTED`: the host owns the loop, as on Android.
 
-The tests are `src/FerroUI.CApi/tests/assets_tests.rs` and `host_frames_tests.rs`, and `test_host`
-of `samples/CApi/abi_test.c`. The iOS and browser parts are checked by building the library for
-`aarch64-apple-ios-sim` and `wasm32-unknown-unknown` (`capi.yml`); a run on a device and in a page
-is to be validated. What a load costs (`call_overhead`, the `assets:` line):
+The tests are `src/FerroUI.CApi/tests/assets_tests.rs`, `host_frames_tests.rs`, `hosted_tests.rs`,
+and `test_host` of `samples/CApi/abi_test.c`. The iOS library is checked by building for
+`aarch64-apple-ios-sim` (`capi.yml`); the browser archive (`wasm32-unknown-emscripten`) is packaged,
+linked with `em++` against `samples/CApi/browser_hello.c`, and verified painting a `<canvas>` in
+headless Chrome in `capi.yml` (`hosts-browser`) and `release.yml` (`capi-test-browser`). What a load
+costs (`call_overhead`, the `assets:` line):
 
 Measured 2026-12-10 on the M1 of the project with the `bench` profile, the median of 9 samples; the machine ran other builds (load 30 to 45), so single numbers moved by up to 40 % between runs: compare the lines of one run.
 

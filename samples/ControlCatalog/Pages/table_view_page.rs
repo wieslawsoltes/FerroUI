@@ -41,7 +41,7 @@ fn on_checked(check_box: &Ref<CheckBox>, changed: impl Fn(bool) + 'static) {
         if let Some(check_box) = weak.upgrade() {
             changed(check_box.is_checked() == Some(true));
         }
-    });
+    }).detach();
 }
 
 impl TableViewPage {
