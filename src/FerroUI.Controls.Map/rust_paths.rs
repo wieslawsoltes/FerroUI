@@ -7,6 +7,7 @@
 ferroui_base::ferro_rust_paths! {
     classes: [
         crate::MapControl,
+        crate::MapControlAutomationPeer,
     ],
     types: [
         crate::MapInteractionMode,

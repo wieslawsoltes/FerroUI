@@ -7,12 +7,13 @@
 
 use crate::geo::TileId;
 use ferroui_base::media::imaging::Bitmap;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
 use std::fmt;
 use std::io;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::time::Duration;
 
 /// The source of the raster tiles of a map: the template of the address of a tile, its zoom
 /// levels and its attribution.
@@ -112,6 +113,7 @@ pub struct TileCache {
     memory: RefCell<HashMap<(String, TileId), Rc<Bitmap>>>,
     order: RefCell<VecDeque<(String, TileId)>>,
     folder: Option<PathBuf>,
+    max_age: Cell<Option<Duration>>,
 }
 
 impl fmt::Debug for TileCache {
@@ -120,6 +122,7 @@ impl fmt::Debug for TileCache {
             .field("capacity", &self.capacity)
             .field("len", &self.len())
             .field("folder", &self.folder)
+            .field("max_age", &self.max_age.get())
             .finish()
     }
 }
@@ -132,7 +135,17 @@ impl TileCache {
             memory: RefCell::new(HashMap::new()),
             order: RefCell::new(VecDeque::new()),
             folder,
+            max_age: Cell::new(None),
         }
+    }
+
+    /// How long a tile on disk is used before it is loaded again (none: for ever). A provider's
+    /// terms may set it: `OPEN_STREET_MAP_CACHE_AGE` for OpenStreetMap.
+    pub fn max_age(&self) -> Option<Duration> {
+        self.max_age.get()
+    }
+    pub fn set_max_age(&self, value: Option<Duration>) {
+        self.max_age.set(value);
     }
 
     /// The number of tiles in memory.
@@ -198,9 +211,16 @@ impl TileCache {
         )
     }
 
-    /// The bytes of a tile on disk.
+    /// The bytes of a tile on disk, unless the file is older than the `max_age`.
     pub fn read_disk(&self, source: &TileSource, tile: TileId) -> Option<Vec<u8>> {
-        std::fs::read(self.disk_path(source, tile)?).ok()
+        let path = self.disk_path(source, tile)?;
+        if let Some(max_age) = self.max_age.get() {
+            let age = std::fs::metadata(&path).ok()?.modified().ok()?.elapsed().ok()?;
+            if age > max_age {
+                return None;
+            }
+        }
+        std::fs::read(path).ok()
     }
 
     /// Writes the bytes of a tile to disk; a failure leaves the tile out of the disk cache.

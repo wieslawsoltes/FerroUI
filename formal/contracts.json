@@ -59823,6 +59823,24 @@
       "file": "src/FerroUI.Controls.Map/tiles.rs",
       "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.tiles_cache_capacity_and_subslice_safe",
       "pattern": "pub struct TileSource \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.automation_scroll_peer_type_contract",
+      "file": "src/FerroUI.Controls.Map/automation.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.automation_scroll_peer_type_contract",
+      "pattern": "const SMALL_STEP: f64 = 64\\.0;"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.http_tile_loader_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Controls.Map/http.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.http_tile_loader_lifecycle_close_fail_closed",
+      "pattern": "pub struct HttpTileLoader \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.osm_cache_age_and_policy",
+      "file": "src/FerroUI.Controls.Map/osm.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.Root.controls_map_automation_scroll_and_osm_cache_policy",
+      "pattern": "pub const OPEN_STREET_MAP_CACHE_AGE: Duration = Duration::from_secs\\(7 \\* 24 \\* 60 \\* 60\\);"
     }
   ]
 }
