@@ -370,7 +370,7 @@ pub(crate) fn property(type_: &'static TypeInfo, id: i64) -> Result<Property> {
     found.ok_or_else(|| not_found_on("property", property_name(id).unwrap_or("?"), type_))
 }
 
-fn property_name(id: i64) -> Result<&'static str> {
+pub(crate) fn property_name(id: i64) -> Result<&'static str> {
     lock(&PROPERTY_NAMES).name(id).ok_or_else(|| Error::new(FERRO_NOT_FOUND, format!("{id} is not a property ID")))
 }
 
