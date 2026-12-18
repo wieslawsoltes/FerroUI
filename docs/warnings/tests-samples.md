@@ -61,3 +61,22 @@ The gauntlet benchmark of the gate and the chat benchmark.
 | `gauntlet.rs:35` | `unused_imports` (`IInsetsManager`) | As above. | As above. |
 | `perf_data.rs:77` | `dead_code` (field `id` is never read) | A field of the data the benchmark builds and shows; removing it changes the layout of the rows. | Remove the field after a gate run of `gauntlet`. |
 | `tests/frame_gate.rs:374` | `unused_variables` (`renderer`) | The frame gate test of the benchmark (harness timing). | Drop or use the binding, then a run of the frame gate. |
+| `app.rs:16` | `unused_imports` (`PathBuf`) | The harness of the benchmark, in the browser build (`wasm32-unknown-emscripten`), where the files it reads and writes are not built. | Put the import under the `cfg` of the targets that write files, then a gate run of `gauntlet`. |
+| `measurement.rs:10` | `unused_imports` (`ElementComposition`) | The measurement of the frames, in the browser build. | Put the imports under the `cfg` of the native measurement, then a gate run of `gauntlet`. |
+| `measurement.rs:11` | `unused_imports` (`DispatcherPriority`, `Dispatcher`) | As above. | As above. |
+
+## samples/GauntletBenchmark.iOS
+
+The gauntlet benchmark on iOS.
+
+| Place | Lint | Why it is left | What a fix needs |
+|---|---|---|---|
+| `main.rs:65` | `unused_variables` (`requested`) | The choice of the renderer at the start of the benchmark; only a build with a ProGPU backend reads it. | Put the binding under the `cfg` of the ProGPU features, then a run of the benchmark on iOS. |
+
+## samples/GauntletBenchmark.Android
+
+The gauntlet benchmark on Android.
+
+| Place | Lint | Why it is left | What a fix needs |
+|---|---|---|---|
+| `application.rs:110` | `unused_variables` (`requested_renderer`) | The choice of the renderer at the start of the benchmark; only a build with a ProGPU backend reads it. | Put the binding under the `cfg` of the ProGPU features, then a run of the benchmark on Android. |

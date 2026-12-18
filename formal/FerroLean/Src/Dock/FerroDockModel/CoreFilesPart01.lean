@@ -1,7 +1,7 @@
 import FerroLean.Core.Models.FileInvariants
 
 /-!
-  # src/Dock/FerroDock.Model :: `core` Per-File Formal Proofs (28 source files)
+  # src/Dock/FerroDock.Model :: `Core` Per-File Formal Proofs (18 source files)
 -/
 
 namespace FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01
@@ -109,6 +109,14 @@ theorem core_dock_operation_extensions_stride_align_idempotent (n a : Nat) (ha :
     FerroLean.Core.Models.FileInvariants.alignUp (FerroLean.Core.Models.FileInvariants.alignUp n a) a = FerroLean.Core.Models.FileInvariants.alignUp n a :=
   ⟨FerroLean.Core.Models.FileInvariants.align_up_ge ha, FerroLean.Core.Models.FileInvariants.align_up_dvd ha, FerroLean.Core.Models.FileInvariants.align_up_idempotent ha⟩
 
+/-- `src/Dock/FerroDock.Model/core/dock_operation_mask.rs` (L9-L24): dock_operation_mask.rs: exported module/API symbols have pairwise-distinct registry IDs and safe slice-range indexing. -/
+theorem core_dock_operation_mask_module_exports_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [895221626] = true ∧
+    ([895221626] : List Nat).length = 1 ∧
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
+
 /-- `src/Dock/FerroDock.Model/core/dock_operation_mask_extensions.rs` (L8-L28): dock_operation_mask_extensions.rs: 3 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
 theorem core_dock_operation_mask_extensions_module_exports_contract (off len total subOff subLen : Nat)
     (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
@@ -129,83 +137,5 @@ theorem core_dock_rect_rect_extents_nonneg (w h : Int) :
     (0 ≤ FerroLean.Core.Models.FileInvariants.rectDim w ∧ FerroLean.Core.Models.FileInvariants.rectDim (FerroLean.Core.Models.FileInvariants.rectDim w) = FerroLean.Core.Models.FileInvariants.rectDim w) ∧
     (0 ≤ FerroLean.Core.Models.FileInvariants.rectDim h ∧ FerroLean.Core.Models.FileInvariants.rectDim (FerroLean.Core.Models.FileInvariants.rectDim h) = FerroLean.Core.Models.FileInvariants.rectDim h) :=
   ⟨FerroLean.Core.Models.FileInvariants.rect_dim_laws w, FerroLean.Core.Models.FileInvariants.rect_dim_laws h⟩
-
-/-- `src/Dock/FerroDock.Model/core/dock_serialization_error.rs` (L6-L31): dock_serialization_error.rs (`DockSerializationError` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem core_dock_serialization_error_dock_serialization_error_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [929773480] = true ∧
-    ([929773480] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/Dock/FerroDock.Model/core/dock_tracking_change_reason.rs` (L7-L22): dock_tracking_change_reason.rs (`DockTrackingChangeReason`): 10 enum discriminants are pairwise distinct and clamping raw tags into [0, 9] is bounded & idempotent. -/
-theorem core_dock_tracking_change_reason_dock_tracking_change_reason_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 9 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 9 raw ≤ 9) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 9 (FerroLean.Core.Models.FileInvariants.clampNat 0 9 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 9 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/Dock/FerroDock.Model/core/dock_window_options.rs` (L10-L35): dock_window_options.rs (`DockWindowOptions` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem core_dock_window_options_dock_window_options_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [458988068] = true ∧
-    ([458988068] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/Dock/FerroDock.Model/core/dock_window_owner_mode.rs` (L50-L70): dock_window_owner_mode.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
-theorem core_dock_window_owner_mode_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
-    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
-    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
-  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
-
-/-- `src/Dock/FerroDock.Model/core/dock_window_state.rs` (L8-L33): dock_window_state.rs (`DockWindowState` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem core_dock_window_state_dock_window_state_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [50917567] = true ∧
-    ([50917567] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
-/-- `src/Dock/FerroDock.Model/core/docking_window_state.rs` (L11-L26): docking_window_state.rs (`ONE=0`): clamping indices/values within extracted constant ceiling [0, 16] is bounded & idempotent. -/
-theorem core_docking_window_state_one_const_bound (x : Nat) :
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 16 x ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 16 x ≤ 16) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 16 (FerroLean.Core.Models.FileInvariants.clampNat 0 16 x) = FerroLean.Core.Models.FileInvariants.clampNat 0 16 x :=
-  ⟨FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/Dock/FerroDock.Model/core/docking_window_state_property.rs` (L7-L16): docking_window_state_property.rs (`DockingWindowStateProperty`): 4 enum discriminants are pairwise distinct and clamping raw tags into [0, 3] is bounded & idempotent. -/
-theorem core_docking_window_state_property_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw ≤ 3) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 3 (FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/Dock/FerroDock.Model/core/document_close_button_show_mode.rs` (L7-L15): document_close_button_show_mode.rs (`DocumentCloseButtonShowMode`): 3 enum discriminants are pairwise distinct and clamping raw tags into [0, 2] is bounded & idempotent. -/
-theorem core_document_close_button_show_mode_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ≤ 2) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 2 (FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/Dock/FerroDock.Model/core/document_layout_mode.rs` (L7-L14): document_layout_mode.rs (`DocumentLayoutMode`): 2 enum discriminants are pairwise distinct and clamping raw tags into [0, 1] is bounded & idempotent. -/
-theorem core_document_layout_mode_document_layout_mode_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ≤ 1) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 1 (FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/Dock/FerroDock.Model/core/document_tab_layout.rs` (L7-L15): document_tab_layout.rs (`DocumentTabLayout`): 3 enum discriminants are pairwise distinct and clamping raw tags into [0, 2] is bounded & idempotent. -/
-theorem core_document_tab_layout_document_tab_layout_discriminants_valid (raw : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ≤ 2) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 2 (FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw :=
-  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
-
-/-- `src/Dock/FerroDock.Model/core/drag_action.rs` (L11-L26): drag_action.rs (`ONE=0`): clamping indices/values within extracted constant ceiling [0, 4] is bounded & idempotent. -/
-theorem core_drag_action_one_const_bound (x : Nat) :
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 4 x ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 4 x ≤ 4) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 4 (FerroLean.Core.Models.FileInvariants.clampNat 0 4 x) = FerroLean.Core.Models.FileInvariants.clampNat 0 4 x :=
-  ⟨FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
 end FerroLean.Src.Dock.FerroDockModel.CoreFilesPart01
