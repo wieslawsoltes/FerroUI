@@ -35,8 +35,8 @@ GROUPS = {
     # controls written in another language (section 34). Before `controls`, whose `ferro_class_`
     # the input calls of a class would otherwise fall under.
     "input": ("ferro_event_value", "ferro_event_text", "ferro_event_set_handled", "ferro_event_source",
-              "ferro_event_capture", "ferro_focus_move", "ferro_subscribe_routes", "ferro_class_on_input",
-              "ferro_class_set_text_input", "ferro_text_input_set_caret"),
+              "ferro_event_capture", "ferro_focus_move", "ferro_focus_set_adorner", "ferro_subscribe_routes",
+              "ferro_class_on_input", "ferro_class_set_text_input", "ferro_text_input_set_caret"),
     # The accessibility of controls written in another language (section 35). Before `controls`, whose
     # `ferro_class_` the automation call of a class would otherwise fall under.
     "accessibility": ("ferro_automation_", "ferro_class_set_automation"),

@@ -532,6 +532,11 @@ pub type FerroEventDataFn = Option<unsafe extern "C" fn(user_data: *mut c_void, 
 /// removed: by [`ferro_unsubscribe`], or when the object goes away.
 pub type FerroReleaseFn = Option<unsafe extern "C" fn(user_data: *mut c_void)>;
 
+/// Builds a custom focus adorner control for `control` ([`ferro_focus_set_adorner`]): `control` is
+/// a borrowed handle to the focused control, and the returned handle is a `Control` whose ownership
+/// transfers to FerroUI (`0` paints no focus adorner).
+pub type FerroFocusAdornerFn = Option<unsafe extern "C" fn(user_data: *mut c_void, control: FerroHandle) -> FerroHandle>;
+
 /// The completion callback of an asynchronous operation ([`ferro_operation_on_complete`]): called
 /// once on the UI thread with its token, the operation ID and the status the operation ended with
 /// ([`FERRO_OK`], [`FERRO_CANCELED`] or the failure). The result is ignored.

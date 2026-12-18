@@ -1291,6 +1291,11 @@ typedef FerroStatus (*FerroAutomationFn)(void *data,
                                          int32_t query,
                                          double argument);
 
+// Builds a custom focus adorner control for `control` ([`ferro_focus_set_adorner`]): `control` is
+// a borrowed handle to the focused control, and the returned handle is a `Control` whose ownership
+// transfers to FerroUI (`0` paints no focus adorner).
+typedef FerroHandle (*FerroFocusAdornerFn)(void *user_data, FerroHandle control);
+
 // The function table of the ABI ([`ferro_get_api`]): one pointer per call, in an order that only
 // grows. An entry is null when the library does not have the call (a call of an optional group
 // the library was built without, a call a library for one application does not export). A
@@ -2466,6 +2471,11 @@ typedef struct {
                                 FerroHandle expected,
                                 int32_t tolerance,
                                 FerroHandle *diff);
+    // [`ferro_focus_set_adorner`](crate::ferro_focus_set_adorner).
+    FerroStatus (*focus_set_adorner)(FerroHandle control,
+                                     FerroFocusAdornerFn build,
+                                     void *user_data,
+                                     FerroReleaseFn release);
 } FerroApi;
 
 // The call succeeded.
@@ -5614,6 +5624,23 @@ FerroStatus ferro_event_capture(FerroHandle object);
 // a gamepad or a remote move it. [`FERRO_INVALID_STATE`] when nothing takes the focus that way.
 // UI thread only.
 FerroStatus ferro_focus_move(FerroHandle from, int32_t direction);
+
+// Sets a custom focus adorner template on `control` (a [`Control`], including C-registered
+// controls derived from `FERRO_BASE_CONTROL`, across desktop, mobile, and browser WebAssembly;
+// #2384).
+//
+// When `build` is non-NULL, FerroUI calls `build(user_data, control)` whenever keyboard or
+// directional focus enters `control` and places the returned `Control` handle in the window's
+// `AdornerLayer` (taking ownership of the returned handle; returning `0` paints no adorner).
+// When `build` is NULL, the control's focus adorner is suppressed (`FocusAdorner = None`),
+// overriding the layer's default adorner. Call `ferro_clear(control, ferro_property_id("FocusAdorner", -1))`
+// to restore the layer's default focus adorner. `release` (which may be NULL) is called with
+// `user_data` once the template is replaced, cleared, dropped with the control, or if this call
+// fails. UI thread only.
+FerroStatus ferro_focus_set_adorner(FerroHandle control,
+                                    FerroFocusAdornerFn build,
+                                    void *user_data,
+                                    FerroReleaseFn release);
 
 // Loads `text` as XAML and returns the handle of the object of its root element, with one
 // reference counted. `length` is the length of the text in bytes; a negative length means a
