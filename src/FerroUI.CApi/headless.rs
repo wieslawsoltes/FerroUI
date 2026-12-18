@@ -919,6 +919,8 @@ mod imp {
         pub(crate) diff_image: FerroHandle,
     }
 
+    type RawPixelDiff = (i64, i64, [i32; 4], Option<Vec<u8>>);
+
     /// Compares two memories in place: the count of differing pixels, total pixels, tight bounding
     /// box of differing pixels (`0, 0, 0, 0` when none differ), and the diff image when asked for.
     fn difference(
@@ -926,7 +928,7 @@ mod imp {
         expected: &dyn ILockedFramebuffer,
         tolerance: u8,
         image: bool,
-    ) -> Result<(i64, i64, [i32; 4], Option<Vec<u8>>)> {
+    ) -> Result<RawPixelDiff> {
         if actual.size() != expected.size() {
             let (a, e) = (actual.size(), expected.size());
             return Err(Error::new(
