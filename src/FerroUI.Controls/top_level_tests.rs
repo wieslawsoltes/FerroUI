@@ -664,3 +664,34 @@ fn auto_input_pane_padding_is_registered_by_reflection_and_not_by_a_top_level() 
     assert_eq!(property.id(), TopLevel::auto_input_pane_padding_property().id());
     assert!(registered());
 }
+
+#[test]
+fn repeated_application_theme_switches_do_not_leak_value_frames_on_top_level() {
+    use ferroui_base::diagnostics::FerroObjectDiagnosticExtensions as _;
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let app = crate::Application::current().expect("the application");
+    ferroui_base::FerroLocator::current_mutable()
+        .bind::<dyn ferroui_base::styling::IThemeVariantHost>()
+        .to_constant(app.as_theme_variant_host());
+
+    let platform_impl = create_mock_top_level_impl();
+    let target = TestTopLevel::new(&platform_impl);
+    app.set_requested_theme_variant(Some(ferroui_base::styling::ThemeVariant::light()));
+    let baseline_frames = target.get_value_store_diagnostic().applied_frames().len();
+
+    for i in 0..50 {
+        let next = if i % 2 == 0 {
+            ferroui_base::styling::ThemeVariant::dark()
+        } else {
+            ferroui_base::styling::ThemeVariant::light()
+        };
+        app.set_requested_theme_variant(Some(next.clone()));
+        assert_eq!(Some(next), target.actual_theme_variant());
+    }
+
+    let after_frames = target.get_value_store_diagnostic().applied_frames().len();
+    assert_eq!(
+        after_frames, baseline_frames,
+        "repeated theme switches must dispose old TopLevel theme value frames instead of leaking"
+    );
+}

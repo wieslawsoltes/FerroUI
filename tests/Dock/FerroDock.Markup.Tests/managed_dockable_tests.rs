@@ -1,5 +1,5 @@
 //! Compiled bindings against the original abstract managed dockable contract.
-use ferrodock_ferro::{
+use ferrodock::{
     controls::{ManagedDockableBase, ManagedDockableBaseImpl},
     impl_managed_dockable, model_projection,
 };
@@ -42,7 +42,7 @@ fn native_compiled_bindings_read_original_state_follow_notifications_rebind_and_
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             || {
-                ferrodock_ferro::register_types();
+                ferrodock::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let value = crate::compiled_xaml::try_load(
@@ -109,10 +109,10 @@ fn native_compiled_bindings_read_original_state_follow_notifications_rebind_and_
                     }
                 }));
                 let context = ferroui_controls::Border::new();
-                second.set_context(Some(ferrodock_controls_recycling::to_recycling_value(
+                second.set_context(Some(ferrodock::controls::recycling::to_recycling_value(
                     Rc::new(context.clone()),
                 )));
-                second.set_context(Some(ferrodock_controls_recycling::to_recycling_value(
+                second.set_context(Some(ferrodock::controls::recycling::to_recycling_value(
                     Rc::new(context.upcast::<Control>()),
                 )));
                 assert_eq!(changed.get(), 1);

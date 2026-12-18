@@ -1,2 +1,2 @@
 <m:RootDock xmlns="https://github.com/ferroui"
- xmlns:m="clr-namespace:FerroDock.Model.ReactiveUI.Controls;assembly=FerroDock.Model.ReactiveUI" Title="Source root" IsFocusableRoot="True" />
+ xmlns:m="clr-namespace:FerroDock.Model.ReactiveUI.Controls;assembly=FerroDock" Title="Source root" IsFocusableRoot="True" />

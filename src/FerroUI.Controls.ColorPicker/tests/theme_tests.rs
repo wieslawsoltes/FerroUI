@@ -279,7 +279,7 @@ fn check_inline_color_picker(theme: Theme) {
 fn check_orientation_and_previous_color(theme: Theme) {
     use crate::ColorPickerDisplayMode;
     use ferroui_base::layout::{ILayoutManager, Orientation};
-    use ferroui_base::media::{Color, Colors, IBrush, ISolidColorBrush};
+    use ferroui_base::media::{Color, Colors};
     use ferroui_controls::{Border, Grid};
 
     let _app = start_application(theme);

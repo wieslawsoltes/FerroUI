@@ -8872,3 +8872,70 @@ python3 scripts/perf/gen_order_file.py \
 On Linux x86-64/arm64 and Android arm64, ELF binaries linked with `-C link-arg=-Wl,--emit-relocs`
 can additionally run post-link `llvm-bolt` (`--bolt-cmd` in `scripts/perf/gen_order_file.py`) for
 `ext-tsp` basic-block reordering, `hfsort+` function layout, and cold-block splitting.
+
+### 9.112 Theme switching: zero-layout color repaint, sparse handler lists, and O(1) cached DynamicResource dispatch (#2396)
+
+Profiling Light ↔ Dark theme switches on `ControlCatalog` (`WinUITheme`, 1,058–4,274 visuals per
+page), `frames/theme_switch`, and `styling_subsystem::ThemeSwitch` uncovered seven compounding
+bottlenecks (the same class of issue documented in Avalonia #23004):
+
+1. **O(K²) `HandlerList::remove` FIFO memmove churn** on shared theme `SolidColorBrush::invalidated`
+   and global event lists: replaced `HandlerList`'s internal storage with an 8-byte
+   `HandlerState::Compact` / `HandlerState::Sparse` (> 32 entries) representation with O(log K)
+   tombstoned removal and automatic compaction at `live == 0` or `live * 2 <= entries.len()`
+   (0 bytes struct growth).
+2. **Full layout pass + HarfBuzz text re-shaping on color-only brush changes**:
+   - Added `draw_with_foreground` across `TextLayout` / `TextLine` / `DrawableTextRun` /
+     `ShapedTextRun` and a `text_layout_foreground_dirty: Cell<bool>` flag (0 bytes growth in
+     `TextBlock` tail padding): plain `TextBlock::Foreground` swaps skip `invalidate_measure()`,
+     keep the shaped `TextLayout`, and paint with the updated foreground brush (lazily rebuilding
+     only if `text_layout()` is inspected externally).
+   - `TextPresenter::Foreground` / `SelectionForegroundBrush` calls `invalidate_text_layout_for_color`
+     (skips `invalidate_measure()`, preserves `text_run_cache`).
+   - `Shape::Stroke` only invalidates measure when brush presence changes
+     (`old_stroke.is_some() != new_stroke.is_some()`).
+3. **Uncached O(N·R·(D+M)) `DynamicResource` resolution & theme-invariant re-evaluation**:
+   - Added per-key non-materializing `may_vary_by_theme` and `contains_resource_key` across
+     `IResourceNode`, `ResourceProviderImpl`, `ResourceDictionary`, `Styles`, `StyleBase`,
+     `StyledElement`, `ApplicationHost`, `ResourceInclude`, `StyleInclude`, and all four theme
+     crates (`WinUI`, `Fluent`, `MacOS`, `Material`) — avoiding eager materialization of
+     `IndexedDeferred` entries in inactive variants.
+   - Added `ApplicationHost` pre-cast `(key, theme, target_type)` string resource caching and
+     thread-local ARGB `ImmutableSolidColorBrush` interning in `ColorToBrushConverter` (cap 512).
+   - `DynamicResourceExpression` caches `fast_host` for O(1) theme-switch lookup (0 ancestor hops),
+     keeps theme-invariant keys unsubscribed from `actual_theme_variant_changed` (re-subscribing on
+     newer `ResourcesChanged`), and preserves the cache on stale startup `ResourcesChanged`
+     notifications (`!e.is_newer_than(looked_up_at)`).
+   - `SetterBindingEntry::on_changed` early-returns when neither value nor error changed;
+     `ValueStore::on_entry_changed` updates the winning entry in place in O(1) when already active
+     at the exact priority (`styling == 0`).
+4. **Unbounded `ImmediateValueFrame` leak on `TopLevel`**: `TopLevel::application_theme_value` now
+   retains the `Subscription` returned by `set_value_with_priority(..., Template)` and sets the new
+   value before disposing the old one.
+5. **Redundant OS dark-mode `ResourcesChanged` broadcasts**: `SystemAccentColors` (Fluent, WinUI,
+   MacOS, Material) and `WinUITheme::SystemColors` skip `notify_hosted_resources_changed` when the
+   observed accent/high-contrast colors did not change.
+6. **Wildcard `property_changed` fan-out breaking `hears_inherited` pruning**: replaced
+   `FerroObject::property_changed` with an 8-byte `PropertyChangedListeners` (0 bytes growth on
+   `FerroObject`) supporting `property_changed_for(property_id, ...)` and wired
+   `TemplateBindingExpression`, `DataContextNode`, `ParentDataContextNode`, `TemplatedParentNode`,
+   and `FerroPropertyAccessorNode` to per-property subscriptions.
+
+**Measured impact (M3 Pro, `--release`, zero growth in `sizes_of_an_element`):**
+
+| Benchmark | Baseline (`origin/main`) | Optimized | Improvement |
+|---|---:|---:|---:|
+| `ThemeSwitch.switch_and_layout[Controls=200]` | 2.308 ms (`35.24M` instr) | **0.494 ms** (`6.28M` instr) | **4.68× faster (-82.2% instr)** |
+| `ThemeSwitch.switch_and_layout[Controls=800]` | 11.747 ms (`146.18M` instr) | **2.213 ms** (`24.93M` instr) | **5.31× faster (-82.9% instr, linear)** |
+| `ThemeSwitch.shared_brush_switch[Visuals=1000]` | 559.0 us (`9.99M` instr) | **412.0 us** (`7.61M` instr) | **1.36× faster (-23.8% instr)** |
+| `ControlThemeApply.switch_theme_variant[Button, 200]` | 682.1 us (`9.81M` instr) | **349.2 us** (`4.85M` instr) | **1.95× faster (-50.6% instr)** |
+| `ResourceLookup.switch_theme_variant[Controls=1000]` | 633.2 us (`9.83M` instr) | **447.1 us** (`6.91M` instr) | **1.42× faster (-29.6% instr)** |
+| `frames/theme_switch` (Raster) | `66.48M` instr/f, 114.0 MB | **`37.18M` instr/f**, 98.6 MB | **-44.1% instr/f, -15.4 MB** |
+| `frames/theme_switch` (Metal) | 3.041 ms UI, 4.456 ms wall (`46.91M` instr/f), 105.1 MB | **0.914 ms UI, 1.713 ms wall (`18.63M` instr/f)**, 86.8 MB | **3.33× UI, 2.60× wall (584 fps), -60.3% instr/f, -18.3 MB** |
+| `ControlCatalog` `Calendar` (4,274 visuals, warm sync/lay/tot) | 9.23 / 1.97 / 14.73 ms | **2.30 / 0.05 / 5.36 ms** (`tb_drop_para=0`, `hosts_probed=0`) | **4.0× sync, 39× lay, 2.75× tot** |
+| `ControlCatalog` `Settings` (1,821 visuals, warm sync/lay/tot) | 4.36 / 0.53 / 6.99 ms | **0.98 / 0.02 / 2.97 ms** (`tb_drop_para=0`, `hosts_probed=0`) | **4.45× sync, 26× lay, 2.35× tot** |
+
+`frames/theme_switch` is permanently registered in `tests/FerroUI.FrameBenchmarks` (gated by
+`scripts/perf/gate.py`), alongside `styling_subsystem::ThemeSwitch` in `tests/FerroUI.Benchmarks`
+and `theme_switch_benchmark` + `theme_switch_updates_rendered_pixels_on_catalog_pages` in
+`samples/ControlCatalog`.
