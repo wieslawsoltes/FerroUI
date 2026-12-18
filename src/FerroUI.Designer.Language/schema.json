@@ -8097,18 +8097,6 @@
     ]
   },
   {
-    "name": "DataTransferManager",
-    "namespace": "https://github.com/ferroui",
-    "documentation": "ferroui_controls::DataTransferManager",
-    "base": null,
-    "constructible": false,
-    "properties": {},
-    "namespace_aliases": [
-      "using:FerroUI.Controls",
-      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
-    ]
-  },
-  {
     "name": "DataTrigger",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_xaml_interactions::DataTrigger",
@@ -12540,7 +12528,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       },
@@ -13429,7 +13419,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       }
@@ -15995,7 +15987,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       },
@@ -16197,7 +16191,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       },
@@ -16399,7 +16395,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       },
@@ -18235,7 +18233,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ]
       },
       "KeyModifiers": {
@@ -18586,7 +18586,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       },
@@ -21662,6 +21664,27 @@
         "values": [
           "Disabled",
           "Enabled"
+        ],
+        "attached": false
+      },
+      "ShoulderNavigationEnabled": {
+        "name": "ShoulderNavigationEnabled",
+        "type_name": "NavigationViewShoulderNavigationEnabled",
+        "documentation": "NavigationView.ShoulderNavigationEnabled: NavigationViewShoulderNavigationEnabled",
+        "values": [
+          "WhenSelectionFollowsFocus",
+          "Always",
+          "Never"
+        ],
+        "attached": false
+      },
+      "IsTitleBarAutoPaddingEnabled": {
+        "name": "IsTitleBarAutoPaddingEnabled",
+        "type_name": "bool",
+        "documentation": "NavigationView.IsTitleBarAutoPaddingEnabled: bool",
+        "values": [
+          "True",
+          "False"
         ],
         "attached": false
       },

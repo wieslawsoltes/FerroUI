@@ -280,6 +280,11 @@
 #define FERRO_CONTROLS_NAVIGATION_VIEW_SELECTION_FOLLOWS_FOCUS_DISABLED 0
 #define FERRO_CONTROLS_NAVIGATION_VIEW_SELECTION_FOLLOWS_FOCUS_ENABLED 1
 
+/* The members of `ferroui_controls::NavigationViewShoulderNavigationEnabled`. */
+#define FERRO_CONTROLS_NAVIGATION_VIEW_SHOULDER_NAVIGATION_ENABLED_WHEN_SELECTION_FOLLOWS_FOCUS 0
+#define FERRO_CONTROLS_NAVIGATION_VIEW_SHOULDER_NAVIGATION_ENABLED_ALWAYS 1
+#define FERRO_CONTROLS_NAVIGATION_VIEW_SHOULDER_NAVIGATION_ENABLED_NEVER 2
+
 /* The members of `ferroui_controls::NotificationPosition`. */
 #define FERRO_CONTROLS_NOTIFICATION_POSITION_TOP_LEFT 0
 #define FERRO_CONTROLS_NOTIFICATION_POSITION_TOP_RIGHT 1
@@ -15443,6 +15448,22 @@ FerroStatus ferro_navigation_view_selection_follows_focus(FerroHandle object, in
 // Calls `ferroui_controls::NavigationView::set_selection_follows_focus`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_set_selection_follows_focus(FerroHandle object, int32_t value);
+
+// Calls `ferroui_controls::NavigationView::shoulder_navigation_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_navigation_view_shoulder_navigation_enabled(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_controls::NavigationView::set_shoulder_navigation_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_navigation_view_set_shoulder_navigation_enabled(FerroHandle object, int32_t value);
+
+// Calls `ferroui_controls::NavigationView::is_title_bar_auto_padding_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_navigation_view_is_title_bar_auto_padding_enabled(FerroHandle object, bool* out);
+
+// Calls `ferroui_controls::NavigationView::set_is_title_bar_auto_padding_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_navigation_view_set_is_title_bar_auto_padding_enabled(FerroHandle object, bool value);
 
 // Calls `ferroui_controls::NavigationView::pane_title`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
