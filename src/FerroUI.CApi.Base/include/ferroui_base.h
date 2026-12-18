@@ -28,6 +28,10 @@ extern "C" {
 // token that was released or never issued). UI thread only.
 FerroStatus ferro_slice_release(int64_t token);
 
+// Describes a locked framebuffer opaque handle (ferro_writeable_bitmap_lock, etc.) in a zero-copy
+// FerroBuffer descriptor without copying pixels (#2069, #2097). Any thread.
+FerroStatus ferro_framebuffer_buffer(FerroHandle framebuffer, FerroBuffer* out);
+
 // Counts one more reference to an opaque handle issued by a generated area function (FERRO_OK, or
 // a negative status for a released or unknown handle). Any thread.
 FerroStatus ferro_opaque_retain(FerroHandle handle);
@@ -1585,6 +1589,15 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_ALPHA_FORMAT_PREMUL 0
 #define FERRO_BASE_ALPHA_FORMAT_UNPREMUL 1
 #define FERRO_BASE_ALPHA_FORMAT_OPAQUE 2
+
+/* The members of `ferroui_base::platform::BackGestureEdge`. */
+#define FERRO_BASE_BACK_GESTURE_EDGE_LEFT 0
+#define FERRO_BASE_BACK_GESTURE_EDGE_RIGHT 1
+#define FERRO_BASE_BACK_GESTURE_EDGE_NONE 2
+
+/* The members of `ferroui_base::platform::BackGestureTransition`. */
+#define FERRO_BASE_BACK_GESTURE_TRANSITION_SLIDE 0
+#define FERRO_BASE_BACK_GESTURE_TRANSITION_SCALE_AND_SLIDE 1
 
 /* The members of `ferroui_base::platform::ColorContrastPreference`. */
 #define FERRO_BASE_COLOR_CONTRAST_PREFERENCE_NO_PREFERENCE 0
@@ -5652,6 +5665,10 @@ FerroStatus ferro_i_readable_bitmap_impl_alpha_format(FerroHandle this, int32_t*
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_readable_bitmap_impl_lock(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_base::platform::IReadableBitmapImpl::lock`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_readable_bitmap_impl_lock_buffer(FerroHandle this, FerroHandle* lock, FerroBuffer* buffer);
+
 // Calls `ferroui_base::platform::IRenderTargetBitmapImpl::create_drawing_context`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_render_target_bitmap_impl_create_drawing_context(FerroHandle this, FerroHandle* out);
@@ -6135,6 +6152,22 @@ FerroStatus ferro_i_render_target_dispose(FerroHandle this);
 // Calls `ferroui_base::platform::ISurfaceOrientation::orientation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_surface_orientation_orientation(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::set_is_back_gesture_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_system_navigation_manager_impl_set_is_back_gesture_enabled(FerroHandle this, bool enabled);
+
+// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::back_gesture_transition`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_system_navigation_manager_impl_back_gesture_transition(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::needs_can_go_back`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_system_navigation_manager_impl_needs_can_go_back(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::set_can_go_back`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_system_navigation_manager_impl_set_can_go_back(FerroHandle this, bool can_go_back);
 
 // Calls `ferroui_base::platform::IGeometryContext::arc_to`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -19396,6 +19429,10 @@ FerroStatus ferro_writeable_bitmap_format(FerroHandle this, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_writeable_bitmap_lock(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_base::media::imaging::WriteableBitmap::lock`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_writeable_bitmap_lock_buffer(FerroHandle this, FerroHandle* lock, FerroBuffer* buffer);
+
 // Calls `ferroui_base::media::imaging::WriteableBitmap::copy_pixels`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_writeable_bitmap_copy_pixels(FerroHandle this, FerroBasePixelRect source_rect, int32_t stride, uint8_t* buffer_, int64_t buffer_count);
@@ -27037,6 +27074,22 @@ FerroStatus ferro_retained_framebuffer_alpha_format(FerroHandle this, int32_t* o
 // ferro_last_error(). Any thread.
 FerroStatus ferro_retained_framebuffer_dispose(FerroHandle this);
 
+// Calls `ferroui_base::platform::BackGestureEventArgs::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_back_gesture_event_args_new(double progress, FerroBasePoint position, int32_t edge, FerroHandle* out);
+
+// Calls `ferroui_base::platform::BackGestureEventArgs::progress`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_back_gesture_event_args_progress(double* out);
+
+// Calls `ferroui_base::platform::BackGestureEventArgs::position`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_back_gesture_event_args_position(FerroBasePoint* out);
+
+// Calls `ferroui_base::platform::BackGestureEventArgs::edge`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_back_gesture_event_args_edge(int32_t* out);
+
 // Calls `ferroui_base::platform::PathGeometryContext::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_path_geometry_context_new(FerroHandle path_geometry, FerroHandle* out);
@@ -28235,6 +28288,10 @@ FerroStatus ferro_gpu_completion_complete(FerroHandle this);
 // Calls `ferroui_base::rendering::composition::frames::GpuCompletion::mark_indeterminate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_gpu_completion_mark_indeterminate(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::frames::GpuCompletion::wait`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_gpu_completion_wait(FerroHandle this, int64_t* operation);
 
 // Calls `ferroui_base::rendering::composition::frames::GpuCompletion::retained_frames`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

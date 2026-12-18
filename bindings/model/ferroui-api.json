@@ -2,7 +2,7 @@
  "format": 2,
  "generated_by": "scripts/generate_api_model.py",
  "abi_version": 1,
- "fingerprint": -899287299476857910,
+ "fingerprint": 7200269323904964931,
  "naming": "Names are the names of the framework; `words` are their words in lower case, for each backend to apply the casing of its language.",
  "abi": {
   "functions": [
@@ -20761,6 +20761,9 @@
     "TransparencyLevelHint"
    ],
    "events": [
+    "BackGestureCancelled",
+    "BackGestureProgressed",
+    "BackGestureStarted",
     "BackRequested"
    ],
    "doc": "Base class for top-level widgets. This class acts as a base for top level widget. It handles scheduling layout, styling and rendering as well as tracking the widget's [`client_size`](TopLevel::client_size)."
@@ -56397,6 +56400,33 @@
      "doc": "Defines the `ScrollPhysics` attached property: the fling and the overscroll physics of the touch scrolling of a scroll viewer (not upstream, #1840). Inherited."
     }
    ]
+  },
+  {
+   "id": 1160,
+   "name": "SystemNavigationManager.IsBackGestureEnabled",
+   "words": [
+    "system",
+    "navigation",
+    "manager",
+    "is",
+    "back",
+    "gesture",
+    "enabled"
+   ],
+   "declarations": [
+    {
+     "owner": "SystemNavigationManager",
+     "kind": "attached",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": "true",
+     "read_only": false,
+     "doc": "Defines the `IsBackGestureEnabled` attached property."
+    }
+   ]
   }
  ],
  "events": [
@@ -58889,6 +58919,75 @@
      "args": "TextInputMethodClientRequeryRequestedEventArgs",
      "raisable": false,
      "doc": "Defines the `TextInputMethodClientRequeryRequested` event: raise it on an element to have the input system query the focused element for its text input method client again."
+    }
+   ],
+   "value_property": null,
+   "dispatch": [
+    "token",
+    "user_data",
+    "frame_tag"
+   ]
+  },
+  {
+   "id": 105,
+   "name": "BackGestureCancelled",
+   "words": [
+    "back",
+    "gesture",
+    "cancelled"
+   ],
+   "declarations": [
+    {
+     "owner": "TopLevel",
+     "args": "BackGestureEventArgs",
+     "raisable": false,
+     "doc": "Defines the `BackGestureCancelled` event: a running back gesture is cancelled."
+    }
+   ],
+   "value_property": null,
+   "dispatch": [
+    "token",
+    "user_data",
+    "frame_tag"
+   ]
+  },
+  {
+   "id": 106,
+   "name": "BackGestureProgressed",
+   "words": [
+    "back",
+    "gesture",
+    "progressed"
+   ],
+   "declarations": [
+    {
+     "owner": "TopLevel",
+     "args": "BackGestureEventArgs",
+     "raisable": false,
+     "doc": "Defines the `BackGestureProgressed` event: a running back gesture moves."
+    }
+   ],
+   "value_property": null,
+   "dispatch": [
+    "token",
+    "user_data",
+    "frame_tag"
+   ]
+  },
+  {
+   "id": 107,
+   "name": "BackGestureStarted",
+   "words": [
+    "back",
+    "gesture",
+    "started"
+   ],
+   "declarations": [
+    {
+     "owner": "TopLevel",
+     "args": "BackGestureEventArgs",
+     "raisable": false,
+     "doc": "Defines the `BackGestureStarted` event: a back gesture of the platform starts."
     }
    ],
    "value_property": null,
@@ -70479,7 +70578,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 3181759281888698472,
+ "model_fingerprint": -8418338605011501626,
  "generated_areas": [
   {
    "name": "base",
@@ -71192,6 +71291,7 @@
     "ferro_i_readable_bitmap_impl_format",
     "ferro_i_readable_bitmap_impl_alpha_format",
     "ferro_i_readable_bitmap_impl_lock",
+    "ferro_i_readable_bitmap_impl_lock_buffer",
     "ferro_i_render_target_bitmap_impl_create_drawing_context",
     "ferro_i_drawing_context_impl_transform",
     "ferro_i_drawing_context_impl_set_transform",
@@ -71313,6 +71413,10 @@
     "ferro_i_render_target_clips_regions_per_draw",
     "ferro_i_render_target_dispose",
     "ferro_i_surface_orientation_orientation",
+    "ferro_i_system_navigation_manager_impl_set_is_back_gesture_enabled",
+    "ferro_i_system_navigation_manager_impl_back_gesture_transition",
+    "ferro_i_system_navigation_manager_impl_needs_can_go_back",
+    "ferro_i_system_navigation_manager_impl_set_can_go_back",
     "ferro_i_geometry_context_arc_to",
     "ferro_i_geometry_context_begin_figure",
     "ferro_i_geometry_context_cubic_bezier_to",
@@ -74404,6 +74508,7 @@
     "ferro_writeable_bitmap_from_pixels",
     "ferro_writeable_bitmap_format",
     "ferro_writeable_bitmap_lock",
+    "ferro_writeable_bitmap_lock_buffer",
     "ferro_writeable_bitmap_copy_pixels",
     "ferro_immutable_conic_gradient_brush_new",
     "ferro_immutable_conic_gradient_brush_from_stops",
@@ -76146,6 +76251,10 @@
     "ferro_retained_framebuffer_format",
     "ferro_retained_framebuffer_alpha_format",
     "ferro_retained_framebuffer_dispose",
+    "ferro_back_gesture_event_args_new",
+    "ferro_event_back_gesture_event_args_progress",
+    "ferro_event_back_gesture_event_args_position",
+    "ferro_event_back_gesture_event_args_edge",
     "ferro_path_geometry_context_new",
     "ferro_default_platform_settings_new",
     "ferro_default_platform_settings_on_color_values_changed",
@@ -76445,6 +76554,7 @@
     "ferro_gpu_completion_status",
     "ferro_gpu_completion_complete",
     "ferro_gpu_completion_mark_indeterminate",
+    "ferro_gpu_completion_wait",
     "ferro_gpu_completion_retained_frames",
     "ferro_frame_mailbox_subscription_dispose",
     "ferro_frame_mailbox_new",
@@ -80295,6 +80405,7 @@
     "ferro_i_screen_impl_screen_from_top_level",
     "ferro_i_screen_impl_screen_from_point",
     "ferro_i_screen_impl_screen_from_rect",
+    "ferro_i_screen_impl_request_screen_details",
     "ferro_i_top_level_impl_desktop_scaling",
     "ferro_i_top_level_impl_handle",
     "ferro_i_top_level_impl_client_size",
@@ -82237,6 +82348,8 @@
     "ferro_acrylic_platform_compensation_levels_transparent_level",
     "ferro_acrylic_platform_compensation_levels_blur_level",
     "ferro_acrylic_platform_compensation_levels_acrylic_blur_level",
+    "ferro_system_navigation_manager_get_is_back_gesture_enabled",
+    "ferro_system_navigation_manager_set_is_back_gesture_enabled",
     "ferro_border_new",
     "ferro_border_background",
     "ferro_border_set_background",
@@ -82426,6 +82539,7 @@
     "ferro_screens_screen_from_top_level",
     "ferro_screens_screen_from_point",
     "ferro_screens_screen_from_visual",
+    "ferro_screens_request_screen_details",
     "ferro_top_level_template_parts",
     "ferro_top_level_visual_layer_manager",
     "ferro_top_level_enable_visual_layer_manager_layers",
@@ -83694,6 +83808,7 @@
     "ferro_app_builder_use_text_shaping_subsystem",
     "ferro_app_builder_use_runtime_platform_subsystem",
     "ferro_app_builder_use_standard_runtime_platform_subsystem",
+    "ferro_app_builder_with_back_navigation",
     "ferro_application_new",
     "ferro_application_data_context",
     "ferro_application_set_data_context",
@@ -84471,7 +84586,11 @@
     "ferro_rich_text_editor_remove_list_on_backspace",
     "ferro_rich_text_transfer_create",
     "ferro_rich_text_transfer_create_with_default_tab_stop",
+    "ferro_rich_text_transfer_read",
+    "ferro_rich_text_transfer_read_for_insertion",
     "ferro_rich_text_transfer_can_read",
+    "ferro_rich_text_transfer_read_with_format",
+    "ferro_rich_text_transfer_read_with_format_for_insertion",
     "ferro_rtf_reader_read",
     "ferro_rtf_reader_read_str",
     "ferro_rtf_reader_read_with_limits",
@@ -85953,6 +86072,9 @@
     "ferro_tool_tip_subscribe_tool_tip_opening",
     "ferro_tool_tip_subscribe_tool_tip_closing",
     "ferro_top_level_subscribe_back_requested",
+    "ferro_top_level_subscribe_back_gesture_started",
+    "ferro_top_level_subscribe_back_gesture_progressed",
+    "ferro_top_level_subscribe_back_gesture_cancelled",
     "ferro_transitioning_content_control_subscribe_transition_completed",
     "ferro_tree_view_item_subscribe_expanded",
     "ferro_tree_view_item_subscribe_collapsed",
@@ -89555,6 +89677,8 @@
     "ferro_text_editor_set_encoding",
     "ferro_text_editor_write_bom",
     "ferro_text_editor_set_write_bom",
+    "ferro_text_editor_load_file",
+    "ferro_text_editor_save_file",
     "ferro_text_editor_text_area",
     "ferro_text_editor_search_panel",
     "ferro_text_editor_installed_search_panel",
@@ -95257,6 +95381,7 @@
     "ferro_picker_action_base_create_suggested_start_location_directory",
     "ferro_picker_action_base_set_create_suggested_start_location_directory",
     "ferro_picker_action_base_resolve_storage_provider",
+    "ferro_picker_action_base_resolve_suggested_start_location",
     "ferro_picker_behavior_base_title",
     "ferro_picker_behavior_base_set_title",
     "ferro_picker_behavior_base_suggested_start_location_path",
@@ -95266,6 +95391,7 @@
     "ferro_picker_behavior_base_create_suggested_start_location_directory",
     "ferro_picker_behavior_base_set_create_suggested_start_location_directory",
     "ferro_picker_behavior_base_resolve_storage_provider",
+    "ferro_picker_behavior_base_resolve_suggested_start_location",
     "ferro_save_file_picker_event_args_handled",
     "ferro_save_file_picker_event_args_set_handled",
     "ferro_menu_item_open_file_picker_behavior_new",
@@ -95280,11 +95406,13 @@
     "ferro_open_file_picker_behavior_base_set_allow_multiple",
     "ferro_open_file_picker_behavior_base_file_type_filter",
     "ferro_open_file_picker_behavior_base_set_file_type_filter",
+    "ferro_open_file_picker_behavior_base_execute",
     "ferro_open_folder_picker_action_new",
     "ferro_open_folder_picker_action_allow_multiple",
     "ferro_open_folder_picker_action_set_allow_multiple",
     "ferro_open_folder_picker_behavior_base_allow_multiple",
     "ferro_open_folder_picker_behavior_base_set_allow_multiple",
+    "ferro_open_folder_picker_behavior_base_execute",
     "ferro_save_file_picker_action_new",
     "ferro_save_file_picker_action_default_extension",
     "ferro_save_file_picker_action_set_default_extension",
@@ -95297,7 +95425,8 @@
     "ferro_save_file_picker_behavior_base_file_type_choices",
     "ferro_save_file_picker_behavior_base_set_file_type_choices",
     "ferro_save_file_picker_behavior_base_show_overwrite_prompt",
-    "ferro_save_file_picker_behavior_base_set_show_overwrite_prompt"
+    "ferro_save_file_picker_behavior_base_set_show_overwrite_prompt",
+    "ferro_save_file_picker_behavior_base_execute"
    ]
   },
   {
@@ -96652,6 +96781,7 @@
    "functions": [
     "ferro_view_ms",
     "ferro_view_animation",
+    "ferro_view_sleep",
     "ferro_view_runaway_runs",
     "ferro_view_clear_diagnostics_handler",
     "ferro_any_value_eq_item_equals",
@@ -101260,6 +101390,7 @@
     "vulkan"
    ],
    "structs": [
+    "FerroAndroidAndroidBackEvent",
     "FerroAndroidRangeInfo"
    ],
    "functions": [
@@ -101275,6 +101406,8 @@
     "ferro_android_result_first_user",
     "ferro_android_permission_granted",
     "ferro_android_permission_denied",
+    "ferro_i_activity_navigation_service_set_takes_back",
+    "ferro_i_activity_navigation_service_set_follows_back_gesture",
     "ferro_i_ferro_activity_content",
     "ferro_i_ferro_activity_set_content",
     "ferro_i_ferro_activity_move_task_to_back",
@@ -101299,7 +101432,10 @@
     "ferro_application_lifetime_new",
     "ferro_android_back_requested_event_args_new",
     "ferro_android_back_requested_event_args_handled",
-    "ferro_android_back_requested_event_args_set_handled"
+    "ferro_android_back_requested_event_args_set_handled",
+    "ferro_android_back_event_edge_left",
+    "ferro_android_back_event_edge_right",
+    "ferro_android_back_event_edge_none"
    ]
   },
   {
@@ -101769,6 +101905,7 @@
     "ferro_browser_main_module_name",
     "ferro_browser_resolve_service_worker_path",
     "ferro_browser_register_service_worker",
+    "ferro_browser_import_storage",
     "ferro_browser_on_key_down",
     "ferro_browser_on_key_up",
     "ferro_browser_on_gamepad_key",
@@ -101937,6 +102074,7 @@
     "ferro_writeable_stream_can_write",
     "ferro_writeable_stream_length",
     "ferro_writeable_stream_position",
+    "ferro_writeable_stream_close_async",
     "ferro_browser_accessibility_of",
     "ferro_browser_accessibility_is_enabled",
     "ferro_browser_accessibility_set_enabled",
@@ -107871,6 +108009,10 @@
     "ferro_ios_possible",
     "ferro_ios_ios_changed",
     "ferro_ios_failed",
+    "ferro_ios_complete_velocity",
+    "ferro_ios_leading_edge",
+    "ferro_ios_progress",
+    "ferro_ios_completes",
     "ferro_ios_hidden_frame",
     "ferro_ios_shown_frame",
     "ferro_ios_default_sound",
@@ -107950,6 +108092,13 @@
     "ferro_momentum_scrolling_cached_scroll_location",
     "ferro_momentum_scrolling_start_inertia",
     "ferro_momentum_scrolling_stop",
+    "ferro_ios_system_navigation_manager_new",
+    "ferro_ios_system_navigation_manager_is_enabled",
+    "ferro_ios_system_navigation_manager_is_running",
+    "ferro_ios_system_navigation_manager_begin",
+    "ferro_ios_system_navigation_manager_edge",
+    "ferro_ios_system_navigation_manager_update",
+    "ferro_ios_system_navigation_manager_end",
     "ferro_insets_manager_new",
     "ferro_insets_manager_display_edge_to_edge_changed",
     "ferro_platform_settings_trait_collection_did_change",
@@ -108318,7 +108467,8 @@
     "ferro_web_gl_frame_producer_quadrants",
     "ferro_browser_frame_stream_clear",
     "ferro_browser_frame_stream_has_pending_frame_work",
-    "ferro_pending_web_gl_frame_poll"
+    "ferro_pending_web_gl_frame_poll",
+    "ferro_pending_web_gl_frame_finish"
    ]
   },
   {

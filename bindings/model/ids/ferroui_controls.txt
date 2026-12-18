@@ -6496,3 +6496,13 @@
 6495	method ferroui_controls::TableViewColumn::set_header_tool_tip
 6496	method ferroui_controls::TableViewGroupInfo::key
 6497	constructor ferroui_controls::TableViewGroupInfo::from_item
+6498	trait_method ferroui_controls::platform::IScreenImpl::request_screen_details
+6499	method ferroui_controls::Screens::request_screen_details
+6500	static_method ferroui_controls::rich_text::RichTextTransfer::read
+6501	static_method ferroui_controls::rich_text::RichTextTransfer::read_for_insertion
+6502	static_method ferroui_controls::rich_text::RichTextTransfer::read_with_format
+6503	static_method ferroui_controls::rich_text::RichTextTransfer::read_with_format_for_insertion
+6504	struct ferroui_controls::SystemNavigationManager
+6505	static_method ferroui_controls::SystemNavigationManager::get_is_back_gesture_enabled
+6506	static_method ferroui_controls::SystemNavigationManager::set_is_back_gesture_enabled
+6507	method ferroui_controls::AppBuilder::with_back_navigation

@@ -2078,6 +2078,10 @@ FerroStatus ferro_i_screen_impl_screen_from_point(FerroHandle this, FerroBasePix
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_screen_impl_screen_from_rect(FerroHandle this, FerroBasePixelRect rect, FerroHandle* out);
 
+// Calls `ferroui_controls::platform::IScreenImpl::request_screen_details`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_screen_impl_request_screen_details(FerroHandle this, int64_t* operation);
+
 // Calls `ferroui_controls::platform::ITopLevelImpl::desktop_scaling`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_top_level_impl_desktop_scaling(FerroHandle this, double* out);
@@ -9900,6 +9904,14 @@ FerroStatus ferro_acrylic_platform_compensation_levels_blur_level(FerroHandle th
 // ferro_last_error(). Any thread.
 FerroStatus ferro_acrylic_platform_compensation_levels_acrylic_blur_level(FerroHandle this, double* out);
 
+// Calls `ferroui_controls::SystemNavigationManager::get_is_back_gesture_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_system_navigation_manager_get_is_back_gesture_enabled(FerroHandle element, bool* out);
+
+// Calls `ferroui_controls::SystemNavigationManager::set_is_back_gesture_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_system_navigation_manager_set_is_back_gesture_enabled(FerroHandle element, bool value);
+
 // Calls `ferroui_controls::Border::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_border_new(FerroHandle* out);
@@ -10662,6 +10674,10 @@ FerroStatus ferro_screens_screen_from_point(FerroHandle this, FerroBasePixelPoin
 // Calls `ferroui_controls::Screens::screen_from_visual`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_screens_screen_from_visual(FerroHandle this, FerroHandle visual, FerroHandle* out);
+
+// Calls `ferroui_controls::Screens::request_screen_details`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_screens_request_screen_details(FerroHandle this, int64_t* operation);
 
 // The named parts expected in the control template. Any thread.
 //
@@ -15768,6 +15784,10 @@ FerroStatus ferro_app_builder_use_runtime_platform_subsystem(FerroHandle this, v
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_builder_use_standard_runtime_platform_subsystem(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_controls::AppBuilder::with_back_navigation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_builder_with_back_navigation(FerroHandle this, FerroHandle* out);
+
 // Calls `ferroui_controls::Application::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_application_new(FerroHandle* out);
@@ -18878,9 +18898,25 @@ FerroStatus ferro_rich_text_transfer_create(FerroHandle fragment, int32_t format
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rich_text_transfer_create_with_default_tab_stop(FerroHandle fragment, int32_t format, double default_tab_stop, FerroHandle* out);
 
+// Calls `ferroui_controls::rich_text::RichTextTransfer::read`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_transfer_read(FerroHandle data, bool plain_text_only, int64_t* operation);
+
+// Calls `ferroui_controls::rich_text::RichTextTransfer::read_for_insertion`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_transfer_read_for_insertion(FerroHandle data, bool plain_text_only, double default_tab_stop, int64_t* operation);
+
 // Calls `ferroui_controls::rich_text::RichTextTransfer::can_read`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rich_text_transfer_can_read(FerroHandle data, int32_t format, bool* out);
+
+// Calls `ferroui_controls::rich_text::RichTextTransfer::read_with_format`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_transfer_read_with_format(FerroHandle data, int32_t format, int64_t* operation);
+
+// Calls `ferroui_controls::rich_text::RichTextTransfer::read_with_format_for_insertion`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_transfer_read_with_format_for_insertion(FerroHandle data, int32_t format, double default_tab_stop, int64_t* operation);
 
 // Calls `ferroui_controls::rich_text::RtfReader::read`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -24946,6 +24982,24 @@ FerroStatus ferro_tool_tip_subscribe_tool_tip_closing(FerroHandle object, FerroE
 // Calls `ferroui_controls::TopLevel::back_requested_event`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_subscribe_back_requested(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `BackGestureStarted` of a `TopLevel` (event ID 107, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TopLevel::back_gesture_started_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_top_level_subscribe_back_gesture_started(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `BackGestureProgressed` of a `TopLevel` (event ID 106, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TopLevel::back_gesture_progressed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_top_level_subscribe_back_gesture_progressed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `BackGestureCancelled` of a `TopLevel` (event ID 105, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TopLevel::back_gesture_cancelled_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_top_level_subscribe_back_gesture_cancelled(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
 
 // Subscribes `function` to the routed event `TransitionCompleted` of a `TransitioningContentControl` (event ID 98, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
 //

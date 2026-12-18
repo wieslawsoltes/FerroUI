@@ -1395,8 +1395,8 @@ namespace FerroUI.Bindings
     {
         internal const int AbiVersion = 1;
         internal const int BufferTooSmall = -14;
-        internal const long ApiFingerprint = -899287299476857910L;
-        internal const long SelectionFingerprint = 611614007339757340L;
+        internal const long ApiFingerprint = 7200269323904964931L;
+        internal const long SelectionFingerprint = -6624925613963099552L;
 
         [global::System.Runtime.InteropServices.LibraryImport(Library)] private static partial long ferro_type_button();
         [global::System.Runtime.InteropServices.LibraryImport(Library)] private static partial long ferro_type_stack_panel();
@@ -2639,6 +2639,18 @@ namespace FerroUI.Bindings
         public static string TransparencyLevelHint<T>(this T self) where T : struct, ITopLevel => Native.GetString(self.Handle, 1041);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T TransparencyLevelHint<T>(this T self, string value) where T : struct, ITopLevel { Native.SetString(self.Handle, 1041, value); return self; }
+        /// <summary>BackGestureCancelled: the sender is valid for the call. Defines the `BackGestureCancelled` event: a running back gesture is cancelled.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static Subscription OnBackGestureCancelled<T>(this T self, global::System.Action<T> handler) where T : struct, ITopLevel =>
+            Native.Subscribe(self.Handle, 105, sender => handler(Native.Wrap<T>(sender)));
+        /// <summary>BackGestureProgressed: the sender is valid for the call. Defines the `BackGestureProgressed` event: a running back gesture moves.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static Subscription OnBackGestureProgressed<T>(this T self, global::System.Action<T> handler) where T : struct, ITopLevel =>
+            Native.Subscribe(self.Handle, 106, sender => handler(Native.Wrap<T>(sender)));
+        /// <summary>BackGestureStarted: the sender is valid for the call. Defines the `BackGestureStarted` event: a back gesture of the platform starts.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static Subscription OnBackGestureStarted<T>(this T self, global::System.Action<T> handler) where T : struct, ITopLevel =>
+            Native.Subscribe(self.Handle, 107, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>BackRequested: the sender is valid for the call. Defines the `BackRequested` event.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnBackRequested<T>(this T self, global::System.Action<T> handler) where T : struct, ITopLevel =>
