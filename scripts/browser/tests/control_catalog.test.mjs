@@ -22,8 +22,9 @@
 //   has its effect, and text typed into a text box becomes its text;
 // - at the viewport of a phone with touch input (`start({ phone: true })`): a drag scrolls the home
 //   page with the finger, a flick scrolls it on after the finger is lifted (the inertia of the
-//   scroll gesture), and a text box focused by touch leaves the page at scale 1 (the input element of
-//   the text input method has text no mobile browser zooms into);
+//   scroll gesture), and a text box focused by touch leaves the page at scale 1 (the element that
+//   takes the text, the view with its EditContext in Chromium or else the input element of the text
+//   input method, has text no mobile browser zooms into);
 // - the native control demo (samples/ControlCatalog.Browser/embed_sample_browser.rs): the Native Embed
 //   page shows its two native controls, elements of the page over the view (a button of the page that
 //   counts the clicks it gets from real pointer events, and an iframe), and a check box of the page hides
@@ -504,23 +505,86 @@ const touch = (page, type, x, y, time) => page.send("Input.dispatchTouchEvent",
 
 /**
  * Drags a finger up by `distance` pixels from (x, y) in steps of `step` pixels, `pause` ms apart,
- * holds it still for `hold` ms and lifts it. The events are raised at those times, as a touch
- * screen raises them (a finger that moves is sampled every 16 ms), however long the page takes to
- * handle each: the view handles input between the frames it draws, which take long on a CI runner
- * without a GPU, and the time a pointer event was raised is its time stamp.
+ * holds it still for `hold` ms and lifts it. All synthetic timestamps are anchored strictly in the
+ * page's recent past (`performance.timeOrigin + performance.now()`), so neither Node-to-browser
+ * clock skew nor slow software-rendered CI frames can place an event ahead of the page clock or
+ * distort the release velocity (#2197).
+ *
+ * Returns a summary of the DOM pointer events observed by the view during the gesture for
+ * diagnostics on failure.
  */
 async function swipeUp(page, x, y, distance, { step = 20, pause = 0, hold = 0 } = {}) {
-    let time = Date.now();
-    await touch(page, "touchStart", x, y, time);
-    for (let moved = step; moved <= distance; moved += step) {
-        // Not before the time of the event: a time stamp ahead of the clock of the page is no time.
-        await sleep(Math.max(pause, 16));
-        time += Math.max(pause, 16);
-        await touch(page, "touchMove", x, y - moved, time);
+    const interval = Math.max(pause, 16);
+    const releaseGap = Math.max(hold, 16);
+    const steps = Math.floor(distance / step);
+    const totalMs = steps * interval + releaseGap;
+
+    await page.evaluate(`(() => {
+        const out = document.getElementById("out");
+        const log = [];
+        const record = (e) => {
+            if (e.pointerType !== "touch") { return; }
+            log.push({ type: e.type, y: e.clientY, t: e.timeStamp, now: performance.now() });
+        };
+        for (const type of ["pointerdown", "pointermove", "pointerup"]) {
+            out.addEventListener(type, record, { capture: true, passive: true });
+        }
+        window.__ferrouiTouchProbe = {
+            log,
+            stop() {
+                for (const type of ["pointerdown", "pointermove", "pointerup"]) {
+                    out.removeEventListener(type, record, { capture: true });
+                }
+            },
+        };
+    })()`);
+
+    try {
+        const pageNow = Number(await page.evaluate("performance.timeOrigin + performance.now()"));
+        // Keep the entire gesture strictly behind the page clock so `eventAge` stays non-negative
+        // even under timer coarsening, while staying well within the page's lifetime.
+        let time = pageNow - totalMs - 20;
+        await touch(page, "touchStart", x, y, time);
+        for (let moved = step; moved <= distance; moved += step) {
+            time += interval;
+            await touch(page, "touchMove", x, y - moved, time);
+        }
+        time += releaseGap;
+        await touch(page, "touchEnd", undefined, undefined, time);
+        const raw = JSON.parse(await page.evaluate(`(() => {
+            const probe = window.__ferrouiTouchProbe;
+            const log = probe ? probe.log : [];
+            return JSON.stringify(log);
+        })()`));
+        const moves = raw.filter((e) => e.type === "pointermove");
+        const up = raw.findLast((e) => e.type === "pointerup");
+        let releaseVelocityPxPerSec = 0;
+        let finalGapMs = null;
+        if (moves.length >= 2) {
+            const first = moves[Math.max(0, moves.length - 4)];
+            const last = moves[moves.length - 1];
+            const dt = last.t - first.t;
+            if (dt > 0) {
+                releaseVelocityPxPerSec = ((first.y - last.y) / dt) * 1000;
+            }
+        }
+        if (up && moves.length > 0) {
+            finalGapMs = up.t - moves[moves.length - 1].t;
+        }
+        return {
+            events: raw.length,
+            moves: moves.length,
+            releaseVelocityPxPerSec,
+            finalGapMs,
+        };
+    } finally {
+        await page.evaluate(`(() => {
+            if (window.__ferrouiTouchProbe) {
+                window.__ferrouiTouchProbe.stop();
+                delete window.__ferrouiTouchProbe;
+            }
+        })()`);
     }
-    await sleep(Math.max(hold, 16));
-    time += Math.max(hold, 16);
-    await touch(page, "touchEnd", undefined, undefined, time);
 }
 
 /** The vertical position of the text blocks of the content that are shown, by their text. */
@@ -558,27 +622,29 @@ check("a touch swipe scrolls the content with the finger and a flick scrolls it 
     // A flick: the finger is lifted while it moves, and the content goes on.
     before = after;
     [marker, top] = lowest(before);
-    await swipeUp(page, x, y, distance, { step: 25 });
+    const flickTrace = await swipeUp(page, x, y, distance, { step: 25 });
     await page.drawn();
     const end = await settled(page, 1500, 20000);
     assert(end, "the content was still moving 20 s after the flick");
     after = await textPositions(page);
     const flicked = after.has(marker) ? top - after.get(marker) : null;
-    measured(`a flick of ${distance} pixels scrolled the content by ${flicked === null ? `more than ${top.toFixed(0)} pixels ("${marker}" left the view)` : `${flicked.toFixed(1)} pixels`}`);
+    measured(`a flick of ${distance} pixels scrolled the content by ${flicked === null ? `more than ${top.toFixed(0)} pixels ("${marker}" left the view)` : `${flicked.toFixed(1)} pixels`} (release velocity ${flickTrace.releaseVelocityPxPerSec.toFixed(1)} px/s, ${flickTrace.moves} moves, final gap ${flickTrace.finalGapMs === null ? "n/a" : `${flickTrace.finalGapMs.toFixed(1)} ms`})`);
     assert(flicked === null || flicked > distance - startDistance + 50,
-        `a flick of ${distance} pixels scrolled the content by ${flicked} pixels: it stopped with the finger`);
+        `a flick of ${distance} pixels scrolled the content by ${flicked} pixels: it stopped with the finger (measured release velocity ${flickTrace.releaseVelocityPxPerSec.toFixed(1)} px/s across ${flickTrace.moves} moves, final gap ${flickTrace.finalGapMs === null ? "n/a" : `${flickTrace.finalGapMs.toFixed(1)} ms`})`);
     assert(page.errors.length === 0, `errors were logged:\n${page.errors.join("\n")}`);
 }, { size: PHONE_SIZE, phone: true });
 
 check("a text box focused by touch on a phone leaves the page at scale 1", async (page) => {
-    // The text box hands the text input to a hidden input element of the page (the text input
-    // method), which takes the focus. A mobile browser zooms the page into a focused input whose
-    // text is smaller than 16 pixels (Safari on iOS always, Chrome on Android to a legible size), and
-    // the view takes every touch (`touch-action: none`), so the page cannot be pinched back to scale
-    // 1 when the keyboard hides. Headless Chrome shows no on-screen keyboard and so does not zoom
-    // itself: the check is that the input element has the size of text no mobile browser zooms into,
-    // that the page is at scale 1, and that the viewport element of the page asks the browser to
-    // resize the page for the keyboard, so that the view is laid out in what the keyboard leaves.
+    // The text box hands the text input to an element of the page, which takes the focus: in a
+    // browser with EditContext (Chromium, #1871) the element of the view with its context attached,
+    // elsewhere a hidden input element (the text input method). A mobile browser zooms the page into
+    // a focused input whose text is smaller than 16 pixels (Safari on iOS always, Chrome on Android
+    // to a legible size), and the view takes every touch (`touch-action: none`), so the page cannot
+    // be pinched back to scale 1 when the keyboard hides. Headless Chrome shows no on-screen keyboard
+    // and so does not zoom itself: the check is that the element that takes the text has the size of
+    // text no mobile browser zooms into, that the page is at scale 1, and that the viewport element
+    // of the page asks the browser to resize the page for the keyboard, so that the view is laid out
+    // in what the keyboard leaves.
     const viewport = await page.evaluate(`document.querySelector('meta[name="viewport"]').content`);
     assert(/interactive-widget=resizes-content/.test(viewport), `the viewport element of the page is "${viewport}"`);
     await page.clickElement(await page.element("the toggle button of the pane is shown", isPaneToggle));
@@ -595,14 +661,16 @@ check("a text box focused by touch on a phone leaves the page at scale 1", async
     await touch(page, "touchStart", cx, cy);
     await touch(page, "touchEnd");
     await page.until("the text box has the focus", (s) => s.focus?.type === "TextBox");
-    await page.waitFor(`document.activeElement?.classList.contains("ferroui-input-element")`, STATE_TIMEOUT);
+    await page.waitFor(`typeof EditContext === "function"
+        ? document.activeElement === document.getElementById("out") && !!document.getElementById("out").editContext
+        : document.activeElement?.classList.contains("ferroui-input-element")`, STATE_TIMEOUT);
     await sleep(500);
     const shown = JSON.parse(await page.evaluate(`JSON.stringify({ font: parseFloat(getComputedStyle(document.activeElement).fontSize),
         scale: visualViewport.scale, x: scrollX, y: scrollY })`));
-    measured(`the focused input element has text of ${shown.font} pixels; the page is at scale ${shown.scale}, scrolled by ${shown.x}, ${shown.y}`);
-    assert(shown.font >= 16, `the focused input element has text of ${shown.font} pixels: a mobile browser zooms into it`);
+    measured(`the focused element that takes the text has text of ${shown.font} pixels; the page is at scale ${shown.scale}, scrolled by ${shown.x}, ${shown.y}`);
+    assert(shown.font >= 16, `the focused element that takes the text has text of ${shown.font} pixels: a mobile browser zooms into it`);
     assert(shown.scale === 1 && shown.x === 0 && shown.y === 0, `the page is at scale ${shown.scale}, scrolled by ${shown.x}, ${shown.y}`);
-    // The input element takes the text that is typed.
+    // The element takes the text that is typed.
     await page.type("Ferro");
     await page.until(`the text box holds "Ferro"`, (s) => s.focus?.text === "Ferro");
     assert(page.errors.length === 0, `errors were logged:\n${page.errors.join("\n")}`);
@@ -893,10 +961,10 @@ if (threaded) {
 
 // --- memory ------------------------------------------------------------------------------------------
 
-// The memory of a module built with threads is fixed (FERROUI_BROWSER_THREAD_MEMORY_MB of
-// scripts/build-browser.sh), so what the catalog needs has to be known: the end of the dynamic memory
+// The memory of a module built with threads grows on demand up to FERROUI_BROWSER_THREAD_MEMORY_MB
+// (scripts/build-browser.sh), as the single-threaded module grows: the end of the dynamic memory
 // of the module after a tour of pages, sampled ten times a second by the host page
-// (`?MemoryReport=true`). Without threads the memory grows, and the number tells how far.
+// (`?MemoryReport=true`).
 check("the memory of the module after a tour of pages", async (page) => {
     const memory = async () => pairs(await page.evaluate("controlCatalog.catalogMemory()"));
     const megabytes = (bytes) => (Number(bytes) / (1024 * 1024)).toFixed(1);
@@ -915,7 +983,7 @@ check("the memory of the module after a tour of pages", async (page) => {
     await sleep(1000);
     const atEnd = await memory();
     console.log(`      end of the dynamic memory after each page, MB: ${visited.join(", ")}`);
-    measured(`memory in use at the start ${megabytes(atStart.top)} MB, at the end ${megabytes(atEnd.top)} MB, peak ${megabytes(atEnd.peak)} MB, of ${megabytes(atEnd.size)} MB (${threaded ? "fixed" : "grown to"})`);
+    measured(`memory in use at the start ${megabytes(atStart.top)} MB, at the end ${megabytes(atEnd.top)} MB, peak ${megabytes(atEnd.peak)} MB, of ${megabytes(atEnd.size)} MB (grown to)`);
     assert(Number(atEnd.peak) >= Number(atStart.top) && Number(atEnd.peak) <= Number(atEnd.size), `the memory of the module: ${JSON.stringify(atEnd)}`);
     assert(page.errors.length === 0, `errors were logged:\n${page.errors.join("\n")}`);
 }, { query: "&MemoryReport=true", size: TOUR_SIZE });

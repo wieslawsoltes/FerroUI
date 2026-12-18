@@ -46,9 +46,13 @@ pub fn register_types() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         ferroui_markup_xaml::register_types();
+        #[cfg(feature = "dialogs")]
         ferroui_dialogs::register_types();
-        ferroui_media_camera_controls::register_types();
-        ferroui_media_video_controls::register_types();
+        #[cfg(feature = "media-controls")]
+        {
+            ferroui_media_camera_controls::register_types();
+            ferroui_media_video_controls::register_types();
+        }
         TypeInfo::register_namespaces(NAMESPACES);
         TypeInfo::register_table(TYPES);
         crate::rust_paths::register_rust_paths();

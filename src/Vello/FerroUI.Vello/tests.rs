@@ -245,6 +245,39 @@ fn linear_gradient_has_its_stop_colors_at_the_endpoints() {
 }
 
 #[test]
+fn gradient_renders_unsorted_offsets_with_authored_hard_stop_order() {
+    let render = |stops: &[ImmutableGradientStop]| {
+        let target = Target::new();
+        target.draw(|context| {
+            let brush = ImmutableLinearGradientBrush::new(
+                stops,
+                1.0,
+                None,
+                None,
+                GradientSpreadMethod::Pad,
+                Some(RelativePoint::TOP_LEFT),
+                Some(RelativePoint::new(1.0, 0.0, RelativeUnit::Relative)),
+                None,
+            );
+            context.draw_rectangle(Some(&brush), None, rect(0.0, 0.0, 100.0, 100.0), &no_shadows());
+        });
+        target
+    };
+    let red = ImmutableGradientStop::new(0.0, Colors::RED);
+    let green = ImmutableGradientStop::new(0.5, Colors::LIME);
+    let yellow = ImmutableGradientStop::new(0.5, Colors::YELLOW);
+    let blue = ImmutableGradientStop::new(1.0, Colors::BLUE);
+    let actual = render(&[red, blue, green, yellow]);
+    let ordered = render(&[red, green, yellow, blue]);
+
+    for x in [1, 49, 50, 98] {
+        assert_eq!(actual.pixel(x, 50), ordered.pixel(x, 50), "gradient at x = {x}");
+    }
+    assert!(actual.pixel(49, 50).0 < 32, "left of the hard stop is lime");
+    assert!(actual.pixel(50, 50).0 > 220, "right of the hard stop is yellow");
+}
+
+#[test]
 fn linear_gradient_spread_methods_extend_the_gradient() {
     // The gradient covers the left 25 pixels (absolute end point).
     let end_point = RelativePoint::new(25.0, 0.0, RelativeUnit::Absolute);
@@ -2138,5 +2171,416 @@ mod image_brushes {
         assert_eq!(BLUE, target.pixel(90, 50));
         assert_eq!(BLUE, target.pixel(70, 90));
         assert_eq!(TRANSPARENT, target.pixel(50, 50));
+    }
+}
+
+mod optimization_regression_tests {
+    use super::*;
+    use crate::drawing_context_impl::{box_shadows, CreateInfo, DrawingContextImpl, VelloBackdrop};
+    use crate::scene::{
+        IVelloSceneSink, VelloSceneBrush, VelloSceneCapabilities, VelloSceneGlyphRun, VelloScenePaint,
+        VelloScenePixelRect,
+    };
+    use ferroui_base::media::BoxShadow;
+    use ferroui_base::platform::IPlatformRenderInterfaceRegion;
+    use kurbo::{Affine, BezPath, Stroke};
+    use peniko::{BlendMode, Fill};
+    use std::cell::{Cell, RefCell};
+
+    #[derive(Default)]
+    struct SpyCounts {
+        fill: usize,
+        fill_rect: usize,
+        stroke: usize,
+        glyph_run: usize,
+        push_clip: usize,
+        push_clip_rect: usize,
+        pop_clip: usize,
+        retain_target: usize,
+    }
+
+    struct SpySink {
+        width: u16,
+        height: u16,
+        counts: Rc<RefCell<SpyCounts>>,
+    }
+
+    impl IVelloSceneSink for SpySink {
+        fn rendering_mode(&self) -> VelloRenderingMode {
+            VelloRenderingMode::Cpu
+        }
+        fn capabilities(&self) -> VelloSceneCapabilities {
+            VelloSceneCapabilities {
+                blend_layers: true,
+                aliased_edges: true,
+                aliased_rectangles: true,
+                image_paints: true,
+                read_back: true,
+                device_textures: false,
+                retained_targets: true,
+            }
+        }
+        fn width(&self) -> u16 {
+            self.width
+        }
+        fn height(&self) -> u16 {
+            self.height
+        }
+        fn reset(&mut self) {}
+        fn fill(&mut self, _: &BezPath, _: Fill, _: Affine, _: &VelloScenePaint, _: BlendMode, _: bool) {
+            self.counts.borrow_mut().fill += 1;
+        }
+        fn fill_rect(&mut self, _: kurbo::Rect, _: Affine, _: &VelloScenePaint, _: BlendMode, _: bool) {
+            self.counts.borrow_mut().fill_rect += 1;
+        }
+        fn stroke(&mut self, _: &BezPath, _: &Stroke, _: Affine, _: &VelloScenePaint, _: bool) {
+            self.counts.borrow_mut().stroke += 1;
+        }
+        fn draw_glyph_run(&mut self, _: &VelloSceneGlyphRun<'_>, _: Affine, _: &VelloScenePaint, _: bool) {
+            self.counts.borrow_mut().glyph_run += 1;
+        }
+        fn push_clip(&mut self, _: &BezPath, _: Fill, _: Affine, _: bool) {
+            self.counts.borrow_mut().push_clip += 1;
+        }
+        fn push_clip_rect(&mut self, _: kurbo::Rect, _: Affine, _: bool) {
+            self.counts.borrow_mut().push_clip_rect += 1;
+        }
+        fn pop_clip(&mut self) {
+            self.counts.borrow_mut().pop_clip += 1;
+        }
+        fn push_layer(&mut self, _: BlendMode, _: f32) {}
+        fn pop_layer(&mut self) {}
+        fn render_to_pixels(&mut self, _: &mut [u8]) {}
+        fn retain_target(&mut self, _: &[VelloScenePixelRect]) {
+            self.counts.borrow_mut().retain_target += 1;
+        }
+    }
+
+    fn spy_context(width: u16, height: u16, backdrop: Option<VelloBackdrop>) -> (DrawingContextImpl, Rc<RefCell<SpyCounts>>) {
+        let counts = Rc::new(RefCell::new(SpyCounts::default()));
+        let sink = Box::new(SpySink { width, height, counts: counts.clone() });
+        let ctx = DrawingContextImpl::new(
+            CreateInfo {
+                sink,
+                backdrop,
+                on_finished: Box::new(|_| {}),
+                scale_drawing_to_dpi: false,
+                dpi: DPI,
+                rendering_modes: vec![VelloRenderingMode::Cpu],
+            },
+            Vec::new(),
+        );
+        (ctx, counts)
+    }
+
+    #[test]
+    fn single_rect_and_empty_clip_regions_use_push_clip_rect() {
+        let (mut ctx, counts) = spy_context(100, 100, None);
+        let one = VelloRegionImpl::new();
+        one.add_rect(LtrbPixelRect::new(10, 10, 50, 50));
+        ctx.push_clip_region(&one);
+        ctx.draw_rectangle(Some(&solid(Colors::RED)), None, rect(15.0, 15.0, 20.0, 20.0), &no_shadows());
+        ctx.pop_clip();
+
+        let empty = VelloRegionImpl::new();
+        ctx.push_clip_region(&empty);
+        ctx.pop_clip();
+        ctx.dispose();
+
+        let c = counts.borrow();
+        assert_eq!(c.push_clip, 0, "single-rect and empty regions must avoid path clips");
+        assert_eq!(c.push_clip_rect, 2);
+        assert_eq!(c.pop_clip, 2);
+    }
+
+    #[test]
+    fn clear_under_full_viewport_clip_discards_backdrop() {
+        let backdrop_called = Rc::new(Cell::new(false));
+        let flag = backdrop_called.clone();
+        let backdrop = VelloBackdrop {
+            composes_over_target: false,
+            brush: Box::new(move || {
+                flag.set(true);
+                Some(VelloSceneBrush::Solid(peniko::Color::from_rgba8(255, 0, 0, 255)))
+            }),
+        };
+        let (mut ctx, counts) = spy_context(100, 100, Some(backdrop));
+        ctx.push_clip(Rect::new(0.0, 0.0, 100.0, 100.0));
+        ctx.clear(Colors::WHITE);
+        ctx.draw_rectangle(Some(&solid(Colors::BLUE)), None, rect(10.0, 10.0, 20.0, 20.0), &no_shadows());
+        ctx.pop_clip();
+        ctx.dispose();
+
+        assert!(!backdrop_called.get(), "full-viewport clear under full-viewport clip must discard backdrop");
+        assert_eq!(counts.borrow().fill_rect, 2);
+    }
+
+    #[test]
+    fn quick_reject_culls_off_clip_draws_and_preserves_intersecting_draws() {
+        let (mut ctx, counts) = spy_context(200, 200, None);
+        ctx.push_clip(Rect::new(10.0, 10.0, 40.0, 40.0));
+        // Completely outside (10..50, 10..50): all must be culled before hitting the sink.
+        ctx.draw_rectangle(Some(&solid(Colors::RED)), None, rect(80.0, 80.0, 30.0, 30.0), &no_shadows());
+        ctx.draw_ellipse(Some(&solid(Colors::RED)), None, Rect::new(80.0, 80.0, 30.0, 30.0));
+        ctx.draw_line(Some(&pen(Colors::RED, 2.0)), Point::new(80.0, 80.0), Point::new(120.0, 80.0));
+        let off_rect = render_interface().create_rectangle_geometry(Rect::new(80.0, 80.0, 30.0, 30.0));
+        ctx.draw_geometry(Some(&solid(Colors::RED)), None, &*off_rect);
+
+        assert_eq!(counts.borrow().fill + counts.borrow().fill_rect + counts.borrow().stroke, 0);
+
+        // Intersecting clip: must be emitted.
+        ctx.draw_rectangle(Some(&solid(Colors::BLUE)), None, rect(40.0, 40.0, 30.0, 30.0), &no_shadows());
+        ctx.pop_clip();
+        ctx.dispose();
+
+        assert_eq!(counts.borrow().fill_rect, 1);
+    }
+
+    #[test]
+    fn fast_rect_borders_and_axis_aligned_lines_match_kurbo_stroke() {
+        let render_pixels = |draw: &dyn Fn(&mut dyn IDrawingContextImpl)| -> Vec<u8> {
+            let target = Target::with_size(80, 80);
+            target.draw(|ctx| {
+                ctx.clear(Colors::WHITE);
+                draw(ctx);
+            });
+            let fb = target.bitmap.lock();
+            let mut out = vec![0u8; 80 * 80 * 4];
+            let len = out.len();
+            fb.with_data(&mut |data| out.copy_from_slice(&data[..len]));
+            fb.dispose();
+            out
+        };
+
+        // 1. Translucent 2px border with integer inner seams (uses 4-bar fill_rect) vs geometry stroke reference.
+        let translucent = Color::from_argb(128, 30, 120, 210);
+        let fast_border = render_pixels(&|ctx| {
+            ctx.draw_rectangle(None, Some(&pen(translucent, 2.0)), rect(10.0, 10.0, 50.0, 40.0), &no_shadows());
+        });
+        let ref_border = render_pixels(&|ctx| {
+            let mut path = BezPath::new();
+            path.move_to((10.0, 10.0));
+            path.line_to((60.0, 10.0));
+            path.line_to((60.0, 50.0));
+            path.line_to((10.0, 50.0));
+            path.close_path();
+            let geo = crate::SimpleGeometryImpl::new(
+                crate::geometry_impl::VelloPath::new(path, FillRule::NonZero),
+                crate::geometry_impl::FillPath::SameAsStroke,
+                None,
+            );
+            ctx.draw_geometry(None, Some(&pen(translucent, 2.0)), &*geo);
+        });
+        let border_max_diff = fast_border.iter().zip(&ref_border).map(|(a, b)| a.abs_diff(*b)).max().unwrap_or(0);
+        assert_eq!(border_max_diff, 0, "4-bar fast border must match kurbo::stroke bit-for-bit");
+
+        // 2. Axis-aligned horizontal and vertical lines with Flat/Square caps vs path stroke.
+        let fast_lines = render_pixels(&|ctx| {
+            let flat = ImmutablePen::new(Some(Rc::new(solid(translucent))), 3.0, None, PenLineCap::Flat, PenLineJoin::Miter, 10.0);
+            let square = ImmutablePen::new(Some(Rc::new(solid(translucent))), 4.0, None, PenLineCap::Square, PenLineJoin::Miter, 10.0);
+            ctx.draw_line(Some(&flat), Point::new(10.0, 20.5), Point::new(65.0, 20.5));
+            ctx.draw_line(Some(&square), Point::new(30.0, 12.0), Point::new(30.0, 68.0));
+        });
+        let ref_lines = render_pixels(&|ctx| {
+            let flat = ImmutablePen::new(Some(Rc::new(solid(translucent))), 3.0, None, PenLineCap::Flat, PenLineJoin::Miter, 10.0);
+            let square = ImmutablePen::new(Some(Rc::new(solid(translucent))), 4.0, None, PenLineCap::Square, PenLineJoin::Miter, 10.0);
+            let mut p1 = BezPath::new();
+            p1.move_to((10.0, 20.5));
+            p1.line_to((65.0, 20.5));
+            let g1 = crate::SimpleGeometryImpl::new(
+                crate::geometry_impl::VelloPath::new(p1, FillRule::NonZero),
+                crate::geometry_impl::FillPath::None,
+                None,
+            );
+            let mut p2 = BezPath::new();
+            p2.move_to((30.0, 12.0));
+            p2.line_to((30.0, 68.0));
+            let g2 = crate::SimpleGeometryImpl::new(
+                crate::geometry_impl::VelloPath::new(p2, FillRule::NonZero),
+                crate::geometry_impl::FillPath::None,
+                None,
+            );
+            ctx.draw_geometry(None, Some(&flat), &*g1);
+            ctx.draw_geometry(None, Some(&square), &*g2);
+        });
+        let line_max_diff = fast_lines.iter().zip(&ref_lines).map(|(a, b)| a.abs_diff(*b)).max().unwrap_or(0);
+        assert_eq!(line_max_diff, 0, "fast axis-aligned line fill_rect must match kurbo::stroke bit-for-bit");
+    }
+
+    #[test]
+    fn hidpi_closed_form_shadow_uses_device_pixel_blur_threshold() {
+        let shape = RoundedRect::from_corner_radius(Rect::new(0.0, 0.0, 120.0, 60.0), CornerRadius::uniform(8.0));
+        // Logical std_dev = 0.75 is sub-pixel at 1x DPR (rejected), but 1.5 device pixels at 2x DPR (accepted).
+        assert_eq!(box_shadows::closed_form_radius_at_scale(&shape, 0.75, 1.0), None);
+        assert_eq!(box_shadows::closed_form_radius_at_scale(&shape, 0.75, 2.0), Some(8.0));
+    }
+
+    #[test]
+    fn cpu_shadow_raster_cache_reuses_blurred_shadow_across_translations() {
+        // Non-uniform corner radii force the CPU blurred-image shadow path (no closed form).
+        let shadow = BoxShadow {
+            offset_x: 0.0,
+            offset_y: 4.0,
+            blur: 12.0,
+            spread: 0.0,
+            color: Color::from_argb(140, 0, 0, 0),
+            is_inset: false,
+        };
+        let shadows = BoxShadows::new(shadow);
+        let shape = RoundedRect::from_corner_radius(
+            Rect::new(0.0, 0.0, 40.0, 24.0),
+            CornerRadius::new(2.0, 10.0, 4.0, 8.0),
+        );
+
+        let t1 = Target::with_size(120, 100);
+        t1.draw(|ctx| {
+            ctx.clear(Colors::WHITE);
+            ctx.set_transform(Matrix::create_translation(20.0, 20.0));
+            ctx.draw_rectangle(Some(&solid(Colors::WHITE)), None, shape, &shadows);
+        });
+        let t2 = Target::with_size(120, 100);
+        t2.draw(|ctx| {
+            ctx.clear(Colors::WHITE);
+            ctx.set_transform(Matrix::create_translation(44.0, 32.0));
+            ctx.draw_rectangle(Some(&solid(Colors::WHITE)), None, shape, &shadows);
+        });
+        // Shadow pixels below the translated box match between first (cold) and second (cached) draw.
+        assert_eq!(t1.pixel(40, 48), t2.pixel(64, 60));
+        assert_ne!(t1.pixel(40, 48), (255, 255, 255, 255));
+    }
+
+    #[test]
+    fn pre_flattened_rounded_rect_and_ring_match_bezier_reference_with_solid_and_gradient() {
+        use crate::vello_extensions::{rounded_rect_path, rounded_rect_ring_path, with_flattened_rounded_rect};
+        use ferroui_base::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush};
+        use ferroui_base::media::GradientSpreadMethod;
+        use kurbo::{Affine, PathEl};
+
+        // Verify the pre-flattened path contains zero Bezier curve elements.
+        let sample = RoundedRect {
+            rect: Rect::new(4.0, 6.0, 40.0, 28.0),
+            radii_top_left: Vector::new(6.0, 6.0),
+            radii_top_right: Vector::new(10.0, 4.0),
+            radii_bottom_right: Vector::new(8.0, 8.0),
+            radii_bottom_left: Vector::new(3.0, 9.0),
+        };
+        let xform = Affine::scale(2.0) * Affine::translate((3.0, 5.0));
+        with_flattened_rounded_rect(sample, xform, true, |path, path_transform| {
+            assert_eq!(path_transform, Affine::IDENTITY);
+            assert!(
+                !path.elements().iter().any(|el| matches!(el, PathEl::QuadTo(..) | PathEl::CurveTo(..))),
+                "pre-flattened rounded rect must emit pure line segments"
+            );
+        });
+
+        let stops = vec![
+            ImmutableGradientStop::new(0.0, Colors::RED),
+            ImmutableGradientStop::new(1.0, Colors::BLUE),
+        ];
+        let gradient = ImmutableLinearGradientBrush::new(
+            &stops,
+            1.0,
+            None,
+            None,
+            GradientSpreadMethod::Pad,
+            Some(RelativePoint::new(0.0, 0.0, RelativeUnit::Relative)),
+            Some(RelativePoint::new(1.0, 1.0, RelativeUnit::Relative)),
+            None,
+        );
+        let pen = ImmutablePen::new(Some(Rc::new(gradient.clone())), 4.0, None, PenLineCap::Flat, PenLineJoin::Miter, 10.0);
+        let uniform_rrect = RoundedRect::from_corner_radius(Rect::new(8.0, 10.0, 48.0, 32.0), CornerRadius::uniform(8.0));
+
+        let fast_target = Target::with_size(140, 110);
+        fast_target.draw(|ctx| {
+            ctx.clear(Colors::WHITE);
+            ctx.set_transform(Matrix::create_scale(1.5, 1.5) * Matrix::create_translation(6.0, 4.0));
+            ctx.draw_rectangle(Some(&gradient), Some(&pen), uniform_rrect, &BoxShadows::default());
+        });
+
+        // Reference drawn directly with Bezier paths on VelloCpuSceneSink.
+        let ref_target = Target::with_size(140, 110);
+        ref_target.draw(|ctx| {
+            ctx.clear(Colors::WHITE);
+            ctx.set_transform(Matrix::create_scale(1.5, 1.5) * Matrix::create_translation(6.0, 4.0));
+            let fill_geom = crate::SimpleGeometryImpl::new(
+                crate::geometry_impl::VelloPath::new(rounded_rect_path(uniform_rrect), FillRule::NonZero),
+                crate::geometry_impl::FillPath::SameAsStroke,
+                None,
+            );
+            ctx.draw_geometry(Some(&gradient), None, &*fill_geom);
+
+            let half = 2.0;
+            let outer = RoundedRect::from_corner_radius(
+                uniform_rrect.rect.inflate(half),
+                CornerRadius::uniform(10.0),
+            );
+            let inner = RoundedRect::from_corner_radius(
+                uniform_rrect.rect.deflate(half),
+                CornerRadius::uniform(6.0),
+            );
+            let ring_geom = crate::SimpleGeometryImpl::new(
+                crate::geometry_impl::VelloPath::new(rounded_rect_ring_path(outer, Some(inner)), FillRule::NonZero),
+                crate::geometry_impl::FillPath::SameAsStroke,
+                None,
+            );
+            ctx.draw_geometry(Some(&gradient), None, &*ring_geom);
+        });
+
+        let mut max_diff = 0u8;
+        let mut sum_diff = 0u64;
+        for y in 0..110 {
+            for x in 0..140 {
+                let a = fast_target.pixel(x, y);
+                let b = ref_target.pixel(x, y);
+                let d = a.0.abs_diff(b.0).max(a.1.abs_diff(b.1)).max(a.2.abs_diff(b.2)).max(a.3.abs_diff(b.3));
+                max_diff = max_diff.max(d);
+                sum_diff += u64::from(d);
+            }
+        }
+        let mean_diff = sum_diff as f64 / (140.0 * 110.0);
+        // Exact chord vertices vs cubic kappa flattening at CURVE_TOLERANCE=0.05 differ by <= ~8/255 on corner AA pixels.
+        assert!(max_diff <= 8, "pre-flattened rounded rect/ring must match Bezier reference (max_diff={max_diff})");
+        assert!(mean_diff < 0.05, "mean diff must be negligible (mean_diff={mean_diff:.4})");
+        // Verify interior gradient pixels match bit-for-bit (catches any paint.transform mismatch).
+        assert_eq!(fast_target.pixel(50, 40), ref_target.pixel(50, 40));
+        assert_eq!(fast_target.pixel(70, 50), ref_target.pixel(70, 50));
+
+        // Wide thin rounded-rect border (like a TextBox): verify top-edge midpoint stays
+        // strictly horizontal with zero diagonal sag from the top-right CCW arc end.
+        let wide_border_pen =
+            ImmutablePen::new(Some(Rc::new(solid(Colors::BLACK))), 1.0, None, PenLineCap::Flat, PenLineJoin::Miter, 10.0);
+        let wide_rrect = RoundedRect::from_corner_radius(Rect::new(10.5, 10.5, 220.0, 28.0), CornerRadius::uniform(4.0));
+        let wide_target = Target::with_size(240, 50);
+        wide_target.draw(|ctx| {
+            ctx.clear(Colors::WHITE);
+            ctx.draw_rectangle(None, Some(&wide_border_pen), wide_rrect, &BoxShadows::default());
+        });
+        // Pixel (120, 10) sits directly on the 1px top border; pixel (120, 11) is strictly inside (white).
+        assert_eq!(wide_target.pixel(120, 10), (0, 0, 0, 255));
+        assert_eq!(wide_target.pixel(120, 11), (255, 255, 255, 255));
+    }
+
+    #[test]
+    fn rounded_rect_clip_with_backdrop_replays_cleanly() {
+        let target = Target::with_size(80, 80);
+        target.draw(|ctx| {
+            ctx.clear(Colors::RED);
+        });
+        target.draw(|ctx| {
+            // Draw over existing backdrop through a deferred RoundedRect clip.
+            let clip = RoundedRect::from_corner_radius(Rect::new(16.0, 16.0, 48.0, 48.0), CornerRadius::uniform(12.0));
+            ctx.push_clip_rounded(clip);
+            ctx.draw_rectangle(
+                Some(&solid(Colors::BLUE)),
+                None,
+                RoundedRect::from_rect(Rect::new(0.0, 0.0, 80.0, 80.0)),
+                &BoxShadows::default(),
+            );
+            ctx.pop_clip();
+        });
+        // Center is blue, outside clip is preserved red, clipped corner (17, 17) stays red.
+        assert_eq!(target.pixel(40, 40), (0, 0, 255, 255));
+        assert_eq!(target.pixel(4, 4), (255, 0, 0, 255));
+        assert_eq!(target.pixel(17, 17), (255, 0, 0, 255));
     }
 }

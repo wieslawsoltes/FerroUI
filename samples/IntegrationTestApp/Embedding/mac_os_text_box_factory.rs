@@ -96,7 +96,7 @@ impl MacOSTextBox {
                     this.hovered.invoke();
                     this.timer.stop();
                 }
-            });
+            }).detach();
         }
         TEXT_BOXES.with(|text_boxes| text_boxes.borrow_mut().insert(view as usize, Rc::downgrade(&this)));
         this

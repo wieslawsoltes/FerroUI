@@ -344,7 +344,7 @@ fn can_move_forward_back_forward_with_control_items() {
     target.set_selected_index(1);
     let _subscription = target.property_changed(|e| {
         if e.property() == SelectingItemsControl::selected_index_property().as_property() {}
-    });
+    }).detach();
     layout(&target);
 
     assert_eq!(1, target.selected_index());

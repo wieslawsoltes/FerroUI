@@ -313,7 +313,7 @@ fn nullable_operation<T: PropertyValue>(request: NullableRequest<'_>) -> Option<
 /// ([`ValueTypes::register_nullable_enum`]): its two tables, and the code that every enumeration
 /// shares.
 fn enum_nullable_operation<T: crate::StyledValue>(request: NullableRequest<'_>) -> Option<BoxedValue> {
-    nullable_enum_member(T::MEMBERS?, T::NULLABLE_MEMBERS?, request)
+    nullable_enum_member(T::members()?, T::nullable_members()?, request)
 }
 
 /// [`nullable_operation`] of an enumeration, read from the table of its members and the table of
@@ -919,7 +919,7 @@ impl ValueTypes {
     /// whose nullable form is wider than it) registers as with `register_nullable`; the choice is
     /// made when the function is compiled.
     pub fn register_nullable_enum<T: crate::StyledValue + PropertyValue>() {
-        if T::MEMBERS.is_some() && T::NULLABLE_MEMBERS.is_some() {
+        if T::HAS_NULLABLE_MEMBERS {
             insert_nullable(TypeId::of::<Option<T>>(), ValueType::of::<T>(), enum_nullable_operation::<T>);
         } else {
             Self::register_nullable::<T>();

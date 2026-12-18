@@ -1,7 +1,8 @@
 use crate::primitives::{TemplatedControlImpl, ToggleButton, ToggleButtonImpl};
 use crate::radio_button_group_manager::{register_radio_button, IRadioButton, RadioButtonGroupManager};
-use crate::{ButtonImpl, ContentControlImpl, ControlImpl, MenuItemToggleType};
-use ferroui_base::input::InputElementImpl;
+use crate::platform::{FeedbackType, PlatformFeedback};
+use crate::{ButtonImpl, ContentControlImpl, ControlImpl, HapticFeedback, MenuItemToggleType};
+use ferroui_base::input::{InputElementImpl, InputElementImplExt, PointerPressedEventArgs, PointerReleasedEventArgs};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::rendering::IPresentationSource;
@@ -27,11 +28,24 @@ ferro_impl_classes!(
     RadioButton: StyledElementImpl,
     LayoutableImpl,
     InteractiveImpl,
-    InputElementImpl,
     TemplatedControlImpl,
     ContentControlImpl,
     ButtonImpl
 );
+
+impl InputElementImpl for RadioButton {
+    fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
+        let was_checked = this.is_checked();
+        Self::parent_on_pointer_pressed(this, e);
+        HapticFeedback::touch_toggled(this, e.pointer().type_(), was_checked, this.is_checked());
+    }
+
+    fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
+        let was_checked = this.is_checked();
+        Self::parent_on_pointer_released(this, e);
+        HapticFeedback::touch_toggled(this, e.pointer().type_(), was_checked, this.is_checked());
+    }
+}
 
 impl ControlImpl for RadioButton {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
@@ -116,6 +130,9 @@ ferroui_base::ferro_properties! { impl RadioButton {
 
 impl RadioButton {
     fn static_constructor() {
+        // Not upstream (#1835): the click of a radio button is its sound; its haptic is the touch
+        // click of `HapticFeedback`.
+        PlatformFeedback::feedback_type_property().override_default_value::<RadioButton>(FeedbackType::Sound);
         crate::visual_state::state_mappers::register::<RadioButton>(crate::visual_state::state_mappers::radio_button);
         register_radio_button::<RadioButton>(|radio_button| Rc::new(RadioButtonHandle(radio_button)));
     }

@@ -77,6 +77,7 @@ pub struct FerroViewIvars {
     controller: RefCell<Option<Rc<dyn IFerroViewController>>>,
     input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
     latest_scaling: Cell<f64>,
+    last_layout_painted: Cell<Option<(PixelSize, f64)>>,
     disposed_value: Cell<bool>,
     client: RefCell<Option<Rc<dyn TextInputMethodClient>>>,
     cursor_rect: Cell<Rect>,
@@ -223,9 +224,12 @@ define_class!(
 
         /// The tick of the display link of inertia scrolling.
         #[unsafe(method(ferroUpdateInertiaScrolling:))]
-        fn ferro_update_inertia_scrolling(&self, _link: &CADisplayLink) {
+        fn ferro_update_inertia_scrolling(&self, link: &CADisplayLink) {
             if let Some(state) = self.ivars().state.get() {
-                state.input.update_inertia_scrolling();
+                // The time of the frame the link is preparing (#1842).
+                let elapsed = std::time::Duration::try_from_secs_f64(link.targetTimestamp() - link.timestamp())
+                    .unwrap_or_default();
+                state.input.update_inertia_scrolling(elapsed);
             }
         }
 
@@ -251,18 +255,18 @@ define_class!(
 
                 self.ivars().latest_scaling.set(scaling);
                 let bounds = self.bounds();
-                top_level_impl.shared.set_pending_layout((
-                    layout_pixel_size(bounds.size.width, bounds.size.height, scaling),
-                    scaling,
-                ));
-                // Cooperative resize: the frame of the new layout is rendered here, on the main
-                // thread, and presented with the transaction that gives the view its new bounds (a
-                // rotation, a size class or split view change), instead of at the next tick of the
-                // display link, which would show the old drawable stretched to the new bounds first.
-                let paint = top_level_impl.paint.borrow().clone();
-                if let Some(paint) = paint {
-                    let size = top_level_impl.client_size();
-                    paint(Rect::new(0.0, 0.0, size.width, size.height));
+                let layout = (layout_pixel_size(bounds.size.width, bounds.size.height, scaling), scaling);
+                top_level_impl.shared.set_pending_layout(layout);
+                // Cooperative resize: only run a synchronous main-thread repaint when the view's
+                // pixel size or scale actually changed (or on initial layout), avoiding 5-16 ms
+                // layoutSubviews stalls during scrolling and unrelated view-hierarchy passes.
+                if self.ivars().last_layout_painted.get() != Some(layout) {
+                    self.ivars().last_layout_painted.set(Some(layout));
+                    let paint = top_level_impl.paint.borrow().clone();
+                    if let Some(paint) = paint {
+                        let size = top_level_impl.client_size();
+                        paint(Rect::new(0.0, 0.0, size.width, size.height));
+                    }
                 }
             }
 
@@ -402,7 +406,24 @@ impl FerroView {
                 EaglLayerSurface::new(Arc::new(eagl_layer), graphics, timer, top_level_impl.shared.clone());
             top_level_impl.set_surfaces(vec![surface]);
         } else if let Ok(metal_layer) = l.downcast::<CAMetalLayer>() {
-            metal_layer.setOpaque(false);
+            // Default to opaque so iOS CoreAnimation can promote the CAMetalLayer to
+            // Direct-to-Display scanout (zero compositor alpha-blend pass).
+            metal_layer.setOpaque(true);
+            // Disable implicit CALayer animations on geometry/drawable updates.
+            let null = objc2_foundation::NSNull::null();
+            let null_obj: &AnyObject = &null;
+            let keys: [&NSString; 5] = [
+                objc2_foundation::ns_string!("bounds"),
+                objc2_foundation::ns_string!("position"),
+                objc2_foundation::ns_string!("contentsScale"),
+                objc2_foundation::ns_string!("drawableSize"),
+                objc2_foundation::ns_string!("opaque"),
+            ];
+            let values: [&AnyObject; 5] = [null_obj, null_obj, null_obj, null_obj, null_obj];
+            let actions = NSDictionary::from_slices(&keys, &values);
+            // SAFETY: `setActions:` accepts an `NSDictionary<NSString*, id<CAAction>>*` where
+            // `NSNull` disables implicit animations for each named property.
+            let _: () = unsafe { msg_send![&*metal_layer, setActions: &*actions] };
             let top_level_impl = &self.state().top_level_impl;
             let surface: Arc<dyn IPlatformRenderSurface> =
                 MetalPlatformSurface::new(metal_layer, top_level_impl.shared.clone());
@@ -624,6 +645,8 @@ pub struct TopLevelImpl {
     view: Weak<FerroView>,
     pub(crate) insets_manager: Rc<InsetsManager>,
     feedback: Rc<dyn IPlatformFeedback>,
+    /// The pointer of the iPad over the controls (#1861); none elsewhere.
+    _pointer: Option<crate::ios_pointer_interaction::IosPointerInteraction>,
     /// The alerts and action sheets of the platform (#1864), created on first use; the `alerts`
     /// feature.
     #[cfg(feature = "alerts")]
@@ -657,6 +680,7 @@ impl TopLevelImpl {
             view: Weak::from_retained(view),
             insets_manager: insets_manager.clone(),
             feedback: Rc::new(IosPlatformFeedback::new(Weak::from_retained(view))),
+            _pointer: crate::ios_pointer_interaction::IosPointerInteraction::attach(view),
             #[cfg(feature = "alerts")]
             dialog: OnceCell::new(),
             text_input_method: Rc::new(ViewTextInputMethod { view: Weak::from_retained(view) }),

@@ -233,12 +233,14 @@ impl BindingExpression {
     }
 
     /// The culture in which the converter is evaluated: the converter
-    /// culture of the binding, or the current culture when it names none.
+    /// culture of the binding, then the target preview or current culture.
     pub fn converter_culture(&self) -> CultureInfo {
         self.uncommon
             .as_ref()
             .and_then(|uncommon| uncommon.converter_culture.clone())
-            .unwrap_or_else(CultureInfo::current_formatting)
+            .unwrap_or_else(|| {
+                crate::diagnostics::DesignTextEnvironment::formatting_for(|| self.base.try_get_target())
+            })
     }
 
     pub fn converter_parameter(&self) -> Option<&BoxedValue> {
@@ -673,7 +675,7 @@ impl BindingExpression {
                     if let Some(this) = weak.upgrade() {
                         this.write_target_value_to_source();
                     }
-                });
+                }).detach();
                 uncommon.delay_tick.replace(Some(Subscription::new(tick)));
                 uncommon.delay_timer.replace(Some(timer.clone()));
                 timer
@@ -837,7 +839,7 @@ impl UntypedBindingExpression for BindingExpression {
                                 this.on_target_property_changed(e);
                             }
                         }
-                    });
+                    }).detach();
                     self.target_subscription.replace(Some(Subscription::new(subscription)));
                 } else if self.update_source_trigger() == UpdateSourceTrigger::LostFocus {
                     if let Some(element) = target.downcast_ref::<InputElement>() {

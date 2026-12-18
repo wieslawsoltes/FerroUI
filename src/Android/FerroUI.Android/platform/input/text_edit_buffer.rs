@@ -65,8 +65,6 @@ pub(crate) trait IAndroidInputMethod {
         self.client().is_some()
     }
 
-    fn on_batch_edit_ended(&self);
-
     /// `View.DispatchKeyEvent`.
     fn dispatch_key_event(&self, key_event: &KeyEventToDispatch);
 
@@ -170,6 +168,7 @@ impl TextEditBuffer {
         Some(if start >= end { String::new() } else { utf16_substring(&text, start, end - start) })
     }
 
+    #[cfg(test)]
     pub fn composing_text(&self) -> Option<String> {
         match self.composition() {
             Some(composition) if self.has_composition() => {
@@ -401,7 +400,6 @@ pub(crate) mod test_support {
         UpdateExtractedText(i32, ExtractedText),
         TextInput(String),
         MoveFocusNext,
-        BatchEditEnded,
     }
 
     pub(crate) struct TestInputMethod {
@@ -422,10 +420,6 @@ pub(crate) mod test_support {
     impl IAndroidInputMethod for TestInputMethod {
         fn client(&self) -> Option<Rc<dyn TextInputMethodClient>> {
             self.client.borrow().clone().map(|client| client as Rc<dyn TextInputMethodClient>)
-        }
-
-        fn on_batch_edit_ended(&self) {
-            self.calls.borrow_mut().push(Call::BatchEditEnded);
         }
 
         fn dispatch_key_event(&self, key_event: &KeyEventToDispatch) {

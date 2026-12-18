@@ -146,34 +146,52 @@ IFrnString* CreateByteArray(void* data, int len)
     return new FrnStringImpl(data, len);
 }
 
-NSString* GetNSStringAndRelease(IFrnString* s)
+// The text of a native string, nil when there is no string (a null pointer or a failed read).
+// An existing empty string is @"" unless `emptyIsNil`: its buffer may be null (an empty string of
+// the framework has none), and a nil value raises where it goes into a collection, an
+// announcement's user info or an array of strings for example. One body for the four helpers
+// below. A FerroUI change.
+static __attribute__((noinline)) NSString* GetNSString(IFrnString* s, bool release, bool emptyIsNil)
 {
     NSString* result = nil;
-    
+
     if (s != nullptr)
     {
         char* p;
-        if (s->Pointer((void**)&p) == S_OK && p != nullptr)
-            result = [NSString stringWithUTF8String:p];
-        
-        s->Release();
+        int length;
+        if (s->Pointer((void**)&p) == S_OK)
+        {
+            if (p != nullptr)
+                result = [NSString stringWithUTF8String:p];
+            else if (!emptyIsNil && s->Length(&length) == S_OK && length == 0)
+                result = @"";
+        }
+
+        if (release)
+            s->Release();
     }
-    
+
     return result;
+}
+
+NSString* GetNSStringAndRelease(IFrnString* s)
+{
+    return GetNSString(s, true, false);
 }
 
 NSString* GetNSStringWithoutRelease(IFrnString* s)
 {
-    NSString* result = nil;
-    
-    if (s != nullptr)
-    {
-        char* p;
-        if (s->Pointer((void**)&p) == S_OK && p != nullptr)
-            result = [NSString stringWithUTF8String:p];
-    }
-    
-    return result;
+    return GetNSString(s, false, false);
+}
+
+NSString* GetNonEmptyNSStringAndRelease(IFrnString* s)
+{
+    return GetNSString(s, true, true);
+}
+
+NSString* GetNonEmptyNSStringWithoutRelease(IFrnString* s)
+{
+    return GetNSString(s, false, true);
 }
 
 NSArray<NSString*>* GetNSArrayOfStringsAndRelease(IFrnStringArray* array)

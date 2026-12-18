@@ -121,8 +121,6 @@ macro_rules! animated_visual_sources {
     )*};
 }
 
-pub(crate) use animated_visual_sources;
-
 /// The check mark of a check box, with the on, off and indeterminate states of each of the
 /// normal, pointer over and pressed states (WinUI's `AnimatedAcceptVisualSource`).
 ///

@@ -352,6 +352,7 @@ impl ConnectedAnimation {
     }
 
     // Exposed to the crate so tests can verify the disposal state.
+    #[cfg(test)]
     pub(crate) fn is_disposed(&self) -> bool {
         self.disposed.get()
     }
@@ -912,7 +913,7 @@ impl ConnectedAnimation {
                     tcs.try_set(CompletionOutcome::Result(true));
                 }
             }
-        });
+        }).detach();
 
         let animation_cts = CancellationToken::new();
         let reg = animation_cts.register({

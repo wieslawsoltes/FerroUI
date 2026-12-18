@@ -19,6 +19,10 @@ use std::{
 #[path = "effects.rs"]
 mod effects;
 #[cfg(feature = "metal")]
+pub(crate) fn trim_caches() {
+    effects::trim_caches();
+}
+#[cfg(feature = "metal")]
 #[path = "tiles.rs"]
 mod tiles;
 
@@ -403,6 +407,20 @@ pub struct DrawingContext {
     pixels: Vec<effects::PixelState>,
 }
 impl DrawingContext {
+    /// Whether the baseline of a run with the text options `text` is moved onto a row of device
+    /// pixels: while the text is upright, unless the options turn it off, and with unspecified
+    /// options not under a scale below one, as in the other backends (#2217).
+    #[cfg(feature = "metal")]
+    fn snaps_baseline(&self, text: TextOptions) -> bool {
+        let (t, x, y) = (&self.transform, self.scale.x, self.scale.y);
+        t.m12 == 0.
+            && t.m21 == 0.
+            && text
+                .for_device_transform((t.m11 * x) as f32, (t.m12 * y) as f32, (t.m21 * x) as f32, (t.m22 * y) as f32)
+                .baseline_pixel_alignment
+                != BaselinePixelAlignment::Unaligned
+    }
+
     /// Saves the state and clips to `rect` with corners of `radii` as a coverage function of the
     /// renderer's shaders, without a mask (desktop-performance.md section 9.19). Returns `false`,
     /// with nothing saved, when the renderer cannot (another clip is in effect, the transform
@@ -839,24 +857,63 @@ impl IDrawingContextImpl for DrawingContext {
             .downcast_ref::<Geometry>()
             .expect("Quartz drawing requires Quartz geometry");
         #[cfg(feature = "metal")]
-        if pen.is_none() {
-            if let Some(solid) = brush.and_then(|b| b.as_solid_color_brush()) {
-                if let Some(path) = g.native_fill() {
-                    if self.prepare() {
-                        let [r, green, b, a] = color(solid.color(), brush.unwrap().opacity());
-                        self.bitmap.context(|c| unsafe {
-                            ffi::q_fill(
-                                c,
-                                path,
-                                i32::from(g.rule == FillRule::EvenOdd),
-                                r,
-                                green,
-                                b,
-                                a,
-                            )
-                        });
+        {
+            let fill_handled = match brush {
+                None => true,
+                Some(b) => {
+                    if let Some(solid) = b.as_solid_color_brush() {
+                        if let Some(path) = g.native_fill() {
+                            if self.prepare() {
+                                let [r, green, bl, a] = color(solid.color(), b.opacity());
+                                self.bitmap.context(|c| unsafe {
+                                    ffi::q_fill(
+                                        c,
+                                        path,
+                                        i32::from(g.rule == FillRule::EvenOdd),
+                                        r,
+                                        green,
+                                        bl,
+                                        a,
+                                    )
+                                });
+                            }
+                        }
+                        true
+                    } else {
+                        false
                     }
                 }
+            };
+            let stroke_handled = match pen {
+                None => true,
+                Some(p) => match p.brush() {
+                    None => true,
+                    Some(b) => {
+                        if let Some(solid) = b.as_solid_color_brush() {
+                            if let Some(path) = g.native_stroke(p) {
+                                if self.prepare() {
+                                    let [r, green, bl, a] = color(solid.color(), b.opacity());
+                                    self.bitmap.context(|c| unsafe {
+                                        ffi::q_fill(c, path, 0, r, green, bl, a)
+                                    });
+                                }
+                            }
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                },
+            };
+            if fill_handled && stroke_handled {
+                return;
+            }
+            if fill_handled && !stroke_handled {
+                self.shape(None, pen, &g.stroke, None, g.rule);
+                return;
+            }
+            if !fill_handled && stroke_handled {
+                self.shape(brush, None, &g.stroke, g.fill.as_ref(), g.rule);
                 return;
             }
         }
@@ -1080,12 +1137,8 @@ impl IDrawingContextImpl for DrawingContext {
             #[cfg(feature = "metal")]
             let mut snapped = std::borrow::Cow::Borrowed(&run.positions[..]);
             #[cfg(feature = "metal")]
-            if text.baseline_pixel_alignment != BaselinePixelAlignment::Unaligned
-                && self.transform.m12 == 0.
-                && self.transform.m21 == 0.
-            {
-                let baseline =
-                    (run.origin.y * self.transform.m22 + self.transform.m32) * self.scale.y;
+            if self.snaps_baseline(text) {
+                let baseline = (run.origin.y * self.transform.m22 + self.transform.m32) * self.scale.y;
                 let shift = (baseline.round() - baseline) / (self.transform.m22 * self.scale.y);
                 if shift != 0. {
                     for position in snapped.to_mut().chunks_exact_mut(2) {
@@ -1143,13 +1196,8 @@ impl IDrawingContextImpl for DrawingContext {
                 } else {
                     text.text_rendering_mode
                 };
-                let shift = if text.baseline_pixel_alignment != BaselinePixelAlignment::Unaligned
-                    && self.transform.m12 == 0.
-                    && self.transform.m21 == 0.
-                    && self.transform.m22 != 0.
-                {
-                    let baseline =
-                        (run.origin.y * self.transform.m22 + self.transform.m32) * self.scale.y;
+                let shift = if self.snaps_baseline(text) && self.transform.m22 != 0. {
+                    let baseline = (run.origin.y * self.transform.m22 + self.transform.m32) * self.scale.y;
                     (baseline.round() - baseline) / (self.transform.m22 * self.scale.y)
                 } else {
                     0.
