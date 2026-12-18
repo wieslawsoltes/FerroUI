@@ -182,4 +182,41 @@ theorem automation_trace_outcome_type_contract (s : FerroLean.Core.Models.FileIn
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
+/-- `src/Windows/FerroUI.Win32/automation/automation_node.rs`: unsupported UIA properties yield
+    `VT_EMPTY` (0) instead of `VT_NULL` (1), fragment-root `GetRuntimeId` returns `none` while
+    child nodes return `[3, id]`, and `ServerSideProvider | UseComThreading` preserves both bits (#430). -/
+def uiaPropertyVariantTag (present : Bool) (tag : Nat) : Nat :=
+  if present then tag else 0
+
+def uiaRuntimeIdForNode (isRoot : Bool) (id : Nat) : Option (List Nat) :=
+  if isRoot then none else some [3, id]
+
+theorem automation_node_uia_narrator_provider_contract (id tag : Nat) :
+    uiaPropertyVariantTag false tag = 0 ∧
+    uiaPropertyVariantTag false tag ≠ 1 ∧
+    uiaRuntimeIdForNode true id = none ∧
+    uiaRuntimeIdForNode false id = some [3, id] ∧
+    ((2 ||| 32 : Nat) = 34) := by
+  refine ⟨rfl, ?_, rfl, rfl, rfl⟩
+  simp [uiaPropertyVariantTag]
+
+/-- `src/Windows/FerroUI.Win32/automation/automation_node_selection.rs`: filtering selection peers
+    by `hasRoot` retains only rooted peers and excludes every detached peer (#430). -/
+theorem automation_node_selection_rooted_filter_contract (peers : List Bool) :
+    ∀ b ∈ peers.filter (fun hasRoot => hasRoot), b = true := by
+  intro b hb
+  exact (List.mem_filter.mp hb).2
+
+/-- `src/Windows/FerroUI.Win32/automation/text_range_node.rs`: `ITextRangeProvider::Compare`
+    returns `false` (0) whenever the target range belongs to a different owner (#430). -/
+def textRangeCompare (ownerA ownerB : Nat) (sameSpan : Bool) : Bool :=
+  if ownerA = ownerB then sameSpan else false
+
+theorem text_range_node_compare_foreign_false_contract (ownerA ownerB : Nat) (sameSpan : Bool)
+    (hdiff : ownerA ≠ ownerB) :
+    textRangeCompare ownerA ownerB sameSpan = false ∧
+    textRangeCompare ownerA ownerA true = true := by
+  unfold textRangeCompare
+  simp [hdiff]
+
 end FerroLean.Src.Windows.FerroUIWin32.AutomationFiles

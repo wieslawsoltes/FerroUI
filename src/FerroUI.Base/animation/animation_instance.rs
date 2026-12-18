@@ -311,7 +311,7 @@ impl<A: Animator> AnimationInstance<A> {
                         this.update_neutral_value();
                     }
                 }
-            });
+            }).detach();
             *self.property_changed_sub.borrow_mut() = Some(Subscription::new(subscription));
         }
         self.update_neutral_value();
