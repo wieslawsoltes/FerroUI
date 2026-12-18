@@ -462,7 +462,7 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = -899287299476857910;
+const int _apiFingerprint = -7130281976017107715;
 const int _selectionFingerprint = 0;
 
 final _ferroEventValue =
@@ -1666,6 +1666,8 @@ extension type const Key(int value) {
   static const Key mediaSubtitle = Key(100025);
   static const Key mediaTvGuide = Key(100026);
   static const Key mediaPreviousChannel = Key(100027);
+  static const Key gamepadLeftShoulder = Key(200000);
+  static const Key gamepadRightShoulder = Key(200001);
 }
 
 /// Whether the tooltip of an element shows its keyboard accelerator (WinUI's
@@ -1819,6 +1821,14 @@ extension type const NavigationViewPaneDisplayMode(int value) {
 extension type const NavigationViewSelectionFollowsFocus(int value) {
   static const NavigationViewSelectionFollowsFocus disabled = NavigationViewSelectionFollowsFocus(0);
   static const NavigationViewSelectionFollowsFocus enabled = NavigationViewSelectionFollowsFocus(1);
+}
+
+/// When the shoulder buttons of a gamepad move the selection between the items of the top pane
+/// (WinUI's `NavigationViewShoulderNavigationEnabled`, with its values).
+extension type const NavigationViewShoulderNavigationEnabled(int value) {
+  static const NavigationViewShoulderNavigationEnabled whenSelectionFollowsFocus = NavigationViewShoulderNavigationEnabled(0);
+  static const NavigationViewShoulderNavigationEnabled always = NavigationViewShoulderNavigationEnabled(1);
+  static const NavigationViewShoulderNavigationEnabled never = NavigationViewShoulderNavigationEnabled(2);
 }
 
 /// Describes the possible positions for notifications that are displayed by a
@@ -7619,9 +7629,13 @@ extension type NavigationPageAutomationPeer._(int handle) implements ControlAuto
 /// `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their
 /// order, the selected item stays in the pane, and an item selected in the menu moves into the
 /// pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a
-/// hierarchical `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md,
-/// section 10.4): the animations of the pane, the shadow of the pane, the padding of the title
-/// bar, the shoulder navigation and the selectors of templates and styles.
+/// hierarchical `SelectionModel` (follow-up F1). While the pane overlays the content,
+/// `ShadowCaster` casts its theme shadow and moves and fades with the pane by composition
+/// animations (`SetDropShadow`, `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the
+/// panes clear of the title bar of a window extended into its decorations
+/// (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a gamepad move the selection in the
+/// top pane (`ShoulderNavigationEnabled`). Missing (docs/porting/winui-controls.md, section
+/// 10.4): the selectors of templates and styles.
 extension type NavigationView._(int handle) implements ContentControl {
   static const int typeId = 250;
   factory NavigationView() => NavigationView._(_create(typeId));
@@ -7682,6 +7696,11 @@ extension type NavigationView._(int handle) implements ContentControl {
   /// shown. `true` by default.
   bool get isSettingsVisible => _getBool(handle, 488);
   set isSettingsVisible(bool value) => _setBool(handle, 488, value);
+  /// IsTitleBarAutoPaddingEnabled. Defines the `IsTitleBarAutoPaddingEnabled` property: whether
+  /// the panes keep clear of the title bar of a window extended into its decorations
+  /// (`TemplateSettings.TopPadding`). `true` by default.
+  bool get isTitleBarAutoPaddingEnabled => _getBool(handle, 1160);
+  set isTitleBarAutoPaddingEnabled(bool value) => _setBool(handle, 1160, value);
   /// MenuItemContainerStyle. Defines the `MenuItemContainerStyle` property: the control theme
   /// of the containers.
   FerroObject get menuItemContainerStyle => FerroObject(_getObject(handle, 607));
@@ -7727,6 +7746,11 @@ extension type NavigationView._(int handle) implements ContentControl {
   /// SettingsItem. Defines the `SettingsItem` property: the settings item (read-only).
   String get settingsItem => _getString(handle, 856);
   FerroObject get settingsItemObject => FerroObject(_getObject(handle, 856));
+  /// ShoulderNavigationEnabled. Defines the `ShoulderNavigationEnabled` property: when the
+  /// shoulder buttons of a gamepad move the selection in the top pane.
+  /// `WhenSelectionFollowsFocus` by default.
+  NavigationViewShoulderNavigationEnabled get shoulderNavigationEnabled => NavigationViewShoulderNavigationEnabled(_getI64(handle, 1161));
+  set shoulderNavigationEnabled(NavigationViewShoulderNavigationEnabled value) => _setI64(handle, 1161, value.value);
   /// TemplateSettings. Defines the `TemplateSettings` property: the values the template binds
   /// to (read-only).
   FerroObject get templateSettings => FerroObject(_getObject(handle, 941));
