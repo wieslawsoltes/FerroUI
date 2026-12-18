@@ -39,6 +39,12 @@ platform-wheel-delta = []
 # feature on through the crate it depends on (`ferroui-desktop/alerts`, `ferroui/alerts`). Without
 # it the dialogs are drawn by the framework.
 alerts = []
+# The context menu of a text view as the text menu of the platform (`ITextMenuImpl`, #1797): the
+# Rust side and FrnTextMenu.mm. Off by default, here and in `ferroui-desktop`: an application turns
+# it on with the feature `text-menu` of the crate it depends on (`ferroui-desktop`, `ferroui`,
+# `ferroui-view`, `ferroui-capi`), so an application without it (a hello world) links none of it.
+# Without it the text controls show the menus of the framework (docs/porting/native-text-services.md).
+text-menu = []
 # The scroll gestures of a trackpad (#1842): the view sends the wheel events with the phases of the
 # contact and of the momentum (FrnView.mm, `IFrnTopLevelScrollPhaseEvents`), and the wheel events
 # carry the gesture (`ferroui-base/trackpad-scroll`) that the scroll viewers scroll and rubber-band

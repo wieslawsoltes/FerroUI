@@ -22,6 +22,10 @@ default = ["desktop", "fluent"]
 # The desktop entry point (`use_platform_detect`): the platform of the operating system (macOS,
 # Windows or X11 on Linux), Skia for rendering and HarfBuzz for text shaping.
 desktop = ["dep:ferroui-desktop", "dep:ferroui-skia", "dep:ferroui-harfbuzz", "dep:ferroui-native", "dep:ferroui-win32", "dep:ferroui-x11"]
+# The text menus of the platform on the desktop (`ferroui-desktop/text-menu`): the context menu of a
+# text view on macOS and of an edit control on Windows for the text controls, chosen at run time by
+# `TextMenu.UseSystemMenu`. Opt-in; Android and iOS always have theirs. With `desktop`.
+text-menu = ["ferroui-desktop?/text-menu"]
 # The themes.
 fluent = ["dep:ferroui-themes-fluent"]
 simple = ["dep:ferroui-themes-simple"]
