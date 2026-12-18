@@ -146,6 +146,10 @@ fn parse_browser_options(href: &str) -> BrowserPlatformOptions {
                 options.renderer = renderer;
             }
         }
+    } else if options.rendering_mode.first() == Some(&BrowserRenderingMode::WebGPU)
+        && BrowserRenderer::ProGpu.is_available()
+    {
+        options.renderer = BrowserRenderer::ProGpu;
     }
     if let Some(rt) = query_value(query, "RenderThread") {
         if rt.eq_ignore_ascii_case("true") {
@@ -204,6 +208,25 @@ fn hex_digit(byte: u8) -> Option<u8> {
         b'a'..=b'f' => Some(byte - b'a' + 10),
         b'A'..=b'F' => Some(byte - b'A' + 10),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn webgpu_rendering_mode_infers_progpu_when_renderer_is_omitted() {
+        let default_renderer = BrowserRenderer::default();
+        let expected_progpu = if BrowserRenderer::ProGpu.is_available() { BrowserRenderer::ProGpu } else { default_renderer };
+        let expected_skia = if BrowserRenderer::Skia.is_available() { BrowserRenderer::Skia } else { default_renderer };
+
+        let inferred = parse_browser_options("http://localhost/?RenderingMode=WebGPU");
+        assert_eq!(vec![BrowserRenderingMode::WebGPU], inferred.rendering_mode);
+        assert_eq!(expected_progpu, inferred.renderer);
+
+        let explicit = parse_browser_options("http://localhost/?RenderingMode=WebGPU&Renderer=Skia");
+        assert_eq!(expected_skia, explicit.renderer);
     }
 }
 

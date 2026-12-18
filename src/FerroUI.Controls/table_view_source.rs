@@ -234,10 +234,6 @@ impl TableViewSource {
         self.refresh();
     }
 
-    pub(crate) fn sort(&self) -> Option<TableViewSortDescription> {
-        self.sort.borrow().clone()
-    }
-
     /// Sets the order of the view, or the order of the source with `None`, and raises a reset.
     pub(crate) fn set_sort(&self, value: Option<TableViewSortDescription>) {
         *self.sort.borrow_mut() = value;

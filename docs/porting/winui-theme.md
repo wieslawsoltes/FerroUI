@@ -231,9 +231,9 @@ not a `TextBlock` by its style key (DEVIATIONS.md, RES-9).
 - Every document starts with a comment that names its source documents in microsoft-ui-xaml and
   the commit (a test checks it), or says that it is not ported and what it is built from.
 - The root is `<ResourceDictionary xmlns="https://github.com/ferroui"
-  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:ClassModifier="internal">`, with
-  `xmlns:winui="using:FerroUI.Themes.WinUI"` where the high contrast key is used and
-  `xmlns:converters="using:FerroUI.Controls.Converters"` for the converters of the controls, and
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:ClassModifier="internal">`. Types in
+  `FerroUI.Themes.WinUI` and `FerroUI.Controls.Converters` resolve directly from the default XML
+  namespace with no prefix; theme-internal helpers use
   `xmlns:winuiconverters="using:FerroUI.Themes.WinUI.Internal.Converters"` for the converters of the crate,
   and `xmlns:primitives="using:FerroUI.Themes.WinUI.Internal.Primitives"` for its primitives (`InfoBarPanel`, `TabViewEqualWidthPanel`).
 - A `*_themeresources.xaml` document of WinUI holds resources and styles. The port splits it:

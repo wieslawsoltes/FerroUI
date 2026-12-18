@@ -31,6 +31,9 @@ pub fn statistics() -> [u64; 12] {
     }
     counters
 }
+/// The statistics as labelled counters of the memory diagnostics (#1909).
+#[cfg(ferro_memory_diagnostics)]
+mod memory_counters;
 /// Optional CPU instrumentation, enabled with FERROUI_D3D_PROFILE at process start.
 /// Slots: end draw, frame acquisition, snapshot, kernel, layer end, fill rule,
 /// clip, glyph draw, glyph outline, glyph metrics, shaping, device check,
@@ -78,6 +81,8 @@ impl Direct2DApplicationExtensions for AppBuilder {
         self.use_rendering_subsystem(
             || {
                 assert!(unsafe { ffi::d2_supported() } != 0, "Native rendering requires Windows 10 1709 or later and hardware D3D11 feature level 11.0 or later");
+                #[cfg(ferro_memory_diagnostics)]
+                memory_counters::register();
                 FerroLocator::current_mutable()
                     .bind::<dyn IPlatformRenderInterface>()
                     .to_constant(Rc::new(Direct2DRenderInterface) as Rc<dyn IPlatformRenderInterface>)
@@ -103,38 +108,7 @@ fn resized(
     width: bool,
     mode: BitmapInterpolationMode,
 ) -> io::Result<Bitmap> {
-    if dimension <= 0 {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "Decode dimension must be positive",
-        ));
-    }
-    let bitmap = Bitmap::decode(stream)?;
-    let s = bitmap.pixel_size();
-    let size = if width {
-        PixelSize::new(
-            dimension,
-            (s.height as f64 * dimension as f64 / s.width as f64)
-                .floor()
-                .max(1.) as i32,
-        )
-    } else {
-        PixelSize::new(
-            (s.width as f64 * dimension as f64 / s.height as f64)
-                .floor()
-                .max(1.) as i32,
-            dimension,
-        )
-    };
-    let resized = Bitmap::resized(&bitmap, size, mode);
-    // A size over the device limit, or a device that is gone, leaves the result without a
-    // surface. That is a failed load, not an image.
-    if resized.is_corrupted() {
-        return Err(io::Error::other(
-            "Direct2D could not create a surface for the resized image",
-        ));
-    }
-    Ok(resized)
+    Bitmap::decode_to_size(stream, dimension, width, mode)
 }
 impl IPlatformRenderInterface for Direct2DRenderInterface {
     fn create_ellipse_geometry(&self, r: Rect) -> Arc<dyn IGeometryImpl> {

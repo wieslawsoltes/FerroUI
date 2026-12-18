@@ -107,7 +107,7 @@ fn on_selection(root: &Ref<Control>, name: &str, handler: fn(&Ref<Control>, i32)
         if let (Some(root), Some(combo_box)) = (weak_root.upgrade(), weak_combo_box.upgrade()) {
             handler(&root, combo_box.selected_index());
         }
-    });
+    }).detach();
 }
 
 /// `OnPageLoaded`: the handlers of the two boxes and the sliders, then `InitializeSliders`.
@@ -150,7 +150,7 @@ fn wire_icon_element(root: &Ref<Control>) {
         if let (Some(check), Some(icon)) = (weak_check.upgrade(), weak_icon.upgrade()) {
             icon.set_show_as_monochrome(check.is_checked() == Some(true));
         }
-    });
+    }).detach();
     // The ImageIcon with the source's PNG.
     root.get_control::<ImageIcon>("ImageExample1Icon")
         .set_source(load_bitmap(SLICES).map(|bitmap| bitmap as Rc<dyn IImage>));
@@ -191,6 +191,8 @@ fn wire_spacing(root: &Ref<Control>) {
 
 /// The rows of the type ramp, the source's TypographyControls: the example, the resource name of
 /// its style (a ControlTheme of the WinUI theme), the size and line height, and the variable font.
+// Only the tests read the ramp.
+#[cfg(test)]
 pub(crate) const TYPE_RAMP: [(&str, &str, &str, &str); 9] = [
     ("Caption", "CaptionTextBlockStyle", "12/16 epx", "Small, Regular"),
     ("Body", "BodyTextBlockStyle", "14/20 epx", "Text, Regular"),

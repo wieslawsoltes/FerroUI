@@ -355,6 +355,10 @@ impl dyn EffectiveValueDyn {
         self.state().value_entry.get()
     }
 
+    pub(crate) fn base_value_entry(&self) -> Option<Rc<dyn IValueEntry>> {
+        self.state().base_value_entry.get()
+    }
+
     pub(crate) fn is_overriden_current_value(&self) -> bool {
         self.state().is_overriden_current_value.get()
     }
@@ -1234,6 +1238,11 @@ impl<T: StyledValue> EffectiveValueDyn for EffectiveValue<T> {
         } else {
             self.state.finish_unset(owner, &old_value, &new_value, priority, false, clear_data_validation);
         }
+        // Release any strong reference retained inside this detached EffectiveValue (for example,
+        // a cleared DataContext or Image.Source still referenced by a descendant's inherited
+        // lookup cache) so the previous object can drop immediately.
+        self.set_value_alone(self.metadata.default_value().clone());
+        self.set_base_to_value();
     }
 }
 

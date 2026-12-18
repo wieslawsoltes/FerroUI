@@ -25,7 +25,7 @@ use ferroui_base::media::text_formatting::testing::TextTestScope;
 use ferroui_base::media::{FlowDirection, ITransform};
 use ferroui_base::metadata::from_markup_value;
 use ferroui_base::threading::Dispatcher;
-use ferroui_base::{FerroLocator, Matrix, Point, Rect, Ref, StaticType, Thickness};
+use ferroui_base::{FerroLocator, Matrix, Point, Rect, Ref, Thickness};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 #[allow(unused_imports)]

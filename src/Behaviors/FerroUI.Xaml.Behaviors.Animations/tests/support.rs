@@ -16,9 +16,12 @@ use ferroui_base::threading::Dispatcher;
 use ferroui_base::{FerroProperty, ObjectType, Ref, Upcast};
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::primitives::TemplatedControl;
-use ferroui_controls::templates::{FuncControlTemplate, FuncTemplateNameScopeExtensions, IControlTemplate};
+use ferroui_controls::templates::{
+    FuncControlTemplate, FuncTemplateNameScopeExtensions, IControlTemplate,
+};
 use ferroui_controls::testing::{
-    CompositorTestServices, MockWindowingPlatform, TestServices, UnitTestApplication, UnitTestApplicationScope,
+    CompositorTestServices, MockWindowingPlatform, TestServices, UnitTestApplication,
+    UnitTestApplicationScope,
 };
 use ferroui_controls::{ContentControl, Control, Window};
 use std::cell::Cell;
@@ -33,7 +36,10 @@ pub(crate) struct MockGlobalClock {
 
 impl MockGlobalClock {
     pub(crate) fn new() -> Self {
-        Self { subject: LightweightSubject::new(), play_state: Cell::new(PlayState::Run) }
+        Self {
+            subject: LightweightSubject::new(),
+            play_state: Cell::new(PlayState::Run),
+        }
     }
 
     /// Ticks the clock: its subscribers are told that the time is `time`.
@@ -70,8 +76,12 @@ pub(crate) struct App {
 pub(crate) fn start_app() -> App {
     register_types();
     let clock = Rc::new(MockGlobalClock::new());
-    let scope = UnitTestApplication::start(TestServices::styled_window().with_global_clock(clock.clone()));
-    App { clock, _scope: scope }
+    let scope =
+        UnitTestApplication::start(TestServices::styled_window().with_global_clock(clock.clone()));
+    App {
+        clock,
+        _scope: scope,
+    }
 }
 
 /// `Dispatcher.UIThread.RunJobs()`.
@@ -82,7 +92,6 @@ pub(crate) fn run_jobs() {
 /// A unit test application whose windows render through a compositing renderer, so that their
 /// visuals have composition visuals.
 pub(crate) struct CompositionApp {
-    pub(crate) clock: Rc<MockGlobalClock>,
     services: CompositorTestServices,
 }
 
@@ -91,8 +100,9 @@ impl CompositionApp {
     pub(crate) fn start() -> CompositionApp {
         register_types();
         let clock = Rc::new(MockGlobalClock::new());
-        let services = CompositorTestServices::start(TestServices::styled_window().with_global_clock(clock.clone()));
-        CompositionApp { clock, services }
+        let services =
+            CompositorTestServices::start(TestServices::styled_window().with_global_clock(clock));
+        CompositionApp { services }
     }
 
     /// `new Window { Content = content }`, rendered by the compositor of the test (not shown
@@ -129,12 +139,18 @@ pub(crate) fn content_control_template() -> Rc<dyn IControlTemplate> {
         let bind = |target: &'static FerroProperty, source: &'static FerroProperty| {
             presenter.bind_binding(target, &TemplateBinding::new(source));
         };
-        bind(ContentPresenter::content_property().as_property(), ContentControl::content_property().as_property());
+        bind(
+            ContentPresenter::content_property().as_property(),
+            ContentControl::content_property().as_property(),
+        );
         bind(
             ContentPresenter::content_template_property().as_property(),
             ContentControl::content_template_property().as_property(),
         );
-        bind(ContentPresenter::padding_property().as_property(), TemplatedControl::padding_property().as_property());
+        bind(
+            ContentPresenter::padding_property().as_property(),
+            TemplatedControl::padding_property().as_property(),
+        );
         presenter.register_in_name_scope(&**ns).upcast()
     })
 }
