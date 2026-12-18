@@ -10901,6 +10901,51 @@
       "pattern": "enum\\ VisualStateDisplayMode\\ \\{"
     },
     {
+      "id": "src.ferro_ui_controls.navigation_view_title_bar_auto_padding",
+      "file": "src/FerroUI.Controls/navigation_view.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_pane_shadow_and_title_bar_padding_postconditions",
+      "pattern": "pub fn is_title_bar_auto_padding_enabled\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_controls.navigation_view_shoulder_nav_enum",
+      "file": "src/FerroUI.Controls/navigation_view_events.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "pub enum NavigationViewShoulderNavigationEnabled \\{"
+    },
+    {
+      "id": "src.ferro_ui_base.gamepad_shoulder_keys",
+      "file": "src/FerroUI.Base/input/key.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "GamepadLeftShoulder = 200000,[\\s\\S]*?GamepadRightShoulder = 200001,",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_remote_protocol.gamepad_shoulder_keys",
+      "file": "src/FerroUI.Remote.Protocol/input/key.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "GamepadLeftShoulder = 200000,[\\s\\S]*?GamepadRightShoulder = 200001,",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_android.gamepad_shoulder_keycodes",
+      "file": "src/Android/FerroUI.Android/platform/input/android_keyboard_device.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "pub const BUTTON_L1: i32 = 102;\\s*pub const BUTTON_R1: i32 = 103;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml_winui.shoulder_nav_migration",
+      "file": "src/Markup/FerroUI.Markup.Xaml.WinUI/importer/migration.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "\"NavigationViewShoulderNavigationEnabled\""
+    },
+    {
+      "id": "src.ferro_ui_view.shoulder_navigation_enabled_builder",
+      "file": "src/FerroUI.View/generated/builders.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "fn shoulder_navigation_enabled<M>"
+    },
+    {
       "id": "src.ferro_ui_controls.navigation_view_events_navigation_view_display_mode_discriminants_valid",
       "file": "src/FerroUI.Controls/navigation_view_events.rs",
       "law": "FerroLean.Src.FerroUIControls.RootFilesPart04.navigation_view_events_navigation_view_display_mode_discriminants_valid",
@@ -59696,6 +59741,42 @@
       "pattern": "fn\\ try_get_cached_resource_for_target\\("
     },
     {
+      "id": "src.ferro_ui_controls.navigation_view_pane_shadow_depth",
+      "file": "src/FerroUI.Controls/navigation_view_pane_shadow.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_pane_shadow_and_title_bar_padding_postconditions",
+      "pattern": "pub\\(crate\\) const PANE_OVERLAY_SHADOW_DEPTH: f64 = 16\\.0;"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml.dynamic_resource_theme_invariant_subscription_sync",
+      "file": "src/Markup/FerroUI.Markup.Xaml/data/dynamic_resource_expression.rs",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXaml.Data.dynamic_resource_seq_gate_rejects_stale_and_dup",
+      "pattern": "fn\\ sync_theme_variant_subscription\\(&self\\)"
+    },
+    {
+      "id": "src.ferro_ui_themes_win_ui.winui_theme_per_key_theme_variance_query",
+      "file": "src/FerroUI.Themes.WinUI/winui_theme.rs",
+      "law": "FerroLean.Src.FerroUIThemesWinUI.RootPart02.winui_high_contrast_refcount_edges_and_idempotent",
+      "pattern": "pub\\ fn\\ may_vary_by_theme\\(&self,\\ key:\\ &ResourceKey\\)\\ ->\\ bool"
+    },
+    {
+      "id": "src.ferro_ui_themes_fluent.fluent_theme_per_key_theme_variance_query",
+      "file": "src/FerroUI.Themes.Fluent/fluent_theme.rs",
+      "law": "FerroLean.Src.FerroUIThemesFluent.RootFiles.fluent_theme_density_style_discriminants_valid",
+      "pattern": "pub\\ fn\\ may_vary_by_theme\\(&self,\\ key:\\ &ResourceKey\\)\\ ->\\ bool"
+    },
+    {
+      "id": "src.ferro_ui_themes_mac_os.macos_system_accent_unchanged_color_skips_broadcast",
+      "file": "src/FerroUI.Themes.MacOS/Accents/system_accent_colors.rs",
+      "law": "FerroLean.Src.FerroUIThemesMacOS.Accents.macos_system_accent_seven_shade_ladder_strict_order",
+      "pattern": "if\\ !self\\.invalidate_colors\\.get\\(\\)\\ &&\\ self\\.system_accent_color\\.get\\(\\)\\ ==\\ e\\.accent_color1\\(\\)"
+    },
+    {
+      "id": "src.ferro_ui_themes_material.material_theme_per_key_theme_variance_query",
+      "file": "src/FerroUI.Themes.Material/material_theme.rs",
+      "law": "FerroLean.Src.FerroUIThemesMaterial.RootFilesPart01.material_theme_density_style_discriminants_valid",
+      "pattern": "pub\\ fn\\ may_vary_by_theme\\(&self,\\ key:\\ &ResourceKey\\)\\ ->\\ bool"
+    },
+    {
       "id": "src.ferro_ui_controls_map.build_module_exports_contract",
       "file": "src/FerroUI.Controls.Map/build.rs",
       "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.build_module_exports_contract",
@@ -59742,36 +59823,6 @@
       "file": "src/FerroUI.Controls.Map/tiles.rs",
       "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.tiles_cache_capacity_and_subslice_safe",
       "pattern": "pub struct TileSource \\{"
-    },
-    {
-      "id": "src.ferro_ui_markup_xaml.dynamic_resource_theme_invariant_subscription_sync",
-      "file": "src/Markup/FerroUI.Markup.Xaml/data/dynamic_resource_expression.rs",
-      "law": "FerroLean.Src.Markup.FerroUIMarkupXaml.Data.dynamic_resource_seq_gate_rejects_stale_and_dup",
-      "pattern": "fn\\ sync_theme_variant_subscription\\(&self\\)"
-    },
-    {
-      "id": "src.ferro_ui_themes_win_ui.winui_theme_per_key_theme_variance_query",
-      "file": "src/FerroUI.Themes.WinUI/winui_theme.rs",
-      "law": "FerroLean.Src.FerroUIThemesWinUI.RootPart02.winui_high_contrast_refcount_edges_and_idempotent",
-      "pattern": "pub\\ fn\\ may_vary_by_theme\\(&self,\\ key:\\ &ResourceKey\\)\\ ->\\ bool"
-    },
-    {
-      "id": "src.ferro_ui_themes_fluent.fluent_theme_per_key_theme_variance_query",
-      "file": "src/FerroUI.Themes.Fluent/fluent_theme.rs",
-      "law": "FerroLean.Src.FerroUIThemesFluent.RootFiles.fluent_theme_density_style_discriminants_valid",
-      "pattern": "pub\\ fn\\ may_vary_by_theme\\(&self,\\ key:\\ &ResourceKey\\)\\ ->\\ bool"
-    },
-    {
-      "id": "src.ferro_ui_themes_mac_os.macos_system_accent_unchanged_color_skips_broadcast",
-      "file": "src/FerroUI.Themes.MacOS/Accents/system_accent_colors.rs",
-      "law": "FerroLean.Src.FerroUIThemesMacOS.Accents.macos_system_accent_seven_shade_ladder_strict_order",
-      "pattern": "if\\ !self\\.invalidate_colors\\.get\\(\\)\\ &&\\ self\\.system_accent_color\\.get\\(\\)\\ ==\\ e\\.accent_color1\\(\\)"
-    },
-    {
-      "id": "src.ferro_ui_themes_material.material_theme_per_key_theme_variance_query",
-      "file": "src/FerroUI.Themes.Material/material_theme.rs",
-      "law": "FerroLean.Src.FerroUIThemesMaterial.RootFilesPart01.material_theme_density_style_discriminants_valid",
-      "pattern": "pub\\ fn\\ may_vary_by_theme\\(&self,\\ key:\\ &ResourceKey\\)\\ ->\\ bool"
     }
   ]
 }
