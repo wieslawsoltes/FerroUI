@@ -19,14 +19,22 @@ use crate::error::{guard, status, Error, Result};
 use crate::event_data::{args_of, with_current};
 use crate::handles;
 use crate::thread::{self, UiCell};
-use crate::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_SUPPORTED, FERRO_TYPE_MISMATCH};
+use crate::{
+    FerroFocusAdornerFn, FerroHandle, FerroReleaseFn, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
+    FERRO_NOT_SUPPORTED, FERRO_TYPE_MISMATCH,
+};
 use ferroui_base::input::{
     FocusChangedEventArgs, FocusManager, InputElement, KeyDeviceType, KeyEventArgs, KeyModifiers, NavigationDirection,
     NavigationMethod, PhysicalKey, PinchEventArgs, PlatformWheelDelta, PointerDeltaEventArgs, PointerEventArgs,
     PointerPressedEventArgs, PointerType, PointerWheelEventArgs, ScrollGestureEventArgs, TextInputEventArgs,
 };
 use ferroui_base::interactivity::{IRoutedEventArgs, Interactive, RoutingStrategies};
-use ferroui_base::Upcast;
+use ferroui_base::{FerroObject, Ref, Upcast, WeakRef};
+use ferroui_base::styling::ITemplate;
+use ferroui_controls::templates::ITemplateOf;
+use ferroui_controls::Control;
+use std::ffi::c_void;
+use std::rc::Rc;
 use std::ffi::c_char;
 
 /// The Alt key (Option on macOS) is held ([`FERRO_EVENT_MODIFIERS`]).
@@ -554,5 +562,106 @@ pub extern "C" fn ferro_focus_move(from: FerroHandle, direction: i32) -> FerroSt
         } else {
             Err(Error::new(FERRO_INVALID_STATE, "no element takes the focus in that direction"))
         }
+    })
+}
+
+/// Owned `user_data` + `release` guard for [`ferro_focus_set_adorner`], ensuring `release` runs
+/// once whether the adorner template is later dropped or installation fails early.
+struct AdornerUserData {
+    user_data: *mut c_void,
+    release: FerroReleaseFn,
+}
+
+impl Drop for AdornerUserData {
+    fn drop(&mut self) {
+        if let Some(release) = self.release {
+            // SAFETY: the caller gave `release` for `user_data`.
+            unsafe { release(self.user_data) };
+        }
+    }
+}
+
+/// A focus adorner template backed by a C callback ([`ferro_focus_set_adorner`], #2384).
+struct ForeignFocusAdorner {
+    build: unsafe extern "C" fn(*mut c_void, FerroHandle) -> FerroHandle,
+    data: AdornerUserData,
+    target: WeakRef<Control>,
+}
+
+impl ForeignFocusAdorner {
+    fn make(&self) -> Option<Ref<Control>> {
+        let target = self.target.upgrade()?;
+        let object: &FerroObject = (*target).upcast();
+        let (target_handle, made) = match handles::find(handles::address(object)) {
+            Some(handle) => (handle, false),
+            None => (handles::insert(object.to_ref()).ok()?, true),
+        };
+        // SAFETY: the caller gave a `FerroFocusAdornerFn` callback and its `user_data`.
+        let returned = unsafe { (self.build)(self.data.user_data, target_handle) };
+        let adorner = match returned {
+            0 => None,
+            handle => handles::get(handle).ok().and_then(|object| object.cast::<Control>()),
+        };
+        if returned != 0 && returned != target_handle {
+            // Take over the reference the callback returned, matching `ferro_items_set_template`.
+            let _ = handles::release(returned);
+        }
+        if made {
+            let _ = handles::release(target_handle);
+        }
+        adorner
+    }
+}
+
+impl ITemplate for ForeignFocusAdorner {
+    fn build(&self) -> ferroui_base::BoxedValue {
+        Rc::new(self.make())
+    }
+}
+
+impl ITemplateOf<Option<Ref<Control>>> for ForeignFocusAdorner {
+    fn build_typed(&self) -> Option<Ref<Control>> {
+        self.make()
+    }
+}
+
+/// Sets a custom focus adorner template on `control` (a [`Control`], including C-registered
+/// controls derived from `FERRO_BASE_CONTROL`, across desktop, mobile, and browser WebAssembly;
+/// #2384).
+///
+/// When `build` is non-NULL, FerroUI calls `build(user_data, control)` whenever keyboard or
+/// directional focus enters `control` and places the returned `Control` handle in the window's
+/// `AdornerLayer` (taking ownership of the returned handle; returning `0` paints no adorner).
+/// When `build` is NULL, the control's focus adorner is suppressed (`FocusAdorner = None`),
+/// overriding the layer's default adorner. Call `ferro_clear(control, ferro_property_id("FocusAdorner", -1))`
+/// to restore the layer's default focus adorner. `release` (which may be NULL) is called with
+/// `user_data` once the template is replaced, cleared, dropped with the control, or if this call
+/// fails. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_focus_set_adorner(
+    control: FerroHandle,
+    build: FerroFocusAdornerFn,
+    user_data: *mut c_void,
+    release: FerroReleaseFn,
+) -> FerroStatus {
+    let data = AdornerUserData { user_data, release };
+    status(|| {
+        thread::check()?;
+        let object = handles::get(control)?;
+        let control = object.cast::<Control>().ok_or_else(|| {
+            Error::new(FERRO_TYPE_MISMATCH, format!("a {} is not a control", object.get_type().name()))
+        })?;
+        match build {
+            Some(build) => {
+                let template: Rc<dyn ITemplateOf<Option<Ref<Control>>>> =
+                    Rc::new(ForeignFocusAdorner { build, data, target: control.downgrade() });
+                control.set_focus_adorner(Some(template));
+            }
+            None => {
+                drop(data);
+                control.set_focus_adorner(None);
+            }
+        }
+        Ok(())
     })
 }

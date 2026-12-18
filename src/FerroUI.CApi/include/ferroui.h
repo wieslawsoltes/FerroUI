@@ -19,6 +19,16 @@
 // through [`ferro_app_pump`] and [`ferro_app_wait_handle`]. Ignored elsewhere.
 #define FERRO_HOSTED_GLIB 1
 
+// A flag of [`ferro_app_init_hosted`] in the browser (`wasm32-unknown-emscripten`): enable the
+// DOM accessibility tree immediately (`BrowserAccessibilityMode::Enabled`) instead of waiting for
+// the hidden activation button (#2371). Ignored elsewhere.
+#define FERRO_HOSTED_ACCESSIBILITY_ENABLED (1 << 1)
+
+// A flag of [`ferro_app_init_hosted`] in the browser (`wasm32-unknown-emscripten`): allow
+// software WebGL contexts (`fail_if_major_performance_caveat = false`), such as SwiftShader on
+// headless CI runners (#2371). Ignored elsewhere.
+#define FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL (1 << 2)
+
 // [`ferro_app_next_wake`]: nothing is scheduled; the wake callback tells when that changes.
 #define FERRO_WAKE_NONE 9223372036854775807
 
@@ -1281,6 +1291,11 @@ typedef FerroStatus (*FerroAutomationFn)(void *data,
                                          int32_t query,
                                          double argument);
 
+// Builds a custom focus adorner control for `control` ([`ferro_focus_set_adorner`]): `control` is
+// a borrowed handle to the focused control, and the returned handle is a `Control` whose ownership
+// transfers to FerroUI (`0` paints no focus adorner).
+typedef FerroHandle (*FerroFocusAdornerFn)(void *user_data, FerroHandle control);
+
 // The function table of the ABI ([`ferro_get_api`]): one pointer per call, in an order that only
 // grows. An entry is null when the library does not have the call (a call of an optional group
 // the library was built without, a call a library for one application does not export). A
@@ -2456,6 +2471,22 @@ typedef struct {
                                 FerroHandle expected,
                                 int32_t tolerance,
                                 FerroHandle *diff);
+    // [`ferro_focus_set_adorner`](crate::ferro_focus_set_adorner).
+    FerroStatus (*focus_set_adorner)(FerroHandle control,
+                                     FerroFocusAdornerFn build,
+                                     void *user_data,
+                                     FerroReleaseFn release);
+    // [`ferro_window_compare_frame`](crate::ferro_window_compare_frame).
+    FerroStatus (*window_compare_frame)(FerroHandle window,
+                                        FerroHandle reference,
+                                        int32_t tolerance,
+                                        int64_t *differing_pixels,
+                                        int64_t *total_pixels,
+                                        int32_t *diff_x,
+                                        int32_t *diff_y,
+                                        int32_t *diff_width,
+                                        int32_t *diff_height,
+                                        FerroHandle *diff_image);
 } FerroApi;
 
 // The call succeeded.
@@ -2678,6 +2709,48 @@ FerroStatus ferro_show(FerroHandle window);
 FerroStatus ferro_window_capture_png(FerroHandle window,
                                      const char *path,
                                      int64_t length);
+
+// Compares the next rendered frame of the window `window` with the decoded reference image
+// `reference` (a bitmap from [`ferro_bitmap_decode`](crate::ferro_bitmap_decode),
+// [`ferro_bitmap_from_pixels`](crate::ferro_bitmap_from_pixels) or
+// [`ferro_headless_png_read`](crate::ferro_headless_png_read), kept across calls), without
+// encoding or decoding PNGs (#2368).
+//
+// On a shown window backed by a GPU composition target (the area `capture`), matching frames are
+// checked directly on the GPU through a tiled shader reduction to skip full-frame readback; when
+// pixels differ or GPU comparison is unavailable, the rendered frame is compared in memory
+// without PNG encoding. On a headless window (the area `headless`), the window's rendered frame
+// is compared in place.
+//
+// A pixel differs when any premultiplied RGBA channel differs by more than `tolerance` (`0` to
+// `255`). Every out-parameter may be `NULL` to omit: `*differing_pixels` receives the number of
+// differing pixels (`0` on a match), `*total_pixels` receives `width * height`, `*diff_x`,
+// `*diff_y`, `*diff_width`, and `*diff_height` receive the tight pixel bounding box of differing
+// pixels (`0, 0, 0, 0` when none differ), and `*diff_image` receives a new reference counted
+// bitmap handle highlighting differing pixels in red over a faded copy of the frame (allocated
+// only when `diff_image` is not `NULL`, released by the caller with
+// [`ferro_release`](crate::ferro_release)).
+//
+// Returns [`FERRO_INVALID_ARGUMENT`] when `tolerance` is outside `0..=255` or the frame and
+// reference sizes differ, [`FERRO_TYPE_MISMATCH`] when `window` is not a window or `reference` is
+// not a bitmap, [`FERRO_INVALID_STATE`] when `window` is not shown or has no frame, or
+// [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) when the backend cannot compare its frame.
+// Only in a library built with the feature `headless` or `capture` (the areas `headless` and
+// `capture`). UI thread only.
+//
+// # Safety
+// Every non-NULL out-parameter (`differing_pixels`, `total_pixels`, `diff_x`, `diff_y`,
+// `diff_width`, `diff_height`, `diff_image`) points to writable storage of its type.
+FerroStatus ferro_window_compare_frame(FerroHandle window,
+                                       FerroHandle reference,
+                                       int32_t tolerance,
+                                       int64_t *differing_pixels,
+                                       int64_t *total_pixels,
+                                       int32_t *diff_x,
+                                       int32_t *diff_y,
+                                       int32_t *diff_width,
+                                       int32_t *diff_height,
+                                       FerroHandle *diff_image);
 
 // Closes the window `window`, as its close button does. UI thread only.
 FerroStatus ferro_close(FerroHandle window);
@@ -3067,7 +3140,8 @@ int64_t ferro_headless_compare(FerroHandle actual,
 // thread of the windows on Windows and Linux. On macOS the platform does not install its
 // application delegate, its menu or its process name: those belong to the host.
 //
-// `flags` is `0` or [`FERRO_HOSTED_GLIB`]. Once per process, and not after `ferro_app_run`
+// `flags` is `0` or a bitwise OR of [`FERRO_HOSTED_GLIB`], [`FERRO_HOSTED_ACCESSIBILITY_ENABLED`]
+// and [`FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL`]. Once per process, and not after `ferro_app_run`
 // ([`FERRO_INVALID_STATE`]). A build without a platform (without the feature `desktop`) runs
 // the managed loop of the framework: posted work, timers and frames work, views do not. UI
 // thread only.
@@ -5606,6 +5680,23 @@ FerroStatus ferro_event_capture(FerroHandle object);
 // a gamepad or a remote move it. [`FERRO_INVALID_STATE`] when nothing takes the focus that way.
 // UI thread only.
 FerroStatus ferro_focus_move(FerroHandle from, int32_t direction);
+
+// Sets a custom focus adorner template on `control` (a [`Control`], including C-registered
+// controls derived from `FERRO_BASE_CONTROL`, across desktop, mobile, and browser WebAssembly;
+// #2384).
+//
+// When `build` is non-NULL, FerroUI calls `build(user_data, control)` whenever keyboard or
+// directional focus enters `control` and places the returned `Control` handle in the window's
+// `AdornerLayer` (taking ownership of the returned handle; returning `0` paints no adorner).
+// When `build` is NULL, the control's focus adorner is suppressed (`FocusAdorner = None`),
+// overriding the layer's default adorner. Call `ferro_clear(control, ferro_property_id("FocusAdorner", -1))`
+// to restore the layer's default focus adorner. `release` (which may be NULL) is called with
+// `user_data` once the template is replaced, cleared, dropped with the control, or if this call
+// fails. UI thread only.
+FerroStatus ferro_focus_set_adorner(FerroHandle control,
+                                    FerroFocusAdornerFn build,
+                                    void *user_data,
+                                    FerroReleaseFn release);
 
 // Loads `text` as XAML and returns the handle of the object of its root element, with one
 // reference counted. `length` is the length of the text in bytes; a negative length means a
