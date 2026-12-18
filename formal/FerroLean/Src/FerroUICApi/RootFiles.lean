@@ -182,6 +182,21 @@ theorem values_buffer_capacity_and_subslice_safe (cur req maxCap off len total s
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨FerroLean.Core.Models.FileInvariants.grow_cap_bounds hreq, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
+/-- `src/FerroUI.CApi/hosted.rs` (L50-L72, #2371): `FERRO_HOSTED_GLIB` (`1`),
+    `FERRO_HOSTED_ACCESSIBILITY_ENABLED` (`2`), and `FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL` (`4`) are
+    pairwise disjoint bitflags, and `browser_options_from_flags` maps them faithfully to
+    `(accessibility_enabled, fail_if_major_performance_caveat)`. -/
+def hostedBrowserOptionsFromFlags (flags : Nat) : Bool × Bool :=
+  ((flags &&& 2) != 0, (flags &&& 4) == 0)
+
+theorem hosted_browser_flags_disjoint_and_decode_options :
+    FerroLean.Core.Models.FileInvariants.pairwiseDisjointMasks [1, 2, 4] = true ∧
+    hostedBrowserOptionsFromFlags 0 = (false, true) ∧
+    hostedBrowserOptionsFromFlags 2 = (true, true) ∧
+    hostedBrowserOptionsFromFlags 4 = (false, false) ∧
+    hostedBrowserOptionsFromFlags 7 = (true, false) := by
+  decide
+
 /-- Plain property text parsing resolves direct `property.value_markup` first and falls back to
     registry lookup by handle (#2374). -/
 def resolvePlainPropertyMarkup (direct registry : Option Nat) : Option Nat :=
