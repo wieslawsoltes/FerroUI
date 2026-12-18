@@ -197,4 +197,14 @@ theorem hosted_browser_flags_disjoint_and_decode_options :
     hostedBrowserOptionsFromFlags 7 = (true, false) := by
   decide
 
+/-- Plain property text parsing resolves direct `property.value_markup` first and falls back to
+    registry lookup by handle (#2374). -/
+def resolvePlainPropertyMarkup (direct registry : Option Nat) : Option Nat :=
+  direct.orElse (fun _ => registry)
+
+theorem values_plain_property_resolves_value_markup (m : Nat) (registry : Option Nat) :
+    resolvePlainPropertyMarkup (some m) registry = some m ∧
+    resolvePlainPropertyMarkup none registry = registry := by
+  simp [resolvePlainPropertyMarkup]
+
 end FerroLean.Src.FerroUICApi.RootFiles
