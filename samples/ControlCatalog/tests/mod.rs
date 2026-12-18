@@ -49,6 +49,7 @@ mod shell;
 mod support;
 mod survey;
 mod table_view_page;
+mod theme_switch_benchmark;
 mod view_models;
 
 mod documents {

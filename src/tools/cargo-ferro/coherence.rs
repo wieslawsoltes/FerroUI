@@ -57,7 +57,7 @@ pub fn run_coherence(ws: &WorkspaceInfo, args: &[String]) -> Result<u8, String> 
                 ("app".to_string(), vec!["ferroui-themes-winui".to_string()]),
                 (
                     "app+dock".to_string(),
-                    vec!["ferroui-themes-winui".to_string(), "ferrodock-runtime".to_string()],
+                    vec!["ferroui-themes-winui".to_string(), "ferrodock".to_string()],
                 ),
                 (
                     "headless".to_string(),

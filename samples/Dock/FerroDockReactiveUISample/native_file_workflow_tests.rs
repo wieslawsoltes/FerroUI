@@ -1,7 +1,7 @@
 //! End-to-end compiled menu -> native provider -> actual file -> original model restoration.
 use super::{drain, run};
 use crate::{infrastructure::NativeLayoutFileStorage, view_models::MainWindowViewModel, App};
-use ferrodock_ferro::controls::DockControl;
+use ferrodock::controls::DockControl;
 use ferrodock_model::{
     controls::IDocumentDock,
     core::{IDock, IDockable},

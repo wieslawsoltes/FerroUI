@@ -221,12 +221,22 @@ check("the accessibility tree is built on demand and mirrors the controls of the
     const title = await page.evaluate(`Array.from(${A11Y}.querySelectorAll("div")).some(e => !e.getAttribute("role") && e.firstChild && e.firstChild.nodeValue === "Fluent theme")`);
     assert(title, "the title is not read as text");
 
-    // At the bounds of their controls, transparent, and leaving every pointer to the canvas.
+    // At the bounds of their controls, transparent, hit-testable by elementFromPoint (#2219)
+    // while real pointer clicks still route through the container once without double-activation.
     assert(await page.evaluate(`(r => r.left <= ${BUTTON[0]} && ${BUTTON[0]} <= r.right && r.top <= ${BUTTON[1]} && ${BUTTON[1]} <= r.bottom)(${element('[role="button"][aria-label="Button"]')}.getBoundingClientRect())`),
         "the button element is not over the button");
-    assert(await page.evaluate(`getComputedStyle(${element('[role="button"]')}).pointerEvents === "none"`), "the elements take pointer events");
+    assert(await page.evaluate(`getComputedStyle(${element('[role="button"][aria-label="Button"]')}).pointerEvents === "auto"`),
+        "interactive mirrored elements must be hit-testable");
+    assert(await page.evaluate(`getComputedStyle(${element('[role="button"][aria-label="Button"]')}).overflow === "visible"`),
+        "mirrored elements must not clip child hit-testing with overflow: hidden");
+    assert(await page.evaluate(`document.elementFromPoint(${BUTTON[0]}, ${BUTTON[1]}) === ${element('[role="button"][aria-label="Button"]')}`),
+        "elementFromPoint over the button did not hit its mirrored element");
+    assert(await page.evaluate(`document.elementFromPoint(${CHECK_BOX[0]}, ${CHECK_BOX[1]}) === ${element('[role="checkbox"]')}`),
+        "elementFromPoint over the check box did not hit its mirrored element");
+    assert(await page.evaluate(`getComputedStyle(Array.from(${A11Y}.querySelectorAll("div")).find(e => !e.getAttribute("role") && e.firstChild && e.firstChild.nodeValue === "Fluent theme")).pointerEvents === "none"`),
+        "non-interactive mirrored text should stay pointer-events: none");
     await page.click(...BUTTON);
-    assert((await page.state()).clicks === "1", "a click on the canvas over the button element did not reach the button");
+    assert((await page.state()).clicks === "1", "a real pointer click over the mirrored button did not invoke the button exactly once");
 
     // A screen reader activates an element with a click on it: the peer is invoked or toggled.
     await page.evaluate(`(${element('[role="button"][aria-label="Button"]')}.click(), true)`);
