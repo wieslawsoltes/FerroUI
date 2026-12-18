@@ -59017,7 +59017,7 @@
     {
       "id": "src.ferro_ui_desktop.text_menu_opt_in_feature",
       "file": "src/FerroUI.Desktop/Cargo.toml",
-      "pattern": "text-menu = \\[\"ferroui-native/text-menu\", \"ferroui-win32/text-menu\"\\]",
+      "pattern": "text-menu = \\[\"ferroui-controls/text-menu\", \"ferroui-native/text-menu\", \"ferroui-win32/text-menu\"\\]",
       "law": "FerroLean.Src.FerroUIDesktop.Root.desktop_macos_renderer_branches_mutually_exclusive"
     },
     {
