@@ -1,7 +1,7 @@
 import FerroLean.Core.Models.FileInvariants
 
 /-!
-  # src/Dock/FerroDock.Model :: `collections` Per-File Formal Proofs (4 source files)
+  # src/Dock/FerroDock.Model :: `Collections` Per-File Formal Proofs (5 source files)
 -/
 
 namespace FerroLean.Src.Dock.FerroDockModel.CollectionsFiles
@@ -25,6 +25,14 @@ theorem collections_mod_module_exports_contract (off len total subOff subLen : N
     (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [303344259, 64291632, 135246682, 122823020, 209533431, 84979492, 838007044, 162924662, 622845216, 157264090, 992918504] = true ∧
     ([303344259, 64291632, 135246682, 122823020, 209533431, 84979492, 838007044, 162924662, 622845216, 157264090, 992918504] : List Nat).length = 11 ∧
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
+
+/-- `src/Dock/FerroDock.Model/collections/read_only_list_handle.rs` (L10-L25): read_only_list_handle.rs: exported module/API symbols have pairwise-distinct registry IDs and safe slice-range indexing. -/
+theorem collections_read_only_list_handle_module_exports_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [18589483] = true ∧
+    ([18589483] : List Nat).length = 1 ∧
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 

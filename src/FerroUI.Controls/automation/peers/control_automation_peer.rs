@@ -459,7 +459,7 @@ impl ControlAutomationPeer {
             if let Some(this) = weak.upgrade() {
                 this.owner_property_changed(e);
             }
-        });
+        }).detach();
 
         let weak = self.to_ref().downgrade();
         owner.visual_children().add_collection_changed(Rc::new(move |_| {
