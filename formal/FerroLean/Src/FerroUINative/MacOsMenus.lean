@@ -12,6 +12,7 @@ def rootParentId : Int := -1
 /-- `mac_os_platform_menu.rs`: `ROOT = -1` never collides with any non-negative menu item ID. -/
 theorem mac_menu_root_distinct_from_items (id : Nat) :
     (id : Int) ≠ rootParentId := by
+  unfold rootParentId
   omega
 
 /-- `mac_os_text_menu.rs`: the 7 text menu commands (`0..6`) produce distinct bit positions. -/

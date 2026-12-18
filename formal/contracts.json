@@ -13106,7 +13106,7 @@
       "id": "src.ferro_ui_controls.flyouts_menu_flyout_property_slot_precedence",
       "file": "src/FerroUI.Controls/flyouts/menu_flyout.rs",
       "law": "FerroLean.Src.FerroUIControls.FlyoutsFiles.flyouts_menu_flyout_property_slot_precedence",
-      "pattern": "FerroObjectImplExt,\\ FerroProperty,\\ FerroPropertyChangedEventArgs,\\ Nullable,\\ Ref,\\ StyledElement,\\ StyledProperty"
+      "pattern": "FerroObjectImplExt,\\ FerroProperty,\\ FerroPropertyChangedEventArgs,\\ Nullable,\\ Rect,\\ Ref,\\ StyledElement,\\ StyledProperty"
     },
     {
       "id": "src.ferro_ui_controls.flyouts_menu_flyout_presenter_property_slot_precedence",

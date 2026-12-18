@@ -26,18 +26,26 @@ def MenuToggleType.code : MenuToggleType → Nat
   | .none => 0 | .checkBox => 1 | .radio => 2
 
 def MenuToggleType.ofCode : Nat → Option MenuToggleType
-  | 0 => some .none | 1 => some .checkBox | 2 => some .radio | _ => none
+  | 0 => some .none | 1 => some .checkBox | 2 => some .radio | _ => Option.none
 
 /-- `i_platform_menu_impl.rs`: `PlatformMenuKind` and `PlatformMenuToggleType`
     discriminants are contiguous `0..2` and roundtrip cleanly. -/
 theorem menu_kind_and_toggle_codes_roundtrip (k : MenuKind) (t : MenuToggleType) (n : Nat) (h : 2 < n) :
     MenuKind.ofCode k.code = some k ∧
-    MenuKind.ofCode n = none ∧
+    MenuKind.ofCode n = Option.none ∧
     MenuToggleType.ofCode t.code = some t ∧
-    MenuToggleType.ofCode n = none := by
+    MenuToggleType.ofCode n = Option.none := by
   refine ⟨by cases k <;> rfl, ?_, by cases t <;> rfl, ?_⟩
-  · match n, h with | n + 3, _ => rfl
-  · match n, h with | n + 3, _ => rfl
+  · rcases n with _ | _ | _ | m
+    · omega
+    · omega
+    · omega
+    · rfl
+  · rcases n with _ | _ | _ | m
+    · omega
+    · omega
+    · omega
+    · rfl
 
 /-- Default `IPlatformMenuImpl::show` returns `false`, leaving drawn flyout fallback active. -/
 def defaultShow (_entriesCount : Nat) : Bool := false
