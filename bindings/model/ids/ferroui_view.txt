@@ -181,3 +181,4 @@
 180	method ferroui_view::LinearGradient::opacity
 181	method ferroui_view::LinearGradient::spread_method
 182	method ferroui_view::LinearGradient::to_brush
+183	function ferroui_view::sleep
