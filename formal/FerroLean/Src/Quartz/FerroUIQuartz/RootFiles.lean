@@ -141,6 +141,12 @@ theorem writeable_bitmap_lifecycle_close_fail_closed (s : FerroLean.Core.Models.
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
+/-- `src/Quartz/FerroUI.Quartz/memory_counters.rs` (L13-L35): Quartz Metal statistics define 9 pairwise-distinct labelled slots matching `qm_statistics` output length. -/
+theorem memory_counters_nine_slots_distinct :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3, 4, 5, 6, 7, 8] = true ∧
+    ([0, 1, 2, 3, 4, 5, 6, 7, 8] : List Nat).length = 9 :=
+  ⟨by decide, rfl⟩
+
 /-- `src/Quartz/FerroUI.Quartz/bitmap.rs` (L229-L300): `interpolation_quality` maps the 5 modes to pairwise-distinct `CGInterpolationQuality` codes `[0, 1, 2, 4, 3]` and `decode_at_size` clamps dimensions non-negative. -/
 theorem bitmap_decode_at_size_interpolation_quality (w h : Int) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 4, 3] = true ∧

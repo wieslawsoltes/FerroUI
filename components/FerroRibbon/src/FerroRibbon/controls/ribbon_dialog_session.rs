@@ -151,7 +151,7 @@ impl RibbonDialogSession {
                     session.resize();
                     session.schedule_input_pane_adjustment();
                 }
-            }));
+            }).detach());
         let weak = Rc::downgrade(&this);
         this.subscriptions.borrow_mut().push(
             owner
