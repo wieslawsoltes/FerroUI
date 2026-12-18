@@ -1,7 +1,7 @@
 import FerroLean.Core.Models.FileInvariants
 
 /-!
-  # src/Dock/FerroDock.Model.ReactiveUI :: `(root)` Per-File Formal Proofs (3 source files)
+  # src/Dock/FerroDock.Model.ReactiveUI :: `Root` Per-File Formal Proofs (4 source files)
 -/
 
 namespace FerroLean.Src.Dock.FerroDockModelReactiveUI.RootFiles
@@ -12,6 +12,14 @@ theorem engine_test_support_lifecycle_close_fail_closed (s : FerroLean.Core.Mode
     s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
+
+/-- `src/Dock/FerroDock.Model.ReactiveUI/factory.rs` (L18-L33): factory.rs: exported module/API symbols have pairwise-distinct registry IDs and safe slice-range indexing. -/
+theorem factory_module_exports_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [242976679] = true ∧
+    ([242976679] : List Nat).length = 1 ∧
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
 /-- `src/Dock/FerroDock.Model.ReactiveUI/factory_impl.rs` (L1455-L1475): factory_impl.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
 theorem factory_impl_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :

@@ -101,6 +101,12 @@ jobs:
         with:
           # Shared with the Pages workflow, which builds the same site.
           cache-key: browser
+      # The compiler warnings of this job (docs/ci.md, "Compiler warnings"): from here on, every
+      # compilation of a member of the workspace keeps its diagnostics for the last step.
+      - uses: ./.github/actions/warnings-gate
+        with:
+          step: setup
+          job: browser-sites
       - name: Script module (type check, lint, bundle, pixel and text input tests)
         run: |
           node scripts/browser/build-webapp.mjs build
@@ -267,6 +273,13 @@ jobs:
           path: target/browser/size-report
           if-no-files-found: error
           retention-days: 7
+      # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
+      - name: Compiler warnings
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/warnings-gate
+        with:
+          step: check
+          job: browser-sites
 
   # The build with threads (docs/porting/browser-render-worker.md, "B2.8"): the UI on the thread of
   # the page, the compositor and Skia on a render thread. A job of its own, beside the one above and
@@ -290,6 +303,12 @@ jobs:
           # Shared with the Pages workflow, which builds the same sites.
           cache-key: browser
           threads: true
+      # The compiler warnings of this job (docs/ci.md, "Compiler warnings"): from here on, every
+      # compilation of a member of the workspace keeps its diagnostics for the last step.
+      - uses: ./.github/actions/warnings-gate
+        with:
+          step: setup
+          job: browser-threads
       # The script module is shared by all five sites. Validate it once, then each assembly
       # verifies that the sources, installed dependencies and emitted files remain identical.
       - name: Script module (type check, lint, bundle)
@@ -359,6 +378,13 @@ jobs:
             target/browser-threads/control-catalog-browser
           if-no-files-found: error
           retention-days: 1
+      # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
+      - name: Compiler warnings
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/warnings-gate
+        with:
+          step: check
+          job: browser-threads
 
   # The site that is published carries both modules, and its host page chooses one before it requests
   # either (scripts/browser/threads/ferroui-loader.js). Composed here from the sites of the two jobs
