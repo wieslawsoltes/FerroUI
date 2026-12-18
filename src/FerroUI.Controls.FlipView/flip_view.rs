@@ -177,7 +177,7 @@ impl FlipView {
             if !this.is_pointer_over_button() {
                 this.hide_buttons();
             }
-        });
+        }).detach();
         // The subscription lasts as long as the timer, which the control owns.
         std::mem::forget(subscription);
         timer

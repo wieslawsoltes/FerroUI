@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use super::{Dispatcher, DispatcherOperation, DispatcherPriority};
-use crate::reactive::{Disposable, IDisposable, Subscription};
+use crate::reactive::{Disposable, Subscription};
 use crate::utilities::HandlerList;
 use crate::BoxedValue;
 
@@ -239,15 +239,16 @@ impl DispatcherTimer {
     }
 
     /// Occurs when the specified timer interval has elapsed and the timer is
-    /// enabled.
-    pub fn tick(&self, handler: impl Fn(&DispatcherTimer) + 'static) -> Rc<dyn IDisposable> {
+    /// enabled. Dropping the returned guard removes the handler (#1911);
+    /// [`Subscription::detach`] keeps it for the life of the timer.
+    pub fn tick(&self, handler: impl Fn(&DispatcherTimer) + 'static) -> Subscription {
         let token = self.tick.add(Rc::new(handler));
         let timer = self.weak_self.clone();
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             if let Some(timer) = timer.upgrade() {
                 timer.tick.remove(token);
             }
-        })
+        }))
     }
 
     /// Any data that the caller wants to pass along with the timer.
