@@ -23,7 +23,7 @@ done < "$ARCHIVE/share/ferroui/emcc-flags.txt"
 
 em++ -O2 \
   -I"$ARCHIVE/include" \
-  "$ARCHIVE/share/ferroui/samples/browser_hello.c" \
+  -x c "$ARCHIVE/share/ferroui/samples/browser_hello.c" -x none \
   "$ARCHIVE/lib/libferroui.a" \
   "${FLAGS[@]}" \
   -sEXPORTED_FUNCTIONS=_ferro_browser_sample_start,_malloc,_free \

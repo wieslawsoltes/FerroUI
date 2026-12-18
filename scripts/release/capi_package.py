@@ -81,6 +81,7 @@ WASM_BY_USE_FEATURES = ["--no-default-features", "--features", "browser"]
 # Base Emscripten link flags required to link `libferroui.a` into a browser ES module matching
 # `.cargo/config.toml` and `ferroui.js` / `ferroui-loader.js`.
 WASM_EMCC_BASE_FLAGS = (
+    "-fwasm-exceptions",
     "-mbulk-memory",
     "-mmutable-globals",
     "-msign-ext",

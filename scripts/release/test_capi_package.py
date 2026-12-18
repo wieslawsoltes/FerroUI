@@ -231,6 +231,7 @@ class WasmBrowserPackageTests(unittest.TestCase):
 
     def test_wasm_emcc_flags_include_required_browser_and_native_flags(self):
         flags = package.wasm_emcc_flags(["-lGL", "-sWASM_BINDGEN", "-lm"])
+        self.assertIn("-fwasm-exceptions", flags)
         self.assertIn("-sWASM_BINDGEN", flags)
         self.assertIn("-sMODULARIZE", flags)
         self.assertIn("-sEXPORT_ES6", flags)
