@@ -799,13 +799,13 @@ fn getZIndex(object) = ferro_get_i64_or(object: object, property: 1151, fallback
 // [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
 // with the class where the build looks properties up by name.
 fn isTextScaleFactorEnabled(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1160, value: value)
+    let _ = ferro_set_bool(object: object, property: 1162, value: value)
     object
 }
 // getIsTextScaleFactorEnabled(object: int) -> bool: reads IsTextScaleFactorEnabled
 // (ContentPresenter, FontIconSource, RichTextBlock, TemplatedControl, TextBlock); the fallback
 // of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getIsTextScaleFactorEnabled(object) = ferro_get_bool_or(object: object, property: 1160, fallback: false)
+fn getIsTextScaleFactorEnabled(object) = ferro_get_bool_or(object: object, property: 1162, fallback: false)
 
 // ---- events --------------------------------------------------------------------------------
 

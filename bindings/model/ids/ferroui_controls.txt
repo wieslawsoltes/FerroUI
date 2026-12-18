@@ -6507,3 +6507,16 @@
 6506	method ferroui_controls::NavigationView::set_shoulder_navigation_enabled
 6507	method ferroui_controls::NavigationView::is_title_bar_auto_padding_enabled
 6508	method ferroui_controls::NavigationView::set_is_title_bar_auto_padding_enabled
+6509	method ferroui_controls::presenters::ContentPresenter::is_text_scale_factor_enabled
+6510	method ferroui_controls::presenters::ContentPresenter::set_is_text_scale_factor_enabled
+6511	method ferroui_controls::primitives::TemplatedControl::is_text_scale_factor_enabled
+6512	method ferroui_controls::primitives::TemplatedControl::set_is_text_scale_factor_enabled
+6513	method ferroui_controls::FontIconSource::is_text_scale_factor_enabled
+6514	method ferroui_controls::FontIconSource::set_is_text_scale_factor_enabled
+6515	method ferroui_controls::AppBuilder::with_controls_text_scaling
+6516	method ferroui_controls::documents::TextElement::is_text_scale_factor_enabled
+6517	method ferroui_controls::documents::TextElement::set_is_text_scale_factor_enabled
+6518	method ferroui_controls::TextBlock::is_text_scale_factor_enabled
+6519	method ferroui_controls::TextBlock::set_is_text_scale_factor_enabled
+6520	method ferroui_controls::RichTextBlock::is_text_scale_factor_enabled
+6521	method ferroui_controls::RichTextBlock::set_is_text_scale_factor_enabled

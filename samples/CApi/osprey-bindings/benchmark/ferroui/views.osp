@@ -221,7 +221,7 @@ fn widthText(value) = AttrText { attrTextProperty: 1128, attrTextValue: value }
 fn zIndex(value) = AttrInteger { attrIntegerProperty: 1151, attrIntegerValue: value }
 // isTextScaleFactorEnabled(value: bool) -> Attr<M>: sets IsTextScaleFactorEnabled
 // (ContentPresenter, FontIconSource, RichTextBlock, TemplatedControl, TextBlock).
-fn isTextScaleFactorEnabled(value) = AttrBool { attrBoolProperty: 1160, attrBoolValue: value }
+fn isTextScaleFactorEnabled(value) = AttrBool { attrBoolProperty: 1162, attrBoolValue: value }
 
 // ---- attributes of events ------------------------------------------------------------------
 
