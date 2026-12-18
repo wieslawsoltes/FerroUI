@@ -63,7 +63,7 @@ ferroui_base::ferro_overrides! {
                 if let Some(trigger) = trigger.upgrade() {
                     trigger.timer_tick();
                 }
-            });
+            }).detach();
 
             // Listen to the global events on the top level.
             let trigger = this.to_ref().downgrade();
