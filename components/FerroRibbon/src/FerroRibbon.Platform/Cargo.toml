@@ -6,7 +6,6 @@ edition = "2024"
 rust-version = "1.93"
 license = "MIT"
 repository.workspace = true
-homepage.workspace = true
 readme.workspace = true
 categories.workspace = true
 keywords = ["gui", "ui", "ribbon", "xaml", "controls"]

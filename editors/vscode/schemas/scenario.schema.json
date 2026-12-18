@@ -1,0 +1,207 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "FerroUI visual test scenario",
+  "description": "Versioned native UI interaction and visual baseline scenario for FerroUI Designer.",
+  "type": "object",
+  "required": ["version", "name", "document", "steps"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "description": "Scenario format version (currently 1)."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Display name shown in Test Explorer and scenario reports."
+    },
+    "document": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Relative path from the scenario file to the target .xaml or .rs view."
+    },
+    "viewport": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Native preview viewport dimensions and theme.",
+      "properties": {
+        "width": { "type": "integer", "minimum": 1, "default": 800 },
+        "height": { "type": "integer", "minimum": 1, "default": 520 },
+        "dark": { "type": "boolean", "default": false }
+      }
+    },
+    "caret": {
+      "$ref": "#/definitions/position",
+      "description": "Zero-based source caret position selecting an rsx! block in Rust files."
+    },
+    "prototype": {
+      "type": ["object", "null"],
+      "required": ["stageSet", "flow"],
+      "additionalProperties": false,
+      "description": "Optional interactive prototype flow configuration backed by a .ferrostages file.",
+      "properties": {
+        "stageSet": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Relative path to the saved .ferrostages stage set."
+        },
+        "flow": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Prototype flow name inside the stage set."
+        },
+        "capture": {
+          "enum": ["activeLayer", "artboard"],
+          "default": "activeLayer",
+          "description": "Whether screenshots capture only the active layer or the full artboard."
+        },
+        "sources": {
+          "type": "object",
+          "description": "Remap saved stage source URIs to workspace documents.",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["path"],
+            "additionalProperties": false,
+            "properties": {
+              "path": { "type": "string", "minLength": 1 },
+              "caret": {
+                "oneOf": [
+                  { "$ref": "#/definitions/position" },
+                  { "type": "null" }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Ordered user interactions, assertions, and screenshot checks.",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["action", "name"],
+            "additionalProperties": false,
+            "properties": {
+              "action": { "const": "activateLink" },
+              "name": { "type": "string", "minLength": 1, "description": "Prototype link name to activate." }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["action", "name"],
+            "additionalProperties": false,
+            "properties": {
+              "action": { "const": "expectStage" },
+              "name": { "type": "string", "minLength": 1, "description": "Expected active prototype stage name." }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["action"],
+            "additionalProperties": false,
+            "properties": {
+              "action": { "const": "expectOverlay" },
+              "name": { "type": ["string", "null"], "description": "Expected active overlay stage name, or null when dismissed." }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["action", "selector"],
+            "additionalProperties": false,
+            "properties": {
+              "action": { "const": "click" },
+              "selector": { "type": "string", "minLength": 1, "description": "Control selector (for example #SubmitButton)." }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["action", "selector", "text"],
+            "additionalProperties": false,
+            "properties": {
+              "action": { "const": "typeText" },
+              "selector": { "type": "string", "minLength": 1 },
+              "text": { "type": "string" }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["action", "selector", "key"],
+            "additionalProperties": false,
+            "properties": {
+              "action": { "const": "pressKey" },
+              "selector": { "type": "string", "minLength": 1 },
+              "key": { "type": "string", "minLength": 1 }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["action", "key"],
+            "additionalProperties": false,
+            "properties": {
+              "action": { "const": "pressActiveKey" },
+              "key": { "type": "string", "minLength": 1, "description": "Key gesture dispatched to the currently focused control." }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["action", "name", "role"],
+            "additionalProperties": false,
+            "properties": {
+              "action": { "const": "expectFocus" },
+              "name": { "type": "string" },
+              "role": { "type": "string", "minLength": 1 }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["action", "selector", "property", "value"],
+            "additionalProperties": false,
+            "properties": {
+              "action": { "const": "expectProperty" },
+              "selector": { "type": "string", "minLength": 1 },
+              "property": { "type": "string", "minLength": 1 },
+              "value": { "type": ["string", "boolean", "number", "null"] }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["action", "name", "role"],
+            "additionalProperties": false,
+            "properties": {
+              "action": { "const": "expectAccessible" },
+              "name": { "type": "string" },
+              "role": { "type": "string", "minLength": 1 },
+              "automationId": { "type": ["string", "null"] }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["action", "baseline"],
+            "additionalProperties": false,
+            "properties": {
+              "action": { "const": "expectScreenshot" },
+              "baseline": { "type": "string", "minLength": 1, "description": "Relative PNG baseline path (for example Baselines/view.png)." },
+              "maxChangedPixels": { "type": "integer", "minimum": 0, "default": 0 },
+              "channelTolerance": { "type": "integer", "minimum": 0, "maximum": 255, "default": 0 }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "position": {
+      "type": "object",
+      "required": ["line", "character"],
+      "additionalProperties": false,
+      "properties": {
+        "line": { "type": "integer", "minimum": 0 },
+        "character": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

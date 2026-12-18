@@ -26,7 +26,7 @@ fn the_engine_clears_a_target_and_draws_rectangles() {
     builder.clear_target(progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 }).unwrap();
     let brush = builder.add_solid_brush(progpu_native_color { r: 0.0, g: 1.0, b: 0.0, a: 1.0 }, 1.0).unwrap();
     let primitive = progpu_native_analytic_primitive {
-        kind: PROGPU_NATIVE_PRIMITIVE_RECTANGLE as u32,
+        kind: PROGPU_NATIVE_PRIMITIVE_RECTANGLE,
         flags: 0,
         x: 10.0,
         y: 5.0,
@@ -57,7 +57,7 @@ fn a_retained_scene_renders_and_a_stable_frame_uploads_nothing() {
     builder.clear_target(progpu_native_color { r: 0.0, g: 0.0, b: 1.0, a: 1.0 }).unwrap();
     let brush = builder.add_solid_brush(progpu_native_color { r: 1.0, g: 1.0, b: 0.0, a: 1.0 }, 1.0).unwrap();
     let primitive = progpu_native_analytic_primitive {
-        kind: PROGPU_NATIVE_PRIMITIVE_ELLIPSE as u32,
+        kind: PROGPU_NATIVE_PRIMITIVE_ELLIPSE,
         flags: 0,
         x: 4.0,
         y: 4.0,
@@ -140,7 +140,7 @@ fn the_engine_renders_into_a_host_metal_texture_on_the_host_queue() {
     builder.clear_target(progpu_native_color { r: 0.0, g: 0.0, b: 1.0, a: 1.0 }).unwrap();
     let brush = builder.add_solid_brush(progpu_native_color { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }, 1.0).unwrap();
     let primitive = progpu_native_analytic_primitive {
-        kind: PROGPU_NATIVE_PRIMITIVE_RECTANGLE as u32,
+        kind: PROGPU_NATIVE_PRIMITIVE_RECTANGLE,
         flags: 0,
         x: 4.0,
         y: 4.0,
@@ -176,7 +176,7 @@ fn frame_counters_and_prewarm_leave_first_frame_zero_pipelines() {
     let color = progpu_native_color { r: 0.2, g: 0.6, b: 0.9, a: 1.0 };
     let brush = builder.add_solid_brush(color, 1.0).unwrap();
     let primitive = progpu_native_analytic_primitive {
-        kind: PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE as u32,
+        kind: PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE,
         flags: 0,
         x: 2.0,
         y: 2.0,
@@ -249,7 +249,9 @@ fn ray_tracing_renderer_runs_best_supported_tier_on_live_device() {
     let (w, h, rgba) = renderer.read_rgba8_blocking().expect("read_rgba8_blocking");
     assert_eq!((w, h), (96, 64));
     let lit_pixels = rgba
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .filter(|px| u16::from(px[0]) + u16::from(px[1]) + u16::from(px[2]) > 30)
         .count();
     assert!(

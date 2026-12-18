@@ -72,10 +72,7 @@ fn dependency_model_and_runtime_have_identical_settings_and_enum_facts() {
             let value = m.get(r).unwrap();
             assert_eq!(r.enum_to_value(value.as_ref()), Some(m.value));
             let roundtrip = r.enum_from_value(m.value).unwrap();
-            assert_eq!(
-                r.enum_to_value(roundtrip.as_ref()),
-                Some(m.value)
-            );
+            assert_eq!(r.enum_to_value(roundtrip.as_ref()), Some(m.value));
         }
     }
 }

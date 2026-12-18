@@ -705,3 +705,11 @@ panel semantics. These registrations reuse the same AST, document history, langu
 runtime preview; they do not introduce parallel serialization or transport stacks. HTTPS deployment
 uses the operator's domain/certificates and private storage directory. External editors can connect
 to the stdio LSP, automation to the existing MCP server, and collaborators to the isolated room host.
+
+## VS Code Designer
+
+The [FerroUI Designer VS Code extension](../../editors/vscode/README.md) embeds these same Rust
+engines (`ferroui-designer-language`, `ferroui-designer-preview`, and `ferroui-designer-rsx`) in
+VS Code for XAML and declarative `rsx!` visual editing, multi-stage comparisons, timeline motion
+authoring, app-hosted preview, hot reload, live app inspection, and editor MCP tooling. See the
+[VS Code user guide](vscode/README.md) for installation, workflows, settings, and testing.

@@ -59,8 +59,9 @@ calendar-systems = ["dep:icu_calendar", "dep:icu_datetime"]
 # The unit tests look the types of this crate up by name, which needs the tables of types
 # (`type-tables`): without it, testing this crate alone (`cargo test -p ferroui-controls`) would
 # register none of them (#566). `full-themes` includes it and keeps every unit of a theme a test
-# loads by URI (#568).
-ferroui-base = { workspace = true, features = ["testing", "full-themes"] }
+# loads by URI (#568). The trackpad gestures of the wheel events (`trackpad-scroll`) for the tests
+# of the elastic edges of the scroll viewers.
+ferroui-base = { workspace = true, features = ["testing", "full-themes", "trackpad-scroll"] }
 
 [build-dependencies]
 # The source scanner and the export of the type model: the standard library and `syn`, nothing of the

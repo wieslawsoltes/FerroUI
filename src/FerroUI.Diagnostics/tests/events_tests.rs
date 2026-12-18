@@ -562,3 +562,30 @@ fn the_top_level_of_an_input_root_is_found_through_its_host() {
     let top_level = crate::diagnostics::views::top_level_of_root(&*input_root).expect("the top level of the root");
     assert!(top_level.ptr_eq(&root.clone().upcast::<TopLevel>()));
 }
+
+#[test]
+fn the_memory_tab_shows_the_labelled_counters_and_the_visual_tree() {
+    // #1909.
+    crate::register_types();
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let root = StackPanel::new();
+    root.children().add(&TextBlock::new());
+    root.children().add(&TextBlock::new());
+    let vm = MainViewModel::new(root.clone().upcast());
+
+    vm.set_selected_tab(MainViewModel::MEMORY_TAB);
+    assert_eq!(MainViewModel::MEMORY_TAB, vm.selected_tab());
+    let page = vm.memory_page();
+    let content = vm.content().expect("the view of the page");
+    assert!(content.downcast_ref::<Ref<Control>>().is_some_and(|view| *view == page.view()));
+    // The same page when the tab is selected again.
+    vm.set_selected_tab(0);
+    vm.set_selected_tab(MainViewModel::MEMORY_TAB);
+    assert!(Rc::ptr_eq(&page, &vm.memory_page()));
+
+    let report = crate::diagnostics::views::MemoryPage::report(&root);
+    assert!(report.contains("Bitmaps\n  Live bitmaps: "), "{report}");
+    assert!(report.contains("Visual tree\n  Visuals: 3\n"), "{report}");
+    assert!(report.contains("  TextBlock: 2\n"), "{report}");
+    vm.dispose();
+}

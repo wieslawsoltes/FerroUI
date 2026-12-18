@@ -1059,7 +1059,8 @@ impl Serializer {
     }
 
     fn written(&mut self, length: i32) {
-        self.current.as_mut().expect("written without a document").digested += length;
+        let doc = self.current.as_mut().expect("written without a document");
+        doc.digested = doc.digested.checked_add(length).expect("BSON document length overflow");
     }
 
     fn write_document(&mut self, document: &ValueRef<'_>) -> Result<(), Error> {
@@ -1928,7 +1929,19 @@ impl<'r, 'a> Deserializer<'r, 'a> {
 
     /// `Read(int read)`.
     fn read_count(&mut self, read: i32) -> Result<(), Error> {
-        self.current.as_mut().ok_or(Error::NullReference)?.digested += read;
+        let doc = self.current.as_mut().ok_or(Error::NullReference)?;
+        // FerroLean: remote_bson_checked_advance_safe
+        if read < 0 {
+            return Err(Error::Overflow(format!("Negative BSON read advance: {read}")));
+        }
+        let next = doc
+            .digested
+            .checked_add(read)
+            .ok_or_else(|| Error::Overflow("BSON document digested byte count overflowed i32".to_string()))?;
+        if doc.length <= 0 || next >= doc.length {
+            return Err(Error::EndOfStream);
+        }
+        doc.digested = next;
         Ok(())
     }
 
@@ -2180,8 +2193,14 @@ impl<'r, 'a> Deserializer<'r, 'a> {
 
     fn read_binary(&mut self) -> Result<Value, Error> {
         let length = self.reader.read_int32()?;
+        if length < 0 {
+            return Err(Error::Argument("Non-negative number required. (Parameter 'count')".to_string()));
+        }
         let sub_type = self.reader.read_byte()?;
-        self.read_count(5i32.wrapping_add(length))?;
+        let advance = 5i32
+            .checked_add(length)
+            .ok_or_else(|| Error::Overflow("BSON binary length overflowed i32".to_string()))?;
+        self.read_count(advance)?;
         if sub_type == 2 {
             let count = self.reader.read_int32()?;
             return Ok(Value::ByteArray(self.reader.read_bytes(count)?));
@@ -2207,9 +2226,15 @@ impl<'r, 'a> Deserializer<'r, 'a> {
 
     fn read_string(&mut self) -> Result<String, Error> {
         let length = self.reader.read_int32()?;
-        let buffer = self.reader.read_bytes(length.wrapping_sub(1))?; //todo: again, look at fragmentation prevention
+        if length <= 0 {
+            return Err(Error::Argument("Non-negative number required. (Parameter 'count')".to_string()));
+        }
+        let buffer = self.reader.read_bytes(length - 1)?; //todo: again, look at fragmentation prevention
         self.reader.read_byte()?; //null;
-        self.read_count(4i32.wrapping_add(length))?;
+        let advance = 4i32
+            .checked_add(length)
+            .ok_or_else(|| Error::Overflow("BSON string length overflowed i32".to_string()))?;
+        self.read_count(advance)?;
 
         Ok(String::from_utf8_lossy(&buffer).into_owned())
     }

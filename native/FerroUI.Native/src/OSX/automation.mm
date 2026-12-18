@@ -333,13 +333,15 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 - (NSString *)accessibilityHelp
 {
     // The help text, then the full description (AutomationProperties.FullDescription): the peer
-    // composes them, as NSAccessibility has one help text.
-    return GetNSStringAndRelease(_peer->GetHelpText());
+    // composes them, as NSAccessibility has one help text. No help text, which the peer reports
+    // as an empty one, stays nil, as for AppKit's own views.
+    return GetNonEmptyNSStringAndRelease(_peer->GetHelpText());
 }
 
 - (NSString *)accessibilityPlaceholderValue
 {
-    return GetNSStringAndRelease(_peer->GetPlaceholderText());
+    // No placeholder stays nil, as for AppKit's own text fields (see accessibilityHelp).
+    return GetNonEmptyNSStringAndRelease(_peer->GetPlaceholderText());
 }
 
 - (id)accessibilityValue
@@ -918,9 +920,12 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 {
     NSAccessibilityPostNotification(self, @"AXLiveRegionChanged" /* kAXLiveRegionChangedNotification */);
 
-    // Announce the new string
+    // Announce the new string. A cleared live region posts the change above but announces
+    // nothing: an announcement of an empty string has nothing to read, and a nil one would raise
+    // in the user info below. A FerroUI change.
     ComPtr<IFrnString> name(_peer->GetName(), true);
-    if (name != nullptr)
+    NSString* announcement = GetNSStringWithoutRelease(name);
+    if (announcement.length != 0)
     {
         NSAccessibilityPriorityLevel priority = NSAccessibilityPriorityLow;
         switch (_peer->GetLiveSetting())
@@ -936,7 +941,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
         }
 
         NSDictionary <NSString *, id> *userInfo = @{
-            NSAccessibilityAnnouncementKey: GetNSStringWithoutRelease(name),
+            NSAccessibilityAnnouncementKey: announcement,
             NSAccessibilityPriorityKey: @(priority)
         };
 
