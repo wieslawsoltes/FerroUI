@@ -1160,7 +1160,7 @@ impl TemplatedControlImpl for NavigationView {
                         }
                     }
                 }
-            }));
+            }).detach());
         }
         *this.parts.borrow_mut() = parts;
         this.rebuild_items(false);
@@ -2051,7 +2051,7 @@ impl NavigationView {
                     owner.item_expansion_changed(&item);
                 }
             }
-        });
+        }).detach();
         self.item_subscriptions.borrow_mut().push(Subscription::new(property));
         if let Some(item) = entry.container.cast::<NavigationViewItem>() {
             // Each realized container is observed itself: the children in a popup have a route of

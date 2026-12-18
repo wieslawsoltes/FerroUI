@@ -28,7 +28,7 @@ pub(super) fn read(workspace: &std::path::Path) -> Vec<Enum> {
     options.extern_crates = [
         "ferroui_system",
         "ferroui_reactiveui",
-        "ferrodock_controls_recycling_model",
+        "ferrodock_model::recycling",
     ]
     .into_iter()
     .map(str::to_owned)
