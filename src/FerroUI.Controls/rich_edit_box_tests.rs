@@ -1582,7 +1582,7 @@ fn rich_edit_selection_changing_cancellation_preserves_selection_and_properties(
         ) {
             count.set(count.get() + 1);
         }
-    });
+    }).detach();
     editor.select(4, 2);
     assert_eq!(&*proposals.borrow(), &[(1, 3)]);
     assert_eq!(editor.editor().selection(), EditorSelection::caret(1));
@@ -2817,7 +2817,7 @@ fn rich_edit_owned_context_flyout_preserves_focused_selection_and_owner_identity
                 let brush = editor.active_selection_brush().unwrap();
                 count.set(brush.as_solid_color_brush().unwrap().color() == Colors::RED);
             }
-        });
+        }).detach();
         flyout.show_at(&editor);
         checking.set(false);
         assert!(

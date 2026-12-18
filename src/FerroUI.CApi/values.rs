@@ -147,7 +147,7 @@ pub(crate) fn set_text_to(object: &Ref<FerroObject>, property: Property, text: &
             set_untyped(object, property, Some(text_value(type_id, text)?), "the text")
         }
         Property::Plain(property) => {
-            let value = text_value((property.type_)().id(), text)?;
+            let value = text_value_with_markup((property.value_markup)().or_else(|| value_markup((property.type_)().id())), text)?;
             set_plain(object, property, Some(value), "the text")
         }
     }
@@ -157,6 +157,26 @@ pub(crate) fn set_text_to(object: &Ref<FerroObject>, property: Property, text: &
 /// enumeration, the value its type parses from text, or the text.
 pub(crate) fn text_value(type_id: TypeId, text: &str) -> Result<BoxedValue> {
     if let Some(markup) = value_markup(type_id) {
+        return text_value_with_markup(Some(markup), text);
+    }
+    // In by-use mode (`type-tables` off), `IBrush` is a trait object whose `MarkupType` is not
+    // registered by `Property::register`; parse brushes directly so `ferro_set_str` /
+    // `ferro_frame_str` work for brush properties on registered classes (#2374) without pulling
+    // heavy interface parsers (such as `IEffect`) into `FerroUI.Base`.
+    if type_id == TypeId::of::<Option<Rc<dyn ferroui_base::media::IBrush>>>() {
+        if let Ok(brush) = ferroui_base::media::Brush::parse(text) {
+            return Ok(Rc::new(Some(brush)));
+        }
+    } else if type_id == TypeId::of::<Rc<dyn ferroui_base::media::IBrush>>() {
+        if let Ok(brush) = ferroui_base::media::Brush::parse(text) {
+            return Ok(Rc::new(brush));
+        }
+    }
+    Ok(Rc::new(text.to_owned()))
+}
+
+fn text_value_with_markup(markup: Option<&'static MarkupType>, text: &str) -> Result<BoxedValue> {
+    if let Some(markup) = markup {
         if let Some(member) = markup.find_enum_member(text.trim(), true) {
             if let Some(value) = member.get(markup) {
                 return Ok(value);

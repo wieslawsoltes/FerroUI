@@ -419,7 +419,7 @@ fn a_due_timer_runs_in_the_place_where_it_was_started_among_the_jobs_of_its_prio
     let _tick = timer.tick(move |timer| {
         l.push("tick");
         timer.stop();
-    });
+    }).detach();
     timer.start();
     dispatcher.post_local(log.add("posted after the timer started"), DispatcherPriority::NORMAL);
     dispatcher.post_local(log.add("render"), DispatcherPriority::RENDER);
@@ -449,7 +449,7 @@ fn a_timer_that_becomes_due_during_a_job_runs_before_the_next_job_of_its_priorit
     let _tick = timer.tick(move |timer| {
         l.push("tick");
         timer.stop();
-    });
+    }).detach();
     timer.start();
     let (l, clock) = (log.clone(), impl_.clone());
     dispatcher.post_local(

@@ -20,6 +20,10 @@ use std::process::Command;
 ///   (`tables_of_the_target`).
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rustc-check-cfg=cfg(ferro_memory_diagnostics)");
+    if env::var_os("DEP_FERROUI_BASE_XAML_MEMORY_DIAGNOSTICS").is_some() {
+        println!("cargo:rustc-cfg=ferro_memory_diagnostics");
+    }
     println!("cargo:rustc-check-cfg=cfg(ferro_skia_ganesh_gl)");
     println!("cargo:rustc-check-cfg=cfg(ferro_skia_vulkan)");
     // Given by the application with `RUSTFLAGS="--cfg ferro_skia_apple_ganesh"`: the manifest then
