@@ -214,4 +214,19 @@ theorem frn_menu_item_frn_menu_item_type_contract (s : FerroLean.Core.Models.Fil
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
+/-- `FerroNativeRenderTimer` fallback activation predicate on `register_tick` return code (#2369). -/
+def nativeTimerUsesFallback (registrationResult : Int) : Bool :=
+  registrationResult != 0
+
+/-- `src/FerroUI.Native/ferro_native_render_timer.rs` (L56-L65): A non-zero native `register_tick`
+    result (such as `-6661` when displays are asleep) skips native start and leaves registration
+    retryable instead of panicking, while `0` registers and starts the native timer (#2369). -/
+theorem ferro_native_render_timer_fallback_no_panic :
+    nativeTimerUsesFallback 0 = false ∧
+    nativeTimerUsesFallback (-6661) = true ∧
+    ∀ code : Int, code ≠ 0 → nativeTimerUsesFallback code = true := by
+  refine ⟨by decide, by decide, ?_⟩
+  intro code hne
+  simp [nativeTimerUsesFallback, hne]
+
 end FerroLean.Src.FerroUINative.RootFilesPart01

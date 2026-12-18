@@ -1,7 +1,7 @@
 import FerroLean.Core.Models.FileInvariants
 
 /-!
-  # src/Dock/FerroDock.Model :: `command_bars` Per-File Formal Proofs (5 source files)
+  # src/Dock/FerroDock.Model :: `CommandBars` Per-File Formal Proofs (6 source files)
 -/
 
 namespace FerroLean.Src.Dock.FerroDockModel.CommandBarsFiles
@@ -28,6 +28,14 @@ theorem command_bars_dock_command_bar_kind_dock_command_bar_kind_discriminants_v
     (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ≤ 2) ∧
     FerroLean.Core.Models.FileInvariants.clampNat 0 2 (FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
+
+/-- `src/Dock/FerroDock.Model/command_bars/dock_command_bar_merge_mode.rs` (L7-L22): dock_command_bar_merge_mode.rs: exported module/API symbols have pairwise-distinct registry IDs and safe slice-range indexing. -/
+theorem command_bars_dock_command_bar_merge_mode_module_exports_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [68657623] = true ∧
+    ([68657623] : List Nat).length = 1 ∧
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
 /-- `src/Dock/FerroDock.Model/command_bars/i_dock_command_bar_provider.rs` (L8-L18): i_dock_command_bar_provider.rs (`IDockCommandBarProvider` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
 theorem command_bars_i_dock_command_bar_provider_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :

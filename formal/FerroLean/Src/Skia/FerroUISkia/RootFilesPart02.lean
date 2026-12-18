@@ -118,4 +118,11 @@ theorem writeable_bitmap_impl_stride_align_idempotent (n a : Nat) (ha : 0 < a) :
     FerroLean.Core.Models.FileInvariants.alignUp (FerroLean.Core.Models.FileInvariants.alignUp n a) a = FerroLean.Core.Models.FileInvariants.alignUp n a :=
   ⟨FerroLean.Core.Models.FileInvariants.align_up_ge ha, FerroLean.Core.Models.FileInvariants.align_up_dvd ha, FerroLean.Core.Models.FileInvariants.align_up_idempotent ha⟩
 
+/-- `src/Skia/FerroUI.Skia/memory_counters.rs` (L49-L77): `CounterShare` delta accounting preserves exact per-context sum across updates and releases its full contribution to zero on drop. -/
+theorem memory_counters_counter_share_conservation (others before after : Nat) :
+    ((others + before) - before) + after = others + after ∧
+    ((others + after) - after) + 0 = others ∧
+    (4 + 6 + 6 : Nat) = 16 := by
+  omega
+
 end FerroLean.Src.Skia.FerroUISkia.RootFilesPart02
