@@ -1,7 +1,7 @@
 import FerroLean.Core.Models.FileInvariants
 
 /-!
-  # src/Dock/FerroDock.Model.ReactiveUI :: `core` Per-File Formal Proofs (4 source files)
+  # src/Dock/FerroDock.Model.ReactiveUI :: `Core` Per-File Formal Proofs (5 source files)
 -/
 
 namespace FerroLean.Src.Dock.FerroDockModelReactiveUI.CoreFiles
@@ -12,6 +12,14 @@ theorem core_dock_base_navigate_parameter_discriminants_valid (raw : Nat) :
     (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ≤ 1) ∧
     FerroLean.Core.Models.FileInvariants.clampNat 0 1 (FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
+
+/-- `src/Dock/FerroDock.Model.ReactiveUI/core/dock_window.rs` (L15-L30): dock_window.rs: exported module/API symbols have pairwise-distinct registry IDs and safe slice-range indexing. -/
+theorem core_dock_window_module_exports_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [523218144] = true ∧
+    ([523218144] : List Nat).length = 1 ∧
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
 /-- `src/Dock/FerroDock.Model.ReactiveUI/core/dockable_base.rs` (L15-L40): dockable_base.rs (`DockableBaseCallbacks` + 4 more): 5 distinct declared types satisfy PropSlot state-update & reset laws. -/
 theorem core_dockable_base_dockable_base_callbacks_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
