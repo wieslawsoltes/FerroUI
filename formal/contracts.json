@@ -10901,10 +10901,22 @@
       "pattern": "enum\\ VisualStateDisplayMode\\ \\{"
     },
     {
+      "id": "src.ferro_ui_controls.navigation_view_title_bar_auto_padding",
+      "file": "src/FerroUI.Controls/navigation_view.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_pane_shadow_and_title_bar_padding_postconditions",
+      "pattern": "pub fn is_title_bar_auto_padding_enabled\\(&self\\) -> bool"
+    },
+    {
       "id": "src.ferro_ui_controls.navigation_view_events_navigation_view_display_mode_discriminants_valid",
       "file": "src/FerroUI.Controls/navigation_view_events.rs",
       "law": "FerroLean.Src.FerroUIControls.RootFilesPart04.navigation_view_events_navigation_view_display_mode_discriminants_valid",
       "pattern": "pub\\ enum\\ NavigationViewDisplayMode\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls.navigation_view_shoulder_nav_enum",
+      "file": "src/FerroUI.Controls/navigation_view_events.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "pub enum NavigationViewShoulderNavigationEnabled \\{"
     },
     {
       "id": "src.ferro_ui_controls.navigation_view_item_property_slot_precedence",
@@ -19966,6 +19978,13 @@
       "file": "src/FerroUI.Base/input/key.rs",
       "law": "FerroLean.Src.FerroUIBase.InputFilesPart03.input_key_key_discriminants_valid",
       "pattern": "pub\\ enum\\ Key\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_base.gamepad_shoulder_keys",
+      "file": "src/FerroUI.Base/input/key.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "GamepadLeftShoulder = 200000,[\\s\\S]*?GamepadRightShoulder = 200001,",
+      "dotall": true
     },
     {
       "id": "src.ferro_ui_base.input_key_binding_property_slot_precedence",
@@ -38817,6 +38836,13 @@
       "pattern": "pub\\ enum\\ Key\\ \\{"
     },
     {
+      "id": "src.ferro_ui_remote_protocol.gamepad_shoulder_keys",
+      "file": "src/FerroUI.Remote.Protocol/input/key.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "GamepadLeftShoulder = 200000,[\\s\\S]*?GamepadRightShoulder = 200001,",
+      "dotall": true
+    },
+    {
       "id": "src.micro_com_code_generator.ast_idl_type_contract",
       "file": "src/tools/MicroCom.CodeGenerator/ast.rs",
       "law": "FerroLean.Src.Tools.MicroComCodeGenerator.RootFiles.ast_idl_type_contract",
@@ -47379,6 +47405,13 @@
       "pattern": "pub\\ const\\ BACK:\\ i32\\ =\\ 4;"
     },
     {
+      "id": "src.ferro_ui_android.gamepad_shoulder_keycodes",
+      "file": "src/Android/FerroUI.Android/platform/input/android_keyboard_device.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "pub const BUTTON_L1: i32 = 102;\\s*pub const BUTTON_R1: i32 = 103;",
+      "dotall": true
+    },
+    {
       "id": "src.ferro_ui_android.platform_input_edit_command_bounded_clamp_order_safe",
       "file": "src/Android/FerroUI.Android/platform/input/edit_command.rs",
       "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_input_edit_command_bounded_clamp_order_safe",
@@ -55161,6 +55194,12 @@
       "law": "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.Migration.winui_conditional_namespace_preserves_classification"
     },
     {
+      "id": "src.ferro_ui_markup_xaml_winui.shoulder_nav_migration",
+      "file": "src/Markup/FerroUI.Markup.Xaml.WinUI/importer/migration.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "\"NavigationViewShoulderNavigationEnabled\""
+    },
+    {
       "id": "src.ferro_ui_markup_xaml.indexer_move_notifies_all_shifted_indices",
       "file": "src/Markup/FerroUI.Markup.Xaml/markup_extensions/compiled_bindings/property_info_accessor_factory.rs",
       "pattern": "let\\s+lo\\s*=\\s*old_start\\.min\\(new_start\\);\\s*let\\s+hi\\s*=\\s*\\(old_start\\s*\\+\\s*old_count\\)\\.max\\(new_start\\s*\\+\\s*new_count\\);",
@@ -59754,6 +59793,84 @@
       "file": "src/FerroUI.Themes.Material/material_theme.rs",
       "law": "FerroLean.Src.FerroUIThemesMaterial.RootFilesPart01.material_theme_density_style_discriminants_valid",
       "pattern": "pub\\ fn\\ may_vary_by_theme\\(&self,\\ key:\\ &ResourceKey\\)\\ ->\\ bool"
+    },
+    {
+      "id": "src.ferro_ui_view.shoulder_navigation_enabled_builder",
+      "file": "src/FerroUI.View/generated/builders.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "fn shoulder_navigation_enabled<M>"
+    },
+    {
+      "id": "src.ferro_ui_controls.navigation_view_pane_shadow_depth",
+      "file": "src/FerroUI.Controls/navigation_view_pane_shadow.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_pane_shadow_and_title_bar_padding_postconditions",
+      "pattern": "pub\\(crate\\) const PANE_OVERLAY_SHADOW_DEPTH: f64 = 16\\.0;"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.build_module_exports_contract",
+      "file": "src/FerroUI.Controls.Map/build.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.build_module_exports_contract",
+      "pattern": "fn main\\(\\) \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.elements_map_element_discriminants_valid",
+      "file": "src/FerroUI.Controls.Map/elements.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.elements_map_element_discriminants_valid",
+      "pattern": "pub enum MapElement \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.geo_tile_size_and_max_latitude",
+      "file": "src/FerroUI.Controls.Map/geo.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.Root.controls_map_web_mercator_tile_bounds_and_zoom_clamped",
+      "pattern": "pub const TILE_SIZE: f64 = 256\\.0;"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.lib_module_exports_contract",
+      "file": "src/FerroUI.Controls.Map/lib.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.lib_module_exports_contract",
+      "pattern": "mod register_types;"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.map_control_rect_extents_nonneg",
+      "file": "src/FerroUI.Controls.Map/map_control.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.map_control_rect_extents_nonneg",
+      "pattern": "pub struct MapControl"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.register_types_module_exports_contract",
+      "file": "src/FerroUI.Controls.Map/register_types.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.register_types_module_exports_contract",
+      "pattern": "pub static ASSEMBLY: MarkupAssembly"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.rust_paths_module_exports_contract",
+      "file": "src/FerroUI.Controls.Map/rust_paths.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.rust_paths_module_exports_contract",
+      "pattern": "ferroui_base::ferro_rust_paths!"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.tiles_cache_capacity_and_subslice_safe",
+      "file": "src/FerroUI.Controls.Map/tiles.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.tiles_cache_capacity_and_subslice_safe",
+      "pattern": "pub struct TileSource \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.automation_scroll_peer_type_contract",
+      "file": "src/FerroUI.Controls.Map/automation.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.automation_scroll_peer_type_contract",
+      "pattern": "const SMALL_STEP: f64 = 64\\.0;"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.http_tile_loader_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Controls.Map/http.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.http_tile_loader_lifecycle_close_fail_closed",
+      "pattern": "pub struct HttpTileLoader \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.osm_cache_age_and_policy",
+      "file": "src/FerroUI.Controls.Map/osm.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.Root.controls_map_automation_scroll_and_osm_cache_policy",
+      "pattern": "pub const OPEN_STREET_MAP_CACHE_AGE: Duration = Duration::from_secs\\(7 \\* 24 \\* 60 \\* 60\\);"
     }
   ]
 }
