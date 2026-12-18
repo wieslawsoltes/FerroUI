@@ -2,7 +2,7 @@
  "format": 2,
  "generated_by": "scripts/generate_api_model.py",
  "abi_version": 1,
- "fingerprint": -899287299476857910,
+ "fingerprint": -8302383301704147251,
  "naming": "Names are the names of the framework; `words` are their words in lower case, for each backend to apply the casing of its language.",
  "abi": {
   "functions": [
@@ -20842,6 +20842,7 @@
     "ClientSize",
     "FrameSize",
     "SystemBackdrop",
+    "TopLevel.AutoInputPanePadding",
     "TopLevel.AutoSafeAreaPadding",
     "TopLevel.SystemBarColor",
     "TransparencyBackgroundFallback",
@@ -56484,6 +56485,82 @@
      "doc": "Defines the `ScrollPhysics` attached property: the fling and the overscroll physics of the touch scrolling of a scroll viewer (not upstream, #1840). Inherited."
     }
    ]
+  },
+  {
+   "id": 1160,
+   "name": "PlatformMenu.UseSystemMenu",
+   "words": [
+    "platform",
+    "menu",
+    "use",
+    "system",
+    "menu"
+   ],
+   "declarations": [
+    {
+     "owner": "PlatformMenu",
+     "kind": "attached",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": "true",
+     "read_only": false,
+     "doc": "Defines the `UseSystemMenu` attached property."
+    }
+   ]
+  },
+  {
+   "id": 1161,
+   "name": "TextMenu.UseSystemMenu",
+   "words": [
+    "text",
+    "menu",
+    "use",
+    "system",
+    "menu"
+   ],
+   "declarations": [
+    {
+     "owner": "TextMenu",
+     "kind": "attached",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": "true",
+     "read_only": false,
+     "doc": "Defines the `UseSystemMenu` attached property."
+    }
+   ]
+  },
+  {
+   "id": 1162,
+   "name": "TopLevel.AutoInputPanePadding",
+   "words": [
+    "top",
+    "level",
+    "auto",
+    "input",
+    "pane",
+    "padding"
+   ],
+   "declarations": [
+    {
+     "owner": "TopLevel",
+     "kind": "attached",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": "true",
+     "read_only": false,
+     "doc": "Defines the AutoInputPanePadding attached property: whether the main view of the top-level gets bottom padding for the part of it the input pane (the soft keyboard) covers, so that the focused element can be scrolled above it (#1810). Not in the original."
+    }
+   ]
   }
  ],
  "events": [
@@ -70566,7 +70643,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 1918136993590119100,
+ "model_fingerprint": 5854327265252266602,
  "generated_areas": [
   {
    "name": "base",
@@ -71484,6 +71561,15 @@
     "ferro_i_font_manager_impl_is_family_alias",
     "ferro_i_font_manager_impl_try_create_glyph_typeface",
     "ferro_i_font_manager_impl_dispose",
+    "ferro_i_platform_menu_icon_size",
+    "ferro_i_platform_menu_icon_is_template",
+    "ferro_i_platform_menu_impl_show",
+    "ferro_i_platform_menu_impl_hide",
+    "ferro_i_platform_menu_impl_is_open",
+    "ferro_i_text_menu_impl_show",
+    "ferro_i_text_menu_impl_update_anchor",
+    "ferro_i_text_menu_impl_hide",
+    "ferro_i_text_menu_impl_is_open",
     "ferro_i_text_shaper_impl_create_typeface",
     "ferro_i_app_notification_manager_impl_is_supported",
     "ferro_i_app_notification_manager_impl_register",
@@ -76310,6 +76396,18 @@
     "ferro_standard_asset_loader_new",
     "ferro_standard_runtime_platform_new",
     "ferro_standard_runtime_platform_services_register",
+    "ferro_platform_menu_item_has_sub_menu",
+    "ferro_text_menu_commands_none",
+    "ferro_text_menu_commands_cut",
+    "ferro_text_menu_commands_copy",
+    "ferro_text_menu_commands_paste",
+    "ferro_text_menu_commands_select_all",
+    "ferro_text_menu_commands_undo",
+    "ferro_text_menu_commands_redo",
+    "ferro_text_menu_commands_delete",
+    "ferro_text_menu_commands_contains",
+    "ferro_text_menu_commands_is_empty",
+    "ferro_text_menu_commands_with",
     "ferro_app_notification_sound_event_name",
     "ferro_app_notification_sound_event_uri",
     "ferro_app_notification_scenario_toast_scenario",
@@ -79987,6 +80085,7 @@
     "ferro_type_info_namespace_of_module",
     "ferro_type_info_full_name",
     "ferro_type_info_ensure_class_init",
+    "ferro_type_info_ensure_first_use_properties",
     "ferro_type_info_create_instance",
     "ferro_type_info_markup",
     "ferro_type_info_content_property",
@@ -82530,6 +82629,8 @@
     "ferro_top_level_template_parts",
     "ferro_top_level_visual_layer_manager",
     "ferro_top_level_enable_visual_layer_manager_layers",
+    "ferro_top_level_enable_input_pane_padding",
+    "ferro_top_level_enable_insets_padding",
     "ferro_top_level_opened",
     "ferro_top_level_closed",
     "ferro_top_level_scaling_changed",
@@ -82562,6 +82663,8 @@
     "ferro_top_level_get_system_bar_color",
     "ferro_top_level_set_auto_safe_area_padding",
     "ferro_top_level_get_auto_safe_area_padding",
+    "ferro_top_level_set_auto_input_pane_padding",
+    "ferro_top_level_get_auto_input_pane_padding",
     "ferro_top_level_render_scaling",
     "ferro_top_level_storage_provider",
     "ferro_top_level_insets_manager",
@@ -84841,6 +84944,11 @@
     "ferro_text_box_undo",
     "ferro_text_box_redo",
     "ferro_text_box_is_restoring_text_history",
+    "ferro_text_menu_get_use_system_menu",
+    "ferro_text_menu_set_use_system_menu",
+    "ferro_platform_menu_enable",
+    "ferro_platform_menu_get_use_system_menu",
+    "ferro_platform_menu_set_use_system_menu",
     "ferro_masked_text_box_new",
     "ferro_masked_text_box_with_provider",
     "ferro_masked_text_box_ascii_only",
@@ -107996,6 +108104,11 @@
     "ferro_ios_shown_frame",
     "ferro_ios_default_sound",
     "ferro_ios_feedback_plan",
+    "ferro_ios_key_input",
+    "ferro_ios_menu_title",
+    "ferro_ios_action_identifier",
+    "ferro_ios_item_of_action_identifier",
+    "ferro_ios_adoption_grace",
     "ferro_ios_kind_of_cursor",
     "ferro_ios_default_corner_radius",
     "ferro_ios_line_height_factor",
@@ -108073,6 +108186,16 @@
     "ferro_momentum_scrolling_stop",
     "ferro_insets_manager_new",
     "ferro_insets_manager_display_edge_to_edge_changed",
+    "ferro_menu_state_presentation",
+    "ferro_menu_state_is_open",
+    "ferro_menu_state_generation",
+    "ferro_menu_state_request",
+    "ferro_menu_state_capture",
+    "ferro_menu_state_show",
+    "ferro_menu_state_abandon",
+    "ferro_menu_state_adopt",
+    "ferro_menu_state_await_elapsed",
+    "ferro_menu_state_hide",
     "ferro_platform_settings_trait_collection_did_change",
     "ferro_platform_settings_on_preferred_language_changed",
     "ferro_icon_stub_new",

@@ -6502,3 +6502,14 @@
 6501	static_method ferroui_controls::rich_text::RichTextTransfer::read_for_insertion
 6502	static_method ferroui_controls::rich_text::RichTextTransfer::read_with_format
 6503	static_method ferroui_controls::rich_text::RichTextTransfer::read_with_format_for_insertion
+6504	struct ferroui_controls::TextMenu
+6505	struct ferroui_controls::PlatformMenu
+6506	static_method ferroui_controls::TopLevel::enable_input_pane_padding
+6507	static_method ferroui_controls::TopLevel::enable_insets_padding
+6508	static_method ferroui_controls::TopLevel::set_auto_input_pane_padding
+6509	static_method ferroui_controls::TopLevel::get_auto_input_pane_padding
+6510	static_method ferroui_controls::TextMenu::get_use_system_menu
+6511	static_method ferroui_controls::TextMenu::set_use_system_menu
+6512	static_method ferroui_controls::PlatformMenu::enable
+6513	static_method ferroui_controls::PlatformMenu::get_use_system_menu
+6514	static_method ferroui_controls::PlatformMenu::set_use_system_menu

@@ -61251,6 +61251,15 @@ pub extern "C" fn ferro_text_menu_set_use_system_menu(element: FerroHandle, valu
     })
 }
 
+/// Calls `ferroui_controls::PlatformMenu::enable` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_platform_menu_enable() -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_controls::PlatformMenu::enable();
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::PlatformMenu::get_use_system_menu` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_platform_menu_get_use_system_menu(element: FerroHandle, out: *mut bool) -> FerroStatus {
