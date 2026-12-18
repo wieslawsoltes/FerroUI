@@ -375,7 +375,7 @@ impl FerroObjectImpl for DelayedUniformTabPanel {
         // Preserve the source's strong Tick delegate, including its native GC gap.
         let _tick = this
             .expansion_timer
-            .tick(move |_| owner.on_expansion_timer_tick());
+            .tick(move |_| owner.on_expansion_timer_tick()).detach();
         this.update_resize_transition();
     }
 

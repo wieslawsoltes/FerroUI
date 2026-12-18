@@ -225,13 +225,13 @@ fn cleanup_snapshots_descendants_before_reverse_clearing_and_skips_nonmodels_and
                 recorded.borrow_mut().push("last");
                 weak.upgrade().unwrap().children().clear();
             }
-        });
+        }).detach();
         let recorded = order.clone();
         let b = first.property_changed(move |e| {
             if e.property() == ContentControl::content_property().as_property() {
                 recorded.borrow_mut().push("first");
             }
-        });
+        }).detach();
         Cleanup::release_models(&panel, None);
         assert_eq!(&*order.borrow(), &["last", "first"]);
         assert!(first.content().is_none() && last.content().is_none());
@@ -329,7 +329,7 @@ fn cleanup_finds_detached_logical_presenters_in_all_original_root_and_split_coll
                 if e.property() == ContentControl::content_property().as_property() {
                     seen.set(seen.get() + 1);
                 }
-            }));
+            }).detach());
         }
         Cleanup::release_models(&host, Some(root.clone()));
         assert_eq!(seen.get(), 9);
@@ -395,7 +395,7 @@ fn cleanup_releases_nested_and_deferred_source_presenters_from_a_single_snapshot
                 if e.property() == ContentControl::content_property().as_property() {
                     r.borrow_mut().push(name);
                 }
-            }));
+            }).detach());
         }
         Cleanup::release_models(&scene.0, None);
         assert_eq!(&*record.borrow(), &["deferred", "inner", "outer"]);
@@ -503,7 +503,7 @@ fn tool_menu_property_callback_can_replace_the_button_during_detach() {
             if e.property() == Button::flyout_property().as_property() {
                 weak.upgrade().unwrap().set_button(Some(next.clone()));
             }
-        });
+        }).detach();
         lifetime.detach();
         lifetime.attach();
         assert!(old.flyout().is_none());

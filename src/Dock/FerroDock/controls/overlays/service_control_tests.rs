@@ -125,7 +125,7 @@ fn reload_visibility_override_handler_enablement_and_identity_use_original_comma
             if e.property() == BusyOverlayControl::reload_command_property().as_property() {
                 observed.set(observed.get() + 1);
             }
-        });
+        }).detach();
         let calls = Rc::new(Cell::new(0));
         let called = calls.clone();
         service.set_reload_handler(Some(Rc::new(move || {
@@ -388,7 +388,7 @@ fn busy_reentrant_direct_notifications_reread_services_in_source_order() {
             {
                 weak.upgrade().unwrap().set_busy_service(None);
             }
-        });
+        }).detach();
         let scope = service.begin("changed".into());
         // Captured localBusy remains true in the outer sync, while its later
         // reads see the service removed by the nested direct notification.
