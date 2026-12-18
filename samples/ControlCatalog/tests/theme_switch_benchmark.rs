@@ -394,10 +394,14 @@ fn theme_switch_updates_rendered_pixels_on_catalog_pages() {
     let render_switch = |variant: ThemeVariant| -> (f64, u64) {
         app.set_requested_theme_variant(Some(variant));
         window.layout_manager().execute_layout_pass();
-        Dispatcher::ui_thread().run_jobs(None);
-        render_loop.tick();
-        Dispatcher::ui_thread().run_jobs(None);
-        last_luma.lock().unwrap().expect("frame rendered")
+        // Pump twice so any pre-existing animation batch completes and the newly committed
+        // theme batch is guaranteed to render into `last_luma`.
+        for _ in 0..2 {
+            Dispatcher::ui_thread().run_jobs(None);
+            render_loop.tick();
+            Dispatcher::ui_thread().run_jobs(None);
+        }
+        last_luma.lock().unwrap().expect("expected a rendered frame after theme switch")
     };
 
     app.set_requested_theme_variant(Some(ThemeVariant::light()));
@@ -415,7 +419,7 @@ fn theme_switch_updates_rendered_pixels_on_catalog_pages() {
         view_model.navigate_to_item(&item);
         settle();
 
-        let (light1_luma, light1_hash) = render_switch(ThemeVariant::light());
+        let (light1_luma, light1_hash) = last_luma.lock().unwrap().expect("settled Light frame");
         let (dark_luma, dark_hash) = render_switch(ThemeVariant::dark());
         let (light2_luma, light2_hash) = render_switch(ThemeVariant::light());
         println!(

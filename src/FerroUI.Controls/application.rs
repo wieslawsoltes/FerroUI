@@ -588,6 +588,9 @@ impl ApplicationHost {
     }
 
     fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
+        if ferroui_base::controls::resource_preview::is_active() {
+            return self.find_resource(key, theme);
+        }
         match key {
             ResourceKey::Type(info) => {
                 let id = *info as *const ferroui_base::TypeInfo as usize;
@@ -614,6 +617,9 @@ impl ApplicationHost {
         key: &ResourceKey,
         theme: Option<&ThemeVariant>,
     ) -> Option<(ResourceValue, bool)> {
+        if ferroui_base::controls::resource_preview::is_active() {
+            return self.find_resource_with_variance(key, theme);
+        }
         let name = key.as_str()?;
         let known = self.string_lookups.borrow().get(name).and_then(|entry| {
             entry.raw.iter().find(|(variant, _)| variant.as_ref() == theme).map(|(_, found)| found.clone())
@@ -639,6 +645,11 @@ impl ApplicationHost {
         target_type: ferroui_base::data::core::ValueType,
         convert_color_to_brush: fn(Option<BoxedValue>) -> Option<BoxedValue>,
     ) -> Option<(Option<BoxedValue>, bool)> {
+        if ferroui_base::controls::resource_preview::is_active() {
+            let (raw_value, inv) = self.find_resource_with_variance(key, theme)?;
+            let value = convert_color_to_brush(raw_value);
+            return Some((convert_cached_target_value(value, target_type), inv));
+        }
         let name = key.as_str()?;
         let target_id = target_type.id();
         let known = self.string_lookups.borrow().get(name).and_then(|entry| {

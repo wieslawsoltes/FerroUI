@@ -102,6 +102,10 @@ mod development {
             drop(retired);
         }
     }
+    pub(super) fn is_active() -> bool {
+        CURRENT.with(|current| current.borrow().is_some())
+            || RESOLVERS.with(|resolvers| !resolvers.borrow().is_empty())
+    }
     pub(super) fn candidate(original: &dyn IResourceNode) -> Option<Rc<dyn IResourceNode>> {
         let factory = CURRENT.with(|current| {
             current
@@ -118,6 +122,20 @@ mod development {
 }
 #[cfg(all(debug_assertions, feature = "hot-reload"))]
 pub use development::{ResourcePreviewGuard, ResourcePreviewResolver, ResourcePreviewScope};
+
+/// Whether a development hot-reload preview scope or resolver is active on this thread.
+/// Resource caches must bypass both reads and writes while active so preview candidates are
+/// observed without polluting live caches.
+#[doc(hidden)]
+#[inline]
+pub fn is_active() -> bool {
+    #[cfg(all(debug_assertions, feature = "hot-reload"))]
+    {
+        return development::is_active();
+    }
+    #[cfg(not(all(debug_assertions, feature = "hot-reload")))]
+    false
+}
 
 /// Resolves a resource against the active candidate, or the original provider.
 #[inline]
