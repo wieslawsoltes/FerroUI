@@ -17129,6 +17129,12 @@
       "pattern": "pub\\(crate\\)\\ enum\\ SystemAuthenticationOutcome\\ \\{"
     },
     {
+      "id": "src.ferro_ui_controls_web_view.wasm32_browser_engine_target_selection",
+      "file": "src/FerroUI.Controls.WebView/engines/mod.rs",
+      "law": "FerroLean.Src.FerroUIControlsWebView.Engines.wasm32_browser_engine_target_selection",
+      "pattern": "#\\[cfg\\(target_arch\\ =\\ \"wasm32\"\\)\\]"
+    },
+    {
       "id": "src.ferro_ui_controls_web_view.engines_windows_lifecycle_close_fail_closed",
       "file": "src/FerroUI.Controls.WebView/engines/windows.rs",
       "law": "FerroLean.Src.FerroUIControlsWebView.EnginesFiles.engines_windows_lifecycle_close_fail_closed",
