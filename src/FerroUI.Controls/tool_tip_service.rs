@@ -328,7 +328,7 @@ impl ToolTipService {
                     this.open(&control);
                 }
             }
-        });
+        }).detach();
         *self.timer.borrow_mut() = Some(timer.clone());
         timer.start();
     }

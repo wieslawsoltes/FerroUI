@@ -1,7 +1,7 @@
 // Copyright (c) Wiesław Šoltés. All rights reserved.
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 //! Application-owned Browser overlay on the existing Fluent styles.
-use ferrodock_ferro_themes_browser::BrowserTabTheme;
+use ferrodock::themes::browser::BrowserTabTheme;
 use ferroui_base::{styling::Styles, Ref};
 use std::{cell::RefCell, rc::Rc};
 
