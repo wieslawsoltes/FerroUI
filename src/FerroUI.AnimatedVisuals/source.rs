@@ -226,6 +226,12 @@ impl LottieVisualSource {
         *self.uri.borrow_mut() = Some(uri.to_owned());
         let result = (|| {
             let parsed = UriRef::parse(uri).map_err(|e| LottieError::Io(e.to_string()))?;
+            #[cfg(any(unix, windows, target_os = "redox", target_os = "wasi", target_os = "hermit"))]
+            if let Some(url) = parsed.as_url().filter(|u| u.scheme().eq_ignore_ascii_case("file")) {
+                let path = url.to_file_path().map_err(|_| LottieError::Io(format!("invalid file URI: {uri}")))?;
+                let mut file = std::fs::File::open(path).map_err(|e| LottieError::Io(e.to_string()))?;
+                return self.read(&mut file);
+            }
             let mut stream =
                 AssetLoader::open(&parsed, None).map_err(|e| LottieError::Io(e.to_string()))?;
             self.read(&mut *stream)
@@ -234,6 +240,75 @@ impl LottieVisualSource {
             self.fail(error.clone());
         }
         result
+    }
+
+    /// Asynchronously fetches a Lottie JSON document through the universal
+    /// [`ferroui_base::platform::WebResourceLoader`] (`https:`, `data:`, `file:`, `ferres:`,
+    /// `resm:`, or any custom scheme) and parses it, dropping the payload lease immediately.
+    pub fn set_request_async(
+        self: &Rc<Self>,
+        mut request: ferroui_base::platform::WebResourceRequest,
+        cancellation_token: &ferroui_base::threading::CancellationToken,
+    ) -> ferroui_base::platform::WebResourceFuture<Result<(), LottieError>> {
+        *self.uri.borrow_mut() = Some(request.resolved_uri_string());
+        request.destination = ferroui_base::platform::ResourceDestination::Vector;
+        if request.max_size.is_none() {
+            request.max_size = Some(MAX_LOTTIE_BYTES);
+        }
+        let fut = ferroui_base::platform::WebResourceLoader::load(request, cancellation_token);
+        let weak = Rc::downgrade(self);
+        Box::pin(async move {
+            let outcome = match fut.await {
+                Ok(lease) => {
+                    let Some(this) = weak.upgrade() else {
+                        return Err(LottieError::Io("LottieVisualSource was disposed".into()));
+                    };
+                    let mut stream = lease.to_stream();
+                    let res = this.read(&mut *stream);
+                    drop(stream);
+                    drop(lease);
+                    res
+                }
+                Err(err) => Err(LottieError::Io(err.to_string())),
+            };
+            if let (Err(err), Some(this)) = (&outcome, weak.upgrade()) {
+                this.fail(err.clone());
+            }
+            outcome
+        })
+    }
+
+    /// Asynchronously fetches a Lottie JSON document from `uri` via
+    /// [`Self::set_request_async`].
+    pub fn set_uri_source_async(
+        self: &Rc<Self>,
+        uri: &str,
+        cancellation_token: &ferroui_base::threading::CancellationToken,
+    ) -> ferroui_base::platform::WebResourceFuture<Result<(), LottieError>> {
+        *self.uri.borrow_mut() = Some(uri.to_owned());
+        let request = match ferroui_base::platform::WebResourceRequest::parse(uri) {
+            Ok(req) => req,
+            Err(err) => {
+                let e = LottieError::Io(err.to_string());
+                self.fail(e.clone());
+                return Box::pin(async move { Err(e) });
+            }
+        };
+        self.set_request_async(request, cancellation_token)
+    }
+
+    /// Creates a [`LottieVisualSource`] and starts loading `uri` asynchronously via
+    /// [`Self::set_uri_source_async`].
+    pub fn create_from_uri_async(
+        uri: &str,
+        cancellation_token: &ferroui_base::threading::CancellationToken,
+    ) -> ferroui_base::platform::WebResourceFuture<Result<Rc<Self>, LottieError>> {
+        let source = Self::new();
+        let fut = source.set_uri_source_async(uri, cancellation_token);
+        Box::pin(async move {
+            fut.await?;
+            Ok(source)
+        })
     }
 
     /// `SetSourceAsync`: loads the document from a stream.

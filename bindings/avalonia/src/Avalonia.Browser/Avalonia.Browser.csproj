@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Avalonia.Browser</AssemblyName>
+    <RootNamespace>Avalonia.Browser</RootNamespace>
+    <IsAvaloniaShimAssembly>true</IsAvaloniaShimAssembly>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.Avalonia.Interop/FerroUI.Avalonia.Interop.csproj" />
+    <ProjectReference Include="../Avalonia.Base/Avalonia.Base.csproj" />
+    <ProjectReference Include="../Avalonia.Controls/Avalonia.Controls.csproj" />
+    <ProjectReference Include="../Avalonia.OpenGL/Avalonia.OpenGL.csproj" />
+    <ProjectReference Include="../Avalonia.Skia/Avalonia.Skia.csproj" />
+    <ProjectReference Include="../Avalonia.HarfBuzz/Avalonia.HarfBuzz.csproj" />
+  </ItemGroup>
+</Project>

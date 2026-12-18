@@ -14,6 +14,9 @@ mod metal;
 pub use metal::statistics as metal_statistics;
 #[cfg(feature = "metal")]
 pub use metal::submission_count as metal_submission_count;
+/// The Metal statistics as labelled counters of the memory diagnostics (#1909).
+#[cfg(all(feature = "metal", ferro_memory_diagnostics))]
+mod memory_counters;
 mod drawing;
 mod ffi;
 mod fonts;
@@ -62,6 +65,8 @@ impl QuartzApplicationExtensions for AppBuilder {
         }
         self.use_rendering_subsystem(
             || {
+                #[cfg(all(feature = "metal", ferro_memory_diagnostics))]
+                memory_counters::register();
                 FerroLocator::current_mutable()
                     .bind::<dyn IPlatformRenderInterface>()
                     .to_constant(Rc::new(QuartzRenderInterface) as Rc<dyn IPlatformRenderInterface>)
@@ -87,30 +92,7 @@ fn resized(
     width: bool,
     mode: BitmapInterpolationMode,
 ) -> io::Result<Bitmap> {
-    if dimension <= 0 {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "Decode dimension must be positive",
-        ));
-    }
-    let bitmap = Bitmap::decode(stream)?;
-    let s = bitmap.pixel_size();
-    let size = if width {
-        PixelSize::new(
-            dimension,
-            (s.height as f64 * dimension as f64 / s.width as f64)
-                .floor()
-                .max(1.) as i32,
-        )
-    } else {
-        PixelSize::new(
-            (s.width as f64 * dimension as f64 / s.height as f64)
-                .floor()
-                .max(1.) as i32,
-            dimension,
-        )
-    };
-    Ok(Bitmap::resized(&bitmap, size, mode))
+    Bitmap::decode_to_size(stream, dimension, width, mode)
 }
 impl IPlatformRenderInterface for QuartzRenderInterface {
     fn create_ellipse_geometry(&self, r: Rect) -> Arc<dyn IGeometryImpl> {

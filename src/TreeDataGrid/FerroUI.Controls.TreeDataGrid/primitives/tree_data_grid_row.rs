@@ -112,6 +112,9 @@ impl StyledElementImpl for TreeDataGridRow {
 
     fn on_detached_from_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         *this.tree_data_grid.borrow_mut() = None;
+        if this.row_index.get() == -1 {
+            this.finalize_unrealize();
+        }
         Self::parent_on_detached_from_logical_tree(this, e);
     }
 }
@@ -375,12 +378,20 @@ impl TreeDataGridRow {
         if let Some(cells_presenter) = self.cells_presenter() {
             cells_presenter.unrealize_on_row_removed();
         }
+        self.set_element_factory(None);
+        self.set_columns(None);
+        self.set_rows(None);
     }
 
     /// Releases the cells kept for a rebind when the row was not rebound (`FinalizeUnrealize`).
     pub fn finalize_unrealize(&self) {
         if let Some(cells_presenter) = self.cells_presenter() {
             cells_presenter.finalize_unrealize();
+        }
+        if self.row_index.get() == -1 {
+            self.set_element_factory(None);
+            self.set_columns(None);
+            self.set_rows(None);
         }
     }
 

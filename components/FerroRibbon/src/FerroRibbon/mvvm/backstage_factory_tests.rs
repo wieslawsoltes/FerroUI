@@ -1,7 +1,7 @@
 use super::*;
 use crate::controls::*;
 use ferroribbon_core::{commands::*, model::*};
-use ferroui_base::{BoxedValue, FerroObject, Ref, data::core::ValueTypes};
+use ferroui_base::{BoxedValue, Ref, data::core::ValueTypes};
 use ferroui_controls::{
     Control, TextBlock,
     templates::{DataTemplateSelector, FuncDataTemplate, IDataTemplate, IDataTemplateSelector},

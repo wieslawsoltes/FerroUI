@@ -69,15 +69,36 @@ in a fixed order, without time stamps. With the input `publish`, the workflow up
 and a `SHA256SUMS` file to the release `release` of `REVISION` (a pre-release); without it they stay
 workflow artifacts for 30 days.
 
+PDFium's build bundles C and C++ libraries (FreeType, libjpeg-turbo, zlib, ICU, lcms2, OpenJPEG,
+Abseil, PartitionAlloc) whose global symbols other libraries of the same binary define as well; Skia
+carries its own libjpeg-turbo, FreeType, zlib and ICU. The build script of `ferroui-pdfium-sys`
+therefore links a renamed copy of the library: every global symbol it defines, except PDFium's C
+API (`FPDF*`, `FORM_*`, `FSDK_*`), gets the prefix `ferroui_pdfium_`, in its definitions and in the
+references between PDFium's own objects. The names come from the symbol table of every object of
+the archive (and its index). ELF and Mach-O libraries are renamed with `llvm-objcopy
+--redefine-syms` (rustup's `rust-objcopy`, or `FERROUI_PDFIUM_OBJCOPY`); COFF libraries by the
+build script itself, which appends the new names to each object's string table and writes both
+linker members again, because llvm-objcopy drops the empty file-name record of the NASM objects
+of libjpeg-turbo's SIMD code and leaves their symbol tables unreadable. The copy is read back
+object by object: a global definition left unrenamed, a renamed name referenced but defined
+nowhere, or an unreadable object is a build error. PDFium's code and the archives stay as built;
+on Windows, names that a linker directive of an object names keep theirs, in definitions and
+references alike.
+
 The workflow runs only when started by hand (`workflow_dispatch`, optionally for a list of targets)
 or called by another workflow (`workflow_call`), never on a pull request. The browser target
 (`wasm32-unknown-emscripten`) is not built yet: PDFium's build has no Emscripten toolchain, and
 adding one means patching its build files beyond the read-only patch.
 
-Open points for the first run, recorded here so that the validation settles them: the static C
-runtime of the Windows build (the link manifest drops `libcmt`/`libcpmt` so that the library links
-into a Rust binary with the dynamic runtime), and the C++ runtime the Android build links
-(`c++_shared`).
+The Windows targets use the dynamic C runtime (`/MD`), as Rust binaries do, in debug builds too:
+Chromium's build gives desktop Windows the static one (`/MT`), and objects of both runtimes in one
+link fail (LNK2038, LNK2005). `build.py` switches the default of `build/config/win/BUILD.gn`
+(Chromium's build configuration, not PDFium's sources) from `static_crt` to `dynamic_crt` before
+`gn gen`, and stops if that block changed. The archives of release `pdfium-7533-ferroui1` for the
+two Windows targets were republished with it (same tag: the PDFium commit and the patch are
+unchanged).
+
+Open point for the validation: the C++ runtime the Android build links (`c++_shared`).
 
 ## Moving to a new revision
 

@@ -53,7 +53,9 @@
 #include "llvm/Passes/PassPlugin.h"
 #endif
 #include "llvm/Support/CommandLine.h"
+#include "llvm/Support/FileSystem.h"
 #include "llvm/Support/raw_ostream.h"
+#include "llvm/TargetParser/Triple.h"
 #include "llvm/Transforms/IPO/GlobalDCE.h"
 #include "llvm/Transforms/IPO/StripDeadPrototypes.h"
 #include "llvm/Transforms/Utils/Cloning.h"
@@ -61,6 +63,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace llvm;
@@ -106,6 +109,26 @@ static cl::opt<bool> PrintSizeStats(
     "ferroui-size-stats",
     cl::desc("Print FerroUI LLVM size-optimization statistics to stderr"),
     cl::init(true));
+
+static cl::opt<uint64_t> PgoHotThreshold(
+    "ferroui-pgo-hot-threshold",
+    cl::desc("Skip merging functions with PGO entry count >= threshold (0 disables PGO gating)"),
+    cl::init(1));
+
+static cl::opt<bool> PgoColdMinSize(
+    "ferroui-pgo-cold-minsize",
+    cl::desc("Mark local functions with PGO entry count == 0 as minsize + cold in ferroui-pgo-cold-opt"),
+    cl::init(true));
+
+static cl::opt<std::string> EmitOrderFile(
+    "ferroui-emit-order-file",
+    cl::desc("Write post-pass hot symbol order file (entry count > 0, sorted descending) to this path"),
+    cl::init(""));
+
+static cl::opt<std::string> OrderSymbolPrefix(
+    "ferroui-order-prefix",
+    cl::desc("Symbol prefix for -ferroui-emit-order-file ('auto' adds '_' for Mach-O, '' for ELF/COFF)"),
+    cl::init("auto"));
 
 // ---------------------------------------------------------------------------
 // Pass 1: Constant-Parameterized Generic Function Merging
@@ -158,7 +181,7 @@ static bool isParameterizableOperand(const Instruction &I, unsigned OpIdx,
       isa<FuncletPadInst>(&I) || isa<AtomicCmpXchgInst>(&I) ||
       isa<AtomicRMWInst>(&I)) {
     // Allow pointer base (op 0) of GEP only if it's a GlobalVariable, not indices.
-    if (auto *GEP = dyn_cast<GetElementPtrInst>(&I)) {
+    if (isa<GetElementPtrInst>(&I)) {
       if (OpIdx == 0 && isa<GlobalVariable>(C))
         return true;
     }
@@ -544,9 +567,16 @@ struct FerroMergeSimilarFunctionsPass
     : public PassInfoMixin<FerroMergeSimilarFunctionsPass> {
   PreservedAnalyses run(Module &M, ModuleAnalysisManager &) {
     std::vector<CandidateFunc> Candidates;
+    unsigned HotSkipped = 0;
     for (Function &F : M) {
       if (!isEligibleFunction(F))
         continue;
+      if (PgoHotThreshold > 0) {
+        if (auto EC = F.getEntryCount(); EC && EC->getCount() >= PgoHotThreshold) {
+          ++HotSkipped;
+          continue;
+        }
+      }
       CandidateFunc Cand;
       if (buildCandidate(F, Cand))
         Candidates.push_back(std::move(Cand));
@@ -672,6 +702,20 @@ struct FerroMergeSimilarFunctionsPass
           continue;
         }
 
+        // Propagate aggregate PGO entry count onto Core so hot/warm shared cores
+        // are ordered beside their callers in ferroui-emit-order.
+        uint64_t TotalEntryCount = 0;
+        bool AnyEntryCount = false;
+        for (size_t Idx : Cls) {
+          if (auto EC = Candidates[Idx].F->getEntryCount()) {
+            AnyEntryCount = true;
+            TotalEntryCount += EC->getCount();
+          }
+        }
+        if (AnyEntryCount) {
+          Core->setEntryCount(TotalEntryCount);
+        }
+
         // Check if tail call is safe for members.
         bool CanTailCall = true;
         for (const Argument &Arg : Canon->args()) {
@@ -685,7 +729,11 @@ struct FerroMergeSimilarFunctionsPass
         for (size_t Idx : Cls) {
           const CandidateFunc &Cand = Candidates[Idx];
           Function *MF = Cand.F;
+          auto SavedEC = MF->getEntryCount();
           MF->deleteBody();
+          if (SavedEC) {
+            MF->setEntryCount(*SavedEC);
+          }
           BasicBlock *Entry = BasicBlock::Create(M.getContext(), "entry", MF);
           IRBuilder<> Builder(Entry);
 
@@ -724,7 +772,8 @@ struct FerroMergeSimilarFunctionsPass
     if (PrintSizeStats) {
       errs() << "[ferroui-merge-similar] merged " << FuncsMerged
              << " functions into " << GroupsMerged << " shared cores (~"
-             << InstsSaved << " IR insts saved)\n";
+             << InstsSaved << " IR insts saved, hot_skipped=" << HotSkipped
+             << ")\n";
     }
     return GroupsMerged > 0 ? PreservedAnalyses::none() : PreservedAnalyses::all();
   }
@@ -937,6 +986,102 @@ struct FerroOopRootTrimPass : public PassInfoMixin<FerroOopRootTrimPass> {
   }
 };
 
+// ---------------------------------------------------------------------------
+// Pass 3: PGO Cold Function MinSize/Cold Marking (#2236)
+// ---------------------------------------------------------------------------
+
+struct FerroPgoColdOptPass : public PassInfoMixin<FerroPgoColdOptPass> {
+  PreservedAnalyses run(Module &M, ModuleAnalysisManager &) {
+    if (!PgoColdMinSize)
+      return PreservedAnalyses::all();
+
+    unsigned ColdMarked = 0;
+    unsigned HotPreserved = 0;
+    for (Function &F : M) {
+      if (F.isDeclaration())
+        continue;
+      auto EC = F.getEntryCount();
+      if (!EC)
+        continue;
+      if (EC->getCount() > 0) {
+        ++HotPreserved;
+        continue;
+      }
+      if (!F.hasLocalLinkage())
+        continue;
+      if (F.hasFnAttribute(Attribute::AlwaysInline) ||
+          F.hasFnAttribute(Attribute::OptimizeNone) ||
+          F.hasFnAttribute(Attribute::Naked))
+        continue;
+
+      F.removeFnAttr(Attribute::InlineHint);
+      F.addFnAttr(Attribute::MinSize);
+      F.addFnAttr(Attribute::Cold);
+      ++ColdMarked;
+    }
+
+    if (PrintSizeStats && (ColdMarked > 0 || HotPreserved > 0)) {
+      errs() << "[ferroui-pgo-cold-opt] marked " << ColdMarked
+             << " cold local functions minsize+cold (hot_preserved="
+             << HotPreserved << ")\n";
+    }
+    return ColdMarked > 0 ? PreservedAnalyses::none() : PreservedAnalyses::all();
+  }
+};
+
+// ---------------------------------------------------------------------------
+// Pass 4: Exact Post-Pass Startup/Hot Symbol Order-File Emission (#2236)
+// ---------------------------------------------------------------------------
+
+struct FerroEmitOrderFilePass : public PassInfoMixin<FerroEmitOrderFilePass> {
+  PreservedAnalyses run(Module &M, ModuleAnalysisManager &) {
+    if (EmitOrderFile.empty())
+      return PreservedAnalyses::all();
+
+    std::string Prefix = OrderSymbolPrefix;
+    if (Prefix == "auto") {
+      Triple T(M.getTargetTriple());
+      Prefix = T.isOSBinFormatMachO() ? "_" : "";
+    }
+
+    std::vector<std::pair<uint64_t, std::string>> HotFuncs;
+    for (const Function &F : M) {
+      if (F.isDeclaration() || F.getName().empty())
+        continue;
+      auto EC = F.getEntryCount();
+      if (!EC || EC->getCount() == 0)
+        continue;
+      HotFuncs.emplace_back(EC->getCount(), F.getName().str());
+    }
+
+    std::sort(HotFuncs.begin(), HotFuncs.end(),
+              [](const auto &A, const auto &B) {
+                if (A.first != B.first)
+                  return A.first > B.first;
+                return A.second < B.second;
+              });
+
+    std::error_code EC;
+    raw_fd_ostream OS(EmitOrderFile, EC, sys::fs::OF_Text);
+    if (EC) {
+      errs() << "[ferroui-emit-order] failed to open '" << EmitOrderFile
+             << "': " << EC.message() << "\n";
+      return PreservedAnalyses::all();
+    }
+    for (const auto &Entry : HotFuncs) {
+      OS << Prefix << Entry.second << "\n";
+    }
+    OS.flush();
+
+    if (PrintSizeStats) {
+      errs() << "[ferroui-emit-order] wrote " << HotFuncs.size()
+             << " hot symbols (prefix='" << Prefix << "') to "
+             << EmitOrderFile << "\n";
+    }
+    return PreservedAnalyses::all();
+  }
+};
+
 } // namespace
 
 extern "C" LLVM_ATTRIBUTE_WEAK ::llvm::PassPluginLibraryInfo
@@ -957,12 +1102,22 @@ llvmGetPassPluginInfo() {
                 MPM.addPass(FerroOopRootTrimPass());
                 return true;
               }
+              if (Name == "ferroui-pgo-cold-opt") {
+                MPM.addPass(FerroPgoColdOptPass());
+                return true;
+              }
+              if (Name == "ferroui-emit-order") {
+                MPM.addPass(FerroEmitOrderFilePass());
+                return true;
+              }
               if (Name == "ferroui-size-pipeline") {
                 MPM.addPass(FerroOopRootTrimPass());
                 MPM.addPass(GlobalDCEPass());
+                MPM.addPass(FerroPgoColdOptPass());
                 MPM.addPass(FerroMergeSimilarFunctionsPass());
                 MPM.addPass(GlobalDCEPass());
                 MPM.addPass(StripDeadPrototypesPass());
+                MPM.addPass(FerroEmitOrderFilePass());
                 return true;
               }
               return false;
@@ -974,9 +1129,11 @@ llvmGetPassPluginInfo() {
                   (Phase == ThinOrFullLTOPhase::None && Level.isOptimizingForSize())) {
                 MPM.addPass(FerroOopRootTrimPass());
                 MPM.addPass(GlobalDCEPass());
+                MPM.addPass(FerroPgoColdOptPass());
                 MPM.addPass(FerroMergeSimilarFunctionsPass());
                 MPM.addPass(GlobalDCEPass());
                 MPM.addPass(StripDeadPrototypesPass());
+                MPM.addPass(FerroEmitOrderFilePass());
               }
             });
       }};
