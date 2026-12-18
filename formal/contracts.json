@@ -27303,6 +27303,12 @@
       "pattern": "fn\\ target\\(object:\\ FerroHandle,\\ property:\\ i64\\)\\ \\->\\ Result<\\(Ref<FerroObject>,\\ Property\\)>\\ \\{"
     },
     {
+      "id": "src.ferro_ui_c_api.values_plain_property_resolves_value_markup",
+      "file": "src/FerroUI.CApi/values.rs",
+      "law": "FerroLean.Src.FerroUICApi.RootFiles.values_plain_property_resolves_value_markup",
+      "pattern": "(?s)text_value_with_markup\\(\\(property\\.value_markup\\)\\(\\)\\.or_else"
+    },
+    {
       "id": "src.ferro_ui_dependency_injection.activator_utilities_object_factory_type_contract",
       "file": "src/FerroUI.DependencyInjection/activator_utilities.rs",
       "law": "FerroLean.Src.FerroUIDependencyInjection.RootFiles.activator_utilities_object_factory_type_contract",
@@ -57687,6 +57693,12 @@
       "file": "src/FerroUI.CApi/input.rs",
       "pattern": "(?s)FERRO_NAVIGATE_FIRST: i32 = 2;.*?FERRO_NAVIGATE_LAST: i32 = 3;.*?FERRO_NAVIGATE_FIRST => NavigationDirection::First,\\s*FERRO_NAVIGATE_LAST => NavigationDirection::Last,.*?match direction \\{\\s*NavigationDirection::First => manager\\.find_first_focusable_element\\(\\)\\.is_some_and\\(focus_tab_stop\\),\\s*NavigationDirection::Last => manager\\.find_last_focusable_element\\(\\)\\.is_some_and\\(focus_tab_stop\\),\\s*_ => manager\\.try_move_focus\\(direction, None\\),\\s*\\}",
       "law": "FerroLean.Src.FerroUICApi.CoreSurfaceAreas.capi_focus_move_tab_boundary_partition"
+    },
+    {
+      "id": "src.ferro_ui_c_api.capi_focus_set_adorner_modes_partition",
+      "file": "src/FerroUI.CApi/input.rs",
+      "pattern": "(?s)pub extern \"C\" fn ferro_focus_set_adorner.*?match build \\{\\s*Some\\(build\\) => \\{.*?control\\.set_focus_adorner\\(Some\\(template\\)\\);.*?None => \\{.*?control\\.set_focus_adorner\\(None\\);",
+      "law": "FerroLean.Src.FerroUICApi.CoreSurfaceAreas.capi_focus_set_adorner_modes_partition"
     },
     {
       "id": "src.ferro_ui_c_api.capi_text_wrapping_modes_distinct",
