@@ -28,6 +28,10 @@ path = "lib.rs"
 [features]
 # On-demand per-window UI profiling, enabled by the runtime inspector.
 ui-profiling = []
+# Labelled memory counters (`diagnostics::MemoryDiagnostics`, #1909): live bitmaps, caches, and
+# backend GPU usage. Off by default so applications without DevTools link none of the counter
+# storage or backend reporters; enabled by `ferroui-diagnostics` and `ferroui-devtools`.
+memory-diagnostics = []
 # The JSON of Chromium's custom clipboard format map, which exchanges application formats with a
 # browser. Off by default: an application that does not enable it neither publishes nor reads the
 # map and links no JSON library. Enabled by `ferroui-edit`.

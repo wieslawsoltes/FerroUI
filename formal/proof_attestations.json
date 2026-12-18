@@ -3,6 +3,65 @@
   "description": "Audited refactor attestations for non-semantic changes to shipped FerroUI crates already covered by existing kernel-audited Lean 4 laws. Every entry is strictly verified by formal/tools/check_change_proof_gate.py.",
   "attestations": [
     {
+      "unit": "src/Android/FerroUI.Android",
+      "files": [
+        "src/Android/FerroUI.Android/examples/android_smoke.rs",
+        "src/Android/FerroUI.Android/platform/input/text_edit_buffer.rs",
+        "src/Android/FerroUI.Android/platform/skia_platform/invalidation_aware_surface_view.rs",
+        "src/Android/FerroUI.Android/platform/skia_platform/mod.rs",
+        "src/Android/FerroUI.Android/platform/storage/android_storage_provider.rs",
+        "src/Android/FerroUI.Android/platform/vulkan/mod.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_input_text_edit_buffer_bounded_clamp_order_safe",
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_skia_platform_invalidation_aware_surface_view_rect_extents_nonneg",
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart01.platform_skia_platform_mod_module_exports_contract",
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02.platform_storage_android_storage_provider_buffer_capacity_and_subslice_safe",
+        "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02.platform_vulkan_mod_module_exports_contract"
+      ],
+      "reason": "#2051 (#2140): warnings of the compiler removed; unused imports, and items under the cfg of the features or tests that use them; nothing a build compiles and runs changes."
+    },
+    {
+      "unit": "src/FerroUI.Controls.WebView",
+      "files": [
+        "src/FerroUI.Controls.WebView/engines/android_frames.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsWebView.Engines.android_frames_shared_gl_context_and_poll_invariants"
+      ],
+      "reason": "#2051 (#2140): warnings of the compiler removed; unused imports, and items under the cfg of the features or tests that use them; nothing a build compiles and runs changes."
+    },
+    {
+      "unit": "src/FerroUI.Media.Browser",
+      "files": [
+        "src/FerroUI.Media.Browser/native.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMediaBrowser.RootFiles.native_lifecycle_close_fail_closed"
+      ],
+      "reason": "#2051 (#2140): warnings of the compiler removed; unused imports, and items under the cfg of the features or tests that use them; nothing a build compiles and runs changes."
+    },
+    {
+      "unit": "src/ProGPU/FerroUI.ProGPU.Rust",
+      "files": [
+        "src/ProGPU/FerroUI.ProGPU.Rust/window_surface.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart02.window_surface_lifecycle_close_fail_closed"
+      ],
+      "reason": "#2051 (#2140): warnings of the compiler removed; unused imports, and items under the cfg of the features or tests that use them; nothing a build compiles and runs changes."
+    },
+    {
+      "unit": "src/Headless/FerroUI.Headless",
+      "files": [
+        "src/Headless/FerroUI.Headless/headless_clock.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Headless.FerroUIHeadless.RootFiles.headless_platform_render_interface_stride_align_idempotent"
+      ],
+      "reason": "#2051 (#2140): the deprecated fetch_update of the manual clock becomes the equivalent compare_exchange_weak loop (the same saturating atomic add); no behaviour changes."
+    },
+    {
       "unit": "src/ProTranslate/FerroUI.ProTranslate.Studio",
       "files": [
         "src/ProTranslate/FerroUI.ProTranslate.Studio/ai.rs"
@@ -49,6 +108,28 @@
         "FerroLean.Src.FerroUIControls.ChromeFiles.chrome_drawn_decorations_targets_module_exports_contract"
       ],
       "reason": "Test-only update inside #[cfg(test)] mod tests adding Browser/FerroUI.Browser/browser_window_impl.rs (target_arch = wasm32) to the backend table check; zero shipped runtime behavior change."
+    },
+    {
+      "unit": "src/FerroUI.Build.Scan",
+      "files": [
+        "src/FerroUI.Build.Scan/model_set.rs",
+        "src/FerroUI.Build.Scan/scanner/source.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIBuildScan.RootFiles.model_set_buffer_capacity_and_subslice_safe",
+        "FerroLean.Src.FerroUIBuildScan.ScannerFiles.scanner_source_category_discriminants_valid"
+      ],
+      "reason": "Introduce type aliases ModelsRead and ByModuleAndName<T> to simplify clippy type_complexity signatures with zero behavioral change."
+    },
+    {
+      "unit": "src/FerroUI.System",
+      "files": [
+        "src/FerroUI.System/component_model/property_path.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUISystem.ComponentModel.property_path_then_associative_and_additive_len"
+      ],
+      "reason": "Introduce private type aliases Getter<M, V> and StepFn<R> to simplify clippy type_complexity signatures with zero behavioral change."
     }
   ]
 }

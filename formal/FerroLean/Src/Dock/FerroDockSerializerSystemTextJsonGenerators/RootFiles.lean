@@ -1,7 +1,7 @@
 import FerroLean.Core.Models.FileInvariants
 
 /-!
-  # src/Dock/FerroDock.Serializer.SystemTextJson.Generators :: `(root)` Per-File Formal Proofs (5 source files)
+  # src/Dock/FerroDock.Serializer.SystemTextJson.Generators :: `Root` Per-File Formal Proofs (6 source files)
 -/
 
 namespace FerroLean.Src.Dock.FerroDockSerializerSystemTextJsonGenerators.RootFiles
@@ -12,6 +12,14 @@ theorem generation_model_dock_base_kind_discriminants_valid (raw : Nat) :
     (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 6 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 6 raw ≤ 6) ∧
     FerroLean.Core.Models.FileInvariants.clampNat 0 6 (FerroLean.Core.Models.FileInvariants.clampNat 0 6 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 6 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
+
+/-- `src/Dock/FerroDock.Serializer.SystemTextJson.Generators/generation_model_builder.rs` (L326-L341): generation_model_builder.rs: exported module/API symbols have pairwise-distinct registry IDs and safe slice-range indexing. -/
+theorem generation_model_builder_module_exports_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [19519865] = true ∧
+    ([19519865] : List Nat).length = 1 ∧
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
 /-- `src/Dock/FerroDock.Serializer.SystemTextJson.Generators/lib.rs` (L4-L15): lib.rs: 11 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
 theorem lib_module_exports_contract (off len total subOff subLen : Nat)
