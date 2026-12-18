@@ -109,5 +109,5 @@ fn wire_pin_map(root: &Ref<Control>) {
             let online = toggle.is_checked() == Some(true) && online_maps();
             map.set_tile_loader(Some(tile_loader(online)));
         }
-    });
+    }).detach();
 }
