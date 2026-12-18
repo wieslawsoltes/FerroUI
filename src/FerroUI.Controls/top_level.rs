@@ -27,7 +27,7 @@ use ferroui_base::media::{Brushes, IBrush, MediaContext, SolidColorBrush};
 use ferroui_base::platform::{
     IOptionalFeatureProvider, IPlatformBehaviorInhibition, IPlatformSettings, ISystemNavigationManagerImpl,
 };
-use ferroui_base::reactive::{AnonymousObserver, Disposable, IDisposable, Subscription};
+use ferroui_base::reactive::{AnonymousObserver, Disposable, Subscription};
 use ferroui_base::rendering::composition::CompositionTransparencyLevel;
 use ferroui_base::rendering::{IHitTester, IRenderer, RendererDiagnostics};
 use ferroui_base::styling::{
@@ -66,6 +66,10 @@ pub struct TopLevel {
     global_styles_subscriptions: RefCell<Vec<Subscription>>,
     application_theme_host: RefCell<Option<Rc<dyn IThemeVariantHost>>>,
     application_theme_subscription: RefCell<Option<Subscription>>,
+    /// The Template-priority value entry keeping `ActualThemeVariant` in sync with
+    /// `application_theme_host`; replaced (disposing the superseded frame) on every switch so
+    /// `ImmediateValueFrame`s never accumulate on `TopLevel`.
+    application_theme_value: RefCell<Option<Subscription>>,
     /// The subscriptions to the colour values of the platform and to the high contrast variant
     /// of the theme (#560): a root resolves its variant again, the frame of the high contrast
     /// variant follows the system colours.
@@ -212,6 +216,9 @@ impl TopLevelImpl for TopLevel {
         drop(this.global_styles_subscriptions.take());
         if let Some(subscription) = this.application_theme_subscription.borrow_mut().take() {
             subscription.dispose();
+        }
+        if let Some(entry) = this.application_theme_value.borrow_mut().take() {
+            entry.dispose();
         }
         drop(this.theme_settings_subscriptions.take());
 
@@ -517,6 +524,7 @@ impl TopLevel {
             global_styles_subscriptions: RefCell::new(Vec::new()),
             application_theme_host: RefCell::new(None),
             application_theme_subscription: RefCell::new(None),
+            application_theme_value: RefCell::new(None),
             theme_settings_subscriptions: RefCell::new(Vec::new()),
             back_gesture_subscription: RefCell::new(None),
             resources_changed_subscription: RefCell::new(None),
@@ -699,11 +707,14 @@ impl TopLevel {
 
         let application_theme_host = self.application_theme_host.borrow().clone();
         if let Some(host) = &application_theme_host {
-            let _ = self.set_value_with_priority(
-                Self::actual_theme_variant_property(),
-                host.actual_theme_variant(),
-                BindingPriority::Template,
-            );
+            let entry = self
+                .set_value_with_priority(
+                    Self::actual_theme_variant_property(),
+                    host.actual_theme_variant(),
+                    BindingPriority::Template,
+                )
+                .map(Subscription::new);
+            *self.application_theme_value.borrow_mut() = entry;
             let weak_host = Rc::downgrade(host);
             let subscription = host.actual_theme_variant_changed(Rc::new({
                 let weak = weak.clone();
@@ -1229,29 +1240,30 @@ impl TopLevel {
     /// Like the asynchronous method of the reference, the request is sent to
     /// the platform before this returns; the returned handle ends, in a
     /// dispatcher job unless the platform completed at once, when the
-    /// platform has applied it. Disposing the result starts the request
-    /// that lifts the inhibition and returns without waiting for the
-    /// platform to complete it.
+    /// platform has applied it. Dropping (or disposing) the guard it gives
+    /// starts the request that lifts the inhibition and returns without
+    /// waiting for the platform to complete it (#1911);
+    /// [`Subscription::detach`] keeps the inhibition until the handle it gives is disposed.
     pub fn request_platform_inhibition(
         &self,
         type_: PlatformInhibitionType,
         reason: &str,
-    ) -> JoinHandle<Rc<dyn IDisposable>> {
+    ) -> JoinHandle<Subscription> {
         let platform_behavior_inhibition = self.optional_feature::<dyn IPlatformBehaviorInhibition>();
         let reason = reason.to_owned();
 
         Dispatcher::ui_thread().start_local(async move {
             let Some(platform_behavior_inhibition) = platform_behavior_inhibition else {
-                return Disposable::create(|| {});
+                return Subscription::new(Disposable::create(|| {}));
             };
 
             match type_ {
                 PlatformInhibitionType::AppSleep => {
                     platform_behavior_inhibition.set_inhibit_app_sleep(true, &reason).await;
-                    Disposable::create(move || {
+                    Subscription::new(Disposable::create(move || {
                         let lifted = platform_behavior_inhibition.set_inhibit_app_sleep(false, &reason);
                         drop(Dispatcher::ui_thread().start_local(lifted));
-                    })
+                    }))
                 }
             }
         })
@@ -1480,11 +1492,19 @@ impl TopLevel {
     }
 
     fn global_actual_theme_variant_changed(&self, sender: &dyn IThemeVariantHost) {
-        let _ = self.set_value_with_priority(
-            Self::actual_theme_variant_property(),
-            sender.actual_theme_variant(),
-            BindingPriority::Template,
-        );
+        // Set the new value first so `ActualThemeVariant` transitions directly from old -> new
+        // without transiently falling back to `Default`, then dispose the superseded frame entry.
+        let next = self
+            .set_value_with_priority(
+                Self::actual_theme_variant_property(),
+                sender.actual_theme_variant(),
+                BindingPriority::Template,
+            )
+            .map(Subscription::new);
+        let prev = std::mem::replace(&mut *self.application_theme_value.borrow_mut(), next);
+        if let Some(prev) = prev {
+            prev.dispose();
+        }
     }
 
     /// Records a popup opened directly in this top level (internal
@@ -1552,8 +1572,8 @@ fn to_composition_transparency_level(level: WindowTransparencyLevel) -> Composit
 struct TopLevelCloseable(Ref<TopLevel>);
 
 impl ferroui_base::input::ICloseable for TopLevelCloseable {
-    fn closed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        self.0.closed(move || handler()).detach()
+    fn closed(&self, handler: Rc<dyn Fn()>) -> Subscription {
+        self.0.closed(move || handler())
     }
 }
 

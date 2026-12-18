@@ -267,11 +267,20 @@ fn issue(make: impl FnOnce() -> Result<Pixels>) -> FerroHandle {
 const DPI: Vector = Vector::new(96.0, 96.0);
 
 /// A handle of a new bitmap of pixels set once (`bitmap`): a frame captured or a PNG read by the
-/// headless API (#2042), locked for reading through the shared-buffer pattern without a copy.
-#[cfg(all(feature = "headless", not(target_os = "android")))]
+/// headless API (#2042) or a diff image from [`ferro_window_compare_frame`](crate::ferro_window_compare_frame)
+/// (#2368), locked for reading through the shared-buffer pattern without a copy.
+#[cfg(any(all(feature = "headless", not(target_os = "android")), feature = "capture"))]
 pub(crate) fn insert_fixed(bitmap: Bitmap) -> Result<FerroHandle> {
     register()?;
     handles::insert(BitmapSource::new(Pixels::Fixed(bitmap)).upcast())
+}
+
+/// Extracts the underlying [`Bitmap`] from a bitmap handle (`BitmapSource`), for frame comparison
+/// (#2368).
+#[cfg(feature = "capture")]
+pub(crate) fn bitmap_from_object(object: &Ref<FerroObject>) -> Option<Bitmap> {
+    let source = object.cast::<BitmapSource>()?;
+    Some(Bitmap::from_ref(source.bitmap().platform_impl()))
 }
 
 /// A writeable bitmap of `width` by `height` pixels (1 to 16384 each) in the pixel format

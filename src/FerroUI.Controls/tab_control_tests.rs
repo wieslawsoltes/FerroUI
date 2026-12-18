@@ -1409,7 +1409,7 @@ fn track_data_contexts(control: &Control) -> Rc<RefCell<Vec<Option<BoxedValue>>>
         if e.property() == StyledElement::data_context_property().as_property() {
             data_contexts.borrow_mut().push(e.get_new_value::<Option<BoxedValue>>());
         }
-    });
+    }).detach();
     result
 }
 

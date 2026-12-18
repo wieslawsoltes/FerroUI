@@ -257,7 +257,7 @@ impl MainWindow {
                             this.root_closed();
                         }
                     }));
-                    *self.root_closed_subscription.borrow_mut() = Some(Subscription::new(subscription));
+                    *self.root_closed_subscription.borrow_mut() = Some(subscription);
                     self.set_data_context(into_markup_value(MainViewModel::new(root)));
                 }
                 None => self.set_data_context(None),
