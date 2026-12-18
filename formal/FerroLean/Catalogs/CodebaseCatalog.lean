@@ -92,6 +92,7 @@ private def fcbChunk4 : List CodebaseUnit := [
   ⟨"src/FerroUI.Controls.ItemsView", .controlsAndThemes, 10, "FerroLean.Src.FerroUIControlsItemsView.Root.controls_itemsview_target_in_bounds_and_empty_safe"⟩,
   ⟨"src/FerroUI.Controls.KeyTips", .controlsAndThemes, 6, "FerroLean.Src.FerroUIControlsKeyTips.Root.controls_keytips_limit_contained_and_idempotent"⟩,
   ⟨"src/FerroUI.Controls.LiveCharts", .controlsAndThemes, 26, "FerroLean.Src.FerroUIControlsLiveCharts.Root.controls_livecharts_tooltip_progress_unit_and_zero_dur_safe"⟩,
+  ⟨"src/FerroUI.Controls.Map", .controlsAndThemes, 9, "FerroLean.Src.FerroUIControlsMap.Root.controls_map_web_mercator_tile_bounds_and_zoom_clamped"⟩,
   ⟨"src/FerroUI.Controls.Markdown", .controlsAndThemes, 13, "FerroLean.Src.FerroUIControlsMarkdown.Root.controls_markdown_blocks_unsafe_schemes"⟩,
   ⟨"src/FerroUI.Controls.Motion", .controlsAndThemes, 10, "FerroLean.Src.FerroUIControlsMotion.Root.controls_motion_ticks_nonneg_and_monotone"⟩,
   ⟨"src/FerroUI.Controls.PasswordBox", .controlsAndThemes, 7, "FerroLean.Src.FerroUIControlsPasswordBox.Root.controls_password_box_hidden_never_exposes"⟩,
@@ -432,8 +433,8 @@ private theorem fcb_prefix12_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
-/-- Exact count of ALL cataloged FerroUI codebase crates (184 crates across 10 domains). -/
-theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 184 := by
+/-- Exact count of ALL cataloged FerroUI codebase crates (185 crates across 10 domains). -/
+theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 185 := by
   unfold allFerroCodebaseUnits
   simp only [List.length_append]
   decide
