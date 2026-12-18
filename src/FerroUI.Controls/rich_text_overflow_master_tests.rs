@@ -241,7 +241,7 @@ fn rich_overflow_master_unlink_clears_the_entire_suffix_before_notifications() {
             assert!(second_weak.upgrade().unwrap().content_source().is_none());
             log.borrow_mut().push("first");
         }
-    });
+    }).detach();
     let second_weak = second.downgrade();
     let log = observed.clone();
     let _second = second.property_changed(move |change| {
@@ -249,7 +249,7 @@ fn rich_overflow_master_unlink_clears_the_entire_suffix_before_notifications() {
             assert!(second_weak.upgrade().unwrap().content_source().is_none());
             log.borrow_mut().push("second");
         }
-    });
+    }).detach();
 
     root.set_overflow_content_target(None);
     assert_eq!(*observed.borrow(), vec!["first", "second"]);
@@ -295,7 +295,7 @@ fn rich_overflow_master_ordinary_layout_changes_preserve_the_cached_master() {
         if change.property() == RichTextBlockOverflow::content_source_property().as_property() {
             observed.set(observed.get() + 1);
         }
-    });
+    }).detach();
     root.set_font_size(19.0);
     first.set_width(250.0);
     root.blocks().add(Paragraph::with_text("another paragraph"));
@@ -333,7 +333,7 @@ fn rich_overflow_master_property_events_follow_cache_transitions_on_each_descend
                 assert_eq!(view_weak.upgrade().unwrap().document(), values.1);
                 documents.borrow_mut().push(values);
             }
-        }));
+        }).detach());
     }
     measure_chain(&a, &first, &second);
     a.set_overflow_content_target(None);
@@ -422,7 +422,7 @@ fn rich_overflow_master_primary_drop_notifies_the_previous_document_without_rete
                     assert_eq!(weak.upgrade().unwrap().document(), new);
                     observed.set(observed.get() + 1);
                 }
-            }));
+            }).detach());
         }
 
         let weak = root.downgrade();
@@ -475,7 +475,7 @@ fn rich_overflow_master_intermediate_drop_notifies_the_root_document_for_its_suf
                     assert_eq!(weak.upgrade().unwrap().document(), new);
                     observed.set(observed.get() + 1);
                 }
-            }));
+            }).detach());
         }
 
         let weak = first.downgrade();
@@ -573,7 +573,7 @@ fn rich_overflow_master_reset_handler_preserves_a_newer_reparent_and_layout() {
             measure_chain(&b, &first, &second);
             *saved.borrow_mut() = second.cached_page_layout();
         }
-    });
+    }).detach();
     let stale = Rc::new(Cell::new(0));
     let observed = stale.clone();
     let b_weak = b.downgrade();
@@ -584,7 +584,7 @@ fn rich_overflow_master_reset_handler_preserves_a_newer_reparent_and_layout() {
                 observed.set(observed.get() + 1);
             }
         }
-    });
+    }).detach();
     a.set_overflow_content_target(None);
     assert_eq!(first.content_source(), Some(b.clone()));
     assert_eq!(second.content_source(), Some(b.clone()));
@@ -680,7 +680,7 @@ fn rich_overflow_master_setup_callback_cannot_restore_a_replaced_master() {
             b.measure(PAGE);
             first.measure(PAGE);
         }
-    });
+    }).detach();
     first.measure(PAGE);
     assert!(a.overflow_content_target().is_none());
     assert_eq!(b.overflow_content_target(), Some(first.clone()));
@@ -710,7 +710,7 @@ fn rich_overflow_master_drop_notification_can_reparent_the_surviving_view() {
                 second.measure(PAGE);
             }
         }
-    });
+    }).detach();
     let weak = first.downgrade();
     drop(first);
     assert!(weak.upgrade().is_none());

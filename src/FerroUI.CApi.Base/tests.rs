@@ -234,3 +234,196 @@ fn trait_object_handles_support_base_view_and_mutable_box_borrows() {
     );
     assert_eq!(ferro_opaque_release(box_handle), FERRO_OK);
 }
+
+#[test]
+fn locked_framebuffer_buffer_and_generated_async_operation_end_to_end() {
+    use ferroui_base::media::imaging::BitmapEncoderOptions;
+    use ferroui_base::platform::{
+        AlphaFormat, IBitmapImpl, ILockedFramebuffer, IReadableBitmapImpl, PixelFormat,
+        PixelFormats,
+    };
+    use ferroui_base::rendering::composition::frames::GpuCompletion;
+    use ferroui_base::threading::Dispatcher;
+    use ferroui_base::{PixelSize, Vector};
+    use std::any::Any;
+    use std::cell::RefCell;
+    use std::io::Write;
+    use std::rc::Rc;
+
+    struct TestFb(Rc<RefCell<Vec<u8>>>);
+    impl ILockedFramebuffer for TestFb {
+        fn address(&self) -> *mut u8 {
+            self.0.borrow_mut().as_mut_ptr()
+        }
+        fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
+            access(&mut self.0.borrow_mut());
+        }
+        fn size(&self) -> PixelSize {
+            PixelSize::new(4, 2)
+        }
+        fn row_bytes(&self) -> i32 {
+            16
+        }
+        fn dpi(&self) -> Vector {
+            Vector::new(96.0, 96.0)
+        }
+        fn format(&self) -> PixelFormat {
+            PixelFormats::RGBA8888
+        }
+        fn alpha_format(&self) -> AlphaFormat {
+            AlphaFormat::Premul
+        }
+        fn dispose(&self) {}
+    }
+
+    struct TestReadableBitmap(Rc<RefCell<Vec<u8>>>);
+    impl IBitmapImpl for TestReadableBitmap {
+        fn dpi(&self) -> Vector {
+            Vector::new(96.0, 96.0)
+        }
+        fn pixel_size(&self) -> PixelSize {
+            PixelSize::new(4, 2)
+        }
+        fn version(&self) -> i32 {
+            1
+        }
+        fn save(
+            &self,
+            _stream: &mut dyn Write,
+            _options: &BitmapEncoderOptions,
+        ) -> std::io::Result<()> {
+            Ok(())
+        }
+        fn dispose(&self) {}
+        fn as_any(&self) -> &dyn Any {
+            self
+        }
+    }
+    impl IReadableBitmapImpl for TestReadableBitmap {
+        fn format(&self) -> Option<PixelFormat> {
+            Some(PixelFormats::RGBA8888)
+        }
+        fn alpha_format(&self) -> Option<AlphaFormat> {
+            Some(AlphaFormat::Premul)
+        }
+        fn lock(&self) -> Rc<dyn ILockedFramebuffer> {
+            Rc::new(TestFb(self.0.clone()))
+        }
+    }
+
+    // Run both UI-thread checks on one pinned UI thread so `ferro_init()` is only claimed once per process.
+    std::thread::spawn(|| {
+        let _scope = Dispatcher::unit_test_scope();
+        assert_eq!(ferro_init(), FERRO_OK);
+
+        // --- Part 1 (#2097): zero-copy FerroBuffer via `_buffer` and `ferro_framebuffer_buffer` ---
+        let backing = Rc::new(RefCell::new(vec![0u8; 32]));
+        let bmp_handle = opaque::insert_rc_dyn::<dyn IReadableBitmapImpl>(Rc::new(
+            TestReadableBitmap(backing.clone()),
+        ));
+
+        let mut lock_handle: FerroHandle = 0;
+        let mut buffer = FerroBuffer {
+            layout: 0,
+            format: 0,
+            alpha: 0,
+            width: 0,
+            height: 0,
+            stride: 0,
+            data: std::ptr::null_mut(),
+            length: 0,
+            generation: 0,
+        };
+        assert_eq!(
+            unsafe {
+                ferro_i_readable_bitmap_impl_lock_buffer(bmp_handle, &mut lock_handle, &mut buffer)
+            },
+            FERRO_OK
+        );
+        assert_ne!(lock_handle, 0);
+        assert_eq!(buffer.layout, 1);
+        assert_eq!(buffer.format, 2); // FERRO_PIXEL_RGBA8888
+        assert_eq!(buffer.alpha, 0); // FERRO_ALPHA_PREMUL
+        assert_eq!(buffer.width, 4);
+        assert_eq!(buffer.height, 2);
+        assert_eq!(buffer.stride, 16);
+        assert_eq!(buffer.length, 32);
+        assert_eq!(buffer.generation, 1);
+        assert!(!buffer.data.is_null());
+
+        // Writing in place through the zero-copy pointer mutates the backing buffer directly.
+        unsafe {
+            let pixels = std::slice::from_raw_parts_mut(buffer.data, buffer.length as usize);
+            pixels[0] = 0x11;
+            pixels[1] = 0x22;
+            pixels[2] = 0x33;
+            pixels[3] = 0x44;
+        }
+        assert_eq!(&backing.borrow()[..4], &[0x11, 0x22, 0x33, 0x44]);
+
+        let mut described = FerroBuffer {
+            layout: 0,
+            format: 0,
+            alpha: 0,
+            width: 0,
+            height: 0,
+            stride: 0,
+            data: std::ptr::null_mut(),
+            length: 0,
+            generation: 0,
+        };
+        assert_eq!(
+            unsafe { ferro_framebuffer_buffer(lock_handle, &mut described) },
+            FERRO_OK
+        );
+        assert_eq!(described.data, buffer.data);
+        assert_eq!(described.length, 32);
+        let first_pixel = unsafe { std::slice::from_raw_parts(described.data, 4) };
+        assert_eq!(first_pixel, [0x11, 0x22, 0x33, 0x44]);
+
+        // Null output pointer and released handles fail closed.
+        assert_eq!(
+            unsafe { ferro_framebuffer_buffer(lock_handle, std::ptr::null_mut()) },
+            FERRO_NULL_POINTER
+        );
+        assert_eq!(ferro_i_locked_framebuffer_dispose(lock_handle), FERRO_OK);
+        assert_eq!(ferro_opaque_release(lock_handle), FERRO_OK);
+        assert_eq!(
+            unsafe { ferro_framebuffer_buffer(lock_handle, &mut described) },
+            FERRO_BAD_HANDLE
+        );
+        assert_eq!(ferro_opaque_release(bmp_handle), FERRO_OK);
+
+        // --- Part 2 (#2098): generated async operation completion & cancellation ---
+        let completion = GpuCompletion::new();
+        let handle = opaque::insert(completion);
+        let mut op_id: i64 = 0;
+        assert_eq!(
+            unsafe { ferro_gpu_completion_wait(handle, &mut op_id) },
+            FERRO_OK
+        );
+        assert!(op_id > 0);
+        assert_eq!(ferro_operation_status(op_id), FERRO_PENDING);
+
+        assert_eq!(ferro_gpu_completion_complete(handle), FERRO_OK);
+        ferro_run_jobs();
+        assert_eq!(ferro_operation_status(op_id), FERRO_OK);
+        assert_eq!(ferro_operation_release(op_id), FERRO_OK);
+        assert_eq!(ferro_opaque_release(handle), FERRO_OK);
+
+        let pending = GpuCompletion::new();
+        let pending_handle = opaque::insert(pending);
+        let mut cancel_op: i64 = 0;
+        assert_eq!(
+            unsafe { ferro_gpu_completion_wait(pending_handle, &mut cancel_op) },
+            FERRO_OK
+        );
+        assert_eq!(ferro_operation_status(cancel_op), FERRO_PENDING);
+        assert_eq!(ferro_operation_cancel(cancel_op), FERRO_OK);
+        assert_eq!(ferro_operation_status(cancel_op), FERRO_CANCELED);
+        assert_eq!(ferro_operation_release(cancel_op), FERRO_OK);
+        assert_eq!(ferro_opaque_release(pending_handle), FERRO_OK);
+    })
+    .join()
+    .expect("ui-thread memory and async operation test thread");
+}

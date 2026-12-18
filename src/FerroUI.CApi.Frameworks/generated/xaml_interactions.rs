@@ -1214,6 +1214,22 @@ pub unsafe extern "C" fn ferro_picker_action_base_resolve_storage_provider(objec
     })
 }
 
+/// Calls `ferroui_xaml_interactions::PickerActionBase::resolve_suggested_start_location` (generated; see `include/ferroui_xaml_interactions.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_picker_action_base_resolve_suggested_start_location(object: FerroHandle, provider: FerroHandle, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions::PickerActionBase>(object)?;
+        let provider = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::platform::storage::IStorageProvider>(provider)?;
+        let id = shim::spawn_operation(async move {
+            let result = ::ferroui_xaml_interactions::PickerActionBase::resolve_suggested_start_location(&receiver, provider).await;
+            Ok(shim::OperationOutcome::value(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::storage::IStorageFolder>(result) as i64))
+        })?;
+        operation.set(id);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions::PickerBehaviorBase::title` (generated; see `include/ferroui_xaml_interactions.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_picker_behavior_base_title(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
@@ -1317,6 +1333,22 @@ pub unsafe extern "C" fn ferro_picker_behavior_base_resolve_storage_provider(obj
         let fallback_visual = shim::optional_object::<::ferroui_base::Visual>(fallback_visual)?;
         let result = ::ferroui_xaml_interactions::PickerBehaviorBase::resolve_storage_provider(&receiver, fallback_visual.as_deref());
         out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::storage::IStorageProvider>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions::PickerBehaviorBase::resolve_suggested_start_location` (generated; see `include/ferroui_xaml_interactions.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_picker_behavior_base_resolve_suggested_start_location(object: FerroHandle, provider: FerroHandle, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions::PickerBehaviorBase>(object)?;
+        let provider = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::platform::storage::IStorageProvider>(provider)?;
+        let id = shim::spawn_operation(async move {
+            let result = ::ferroui_xaml_interactions::PickerBehaviorBase::resolve_suggested_start_location(&receiver, provider).await;
+            Ok(shim::OperationOutcome::value(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::storage::IStorageFolder>(result) as i64))
+        })?;
+        operation.set(id);
         Ok(())
     })
 }
@@ -1487,6 +1519,23 @@ pub unsafe extern "C" fn ferro_open_file_picker_behavior_base_set_file_type_filt
     })
 }
 
+/// Calls `ferroui_xaml_interactions::OpenFilePickerBehaviorBase::execute` (generated; see `include/ferroui_xaml_interactions.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_open_file_picker_behavior_base_execute(object: FerroHandle, sender: FerroHandle, parameter: FerroHandle, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions::OpenFilePickerBehaviorBase>(object)?;
+        let sender = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::AnyValue>(sender)?;
+        let parameter = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::AnyValue>(parameter)?;
+        let id = shim::spawn_operation(async move {
+            ::ferroui_xaml_interactions::OpenFilePickerBehaviorBase::execute(&receiver, sender.as_ref(), parameter.as_ref()).await;
+            Ok(shim::OperationOutcome::unit())
+        })?;
+        operation.set(id);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions::OpenFolderPickerAction::new` (generated; see `include/ferroui_xaml_interactions.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_open_folder_picker_action_new(out: *mut FerroHandle) -> FerroStatus {
@@ -1539,6 +1588,23 @@ pub extern "C" fn ferro_open_folder_picker_behavior_base_set_allow_multiple(obje
     shim::run(|| {
         let receiver = shim::object::<::ferroui_xaml_interactions::OpenFolderPickerBehaviorBase>(object)?;
         ::ferroui_xaml_interactions::OpenFolderPickerBehaviorBase::set_allow_multiple(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions::OpenFolderPickerBehaviorBase::execute` (generated; see `include/ferroui_xaml_interactions.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_open_folder_picker_behavior_base_execute(object: FerroHandle, sender: FerroHandle, parameter: FerroHandle, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions::OpenFolderPickerBehaviorBase>(object)?;
+        let sender = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::AnyValue>(sender)?;
+        let parameter = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::AnyValue>(parameter)?;
+        let id = shim::spawn_operation(async move {
+            ::ferroui_xaml_interactions::OpenFolderPickerBehaviorBase::execute(&receiver, sender.as_ref(), parameter.as_ref()).await;
+            Ok(shim::OperationOutcome::unit())
+        })?;
+        operation.set(id);
         Ok(())
     })
 }
@@ -1693,6 +1759,23 @@ pub extern "C" fn ferro_save_file_picker_behavior_base_set_show_overwrite_prompt
     shim::run(|| {
         let receiver = shim::object::<::ferroui_xaml_interactions::SaveFilePickerBehaviorBase>(object)?;
         ::ferroui_xaml_interactions::SaveFilePickerBehaviorBase::set_show_overwrite_prompt(&receiver, has_value.then_some(value));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions::SaveFilePickerBehaviorBase::execute` (generated; see `include/ferroui_xaml_interactions.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_save_file_picker_behavior_base_execute(object: FerroHandle, sender: FerroHandle, parameter: FerroHandle, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions::SaveFilePickerBehaviorBase>(object)?;
+        let sender = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::AnyValue>(sender)?;
+        let parameter = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::AnyValue>(parameter)?;
+        let id = shim::spawn_operation(async move {
+            ::ferroui_xaml_interactions::SaveFilePickerBehaviorBase::execute(&receiver, sender.as_ref(), parameter.as_ref()).await;
+            Ok(shim::OperationOutcome::unit())
+        })?;
+        operation.set(id);
         Ok(())
     })
 }

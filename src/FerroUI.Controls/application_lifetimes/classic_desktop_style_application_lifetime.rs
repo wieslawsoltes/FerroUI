@@ -422,12 +422,12 @@ impl IApplicationLifetime for ClassicDesktopStyleApplicationLifetime {
 }
 
 impl IControlledApplicationLifetime for ClassicDesktopStyleApplicationLifetime {
-    fn startup(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeStartupEventArgs)>) -> Rc<dyn IDisposable> {
-        self.subscribe(|this| &this.startup, handler)
+    fn startup(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeStartupEventArgs)>) -> Subscription {
+        Subscription::new(self.subscribe(|this| &this.startup, handler))
     }
 
-    fn exit(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeExitEventArgs)>) -> Rc<dyn IDisposable> {
-        self.subscribe(|this| &this.exit, handler)
+    fn exit(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeExitEventArgs)>) -> Subscription {
+        Subscription::new(self.subscribe(|this| &this.exit, handler))
     }
 
     fn shutdown(&self, exit_code: i32) {
@@ -464,8 +464,8 @@ impl IClassicDesktopStyleApplicationLifetime for ClassicDesktopStyleApplicationL
         ClassicDesktopStyleApplicationLifetime::windows(self)
     }
 
-    fn shutdown_requested(&self, handler: Rc<dyn Fn(&ShutdownRequestedEventArgs)>) -> Rc<dyn IDisposable> {
-        self.subscribe(|this| &this.shutdown_requested, handler)
+    fn shutdown_requested(&self, handler: Rc<dyn Fn(&ShutdownRequestedEventArgs)>) -> Subscription {
+        Subscription::new(self.subscribe(|this| &this.shutdown_requested, handler))
     }
 }
 

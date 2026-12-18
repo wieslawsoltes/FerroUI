@@ -24,4 +24,30 @@ theorem vello_image_texture_active_protection_and_idle_eviction (age w h : Nat) 
   · intro h; simp [h]
   · simp
 
+def resolveBudget (opt : Option Int) (defaultBudget : Nat) : Nat :=
+  match opt with
+  | some b => if b ≥ 0 then b.toNat else defaultBudget
+  | none => defaultBudget
+
+def hardBurstCap (softBudget : Nat) : Nat :=
+  softBudget * 2
+
+theorem vello_configurable_gpu_image_budget_defaults_and_burst_cap (d n s age : Nat) (k : Int) :
+    resolveBudget none d = d ∧
+    (k < 0 → resolveBudget (some k) d = d) ∧
+    resolveBudget (some (Int.ofNat n)) d = n ∧
+    s ≤ hardBurstCap s ∧
+    hardBurstCap 0 = 0 ∧
+    (age ≥ 4 → isEvictable age true = true) := by
+  refine ⟨rfl, ?_, ?_, ?_, rfl, ?_⟩
+  · intro hk
+    have hnot : ¬ (k ≥ 0) := by omega
+    simp [resolveBudget, hnot]
+  · simp [resolveBudget]
+  · unfold hardBurstCap
+    omega
+  · intro hage
+    unfold isEvictable
+    simp [hage]
+
 end FerroLean.Src.Vello.FerroUIVello.Scene
