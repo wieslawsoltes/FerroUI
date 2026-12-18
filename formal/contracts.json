@@ -53736,6 +53736,13 @@
       "pattern": "pub\\(crate\\)\\ enum\\ NodeKind\\ \\{"
     },
     {
+      "id": "src.ferro_ui_win32.automation_node_uia_narrator_provider_contract",
+      "file": "src/Windows/FerroUI.Win32/automation/automation_node.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.AutomationFiles.automation_node_uia_narrator_provider_contract",
+      "pattern": "ProviderOptions::ServerSideProvider\\ \\|\\ ProviderOptions::UseComThreading",
+      "dotall": false
+    },
+    {
       "id": "src.ferro_ui_win32.automation_automation_node_expand_collapse_module_exports_contract",
       "file": "src/Windows/FerroUI.Win32/automation/automation_node_expand_collapse.rs",
       "law": "FerroLean.Src.Windows.FerroUIWin32.AutomationFiles.automation_automation_node_expand_collapse_module_exports_contract",
@@ -53758,6 +53765,13 @@
       "file": "src/Windows/FerroUI.Win32/automation/automation_node_selection.rs",
       "law": "FerroLean.Src.Windows.FerroUIWin32.AutomationFiles.automation_automation_node_selection_module_exports_contract",
       "pattern": "fn\\ get_selection\\(\\&self\\)\\ \\->\\ Result<SafeArrayRef,\\ HResult>\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_win32.automation_node_selection_rooted_filter_contract",
+      "file": "src/Windows/FerroUI.Win32/automation/automation_node_selection.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.AutomationFiles.automation_node_selection_rooted_filter_contract",
+      "pattern": "AutomationNode::get_root\\(x\\)\\.is_some\\(\\)",
+      "dotall": false
     },
     {
       "id": "src.ferro_ui_win32.automation_automation_node_text_lifecycle_close_fail_closed",
@@ -53860,6 +53874,13 @@
       "file": "src/Windows/FerroUI.Win32/automation/text_range_node.rs",
       "law": "FerroLean.Src.Windows.FerroUIWin32.AutomationFiles.automation_text_range_node_lifecycle_close_fail_closed",
       "pattern": "impl\\ Drop\\ for\\ TextRangeNode\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_win32.text_range_node_compare_foreign_false_contract",
+      "file": "src/Windows/FerroUI.Win32/automation/text_range_node.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.AutomationFiles.text_range_node_compare_foreign_false_contract",
+      "pattern": "Err\\(hr\\)\\ if\\ hr\\.0\\ ==\\ E_INVALIDARG\\ =>\\ Ok\\(0\\),",
+      "dotall": false
     },
     {
       "id": "src.ferro_ui_win32.automation_trace_outcome_type_contract",
@@ -59085,6 +59106,44 @@
       "law": "FerroLean.Src.Vello.FerroUIVello.ImageMemory.vello_cpu_and_mip_caches_strictly_reduced",
       "pattern": "const MIP_CACHE_MAX_BYTES: usize = 6 \\* 1024 \\* 1024;[\\s\\S]*?const MIP_CACHE_MAX_BYTES: usize = 12 \\* 1024 \\* 1024;[\\s\\S]*?pub\\(crate\\) fn try_cached_levels\\(",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.text_options_for_device_transform",
+      "file": "src/FerroUI.Base/media/text_options.rs",
+      "pattern": "pub fn for_device_transform\\(mut self, m11: f32, m12: f32, m21: f32, m22: f32\\) -> TextOptions",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart13.media_text_options_for_device_transform_preserves_explicit_and_unhints_nonupright"
+    },
+    {
+      "id": "src.ferro_ui_skia.drawing_context_resolves_device_text_options",
+      "file": "src/Skia/FerroUI.Skia/drawing_context_impl.rs",
+      "pattern": "effective_text_options\\.for_device_transform\\(m\\.scale_x\\(\\), m\\.skew_y\\(\\), m\\.skew_x\\(\\), m\\.scale_y\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart13.media_text_options_for_device_transform_preserves_explicit_and_unhints_nonupright"
+    },
+    {
+      "id": "src.ferro_ui_quartz.drawing_snaps_baseline_uses_device_transform",
+      "file": "src/Quartz/FerroUI.Quartz/drawing.rs",
+      "pattern": "fn snaps_baseline\\(&self, text: TextOptions\\) -> bool[\\s\\S]*?\\.for_device_transform\\(",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart13.media_text_options_for_device_transform_preserves_explicit_and_unhints_nonupright",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.drawing_context_resolves_device_text_options",
+      "file": "src/Vello/FerroUI.Vello/drawing_context_impl.rs",
+      "pattern": "let device_text_options = effective_text_options\\.for_device_transform\\(a as f32, b as f32, c as f32, d as f32\\);",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart13.media_text_options_for_device_transform_preserves_explicit_and_unhints_nonupright"
+    },
+    {
+      "id": "src.ferro_ui_direct2d.drawing_snaps_baseline_uses_device_transform",
+      "file": "src/Windows/FerroUI.Direct2D/drawing.rs",
+      "pattern": "fn snaps_baseline\\(&self, text: TextOptions\\) -> bool[\\s\\S]*?\\.for_device_transform\\(",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart13.media_text_options_for_device_transform_preserves_explicit_and_unhints_nonupright",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api_base.text_options_for_device_transform_capi_shim",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "pattern": "pub unsafe extern \"C\" fn ferro_text_options_for_device_transform\\(",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip"
     },
     {
       "id": "src.ferro_ui_resources_web.http_provider_https_policy",
