@@ -134,6 +134,7 @@ case "$app" in
         # post notifications (API 33).
         permissions='    <uses-permission android:name="android.permission.INTERNET" />'
         permissions+=$'\n''    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'
+        extra_java_sources+=("$repo/src/FerroUI.Controls.WebView/java")
         ;;
     safearea)
         cargo_args=(-p safe-area-demo-android --lib)

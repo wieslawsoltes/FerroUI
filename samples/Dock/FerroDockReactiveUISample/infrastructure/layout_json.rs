@@ -10,8 +10,8 @@ use crate::view_models::{
 };
 use ferrodock_model::core::SerializationResult;
 use ferrodock_model::{controls::IRootDock, core::IDockSerializer};
-use ferrodock_serializer_system_text_json::DockSerializer;
-use ferrodock_serializer_system_text_json_reactiveui::{
+use ferrodock_serializer_json::DockSerializer;
+use ferrodock_serializer_json::reactiveui::{
     create_serializer_with_models, DockJsonModelRegistration as Model,
 };
 use std::{cell::RefCell, rc::Rc};

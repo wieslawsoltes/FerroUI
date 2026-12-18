@@ -48,7 +48,7 @@ window.addEventListener('blur',function(){{report('');}});\
 }
 
 /// The script that hands the page a message given as JSON.
-#[cfg_attr(windows, allow(dead_code))]
+#[cfg_attr(any(windows, target_arch = "wasm32"), allow(dead_code))]
 pub(crate) fn deliver_script(message_json: &str) -> String {
     format!(
         "window.chrome.webview.__ferrouiDeliver({});",
