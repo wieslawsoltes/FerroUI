@@ -10,6 +10,7 @@ use ferroui_base::input::{
 };
 use ferroui_base::interactivity::{Interactive, InteractiveImpl, RoutedEventArgs, RoutedEventHandlerToken};
 use ferroui_base::layout::{Layoutable, LayoutableImpl, LayoutableImplExt};
+#[cfg(any(feature = "text-menu", test))]
 use ferroui_base::platform::{IOptionalFeatureProvider, ITextMagnifierImpl};
 use ferroui_base::media::text_formatting::ShapedTextRun;
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
@@ -62,6 +63,7 @@ pub struct TextSelectionHandleCanvas {
     /// The character the dragged handle is at: moving to another one is felt (#1794).
     drag_position: Cell<i32>,
     /// The magnifier of the platform while a handle is dragged (#1794).
+    #[cfg(any(feature = "text-menu", test))]
     magnifier: RefCell<Option<Rc<dyn ITextMagnifierImpl>>>,
 }
 
@@ -201,6 +203,7 @@ impl TextSelectionHandleCanvas {
             initial_handle_type: Cell::new(None),
             is_in_touch_mode: Cell::new(false),
             drag_position: Cell::new(-1),
+            #[cfg(any(feature = "text-menu", test))]
             magnifier: RefCell::new(None),
         }
     }
@@ -265,11 +268,15 @@ impl TextSelectionHandleCanvas {
                 SelectionHandleType::End => start.max(end),
             });
         }
-        *self.magnifier.borrow_mut() = self.platform_magnifier();
+        #[cfg(any(feature = "text-menu", test))]
+        {
+            *self.magnifier.borrow_mut() = self.platform_magnifier();
+        }
         self.close_flyout();
     }
 
     /// The magnifier of the platform of the canvas's top level, if it has one (#1794).
+    #[cfg(any(feature = "text-menu", test))]
     fn platform_magnifier(&self) -> Option<Rc<dyn ITextMagnifierImpl>> {
         let top_level = crate::TopLevel::get_top_level(Some(self))?;
         let platform = top_level.platform_impl()?;
@@ -286,18 +293,24 @@ impl TextSelectionHandleCanvas {
                 element.perform_feedback(FeedbackAction::text_handle_move());
             }
         }
-        let magnifier = self.magnifier.borrow().clone();
-        if let (Some(magnifier), Some(presenter)) = (magnifier, self.presenter()) {
-            if let Some(caret) = crate::TextMenu::to_top_level(&presenter, presenter.cursor_rectangle()) {
-                magnifier.show(caret.center());
+        #[cfg(any(feature = "text-menu", test))]
+        {
+            let magnifier = self.magnifier.borrow().clone();
+            if let (Some(magnifier), Some(presenter)) = (magnifier, self.presenter()) {
+                if let Some(caret) = crate::TextMenu::to_top_level(&presenter, presenter.cursor_rectangle()) {
+                    magnifier.show(caret.center());
+                }
             }
         }
     }
 
     fn hide_magnifier(&self) {
-        let magnifier = self.magnifier.borrow_mut().take();
-        if let Some(magnifier) = magnifier {
-            magnifier.hide();
+        #[cfg(any(feature = "text-menu", test))]
+        {
+            let magnifier = self.magnifier.borrow_mut().take();
+            if let Some(magnifier) = magnifier {
+                magnifier.hide();
+            }
         }
     }
 

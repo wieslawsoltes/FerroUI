@@ -24,7 +24,7 @@ ferroui-mcp = { workspace = true, optional = true }
 ferroui-headless = { workspace = true, optional = true }
 ferroui-devtools = { workspace = true, optional = true, features = ["server"] }
 ferroui-base = { workspace = true }
-ferroui-controls = { workspace = true }
+ferroui-controls = { workspace = true, features = ["text-menu"] }
 ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true }
 # `--vnc`: the catalog on the headless platform, seen and driven through a VNC viewer.
 ferroui-headless-vnc = { path = "../../src/Headless/FerroUI.Headless.Vnc", default-features = false }

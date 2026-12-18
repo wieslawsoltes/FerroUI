@@ -291,6 +291,7 @@ impl RichTextBlock {
     /// The text menu of the platform for a context request on `control` when it is a rich text
     /// block (#1800): Copy of the selection and Select All, read-only
     /// ([`TextMenu::register_text_control`](crate::TextMenu::register_text_control)).
+    #[cfg(any(feature = "text-menu", test))]
     pub(super) fn show_text_menu_for(
         control: &Control,
         e: &ContextRequestedEventArgs,
@@ -315,7 +316,7 @@ impl RichTextBlock {
 
     pub(super) fn on_context_canceled(&self, request: &RoutedEventArgs) {
         // The text menu of the platform closes with the request (#1800).
-        crate::TextMenu::hide_for(self);
+        crate::TextMenu::hide_for_context_cancel(self);
         // Local properties already install the ordinary cancellation handlers.
         // Only the inherited overflow path needs this additional entry point.
         if self.context_menu().is_some() || self.context_flyout().is_some() {
