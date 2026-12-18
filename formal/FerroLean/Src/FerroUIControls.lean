@@ -68,6 +68,7 @@ import FerroLean.Src.FerroUIControls.PivotFiles
 import FerroLean.Src.FerroUIControls.Platform
 import FerroLean.Src.FerroUIControls.PlatformFilesPart01
 import FerroLean.Src.FerroUIControls.PlatformFilesPart02
+import FerroLean.Src.FerroUIControls.PlatformPicker
 import FerroLean.Src.FerroUIControls.PresentationSource
 import FerroLean.Src.FerroUIControls.PresentationSourceFiles
 import FerroLean.Src.FerroUIControls.Presenters

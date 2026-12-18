@@ -6912,6 +6912,24 @@ pub unsafe extern "C" fn ferro_i_screen_impl_screen_from_rect(this: FerroHandle,
     })
 }
 
+/// Calls `ferroui_controls::platform::IScreenImpl::request_screen_details` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_screen_impl_request_screen_details(this: FerroHandle, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        shim::ui()?;
+        let future = ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::IScreenImpl, _>(this, |receiver| {
+            Ok(::ferroui_controls::platform::IScreenImpl::request_screen_details(receiver))
+        })?;
+        let id = shim::spawn_operation(async move {
+            let result = future.await;
+            Ok(shim::OperationOutcome::value(i64::from(result)))
+        })?;
+        operation.set(id);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::platform::ITopLevelImpl::desktop_scaling` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_top_level_impl_desktop_scaling(this: FerroHandle, out: *mut f64) -> FerroStatus {
@@ -33163,6 +33181,24 @@ pub unsafe extern "C" fn ferro_screens_screen_from_visual(this: FerroHandle, vis
     })
 }
 
+/// Calls `ferroui_controls::Screens::request_screen_details` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_screens_request_screen_details(this: FerroHandle, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        shim::ui()?;
+        let future = ::ferroui_capi_base::opaque::with::<::ferroui_controls::Screens, _>(this, |receiver| {
+            Ok(::ferroui_controls::Screens::request_screen_details(receiver))
+        })?;
+        let id = shim::spawn_operation(async move {
+            let result = future.await;
+            Ok(shim::OperationOutcome::value(i64::from(result)))
+        })?;
+        operation.set(id);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::TopLevel::TEMPLATE_PARTS` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_top_level_template_parts(buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
@@ -45902,6 +45938,65 @@ pub unsafe extern "C" fn ferro_pager_control_template_settings(object: FerroHand
     })
 }
 
+/// Calls `ferroui_controls::PlatformPicker::get_use_system_picker` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_picker_get_use_system_picker(element: FerroHandle, out: *mut bool, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        let result = ::ferroui_controls::PlatformPicker::get_use_system_picker(&element);
+        match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::PlatformPicker::set_use_system_picker` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_platform_picker_set_use_system_picker(element: FerroHandle, has_value: bool, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        ::ferroui_controls::PlatformPicker::set_use_system_picker(&element, has_value.then_some(value));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::PlatformPicker::platform_pickers` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_picker_platform_pickers(element: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        let result = ::ferroui_controls::PlatformPicker::platform_pickers(&element);
+        out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::PlatformPicker::get_system_picker` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_picker_get_system_picker(element: FerroHandle, kind: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        let result = ::ferroui_controls::PlatformPicker::get_system_picker(&element, ::ferroui_capi_base::enums::platform_picker_kind_from(kind)?);
+        out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::PlatformPicker::anchor` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_picker_anchor(visual: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseRect) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let visual = shim::object::<::ferroui_base::Visual>(visual)?;
+        let result = ::ferroui_controls::PlatformPicker::anchor(&visual);
+        out.set(::ferroui_capi_base::FerroBaseRect::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::navigation::FrameNavigationOptions::new` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_frame_navigation_options_new(out: *mut FerroHandle) -> FerroStatus {
@@ -57946,6 +58041,40 @@ pub unsafe extern "C" fn ferro_rich_text_transfer_create_with_default_tab_stop(f
     })
 }
 
+/// Calls `ferroui_controls::rich_text::RichTextTransfer::read` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_text_transfer_read(data: FerroHandle, plain_text_only: bool, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        shim::ui()?;
+        let data = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::input::IAsyncDataTransfer>(data)?;
+        let id = shim::spawn_operation(async move {
+            let result = ::ferroui_controls::rich_text::RichTextTransfer::read(data.as_ref(), plain_text_only).await;
+            let result = match result { Ok(result) => result, Err(error) => return Err(shim::failed_display(&error)) };
+            Ok(shim::OperationOutcome::value(::ferroui_capi_base::opaque::optional_insert::<::ferroui_controls::documents::DocumentSnapshot>(result) as i64))
+        })?;
+        operation.set(id);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::rich_text::RichTextTransfer::read_for_insertion` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_text_transfer_read_for_insertion(data: FerroHandle, plain_text_only: bool, default_tab_stop: f64, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        shim::ui()?;
+        let data = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::input::IAsyncDataTransfer>(data)?;
+        let id = shim::spawn_operation(async move {
+            let result = ::ferroui_controls::rich_text::RichTextTransfer::read_for_insertion(data.as_ref(), plain_text_only, default_tab_stop).await;
+            let result = match result { Ok(result) => result, Err(error) => return Err(shim::failed_display(&error)) };
+            Ok(shim::OperationOutcome::value(::ferroui_capi_base::opaque::optional_insert::<::ferroui_controls::documents::DocumentSnapshot>(result) as i64))
+        })?;
+        operation.set(id);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::rich_text::RichTextTransfer::can_read` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_rich_text_transfer_can_read(data: FerroHandle, format: i32, out: *mut bool) -> FerroStatus {
@@ -57959,6 +58088,40 @@ pub unsafe extern "C" fn ferro_rich_text_transfer_can_read(data: FerroHandle, fo
             out.set(result);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::rich_text::RichTextTransfer::read_with_format` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_text_transfer_read_with_format(data: FerroHandle, format: i32, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        shim::ui()?;
+        let data = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::input::IAsyncDataTransfer>(data)?;
+        let id = shim::spawn_operation(async move {
+            let result = ::ferroui_controls::rich_text::RichTextTransfer::read_with_format(data.as_ref(), crate::enums::rich_text_paste_format_from(format)?).await;
+            let result = match result { Ok(result) => result, Err(error) => return Err(shim::failed_display(&error)) };
+            Ok(shim::OperationOutcome::value(::ferroui_capi_base::opaque::optional_insert::<::ferroui_controls::documents::DocumentSnapshot>(result) as i64))
+        })?;
+        operation.set(id);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::rich_text::RichTextTransfer::read_with_format_for_insertion` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_text_transfer_read_with_format_for_insertion(data: FerroHandle, format: i32, default_tab_stop: f64, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        shim::ui()?;
+        let data = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::input::IAsyncDataTransfer>(data)?;
+        let id = shim::spawn_operation(async move {
+            let result = ::ferroui_controls::rich_text::RichTextTransfer::read_with_format_for_insertion(data.as_ref(), crate::enums::rich_text_paste_format_from(format)?, default_tab_stop).await;
+            let result = match result { Ok(result) => result, Err(error) => return Err(shim::failed_display(&error)) };
+            Ok(shim::OperationOutcome::value(::ferroui_capi_base::opaque::optional_insert::<::ferroui_controls::documents::DocumentSnapshot>(result) as i64))
+        })?;
+        operation.set(id);
         Ok(())
     })
 }

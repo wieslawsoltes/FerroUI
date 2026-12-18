@@ -1,6 +1,7 @@
 import FerroLean.Src.Browser.FerroUIBrowser.BrowserRenderResize
 import FerroLean.Src.Browser.FerroUIBrowser.Interop
 import FerroLean.Src.Browser.FerroUIBrowser.InteropFiles
+import FerroLean.Src.Browser.FerroUIBrowser.Pickers
 import FerroLean.Src.Browser.FerroUIBrowser.RenderingFiles
 import FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart01
 import FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02

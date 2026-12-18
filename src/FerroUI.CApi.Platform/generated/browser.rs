@@ -483,6 +483,22 @@ pub unsafe extern "C" fn ferro_browser_register_service_worker(path: *const c_ch
     })
 }
 
+/// Calls `ferroui_browser::interop::ferro_module::import_storage` (generated; see `include/ferroui_browser.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_import_storage(operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        shim::ui()?;
+        let id = shim::spawn_operation(async move {
+            let result = ::ferroui_browser::interop::ferro_module::import_storage().await;
+            if let Err(error) = result { return Err(shim::failed_display(&error)); }
+            Ok(shim::OperationOutcome::unit())
+        })?;
+        operation.set(id);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_browser::interop::input_helper::on_key_down` (generated; see `include/ferroui_browser.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_browser_on_key_down(top_level_id: i32, has_code: bool, code: *const c_char, code_length: i64, has_key: bool, key: *const c_char, key_length: i64, modifier: i32, out: *mut bool) -> FerroStatus {
@@ -2547,6 +2563,23 @@ pub unsafe extern "C" fn ferro_writeable_stream_position(this: FerroHandle, out:
     })
 }
 
+/// Calls `ferroui_browser::storage::WriteableStream::close_async` (generated; see `include/ferroui_browser.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_writeable_stream_close_async(this: FerroHandle, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        shim::ui()?;
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_browser::storage::WriteableStream>(this)?;
+        let id = shim::spawn_operation(async move {
+            let result = ::ferroui_browser::storage::WriteableStream::close_async(receiver).await;
+            if let Err(error) = result { return Err(shim::failed_display(&error)); }
+            Ok(shim::OperationOutcome::unit())
+        })?;
+        operation.set(id);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_browser::BrowserAccessibility::of` (generated; see `include/ferroui_browser.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_browser_accessibility_of(top_level: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -3286,6 +3319,23 @@ pub unsafe extern "C" fn ferro_browser_element_bridge_acquire(this: FerroHandle,
     })
 }
 
+/// Calls `ferroui_browser::BrowserElementBridge::acquire_at` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_element_bridge_acquire_at(this: FerroHandle, rect: ::ferroui_capi_base::FerroBaseRect, view: ::ferroui_capi_base::FerroBaseSize, options: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserElementBridge, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserElementOptions, _>(options, |options| {
+                let result = ::ferroui_browser::BrowserElementBridge::acquire_at(receiver, rect.into_rust()?, view.into_rust()?, options);
+                out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_browser::BrowserElement>(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_browser::BrowserElementBridge::pool_size` (generated; see `include/ferroui_browser.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_browser_element_bridge_pool_size(this: FerroHandle, out: *mut i64) -> FerroStatus {
@@ -3349,6 +3399,18 @@ pub unsafe extern "C" fn ferro_browser_element_set_attribute(this: FerroHandle, 
         let value = if has_value { Some(unsafe { shim::text(value, value_length_) }?) } else { None };
         ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserElement, _>(this, |receiver| {
             ::ferroui_browser::BrowserElement::set_attribute(receiver, name, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::BrowserElement::move_to` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_browser_element_move_to(this: FerroHandle, rect: ::ferroui_capi_base::FerroBaseRect, view: ::ferroui_capi_base::FerroBaseSize) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserElement, _>(this, |receiver| {
+            ::ferroui_browser::BrowserElement::move_to(receiver, rect.into_rust()?, view.into_rust()?);
             Ok(())
         })?;
         Ok(())

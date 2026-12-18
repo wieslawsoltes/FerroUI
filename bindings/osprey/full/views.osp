@@ -3519,6 +3519,9 @@ fn scrollViewerOverscrollEffect(value) = AttrText { attrTextProperty: 1158, attr
 // scrollViewerScrollPhysics(value: ScrollPhysicsKind) -> Attr<M>: sets
 // ScrollViewer.ScrollPhysics (ScrollViewer).
 fn scrollViewerScrollPhysics(value) = AttrText { attrTextProperty: 1159, attrTextValue: scrollPhysicsKindName(value: value) }
+// platformPickerUseSystemPicker(value: bool) -> Attr<M>: sets PlatformPicker.UseSystemPicker
+// (PlatformPicker).
+fn platformPickerUseSystemPicker(value) = AttrBool { attrBoolProperty: 1160, attrBoolValue: value }
 
 // ---- attributes of events ------------------------------------------------------------------
 

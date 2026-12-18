@@ -184,6 +184,10 @@ FerroStatus ferro_browser_resolve_service_worker_path(char* buffer, int64_t capa
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_browser_register_service_worker(const char* path, int64_t path_length, bool has_scope, const char* scope, int64_t scope_length);
 
+// Calls `ferroui_browser::interop::ferro_module::import_storage`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_import_storage(int64_t* operation);
+
 // Calls `ferroui_browser::interop::input_helper::on_key_down`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_browser_on_key_down(int32_t top_level_id, bool has_code, const char* code, int64_t code_length, bool has_key, const char* key, int64_t key_length, int32_t modifier, bool* out);
@@ -889,6 +893,10 @@ FerroStatus ferro_writeable_stream_length(FerroHandle this, uint64_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_writeable_stream_position(FerroHandle this, uint64_t* out);
 
+// Calls `ferroui_browser::storage::WriteableStream::close_async`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_writeable_stream_close_async(FerroHandle this, int64_t* operation);
+
 // Calls `ferroui_browser::BrowserAccessibility::of`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_accessibility_of(FerroHandle top_level, FerroHandle* out);
@@ -1105,6 +1113,10 @@ FerroStatus ferro_browser_element_bridge_has_user_activation(FerroHandle this, b
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_element_bridge_acquire(FerroHandle this, FerroHandle control, FerroHandle options, FerroHandle* out);
 
+// Calls `ferroui_browser::BrowserElementBridge::acquire_at`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_element_bridge_acquire_at(FerroHandle this, FerroBaseRect rect, FerroBaseSize view, FerroHandle options, FerroHandle* out);
+
 // Calls `ferroui_browser::BrowserElementBridge::pool_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_element_bridge_pool_size(FerroHandle this, int64_t* out);
@@ -1124,6 +1136,10 @@ FerroStatus ferro_browser_element_set_value(FerroHandle this, const char* value,
 // Calls `ferroui_browser::BrowserElement::set_attribute`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_element_set_attribute(FerroHandle this, const char* name, int64_t name_length, bool has_value, const char* value, int64_t value_length_);
+
+// Calls `ferroui_browser::BrowserElement::move_to`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_element_move_to(FerroHandle this, FerroBaseRect rect, FerroBaseSize view);
 
 // Calls `ferroui_browser::BrowserElement::update_placement`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

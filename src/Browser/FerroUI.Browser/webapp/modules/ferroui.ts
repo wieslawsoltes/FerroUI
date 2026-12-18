@@ -22,6 +22,7 @@ import { EditContextHelper } from "./ferroui/editContext";
 import { ElementBridge } from "./ferroui/elementBridge";
 import { BrowserWindowManager } from "./ferroui/browserWindows";
 import { AppStateHelper } from "./ferroui/appState";
+import { PickerHelper } from "./ferroui/pickers";
 
 function getModuleUrl(): string {
     return import.meta.url;
@@ -73,6 +74,7 @@ export {
     ElementBridge,
     BrowserWindowManager,
     AppStateHelper,
+    PickerHelper,
     StorageModule,
     registerServiceWorker,
     getModuleUrl,
