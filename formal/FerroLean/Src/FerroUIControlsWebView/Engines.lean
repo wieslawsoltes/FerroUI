@@ -74,4 +74,35 @@ theorem android_input_frame_host_protocol_and_keycodes
   · unfold androidPageDim; by_cases hw : w < 1 <;> simp [hw] <;> omega
   · unfold androidPageDim; by_cases hh : h < 1 <;> simp [hh] <;> omega
 
+/-- WebView target family modeled for `engines/mod.rs` and `engines/bridge.rs`. -/
+inductive WebViewTarget where
+  | wasmUnknown
+  | wasmEmscripten
+  | windows
+  | nativeOther
+  deriving DecidableEq
+
+def usesBrowserIframeEngine : WebViewTarget → Bool
+  | .wasmUnknown | .wasmEmscripten => true
+  | .windows | .nativeOther => false
+
+def usesBridgeDeliverScript : WebViewTarget → Bool
+  | .nativeOther => true
+  | .wasmUnknown | .wasmEmscripten | .windows => false
+
+/-- `engines/mod.rs` + `engines/bridge.rs` (#555): every `wasm32` target (both
+    `wasm32-unknown-unknown` and `wasm32-unknown-emscripten`) enables the browser
+    iframe engine and skips script-based message delivery, while Windows also
+    skips script delivery without enabling the browser iframe engine. -/
+theorem wasm32_browser_engine_target_selection (t : WebViewTarget) :
+    usesBrowserIframeEngine .wasmUnknown = true ∧
+    usesBrowserIframeEngine .wasmEmscripten = true ∧
+    usesBrowserIframeEngine .windows = false ∧
+    usesBrowserIframeEngine .nativeOther = false ∧
+    (usesBrowserIframeEngine t = true → usesBridgeDeliverScript t = false) ∧
+    (usesBridgeDeliverScript t = true ↔ t = .nativeOther) := by
+  refine ⟨rfl, rfl, rfl, rfl, ?_, ?_⟩
+  · cases t <;> decide
+  · cases t <;> decide
+
 end FerroLean.Src.FerroUIControlsWebView.Engines
