@@ -1,5 +1,6 @@
 use super::completion_helper::{await_promise, PromiseOutcome};
 use super::{non_null, JsObject};
+use crate::browser_element_bridge::{UserGesture, UserGestureKind, UserGestureScope};
 use crate::browser_top_level_impl::BrowserTopLevelImpl;
 use ferroui_base::input::text_input::{TextInputMethodState, TextSelection};
 use wasm_bindgen::prelude::*;
@@ -55,6 +56,11 @@ extern "C" {
     /// input element.
     #[wasm_bindgen(js_namespace = InputHelper, js_name = setSurroundingText)]
     pub fn set_surrounding_text(html_element: &JsObject, text: &str, start: i32, end: i32);
+
+    /// Moves the selection of the hidden input element without writing its value (not in the
+    /// original).
+    #[wasm_bindgen(js_namespace = InputHelper, js_name = setSelection)]
+    pub fn set_selection(html_element: &JsObject, start: i32, end: i32);
 
     /// Makes the hidden input element a password input while its field is masked.
     #[wasm_bindgen(js_namespace = InputHelper, js_name = setInputMasked)]
@@ -315,34 +321,36 @@ pub fn release_pointer_capture(container_element: &JsObject, pointer_id: i64) {
 /// A key went down. Returns whether the application handled it.
 #[wasm_bindgen(js_name = InputHelper_OnKeyDown)]
 pub fn on_key_down(top_level_id: i32, code: Option<String>, key: Option<String>, modifier: i32) -> bool {
-    match BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        Some(top_level) => top_level.input_handler().on_key_down(code.as_deref(), key.as_deref(), modifier),
-        None => false,
-    }
+    // Not in the original: a request of the element bridge made while the key is dispatched runs
+    // in this event (browser_element_bridge.rs).
+    let _gesture =
+        UserGestureScope::enter(UserGesture::new(UserGestureKind::KeyDown, "", key.as_deref()));
+    BrowserTopLevelImpl::try_get_top_level(top_level_id)
+        .and_then(|top_level| top_level.try_input_handler())
+        .is_some_and(|handler| handler.on_key_down(code.as_deref(), key.as_deref(), modifier))
 }
 
 /// A key went up. Returns whether the application handled it.
 #[wasm_bindgen(js_name = InputHelper_OnKeyUp)]
 pub fn on_key_up(top_level_id: i32, code: Option<String>, key: Option<String>, modifier: i32) -> bool {
-    match BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        Some(top_level) => top_level.input_handler().on_key_up(code.as_deref(), key.as_deref(), modifier),
-        None => false,
-    }
+    let _gesture = UserGestureScope::enter(UserGesture::new(UserGestureKind::KeyUp, "", key.as_deref()));
+    BrowserTopLevelImpl::try_get_top_level(top_level_id)
+        .and_then(|top_level| top_level.try_input_handler())
+        .is_some_and(|handler| handler.on_key_up(code.as_deref(), key.as_deref(), modifier))
 }
 
 /// A gamepad button or stick direction transitioned. Returns whether the application handled it.
 #[wasm_bindgen(js_name = InputHelper_OnGamepadKey)]
 pub fn on_gamepad_key(top_level_id: i32, is_down: bool, code: Option<String>, key: Option<String>) -> bool {
-    match BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        Some(top_level) => top_level.input_handler().on_gamepad_key(is_down, code.as_deref(), key.as_deref()),
-        None => false,
-    }
+    BrowserTopLevelImpl::try_get_top_level(top_level_id)
+        .and_then(|top_level| top_level.try_input_handler())
+        .is_some_and(|handler| handler.on_gamepad_key(is_down, code.as_deref(), key.as_deref()))
 }
 
 #[wasm_bindgen(js_name = InputHelper_OnBeforeInput)]
 pub fn on_before_input(top_level_id: i32, input_type: &str, start: i32, end: i32) {
-    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().text_input_method().on_before_input(input_type, start, end);
+    if let Some(handler) = BrowserTopLevelImpl::try_get_top_level(top_level_id).and_then(|tl| tl.try_input_handler()) {
+        handler.text_input_method().on_before_input(input_type, start, end);
     }
 }
 
@@ -351,13 +359,15 @@ pub fn on_before_input(top_level_id: i32, input_type: &str, start: i32, end: i32
 #[wasm_bindgen(js_name = InputHelper_OnTextInput)]
 pub fn on_text_input(top_level_id: i32, data: Option<String>) -> bool {
     BrowserTopLevelImpl::try_get_top_level(top_level_id)
-        .is_some_and(|top_level| top_level.input_handler().text_input_method().on_text_input(data.as_deref()))
+        .and_then(|top_level| top_level.try_input_handler())
+        .is_some_and(|handler| handler.text_input_method().on_text_input(data.as_deref()))
 }
 
 #[wasm_bindgen(js_name = InputHelper_OnStandaloneDelete)]
 pub fn on_standalone_delete(top_level_id: i32, backward: bool) -> bool {
     BrowserTopLevelImpl::try_get_top_level(top_level_id)
-        .is_some_and(|top_level| top_level.input_handler().text_input_method().on_standalone_delete(backward))
+        .and_then(|top_level| top_level.try_input_handler())
+        .is_some_and(|handler| handler.text_input_method().on_standalone_delete(backward))
 }
 
 #[wasm_bindgen(js_name = InputHelper_OnReplacementText)]
@@ -373,8 +383,8 @@ pub fn on_replacement_text(
     after_anchor: i32,
     after_active: i32,
 ) {
-    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().text_input_method().on_replacement_text(
+    if let Some(handler) = BrowserTopLevelImpl::try_get_top_level(top_level_id).and_then(|tl| tl.try_input_handler()) {
+        handler.text_input_method().on_replacement_text(
             &TextInputMethodState { text: before, selection: TextSelection::new(before_anchor, before_active) },
             (native_start >= 0 && native_end >= 0).then(|| TextSelection::new(native_start, native_end)),
             &TextInputMethodState { text: after, selection: TextSelection::new(after_anchor, after_active) },
@@ -384,22 +394,22 @@ pub fn on_replacement_text(
 
 #[wasm_bindgen(js_name = InputHelper_OnCompositionStart)]
 pub fn on_composition_start(top_level_id: i32) {
-    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().text_input_method().on_composition_start();
+    if let Some(handler) = BrowserTopLevelImpl::try_get_top_level(top_level_id).and_then(|tl| tl.try_input_handler()) {
+        handler.text_input_method().on_composition_start();
     }
 }
 
 #[wasm_bindgen(js_name = InputHelper_OnCompositionUpdate)]
 pub fn on_composition_update(top_level_id: i32, data: Option<String>) {
-    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().text_input_method().on_composition_update(data.as_deref());
+    if let Some(handler) = BrowserTopLevelImpl::try_get_top_level(top_level_id).and_then(|tl| tl.try_input_handler()) {
+        handler.text_input_method().on_composition_update(data.as_deref());
     }
 }
 
 #[wasm_bindgen(js_name = InputHelper_OnCompositionEnd)]
 pub fn on_composition_end(top_level_id: i32, data: Option<String>) {
-    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().text_input_method().on_composition_end(data.as_deref());
+    if let Some(handler) = BrowserTopLevelImpl::try_get_top_level(top_level_id).and_then(|tl| tl.try_input_handler()) {
+        handler.text_input_method().on_composition_end(data.as_deref());
     }
 }
 
@@ -418,9 +428,11 @@ pub fn on_connection_before_input(
     start: i32,
     end: i32,
 ) -> u32 {
-    BrowserTopLevelImpl::try_get_top_level(top_level_id).map_or(0, |top_level| {
-        top_level.input_handler().text_input_method().on_dom_before_input(revision, input_type, value, start, end)
-    })
+    BrowserTopLevelImpl::try_get_top_level(top_level_id)
+        .and_then(|top_level| top_level.try_input_handler())
+        .map_or(0, |handler| {
+            handler.text_input_method().on_dom_before_input(revision, input_type, value, start, end)
+        })
 }
 
 /// An `input` of the textarea: `token` is the token of its `beforeinput`, 0 without one.
@@ -434,30 +446,32 @@ pub fn on_connection_input(
     start: i32,
     end: i32,
 ) {
-    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().text_input_method().on_dom_input(revision, token, input_type, value, start, end);
+    if let Some(handler) = BrowserTopLevelImpl::try_get_top_level(top_level_id).and_then(|tl| tl.try_input_handler()) {
+        handler.text_input_method().on_dom_input(revision, token, input_type, value, start, end);
     }
 }
 
 /// A composition of the textarea started. Returns its token, or 0 when it is rejected.
 #[wasm_bindgen(js_name = InputHelper_OnConnectionCompositionStart)]
 pub fn on_connection_composition_start(top_level_id: i32, revision: u32, value: &str, start: i32, end: i32) -> u32 {
-    BrowserTopLevelImpl::try_get_top_level(top_level_id).map_or(0, |top_level| {
-        top_level.input_handler().text_input_method().on_dom_composition_start(revision, value, start, end)
-    })
+    BrowserTopLevelImpl::try_get_top_level(top_level_id)
+        .and_then(|top_level| top_level.try_input_handler())
+        .map_or(0, |handler| {
+            handler.text_input_method().on_dom_composition_start(revision, value, start, end)
+        })
 }
 
 #[wasm_bindgen(js_name = InputHelper_OnConnectionCompositionUpdate)]
 pub fn on_connection_composition_update(top_level_id: i32, token: u32, data: &str) {
-    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().text_input_method().on_dom_composition_update(token, data);
+    if let Some(handler) = BrowserTopLevelImpl::try_get_top_level(top_level_id).and_then(|tl| tl.try_input_handler()) {
+        handler.text_input_method().on_dom_composition_update(token, data);
     }
 }
 
 #[wasm_bindgen(js_name = InputHelper_OnConnectionCompositionEnd)]
 pub fn on_connection_composition_end(top_level_id: i32, token: u32, data: &str, value: &str, start: i32, end: i32) {
-    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().text_input_method().on_dom_composition_end(token, data, value, start, end);
+    if let Some(handler) = BrowserTopLevelImpl::try_get_top_level(top_level_id).and_then(|tl| tl.try_input_handler()) {
+        handler.text_input_method().on_dom_composition_end(token, data, value, start, end);
     }
 }
 
@@ -482,8 +496,8 @@ pub fn on_pointer_move(
     event_age: f64,
     args_obj: JsObject,
 ) {
-    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().on_pointer_move_with_contact(
+    if let Some(handler) = BrowserTopLevelImpl::try_get_top_level(top_level_id).and_then(|tl| tl.try_input_handler()) {
+        handler.on_pointer_move_with_contact(
             pointer_type,
             pointer_id as i64,
             offset_x,
@@ -522,21 +536,31 @@ pub fn on_pointer_down(
     event_age: f64,
 ) {
     if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().on_pointer_down_with_contact(
-            pointer_type,
-            pointer_id as i64,
-            buttons,
-            offset_x,
-            offset_y,
-            pressure,
-            tilt_x,
-            tilt_y,
-            twist,
-            contact_width,
-            contact_height,
-            modifier,
-            event_age,
-        );
+        // Not in the original: a press on the view itself ends the requests of the element bridge
+        // (a press on one of its elements never gets here), and a request made while the press is
+        // dispatched runs in this event (browser_element_bridge.rs).
+        let _gesture =
+            UserGestureScope::enter(UserGesture::new(UserGestureKind::PointerDown, pointer_type, None));
+        if let Some(bridge) = top_level.created_element_bridge() {
+            bridge.on_view_pointer_down();
+        }
+        if let Some(handler) = top_level.try_input_handler() {
+            handler.on_pointer_down_with_contact(
+                pointer_type,
+                pointer_id as i64,
+                buttons,
+                offset_x,
+                offset_y,
+                pressure,
+                tilt_x,
+                tilt_y,
+                twist,
+                contact_width,
+                contact_height,
+                modifier,
+                event_age,
+            );
+        }
     }
 }
 
@@ -545,8 +569,8 @@ pub fn on_pointer_down(
 /// `BrowserInputHandler::on_touch_sequence_start`).
 #[wasm_bindgen(js_name = InputHelper_OnTouchSequenceStart)]
 pub fn on_touch_sequence_start(top_level_id: i32, pointer_id: f64) {
-    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().on_touch_sequence_start(pointer_id as i64);
+    if let Some(handler) = BrowserTopLevelImpl::try_get_top_level(top_level_id).and_then(|tl| tl.try_input_handler()) {
+        handler.on_touch_sequence_start(pointer_id as i64);
     }
 }
 
@@ -570,8 +594,10 @@ pub fn on_pointer_up(
     modifier: i32,
     event_age: f64,
 ) {
-    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().on_pointer_up_with_contact(
+    if let Some(handler) = BrowserTopLevelImpl::try_get_top_level(top_level_id).and_then(|tl| tl.try_input_handler()) {
+        let _gesture =
+            UserGestureScope::enter(UserGesture::new(UserGestureKind::PointerUp, pointer_type, None));
+        handler.on_pointer_up_with_contact(
             pointer_type,
             pointer_id as i64,
             buttons,
@@ -606,8 +632,8 @@ pub fn on_pointer_cancel(
     modifier: i32,
     event_age: f64,
 ) {
-    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().on_pointer_cancel_with_contact(
+    if let Some(handler) = BrowserTopLevelImpl::try_get_top_level(top_level_id).and_then(|tl| tl.try_input_handler()) {
+        handler.on_pointer_cancel_with_contact(
             pointer_type,
             pointer_id as i64,
             offset_x,
@@ -636,8 +662,8 @@ pub fn on_pointer_leave(
     modifier: i32,
     event_age: f64,
 ) {
-    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().on_pointer_leave(
+    if let Some(handler) = BrowserTopLevelImpl::try_get_top_level(top_level_id).and_then(|tl| tl.try_input_handler()) {
+        handler.on_pointer_leave(
             pointer_type,
             pointer_id as i64,
             offset_x,
@@ -661,8 +687,8 @@ pub fn on_wheel(
     delta_mode: i32,
     modifier: i32,
 ) {
-    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().on_wheel(offset_x, offset_y, delta_x, delta_y, delta_mode, modifier);
+    if let Some(handler) = BrowserTopLevelImpl::try_get_top_level(top_level_id).and_then(|tl| tl.try_input_handler()) {
+        handler.on_wheel(offset_x, offset_y, delta_x, delta_y, delta_mode, modifier);
     }
 }
 
@@ -685,16 +711,16 @@ pub fn on_drag_drop(
     data_transfer: JsObject,
     items: JsObject,
 ) {
-    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().on_drag_event(type_, offset_x, offset_y, modifiers, &data_transfer, items);
+    if let Some(handler) = BrowserTopLevelImpl::try_get_top_level(top_level_id).and_then(|tl| tl.try_input_handler()) {
+        handler.on_drag_event(type_, offset_x, offset_y, modifiers, &data_transfer, items);
     }
 }
 
 /// The on-screen keyboard changed the part of the view it covers.
 #[wasm_bindgen(js_name = InputHelper_OnKeyboardGeometryChange)]
 pub fn on_keyboard_geometry_change(top_level_id: i32, x: f64, y: f64, width: f64, height: f64) {
-    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
-        top_level.input_handler().input_pane().on_geometry_change(x, y, width, height);
+    if let Some(handler) = BrowserTopLevelImpl::try_get_top_level(top_level_id).and_then(|tl| tl.try_input_handler()) {
+        handler.input_pane().on_geometry_change(x, y, width, height);
     }
 }
 

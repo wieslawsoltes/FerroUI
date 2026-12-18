@@ -15,6 +15,8 @@ pub mod accessibility_helper;
 pub mod canvas_helper;
 pub mod completion_helper;
 pub mod dom_helper;
+pub mod edit_context_helper;
+pub mod element_bridge_helper;
 pub mod ferro_module;
 pub mod input_helper;
 pub mod native_control_host_helper;
@@ -24,6 +26,7 @@ pub mod storage_helper;
 pub mod stream_helper;
 pub mod thread_proxy;
 pub mod timer_helper;
+pub mod window_helper;
 
 /// An object of the web page, held by the framework without looking inside.
 pub type JsObject = wasm_bindgen::JsValue;

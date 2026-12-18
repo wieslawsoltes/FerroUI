@@ -1,0 +1,176 @@
+{
+  "FerroUI UserControl": {
+    "prefix": "fuc",
+    "description": "FerroUI UserControl root view",
+    "body": [
+      "<UserControl xmlns=\"https://github.com/ferroui\"",
+      "             xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">",
+      "  <StackPanel Spacing=\"${1:12}\" Margin=\"${2:16}\">",
+      "    $0",
+      "  </StackPanel>",
+      "</UserControl>"
+    ]
+  },
+  "FerroUI Window": {
+    "prefix": "fwin",
+    "description": "FerroUI Window root view",
+    "body": [
+      "<Window xmlns=\"https://github.com/ferroui\"",
+      "        xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"",
+      "        Title=\"${1:Window Title}\"",
+      "        Width=\"${2:800}\"",
+      "        Height=\"${3:520}\">",
+      "  $0",
+      "</Window>"
+    ]
+  },
+  "FerroUI ResourceDictionary": {
+    "prefix": "frd",
+    "description": "FerroUI ResourceDictionary with optional theme dictionaries",
+    "body": [
+      "<ResourceDictionary xmlns=\"https://github.com/ferroui\"",
+      "                    xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">",
+      "  <SolidColorBrush x:Key=\"${1:AccentBrush}\" Color=\"${2:#2563EB}\"/>",
+      "  $0",
+      "</ResourceDictionary>"
+    ]
+  },
+  "FerroUI Grid": {
+    "prefix": "fgrid",
+    "description": "Grid with row and column definitions",
+    "body": [
+      "<Grid RowDefinitions=\"${1:Auto,*}\" ColumnDefinitions=\"${2:Auto,*}\" RowSpacing=\"${3:8}\" ColumnSpacing=\"${4:12}\">",
+      "  $0",
+      "</Grid>"
+    ]
+  },
+  "FerroUI StackPanel": {
+    "prefix": "fstack",
+    "description": "StackPanel with orientation and spacing",
+    "body": [
+      "<StackPanel Orientation=\"${1|Vertical,Horizontal|}\" Spacing=\"${2:8}\">",
+      "  $0",
+      "</StackPanel>"
+    ]
+  },
+  "FerroUI DockPanel": {
+    "prefix": "fdock",
+    "description": "DockPanel layout container",
+    "body": [
+      "<DockPanel LastChildFill=\"${1|True,False|}\">",
+      "  $0",
+      "</DockPanel>"
+    ]
+  },
+  "FerroUI Card Border": {
+    "prefix": "fborder",
+    "description": "Styled surface Border card",
+    "body": [
+      "<Border Background=\"${1:#FFFFFF}\" BorderBrush=\"${2:#DCE3EE}\" BorderThickness=\"${3:1}\" CornerRadius=\"${4:10}\" Padding=\"${5:16}\">",
+      "  $0",
+      "</Border>"
+    ]
+  },
+  "FerroUI Button": {
+    "prefix": "fbtn",
+    "description": "Button control with Name and Content",
+    "body": [
+      "<Button Name=\"${1:actionButton}\" Content=\"${2:Save}\" HorizontalAlignment=\"${3|Left,Center,Right,Stretch|}\"/>$0"
+    ]
+  },
+  "FerroUI TextBlock": {
+    "prefix": "ftxt",
+    "description": "TextBlock control",
+    "body": [
+      "<TextBlock Text=\"${1:Heading}\" FontSize=\"${2:16}\"/>$0"
+    ]
+  },
+  "FerroUI TextBox": {
+    "prefix": "ftbx",
+    "description": "TextBox input with Watermark",
+    "body": [
+      "<TextBox Name=\"${1:inputBox}\" Watermark=\"${2:Enter text...}\" Text=\"{Binding ${3:Value}}\"/>$0"
+    ]
+  },
+  "FerroUI Style": {
+    "prefix": "fstyle",
+    "description": "FerroUI selector Style with Setter",
+    "body": [
+      "<Style Selector=\"${1:Button.primary}\">",
+      "  <Setter Property=\"${2:Background}\" Value=\"${3:#2563EB}\"/>",
+      "  $0",
+      "</Style>"
+    ]
+  },
+  "FerroUI ControlTheme": {
+    "prefix": "fctheme",
+    "description": "FerroUI ControlTheme resource",
+    "body": [
+      "<ControlTheme x:Key=\"${1:CustomButtonTheme}\" TargetType=\"${2:Button}\">",
+      "  <Setter Property=\"Template\">",
+      "    <ControlTemplate>",
+      "      <Border Background=\"{TemplateBinding Background}\" Padding=\"{TemplateBinding Padding}\">",
+      "        <ContentPresenter Content=\"{TemplateBinding Content}\"/>",
+      "      </Border>",
+      "    </ControlTemplate>",
+      "  </Setter>",
+      "</ControlTheme>$0"
+    ]
+  },
+  "FerroUI DataTemplate": {
+    "prefix": "fdt",
+    "description": "FerroUI DataTemplate",
+    "body": [
+      "<DataTemplate>",
+      "  <StackPanel Orientation=\"Horizontal\" Spacing=\"${1:8}\">",
+      "    <TextBlock Text=\"{Binding ${2:Name}}\"/>",
+      "    $0",
+      "  </StackPanel>",
+      "</DataTemplate>"
+    ]
+  },
+  "FerroUI KeyFrame Animation": {
+    "prefix": "fanim",
+    "description": "Style animation with KeyFrames",
+    "body": [
+      "<Style.Animations>",
+      "  <Animation Duration=\"0:0:${1:0.35}\" FillMode=\"Both\">",
+      "    <KeyFrame Cue=\"0%\">",
+      "      <Setter Property=\"${2:Opacity}\" Value=\"${3:0}\"/>",
+      "    </KeyFrame>",
+      "    <KeyFrame Cue=\"100%\">",
+      "      <Setter Property=\"${2:Opacity}\" Value=\"${4:1}\"/>",
+      "    </KeyFrame>",
+      "  </Animation>",
+      "</Style.Animations>$0"
+    ]
+  },
+  "FerroUI Binding": {
+    "prefix": "fbind",
+    "description": "Binding markup extension",
+    "body": [
+      "{Binding ${1:Path}, Mode=${2|OneWay,TwoWay,OneTime|}}$0"
+    ]
+  },
+  "FerroUI CompiledBinding": {
+    "prefix": "fcbind",
+    "description": "CompiledBinding markup extension",
+    "body": [
+      "{CompiledBinding ${1:Path}}$0"
+    ]
+  },
+  "FerroUI StaticResource": {
+    "prefix": "fsr",
+    "description": "StaticResource lookup",
+    "body": [
+      "{StaticResource ${1:ResourceKey}}$0"
+    ]
+  },
+  "FerroUI DynamicResource": {
+    "prefix": "fdr",
+    "description": "DynamicResource lookup",
+    "body": [
+      "{DynamicResource ${1:ResourceKey}}$0"
+    ]
+  }
+}

@@ -29,7 +29,7 @@ impl FerroObjectImpl for TextBlockAutomationPeer {
                     e.get_new_value::<Option<String>>().map(|value| Rc::new(value) as BoxedValue),
                 );
             }
-        });
+        }).detach();
     }
 }
 

@@ -53,6 +53,7 @@ FULL = (
 # ci.yml builds, and the scripts no job runs.
 NOTHING = (
     "docs/**",
+    "formal/**",
     "*.md",
     "**/*.md",
     "LICENSE",
@@ -60,6 +61,7 @@ NOTHING = (
     ".gitignore",
     ".github/FUNDING.yml",
     ".github/workflows/*",
+    "editors/**",
     "benchmarks/comparison/**",
     "tests/FerroUI.Text.Comparison/**",
     "tests/FerroUI.TreeDataGrid.GpuiComparison/**",

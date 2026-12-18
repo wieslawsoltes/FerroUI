@@ -1,0 +1,7 @@
+# The stable IDs of the generated items of `ferroui_quartz` (append-only; written by ferroui-capi-gen).
+1	function ferroui_quartz::is_quartz_supported
+2	trait ferroui_quartz::QuartzApplicationExtensions
+3	trait_method ferroui_quartz::QuartzApplicationExtensions::use_quartz
+4	struct ferroui_quartz::QuartzRenderInterface
+5	struct ferroui_quartz::QuartzFontManager
+6	struct ferroui_quartz::QuartzTextShaper

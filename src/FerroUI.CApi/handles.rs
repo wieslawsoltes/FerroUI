@@ -122,28 +122,31 @@ pub(crate) fn find(address: usize) -> Option<FerroHandle> {
 /// A handle for `object` with one more reference counted: its handle if it has one, else a new
 /// one. An error off the UI thread.
 pub(crate) fn insert(object: Ref<FerroObject>) -> Result<FerroHandle> {
-    TABLE.with(|table| {
-        let key = address(&object);
-        if let Some(&handle) = table.by_object.get(&key) {
-            if let Some((index, _)) = split(handle) {
-                table.slots[index].count += 1;
+    TABLE
+        .with(|table| {
+            let key = address(&object);
+            if let Some(&handle) = table.by_object.get(&key) {
+                if let Some((index, _)) = split(handle) {
+                    let next = table.slots[index].count.checked_add(1)?;
+                    table.slots[index].count = next;
+                }
+                return Some(handle);
             }
-            return handle;
-        }
-        let index = match table.free.pop() {
-            Some(index) => index as usize,
-            None => {
-                table.slots.push(Slot { generation: 1, count: 0, object: None });
-                table.slots.len() - 1
-            }
-        };
-        let slot = &mut table.slots[index];
-        slot.count = 1;
-        slot.object = Some(object);
-        let handle = (u64::from(slot.generation) << 32) | (index as u64 + 1);
-        table.by_object.insert(key, handle);
-        handle
-    })
+            let index = match table.free.pop() {
+                Some(index) => index as usize,
+                None => {
+                    table.slots.push(Slot { generation: 1, count: 0, object: None });
+                    table.slots.len() - 1
+                }
+            };
+            let slot = &mut table.slots[index];
+            slot.count = 1;
+            slot.object = Some(object);
+            let handle = (u64::from(slot.generation) << 32) | (index as u64 + 1);
+            table.by_object.insert(key, handle);
+            Some(handle)
+        })?
+        .ok_or_else(|| Error::new(FERRO_BAD_HANDLE, "handle reference count overflow"))
 }
 
 /// Counts one more reference to `handle`.
@@ -170,7 +173,8 @@ pub(crate) fn release(handle: FerroHandle) -> Result<()> {
             return Some(None);
         }
         let object = slot.object.take();
-        slot.generation = slot.generation.wrapping_add(1);
+        let next_gen = slot.generation.wrapping_add(1);
+        slot.generation = if next_gen == 0 { 1 } else { next_gen };
         table.free.push(index as u32);
         if let Some(object) = &object {
             table.by_object.remove(&address(object));
@@ -184,6 +188,13 @@ pub(crate) fn release(handle: FerroHandle) -> Result<()> {
         }
         None => Err(bad_handle(handle)),
     }
+}
+
+/// The classes of the objects of the live handles, one per handle (the leak counts of
+/// `lifetimes.rs`). An error off the UI thread.
+#[cfg(feature = "lifetimes")]
+pub(crate) fn live_types() -> Result<Vec<&'static ferroui_base::TypeInfo>> {
+    TABLE.with(|table| table.slots.iter().filter_map(|slot| slot.object.as_ref().map(|object| object.get_type())).collect())
 }
 
 /// Creates an object of the type `type_id` ([`ferro_type_id`](crate::ferro_type_id)) with its

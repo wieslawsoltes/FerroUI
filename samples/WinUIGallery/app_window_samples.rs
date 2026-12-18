@@ -251,38 +251,44 @@ fn wire_presenter_buttons(content: &Ref<Control>, window: &Ref<Window>) {
 /// the presenter's state).
 fn on_window_state(window: &Ref<Window>, handler: impl Fn(&Ref<Window>) + 'static) {
     let weak = window.downgrade();
-    window.property_changed(move |change| {
-        if change.property() != Window::window_state_property().as_property() {
-            return;
-        }
-        if let Some(window) = weak.upgrade() {
-            handler(&window);
-        }
-    });
+    window
+        .property_changed(move |change| {
+            if change.property() != Window::window_state_property().as_property() {
+                return;
+            }
+            if let Some(window) = weak.upgrade() {
+                handler(&window);
+            }
+        })
+        .detach();
 }
 
 fn on_checked(toggle: &Ref<ToggleButton>, handler: impl Fn(bool) + 'static) {
     let weak = toggle.downgrade();
-    toggle.property_changed(move |change| {
-        if change.property() != ToggleButton::is_checked_property().as_property() {
-            return;
-        }
-        if let Some(toggle) = weak.upgrade() {
-            handler(toggle.is_checked() == Some(true));
-        }
-    });
+    toggle
+        .property_changed(move |change| {
+            if change.property() != ToggleButton::is_checked_property().as_property() {
+                return;
+            }
+            if let Some(toggle) = weak.upgrade() {
+                handler(toggle.is_checked() == Some(true));
+            }
+        })
+        .detach();
 }
 
 fn on_selection(control: &Ref<SelectingItemsControl>, handler: impl Fn(i32) + 'static) {
     let weak = control.downgrade();
-    control.property_changed(move |change| {
-        if change.property() != SelectingItemsControl::selected_index_property().as_property() {
-            return;
-        }
-        if let Some(control) = weak.upgrade() {
-            handler(control.selected_index());
-        }
-    });
+    control
+        .property_changed(move |change| {
+            if change.property() != SelectingItemsControl::selected_index_property().as_property() {
+                return;
+            }
+            if let Some(control) = weak.upgrade() {
+                handler(control.selected_index());
+            }
+        })
+        .detach();
 }
 
 // --- AppWindow -------------------------------------------------------------------------------
@@ -617,6 +623,8 @@ pub(crate) fn open_sample_window7(owner: &Ref<Window>, index: usize) -> Ref<Wind
 
 /// The state of the AppWindowTitleBar page (the fields of `AppWindowTitleBarPage`).
 pub(crate) struct TitleBarPage {
+    // Only the tests find the page by its root.
+    #[cfg(all(test, feature = "theme"))]
     root: WeakRef<Control>,
     colors: [Cell<Color>; 12],
     window: RefCell<Option<WeakRef<Window>>>,
@@ -695,7 +703,7 @@ ferroui_base::ferro_thread_local! {
 }
 
 /// The state of the AppWindowTitleBar page `root`.
-#[cfg(test)]
+#[cfg(all(test, feature = "theme"))]
 pub(crate) fn title_bar_page(root: &Ref<Control>) -> Option<Rc<TitleBarPage>> {
     TITLE_BAR_PAGES.with(|pages| {
         pages
@@ -711,6 +719,7 @@ fn wire_app_window_title_bar(root: &Ref<Control>) {
     // typed constructor builds the Fluent document alone, without the loader table of the crate.
     root.styles().add(ColorPickerFluentTheme::new().as_style());
     let page = Rc::new(TitleBarPage {
+        #[cfg(all(test, feature = "theme"))]
         root: root.downgrade(),
         colors: TITLE_BAR_COLORS.map(|(_, color)| Cell::new(Color::from_uint32(color))),
         window: RefCell::new(None),

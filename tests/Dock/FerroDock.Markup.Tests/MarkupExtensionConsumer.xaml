@@ -1,6 +1,6 @@
 <StackPanel xmlns="https://github.com/ferroui"
             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-            xmlns:original="clr-namespace:FerroUI.MarkupExtension;assembly=FerroDock.MarkupExtension"
+            xmlns:original="clr-namespace:FerroUI.MarkupExtension;assembly=FerroDock.Model"
             x:CompileBindings="True">
   <TextBlock x:Name="Named" Text="Original named object" />
   <Border Tag="{Reference Named}" />

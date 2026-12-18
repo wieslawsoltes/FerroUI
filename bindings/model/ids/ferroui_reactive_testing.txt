@@ -1,0 +1,21 @@
+# The stable IDs of the generated items of `ferroui_reactive_testing` (append-only; written by ferroui-capi-gen).
+1	struct ferroui_reactive_testing::TestTime
+2	function ferroui_reactive_testing::duration_to_ticks
+3	function ferroui_reactive_testing::ticks_to_duration
+4	struct ferroui_reactive_testing::TestScheduler
+5	struct ferroui_reactive_testing::Subscription
+6	struct ferroui_reactive_testing::TestError
+7	struct ferroui_reactive_testing::ReactiveTest
+8	function ferroui_reactive_testing::assert_throws
+9	constructor ferroui_reactive_testing::TestScheduler::new
+10	method ferroui_reactive_testing::TestScheduler::scheduler
+11	method ferroui_reactive_testing::TestScheduler::schedule_absolute_action
+12	method ferroui_reactive_testing::TestScheduler::run
+13	assoc_const ferroui_reactive_testing::Subscription::INFINITE
+14	constructor ferroui_reactive_testing::Subscription::new
+15	constructor ferroui_reactive_testing::Subscription::starting
+16	assoc_const ferroui_reactive_testing::ReactiveTest::CREATED
+17	assoc_const ferroui_reactive_testing::ReactiveTest::SUBSCRIBED
+18	assoc_const ferroui_reactive_testing::ReactiveTest::DISPOSED
+19	static_method ferroui_reactive_testing::ReactiveTest::subscribe
+20	static_method ferroui_reactive_testing::ReactiveTest::subscribe_from

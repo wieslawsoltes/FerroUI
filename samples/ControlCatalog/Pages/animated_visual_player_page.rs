@@ -151,11 +151,11 @@ impl AnimatedVisualPlayerPage {
                     player.set_playback_rate(direction * rate.value());
                 }
             }
-        });
+        }).detach();
 
         // A document that is not there: the player shows its fallback content.
         let broken = this.find_control::<AnimatedVisualPlayer>("BrokenPlayer").expect("AnimatedVisualPlayerPage BrokenPlayer");
-        let missing: Rc<dyn IAnimatedVisualSource> = LottieVisualSource::create_from_uri("ferres://ControlCatalog/Assets/missing.json");
+        let missing: Rc<dyn IAnimatedVisualSource> = LottieVisualSource::create_from_uri("ferres://ControlCatalog/missing.json");
         broken.set_source(Some(missing));
         this
     }
