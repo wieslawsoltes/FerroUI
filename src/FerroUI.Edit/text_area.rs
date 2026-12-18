@@ -268,7 +268,7 @@ impl FerroObjectImpl for TextArea {
                 area.caret_visible.set(!area.caret_visible.get());
                 area.invalidate_layer(crate::KnownLayer::Caret);
             }
-        });
+        }).detach();
         // The caret stops blinking when the area unloads, whether or not it lost the focus first
         // (#1912); it starts again with the focus.
         let _ = this.stop_timer_when_unloaded(&timer).detach();
