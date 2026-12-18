@@ -132,3 +132,30 @@ pub fn lookup(
     }
     node.try_get_resource(key, theme)
 }
+
+/// Like [`lookup`], also returning whether the resolved entry is theme-invariant.
+#[doc(hidden)]
+#[inline]
+pub fn lookup_with_variance(
+    node: &dyn IResourceNode,
+    key: &ResourceKey,
+    theme: Option<&ThemeVariant>,
+) -> Option<(ResourceValue, bool)> {
+    #[cfg(all(debug_assertions, feature = "hot-reload"))]
+    if let Some(candidate) = development::candidate(node) {
+        return candidate.try_get_resource_with_variance(key, theme);
+    }
+    node.try_get_resource_with_variance(key, theme)
+}
+
+/// Returns `(contains_key, may_vary_by_theme)` for `key` on `node` (or its active preview
+/// candidate) without materializing deferred resources.
+#[doc(hidden)]
+#[inline]
+pub fn resource_key_variance(node: &dyn IResourceNode, key: &ResourceKey) -> (bool, bool) {
+    #[cfg(all(debug_assertions, feature = "hot-reload"))]
+    if let Some(candidate) = development::candidate(node) {
+        return candidate.resource_key_variance((key,));
+    }
+    node.resource_key_variance((key,))
+}

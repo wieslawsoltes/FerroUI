@@ -146,6 +146,9 @@ impl IValueEntry for SetterBindingEntry {
 
 impl IBindingExpressionSink for SetterBindingEntry {
     fn on_changed(&self, instance: &Rc<dyn BindingExpressionBase>, has_value_changed: bool, has_error_changed: bool) {
+        if !has_value_changed && !has_error_changed {
+            return;
+        }
         let (Some(owner), Some(this)) = (self.owner.upgrade(), self.this.upgrade()) else { return };
         let entry: Rc<dyn IValueEntry> = this;
         owner.values().on_entry_changed(

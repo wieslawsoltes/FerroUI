@@ -579,6 +579,31 @@
       "path": "ferroui_base::rendering::composition::FrameComparison",
       "kind": "struct",
       "reason": "Rust composition-target frame comparison result struct (#2368); C ABI callers receive its fields via ferro_window_compare_frame out-parameters."
+    },
+    {
+      "path": "ferroui_base::controls::IResourceNode::resource_key_variance",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal theme-switching hook returning `(contains_key, may_vary_by_theme)` without materializing deferred resources (#2396); Rust-only fast path."
+    },
+    {
+      "path": "ferroui_base::controls::IResourceNode::try_get_resource_with_variance",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal theme-switching hook returning `Option<(ResourceValue, bool)>` invariance metadata (#2396); Rust-only fast path."
+    },
+    {
+      "path": "ferroui_base::controls::IResourceNode::try_get_cached_resource_for_target",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal theme-switching hook for `ApplicationHost` pre-cast string resource lookup (#2396); Rust-only fast path."
+    },
+    {
+      "path": "ferroui_base::media::text_formatting::DrawableTextRun::draw_with_foreground",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal color-only repaint hook avoiding HarfBuzz re-shaping on theme switches (#2396); Rust-only fast path."
+    },
+    {
+      "path": "ferroui_base::media::text_formatting::TextLine::draw_with_foreground",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal color-only repaint hook avoiding HarfBuzz re-shaping on theme switches (#2396); Rust-only fast path."
     }
   ]
 }
