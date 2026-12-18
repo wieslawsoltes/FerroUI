@@ -5,8 +5,10 @@ use crate::primitives::{
 };
 use crate::text_box_text_input_method_client::{PreeditSelectionError, TextBoxTextInputMethodClient};
 use crate::utils::{ClipboardHelper, IUndoRedoHost, PrimarySelectionHelper, StringUtils, UndoRedoHelper};
+#[cfg(any(feature = "text-menu", test))]
+use crate::Control;
 use crate::{
-    Application, Border, ContentControl, Control, ControlImpl, Decorator, PastingFromClipboardEventArgs, ScrollViewer,
+    Application, Border, ContentControl, ControlImpl, Decorator, PastingFromClipboardEventArgs, ScrollViewer,
     SelectableTextBlock, TextBlock, TextBoxTextChange, TextChangedEventArgs, TextChangingEventArgs, TopLevel,
 };
 use ferroui_base::input::platform::{ClipboardError, ClipboardExtensions, ClipboardType, IClipboard};
@@ -1614,6 +1616,7 @@ impl TextBox {
                 .detach();
             crate::TextMenu::register_text_control(Self::show_text_menu_for, Some(Self::hide_text_menu_for));
         }
+        #[cfg(any(feature = "text-menu", test))]
         crate::TopLevel::set_input_pane_focus_rect(Self::input_pane_focus_rect);
         InputElement::text_input_method_client_requested_event().add_class_handler::<TextBox>(|tb, e| {
             if !tb.is_read_only() {
@@ -3008,18 +3011,10 @@ impl TextBox {
         true
     }
 
-    #[cfg(not(any(feature = "text-menu", test)))]
-    pub(crate) fn try_show_system_text_menu(
-        &self,
-        _kind: ferroui_base::platform::TextMenuKind,
-        _anchor: Rect,
-    ) -> bool {
-        false
-    }
-
     /// What of a focused text box is kept above the input pane (#1810): a single-line box whole,
     /// as platform text fields are; the line of the caret of a multi-line one (the whole box may
     /// be taller than the room above the keyboard). `None` when `control` is not a text box.
+    #[cfg(any(feature = "text-menu", test))]
     fn input_pane_focus_rect(control: &Control) -> Option<Rect> {
         let text_box = control.downcast_ref::<TextBox>()?;
         Some(if text_box.accepts_return() {
@@ -3030,6 +3025,7 @@ impl TextBox {
     }
 
     /// The caret, in the text box's coordinates.
+    #[cfg(any(feature = "text-menu", test))]
     pub(crate) fn caret_rect(&self) -> Rect {
         use ferroui_base::input::text_input::TextInputMethodClient;
         self.state.im_client.cursor_rectangle()
@@ -3041,11 +3037,6 @@ impl TextBox {
         self.state.system_text_menu.borrow().as_ref().is_some_and(|menu| menu.is_open())
     }
 
-    #[cfg(not(any(feature = "text-menu", test)))]
-    pub(crate) fn is_system_text_menu_open(&self) -> bool {
-        false
-    }
-
     /// Moves the open text menu of the platform to `anchor` (in the text box's coordinates).
     #[cfg(any(feature = "text-menu", test))]
     pub(crate) fn update_system_text_menu_anchor(&self, anchor: Rect) {
@@ -3054,9 +3045,6 @@ impl TextBox {
             menu.update_anchor(anchor);
         }
     }
-
-    #[cfg(not(any(feature = "text-menu", test)))]
-    pub(crate) fn update_system_text_menu_anchor(&self, _anchor: Rect) {}
 
     /// Closes the text menu of the platform when it is open for this text box.
     #[cfg(any(feature = "text-menu", test))]

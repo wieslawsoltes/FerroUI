@@ -110,6 +110,7 @@ impl TextMenu {
     /// #1800): at the pointer, at the placement the control gave, or at its caret or selection for
     /// the keyboard; a long press is a touch request. Returns whether it is shown; the request is
     /// then handled and the control's flyout does not open.
+    #[cfg(any(feature = "text-menu", test))]
     pub(crate) fn try_show_for_context_request(control: &Control, e: &ContextRequestedEventArgs) -> bool {
         SHOW_FOR_CONTEXT_REQUEST.get().is_some_and(|show| show(control, e))
     }
@@ -203,6 +204,7 @@ impl TextMenu {
 
     /// A context cancel on a control: closes an open platform text menu only when a text control
     /// or `TextMenu::show` has registered a hide hook on this thread.
+    #[cfg(any(feature = "text-menu", test))]
     pub(crate) fn hide_for_context_cancel(control: &Control) {
         if let Some(hide) = HIDE_FOR_CONTROL.get() {
             hide(control);
@@ -351,6 +353,7 @@ struct TextControl {
 ferroui_base::ferro_thread_local! {
     /// Dispatch hook set by [`TextMenu::register_text_control`] so `PopupFlyoutBase` does not
     /// retain `TextMenu`, `ITextMenuImpl`, or `TextMenu.UseSystemMenu` in apps without text controls.
+    #[cfg(any(feature = "text-menu", test))]
     static SHOW_FOR_CONTEXT_REQUEST: Cell<Option<fn(&Control, &ContextRequestedEventArgs) -> bool>> =
         const { Cell::new(None) };
     /// Hide hook set by [`TextMenu::register_text_control`] and [`TextMenu::show`].

@@ -176,6 +176,7 @@ impl RichTextBlock {
         }
 
         // The text menu of the platform first (#1800): Copy and Select All of the selection.
+        #[cfg(any(feature = "text-menu", test))]
         if crate::TextMenu::try_show_for_context_request(self, request) {
             request.set_handled(true);
             return;
@@ -316,6 +317,7 @@ impl RichTextBlock {
 
     pub(super) fn on_context_canceled(&self, request: &RoutedEventArgs) {
         // The text menu of the platform closes with the request (#1800).
+        #[cfg(any(feature = "text-menu", test))]
         crate::TextMenu::hide_for_context_cancel(self);
         // Local properties already install the ordinary cancellation handlers.
         // Only the inherited overflow path needs this additional entry point.
