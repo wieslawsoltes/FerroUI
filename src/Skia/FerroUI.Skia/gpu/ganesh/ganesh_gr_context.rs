@@ -129,6 +129,8 @@ pub struct GaneshGrContext {
 impl Drop for GaneshGrContext {
     fn drop(&mut self) {
         self.image_cache.get_mut().clear();
+        #[cfg(ferro_memory_diagnostics)]
+        crate::memory_counters::remove_ganesh(self.frame_context_id);
         self.frame_completion.get_mut().mark_indeterminate();
     }
 }
@@ -243,6 +245,20 @@ impl GaneshGrContext {
         }
     }
 
+    #[cfg(ferro_memory_diagnostics)]
+    fn report_memory(&self, context: &DirectContext) {
+        let usage = context.resource_cache_usage();
+        crate::memory_counters::report_ganesh(
+            self.frame_context_id,
+            [
+                usage.resource_count as u64,
+                usage.resource_bytes as u64,
+                context.resource_cache_purgeable_bytes() as u64,
+                context.resource_cache_limit() as u64,
+            ],
+        );
+    }
+
     /// Flushes and submits `surface`, advances the flush counter and frame-completion leases,
     /// and purges unlocked scratch resources if any bitmaps were disposed since the last flush.
     #[cfg_attr(not(ferro_skia_ganesh_gl), allow(dead_code))]
@@ -256,6 +272,8 @@ impl GaneshGrContext {
                 .borrow_mut()
                 .reclaim_retired_and_evict(flush, Some(flush));
             Self::purge_if_images_retired(context, &self.last_retired_generation, evicted > 0);
+            #[cfg(ferro_memory_diagnostics)]
+            self.report_memory(context);
         }
         self.note_surface_flush();
         self.finish_frame_submission();
@@ -351,6 +369,8 @@ impl GaneshGrContext {
         // After the flush: what the context recorded may sample the outputs of the 3D scenes.
         #[cfg(all(feature = "media3d", ferro_skia_vulkan))]
         crate::scene3d::release_vulkan_context(self.frame_context_id, release_resources);
+        #[cfg(ferro_memory_diagnostics)]
+        crate::memory_counters::remove_ganesh(self.frame_context_id);
         if let Some(mut context) = self.context.borrow_mut().take() {
             if release_resources {
                 context.release_resources_and_abandon();
@@ -416,6 +436,8 @@ impl ISkiaGrContext for GaneshGrContext {
                 .borrow_mut()
                 .reclaim_retired_and_evict(flush, Some(flush));
             Self::purge_if_images_retired(context, &self.last_retired_generation, evicted > 0);
+            #[cfg(ferro_memory_diagnostics)]
+            self.report_memory(context);
         }
         self.note_surface_flush();
         self.finish_frame_submission();
