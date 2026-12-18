@@ -550,16 +550,6 @@
       "reason": "Rust convenience constructor taking `Option<url::Url>` (#2361); C callers construct `AsyncSvgImage` via `ferro_async_svg_image_from_request`."
     },
     {
-      "path": "ferroui_base::platform::IDrawingContextLayerImpl::compare_frame_matches_on_gpu",
-      "kind": "trait_method",
-      "reason": "Internal renderer backend hook gated on #[cfg(any(test, feature = \"frame-capture\"))] (#2368); C ABI callers use ferro_window_compare_frame."
-    },
-    {
-      "path": "ferroui_base::rendering::composition::FrameComparison",
-      "kind": "struct",
-      "reason": "Rust composition-target frame comparison result struct (#2368); C ABI callers receive its fields via ferro_window_compare_frame out-parameters."
-    },
-    {
       "path": "ferroui_vello::DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES",
       "kind": "const",
       "reason": "Target-conditional default GPU image texture budget constant (`#[cfg(target_family = \"wasm\")]` vs desktop) added in #1910; configured through `VelloOptions`."
