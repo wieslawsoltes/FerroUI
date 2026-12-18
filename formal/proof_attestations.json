@@ -183,6 +183,26 @@
         "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
       ],
       "reason": "Generated C ABI remote protocol bindings refreshed by capi-gen for NavigationView shoulder navigation; no custom logic."
+    },
+    {
+      "unit": "src/FerroUI.Themes.MacOS",
+      "files": [
+        "src/FerroUI.Themes.MacOS/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesMacOS.Accents.macos_system_accent_seven_shade_ladder_strict_order"
+      ],
+      "reason": "Regenerated compiled_xaml.rs reference via cargo test -p ferroui-themes-macos --lib tests::compiled_xaml_tests::regenerate_compiled_xaml -- --ignored after merging NavigationView template updates; zero handwritten runtime logic change."
+    },
+    {
+      "unit": "src/FerroUI.Themes.WinUI",
+      "files": [
+        "src/FerroUI.Themes.WinUI/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesWinUI.Accents.winui_system_colors_variant_selection_and_eight_keys"
+      ],
+      "reason": "Regenerated compiled_xaml.rs reference via cargo test -p ferroui-themes-winui --lib tests::compiled_xaml_tests::regenerate_compiled_xaml -- --ignored after merging NavigationView template updates; zero handwritten runtime logic change."
     }
   ]
 }
