@@ -462,8 +462,8 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = 7249692577245814477;
-const int _selectionFingerprint = 6206273263924630595;
+const int _apiFingerprint = -7130281976017107715;
+const int _selectionFingerprint = -2790135375952604315;
 
 /// An asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21).
 class FerroOperation {
@@ -1034,13 +1034,6 @@ extension type TemplatedControl._(int handle) implements Control {
   /// Foreground. Defines the `Foreground` property.
   String get foreground => _getString(handle, 333);
   set foreground(String value) => _setString(handle, 333, value);
-  /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the
-  /// text follows the text size and bold text settings of the system (WinUI's
-  /// `Control.IsTextScaleFactorEnabled`,
-  /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
-  /// with the class where the build looks properties up by name.
-  bool get isTextScaleFactorEnabled => _getBool(handle, 1160);
-  set isTextScaleFactorEnabled(bool value) => _setBool(handle, 1160, value);
   /// LetterSpacing. Defines the `LetterSpacing` property.
   double get letterSpacing => _getF64(handle, 568);
   set letterSpacing(double value) => _setF64(handle, 568, value);
@@ -1177,13 +1170,6 @@ extension type TextBlock._(int handle) implements Control {
   /// Inlines. Defines the `Inlines` property.
   String get inlines => _getString(handle, 415);
   set inlines(String value) => _setString(handle, 415, value);
-  /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the
-  /// text follows the text size and bold text settings of the system (WinUI's
-  /// `TextBlock.IsTextScaleFactorEnabled`,
-  /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
-  /// with the class where the build looks properties up by name.
-  bool get isTextScaleFactorEnabled => _getBool(handle, 1160);
-  set isTextScaleFactorEnabled(bool value) => _setBool(handle, 1160, value);
   /// IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the text,
   /// read only.
   bool get isTextTrimmed => _getBool(handle, 503);

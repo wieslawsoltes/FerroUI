@@ -324,7 +324,7 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = 7249692577245814477
+let ferroApiFingerprintOfBindings: Int64 = -7130281976017107715
 let ferroSelectionFingerprintOfBindings: Int64 = 0
 
 private let ferroEventValue = Library.function("ferro_event_value", (@convention(c) (Int32) -> Double).self)
@@ -1659,6 +1659,8 @@ public struct Key: RawRepresentable, Hashable, Sendable {
     public static let mediaSubtitle = Key(rawValue: 100025)
     public static let mediaTvGuide = Key(rawValue: 100026)
     public static let mediaPreviousChannel = Key(rawValue: 100027)
+    public static let gamepadLeftShoulder = Key(rawValue: 200000)
+    public static let gamepadRightShoulder = Key(rawValue: 200001)
 }
 
 /// Whether the tooltip of an element shows its keyboard accelerator (WinUI's
@@ -1844,6 +1846,16 @@ public struct NavigationViewSelectionFollowsFocus: RawRepresentable, Hashable, S
     public init(rawValue: Int64) { self.rawValue = rawValue }
     public static let disabled = NavigationViewSelectionFollowsFocus(rawValue: 0)
     public static let enabled = NavigationViewSelectionFollowsFocus(rawValue: 1)
+}
+
+/// When the shoulder buttons of a gamepad move the selection between the items of the top pane
+/// (WinUI's `NavigationViewShoulderNavigationEnabled`, with its values).
+public struct NavigationViewShoulderNavigationEnabled: RawRepresentable, Hashable, Sendable {
+    public let rawValue: Int64
+    public init(rawValue: Int64) { self.rawValue = rawValue }
+    public static let whenSelectionFollowsFocus = NavigationViewShoulderNavigationEnabled(rawValue: 0)
+    public static let always = NavigationViewShoulderNavigationEnabled(rawValue: 1)
+    public static let never = NavigationViewShoulderNavigationEnabled(rawValue: 2)
 }
 
 /// Describes the possible positions for notifications that are displayed by a
@@ -3326,15 +3338,6 @@ extension TextBlockProtocol {
         get { ferroGetStringValue(handle, 415) }
         nonmutating set { ferroSetStringValue(handle, 415, newValue) }
     }
-    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
-    /// follows the text size and bold text settings of the system (WinUI's
-    /// `TextBlock.IsTextScaleFactorEnabled`,
-    /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
-    /// with the class where the build looks properties up by name.
-    public var isTextScaleFactorEnabled: Bool {
-        get { ferroGetBoolValue(handle, 1160) }
-        nonmutating set { ferroSetBoolValue(handle, 1160, newValue) }
-    }
     /// IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the text,
     /// read only.
     public var isTextTrimmed: Bool { ferroGetBoolValue(handle, 503) }
@@ -3679,14 +3682,6 @@ extension TemplatedControlProtocol {
     public var foreground: String {
         get { ferroGetStringValue(handle, 333) }
         nonmutating set { ferroSetStringValue(handle, 333, newValue) }
-    }
-    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
-    /// follows the text size and bold text settings of the system (WinUI's
-    /// `Control.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]).
-    /// Registered on its first use, and with the class where the build looks properties up by name.
-    public var isTextScaleFactorEnabled: Bool {
-        get { ferroGetBoolValue(handle, 1160) }
-        nonmutating set { ferroSetBoolValue(handle, 1160, newValue) }
     }
     /// LetterSpacing. Defines the `LetterSpacing` property.
     public var letterSpacing: Double {
@@ -4525,21 +4520,6 @@ public struct TextElement: TextElementProtocol, Hashable {
     /// TextElement.Foreground (attached). Defines the `Foreground` property.
     public static func getForeground(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 966) }
     public static func setForeground(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 966, newValue) }
-    /// TextElement.IsTextScaleFactorEnabled (attached). Defines the `IsTextScaleFactorEnabled`
-    /// property (WinUI's `TextElement.IsTextScaleFactorEnabled`,
-    /// `Control.IsTextScaleFactorEnabled`, ...): whether text follows the text size of the system
-    /// ([`IPlatformAccessibilitySettings::text_scale`]) and its bold text setting
-    /// ([`PlatformAccessibilityValues::bold_text_enabled`]). `true` by default and inherited, as
-    /// WinUI's (it inherits through `TextFormatting`), so `False` on a page or a control keeps the
-    /// text under it at the sizes and weights it sets (#1829). Registered on the first use of an
-    /// accessor of the property, and with the properties of the class where the build looks
-    /// properties up by name (`TypeInfo::LOOKUP_BY_NAME`), so that an application without text
-    /// scaling links none of it. [`IPlatformAccessibilitySettings::text_scale`]:
-    /// ferroui_base::platform::IPlatformAccessibilitySettings::text_scale
-    /// [`PlatformAccessibilityValues::bold_text_enabled`]:
-    /// ferroui_base::platform::PlatformAccessibilityValues::bold_text_enabled
-    public static func getIsTextScaleFactorEnabled(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 1161) }
-    public static func setIsTextScaleFactorEnabled(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 1161, newValue) }
     /// TextElement.Language (attached). The inherited text language, a locale. Markup accepts a
     /// BCP-47 language tag (an IETF tag, as for a culture), and an empty tag (the invariant
     /// culture, the unknown locale `und`) resolves to the preferred application language when text
@@ -6629,15 +6609,6 @@ extension ContentPresenterProtocol {
         get { HorizontalAlignment(rawValue: ferroGetI64Value(handle, 381)) }
         nonmutating set { ferroSetI64Value(handle, 381, newValue.rawValue) }
     }
-    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
-    /// follows the text size and bold text settings of the system (WinUI's
-    /// `ContentPresenter.IsTextScaleFactorEnabled`,
-    /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
-    /// with the class where the build looks properties up by name.
-    public var isTextScaleFactorEnabled: Bool {
-        get { ferroGetBoolValue(handle, 1160) }
-        nonmutating set { ferroSetBoolValue(handle, 1160, newValue) }
-    }
     /// LetterSpacing. Defines the `LetterSpacing` property.
     public var letterSpacing: Double {
         get { ferroGetF64Value(handle, 568) }
@@ -8128,10 +8099,8 @@ public struct IconElement: IconElementProtocol, Hashable {
 /// set by the theme, where WinUI takes it from the default font of a font icon. The font is not
 /// bundled: off Windows an application supplies a symbol font and sets `SymbolThemeFontFamily` or
 /// the icon's `FontFamily` (docs/porting/winui-controls.md, section 5.2). The WinUI theme has the
-/// template; the Fluent and Simple themes have none. `IsTextScaleFactorEnabled` is the property of
-/// the control ([`TemplatedControl::is_text_scale_factor_enabled_property`]); as in WinUI, the
-/// glyph keeps its size and weight with the text size and bold text settings of the system: the
-/// text part of the template has text scaling off (`CFontIcon::ApplyTemplate`, #1829).
+/// template; the Fluent and Simple themes have none. Missing (docs/porting/winui-controls.md,
+/// FontIcon): `IsTextScaleFactorEnabled` (FerroUI has no text scale factor).
 public protocol FontIconProtocol: IconElementProtocol {}
 
 public struct FontIcon: FontIconProtocol, Hashable {
@@ -8179,7 +8148,8 @@ extension IconSourceProtocol {
     }
 }
 
-/// The description of a [`FontIcon`] (WinUI's `FontIconSource`).
+/// The description of a [`FontIcon`] (WinUI's `FontIconSource`). Missing
+/// (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled`.
 public protocol FontIconSourceProtocol: IconSourceProtocol {}
 
 public struct FontIconSource: FontIconSourceProtocol, Hashable {
@@ -8215,13 +8185,6 @@ extension FontIconSourceProtocol {
     public var glyph: String {
         get { ferroGetStringValue(handle, 346) }
         nonmutating set { ferroSetStringValue(handle, 346, newValue) }
-    }
-    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: the value of the
-    /// property of the icons the source makes (WinUI's `FontIconSource.IsTextScaleFactorEnabled`).
-    /// `true` by default.
-    public var isTextScaleFactorEnabled: Bool {
-        get { ferroGetBoolValue(handle, 1160) }
-        nonmutating set { ferroSetBoolValue(handle, 1160, newValue) }
     }
     /// MirroredWhenRightToLeft. Defines the `MirroredWhenRightToLeft` property.
     public var mirroredWhenRightToLeft: Bool {
@@ -10701,9 +10664,12 @@ public struct NavigationPageAutomationPeer: NavigationPageAutomationPeerProtocol
 /// `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their
 /// order, the selected item stays in the pane, and an item selected in the menu moves into the
 /// pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a hierarchical
-/// `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md, section 10.4): the
-/// animations of the pane, the shadow of the pane, the padding of the title bar, the shoulder
-/// navigation and the selectors of templates and styles.
+/// `SelectionModel` (follow-up F1). While the pane overlays the content, `ShadowCaster` casts its
+/// theme shadow and moves and fades with the pane by composition animations (`SetDropShadow`,
+/// `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the panes clear of the title bar of a
+/// window extended into its decorations (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a
+/// gamepad move the selection in the top pane (`ShoulderNavigationEnabled`). Missing
+/// (docs/porting/winui-controls.md, section 10.4): the selectors of templates and styles.
 public protocol NavigationViewProtocol: ContentControlProtocol {}
 
 public struct NavigationView: NavigationViewProtocol, Hashable {
@@ -10799,6 +10765,13 @@ extension NavigationViewProtocol {
         get { ferroGetBoolValue(handle, 488) }
         nonmutating set { ferroSetBoolValue(handle, 488, newValue) }
     }
+    /// IsTitleBarAutoPaddingEnabled. Defines the `IsTitleBarAutoPaddingEnabled` property: whether
+    /// the panes keep clear of the title bar of a window extended into its decorations
+    /// (`TemplateSettings.TopPadding`). `true` by default.
+    public var isTitleBarAutoPaddingEnabled: Bool {
+        get { ferroGetBoolValue(handle, 1160) }
+        nonmutating set { ferroSetBoolValue(handle, 1160, newValue) }
+    }
     /// MenuItemContainerStyle. Defines the `MenuItemContainerStyle` property: the control theme of
     /// the containers.
     public var menuItemContainerStyle: FerroObject {
@@ -10867,6 +10840,13 @@ extension NavigationViewProtocol {
     /// SettingsItem. Defines the `SettingsItem` property: the settings item (read-only).
     public var settingsItem: String { ferroGetStringValue(handle, 856) }
     public var settingsItemObject: FerroObject { ferroGetObjectValue(handle, 856) }
+    /// ShoulderNavigationEnabled. Defines the `ShoulderNavigationEnabled` property: when the
+    /// shoulder buttons of a gamepad move the selection in the top pane.
+    /// `WhenSelectionFollowsFocus` by default.
+    public var shoulderNavigationEnabled: NavigationViewShoulderNavigationEnabled {
+        get { NavigationViewShoulderNavigationEnabled(rawValue: ferroGetI64Value(handle, 1161)) }
+        nonmutating set { ferroSetI64Value(handle, 1161, newValue.rawValue) }
+    }
     /// TemplateSettings. Defines the `TemplateSettings` property: the values the template binds to
     /// (read-only).
     public var templateSettings: FerroObject { ferroGetObjectValue(handle, 941) }
@@ -14150,15 +14130,6 @@ extension RichTextBlockProtocol {
     }
     /// HasOverflowContent.
     public var hasOverflowContent: Bool { ferroGetBoolValue(handle, 362) }
-    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
-    /// follows the text size and bold text settings of the system (WinUI's
-    /// `RichTextBlock.IsTextScaleFactorEnabled`,
-    /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
-    /// with the class where the build looks properties up by name.
-    public var isTextScaleFactorEnabled: Bool {
-        get { ferroGetBoolValue(handle, 1160) }
-        nonmutating set { ferroSetBoolValue(handle, 1160, newValue) }
-    }
     /// IsTextSelectionEnabled.
     public var isTextSelectionEnabled: Bool {
         get { ferroGetBoolValue(handle, 502) }

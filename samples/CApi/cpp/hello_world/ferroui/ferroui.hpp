@@ -233,8 +233,8 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = 7249692577245814477;
-inline constexpr std::int64_t selection_fingerprint = -3027650590922936915;
+inline constexpr std::int64_t api_fingerprint = -7130281976017107715;
+inline constexpr std::int64_t selection_fingerprint = 8285071186314461271;
 
 namespace detail {
 
@@ -1105,12 +1105,6 @@ public:
     std::string foreground() const { return detail::get_string(this->handle(), 333); }
     Self& foreground(std::string_view value_) { detail::set_string(this->handle(), 333, value_); return this->self(); }
     Self& foreground(const char* value_) { return foreground(std::string_view(value_)); }
-    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
-    /// follows the text size and bold text settings of the system (WinUI's
-    /// `Control.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]).
-    /// Registered on its first use, and with the class where the build looks properties up by name.
-    bool is_text_scale_factor_enabled() const { return detail::get_bool(this->handle(), 1160); }
-    Self& is_text_scale_factor_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 1160, value_)); return this->self(); }
     /// LetterSpacing. Defines the `LetterSpacing` property.
     double letter_spacing() const { return detail::get_f64(this->handle(), 568); }
     Self& letter_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 568, value_)); return this->self(); }
@@ -1302,13 +1296,6 @@ public:
     std::string inlines() const { return detail::get_string(this->handle(), 415); }
     Self& inlines(std::string_view value_) { detail::set_string(this->handle(), 415, value_); return this->self(); }
     Self& inlines(const char* value_) { return inlines(std::string_view(value_)); }
-    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
-    /// follows the text size and bold text settings of the system (WinUI's
-    /// `TextBlock.IsTextScaleFactorEnabled`,
-    /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
-    /// with the class where the build looks properties up by name.
-    bool is_text_scale_factor_enabled() const { return detail::get_bool(this->handle(), 1160); }
-    Self& is_text_scale_factor_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 1160, value_)); return this->self(); }
     /// IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the text,
     /// read only.
     bool is_text_trimmed() const { return detail::get_bool(this->handle(), 503); }

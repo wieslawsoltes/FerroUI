@@ -555,7 +555,7 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = 7249692577245814477
+_API_FINGERPRINT = -7130281976017107715
 _SELECTION_FINGERPRINT = 0
 
 
@@ -1901,6 +1901,8 @@ class Key(_enum.IntEnum):
     MEDIA_SUBTITLE = 100025
     MEDIA_TV_GUIDE = 100026
     MEDIA_PREVIOUS_CHANNEL = 100027
+    GAMEPAD_LEFT_SHOULDER = 200000
+    GAMEPAD_RIGHT_SHOULDER = 200001
 
 
 class KeyboardAcceleratorPlacementMode(_enum.IntEnum):
@@ -2065,6 +2067,15 @@ class NavigationViewSelectionFollowsFocus(_enum.IntEnum):
     """
     DISABLED = 0
     ENABLED = 1
+
+
+class NavigationViewShoulderNavigationEnabled(_enum.IntEnum):
+    """When the shoulder buttons of a gamepad move the selection between the items of the top pane
+    (WinUI's `NavigationViewShoulderNavigationEnabled`, with its values).
+    """
+    WHEN_SELECTION_FOLLOWS_FOCUS = 0
+    ALWAYS = 1
+    NEVER = 2
 
 
 class NotificationPosition(_enum.IntEnum):
@@ -3609,20 +3620,6 @@ class TextBlock(Control):
         _set_str(self.handle, 415, value)
 
     @property
-    def is_text_scale_factor_enabled(self) -> bool:
-        """IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the
-        text follows the text size and bold text settings of the system (WinUI's
-        `TextBlock.IsTextScaleFactorEnabled`,
-        [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use,
-        and with the class where the build looks properties up by name.
-        """
-        return _get_bool(self.handle, 1160)
-
-    @is_text_scale_factor_enabled.setter
-    def is_text_scale_factor_enabled(self, value: bool) -> None:
-        _set_bool(self.handle, 1160, value)
-
-    @property
     def is_text_trimmed(self) -> bool:
         """IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the
         text, read only.
@@ -4186,20 +4183,6 @@ class TemplatedControl(Control):
     @foreground.setter
     def foreground(self, value: str) -> None:
         _set_str(self.handle, 333, value)
-
-    @property
-    def is_text_scale_factor_enabled(self) -> bool:
-        """IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the
-        text follows the text size and bold text settings of the system (WinUI's
-        `Control.IsTextScaleFactorEnabled`,
-        [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use,
-        and with the class where the build looks properties up by name.
-        """
-        return _get_bool(self.handle, 1160)
-
-    @is_text_scale_factor_enabled.setter
-    def is_text_scale_factor_enabled(self, value: bool) -> None:
-        _set_bool(self.handle, 1160, value)
 
     @property
     def letter_spacing(self) -> float:
@@ -5358,28 +5341,6 @@ class TextElement(StyledElement):
     @staticmethod
     def set_foreground(target: "FerroObject", value: str) -> None:
         _set_str(target.handle, 966, value)
-
-    @staticmethod
-    def get_is_text_scale_factor_enabled(target: "FerroObject") -> bool:
-        """TextElement.IsTextScaleFactorEnabled (attached). Defines the `IsTextScaleFactorEnabled`
-        property (WinUI's `TextElement.IsTextScaleFactorEnabled`,
-        `Control.IsTextScaleFactorEnabled`, ...): whether text follows the text size of the
-        system ([`IPlatformAccessibilitySettings::text_scale`]) and its bold text setting
-        ([`PlatformAccessibilityValues::bold_text_enabled`]). `true` by default and inherited,
-        as WinUI's (it inherits through `TextFormatting`), so `False` on a page or a control
-        keeps the text under it at the sizes and weights it sets (#1829). Registered on the
-        first use of an accessor of the property, and with the properties of the class where the
-        build looks properties up by name (`TypeInfo::LOOKUP_BY_NAME`), so that an application
-        without text scaling links none of it. [`IPlatformAccessibilitySettings::text_scale`]:
-        ferroui_base::platform::IPlatformAccessibilitySettings::text_scale
-        [`PlatformAccessibilityValues::bold_text_enabled`]:
-        ferroui_base::platform::PlatformAccessibilityValues::bold_text_enabled
-        """
-        return _get_bool(target.handle, 1161)
-
-    @staticmethod
-    def set_is_text_scale_factor_enabled(target: "FerroObject", value: bool) -> None:
-        _set_bool(target.handle, 1161, value)
 
     @staticmethod
     def get_language(target: "FerroObject") -> str:
@@ -8079,20 +8040,6 @@ class ContentPresenter(Control):
         _set_i64(self.handle, 381, value)
 
     @property
-    def is_text_scale_factor_enabled(self) -> bool:
-        """IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the
-        text follows the text size and bold text settings of the system (WinUI's
-        `ContentPresenter.IsTextScaleFactorEnabled`,
-        [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use,
-        and with the class where the build looks properties up by name.
-        """
-        return _get_bool(self.handle, 1160)
-
-    @is_text_scale_factor_enabled.setter
-    def is_text_scale_factor_enabled(self, value: bool) -> None:
-        _set_bool(self.handle, 1160, value)
-
-    @property
     def letter_spacing(self) -> float:
         """LetterSpacing. Defines the `LetterSpacing` property."""
         return _get_f64(self.handle, 568)
@@ -9986,11 +9933,9 @@ class FontIcon(IconElement):
     in the WinUI theme), set by the theme, where WinUI takes it from the default font of a font
     icon. The font is not bundled: off Windows an application supplies a symbol font and sets
     `SymbolThemeFontFamily` or the icon's `FontFamily` (docs/porting/winui-controls.md, section
-    5.2). The WinUI theme has the template; the Fluent and Simple themes have none.
-    `IsTextScaleFactorEnabled` is the property of the control
-    ([`TemplatedControl::is_text_scale_factor_enabled_property`]); as in WinUI, the glyph keeps
-    its size and weight with the text size and bold text settings of the system: the text part
-    of the template has text scaling off (`CFontIcon::ApplyTemplate`, #1829).
+    5.2). The WinUI theme has the template; the Fluent and Simple themes have none. Missing
+    (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled` (FerroUI has no text
+    scale factor).
     """
     __slots__ = ()
     TYPE_ID = 134
@@ -10045,7 +9990,9 @@ class IconSource(FerroObject):
 
 
 class FontIconSource(IconSource):
-    """The description of a [`FontIcon`] (WinUI's `FontIconSource`)."""
+    """The description of a [`FontIcon`] (WinUI's `FontIconSource`). Missing
+    (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled`.
+    """
     __slots__ = ()
     TYPE_ID = 135
     CREATABLE = True
@@ -10096,18 +10043,6 @@ class FontIconSource(IconSource):
     @glyph.setter
     def glyph(self, value: str) -> None:
         _set_str(self.handle, 346, value)
-
-    @property
-    def is_text_scale_factor_enabled(self) -> bool:
-        """IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: the value of
-        the property of the icons the source makes (WinUI's
-        `FontIconSource.IsTextScaleFactorEnabled`). `true` by default.
-        """
-        return _get_bool(self.handle, 1160)
-
-    @is_text_scale_factor_enabled.setter
-    def is_text_scale_factor_enabled(self, value: bool) -> None:
-        _set_bool(self.handle, 1160, value)
 
     @property
     def mirrored_when_right_to_left(self) -> bool:
@@ -13175,9 +13110,13 @@ class NavigationView(ContentControl):
     `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their
     order, the selected item stays in the pane, and an item selected in the menu moves into the
     pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a
-    hierarchical `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md,
-    section 10.4): the animations of the pane, the shadow of the pane, the padding of the title
-    bar, the shoulder navigation and the selectors of templates and styles.
+    hierarchical `SelectionModel` (follow-up F1). While the pane overlays the content,
+    `ShadowCaster` casts its theme shadow and moves and fades with the pane by composition
+    animations (`SetDropShadow`, `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the
+    panes clear of the title bar of a window extended into its decorations
+    (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a gamepad move the selection in the
+    top pane (`ShoulderNavigationEnabled`). Missing (docs/porting/winui-controls.md, section
+    10.4): the selectors of templates and styles.
     """
     __slots__ = ()
     TYPE_ID = 250
@@ -13344,6 +13283,18 @@ class NavigationView(ContentControl):
         _set_bool(self.handle, 488, value)
 
     @property
+    def is_title_bar_auto_padding_enabled(self) -> bool:
+        """IsTitleBarAutoPaddingEnabled. Defines the `IsTitleBarAutoPaddingEnabled` property:
+        whether the panes keep clear of the title bar of a window extended into its decorations
+        (`TemplateSettings.TopPadding`). `true` by default.
+        """
+        return _get_bool(self.handle, 1160)
+
+    @is_title_bar_auto_padding_enabled.setter
+    def is_title_bar_auto_padding_enabled(self, value: bool) -> None:
+        _set_bool(self.handle, 1160, value)
+
+    @property
     def menu_item_container_style(self) -> "FerroObject | None":
         """MenuItemContainerStyle. Defines the `MenuItemContainerStyle` property: the control theme
         of the containers.
@@ -13473,6 +13424,18 @@ class NavigationView(ContentControl):
     @property
     def settings_item_object(self) -> "FerroObject | None":
         return _get_object(self.handle, 856)
+
+    @property
+    def shoulder_navigation_enabled(self) -> "NavigationViewShoulderNavigationEnabled":
+        """ShoulderNavigationEnabled. Defines the `ShoulderNavigationEnabled` property: when the
+        shoulder buttons of a gamepad move the selection in the top pane.
+        `WhenSelectionFollowsFocus` by default.
+        """
+        return _enum_value(NavigationViewShoulderNavigationEnabled, _get_i64(self.handle, 1161))
+
+    @shoulder_navigation_enabled.setter
+    def shoulder_navigation_enabled(self, value: "NavigationViewShoulderNavigationEnabled") -> None:
+        _set_i64(self.handle, 1161, value)
 
     @property
     def template_settings(self) -> "FerroObject | None":
@@ -17867,20 +17830,6 @@ class RichTextBlock(Control):
     def has_overflow_content(self) -> bool:
         """HasOverflowContent."""
         return _get_bool(self.handle, 362)
-
-    @property
-    def is_text_scale_factor_enabled(self) -> bool:
-        """IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the
-        text follows the text size and bold text settings of the system (WinUI's
-        `RichTextBlock.IsTextScaleFactorEnabled`,
-        [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use,
-        and with the class where the build looks properties up by name.
-        """
-        return _get_bool(self.handle, 1160)
-
-    @is_text_scale_factor_enabled.setter
-    def is_text_scale_factor_enabled(self, value: bool) -> None:
-        _set_bool(self.handle, 1160, value)
 
     @property
     def is_text_selection_enabled(self) -> bool:
