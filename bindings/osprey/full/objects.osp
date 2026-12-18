@@ -11197,6 +11197,17 @@ fn shoulderNavigationEnabled(object, value) = {
     let _ = ferro_set_str(object: object, property: 1161, text: navigationViewShoulderNavigationEnabledName(value: value), length: -1)
     object
 }
+// systemNavigationManagerIsBackGestureEnabled(object: int, value: bool) -> int: sets
+// SystemNavigationManager.IsBackGestureEnabled (SystemNavigationManager). Defines the
+// `IsBackGestureEnabled` attached property.
+fn systemNavigationManagerIsBackGestureEnabled(object, value) = {
+    let _ = ferro_set_bool(object: object, property: 1162, value: value)
+    object
+}
+// getSystemNavigationManagerIsBackGestureEnabled(object: int) -> bool: reads
+// SystemNavigationManager.IsBackGestureEnabled (SystemNavigationManager); the fallback of its
+// kind when the read fails (`failure()` tells): a plain value, no Result.
+fn getSystemNavigationManagerIsBackGestureEnabled(object) = ferro_get_bool_or(object: object, property: 1162, fallback: false)
 
 // ---- events --------------------------------------------------------------------------------
 
@@ -12517,5 +12528,44 @@ fn onTextInputMethodClientRequeryRequested(object, tag) = {
 // scripts).
 fn raiseTextInputMethodClientRequeryRequested(object) = {
     let _ = ferro_raise(object: object, event: 104)
+    object
+}
+// onBackGestureCancelled(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of
+// the application on every BackGestureCancelled (TopLevel). Defines the `BackGestureCancelled`
+// event: a running back gesture is cancelled.
+fn onBackGestureCancelled(object, tag) = {
+    let _ = ferro_subscribe_dispatch(object: object, event: 105, tag: tag)
+    object
+}
+// raiseBackGestureCancelled(object: int) -> int: raises BackGestureCancelled on the object, as
+// the control does (for tests and scripts).
+fn raiseBackGestureCancelled(object) = {
+    let _ = ferro_raise(object: object, event: 105)
+    object
+}
+// onBackGestureProgressed(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of
+// the application on every BackGestureProgressed (TopLevel). Defines the
+// `BackGestureProgressed` event: a running back gesture moves.
+fn onBackGestureProgressed(object, tag) = {
+    let _ = ferro_subscribe_dispatch(object: object, event: 106, tag: tag)
+    object
+}
+// raiseBackGestureProgressed(object: int) -> int: raises BackGestureProgressed on the object,
+// as the control does (for tests and scripts).
+fn raiseBackGestureProgressed(object) = {
+    let _ = ferro_raise(object: object, event: 106)
+    object
+}
+// onBackGestureStarted(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of
+// the application on every BackGestureStarted (TopLevel). Defines the `BackGestureStarted`
+// event: a back gesture of the platform starts.
+fn onBackGestureStarted(object, tag) = {
+    let _ = ferro_subscribe_dispatch(object: object, event: 107, tag: tag)
+    object
+}
+// raiseBackGestureStarted(object: int) -> int: raises BackGestureStarted on the object, as the
+// control does (for tests and scripts).
+fn raiseBackGestureStarted(object) = {
+    let _ = ferro_raise(object: object, event: 107)
     object
 }
