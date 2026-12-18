@@ -109,4 +109,15 @@ theorem capi_base_opaque_handle_bijection_and_retain_release_safe
   have hEqGen := Nat.eq_of_mul_eq_mul_right hpos hmul
   omega
 
+/-- `ferro_framebuffer_buffer` (`src/FerroUI.CApi.Base/memory.rs`, #2069, #2097): fails closed on
+    NULL out-pointer (`-3`) before handle lookup, on bad/stale handle (`-4`), and succeeds (`0`) on valid handles. -/
+def framebufferBufferStatus (outNonNull handleValid : Bool) : Int :=
+  if !outNonNull then (-3) else if !handleValid then (-4) else 0
+
+theorem capi_base_framebuffer_buffer_null_and_handle_fail_closed (handleValid : Bool) :
+    framebufferBufferStatus false handleValid = (-3) ∧
+    framebufferBufferStatus true false = (-4) ∧
+    framebufferBufferStatus true true = 0 := by
+  cases handleValid <;> decide
+
 end FerroLean.Src.FerroUICApiBase.Root

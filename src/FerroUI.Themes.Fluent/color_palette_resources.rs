@@ -110,6 +110,21 @@ impl ResourceProviderImpl for ColorPaletteResources {
             _ => this.colors.borrow().get(key).map(|color| into_markup_value(*color)),
         }
     }
+
+    fn resource_key_variance(this: &Self, key: &ResourceKey) -> (bool, bool) {
+        let Some(key) = key.as_str() else { return (false, false) };
+        let contains = match key {
+            SystemAccentColors::ACCENT_KEY
+            | SystemAccentColors::ACCENT_DARK1_KEY
+            | SystemAccentColors::ACCENT_DARK2_KEY
+            | SystemAccentColors::ACCENT_DARK3_KEY
+            | SystemAccentColors::ACCENT_LIGHT1_KEY
+            | SystemAccentColors::ACCENT_LIGHT2_KEY
+            | SystemAccentColors::ACCENT_LIGHT3_KEY => this.has_accent_color.get(),
+            _ => this.colors.borrow().contains_key(key),
+        };
+        (contains, false)
+    }
 }
 
 ferro_properties! {
