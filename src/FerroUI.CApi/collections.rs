@@ -30,7 +30,7 @@ use crate::{
 };
 use ferroui_base::collections::FerroList;
 use ferroui_base::input::ICommand;
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroProperty, Ref, Upcast};
 use ferroui_controls::primitives::SelectingItemsControl;
 use ferroui_controls::templates::{IDataTemplate, IRecyclingDataTemplate, ITemplateWithParam, ITreeDataTemplate};
@@ -595,16 +595,16 @@ impl ICommand for ForeignCommand {
         unsafe { (self.execute)(self.token, parameter_of(parameter)) };
     }
 
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
         let key = self.next.get();
         self.next.set(key + 1);
         self.handlers.borrow_mut().push((key, handler));
         let handlers = Rc::downgrade(&self.handlers);
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             if let Some(handlers) = handlers.upgrade() {
                 handlers.borrow_mut().retain(|(k, _)| *k != key);
             }
-        })
+        }))
     }
 }
 

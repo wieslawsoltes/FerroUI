@@ -207,7 +207,7 @@ jobs:
     if: needs.gate.outputs.run == 'true'
     name: ABI tests (Linux)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -555,6 +555,14 @@ jobs:
         run: >
           cargo check --locked -p ferroui-capi --lib --target wasm32-unknown-emscripten --no-default-features
           --features browser,type-tables,values,api-table,lifetimes,assets,host-frames,compiled-markup
+      - name: Package prebuilt browser C ABI archive and verify C sample in headless Chrome (#2371)
+        env:
+          EMCC_CFLAGS: -s ERROR_ON_UNDEFINED_SYMBOLS=0
+        run: |
+          python3 scripts/release/capi_package.py --out target/capi-browser-out --target wasm32-unknown-emscripten --profile browser
+          archive_dir=$(find target/capi-browser-out -maxdepth 1 -type d -name 'ferroui-capi-*-wasm32-unknown-emscripten' | head -n 1)
+          "$archive_dir/share/ferroui/samples/build.sh" "$archive_dir" target/capi-browser-site
+          node scripts/browser/tests/capi_browser.test.mjs target/capi-browser-site
 
   sample-linux:
     needs: gate
