@@ -29,7 +29,7 @@ impl FerroObjectImpl for ExpanderAutomationPeer {
             if let Some(this) = weak.upgrade() {
                 this.owner_property_changed(e);
             }
-        });
+        }).detach();
     }
 }
 
