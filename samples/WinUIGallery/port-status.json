@@ -6578,6 +6578,55 @@
       ],
       "notes": "The source example uses native CommandBarFlyout (WinUI's flyout of ferroui-controls) as a page resource with three primary AppBarButtons (FerroUI's CommandBarButtons with SymbolIcons and their tool tips) and two secondary ones, with the code behind of CommandBarFlyoutPage.xaml.cs in Rust (command_samples.rs): OnElementClicked writes the clicked button's label, MyImageButton_Click shows the flyout transient and MyImageButton_ContextRequested standard, both through ShowMenu at RightEdgeAlignedTop of the image (the FlyoutShowOptions are the flyout's ShowMode and Placement). A standard flyout opens its command bar, which shows the secondary commands; a click of a secondary command closes the flyout. The flyout's expand and collapse animations are not ported (docs/porting/winui-controls.md, section 10.17).",
       "examples": []
+    },
+    "MapControl": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/MapControl.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/map_samples.rs",
+        "samples/WinUIGallery/map_tiles.rs",
+        "src/FerroUI.Controls.Map/map_control.rs",
+        "src/FerroUI.Controls.Map/osm.rs",
+        "src/FerroUI.Controls.Map/http.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/map_samples_tests.rs",
+          "name": "map_control_page_shows_the_world_with_a_pin_in_porto_alegre"
+        },
+        {
+          "path": "samples/WinUIGallery/map_samples_tests.rs",
+          "name": "map_control_page_switches_between_online_and_bundled_tiles"
+        }
+      ],
+      "notes": "The source example on the native MapControl of ferroui-controls-map, from the default XML namespace, with the code behind of MapControlPage.xaml.cs in Rust. WinUI's map service is replaced by the tiles of OpenStreetMap (online, within its tile usage policy) with the bundled tiles of zoom levels 0 to 2 as the fallback without a network.",
+      "examples": [
+        {
+          "source": "WinUIGallery/Samples/MapControl/MapControlShowingPinMap.txt",
+          "source_sha256": "4395ad14646ce7ba76d2b9cb8c8433726ffdd5937c47ca0cc14e4b54ddcaa587",
+          "status": "ported",
+          "notes": "The world at zoom level 1 with a MapIcon in Porto Alegre in a MapElementsLayer; MapServiceToken is kept and unused.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/map_samples_tests.rs",
+              "name": "map_control_page_shows_the_world_with_a_pin_in_porto_alegre"
+            },
+            {
+              "path": "samples/WinUIGallery/map_samples_tests.rs",
+              "name": "map_control_page_switches_between_online_and_bundled_tiles"
+            }
+          ]
+        }
+      ]
     }
   }
 }
