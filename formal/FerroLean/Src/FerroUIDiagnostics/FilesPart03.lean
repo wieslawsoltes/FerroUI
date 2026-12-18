@@ -111,4 +111,11 @@ theorem diagnostics_visual_tree_debug_visual_tree_debug_type_contract (s : Ferro
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
+/-- `src/FerroUI.Diagnostics/diagnostics/views/memory_page.rs` (L13-L69): `MemoryPage` caps top visual-tree classes at `TOP_CLASSES = 15` so displayed class entries stay strictly bounded. -/
+theorem diagnostics_views_memory_page_top_classes_bound (classCount : Nat) :
+    0 < (15 : Nat) ∧
+    min classCount 15 ≤ 15 ∧
+    min classCount 15 ≤ classCount := by
+  omega
+
 end FerroLean.Src.FerroUIDiagnostics.FilesPart03

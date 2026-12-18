@@ -1,6 +1,7 @@
 //! Integration and headless render tests for the Designer Studio Motion Editor bridge.
 
 use crate::DesignerWorkspace;
+#[cfg(feature = "render-smoke")]
 use ferroui_motion_editor::ActivePopup;
 
 const MOTION_SAMPLE_XAML: &str = r##"<Border xmlns="https://github.com/ferroui" Background="#FF111827" Padding="24">

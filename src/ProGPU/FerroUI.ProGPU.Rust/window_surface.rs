@@ -20,6 +20,7 @@ use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 #[cfg(any(windows, target_os = "android"))]
 use std::num::NonZeroIsize;
+#[cfg(any(target_os = "linux", target_os = "android"))]
 use std::ptr::NonNull;
 use std::rc::Rc;
 use std::sync::Arc;
