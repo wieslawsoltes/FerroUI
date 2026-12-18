@@ -125,6 +125,9 @@ vulkan-interop = ["dep:ferroui-vulkan"]
 # scaler of the system (CoreText, DirectWrite and FreeType each give their own rounding). Off by
 # default, so that the draw of a glyph run on any other renderer has no check of it.
 outline-text = ["dep:skrifa"]
+# GPU-accelerated golden-test frame comparison on `SurfaceRenderTarget` (#2368). Off by default so
+# applications that do not capture or compare frames link none of it.
+frame-capture = ["ferroui-base/frame-capture"]
 # Development-only independent native GPU fixtures.
 native-frame-tests = []
 # The Vulkan GPU of the backend (`gpu/vulkan`) on a target whose table above does not have it: Skia

@@ -79,20 +79,18 @@ impl ExpressionNode for DataContextNode {
             Some(object) => {
                 let weak = self.this.clone();
                 let id = StyledElement::data_context_property().id();
-                let subscription = object.property_changed(move |e| {
-                    if e.property().id() == id {
-                        if let Some(this) = weak.upgrade() {
-                            let object = this
-                                .state
-                                .source_object()
-                                .filter(|o| <dyn IDataContextProvider>::is_implemented_by(o));
-                            if let Some(object) = object {
-                                // Deviation (DEVIATIONS.md, Bindings): upstream's
-                                // `OnPropertyChanged` sets the new value of the
-                                // notification; here the data context is read
-                                // again (as in the handler of the parent below).
-                                this.state.set_value(data_context_value_of(&object), None);
-                            }
+                let subscription = object.property_changed_for(id, move |_| {
+                    if let Some(this) = weak.upgrade() {
+                        let object = this
+                            .state
+                            .source_object()
+                            .filter(|o| <dyn IDataContextProvider>::is_implemented_by(o));
+                        if let Some(object) = object {
+                            // Deviation (DEVIATIONS.md, Bindings): upstream's
+                            // `OnPropertyChanged` sets the new value of the
+                            // notification; here the data context is read
+                            // again (as in the handler of the parent below).
+                            this.state.set_value(data_context_value_of(&object), None);
                         }
                     }
                 }).detach();
@@ -158,11 +156,9 @@ impl ParentDataContextNode {
                 let weak = self.this.clone();
                 let id = StyledElement::data_context_property().id();
                 let weak_object = object.downgrade();
-                let subscription = object.property_changed(move |e| {
-                    if e.property().id() == id {
-                        if let (Some(this), Some(object)) = (weak.upgrade(), weak_object.upgrade()) {
-                            this.state.set_value(data_context_value_of(&object), None);
-                        }
+                let subscription = object.property_changed_for(id, move |_| {
+                    if let (Some(this), Some(object)) = (weak.upgrade(), weak_object.upgrade()) {
+                        this.state.set_value(data_context_value_of(&object), None);
                     }
                 }).detach();
                 self.parent_subscription.replace(Some(Subscription::new(subscription)));
@@ -198,12 +194,10 @@ impl ExpressionNode for ParentDataContextNode {
             let weak = self.this.clone();
             let id = Visual::visual_parent_property().id();
             let weak_object = object.downgrade();
-            let subscription = object.property_changed(move |e| {
-                if e.property().id() == id {
-                    if let (Some(this), Some(object)) = (weak.upgrade(), weak_object.upgrade()) {
-                        let parent = object.cast::<Visual>().and_then(|v| v.visual_parent());
-                        this.set_parent(parent.map(|p| p.upcast()));
-                    }
+            let subscription = object.property_changed_for(id, move |_| {
+                if let (Some(this), Some(object)) = (weak.upgrade(), weak_object.upgrade()) {
+                    let parent = object.cast::<Visual>().and_then(|v| v.visual_parent());
+                    this.set_parent(parent.map(|p| p.upcast()));
                 }
             }).detach();
             self.subscription.replace(Some(Subscription::new(subscription)));

@@ -66,6 +66,10 @@ pub struct TopLevel {
     global_styles_subscriptions: RefCell<Vec<Subscription>>,
     application_theme_host: RefCell<Option<Rc<dyn IThemeVariantHost>>>,
     application_theme_subscription: RefCell<Option<Subscription>>,
+    /// The Template-priority value entry keeping `ActualThemeVariant` in sync with
+    /// `application_theme_host`; replaced (disposing the superseded frame) on every switch so
+    /// `ImmediateValueFrame`s never accumulate on `TopLevel`.
+    application_theme_value: RefCell<Option<Subscription>>,
     /// The subscriptions to the colour values of the platform and to the high contrast variant
     /// of the theme (#560): a root resolves its variant again, the frame of the high contrast
     /// variant follows the system colours.
@@ -212,6 +216,9 @@ impl TopLevelImpl for TopLevel {
         drop(this.global_styles_subscriptions.take());
         if let Some(subscription) = this.application_theme_subscription.borrow_mut().take() {
             subscription.dispose();
+        }
+        if let Some(entry) = this.application_theme_value.borrow_mut().take() {
+            entry.dispose();
         }
         drop(this.theme_settings_subscriptions.take());
 
@@ -517,6 +524,7 @@ impl TopLevel {
             global_styles_subscriptions: RefCell::new(Vec::new()),
             application_theme_host: RefCell::new(None),
             application_theme_subscription: RefCell::new(None),
+            application_theme_value: RefCell::new(None),
             theme_settings_subscriptions: RefCell::new(Vec::new()),
             back_gesture_subscription: RefCell::new(None),
             resources_changed_subscription: RefCell::new(None),
@@ -699,11 +707,14 @@ impl TopLevel {
 
         let application_theme_host = self.application_theme_host.borrow().clone();
         if let Some(host) = &application_theme_host {
-            let _ = self.set_value_with_priority(
-                Self::actual_theme_variant_property(),
-                host.actual_theme_variant(),
-                BindingPriority::Template,
-            );
+            let entry = self
+                .set_value_with_priority(
+                    Self::actual_theme_variant_property(),
+                    host.actual_theme_variant(),
+                    BindingPriority::Template,
+                )
+                .map(Subscription::new);
+            *self.application_theme_value.borrow_mut() = entry;
             let weak_host = Rc::downgrade(host);
             let subscription = host.actual_theme_variant_changed(Rc::new({
                 let weak = weak.clone();
@@ -1472,11 +1483,19 @@ impl TopLevel {
     }
 
     fn global_actual_theme_variant_changed(&self, sender: &dyn IThemeVariantHost) {
-        let _ = self.set_value_with_priority(
-            Self::actual_theme_variant_property(),
-            sender.actual_theme_variant(),
-            BindingPriority::Template,
-        );
+        // Set the new value first so `ActualThemeVariant` transitions directly from old -> new
+        // without transiently falling back to `Default`, then dispose the superseded frame entry.
+        let next = self
+            .set_value_with_priority(
+                Self::actual_theme_variant_property(),
+                sender.actual_theme_variant(),
+                BindingPriority::Template,
+            )
+            .map(Subscription::new);
+        let prev = std::mem::replace(&mut *self.application_theme_value.borrow_mut(), next);
+        if let Some(prev) = prev {
+            prev.dispose();
+        }
     }
 
     /// Records a popup opened directly in this top level (internal
