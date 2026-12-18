@@ -83,6 +83,10 @@ FerroStatus ferro_browser_frame_stream_has_pending_frame_work(FerroHandle this, 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pending_web_gl_frame_poll(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_media_browser::PendingWebGlFrame::finish`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pending_web_gl_frame_finish(FerroHandle this, int64_t* operation);
+
 #ifdef __cplusplus
 }
 #endif
