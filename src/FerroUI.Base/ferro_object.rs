@@ -12,7 +12,9 @@ use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::fmt;
 use std::rc::{Rc, Weak};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use smallvec::SmallVec;
 
 /// The object-owned data slots of an object (`FerroObject::instance_data`), kept in the part of
 /// its value store that is allocated on first use, so an object without data pays nothing.
@@ -22,6 +24,106 @@ pub(crate) type InstanceDataMap = Vec<(TypeId, Rc<dyn Any>)>;
 
 type PropertyChangedHandler = dyn Fn(&FerroPropertyChangedEventArgs<'_>);
 type SuppressedLocalValueHandler = dyn Fn(&FerroObject, &'static FerroProperty);
+
+const WILDCARD_PROPERTY_ID: u32 = u32::MAX;
+static NEXT_PROPERTY_CHANGED_TOKEN: AtomicU64 = AtomicU64::new(1);
+
+struct PropertyChangedListenerState {
+    entries: SmallVec<[(u64, u32, Rc<PropertyChangedHandler>); 2]>,
+    wildcard_count: u32,
+}
+
+/// One-pointer-wide property-changed listener store supporting both wildcard listeners and
+/// single-property listeners (e.g. `TemplateBindingExpression`), preserving exact registration
+/// order while avoiding O(P · T) closure dispatch and preserving `hears_inherited` pruning.
+struct PropertyChangedListeners {
+    state: Cell<Option<Rc<PropertyChangedListenerState>>>,
+}
+
+impl PropertyChangedListeners {
+    const fn new() -> Self {
+        Self { state: Cell::new(None) }
+    }
+
+    #[inline]
+    fn with<R>(&self, f: impl FnOnce(&mut Option<Rc<PropertyChangedListenerState>>) -> R) -> R {
+        let mut state = self.state.take();
+        let result = f(&mut state);
+        self.state.set(state);
+        result
+    }
+
+    fn make_mut(state: &mut Rc<PropertyChangedListenerState>) -> &mut PropertyChangedListenerState {
+        if Rc::get_mut(state).is_none() {
+            let copy = PropertyChangedListenerState {
+                entries: state.entries.iter().map(|(tok, pid, h)| (*tok, *pid, h.clone())).collect(),
+                wildcard_count: state.wildcard_count,
+            };
+            *state = Rc::new(copy);
+        }
+        Rc::get_mut(state).expect("uniquely owned after copy")
+    }
+
+    fn add(&self, property_id: u32, handler: Rc<PropertyChangedHandler>) -> u64 {
+        let token = NEXT_PROPERTY_CHANGED_TOKEN.fetch_add(1, Ordering::Relaxed);
+        self.with(|state| {
+            let state = state.get_or_insert_with(|| {
+                Rc::new(PropertyChangedListenerState { entries: SmallVec::new(), wildcard_count: 0 })
+            });
+            let inner = Self::make_mut(state);
+            inner.entries.push((token, property_id, handler));
+            if property_id == WILDCARD_PROPERTY_ID {
+                inner.wildcard_count += 1;
+            }
+        });
+        token
+    }
+
+    fn remove(&self, token: u64) -> bool {
+        let removed: Option<Rc<PropertyChangedHandler>> = self.with(|state| {
+            let rc = state.as_mut()?;
+            let index = rc.entries.binary_search_by_key(&token, |(t, _, _)| *t).ok()?;
+            let inner = Self::make_mut(rc);
+            let (_, pid, handler) = inner.entries.remove(index);
+            if pid == WILDCARD_PROPERTY_ID {
+                inner.wildcard_count -= 1;
+            }
+            if inner.entries.is_empty() {
+                *state = None;
+            }
+            Some(handler)
+        });
+        removed.is_some()
+    }
+
+    #[inline]
+    fn len(&self) -> usize {
+        self.with(|state| state.as_ref().map_or(0, |s| s.entries.len()))
+    }
+
+    #[inline]
+    fn hears_property(&self, property_id: u32) -> bool {
+        self.with(|state| {
+            let Some(s) = state.as_ref() else { return false };
+            if s.wildcard_count > 0 {
+                return true;
+            }
+            s.entries.iter().any(|(_, pid, _)| *pid == property_id)
+        })
+    }
+
+    #[inline]
+    fn snapshot_for(&self, property_id: u32) -> Option<Rc<PropertyChangedListenerState>> {
+        self.with(|state| {
+            let s = state.as_ref()?;
+            if s.wildcard_count > 0 || s.entries.iter().any(|(_, pid, _)| *pid == property_id) {
+                Some(s.clone())
+            } else {
+                None
+            }
+        })
+    }
+}
 
 #[derive(Default)]
 struct SuppressedLocalValueHandlers(HandlerList<SuppressedLocalValueHandler>);
@@ -79,7 +181,7 @@ pub struct FerroObject {
     /// Made with the first child (FerroUI deviation, section 9.107): the leaves of a tree, a
     /// large part of its elements, never have one, and the list in the object was 40 bytes.
     inheritance_children: OnceCell<Box<InheritanceChildren>>,
-    property_changed: HandlerList<PropertyChangedHandler>,
+    property_changed: PropertyChangedListeners,
     /// The dispatcher of the thread that owns this object; resolved the first
     /// time it is asked for, so that constructing an object costs nothing.
     dispatcher: OnceCell<Arc<Dispatcher>>,
@@ -301,7 +403,7 @@ impl FerroObject {
             values: ValueStore::new(),
             inheritance_parent: OptionCell::new(),
             inheritance_children: OnceCell::new(),
-            property_changed: HandlerList::new(),
+            property_changed: PropertyChangedListeners::new(),
             dispatcher: OnceCell::new(),
         }
     }
@@ -1112,19 +1214,39 @@ impl FerroObject {
 
     // --- change notification ----------------------------------------------
 
-    /// Subscribes to property changes on this object. Disposing the returned
-    /// handle unsubscribes.
+    /// Subscribes to property changes on this object. Dropping the returned
+    /// guard unsubscribes (#1911); [`Subscription::detach`](crate::reactive::Subscription::detach)
+    /// keeps the handler for the life of the object and gives a handle that
+    /// can still dispose it.
     pub fn property_changed(
         &self,
         handler: impl Fn(&FerroPropertyChangedEventArgs<'_>) + 'static,
-    ) -> Rc<dyn IDisposable> {
-        let token = self.property_changed.add(Rc::new(handler));
+    ) -> crate::reactive::Subscription {
+        let token = self.property_changed.add(WILDCARD_PROPERTY_ID, Rc::new(handler));
         let weak = self.to_weak();
-        Disposable::create(move || {
+        crate::reactive::Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
                 this.property_changed.remove(token);
             }
-        })
+        }))
+    }
+
+    /// Subscribes `handler` to effective changes of the single property `property_id` on this
+    /// object. Unlike [`property_changed`](Self::property_changed), unrelated properties (and
+    /// inherited property walks for other properties) skip this listener in O(1).
+    #[doc(hidden)]
+    pub fn property_changed_for(
+        &self,
+        property_id: u32,
+        handler: impl Fn(&FerroPropertyChangedEventArgs<'_>) + 'static,
+    ) -> crate::reactive::Subscription {
+        let token = self.property_changed.add(property_id, Rc::new(handler));
+        let weak = self.to_weak();
+        crate::reactive::Subscription::new(Disposable::create(move || {
+            if let Some(this) = weak.upgrade() {
+                this.property_changed.remove(token);
+            }
+        }))
     }
 
     /// Subscribes `handler` to property changes on this object and returns
@@ -1132,7 +1254,19 @@ impl FerroObject {
     /// takes: [`property_changed`](Self::property_changed) for a subscriber
     /// that keeps the object and the token itself, so that no handle is made.
     pub fn add_property_changed_handler(&self, handler: Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)>) -> u64 {
-        self.property_changed.add(handler)
+        self.property_changed.add(WILDCARD_PROPERTY_ID, handler)
+    }
+
+    /// Subscribes `handler` to effective changes of the single property `property_id` and returns
+    /// the token that [`remove_property_changed_handler`](Self::remove_property_changed_handler)
+    /// takes.
+    #[doc(hidden)]
+    pub fn add_property_changed_handler_for(
+        &self,
+        property_id: u32,
+        handler: Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)>,
+    ) -> u64 {
+        self.property_changed.add(property_id, handler)
     }
 
     /// Ends a subscription of [`add_property_changed_handler`](Self::add_property_changed_handler).
@@ -1236,7 +1370,7 @@ impl FerroObject {
     /// object (FerroUI deviation, desktop-performance.md section 9.101).
     #[inline]
     pub(crate) fn hears_inherited(&self, property: &'static FerroProperty) -> bool {
-        property.changed().hears_inherited(self, property) || !self.property_changed.is_empty()
+        property.changed().hears_inherited(self, property) || self.property_changed.hears_property(property.id())
     }
 
     pub(crate) fn raise_inherited_property_changed(
@@ -1259,10 +1393,13 @@ impl FerroObject {
         if e.is_effective_value_change() {
             crate::perf_count!(PropertyChangesEffective);
             e.property().notify_changed(e);
-            if !self.property_changed.is_empty() {
+            let property_id = e.property().id();
+            if let Some(snapshot) = self.property_changed.snapshot_for(property_id) {
                 crate::perf_count!(PropertyChangesWithObjectListeners);
-                for (_, handler) in self.property_changed.snapshot().iter() {
-                    handler(e);
+                for (_, pid, handler) in snapshot.entries.iter() {
+                    if *pid == WILDCARD_PROPERTY_ID || *pid == property_id {
+                        handler(e);
+                    }
                 }
             }
         }
