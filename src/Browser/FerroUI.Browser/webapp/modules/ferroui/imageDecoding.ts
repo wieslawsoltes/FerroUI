@@ -75,9 +75,9 @@ export class ImageDecoding {
         const bytes = FerroExports.heapU8().slice(pointer, pointer + length);
         const worker = ImageDecoding.ensureWorker();
         if (worker === undefined) {
-            return Promise.reject(new DOMException("Images cannot be decoded in a worker", "NotSupportedError"));
+            return await Promise.reject(new DOMException("Images cannot be decoded in a worker", "NotSupportedError"));
         }
-        return new Promise<DecodedPixels>((resolve, reject) => {
+        return await new Promise<DecodedPixels>((resolve, reject) => {
             const id = ++ImageDecoding.next;
             ImageDecoding.pending.set(id, { resolve, reject });
             worker.postMessage({ id, bytes: bytes.buffer, width, height, quality }, [bytes.buffer]);
