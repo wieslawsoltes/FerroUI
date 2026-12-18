@@ -59775,6 +59775,54 @@
       "file": "src/FerroUI.Themes.Material/material_theme.rs",
       "law": "FerroLean.Src.FerroUIThemesMaterial.RootFilesPart01.material_theme_density_style_discriminants_valid",
       "pattern": "pub\\ fn\\ may_vary_by_theme\\(&self,\\ key:\\ &ResourceKey\\)\\ ->\\ bool"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.build_module_exports_contract",
+      "file": "src/FerroUI.Controls.Map/build.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.build_module_exports_contract",
+      "pattern": "fn main\\(\\) \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.elements_map_element_discriminants_valid",
+      "file": "src/FerroUI.Controls.Map/elements.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.elements_map_element_discriminants_valid",
+      "pattern": "pub enum MapElement \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.geo_tile_size_and_max_latitude",
+      "file": "src/FerroUI.Controls.Map/geo.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.Root.controls_map_web_mercator_tile_bounds_and_zoom_clamped",
+      "pattern": "pub const TILE_SIZE: f64 = 256\\.0;"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.lib_module_exports_contract",
+      "file": "src/FerroUI.Controls.Map/lib.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.lib_module_exports_contract",
+      "pattern": "mod register_types;"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.map_control_rect_extents_nonneg",
+      "file": "src/FerroUI.Controls.Map/map_control.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.map_control_rect_extents_nonneg",
+      "pattern": "pub struct MapControl"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.register_types_module_exports_contract",
+      "file": "src/FerroUI.Controls.Map/register_types.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.register_types_module_exports_contract",
+      "pattern": "pub static ASSEMBLY: MarkupAssembly"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.rust_paths_module_exports_contract",
+      "file": "src/FerroUI.Controls.Map/rust_paths.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.rust_paths_module_exports_contract",
+      "pattern": "ferroui_base::ferro_rust_paths!"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.tiles_cache_capacity_and_subslice_safe",
+      "file": "src/FerroUI.Controls.Map/tiles.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.tiles_cache_capacity_and_subslice_safe",
+      "pattern": "pub struct TileSource \\{"
     }
   ]
 }

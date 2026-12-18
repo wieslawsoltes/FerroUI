@@ -367,6 +367,12 @@
       "primaryLaw": "FerroLean.Src.FerroUIControlsLiveCharts.Root.controls_livecharts_tooltip_progress_unit_and_zero_dur_safe"
     },
     {
+      "path": "src/FerroUI.Controls.Map",
+      "domain": "controlsAndThemes",
+      "fileCount": 9,
+      "primaryLaw": "FerroLean.Src.FerroUIControlsMap.Root.controls_map_web_mercator_tile_bounds_and_zoom_clamped"
+    },
+    {
       "path": "src/FerroUI.Controls.Markdown",
       "domain": "controlsAndThemes",
       "fileCount": 13,
@@ -1177,5 +1183,5 @@
       "primaryLaw": "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_coherence_single_root_invariant"
     }
   ],
-  "totalUnits": 183
+  "totalUnits": 185
 }
