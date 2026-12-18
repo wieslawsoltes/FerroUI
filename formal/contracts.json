@@ -53748,6 +53748,13 @@
       "pattern": "pub\\(crate\\)\\ enum\\ NodeKind\\ \\{"
     },
     {
+      "id": "src.ferro_ui_win32.automation_node_uia_narrator_provider_contract",
+      "file": "src/Windows/FerroUI.Win32/automation/automation_node.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.AutomationFiles.automation_node_uia_narrator_provider_contract",
+      "pattern": "ProviderOptions::ServerSideProvider\\ \\|\\ ProviderOptions::UseComThreading",
+      "dotall": false
+    },
+    {
       "id": "src.ferro_ui_win32.automation_automation_node_expand_collapse_module_exports_contract",
       "file": "src/Windows/FerroUI.Win32/automation/automation_node_expand_collapse.rs",
       "law": "FerroLean.Src.Windows.FerroUIWin32.AutomationFiles.automation_automation_node_expand_collapse_module_exports_contract",
@@ -53770,6 +53777,13 @@
       "file": "src/Windows/FerroUI.Win32/automation/automation_node_selection.rs",
       "law": "FerroLean.Src.Windows.FerroUIWin32.AutomationFiles.automation_automation_node_selection_module_exports_contract",
       "pattern": "fn\\ get_selection\\(\\&self\\)\\ \\->\\ Result<SafeArrayRef,\\ HResult>\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_win32.automation_node_selection_rooted_filter_contract",
+      "file": "src/Windows/FerroUI.Win32/automation/automation_node_selection.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.AutomationFiles.automation_node_selection_rooted_filter_contract",
+      "pattern": "AutomationNode::get_root\\(x\\)\\.is_some\\(\\)",
+      "dotall": false
     },
     {
       "id": "src.ferro_ui_win32.automation_automation_node_text_lifecycle_close_fail_closed",
@@ -53872,6 +53886,13 @@
       "file": "src/Windows/FerroUI.Win32/automation/text_range_node.rs",
       "law": "FerroLean.Src.Windows.FerroUIWin32.AutomationFiles.automation_text_range_node_lifecycle_close_fail_closed",
       "pattern": "impl\\ Drop\\ for\\ TextRangeNode\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_win32.text_range_node_compare_foreign_false_contract",
+      "file": "src/Windows/FerroUI.Win32/automation/text_range_node.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.AutomationFiles.text_range_node_compare_foreign_false_contract",
+      "pattern": "Err\\(hr\\)\\ if\\ hr\\.0\\ ==\\ E_INVALIDARG\\ =>\\ Ok\\(0\\),",
+      "dotall": false
     },
     {
       "id": "src.ferro_ui_win32.automation_trace_outcome_type_contract",
