@@ -524,7 +524,7 @@ pub(super) fn zoom_demo() -> Demo {
                 return;
             };
             zoom_label.set_text(Some(&format!("ZoomFactor: {:.2}", scroller.zoom_factor())));
-        });
+        }).detach();
     }
     let buttons = row(6.0);
     for factor in [0.5f32, 1.0, 2.0, 3.0] {
