@@ -58941,6 +58941,12 @@
       "file": "src/FerroUI.Controls/data_transfer_manager.rs",
       "law": "FerroLean.Src.FerroUIControls.DataTransferManager.data_transfer_deferral_balanced",
       "pattern": "pub struct DataTransferManager"
+    },
+    {
+      "id": "src.ferro_ui_android.android_share_spec",
+      "file": "src/Android/FerroUI.Android/platform/android_share.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.Share.android_share_send_multiple_iff_gt_one",
+      "pattern": "pub\\(crate\\) fn share_spec\\(package: &DataPackage\\)"
     }
   ]
 }
