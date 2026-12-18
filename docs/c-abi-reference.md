@@ -4,9 +4,9 @@
 
 Reference catalog generated from **API model format 2** (ABI version `1`, API fingerprint `-899287299476857910`, model fingerprint `8004647045952079663`).
 
-- **Core hand-written header (`ferroui.h`):** 898 functions, 13 value structs, 1 function/callback table (`FerroApi`), 30 callback signatures, 317 constants
+- **Core hand-written header (`ferroui.h`):** 899 functions, 13 value structs, 1 function/callback table (`FerroApi`), 30 callback signatures, 317 constants
 - **Generated area headers (148 areas):** 35695 functions, 486 value structs, 0 callback tables, 4808 enum constants
-- **Combined C ABI surface:** 36593 functions, 499 value structs, 1 callback/API tables, 30 callback signatures
+- **Combined C ABI surface:** 36594 functions, 499 value structs, 1 callback/API tables, 30 callback signatures
 
 ## Regenerating the Full Documentation Site Corpus
 
