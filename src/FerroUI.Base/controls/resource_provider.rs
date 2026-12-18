@@ -23,6 +23,9 @@ ferro_class! {
         fn has_resources(this) -> bool;
         /// Tries to find a resource within the provider.
         fn try_get_resource(this, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue>;
+        /// Returns `(contains_key, may_vary_by_theme)` for `key` without materializing deferred items.
+        #[doc(hidden)]
+        fn resource_key_variance(this, key: &ResourceKey) -> (bool, bool);
         /// Handles when the owner is added. The base method notifies the
         /// owner about its resources changing, if the provider has any.
         fn on_add_owner(this, owner: &ResourceHostRef);
@@ -43,6 +46,10 @@ impl ResourceProviderImpl for ResourceProvider {
 
     fn try_get_resource(_this: &Self, _key: &ResourceKey, _theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
         None
+    }
+
+    fn resource_key_variance(_this: &Self, _key: &ResourceKey) -> (bool, bool) {
+        (true, true)
     }
 
     fn on_add_owner(this: &Self, owner: &ResourceHostRef) {
@@ -147,6 +154,18 @@ impl IResourceNode for ResourceProviderHandle {
 
     fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
         self.0.try_get_resource(key, theme)
+    }
+
+    fn resource_key_variance(&self, key: (&ResourceKey,)) -> (bool, bool) {
+        self.0.resource_key_variance(key.0)
+    }
+
+    fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        self.0.try_get_resource(key, theme).map(|value| (value, !self.0.resource_key_variance(key).1))
     }
 }
 

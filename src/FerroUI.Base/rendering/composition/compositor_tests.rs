@@ -5668,3 +5668,77 @@ fn a_backend_with_a_device_captures_offscreen_only_on_that_device() {
     assert!(!offscreen_capture_allowed(true, &in_memory));
     assert!(offscreen_capture_allowed(true, &on_device));
 }
+
+#[test]
+fn compare_framebuffers_reports_counts_bounds_tolerance_and_size_mismatch() {
+    use crate::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, PixelFormats};
+    use super::{compare_framebuffers, FrameCaptureErrorKind};
+
+    struct MemFb {
+        pixels: Vec<u8>,
+        size: PixelSize,
+        format: PixelFormat,
+        alpha: AlphaFormat,
+    }
+    impl ILockedFramebuffer for MemFb {
+        fn address(&self) -> *mut u8 {
+            self.pixels.as_ptr().cast_mut()
+        }
+        fn size(&self) -> PixelSize {
+            self.size
+        }
+        fn row_bytes(&self) -> i32 {
+            self.size.width * 4
+        }
+        fn dpi(&self) -> Vector {
+            Vector::new(96.0, 96.0)
+        }
+        fn format(&self) -> PixelFormat {
+            self.format
+        }
+        fn alpha_format(&self) -> AlphaFormat {
+            self.alpha
+        }
+        fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
+            let mut copy = self.pixels.clone();
+            access(&mut copy);
+        }
+        fn dispose(&self) {}
+    }
+
+    let size = PixelSize::new(4, 3);
+    let mut actual = vec![100u8; 4 * 3 * 4];
+    let expected = actual.clone();
+    // Exact match: 0 diffs, total = 12, empty bounds.
+    let a = MemFb { pixels: actual.clone(), size, format: PixelFormats::RGBA8888, alpha: AlphaFormat::Premul };
+    let e = MemFb { pixels: expected, size, format: PixelFormats::RGBA8888, alpha: AlphaFormat::Premul };
+    let res = compare_framebuffers(&a, &e, 0, false).expect("identical framebuffers");
+    assert_eq!(res.differing_pixels, 0);
+    assert_eq!(res.total_pixels, 12);
+    assert_eq!(res.diff_bounds, crate::PixelRect::new(0, 0, 0, 0));
+    assert!(res.diff_image.is_none());
+
+    // Differ at (1, 1) by +3 on red and (3, 2) by +10 on green.
+    actual[(1 * 4 + 1) * 4] = 103;
+    actual[(2 * 4 + 3) * 4 + 1] = 110;
+    let a = MemFb { pixels: actual, size, format: PixelFormats::RGBA8888, alpha: AlphaFormat::Premul };
+    let res0 = compare_framebuffers(&a, &e, 0, false).expect("tol=0");
+    assert_eq!(res0.differing_pixels, 2);
+    assert_eq!(res0.total_pixels, 12);
+    assert_eq!(res0.diff_bounds, crate::PixelRect::new(1, 1, 3, 2));
+
+    // Tolerance 5 absorbs (1, 1) (+3) and leaves only (3, 2) (+10).
+    let res5 = compare_framebuffers(&a, &e, 5, false).expect("tol=5");
+    assert_eq!(res5.differing_pixels, 1);
+    assert_eq!(res5.diff_bounds, crate::PixelRect::new(3, 2, 1, 1));
+
+    // Size mismatch returns InvalidArgument.
+    let small = MemFb {
+        pixels: vec![0u8; 2 * 2 * 4],
+        size: PixelSize::new(2, 2),
+        format: PixelFormats::RGBA8888,
+        alpha: AlphaFormat::Premul,
+    };
+    let err = compare_framebuffers(&a, &small, 0, false).err().expect("size mismatch");
+    assert_eq!(err.kind(), FrameCaptureErrorKind::InvalidArgument);
+}
