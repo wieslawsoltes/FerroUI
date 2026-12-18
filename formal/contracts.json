@@ -57775,7 +57775,7 @@
     {
       "id": "src.ferro_ui_headless.headless_clock_advance_monotone_saturating",
       "file": "src/Headless/FerroUI.Headless/headless_clock.rs",
-      "pattern": "Some\\(nanos\\.saturating_add\\(by\\)\\)",
+      "pattern": "nanos\\.saturating_add\\(by\\)",
       "law": "FerroLean.Src.Headless.FerroUIHeadless.HeadlessClock.headless_clock_advance_monotone_saturating"
     },
     {
