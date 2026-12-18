@@ -497,6 +497,99 @@ fn the_golden_scenes_match() {
     assert!(matched, "a golden scene differs (see above)");
 }
 
+fn count_magenta_pixels(window: FerroHandle) -> usize {
+    ferro_headless_render(window);
+    let (token, buffer) = lock(window);
+    let mut count = 0usize;
+    let stride = buffer.stride as usize;
+    let width = buffer.width as usize;
+    let height = buffer.height as usize;
+    // SAFETY: `buffer.data` is valid for `height * stride` bytes while `token` is held.
+    let bytes = unsafe { std::slice::from_raw_parts(buffer.data, height * stride) };
+    for y in 0..height {
+        let row = &bytes[y * stride..y * stride + width * 4];
+        for px in row.as_chunks::<4>().0 {
+            // Magenta (#FFFF00FF) has R=255, G=0, B=255 in both BGRA8888 and RGBA8888.
+            if px[0] > 200 && px[1] < 60 && px[2] > 200 && px[3] > 200 {
+                count += 1;
+            }
+        }
+    }
+    ok(ferro_buffer_release(token), "release frame buffer");
+    count
+}
+
+fn custom_focus_adorner_paints_and_tracks_automation_focus() {
+    unsafe extern "C" fn build_rounded_adorner(_user_data: *mut std::ffi::c_void, _control: FerroHandle) -> FerroHandle {
+        let border = create("Border");
+        set_str(border, "CornerRadius", "8");
+        set_str(border, "BorderThickness", "3");
+        set_str(border, "BorderBrush", "#FFFF00FF");
+        ok(ferro_set_bool(border, property("IsHitTestVisible"), false), "adorner hit test");
+        border
+    }
+
+    unsafe extern "C" fn custom_automation(
+        _data: *mut std::ffi::c_void,
+        _object: FerroHandle,
+        query: i32,
+        _argument: f64,
+    ) -> FerroStatus {
+        if query == FERRO_AUTOMATION_NAME {
+            let label = "Shipping Trigger";
+            let (ptr, len) = text_arg(label);
+            // SAFETY: pointer and byte length of a Rust string.
+            return unsafe { ferro_automation_result_text(ptr, len) };
+        }
+        0
+    }
+
+    let name = c"HeadlessCustomFocusControl";
+    // SAFETY: NUL-terminated class name.
+    let class_id = unsafe { ferro_class_register(name.as_ptr(), -1, FERRO_BASE_CONTROL) };
+    assert!(class_id > 0, "register custom class: {}", last_error());
+    ok(ferro_class_set_automation(class_id, FERRO_CONTROL_BUTTON, 0, Some(custom_automation)), "set automation");
+
+    let panel = create("StackPanel");
+    set_str(panel, "Margin", "16");
+    set_f64(panel, "Spacing", 12.0);
+
+    let trigger = ferro_create(class_id);
+    assert!(trigger != 0, "create custom control: {}", last_error());
+    set_f64(trigger, "Width", 120.0);
+    set_f64(trigger, "Height", 36.0);
+    ok(ferro_set_bool(trigger, property("Focusable"), true), "Focusable");
+    ok(ferro_focus_set_adorner(trigger, Some(build_rounded_adorner), std::ptr::null_mut(), None), "set focus adorner");
+    ok(ferro_add_child(panel, trigger), "add custom trigger");
+
+    let other = create("Button");
+    set_str(other, "Content", "Next");
+    ok(ferro_add_child(panel, other), "add second button");
+
+    let window = window(panel, 240.0, 140.0);
+
+    // Before keyboard focus: no custom magenta focus adorner is painted.
+    assert_eq!(count_magenta_pixels(window), 0, "no focus adorner before focus");
+
+    // Move keyboard focus to the C-registered control and verify both rendered ring and automation tree.
+    ok(ferro_focus_move(window, FERRO_NAVIGATE_FIRST), "focus custom control");
+    assert_focused(window, trigger, "custom control received keyboard focus");
+    let tree = accessibility(window);
+    assert!(tree.contains("\"name\":\"Shipping Trigger\""), "custom control in automation tree: {tree}");
+    let ring_pixels = count_magenta_pixels(window);
+    assert!(ring_pixels > 50, "expected custom magenta focus ring pixels, got {ring_pixels}");
+
+    // Move keyboard focus away and verify the custom adorner is removed.
+    ok(ferro_focus_move(trigger, FERRO_NAVIGATE_NEXT), "move focus to next button");
+    assert_focused(window, other, "next button received keyboard focus");
+    assert_eq!(count_magenta_pixels(window), 0, "custom focus adorner removed after focus loss");
+
+    for handle in [other, trigger] {
+        ferro_release(handle);
+    }
+    ok(ferro_close(window), "close");
+}
+
 fn main() {
     // The thread of `main` becomes the UI thread.
     the_setup_is_once_and_checked();
@@ -507,5 +600,6 @@ fn main() {
     the_clock_moves_only_when_advanced();
     an_element_is_captured_alone();
     the_accessibility_tree_is_stable_json();
-    println!("headless: 8 scenarios passed");
+    custom_focus_adorner_paints_and_tracks_automation_focus();
+    println!("headless: 9 scenarios passed");
 }

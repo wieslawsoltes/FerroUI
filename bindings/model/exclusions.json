@@ -548,6 +548,11 @@
       "path": "ferroui_svg::AsyncSvgImage::from_uri",
       "kind": "constructor",
       "reason": "Rust convenience constructor taking `Option<url::Url>` (#2361); C callers construct `AsyncSvgImage` via `ferro_async_svg_image_from_request`."
+    },
+    {
+      "path": "ferroui_vello::DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES",
+      "kind": "const",
+      "reason": "Target-conditional default GPU image texture budget constant (`#[cfg(target_family = \"wasm\")]` vs desktop) added in #1910; configured through `VelloOptions`."
     }
   ]
 }

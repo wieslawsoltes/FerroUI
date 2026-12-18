@@ -2526,11 +2526,18 @@
       "note": "Vello image texture cache protects active textures (age < 4) from soft-budget eviction, evicts idle textures with age >= 300, enforces HARD_IMAGE_TEXTURE_BUDGET for non-current frames, and RGBA bytes are 4-aligned."
     },
     {
+      "id": "src.ferro_ui_vello.image_textures_resolve_and_apply_budget",
+      "file": "src/Vello/FerroUI.Vello/scene/image_textures.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_configurable_gpu_image_budget_defaults_and_burst_cap",
+      "pattern": "pub\\(crate\\) fn resolve_image_texture_budget\\([\\s\\S]*?pub\\(crate\\) fn release_unused_textures_with_budget",
+      "dotall": true
+    },
+    {
       "id": "src.ferro_ui_vello.hard_burst_budget_eviction",
       "file": "src/Vello/FerroUI.Vello/scene/image_textures.rs",
       "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_image_texture_active_protection_and_idle_eviction",
-      "pattern": "if\\s+total\\s*>\\s*HARD_IMAGE_TEXTURE_BUDGET\\s*&&\\s*!recent\\.is_empty\\(\\)\\s*\\{",
-      "note": "Vello image texture cache enforces HARD_IMAGE_TEXTURE_BUDGET by evicting oldest non-current-frame textures during rapid scroll bursts."
+      "pattern": "if\\s+total\\s*>\\s*hard_budget\\s*&&\\s*!recent\\.is_empty\\(\\)\\s*\\{",
+      "note": "Vello image texture cache enforces the configured hard burst cap (hard_image_texture_budget(soft_budget)) by evicting oldest non-current-frame textures during rapid scroll bursts."
     },
     {
       "id": "src.ferro_ui_vello.vello_webgl_pooled_size_bounds_alignment_idempotent",
@@ -27296,6 +27303,12 @@
       "pattern": "fn\\ target\\(object:\\ FerroHandle,\\ property:\\ i64\\)\\ \\->\\ Result<\\(Ref<FerroObject>,\\ Property\\)>\\ \\{"
     },
     {
+      "id": "src.ferro_ui_c_api.values_plain_property_resolves_value_markup",
+      "file": "src/FerroUI.CApi/values.rs",
+      "law": "FerroLean.Src.FerroUICApi.RootFiles.values_plain_property_resolves_value_markup",
+      "pattern": "(?s)text_value_with_markup\\(\\(property\\.value_markup\\)\\(\\)\\.or_else"
+    },
+    {
       "id": "src.ferro_ui_dependency_injection.activator_utilities_object_factory_type_contract",
       "file": "src/FerroUI.DependencyInjection/activator_utilities.rs",
       "law": "FerroLean.Src.FerroUIDependencyInjection.RootFiles.activator_utilities_object_factory_type_contract",
@@ -46436,6 +46449,13 @@
       "pattern": "mod\\ effect_uniforms;"
     },
     {
+      "id": "src.ferro_ui_vello.lib_reexport_default_max_gpu_resource_size_bytes",
+      "file": "src/Vello/FerroUI.Vello/lib.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_configurable_gpu_image_budget_defaults_and_burst_cap",
+      "pattern": "pub use vello_options::\\{DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES, VelloOptions, VelloRenderingMode\\};",
+      "dotall": false
+    },
+    {
       "id": "src.ferro_ui_vello.line_geometry_impl_rect_extents_nonneg",
       "file": "src/Vello/FerroUI.Vello/line_geometry_impl.rs",
       "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.line_geometry_impl_rect_extents_nonneg",
@@ -46452,6 +46472,13 @@
       "file": "src/Vello/FerroUI.Vello/platform_render_interface.rs",
       "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.platform_render_interface_stride_align_idempotent",
       "pattern": "stride:\\ i32,"
+    },
+    {
+      "id": "src.ferro_ui_vello.platform_render_interface_apply_gpu_budget",
+      "file": "src/Vello/FerroUI.Vello/platform_render_interface.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_configurable_gpu_image_budget_defaults_and_burst_cap",
+      "pattern": "crate::scene::image_textures::set_image_texture_budget\\(options\\.max_gpu_resource_size_bytes\\);",
+      "dotall": false
     },
     {
       "id": "src.ferro_ui_vello.rectangle_geometry_impl_rect_extents_nonneg",
@@ -46512,6 +46539,13 @@
       "file": "src/Vello/FerroUI.Vello/vello_options.rs",
       "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.vello_options_vello_rendering_mode_discriminants_valid",
       "pattern": "pub\\ enum\\ VelloRenderingMode\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_vello.vello_options_max_gpu_resource_size_bytes",
+      "file": "src/Vello/FerroUI.Vello/vello_options.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_configurable_gpu_image_budget_defaults_and_burst_cap",
+      "pattern": "pub const DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES: i64[\\s\\S]*?pub max_gpu_resource_size_bytes: Option<i64>",
+      "dotall": true
     },
     {
       "id": "src.ferro_ui_vello.vello_platform_vello_platform_type_contract",
@@ -49700,6 +49734,12 @@
       "pattern": "class\\ PlatformRenderTimer\\ :\\ public\\ ComSingleObject<IFrnPlatformRenderTimer,\\ \\&IID_IFrnPlatformRenderTimer>"
     },
     {
+      "id": "native.ferro_ui_native.src_osx_platform_render_timer_asleep_display_fallback",
+      "file": "native/FerroUI.Native/src/OSX/PlatformRenderTimer.mm",
+      "law": "FerroLean.Native.FerroUINative.OSXFilesPart01.src_osx_platform_render_timer_asleep_display_fallback",
+      "pattern": "(?s)TryCreateDisplayLinkLocked\\(\\).*?EnsureFallbackTimerLocked\\(\\).*?CGDisplayRegisterReconfigurationCallback"
+    },
+    {
       "id": "native.ferro_ui_native.src_osx_platform_settings_cocoa_theme_observer_type_contract",
       "file": "native/FerroUI.Native/src/OSX/PlatformSettings.mm",
       "law": "FerroLean.Native.FerroUINative.OSXFilesPart01.src_osx_platform_settings_cocoa_theme_observer_type_contract",
@@ -51720,6 +51760,12 @@
       "file": "src/FerroUI.Native/ferro_native_render_timer.rs",
       "law": "FerroLean.Src.FerroUINative.RootFilesPart01.ferro_native_render_timer_shared_type_contract",
       "pattern": "struct\\ Shared\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_native.ferro_native_render_timer_fallback_no_panic",
+      "file": "src/FerroUI.Native/ferro_native_render_timer.rs",
+      "law": "FerroLean.Src.FerroUINative.RootFilesPart01.ferro_native_render_timer_fallback_no_panic",
+      "pattern": "(?s)register_tick\\(Some\\(&callback\\)\\) != 0.*?return false;"
     },
     {
       "id": "src.ferro_ui_native.ferro_native_text_input_method_rect_extents_nonneg",
@@ -57647,6 +57693,12 @@
       "file": "src/FerroUI.CApi/input.rs",
       "pattern": "(?s)FERRO_NAVIGATE_FIRST: i32 = 2;.*?FERRO_NAVIGATE_LAST: i32 = 3;.*?FERRO_NAVIGATE_FIRST => NavigationDirection::First,\\s*FERRO_NAVIGATE_LAST => NavigationDirection::Last,.*?match direction \\{\\s*NavigationDirection::First => manager\\.find_first_focusable_element\\(\\)\\.is_some_and\\(focus_tab_stop\\),\\s*NavigationDirection::Last => manager\\.find_last_focusable_element\\(\\)\\.is_some_and\\(focus_tab_stop\\),\\s*_ => manager\\.try_move_focus\\(direction, None\\),\\s*\\}",
       "law": "FerroLean.Src.FerroUICApi.CoreSurfaceAreas.capi_focus_move_tab_boundary_partition"
+    },
+    {
+      "id": "src.ferro_ui_c_api.capi_focus_set_adorner_modes_partition",
+      "file": "src/FerroUI.CApi/input.rs",
+      "pattern": "(?s)pub extern \"C\" fn ferro_focus_set_adorner.*?match build \\{\\s*Some\\(build\\) => \\{.*?control\\.set_focus_adorner\\(Some\\(template\\)\\);.*?None => \\{.*?control\\.set_focus_adorner\\(None\\);",
+      "law": "FerroLean.Src.FerroUICApi.CoreSurfaceAreas.capi_focus_set_adorner_modes_partition"
     },
     {
       "id": "src.ferro_ui_c_api.capi_text_wrapping_modes_distinct",

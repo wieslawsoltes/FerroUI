@@ -4139,6 +4139,29 @@
     "doc": "Moves the keyboard focus from the focus of the window of `from` (an element of that window) in `direction` (`FERRO_NAVIGATE_*`): the tab order (next, previous, first, last), or XY navigation to the nearest element in a direction, as the arrow keys of a keyboard, the directional pad of a gamepad or a remote move it. [`FERRO_INVALID_STATE`] when nothing takes the focus that way. UI thread only."
    },
    {
+    "name": "ferro_focus_set_adorner",
+    "returns": "status",
+    "params": [
+     {
+      "name": "control",
+      "type": "handle"
+     },
+     {
+      "name": "build",
+      "type": "FerroFocusAdornerFn"
+     },
+     {
+      "name": "user_data",
+      "type": "pointer"
+     },
+     {
+      "name": "release",
+      "type": "callback:FerroReleaseFn"
+     }
+    ],
+    "doc": "Sets a custom focus adorner template on `control` (a [`Control`], including C-registered controls derived from `FERRO_BASE_CONTROL`, across desktop, mobile, and browser WebAssembly; #2384). When `build` is non-NULL, FerroUI calls `build(user_data, control)` whenever keyboard or directional focus enters `control` and places the returned `Control` handle in the window's `AdornerLayer` (taking ownership of the returned handle; returning `0` paints no adorner). When `build` is NULL, the control's focus adorner is suppressed (`FocusAdorner = None`), overriding the layer's default adorner. Call `ferro_clear(control, ferro_property_id(\"FocusAdorner\", -1))` to restore the layer's default focus adorner. `release` (which may be NULL) is called with `user_data` once the template is replaced, cleared, dropped with the control, or if this call fails. UI thread only."
+   },
+   {
     "name": "ferro_markup_load",
     "returns": "handle",
     "params": [
@@ -7206,6 +7229,20 @@
      }
     ],
     "doc": "The input of an instance beyond presses, releases, moves and keys (`FERRO_INPUT_*`): the callback reads the data of the event with `ferro_event_value` and `ferro_event_text`. A status of `1` marks the event as handled."
+   },
+   "FerroFocusAdornerFn": {
+    "returns": "handle",
+    "params": [
+     {
+      "name": "user_data",
+      "type": "pointer"
+     },
+     {
+      "name": "control",
+      "type": "handle"
+     }
+    ],
+    "doc": "Builds a custom focus adorner control for `control` ([`ferro_focus_set_adorner`]): `control` is a borrowed handle to the focused control, and the returned handle is a `Control` whose ownership transfers to FerroUI (`0` paints no focus adorner)."
    }
   },
   "statuses": [
@@ -9088,6 +9125,7 @@
     "ferro_event_source",
     "ferro_event_capture",
     "ferro_focus_move",
+    "ferro_focus_set_adorner",
     "ferro_subscribe_routes",
     "ferro_class_on_input",
     "ferro_class_set_text_input",
@@ -70479,7 +70517,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 2173808530436077420,
+ "model_fingerprint": -5331950007411789848,
  "generated_areas": [
   {
    "name": "base",
@@ -75807,7 +75845,6 @@
     "ferro_text_options_set_text_hinting_mode",
     "ferro_text_options_get_baseline_pixel_alignment",
     "ferro_text_options_set_baseline_pixel_alignment",
-    "ferro_text_options_for_device_transform",
     "ferro_text_line_bounds_trims_top",
     "ferro_text_line_bounds_trims_bottom",
     "ferro_typeface_new",
