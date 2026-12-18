@@ -568,6 +568,11 @@
       "path": "ferroui_view::prelude::AttachedProps::top_level_auto_input_pane_padding",
       "kind": "trait_method",
       "reason": "Rust consuming `self` fluent attached-property builder helper for TopLevel.AutoInputPanePadding (#1810); C ABI callers use ferro_top_level_set_auto_input_pane_padding."
+    },
+    {
+      "path": "ferroui_vello::DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES",
+      "kind": "const",
+      "reason": "Target-conditional default GPU image texture budget constant (`#[cfg(target_family = \"wasm\")]` vs desktop) added in #1910; configured through `VelloOptions`."
     }
   ]
 }
