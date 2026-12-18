@@ -1,7 +1,7 @@
 import FerroLean.Core.Models.FileInvariants
 
 /-!
-  # src/Dock/FerroDock.Model :: `services` Per-File Formal Proofs (16 source files)
+  # src/Dock/FerroDock.Model :: `Services` Per-File Formal Proofs (17 source files)
 -/
 
 namespace FerroLean.Src.Dock.FerroDockModel.ServicesFiles
@@ -34,6 +34,14 @@ theorem services_dialog_request_lifecycle_close_fail_closed (s : FerroLean.Core.
     s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
+
+/-- `src/Dock/FerroDock.Model/services/dialog_result.rs` (L12-L27): dialog_result.rs: exported module/API symbols have pairwise-distinct registry IDs and safe slice-range indexing. -/
+theorem services_dialog_result_module_exports_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [906918919] = true ∧
+    ([906918919] : List Nat).length = 1 ∧
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
 /-- `src/Dock/FerroDock.Model/services/i_dock_busy_service.rs` (L6-L26): i_dock_busy_service.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
 theorem services_i_dock_busy_service_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :

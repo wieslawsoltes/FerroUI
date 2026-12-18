@@ -5,21 +5,21 @@
   <StackPanel.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Accents/Fluent.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/ControlStrings.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/WindowChromeResources.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/ScrollViewer.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/ToolChromeControl.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/DocumentControl.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/ToolControl.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/DocumentDockControl.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/ToolDockControl.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/DocumentTabStripItem.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/DocumentTabStrip.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/ToolTabStripItem.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/ToolTabStrip.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/ToolPinItemControl.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/ToolPinnedControl.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Accents/Fluent.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/ControlStrings.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/WindowChromeResources.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/ScrollViewer.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/ToolChromeControl.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/DocumentControl.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/ToolControl.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/DocumentDockControl.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/ToolDockControl.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/DocumentTabStripItem.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/DocumentTabStrip.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/ToolTabStripItem.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/ToolTabStrip.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/ToolPinItemControl.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/ToolPinnedControl.xaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </StackPanel.Resources>
