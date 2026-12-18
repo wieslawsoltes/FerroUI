@@ -41,7 +41,7 @@ struct Job {
 }
 
 #[derive(Default)]
-struct Queue {
+struct PendingJobs {
     jobs: VecDeque<Job>,
     workers: usize,
     idle: usize,
@@ -51,14 +51,14 @@ struct Queue {
 }
 
 struct Shared {
-    queue: Mutex<Queue>,
+    queue: Mutex<PendingJobs>,
     ready: Condvar,
     policy: TileRequestPolicy,
     agent: ureq::Agent,
 }
 
 impl Shared {
-    fn lock(&self) -> MutexGuard<'_, Queue> {
+    fn lock(&self) -> MutexGuard<'_, PendingJobs> {
         self.queue.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 }
@@ -93,7 +93,7 @@ impl HttpTileLoader {
             .build();
         Self {
             shared: Arc::new(Shared {
-                queue: Mutex::new(Queue::default()),
+                queue: Mutex::new(PendingJobs::default()),
                 ready: Condvar::new(),
                 policy: TileRequestPolicy {
                     max_concurrent: policy.max_concurrent.max(1),
