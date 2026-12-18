@@ -1040,8 +1040,14 @@ FerroStatus ferro_main_view_model_events_tab(int32_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_main_view_model_hot_keys_tab(int32_t* out);
 
+// Addition of the port (#1909): the tab of the memory counters. Any thread.
+//
+// Calls `ferroui_diagnostics::diagnostics::view_models::MainViewModel::MEMORY_TAB`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_main_view_model_memory_tab(int32_t* out);
+
 // Addition of the port: the index of the tab of the first extension
-// page ([`DevToolsPage`]), after the five tabs of the tools. Any thread.
+// page ([`DevToolsPage`]), after the six tabs of the tools. Any thread.
 //
 // Calls `ferroui_diagnostics::diagnostics::view_models::MainViewModel::FIRST_EXTENSION_TAB`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1250,6 +1256,10 @@ FerroStatus ferro_main_view_model_register_page(FerroHandle page, FerroHandle* o
 // Calls `ferroui_diagnostics::diagnostics::view_models::MainViewModel::registered_pages`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_main_view_model_registered_pages(FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_diagnostics::diagnostics::view_models::MainViewModel::memory_page`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_main_view_model_memory_page(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_diagnostics::diagnostics::view_models::MainViewModel::extension_pages`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1746,6 +1756,22 @@ FerroStatus ferro_main_window_set_options(FerroHandle object, FerroHandle option
 // Calls `ferroui_diagnostics::diagnostics::views::MainWindow::selected_control`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_main_window_selected_control(FerroHandle object, FerroHandle control);
+
+// Calls `ferroui_diagnostics::diagnostics::views::MemoryPage::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_memory_page_new(FerroHandle root, FerroHandle* out);
+
+// Calls `ferroui_diagnostics::diagnostics::views::MemoryPage::view`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_memory_page_view(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_diagnostics::diagnostics::views::MemoryPage::refresh`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_memory_page_refresh(FerroHandle this);
+
+// Calls `ferroui_diagnostics::diagnostics::views::MemoryPage::report`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_memory_page_report(FerroHandle root, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_diagnostics::diagnostics::views::PropertyValueEditorView::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

@@ -8,7 +8,7 @@ use std::rc::Rc;
     windows,
     target_os = "android",
     target_os = "linux",
-    all(target_arch = "wasm32", target_os = "unknown"),
+    target_arch = "wasm32",
     test
 ))]
 pub(crate) mod bridge;
@@ -25,7 +25,7 @@ mod android;
 mod android_frames;
 #[cfg(any(target_os = "android", test))]
 mod android_input;
-#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+#[cfg(target_arch = "wasm32")]
 mod browser;
 #[cfg(target_os = "linux")]
 mod linux;
@@ -48,7 +48,7 @@ pub fn default_factory() -> Option<Rc<dyn IWebViewEngineFactory>> {
     {
         Some(Rc::new(android::AndroidEngineFactory))
     }
-    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    #[cfg(target_arch = "wasm32")]
     {
         Some(Rc::new(browser::BrowserEngineFactory))
     }
@@ -66,7 +66,7 @@ pub fn default_factory() -> Option<Rc<dyn IWebViewEngineFactory>> {
         windows,
         target_os = "android",
         target_os = "linux",
-        all(target_arch = "wasm32", target_os = "unknown")
+        target_arch = "wasm32"
     )))]
     {
         None
@@ -99,14 +99,14 @@ pub(crate) fn has_system_authentication() -> bool {
     {
         android::has_system_authentication()
     }
-    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    #[cfg(target_arch = "wasm32")]
     {
         true
     }
     #[cfg(not(any(
         target_vendor = "apple",
         target_os = "android",
-        all(target_arch = "wasm32", target_os = "unknown")
+        target_arch = "wasm32"
     )))]
     {
         false
@@ -129,14 +129,14 @@ pub(crate) fn authenticate_in_system_session(
     {
         android::authenticate(request_uri, callback_uri, completion)
     }
-    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    #[cfg(target_arch = "wasm32")]
     {
         browser::authenticate(request_uri, callback_uri, completion)
     }
     #[cfg(not(any(
         target_vendor = "apple",
         target_os = "android",
-        all(target_arch = "wasm32", target_os = "unknown")
+        target_arch = "wasm32"
     )))]
     {
         Err(WebViewError::Unavailable(
