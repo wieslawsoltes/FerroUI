@@ -14,6 +14,10 @@ TreeDataGrid benchmarks, of a base commit against the working tree, measured on 
     python3 scripts/perf/gate.py --only window --window-device ios --device-id <simulator>
     python3 scripts/perf/gate.py --base-dir ../ferroui-base
 
+Both sides are built with the profile `dist`, the build that ships (`--profile release` builds
+faster, for a first look while working on a change; the two profiles do not inline the same calls,
+so a verdict is one of `dist`). The applications of a device are built with `release`.
+
 The base (default: the merge-base of HEAD with origin/main) is checked out, detached, in a git
 worktree of its own under the scratch folder (default: `ferroui-gate-scratch` beside the
 checkout; reused between runs), and built there with a target folder of its own; the candidate is
@@ -31,8 +35,8 @@ With `--batch` (the gate of a batch of stacks, docs/porting/desktop-performance.
 the frame scenes are timed in 3 rounds and the micro-benchmarks are measured once, because their
 instructions decide: a line that takes more is measured again alone, up to 3 rounds, and a time
 that moved with the same instructions is reported and does not fail the gate. The first round of
-the base's micro-benchmarks is kept by commit and toolchain under `<scratch>/base-cache`, and the
-next batch on that base does not measure it again.
+the base's micro-benchmarks is kept by commit, toolchain and profile under `<scratch>/base-cache`,
+and the next batch on that base does not measure it again.
 
 What is measured (see docs/porting/desktop-performance.md, section 8.1):
 
@@ -53,10 +57,9 @@ What is measured (see docs/porting/desktop-performance.md, section 8.1):
   (`over its limit (as the base)`: a finding that is there already).
 
 - the C ABI (`capi`; docs/c-abi.md, section 13.5): the call-overhead benchmark of the crate
-  `ferroui-capi` (`benches/call_overhead.rs`, the `bench` profile, without default features, so
-  without Skia) and its C twin (`samples/CApi/call_overhead.c`, built by `make bench-build`
-  against the library in release with the tables of types, in a target folder of its own beside
-  the side's). Each case prints its median of 9 samples of one operation (`CAPI {...}` lines);
+  `ferroui-capi` (`benches/call_overhead.rs`, without default features, so without Skia) and its C
+  twin (`samples/CApi/call_overhead.c`, built by `make bench-build` against the library with the
+  tables of types, in a target folder of its own beside the side's). Each case prints its median of 9 samples of one operation (`CAPI {...}` lines);
   a metric is the time through the ABI (`capi/<group>/<case>`, `capi-c/<group>/<case>` from C)
   with the factors of the micro-benchmarks. A pair (`pair/<case>`) is a generated function and
   the hand-written function of the same shape, measured in one run: the generated one over the
@@ -172,17 +175,17 @@ PDF_FEATURE = "pdf"
 
 TEST_ARGS = ["--ignored", "--nocapture", "--test-threads=1"]
 
-# The C ABI (docs/c-abi.md, section 13.5): the call-overhead benchmark of the crate, which runs in
-# the `bench` profile whatever `--profile` says, and its C twin. A side whose benchmark does not
-# print the lines of the gate (`CAPI_PROTOCOL`, a base from before it) is measured with the
-# candidate's benchmark code.
+# The C ABI (docs/c-abi.md, section 13.5): the call-overhead benchmark of the crate and its C twin.
+# A side whose benchmark does not print the lines of the gate (`CAPI_PROTOCOL`, a base from before
+# it) is measured with the candidate's benchmark code. Like every suite here these are the commands
+# of `release`; `use_profile` puts the profile of the run in its place.
 CAPI_PACKAGE = "ferroui-capi"
 CAPI_BENCHES = Path("src/FerroUI.CApi/benches")
 CAPI_SAMPLE = Path("samples/CApi")
 CAPI_C_FILES = (CAPI_SAMPLE / "call_overhead.c", CAPI_SAMPLE / "Makefile")
 CAPI_CSHARP_PROJECT = CAPI_SAMPLE / "csharp" / "call_overhead" / "call_overhead.csproj"
 CAPI_PROTOCOL = "CALL_OVERHEAD_GATE"
-CAPI_BENCH = ["bench", "-p", CAPI_PACKAGE, "--no-default-features", "--bench", "call_overhead"]
+CAPI_BENCH = ["bench", "-p", CAPI_PACKAGE, "--release", "--no-default-features", "--bench", "call_overhead"]
 CAPI_C_CARGO_FLAGS = "--release --no-default-features --features type-tables"
 CAPI_MANIFEST = Path("src/FerroUI.CApi/Cargo.toml")
 CAPI_MODEL = Path("bindings/model/ferroui-api.json")
@@ -744,22 +747,28 @@ def parse_capi(output: str) -> list[tuple[Metric, float]]:
 # --- running --------------------------------------------------------------------------------------
 
 
-# The cargo profile of the desktop suites and the folder of its output (`--profile`).
+# The cargo profiles `--profile` accepts, and the one a verdict is made with: the build that ships.
+PROFILES = ("release", "dist")
+DEFAULT_PROFILE = "dist"
+# The profile of the desktop suites and the folder of its output (`--profile`, `use_profile`).
 PROFILE_FOLDER = "release"
 
 
 def use_profile(profile: str) -> None:
     """Builds and runs the desktop suites with `profile` instead of `release`."""
-    global PROFILE_FOLDER
+    global PROFILE_FOLDER, CAPI_C_CARGO_FLAGS
     PROFILE_FOLDER = profile
     if profile == "release":
         return
+
     def replaced(args: list[str]) -> list[str]:
         out: list[str] = []
         for arg in args:
             out.extend(["--profile", profile] if arg == "--release" else [arg])
         return out
+
     FRAMES_TEST[:] = replaced(FRAMES_TEST)
+    CAPI_C_CARGO_FLAGS = " ".join(replaced(CAPI_C_CARGO_FLAGS.split()))
     for suite in SUITES.values():
         suite["build"] = replaced(suite["build"])
         suite["run"] = replaced(suite["run"])
@@ -924,16 +933,17 @@ DRIVE_ATTEMPTS = 3
 
 def kept_output(side: Side, args: list[str], env: dict[str, str], log: Path) -> Path | None:
     """Where `--resume` keeps the output of this run: by its log, and by what was run (the
-    side and its commit, the arguments, the environment), so that another gate finds nothing."""
+    side and its commit, the profile, the arguments, the environment), so that another gate finds
+    nothing."""
     if RESUME is None:
         return None
-    identity = "\n".join([side.label, *args, *(f"{name}={value}" for name, value in sorted(env.items()))])
+    identity = "\n".join([side.label, PROFILE_FOLDER, *args, *(f"{name}={value}" for name, value in sorted(env.items()))])
     return RESUME / f"{log.stem}-{hashlib.sha256(identity.encode()).hexdigest()[:12]}.out"
 
 
 def shared_output(folder: Path | None, args: list[str], env: dict[str, str]) -> Path | None:
     """Where the output of this run of the base is kept for the next gates on the same base
-    (`--batch`): `folder` belongs to one commit and one toolchain."""
+    (`--batch`): `folder` belongs to one commit, one toolchain and one profile."""
     if folder is None:
         return None
     identity = "\n".join([*args, *(f"{name}={value}" for name, value in sorted(env.items()))])
@@ -948,15 +958,15 @@ def keep_output(path: Path, output: str) -> None:
 
 
 def base_cache_folder(scratch: Path, base: Side, base_sha: str) -> Path | None:
-    """The folder of the base's micro-benchmark runs: by its commit and the compiler that builds
-    it, which is what the instructions they count depend on."""
+    """The folder of the base's micro-benchmark runs: by its commit, the compiler that builds it and
+    the profile it is built with, which is what the instructions they count depend on."""
     try:
         result = subprocess.run(["rustc", "-vV"], cwd=base.root, capture_output=True, text=True)
     except OSError:
         return None
     if result.returncode != 0:
         return None
-    return scratch / "base-cache" / hashlib.sha256(f"{base_sha}\n{result.stdout}".encode()).hexdigest()[:16]
+    return scratch / "base-cache" / hashlib.sha256(f"{base_sha}\n{PROFILE_FOLDER}\n{result.stdout}".encode()).hexdigest()[:16]
 
 
 def wait_for_drive(side: Side, error: OSError) -> None:
@@ -1398,7 +1408,7 @@ def capi_csharp_available(root: Path) -> bool:
 def capi_c_library(side: Side) -> Path:
     """The dynamic ferroui_capi library built beside the C twin of `side`."""
     suffix = "dylib" if platform.system() == "Darwin" else "so"
-    return capi_c_target(side) / "release" / f"libferroui_capi.{suffix}"
+    return capi_c_target(side) / PROFILE_FOLDER / f"libferroui_capi.{suffix}"
 
 
 def capi_csharp_dll(side: Side) -> Path:
@@ -1437,7 +1447,7 @@ def build_capi_c(side: Side, log: Path, echo: bool) -> None:
         "bench-build",
         f"CARGO={shlex.join(cargo_command())}",
         f"CARGO_FLAGS={capi_c_cargo_flags(side)}",
-        "PROFILE=release",
+        f"PROFILE={PROFILE_FOLDER}",
     ]
     env = {**os.environ, "CARGO_TARGET_DIR": str(capi_c_target(side))}
     print(f"[{side.name}] {' '.join(shlex.quote(part) for part in command)}", flush=True)
@@ -2344,10 +2354,10 @@ def main() -> int:
     )
     parser.add_argument(
         "--profile",
-        choices=("release", "dist"),
-        default="release",
-        help="the cargo profile of the desktop suites (default release). The gate before a release uses dist, "
-        "the build that ships; its first run in a target folder builds native Skia there",
+        choices=PROFILES,
+        help=f"the cargo profile of the desktop suites (default {DEFAULT_PROFILE}, the build that ships; its first "
+        "run in a target folder builds native Skia there). release builds faster, for a first look; the "
+        "applications of --window-device are built with release",
     )
     parser.add_argument(
         "--batch",
@@ -2402,6 +2412,8 @@ def main() -> int:
             options.max_rounds = options.rounds + BATCH_CONFIRM_ROUNDS - 1
         if options.frames is None:
             options.frames = 120
+    if options.profile is None:
+        options.profile = "release" if options.window_device else DEFAULT_PROFILE
     if options.profile != "release" and options.window_device:
         parser.error("--profile applies to the desktop suites; a device build uses release")
     use_profile(options.profile)
@@ -2563,7 +2575,7 @@ def gate(options: argparse.Namespace) -> int:
                 continue
             if suite == "window" and device is not None:
                 script = "scripts/android/apk.sh package --no-cargo" if device.kind == "android" else "scripts/ios/bundle.sh --no-build"
-                print(f"build: {' '.join(cargo_command() + device_build_args(device))}, then {script} and the install on the device")
+                print(f"build: {' '.join(cargo_command() + device_build_args(candidate, device))}, then {script} and the install on the device")
                 print(f"run:   {DEVICE_APPLICATION}.<side> on the device with FRAMES_SCENE={','.join(window_scenes)}, {options.window_seconds:g} s each")
                 continue
             print(f"build: {' '.join(cargo_command() + SUITES[suite]['build'])}")
@@ -2573,7 +2585,7 @@ def gate(options: argparse.Namespace) -> int:
                 print(f"run:   {variables} {' '.join(cargo_command() + SUITES[suite]['run'])}"
                       + (f" --features {','.join(features)}" if features else ""))
                 if capi_c_available():
-                    print(f"build: make -C {CAPI_SAMPLE} bench-build CARGO_FLAGS=\"{CAPI_C_CARGO_FLAGS}\" PROFILE=release, CARGO_TARGET_DIR=<target>-capi-c")
+                    print(f"build: make -C {CAPI_SAMPLE} bench-build CARGO_FLAGS=\"{CAPI_C_CARGO_FLAGS}\" PROFILE={PROFILE_FOLDER}, CARGO_TARGET_DIR=<target>-capi-c")
                     print(f"run:   {variables} <target>-capi-c/capi/call_overhead")
                 else:
                     print("note: no make or C compiler here (or Windows): the C twin is not measured")
@@ -2797,8 +2809,7 @@ def gate(options: argparse.Namespace) -> int:
     if options.markdown:
         machine = f"{platform.system()} {platform.machine()}, Python {platform.python_version()}"
         notes = []
-        if options.profile != "release":
-            notes.append(f"Built with the `{options.profile}` profile.")
+        notes.append(f"Built with the `{options.profile}` profile.")
         if options.batch:
             notes.append(
                 "Batch gate: the frame scenes in timed rounds, the micro-benchmarks in one round decided by their "
@@ -2810,8 +2821,8 @@ def gate(options: argparse.Namespace) -> int:
             notes.append(f"The candidate's {', '.join(f'`{folder}`' for folder in copied)} were copied into the base, so both sides run the same benchmark code.")
         if "capi" in suites:
             notes.append(
-                "C ABI: `benches/call_overhead.rs` of `ferroui-capi` (the `bench` profile, without default features)"
-                + (" and its C twin `samples/CApi/call_overhead.c` (release, with the tables of types)" if capi_c else "")
+                "C ABI: `benches/call_overhead.rs` of `ferroui-capi` (without default features)"
+                + (" and its C twin `samples/CApi/call_overhead.c` (with the tables of types)" if capi_c else "")
                 + ": the median of 9 samples of an operation, per run; `pair/` rows are a generated function over the "
                 "hand-written one of the same shape (docs/c-abi.md, section 13.5)."
             )

@@ -57,11 +57,35 @@ gpui_apple = { package = "gpui-pre-apple", version = "=0.3.11", features = ["fon
 [patch.crates-io]
 skia-bindings = { path = "../../external/rust-skia-bindings" }
 
-# The profiles of the workspace of the framework (profiles are not inherited across workspaces):
-# the benchmarks are measured with release.
+# The settings of `dist`, the build of the framework's workspace that is shipped and measured
+# (profiles are not inherited across workspaces): this program exists to be measured, so `release`
+# is that build here, except that it unwinds: the harness reports a failing benchmark and goes
+# on. `scripts/perf/test_gate_profile.py` compares the two.
 [profile.release]
-lto = "thin"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
 
+[profile.release.package.ferroui-themes-winui]
+opt-level = "z"
+
+[profile.release.package.ferroui-themes-fluent]
+opt-level = "z"
+
+[profile.release.package.ferroui-themes-simple]
+opt-level = "z"
+
+[profile.release.package.ferroui-dialogs]
+opt-level = "z"
+
+[profile.release.package.ferroui-remote-protocol]
+opt-level = "z"
+
+[profile.release.package.ferroui-headless]
+opt-level = "z"
+
+# Optimised code for trying a change, not for a measurement.
 [profile.fast-release]
 inherits = "release"
 lto = false
+codegen-units = 16

@@ -60,9 +60,20 @@ ferroui-win32 = { path = "../../src/Windows/FerroUI.Win32" }
 
 [workspace]
 
+# The settings of `dist`, the build of the framework's workspace that is shipped and measured
+# (profiles are not inherited across workspaces): this program exists to be measured, so `release`
+# is that build here. `scripts/perf/test_gate_profile.py` compares the two.
 [profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 16
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
 panic = "abort"
-strip = true
+
+[profile.release.package.ferroui-themes-simple]
+opt-level = "z"
+
+[profile.release.package.ferroui-dialogs]
+opt-level = "z"
+
+[profile.release.package.ferroui-remote-protocol]
+opt-level = "z"

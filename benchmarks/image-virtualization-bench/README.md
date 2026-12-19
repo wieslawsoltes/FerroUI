@@ -28,7 +28,8 @@ Process-isolated, cross-platform benchmark application comparing image memory ha
 
 ## Usage
 
-Build & run (uses only cached FerroUI workspace crates by default; zero extra root `Cargo.lock` entries):
+Build & run (uses only cached FerroUI workspace crates by default; zero extra root `Cargo.lock` entries). The manifest is a workspace of its own whose `release` profile has the settings of the framework's
+`dist`, the build that ships (fat LTO, one code generation unit, no symbols):
 
 ```bash
 cargo run --release --manifest-path benchmarks/image-virtualization-bench/Cargo.toml -- \

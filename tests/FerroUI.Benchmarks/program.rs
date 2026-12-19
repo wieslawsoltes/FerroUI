@@ -7,8 +7,8 @@
 //! (see [`crate::harness`]):
 //!
 //! ```sh
-//! cargo test -p ferroui-benchmarks --release --lib run_benchmarks -- --ignored --nocapture --test-threads=1
-//! FERROUI_BENCH_FILTER=styling::,ControlsBenchmark cargo test -p ferroui-benchmarks --release --lib run_benchmarks -- --ignored --nocapture --test-threads=1
+//! cargo test -p ferroui-benchmarks --profile dist --lib run_benchmarks -- --ignored --nocapture --test-threads=1
+//! FERROUI_BENCH_FILTER=styling::,ControlsBenchmark cargo test -p ferroui-benchmarks --profile dist --lib run_benchmarks -- --ignored --nocapture --test-threads=1
 //! ```
 //!
 //! The profiling entry of upstream (`--profile-textlayout`) is the ignored
