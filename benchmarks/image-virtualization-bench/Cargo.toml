@@ -52,7 +52,17 @@ wgpu = { version = "=30.0.1", default-features = false, features = ["std", "wgsl
 [patch.crates-io]
 skia-bindings = { path = "../../external/rust-skia-bindings" }
 
+# The settings of `dist`, the build of the framework's workspace that is shipped and measured
+# (profiles are not inherited across workspaces): this program exists to be measured, so `release`
+# is that build here. `scripts/perf/test_gate_profile.py` compares the two.
 [profile.release]
-opt-level = 3
-lto = false
-codegen-units = 16
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
+
+[profile.release.package.ferroui-dialogs]
+opt-level = "z"
+
+[profile.release.package.ferroui-remote-protocol]
+opt-level = "z"

@@ -55,18 +55,18 @@ operation.
 Measure in an optimised build, alone, on one test thread:
 
 ```sh
-cargo test -p ferroui-treedatagrid-benchmarks --release --lib run_benchmarks -- --ignored --nocapture --test-threads=1
+cargo test -p ferroui-treedatagrid-benchmarks --profile dist --lib run_benchmarks -- --ignored --nocapture --test-threads=1
 ```
 
 Select with the variables of the harness:
 
 ```sh
 # The names, without running anything.
-FERROUI_BENCH_LIST=1 cargo test -p ferroui-treedatagrid-benchmarks --release --lib run_benchmarks -- --ignored --nocapture
+FERROUI_BENCH_LIST=1 cargo test -p ferroui-treedatagrid-benchmarks --profile dist --lib run_benchmarks -- --ignored --nocapture
 
 # The benchmarks whose full name (treedatagrid::Class.name[parameters]) contains one of the parts.
 FERROUI_BENCH_FILTER=VirtualizationBenchmarks.vertical_row_scrolls,VirtualizationBenchmarks.detach_reattach \
-    cargo test -p ferroui-treedatagrid-benchmarks --release --lib run_benchmarks -- --ignored --nocapture --test-threads=1
+    cargo test -p ferroui-treedatagrid-benchmarks --profile dist --lib run_benchmarks -- --ignored --nocapture --test-threads=1
 ```
 
 | Variable | Default | Meaning |
@@ -89,7 +89,7 @@ and the tables have the bytes and the blocks an operation allocated (what the me
 the reference's benchmark library reports):
 
 ```sh
-cargo test -p ferroui-treedatagrid-benchmarks --release --features count-allocations --lib run_benchmarks -- --ignored --nocapture --test-threads=1
+cargo test -p ferroui-treedatagrid-benchmarks --profile dist --features count-allocations --lib run_benchmarks -- --ignored --nocapture --test-threads=1
 ```
 
 Take the times from a run without the feature: counting costs time.
@@ -98,10 +98,10 @@ Take the times from a run without the feature: counting costs time.
 
 ```sh
 # The one-row vertical scrolls for the classic and the neutral columns in turn, in one process.
-cargo test -p ferroui-treedatagrid-benchmarks --release --lib paired_vertical_scroll -- --ignored --nocapture --test-threads=1
+cargo test -p ferroui-treedatagrid-benchmarks --profile dist --lib paired_vertical_scroll -- --ignored --nocapture --test-threads=1
 
 # Four scrolling workloads of the neutral columns in rounds.
-cargo test -p ferroui-treedatagrid-benchmarks --release --lib compare_scroll_revisions -- --ignored --nocapture --test-threads=1
+cargo test -p ferroui-treedatagrid-benchmarks --profile dist --lib compare_scroll_revisions -- --ignored --nocapture --test-threads=1
 ```
 
 Both print their samples as JSON (the microseconds and, with `count-allocations`, the bytes of an
@@ -168,17 +168,17 @@ and Direct2D second in separate processes, with no compilation or other benchmar
 running during either measurement:
 
 ```powershell
-cargo test --locked --release -p ferroui-treedatagrid-benchmarks --no-default-features --features renderer-benchmarks --lib --no-run --target-dir target/tdg-renderer-release
+cargo test --locked --profile dist -p ferroui-treedatagrid-benchmarks --no-default-features --features renderer-benchmarks --lib --no-run --target-dir target/tdg-renderer
 $env:FERROUI_BENCH_ITERATIONS = '15'
 $env:FERROUI_BENCH_WARMUP = '3'
 $env:FERROUI_TDG_FRAMES_PER_BATCH = '20'
 $env:FERROUI_TDG_DRAW_PATH = 'recorded'
 $env:FERROUI_TDG_BACKEND = 'skia'
 $env:FERROUI_TDG_RESULTS_JSON = 'target/tdg-renderer-skia.json'
-cargo test --locked --release -p ferroui-treedatagrid-benchmarks --no-default-features --features renderer-benchmarks --lib --target-dir target/tdg-renderer-release run_renderer_benchmarks -- --ignored --nocapture --test-threads=1
+cargo test --locked --profile dist -p ferroui-treedatagrid-benchmarks --no-default-features --features renderer-benchmarks --lib --target-dir target/tdg-renderer run_renderer_benchmarks -- --ignored --nocapture --test-threads=1
 $env:FERROUI_TDG_BACKEND = 'direct2d'
 $env:FERROUI_TDG_RESULTS_JSON = 'target/tdg-renderer-direct2d.json'
-cargo test --locked --release -p ferroui-treedatagrid-benchmarks --no-default-features --features renderer-benchmarks --lib --target-dir target/tdg-renderer-release run_renderer_benchmarks -- --ignored --nocapture --test-threads=1
+cargo test --locked --profile dist -p ferroui-treedatagrid-benchmarks --no-default-features --features renderer-benchmarks --lib --target-dir target/tdg-renderer run_renderer_benchmarks -- --ignored --nocapture --test-threads=1
 ```
 
 The two processes use the same executable, viewport (800×500 physical pixels),

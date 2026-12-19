@@ -67,10 +67,10 @@ names the screen: `Gauntlet`, `Still wall` or `Patchwork`.
 ## Running
 
 ```sh
-PERF_TIER=16 PERF_FONTS=path/to/fonts cargo run --release -p gauntlet-benchmark
-PERF_SCENARIO=wall PERF_TIER=20 PERF_FONTS=path/to/fonts cargo run --release -p gauntlet-benchmark
+PERF_TIER=16 PERF_FONTS=path/to/fonts cargo run --profile dist -p gauntlet-benchmark
+PERF_SCENARIO=wall PERF_TIER=20 PERF_FONTS=path/to/fonts cargo run --profile dist -p gauntlet-benchmark
 PERF_SCENARIO=patchwork PERF_TIER=17 PERF_FONTS=path/to/fonts PERF_CHAT=path/to/chat-assets \
-    cargo run --release -p gauntlet-benchmark
+    cargo run --profile dist -p gauntlet-benchmark
 ```
 
 | Variable | Meaning | Default |
@@ -104,8 +104,8 @@ only with the feature `renderer-measurement`, so both builds of a comparison
 add it:
 
 ```powershell
-cargo build --locked --release -p gauntlet-benchmark --features renderer-measurement --target-dir target/gauntlet-skia
-cargo build --locked --release -p gauntlet-benchmark --no-default-features --features direct2d-runtime-shaders,renderer-measurement --target-dir target/gauntlet-native
+cargo build --locked --profile dist -p gauntlet-benchmark --features renderer-measurement --target-dir target/gauntlet-skia
+cargo build --locked --profile dist -p gauntlet-benchmark --no-default-features --features direct2d-runtime-shaders,renderer-measurement --target-dir target/gauntlet-native
 ```
 
 The opt-in desktop measurement mode uses `PERF_WARMUP_FRAMES=60` and
@@ -162,7 +162,7 @@ diagnosing exact frame-drop indices. The tests are ignored by default; run them 
 build, alone:
 
 ```sh
-cargo test -p gauntlet-benchmark --release --test frame_gate -- --ignored --nocapture --test-threads=1
+cargo test -p gauntlet-benchmark --profile dist --test frame_gate -- --ignored --nocapture --test-threads=1
 ```
 
 `PERF_FONTS` defaults to the Roboto files of the Material theme in this checkout. The gate that
@@ -173,14 +173,14 @@ section 8.1 and `CONTRIBUTING.md`.
 ## In the benchmark's desktop harness
 
 `desktop.py` of the benchmark measures every app it finds in its `APPS` table, each alone in its
-window, from outside the app. To add this one, build it with `cargo build --release -p
+window, from outside the app. To add this one, build it with `cargo build --profile dist -p
 gauntlet-benchmark` and add an entry pointing at the program, with the path of the FerroUI
 checkout's target folder (or a copy of the program):
 
 ```python
 APPS = {
     # ...
-    'ferroui': [Path('path/to/FerroUI/target/release/perf-compare-ferroui')],
+    'ferroui': [Path('path/to/FerroUI/target/dist/perf-compare-ferroui')],
 }
 ```
 

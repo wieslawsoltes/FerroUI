@@ -133,7 +133,7 @@ rendering, compositor, layout, text, or backend performance gate and PR report *
 and include **frame-time-over-time graphs** rather than relying on averages alone:
 
 1. **Always include `patchwork/17` alongside `gauntlet/16` and `wall/20`** when gating rendering
-   or frame-loop changes (`cargo test -p gauntlet-benchmark --release --test frame_gate -- --ignored --nocapture --test-threads=1`
+   or frame-loop changes (`cargo test -p gauntlet-benchmark --profile dist --test frame_gate -- --ignored --nocapture --test-threads=1`
    or `python3 scripts/perf/gate.py --only gauntlet --surface metal`).
 2. **Gate on tail latency, burst windows, and over-time stability — never mean/average FPS alone**:
    - Tail frame times: `wall_p95_ms`, `wall_p99_ms`, and `wall_max_ms`
@@ -185,8 +185,8 @@ notification cascade (see `docs/porting/desktop-performance.md`, section 9.112, 
      skip `notify_hosted_resources_changed` when the observed colors are unchanged.
 5. **Gate theme-switching and resource/property PRs**:
    - Run `frames/theme_switch` (`scripts/perf/gate.py --only frames --frames-filter theme_switch`
-     on raster and Metal), `FERROUI_BENCH_FILTER=ThemeSwitch cargo test --release -p ferroui-benchmarks --lib run_benchmarks -- --ignored --nocapture`,
-     `cargo test --release -p control-catalog --lib theme_switch_benchmark -- --ignored --nocapture`
+     on raster and Metal), `FERROUI_BENCH_FILTER=ThemeSwitch cargo test --profile dist -p ferroui-benchmarks --lib run_benchmarks -- --ignored --nocapture`,
+     `cargo test --profile dist -p control-catalog --lib theme_switch_benchmark -- --ignored --nocapture`
      (and `theme_switch_updates_rendered_pixels_on_catalog_pages`), and verify zero element-size
      growth with `sizes_of_an_element`.
 

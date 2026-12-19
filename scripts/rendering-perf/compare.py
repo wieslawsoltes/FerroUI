@@ -22,7 +22,7 @@ def load_snapshot():
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--binary',type=Path,default=Path('target/release/rendering-benchmarks'))
+    parser.add_argument('--binary',type=Path,default=Path('target/dist/rendering-benchmarks'))
     parser.add_argument('--baseline-binary',type=Path,help='Optional prebuilt earlier revision; interleave before/after runs')
     parser.add_argument('--baseline-source-commit',help='Source revision used to build --baseline-binary; binary identity is recorded')
     parser.add_argument('--backends',default='skia,quartz')

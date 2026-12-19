@@ -2,7 +2,7 @@
 //! performance gate (the GPU backends and the start of a real process).
 //!
 //! ```text
-//! FRAMES_SCENE=text PERF_REPORT=1 cargo run --release -p ferroui-frame-benchmarks
+//! FRAMES_SCENE=text PERF_REPORT=1 cargo run --profile dist -p ferroui-frame-benchmarks
 //! ```
 //!
 //! `FRAMES_SCENE` names the scene (`scenes.rs`; default `text`); `PERF_FONTS` a folder of the
