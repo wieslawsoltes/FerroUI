@@ -961,6 +961,16 @@ impl<T: StyledValue> EffectiveValue<T> {
         self.set_and_raise_core(owner, value, BindingPriority::LocalValue, false, false);
     }
 
+    /// Adopts an existing value promoted out of a [`CompactValueStore`](super::ValueStore) inline
+    /// slot without raising duplicate change notifications.
+    pub(crate) fn initialize_from_inline(&self, value: T, priority: BindingPriority, overridden: bool) {
+        self.set_value_alone(value);
+        self.set_base_to_value();
+        self.state.priority.set(priority);
+        self.state.base_priority.set(priority);
+        self.state.is_overriden_current_value.set(overridden);
+    }
+
     pub fn set_current_value_and_raise(&self, owner: &FerroObject, value: T) {
         self.set_and_raise_core(owner, value, self.state.priority.get(), true, false);
     }

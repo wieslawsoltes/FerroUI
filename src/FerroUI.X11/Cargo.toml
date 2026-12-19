@@ -21,6 +21,7 @@ ferroui-controls.workspace = true
 # separate lock files of the components can change with it.
 ferroui-dialogs.workspace = true
 ferroui-freedesktop.workspace = true
+ferroui-linux-common.workspace = true
 ferroui-opengl.workspace = true
 ferroui-system.workspace = true
 ferroui-vulkan.workspace = true

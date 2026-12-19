@@ -292,6 +292,10 @@ public unsafe struct FerroAvaloniaApiTableNative
 
     // v4: Batched handle release (`unsafe extern "C" fn(*const FerroHandle, i64) -> i64`)
     public delegate* unmanaged[Cdecl]<ulong*, long, long> BatchRelease;
+
+    // v5: gradient fills of the shapes a control draws itself, and the pending layout of a root
+    public delegate* unmanaged[Cdecl]<long, double*, byte, byte, int, double, double*, uint*, int, int> CtxFillLinearGradient;
+    public delegate* unmanaged[Cdecl]<ulong, int> ElementUpdateLayout;
 }
 
 /// <summary>
@@ -574,20 +578,33 @@ public static unsafe partial class FerroNative
         {
             if (Volatile.Read(ref _apiPtr) != 0) return true;
             if (_attemptedLoad) return false;
+            long fingerprint = FerroIds.Fingerprint;
             try
             {
                 var table = ferro_avalonia_api_table();
                 uint minV3Size = (uint)Marshal.OffsetOf<FerroAvaloniaApiTableNative>(nameof(FerroAvaloniaApiTableNative.BatchRelease));
                 if (table != null && table->Version >= 3 && table->StructSize >= minV3Size)
                 {
-                    Volatile.Write(ref _apiPtr, (nint)table);
-                    _attemptedLoad = true;
-                    return true;
+                    fingerprint = table->ApiFingerprint();
+                    if (fingerprint == FerroIds.Fingerprint)
+                    {
+                        Volatile.Write(ref _apiPtr, (nint)table);
+                        _attemptedLoad = true;
+                        return true;
+                    }
                 }
             }
             catch
             {
                 // Native library not present in compile/metadata-only contexts
+            }
+            // The numbers of the types, properties and events belong to one build of the library:
+            // with another one, values would go to other properties without any error.
+            if (fingerprint != FerroIds.Fingerprint)
+            {
+                throw new InvalidOperationException(
+                    $"The native library '{LibraryName}' and the managed assemblies are of different builds of FerroUI " +
+                    $"(API fingerprint {fingerprint}, expected {FerroIds.Fingerprint}). Use packages of the same version.");
             }
             _attemptedLoad = true;
             return false;
@@ -1250,6 +1267,22 @@ public static unsafe partial class FerroNative
         }
     }
 
+    /// <summary>Fills the next rectangle, ellipse or path of a control that draws itself with a linear gradient.
+    /// Returns false where the native side takes colors only.</summary>
+    public static bool FillLinearGradient(
+        long ctx, ReadOnlySpan<double> points, bool startAbsolute, bool endAbsolute, int spread, double opacity,
+        ReadOnlySpan<double> offsets, ReadOnlySpan<uint> colors)
+    {
+        if (ctx >= 0 || !HasV4 || offsets.IsEmpty) return false;
+        fixed (double* p = points)
+        fixed (double* o = offsets)
+        fixed (uint* c = colors)
+        {
+            return Api->CtxFillLinearGradient(
+                ctx, p, startAbsolute ? (byte)1 : (byte)0, endAbsolute ? (byte)1 : (byte)0, spread, opacity, o, c, offsets.Length) == FerroOk;
+        }
+    }
+
     private static int CtxDrawTextCore(byte* ptr, int len, (long Ctx, double X, double Y, double FontSize, uint Color) s)
         => Api->CtxDrawText(s.Ctx, ptr, len, s.X, s.Y, s.FontSize, s.Color);
     private static int DrawTextCore(byte* ptr, int len, (long Ctx, double X, double Y, double FontSize, long Brush) s)
@@ -1314,6 +1347,14 @@ public static unsafe partial class FerroNative
         if (handle == 0 || !IsAvailable) return FerroOk;
         FerroSharedRing.FlushIfPending();
         return Api->ElementMeasure(handle, availableWidth, availableHeight);
+    }
+
+    /// <summary>Runs the pending native layout of the root an element is in.</summary>
+    public static void ElementUpdateLayout(ulong handle)
+    {
+        if (handle == 0 || !HasV4) return;
+        FerroSharedRing.FlushIfPending();
+        Check(Api->ElementUpdateLayout(handle));
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

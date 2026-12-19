@@ -405,12 +405,16 @@ impl ServerDrawItems {
         transform: Matrix,
         clip: LtrbRect,
         dirty_rects: Option<&dyn IDirtyRectTracker>,
+        mut batch_accumulator: Option<&mut super::PrimitiveBatchAccumulator>,
     ) -> bool {
         let items = self.items.borrow();
         let meets = |bounds: LtrbRect| {
             let world = bounds.transform_to_aabb(transform);
             clip.intersects(world) && dirty_rects.is_none_or(|dirty_rects| dirty_rects.intersects(world))
         };
+        let use_batches = batch_accumulator.is_some()
+            && canvas.prefers_primitive_batches()
+            && canvas.as_drawing_context_impl_with_fragments().is_none();
         let mut moved = false;
         let mut next = range.start.min(range.end);
         while next < range.end {
@@ -430,20 +434,42 @@ impl ServerDrawItems {
                 let Some(data) = item.data.get() else { continue };
                 crate::perf_count!(RenderItemsDrawn);
                 let (x, y) = item.offset.get();
-                canvas.set_transform(Matrix::create_translation(x, y) * transform);
+                let item_transform = Matrix::create_translation(x, y) * transform;
+                let item_clip = item.clip.get().map(|(width, height)| Rect::new(0.0, 0.0, width, height));
+
+                if use_batches && item.fragment.get().is_none() {
+                    if let Some(acc) = batch_accumulator.as_deref_mut() {
+                        let batched = data
+                            .with_stream(|stream| acc.try_accumulate_stream(stream, item_transform, item_clip, clip))
+                            .unwrap_or(false);
+                        if batched {
+                            continue;
+                        }
+                        if !acc.is_empty() {
+                            acc.flush_to(canvas);
+                        }
+                    }
+                }
+
+                canvas.set_transform(item_transform);
                 moved = true;
-                let clip = item.clip.get();
-                if let Some((width, height)) = clip {
-                    canvas.push_clip(Rect::new(0.0, 0.0, width, height));
+                if let Some(clip_rect) = item_clip {
+                    canvas.push_clip(clip_rect);
                 }
                 super::unchanged_drawings::replay(
                     item.changed.get(),
                     || data.recorded_bytes(),
                     || draw_with_fragment(&data, &item.fragment, canvas),
                 );
-                if clip.is_some() {
+                if item_clip.is_some() {
                     canvas.pop_clip();
                 }
+            }
+        }
+        if let Some(acc) = batch_accumulator {
+            if !acc.is_empty() {
+                acc.flush_to(canvas);
+                moved = true;
             }
         }
         moved

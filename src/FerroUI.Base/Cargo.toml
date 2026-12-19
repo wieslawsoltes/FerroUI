@@ -107,11 +107,13 @@ tagged-weak-references = []
 # re-exported here at the paths they had before they moved (`lib.rs`, `utilities`, `data::model`,
 # `threading`, `collections`).
 ferroui-system = { workspace = true, features = ["locale", "url"] }
+ferroui-geometry = { workspace = true, features = ["styled-value"] }
 ferroui-markup-syntax.workspace = true
 # The hasher of identity-keyed maps on hot paths (the layout queues).
 rustc-hash = { workspace = true }
 smallvec = { workspace = true }
 bitflags.workspace = true
+raw-window-handle.workspace = true
 # Joins identifiers in the class and markup macros (`__paste!`).
 ferroui-ident-macros.workspace = true
 rust_decimal.workspace = true

@@ -2,13 +2,20 @@
 
 pub mod dirty_rects;
 
+mod bounds_order_index;
 mod composition_property;
 mod composition_target_overlays;
 mod compositor_lock;
 mod compositor_pools;
 mod drawing_context_proxy;
+mod subtree_surface_cache;
 
+pub use bounds_order_index::{BoundsOrderIndex, PrimitiveBatchAccumulator};
 pub use compositor_lock::{CompositorLock, CompositorLockGuard, LockBound, LockedServerCompositor};
+pub use subtree_surface_cache::{
+    compute_band_mask, SubtreeCacheKey, SubtreeSurfaceCache, SubtreeSurfaceCacheStats, MAX_CACHED_SURFACE_SIDE,
+    MAX_SUBTREE_CACHE_BYTES, MIN_SETTLED_FRAMES, MIN_SUBTREE_PRIMITIVES,
+};
 mod server_composition_bitmap_cache;
 mod server_composition_cache_mode;
 mod server_composition_clip;

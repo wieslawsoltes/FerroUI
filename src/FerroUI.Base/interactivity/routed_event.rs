@@ -45,11 +45,41 @@ impl ClassFilter {
     }
 }
 
+enum RaisedCallback {
+    FnPtr(fn(&Interactive, &dyn IRoutedEventArgs)),
+    Boxed(Box<RaisedHandler>),
+}
+
+impl RaisedCallback {
+    #[inline]
+    fn from_fn<F: Fn(&Interactive, &dyn IRoutedEventArgs) + 'static>(handler: F) -> Self {
+        if std::mem::size_of::<F>() == 0 && !std::mem::needs_drop::<F>() {
+            std::mem::forget(handler);
+            fn invoke_zst<F: Fn(&Interactive, &dyn IRoutedEventArgs)>(sender: &Interactive, e: &dyn IRoutedEventArgs) {
+                // SAFETY: `F` is a zero-sized `!needs_drop` type witnessed by `handler` above.
+                let f: F = unsafe { std::mem::zeroed() };
+                f(sender, e);
+            }
+            Self::FnPtr(invoke_zst::<F>)
+        } else {
+            Self::Boxed(Box::new(handler))
+        }
+    }
+
+    #[inline]
+    fn invoke(&self, sender: &Interactive, e: &dyn IRoutedEventArgs) {
+        match self {
+            Self::FnPtr(f) => f(sender, e),
+            Self::Boxed(b) => b(sender, e),
+        }
+    }
+}
+
 /// A subscriber of the notifications. A class handler keeps its filter here,
 /// so an element it does not run for costs no indirect call.
 struct RaisedEntry {
     filter: Option<ClassFilter>,
-    handler: Box<RaisedHandler>,
+    handler: RaisedCallback,
 }
 
 /// The stream of `(sender, args)` notifications of a routed event: one for
@@ -67,7 +97,7 @@ impl RoutedEventObservable {
         &'static self,
         handler: impl Fn(&Interactive, &dyn IRoutedEventArgs) + 'static,
     ) -> Subscription {
-        self.add_entry(RaisedEntry { filter: None, handler: Box::new(handler) })
+        self.add_entry(RaisedEntry { filter: None, handler: RaisedCallback::from_fn(handler) })
     }
 
     fn add_entry(&'static self, entry: RaisedEntry) -> Subscription {
@@ -90,7 +120,7 @@ impl RoutedEventObservable {
         }
         for (_, entry) in self.handlers.snapshot().iter() {
             if entry.filter.as_ref().is_none_or(|filter| filter.accepts(sender, e)) {
-                (entry.handler)(sender, e);
+                entry.handler.invoke(sender, e);
             }
         }
     }
@@ -358,7 +388,7 @@ impl<TEventArgs: ?Sized> RoutedEvent<TEventArgs> {
     ) -> Subscription {
         self.inner.raised.add_entry(RaisedEntry {
             filter: Some(ClassFilter { target_type, routes, handled_events_too }),
-            handler: Box::new(handler),
+            handler: RaisedCallback::from_fn(handler),
         })
     }
 

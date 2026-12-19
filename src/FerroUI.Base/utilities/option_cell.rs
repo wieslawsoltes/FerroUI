@@ -75,6 +75,15 @@ impl<T: ObjectType> OptionCell<WeakRef<T>> {
         // cell while the handle is looked at.
         unsafe { (*self.value.as_ptr()).as_ref() }.and_then(WeakRef::upgrade)
     }
+
+    /// Borrows the live object referenced by the cell without incrementing its strong count.
+    ///
+    /// # Safety
+    /// `f` must be a leaf operation that neither writes this cell nor drops the referenced object.
+    #[inline(always)]
+    pub(crate) unsafe fn with_live<R>(&self, f: impl FnOnce(&T) -> R) -> Option<R> {
+        unsafe { (*self.value.as_ptr()).as_ref() }.and_then(|weak| unsafe { weak.with_live(f) })
+    }
 }
 
 impl<T: Clone> OptionCell<T> {

@@ -40,4 +40,9 @@ pub trait IRenderLoop: Send + Sync {
     fn compositor_clock(&self) -> Option<super::composition::SharedCompositorClock> {
         None
     }
+
+    /// Adaptive [`FramePacer`](super::FramePacer) driving this render loop, if available.
+    fn frame_pacer(&self) -> Option<Arc<super::FramePacer>> {
+        None
+    }
 }

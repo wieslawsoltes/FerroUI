@@ -1,0 +1,27 @@
+[package]
+name = "ferroui-linux-common"
+description = "Shared Unix/Linux windowing utilities for FerroUI: GLib main-loop dispatcher, raw pointer event grouping, XDG URI-list parsing, scan-code key mapping, and RGBA icon loading"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+bitflags.workspace = true
+ferroui-base.workspace = true
+ferroui-system.workspace = true
+url.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[package.metadata.release]
+group = "platforms"

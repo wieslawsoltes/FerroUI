@@ -1,3 +1,7 @@
+use super::window_layout_arena::{
+    FLAG_ARRANGE_MOVED_ONLY, FLAG_ARRANGE_VALID, FLAG_ATTACHING, FLAG_MEASURE_VALID, FLAG_MEASURING,
+    FLAG_SUBTREE_MEASURE_INVALID,
+};
 use super::{EffectiveViewportChangedEventArgs, ILayoutManager, LayoutHelper, MinMax};
 use crate::reactive::{Disposable, Subscription};
 use crate::styling::{Container, ContainerSizing};
@@ -40,6 +44,11 @@ pub enum VerticalAlignment {
 }
 
 /// Implements layout-related functionality for a control.
+///
+/// Hot layout fields (`desired_size`, `hot_sizes`, `previous_measure`, `measure_hold`,
+/// `previous_arrange`, and 1-byte packed `layout_flags`) sit inline for zero-indirection reads
+/// during layout passes, while per-window sparse viewport listeners are tracked in
+/// [`WindowLayoutArena`](window_layout_arena::WindowLayoutArena).
 #[repr(C)]
 pub struct Layoutable {
     base: Visual,
@@ -56,20 +65,10 @@ pub struct Layoutable {
     // Not upstream (section 9.107): the events few elements have a handler for and the
     // subscription their handlers need, made with the first handler.
     rare: OnceCell<Box<LayoutableEvents>>,
-    // The small fields, together (section 9.107): between the words they took 16 bytes.
-    is_measure_valid: Cell<bool>,
-    /// Whether the measure of this element and of every layoutable element below it is invalid
-    /// (`LayoutHelper::invalidate_self_and_children_measure`): set by that walk, cleared when
-    /// this element or one below it is measured. An addition (FerroUI deviation,
-    /// desktop-performance.md section 9.21).
-    pub(crate) subtree_measure_invalid: Cell<bool>,
-    is_arrange_valid: Cell<bool>,
-    measuring: Cell<bool>,
-    /// Set for the arrange of an element that was arranged, is still valid and is given the
-    /// size it had at another place: its arrangement inside is what it was (`arrange`). An
-    /// addition (FerroUI deviation, desktop-performance.md section 9.74).
-    arrange_moved_only: Cell<bool>,
-    is_attaching_to_visual_tree: Cell<bool>,
+    /// Packed 1-byte bitfield (`FLAG_MEASURE_VALID`, `FLAG_ARRANGE_VALID`,
+    /// `FLAG_SUBTREE_MEASURE_INVALID`, `FLAG_MEASURING`, `FLAG_ARRANGE_MOVED_ONLY`,
+    /// `FLAG_ATTACHING`), saving 5 bytes over six individual `Cell<bool>` fields.
+    layout_flags: Cell<u8>,
 }
 
 /// The events of a layoutable element few elements have a handler for
@@ -199,9 +198,9 @@ impl VisualImpl for Layoutable {
     }
 
     fn on_attached_to_visual_tree_core(this: &Self, e: &VisualTreeAttachmentEventArgs) {
-        this.is_attaching_to_visual_tree.set(true);
+        this.set_attaching_to_visual_tree(true);
         Self::parent_on_attached_to_visual_tree_core(this, e);
-        this.is_attaching_to_visual_tree.set(false);
+        this.set_attaching_to_visual_tree(false);
 
         if let Some(root) = this.get_layout_root() {
             let manager = root.layout_manager();
@@ -442,7 +441,7 @@ impl LayoutableImpl for Layoutable {
         // or the element would not be valid: the size it took then is the size it takes now, and
         // its children are where they were. A scroll moves a content of a thousand rows without
         // a visit to one of them (section 9.74).
-        size = if this.arrange_moved_only.get() {
+        size = if this.has_flag(FLAG_ARRANGE_MOVED_ONLY) {
             this.bounds().size()
         } else {
             this.arrange_override(size).constrain(size)
@@ -671,17 +670,50 @@ impl Layoutable {
             measure_hold: AbsentCell::new(),
             previous_arrange: AbsentCell::new(),
             rare: OnceCell::new(),
-            is_measure_valid: Cell::new(false),
-            subtree_measure_invalid: Cell::new(false),
-            is_arrange_valid: Cell::new(false),
-            measuring: Cell::new(false),
-            arrange_moved_only: Cell::new(false),
-            is_attaching_to_visual_tree: Cell::new(false),
+            layout_flags: Cell::new(0),
         }
     }
 
     pub fn new() -> Ref<Self> {
         instantiate(Self::construct())
+    }
+
+    #[inline(always)]
+    fn has_flag(&self, mask: u8) -> bool {
+        (self.layout_flags.get() & mask) != 0
+    }
+
+    #[inline(always)]
+    fn set_flag(&self, mask: u8, value: bool) {
+        let f = self.layout_flags.get();
+        self.layout_flags.set(if value { f | mask } else { f & !mask });
+    }
+
+    #[inline(always)]
+    fn replace_flag(&self, mask: u8, value: bool) -> bool {
+        let f = self.layout_flags.get();
+        self.layout_flags.set(if value { f | mask } else { f & !mask });
+        (f & mask) != 0
+    }
+
+    #[inline(always)]
+    pub(crate) fn subtree_measure_invalid(&self) -> bool {
+        self.has_flag(FLAG_SUBTREE_MEASURE_INVALID)
+    }
+
+    #[inline(always)]
+    pub(crate) fn set_subtree_measure_invalid(&self, value: bool) {
+        self.set_flag(FLAG_SUBTREE_MEASURE_INVALID, value);
+    }
+
+    #[inline(always)]
+    fn set_attaching_to_visual_tree(&self, value: bool) {
+        self.set_flag(FLAG_ATTACHING, value);
+    }
+
+    #[inline(always)]
+    fn is_attaching_to_visual_tree(&self) -> bool {
+        self.has_flag(FLAG_ATTACHING)
     }
 
     // --- events -----------------------------------------------------------
@@ -691,7 +723,7 @@ impl Layoutable {
         &self,
         handler: impl Fn(&EffectiveViewportChangedEventArgs) + 'static,
     ) -> Subscription {
-        if !self.has_effective_viewport_handlers() && !self.is_attaching_to_visual_tree.get() {
+        if !self.has_effective_viewport_handlers() && !self.is_attaching_to_visual_tree() {
             if let Some(root) = self.get_layout_root() {
                 root.layout_manager().register_effective_viewport_listener(self);
             }
@@ -712,7 +744,7 @@ impl Layoutable {
 
     /// Occurs when a layout pass completes for the control.
     pub fn layout_updated(&self, handler: impl Fn() + 'static) -> Subscription {
-        if !self.has_layout_updated_handlers() && !self.is_attaching_to_visual_tree.get() {
+        if !self.has_layout_updated_handlers() && !self.is_attaching_to_visual_tree() {
             if let Some(root) = self.get_layout_root() {
                 self.subscribe_layout_updated(root.layout_manager());
             }
@@ -750,7 +782,7 @@ impl Layoutable {
         let weak = self.to_ref().downgrade();
         let token = manager.add_layout_updated(Rc::new(move || {
             if let Some(this) = weak.upgrade() {
-                if let Some(rare) = this.rare.get().filter(|rare| !rare.layout_updated.is_empty()) {
+                if let Some(rare) = this.rare.get() {
                     for (_, handler) in rare.layout_updated.snapshot().iter() {
                         handler();
                     }
@@ -876,7 +908,7 @@ impl Layoutable {
 
     /// The size that this element computed during the measure pass of the
     /// layout process.
-    #[inline]
+    #[inline(always)]
     pub fn desired_size(&self) -> Size {
         self.desired_size.get()
     }
@@ -891,29 +923,29 @@ impl Layoutable {
     }
 
     /// Whether the control's layout measure is valid.
-    #[inline]
+    #[inline(always)]
     pub fn is_measure_valid(&self) -> bool {
-        self.is_measure_valid.get()
+        self.has_flag(FLAG_MEASURE_VALID)
     }
 
     /// Whether the control's layout arrange is valid.
-    #[inline]
+    #[inline(always)]
     pub fn is_arrange_valid(&self) -> bool {
-        self.is_arrange_valid.get()
+        self.has_flag(FLAG_ARRANGE_VALID)
     }
 
     /// The private setter of `IsMeasureValid`, which nothing of the
     /// framework calls; the benchmarks reach it (`layout::testing`).
     #[cfg(any(test, feature = "testing"))]
     pub(crate) fn set_is_measure_valid(&self, value: bool) {
-        self.is_measure_valid.set(value);
+        self.set_flag(FLAG_MEASURE_VALID, value);
     }
 
     /// The private setter of `IsArrangeValid` (see
     /// [`set_is_measure_valid`](Self::set_is_measure_valid)).
     #[cfg(any(test, feature = "testing"))]
     pub(crate) fn set_is_arrange_valid(&self, value: bool) {
-        self.is_arrange_valid.set(value);
+        self.set_flag(FLAG_ARRANGE_VALID, value);
     }
 
     /// Whether the control's layout should be snapped to pixel boundaries.
@@ -970,19 +1002,29 @@ impl Layoutable {
 
     /// The kept copy of a property of the element that does not inherit: `value`, the cell of
     /// the kept values `bit` stands for.
-    #[inline]
+    #[inline(always)]
     fn hot<T: Copy>(&self, bit: u16, value: &Cell<T>, read: impl FnOnce() -> T) -> T {
         self.hot_sizes.stamp.get(self.values().value_generation(), bit, value, read)
     }
 
     /// The available size passed in the previous layout pass, if any.
+    #[inline(always)]
     pub fn previous_measure(&self) -> Option<Size> {
         self.previous_measure.get()
     }
 
     /// The rect passed in the previous layout pass, if any.
+    #[inline(always)]
     pub fn previous_arrange(&self) -> Option<Rect> {
         self.previous_arrange.get()
+    }
+
+    /// Updates `previous_arrange` during `ScrollContentPresenter`'s O(1) compositor offset fast path
+    /// so subsequent arrange passes know the child's current rect.
+    #[doc(hidden)]
+    #[inline]
+    pub fn set_previous_arrange_for_scroll(&self, rect: Rect) {
+        self.previous_arrange.set(Some(rect));
     }
 
     // --- layout -----------------------------------------------------------
@@ -995,12 +1037,14 @@ impl Layoutable {
     /// a caller gets is said here and not left to where a build puts its code (section 9.80).
     #[inline]
     pub fn measure(&self, available_size: Size) {
-        if self.is_measure_valid.get() {
+        if self.has_flag(FLAG_MEASURE_VALID) {
             // The size it was measured at: nothing to do, and nothing to ask a hold.
             if self.previous_measure.holds(available_size) {
                 return;
             }
-            if self.previous_measure.is_some() && self.measure_hold.get().is_some_and(|hold| hold.contains(available_size)) {
+            if self.previous_measure.is_some()
+                && self.measure_hold.get().is_some_and(|hold| hold.contains(available_size))
+            {
                 // The measure holds at this size (section 9.15): nothing to do.
                 self.previous_measure.set(Some(available_size));
                 return;
@@ -1022,15 +1066,15 @@ impl Layoutable {
             self,
             crate::diagnostics::ui_profile::Phase::Measure,
         );
-        let previous_desired_size = self.desired_size();
+        let previous_desired_size = self.desired_size.get();
         self.measure_hold.set(None);
         crate::perf_count!(MeasuresExecuted);
 
-        self.is_measure_valid.set(true);
+        self.set_flag(FLAG_MEASURE_VALID, true);
         self.clear_subtree_measure_invalid();
 
-        self.measuring.set(true);
-        let guard = MeasuringGuard(&self.measuring);
+        self.set_flag(FLAG_MEASURING, true);
+        let guard = MeasuringGuard(&self.layout_flags);
         let desired_size = self.measure_core(available_size);
         drop(guard);
 
@@ -1041,7 +1085,7 @@ impl Layoutable {
         self.set_desired_size(desired_size);
         self.previous_measure.set(Some(available_size));
 
-        if self.desired_size() != previous_desired_size {
+        if self.desired_size.get() != previous_desired_size {
             if let Some(parent) = self.visual_parent() {
                 if let Some(parent) = parent.downcast_ref::<Layoutable>() {
                     parent.child_desired_size_changed(self);
@@ -1053,8 +1097,13 @@ impl Layoutable {
     /// The available sizes over which the last measure of the element holds, if any (section
     /// 9.15 of desktop-performance.md): a panel whose children's constraints follow its own reads
     /// its children's holds to compute its own.
+    #[inline]
     pub fn measure_hold(&self) -> Option<crate::layout::MeasureHold> {
-        if self.is_measure_valid.get() { self.measure_hold.get() } else { None }
+        if self.has_flag(FLAG_MEASURE_VALID) {
+            self.measure_hold.get()
+        } else {
+            None
+        }
     }
 
     /// Arranges the control and its children.
@@ -1065,7 +1114,8 @@ impl Layoutable {
     /// element was arranged at, so it is told there.
     #[inline]
     pub fn arrange(&self, rect: Rect) {
-        if self.is_measure_valid.get() && self.is_arrange_valid.get() && self.previous_arrange.holds(rect) {
+        const BOTH_VALID: u8 = FLAG_MEASURE_VALID | FLAG_ARRANGE_VALID;
+        if (self.layout_flags.get() & BOTH_VALID) == BOTH_VALID && self.previous_arrange.holds(rect) {
             return;
         }
         self.arrange_at(rect);
@@ -1079,12 +1129,12 @@ impl Layoutable {
             panic!("Invalid Arrange rectangle.");
         }
 
-        if !self.is_measure_valid.get() {
+        if !self.has_flag(FLAG_MEASURE_VALID) {
             self.measure(self.previous_measure.get().unwrap_or(rect.size()));
         }
 
         // Measured again, and still where it was.
-        if self.is_arrange_valid.get() && self.previous_arrange.holds(rect) {
+        if self.has_flag(FLAG_ARRANGE_VALID) && self.previous_arrange.holds(rect) {
             return;
         }
 
@@ -1093,8 +1143,7 @@ impl Layoutable {
             self,
             crate::diagnostics::ui_profile::Phase::Arrange,
         );
-        let valid = self.is_arrange_valid.get();
-        self.is_arrange_valid.set(true);
+        let valid = self.replace_flag(FLAG_ARRANGE_VALID, true);
         crate::perf_count!(ArrangesExecuted);
         // See `arrange_moved_only`. An element that is not in a tree has no layout manager that
         // arranges what is invalid below it: the arrangement of its inside is the visit that
@@ -1104,9 +1153,9 @@ impl Layoutable {
             && self.previous_arrange.get().is_some_and(|previous| previous.size() == rect.size())
             && self.is_attached_to_visual_tree()
         {
-            self.arrange_moved_only.set(true);
+            self.set_flag(FLAG_ARRANGE_MOVED_ONLY, true);
             self.arrange_core(rect);
-            self.arrange_moved_only.set(false);
+            self.set_flag(FLAG_ARRANGE_MOVED_ONLY, false);
         } else {
             self.arrange_core(rect);
         }
@@ -1118,11 +1167,11 @@ impl Layoutable {
     /// descendants of a flagged element are flagged), so the first ancestor without it ends the
     /// walk; in a layout pass that is the parent, measured first.
     fn clear_subtree_measure_invalid(&self) {
-        self.subtree_measure_invalid.set(false);
+        self.set_flag(FLAG_SUBTREE_MEASURE_INVALID, false);
         let mut parent = self.get_visual_parent();
         while let Some(visual) = parent {
             if let Some(layoutable) = visual.downcast_ref::<Layoutable>() {
-                if !layoutable.subtree_measure_invalid.replace(false) {
+                if !layoutable.replace_flag(FLAG_SUBTREE_MEASURE_INVALID, false) {
                     break;
                 }
             }
@@ -1133,9 +1182,8 @@ impl Layoutable {
     /// Invalidates the measurement of the control and queues a new layout
     /// pass.
     pub fn invalidate_measure(&self) {
-        if self.is_measure_valid.get() {
-            self.is_measure_valid.set(false);
-            self.is_arrange_valid.set(false);
+        if self.has_flag(FLAG_MEASURE_VALID) {
+            self.set_flag(FLAG_MEASURE_VALID | FLAG_ARRANGE_VALID, false);
 
             if self.is_attached_to_visual_tree() {
                 if let Some(manager) = self.get_layout_manager() {
@@ -1150,8 +1198,8 @@ impl Layoutable {
     /// Invalidates the arrangement of the control and queues a new layout
     /// pass.
     pub fn invalidate_arrange(&self) {
-        if self.is_arrange_valid.get() {
-            self.is_arrange_valid.set(false);
+        if self.has_flag(FLAG_ARRANGE_VALID) {
+            self.set_flag(FLAG_ARRANGE_VALID, false);
             if let Some(manager) = self.get_layout_manager() {
                 manager.invalidate_arrange(self);
             }
@@ -1161,7 +1209,7 @@ impl Layoutable {
 
     /// Called by a child when its desired size changes.
     pub(crate) fn child_desired_size_changed(&self, _control: &Layoutable) {
-        if !self.measuring.get() {
+        if !self.has_flag(FLAG_MEASURING) {
             self.invalidate_measure();
         }
     }
@@ -1201,10 +1249,10 @@ impl Layoutable {
             return;
         }
 
-        if !self.is_measure_valid.get() {
+        if !self.is_measure_valid() {
             layout_manager.invalidate_measure(self);
             self.invalidate_visual();
-        } else if !self.is_arrange_valid.get() {
+        } else if !self.is_arrange_valid() {
             layout_manager.invalidate_arrange(self);
             self.invalidate_visual();
         }
@@ -1231,17 +1279,16 @@ impl Layoutable {
 }
 
 /// Resets the "measuring" flag even if `measure_core` unwinds.
-struct MeasuringGuard<'a>(&'a Cell<bool>);
+struct MeasuringGuard<'a>(&'a Cell<u8>);
 
 impl Drop for MeasuringGuard<'_> {
     fn drop(&mut self) {
-        self.0.set(false);
+        self.0.set(self.0.get() & !FLAG_MEASURING);
     }
 }
 
-/// The kept values of the properties of a layoutable its measure and arrange read: the sizes,
-/// the margin, the alignments, the layout rounding and the container sizing, beside the one
-/// stamp they share.
+/// The kept copies of a layoutable element's size, margin, alignment, rounding, and container
+/// sizing properties (desktop-performance.md, section 9.9).
 ///
 /// In the order of the declaration: the stamp and the sizes, which every measure reads, are
 /// the first sixty-four bytes.

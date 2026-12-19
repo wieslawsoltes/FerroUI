@@ -28,6 +28,17 @@ pub unsafe extern "C" fn ferro_harf_buzz_application_extensions_use_harfbuzz(thi
     })
 }
 
+/// Calls `ferroui_harfbuzz::HarfBuzzPlatform::create_standalone` (generated; see `include/ferroui_harfbuzz.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_harf_buzz_platform_create_standalone(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_harfbuzz::HarfBuzzPlatform::create_standalone();
+        out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::ITextShaperImpl>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_harfbuzz::HarfBuzzPlatform::initialize` (generated; see `include/ferroui_harfbuzz.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_harf_buzz_platform_initialize() -> FerroStatus {

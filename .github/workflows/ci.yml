@@ -252,10 +252,12 @@ jobs:
           python3 scripts/generate_python_bindings.py --check
           python3 scripts/generate_swift_bindings.py --check
           python3 scripts/generate_zig_bindings.py --check
+          python3 scripts/generate_avalonia_ids.py --check
       - name: The generated C ABI as it should be (on a failure)
         if: failure() && steps.model.outcome == 'failure'
         run: |
           python3 scripts/generate_api_model.py
+          python3 scripts/generate_avalonia_ids.py
           mkdir -p "$RUNNER_TEMP/generated-c-abi"
           git status --porcelain --untracked-files=all -- bindings src/FerroUI.CApi src/FerroUI.CApi.Base src/FerroUI.CApi.Controls src/FerroUI.CApi.Controls.Extra src/FerroUI.CApi.Frameworks src/FerroUI.CApi.Platform \
             | cut -c4- | while read -r path; do
@@ -638,6 +640,8 @@ jobs:
             -p ferroui-native -p ferroui-metal -p ferroui-desktop -p ferroui-skia -p virtualization-demo \
             -p ferroui-hot-reload
           cargo check --locked -p control-catalog-desktop
+          # The C ABI of Skia has code of its own for Graphite on Metal, which no Linux job compiles.
+          cargo check --locked -p ferroui-skia-capi
       - name: Test ProGPU and ProGPU.Rust on macOS Metal
         if: github.event_name == 'pull_request'
         env:

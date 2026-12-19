@@ -104,13 +104,18 @@ impl ServerCompositionVisual {
     }
 
     pub fn recompute_own_properties(&self) {
-        let mut set_dirty_bounds = self.content_changed.get() || self.delay_propagate_needs_bounds_update.get();
-        let mut set_dirty_for_render = self.content_changed.get() || self.delay_propagate_is_dirty_for_render.get();
-        let set_has_extra_dirty_rect = self.delay_propagate_has_extra_dirty_rects.get();
+        let delay_flags = self.delay_propagate_flags.get();
+        let mut set_dirty_bounds =
+            self.content_changed.get() || (delay_flags & super::DELAY_PROPAGATE_NEEDS_BOUNDS_UPDATE != 0);
+        let mut set_dirty_for_render =
+            self.content_changed.get() || (delay_flags & super::DELAY_PROPAGATE_IS_DIRTY_FOR_RENDER != 0);
+        let set_has_extra_dirty_rect = delay_flags & super::DELAY_PROPAGATE_HAS_EXTRA_DIRTY_RECTS != 0;
 
         // As upstream: the bounds-update flag is not part of this reset.
-        self.delay_propagate_is_dirty_for_render.set(false);
-        self.delay_propagate_has_extra_dirty_rects.set(false);
+        self.delay_propagate_flags.set(
+            delay_flags
+                & !(super::DELAY_PROPAGATE_IS_DIRTY_FOR_RENDER | super::DELAY_PROPAGATE_HAS_EXTRA_DIRTY_RECTS),
+        );
 
         self.enqueued_for_own_properties_recompute.set(false);
         if self.own_bounds_dirty.get() {

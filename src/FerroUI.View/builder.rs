@@ -330,8 +330,34 @@ fn typed_compute<T: StyledValue>(value: impl Fn() -> T + 'static) -> Rc<dyn Fn()
 }
 
 impl<T: StyledValue, V: IntoValue<T>> IntoProp<T, markers::Value> for V {
+    #[inline]
     fn into_prop(self) -> PropValue {
-        PropValue::Value(boxed(self.into_value()))
+        let value = self.into_value();
+        let tid = TypeId::of::<T>();
+        if tid == TypeId::of::<f64>() {
+            return PropValue::F64(*(&value as &dyn Any).downcast_ref::<f64>().unwrap());
+        }
+        if tid == TypeId::of::<bool>() {
+            return PropValue::Bool(*(&value as &dyn Any).downcast_ref::<bool>().unwrap());
+        }
+        if tid == TypeId::of::<i32>() {
+            return PropValue::I32(*(&value as &dyn Any).downcast_ref::<i32>().unwrap());
+        }
+        if tid == TypeId::of::<u32>() {
+            return PropValue::U32(*(&value as &dyn Any).downcast_ref::<u32>().unwrap());
+        }
+        if tid == TypeId::of::<ferroui_base::Thickness>() {
+            return PropValue::Thickness(*(&value as &dyn Any).downcast_ref::<ferroui_base::Thickness>().unwrap());
+        }
+        if tid == TypeId::of::<ferroui_base::CornerRadius>() {
+            return PropValue::CornerRadius(
+                *(&value as &dyn Any).downcast_ref::<ferroui_base::CornerRadius>().unwrap(),
+            );
+        }
+        if tid == TypeId::of::<ferroui_base::media::Color>() {
+            return PropValue::Color(*(&value as &dyn Any).downcast_ref::<ferroui_base::media::Color>().unwrap());
+        }
+        PropValue::Value(boxed(value))
     }
 }
 
@@ -440,9 +466,8 @@ pub trait ElementBuilder: Sized {
         let value = value.into_prop();
         let props = &mut self.element_mut().props;
         if props.capacity() == 0 {
-            // Room for the values an element usually has, taken once: a list that grows from
-            // nothing asks for room three times on the way to eight values.
-            props.reserve(PROPS_AT_FIRST);
+            // Rent a recycled buffer from the thread-local MountArena pool to avoid malloc churn.
+            *props = crate::mount_arena::rent_prop_vec(PROPS_AT_FIRST);
         }
         props.retain(|entry| !std::ptr::eq(entry.property, property));
         props.push(PropEntry { property, value });
@@ -456,22 +481,49 @@ pub trait ElementBuilder: Sized {
         event: &'static RoutedEvent<A>,
         handler: impl Fn(&Interactive, &A) + 'static,
     ) -> Self {
-        type HandlerCell<A> = RefCell<Rc<dyn Fn(&Interactive, &A)>>;
+        enum StoredRoutedFn<A: 'static> {
+            FnPtr(fn(&Interactive, &A)),
+            Shared(Rc<dyn Fn(&Interactive, &A)>),
+        }
+        impl<A: 'static> Clone for StoredRoutedFn<A> {
+            fn clone(&self) -> Self {
+                match self {
+                    Self::FnPtr(f) => Self::FnPtr(*f),
+                    Self::Shared(f) => Self::Shared(f.clone()),
+                }
+            }
+        }
+        fn make_stored<A: 'static, F: Fn(&Interactive, &A) + 'static>(handler: F) -> StoredRoutedFn<A> {
+            if std::mem::size_of::<F>() == 0 && !std::mem::needs_drop::<F>() {
+                fn trampoline<A: 'static, F: Fn(&Interactive, &A) + 'static>(sender: &Interactive, e: &A) {
+                    // SAFETY: `F` is a zero-sized non-Drop closure/fn item, so any dangling
+                    // aligned reference is a valid instance of `F`.
+                    let f: &F = unsafe { &*std::ptr::NonNull::<F>::dangling().as_ptr() };
+                    f(sender, e);
+                }
+                std::mem::forget(handler);
+                StoredRoutedFn::FnPtr(trampoline::<A, F>)
+            } else {
+                StoredRoutedFn::Shared(Rc::new(handler))
+            }
+        }
+        type HandlerCell<A> = RefCell<StoredRoutedFn<A>>;
         fn swap<A: 'static>(old: &dyn Any, new: &dyn Any) {
             if let (Some(old), Some(new)) = (old.downcast_ref::<HandlerCell<A>>(), new.downcast_ref::<HandlerCell<A>>()) {
                 let closure = new.borrow().clone();
                 *old.borrow_mut() = closure;
             }
         }
-        let cell: Rc<HandlerCell<A>> = Rc::new(RefCell::new(Rc::new(handler)));
+        let cell: Rc<HandlerCell<A>> = Rc::new(RefCell::new(make_stored(handler)));
         let attached = cell.clone();
         let attach: Attach = Rc::new(move |control: &Ref<Control>| {
-            // The trampoline calls the closure the cell holds now; it is
-            // detached with its owner.
             let cell = attached.clone();
             let token = control.add_handler(event, move |sender, e| {
                 let closure = cell.borrow().clone();
-                closure(sender, e)
+                match closure {
+                    StoredRoutedFn::FnPtr(f) => f(sender, e),
+                    StoredRoutedFn::Shared(f) => f(sender, e),
+                }
             });
             let weak = control.downgrade();
             crate::reactive::on_cleanup(move || {
@@ -681,12 +733,18 @@ impl<T> El<T> {
     /// control, `Content` of a content control, `Child` of a decorator, the
     /// text of a `TextBlock`.
     pub fn child(mut self, child: impl IntoChild) -> Self {
+        if self.element.children.capacity() == 0 {
+            self.element.children = crate::mount_arena::rent_child_vec(4);
+        }
         self.element.children.push(child.into_child());
         self
     }
 
     /// Adds children: a vector, an array or a tuple of them.
     pub fn children(mut self, children: impl IntoChildren) -> Self {
+        if self.element.children.capacity() == 0 {
+            self.element.children = crate::mount_arena::rent_child_vec(4);
+        }
         self.element.children.extend(children.into_children());
         self
     }
@@ -711,6 +769,9 @@ impl<T> From<El<T>> for Element {
 
 /// Gives a property of an element a value, in place of one it has.
 fn set_prop(element: &mut ControlElement, property: &'static FerroProperty, value: PropValue) {
+    if element.props.capacity() == 0 {
+        element.props = crate::mount_arena::rent_prop_vec(PROPS_AT_FIRST);
+    }
     element.props.retain(|entry| !std::ptr::eq(entry.property, property));
     element.props.push(PropEntry { property, value });
 }

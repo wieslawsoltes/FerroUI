@@ -224,6 +224,27 @@ impl VisualSets {
         self.live = [0; Self::SETS];
         self.stale = [0; Self::SETS];
     }
+
+    /// Releases peak startup/burst capacity beyond `RETAINED_BUFFER_BYTES` (4 MiB) and reports
+    /// whether any emptied set vector crossed the burst threshold (#753, #836).
+    fn release_burst(&mut self) -> bool {
+        let mut burst = false;
+        for (i, items) in self.items.iter_mut().enumerate() {
+            if self.live[i] == 0 && items.release_burst() {
+                burst = true;
+            }
+        }
+        burst
+    }
+
+    /// Shrinks emptied set vectors down to `RESTING_BUFFER_BYTES` (64 KiB) at idle rest (#836).
+    fn release_at_rest(&mut self) {
+        for (i, items) in self.items.iter_mut().enumerate() {
+            if self.live[i] == 0 {
+                items.release_at_rest();
+            }
+        }
+    }
 }
 
 /// A renderer that utilizes a [`Compositor`] to render the visual tree.
@@ -261,6 +282,11 @@ pub struct CompositingRenderer {
     queued_scene_invalidation: Cell<bool>,
     updating: Cell<bool>,
     is_disposed: Cell<bool>,
+    /// Whether frame 1 has been committed to the compositor (#753).
+    has_presented_first_frame: Cell<bool>,
+    /// While `!has_presented_first_frame && !composition_target.is_enabled()`, attaching controls
+    /// flips this single bit instead of enqueuing thousands of per-visual dirty records (#753).
+    first_frame_root_dirty: Cell<bool>,
     composition_target: Rc<CompositionTarget>,
     diagnostics: Rc<RendererDiagnostics>,
     diagnostics_subscription: RefCell<Option<Subscription>>,
@@ -310,6 +336,8 @@ impl CompositingRenderer {
             queued_scene_invalidation: Cell::new(false),
             updating: Cell::new(false),
             is_disposed: Cell::new(false),
+            has_presented_first_frame: Cell::new(false),
+            first_frame_root_dirty: Cell::new(false),
             composition_target: compositor.create_composition_target(surfaces),
             diagnostics: RendererDiagnostics::new(),
             diagnostics_subscription: RefCell::new(None),
@@ -331,9 +359,9 @@ impl CompositingRenderer {
         renderer
     }
 
-    /// After a large tree left: the list of its visuals is released once the burst is over
-    /// (#836, `utilities::resting`); the renderer is registered with the job of its thread the
-    /// first time.
+    /// After a large tree left or startup burst completed: releases scratch lists once the burst
+    /// is over (#753, #836, `utilities::resting`); the renderer is registered with the job of its
+    /// thread the first time.
     fn rest_after_burst(&self) {
         crate::utilities::rest_after_burst(&self.resting, || {
             let weak = self.this.clone();
@@ -341,6 +369,9 @@ impl CompositingRenderer {
                 let Some(renderer) = weak.upgrade() else { return false };
                 if let Ok(mut departed) = renderer.departed.try_borrow_mut() {
                     departed.release_at_rest();
+                }
+                if let Ok(mut sets) = renderer.sets.try_borrow_mut() {
+                    sets.release_at_rest();
                 }
                 true
             }
@@ -600,6 +631,36 @@ impl CompositingRenderer {
         }
     }
 
+    /// Whether the renderer is still in pre-first-frame tree construction (`start()` has not run
+    /// yet and no frame has been presented): coalesces per-visual invalidations into one root sweep (#753).
+    #[inline]
+    fn is_pre_first_frame_construction(&self) -> bool {
+        !self.has_presented_first_frame.get() && !self.composition_target.is_enabled()
+    }
+
+    /// Collects all attached visuals from `root` in pre-order for the single first-frame sweep (#753).
+    fn collect_initial_sweep(&self, root: &Ref<Visual>, out: &mut Vec<Ref<Visual>>) {
+        let mut stack: Vec<Ref<Visual>> = Vec::with_capacity(64);
+        stack.push(root.clone());
+        let mut sets = self.sets.borrow_mut();
+        while let Some(visual) = stack.pop() {
+            if !visual.is_attached_to_visual_tree() {
+                continue;
+            }
+            if !sets.contains(VisualSet::Dirty, &visual) {
+                sets.add_dirty(&visual, true);
+                out.push(visual.clone());
+            }
+            if visual.is_effectively_visible() {
+                if let Some(children) = visual.visual_children_snapshot() {
+                    for child in children.iter().rev() {
+                        stack.push(child.clone());
+                    }
+                }
+            }
+        }
+    }
+
     /// Queues `visual` for the next update pass, which records its drawing again. With `redraw`
     /// its area is drawn again whatever it draws; without, only when it draws something else
     /// than it drew (section 9.53).
@@ -609,6 +670,13 @@ impl CompositingRenderer {
         }
         if self.updating.get() {
             panic!("Visual was invalidated during the render pass");
+        }
+
+        if self.is_pre_first_frame_construction() {
+            if visual.is_attached_to_visual_tree() {
+                self.first_frame_root_dirty.set(true);
+            }
+            return;
         }
 
         // A visual says so when it leaves the tree. One that is in the tree without a
@@ -860,7 +928,12 @@ impl CompositingRenderer {
         let mut holder_clips: rustc_hash::FxHashMap<usize, Option<(f64, f64, f64, f64)>> =
             rustc_hash::FxHashMap::default();
         self.promote_deferred_offscreen(&mut holder_clips);
-        let dirty: Vec<Ref<Visual>> = self.sets.borrow_mut().snapshot(VisualSet::Dirty);
+        let mut dirty: Vec<Ref<Visual>> = self.sets.borrow_mut().snapshot(VisualSet::Dirty);
+        if self.first_frame_root_dirty.replace(false) {
+            if let Some(root_visual) = self.root.upgrade().and_then(|root| root.root_visual()) {
+                self.collect_initial_sweep(&root_visual, &mut dirty);
+            }
+        }
         for visual in &dirty {
             // It left the tree since.
             if !visual.is_attached_to_visual_tree() {
@@ -1118,7 +1191,15 @@ impl CompositingRenderer {
             visual.synchronize_composition_child_visuals();
         }
         // Nothing else is added during the pass (`updating`), so the sets are emptied together.
-        self.sets.borrow_mut().clear();
+        {
+            let mut sets = self.sets.borrow_mut();
+            sets.clear();
+            self.has_presented_first_frame.set(true);
+            if sets.release_burst() {
+                drop(sets);
+                self.rest_after_burst();
+            }
+        }
         self.item_placements.borrow_mut().clear();
         if let Some(root) = self.root.upgrade() {
             self.composition_target.set_size(root.client_size());
@@ -1164,6 +1245,9 @@ impl CompositingRenderer {
     /// Whether the renderer holds `visual` for its next update pass. For
     /// tests only.
     pub fn has_pending_update_for_unit_tests(&self, visual: &Visual) -> bool {
+        if self.first_frame_root_dirty.get() && visual.is_attached_to_visual_tree() {
+            return true;
+        }
         let sets = self.sets.borrow();
         sets.contains(VisualSet::Dirty, visual) || sets.contains(VisualSet::RecalculateChildren, visual)
     }
@@ -1223,6 +1307,12 @@ impl IRenderer for CompositingRenderer {
         if self.updating.get() {
             panic!("Visual was invalidated during the render pass");
         }
+        if self.is_pre_first_frame_construction() {
+            if visual.is_attached_to_visual_tree() {
+                self.first_frame_root_dirty.set(true);
+            }
+            return;
+        }
         if !visual.is_attached_to_visual_tree() {
             self.sets.borrow_mut().remove(VisualSet::PropertiesDirty, visual);
             return;
@@ -1244,6 +1334,12 @@ impl IRenderer for CompositingRenderer {
         }
         if self.updating.get() {
             panic!("Visual was invalidated during the render pass");
+        }
+        if self.is_pre_first_frame_construction() {
+            if visual.is_attached_to_visual_tree() {
+                self.first_frame_root_dirty.set(true);
+            }
+            return;
         }
         self.sets.borrow_mut().add(VisualSet::RecalculateChildren, visual);
         self.queue_update();
@@ -1267,7 +1363,7 @@ impl IRenderer for CompositingRenderer {
         }
 
         self.composition_target.set_is_enabled(true);
-        let pending = {
+        let pending = self.first_frame_root_dirty.get() || {
             let sets = self.sets.borrow();
             !sets.is_empty(VisualSet::Dirty) || !sets.is_empty(VisualSet::RecalculateChildren)
         };

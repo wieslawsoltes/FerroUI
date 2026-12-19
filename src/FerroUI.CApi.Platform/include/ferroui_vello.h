@@ -356,6 +356,10 @@ FerroStatus ferro_vello_framebuffer_render_target_new(FerroHandle platform_surfa
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vello_framebuffer_render_target_from_render_target(FerroHandle render_target, bool use_scaled_drawing, const int32_t* rendering_modes, int64_t rendering_modes_count, FerroHandle* out);
 
+// Calls `ferroui_vello::VelloPath::id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_path_id(FerroHandle this, uint64_t* out);
+
 // Calls `ferroui_vello::VelloPath::empty`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vello_path_empty(FerroHandle* out);
@@ -479,6 +483,10 @@ FerroStatus ferro_vello_options_rendering_mode_order(FerroHandle this, int32_t* 
 // Calls `ferroui_vello::VelloPlatform::initialize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vello_platform_initialize(void);
+
+// Calls `ferroui_vello::VelloPlatform::create_standalone`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_platform_create_standalone(FerroHandle options, FerroHandle* out, FerroHandle* out_);
 
 // Calls `ferroui_vello::VelloPlatform::initialize_with_options`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

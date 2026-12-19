@@ -1244,8 +1244,22 @@ mod external_objects {
                 assert_eq!((skia_safe::Color::BLUE, skia_safe::Color::RED), (upper, lower));
             }
 
-            // Metal synchronizes with shared events only.
-            assert!(catch_unwind(AssertUnwindSafe(|| image.snapshot_with_automatic_sync())).is_err());
+            // Metal supports automatic IOSurfaceRef synchronization (#1759) in addition to shared events.
+            let auto_snapshot = image.snapshot_with_automatic_sync();
+            assert_eq!(PixelSize::new(32, 32), auto_snapshot.pixel_size());
+            let auto_bitmap = auto_snapshot
+                .as_any()
+                .downcast_ref::<ImmutableBitmap>()
+                .expect("a bitmap of the backend");
+            let (auto_upper, auto_lower) = halves(&gr_context, auto_bitmap);
+            if top_left_origin {
+                assert_eq!((skia_safe::Color::RED, skia_safe::Color::BLUE), (auto_upper, auto_lower));
+            } else {
+                assert_eq!((skia_safe::Color::BLUE, skia_safe::Color::RED), (auto_upper, auto_lower));
+            }
+            auto_snapshot.dispose();
+
+            // Keyed mutex and binary semaphores are still unsupported on Metal.
             assert!(catch_unwind(AssertUnwindSafe(|| image.snapshot_with_keyed_mutex(0, 1))).is_err());
             assert!(catch_unwind(AssertUnwindSafe(|| image.snapshot_with_semaphores(&wait, &signal))).is_err());
             assert!(take(&log).is_empty());

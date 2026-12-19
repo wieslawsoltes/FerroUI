@@ -761,7 +761,18 @@ namespace Avalonia.Layout
                 _inLayoutPass = false;
             }
 
+            LayoutNative();
             LayoutUpdated?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>Brings the native layout of a root that is shown up to date: the sizes an application reads after
+        /// a forced pass are its sizes.</summary>
+        private void LayoutNative()
+        {
+            var handle = _root.FerroHandle;
+            if (handle == 0 || !FerroNative.IsAvailable) return;
+            var (_, _, width, height) = FerroBackendHost.GetElementBounds(handle);
+            if (width > 0 && height > 0) FerroNative.ElementUpdateLayout(handle);
         }
 
         private Size ResolveRootMeasureSize()

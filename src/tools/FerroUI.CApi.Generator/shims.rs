@@ -4145,7 +4145,19 @@ fn has_attribute(attrs: &[syn::Attribute], name: &str) -> bool {
 }
 
 fn has_cfg(attrs: &[syn::Attribute]) -> bool {
-    attrs.iter().any(|attr| attr.path().is_ident("cfg"))
+    attrs.iter().any(|attr| {
+        if !attr.path().is_ident("cfg") {
+            return false;
+        }
+        let Ok(list) = attr.meta.require_list() else {
+            return true;
+        };
+        let text = crate::code::plain_text(&list.tokens);
+        !matches!(
+            text.trim(),
+            "feature = \"app-builder\"" | "feature = \"controls\""
+        )
+    })
 }
 
 /// A generated function.
@@ -4240,7 +4252,7 @@ pub fn generate(
                 not_generated.push((position, "deprecated item".to_string()));
                 continue;
             }
-            if !item.cfg.is_empty() {
+            if !is_always_enabled_capi_cfg(&item.cfg) {
                 not_generated.push((position, format!("behind #[cfg({})]", item.cfg.join(", "))));
                 continue;
             }
@@ -4279,6 +4291,13 @@ pub fn generate(
         // Why an exportable item of the area has no function yet: what the coverage waves do.
         for (position, why) in not_generated {
             items[krate][position].1.reason = format!("not generated yet: {why}");
+        }
+        // Backward-compatibility aliases after unifying `ferroui_controls::platform::{IPlatformHandle, PlatformHandle}`
+        // with `ferroui_base::platform` (Track 7 / #1775).
+        if area.name == "controls" {
+            for shim in controls_platform_handle_compat_shims(&mut used_names) {
+                shims.push(shim);
+            }
         }
         // The typed subscriptions of the routed events of the classes of the area.
         for (event_crate, owner, name, _) in events {
@@ -4448,6 +4467,131 @@ fn subscription_shim(c_name: String, owner_path: &str, owner: &str, name: &str, 
     }
 }
 
+/// Returns true when every `#[cfg(...)]` condition on an item is unconditionally enabled in
+/// `ferroui-capi` builds (specifically default-on decoupling features `app-builder` and `controls`).
+fn is_always_enabled_capi_cfg(cfg: &[String]) -> bool {
+    cfg.iter().all(|condition| {
+        matches!(
+            condition.trim(),
+            "feature = \"app-builder\"" | "feature = \"controls\""
+        )
+    })
+}
+
+/// Backward-compatibility C ABI aliases for the 4 functions previously emitted on the duplicate
+/// `ferroui_controls::platform::{IPlatformHandle, PlatformHandle}` definitions prior to their
+/// unification with `ferroui_base::platform` (Track 7 / #1775).
+fn controls_platform_handle_compat_shims(used_names: &mut HashSet<String>) -> Vec<Shim> {
+    let mut out = Vec::new();
+    let specs: Vec<(&str, &str, &str, Vec<CParam>, Vec<&str>, bool, &str)> = vec![
+        (
+            "ferro_controls_i_platform_handle_handle",
+            "ferroui_controls::platform::IPlatformHandle::handle",
+            "Calls `ferroui_controls::platform::IPlatformHandle::handle`. Returns FERRO_OK, or a negative status with the message in `ferro_last_error`. UI thread only.",
+            vec![
+                CParam { name: "this".into(), ty: ctype("FerroHandle", "FerroHandle"), zero: "0".into() },
+                CParam { name: "out".into(), ty: ctype("*mut i64", "int64_t*"), zero: "std::ptr::null_mut()".into() },
+            ],
+            vec![
+                "let out = unsafe { shim::out(out) }?;",
+                "shim::ui()?;",
+                "::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle, _>(this, |receiver| {",
+                "    let result = ::ferroui_controls::platform::IPlatformHandle::handle(receiver);",
+                "    out.set(result as i64);",
+                "    Ok(())",
+                "})?;",
+            ],
+            true,
+            "UI thread only.",
+        ),
+        (
+            "ferro_controls_i_platform_handle_handle_descriptor",
+            "ferroui_controls::platform::IPlatformHandle::handle_descriptor",
+            "Calls `ferroui_controls::platform::IPlatformHandle::handle_descriptor`. Returns FERRO_OK, or a negative status with the message in `ferro_last_error`. UI thread only.",
+            vec![
+                CParam { name: "this".into(), ty: ctype("FerroHandle", "FerroHandle"), zero: "0".into() },
+                CParam { name: "buffer".into(), ty: ctype("*mut c_char", "char*"), zero: "std::ptr::null_mut()".into() },
+                CParam { name: "capacity".into(), ty: ctype("i64", "int64_t"), zero: "0".into() },
+                CParam { name: "length".into(), ty: ctype("*mut i64", "int64_t*"), zero: "std::ptr::null_mut()".into() },
+                CParam { name: "present".into(), ty: ctype("*mut bool", "bool*"), zero: "std::ptr::null_mut()".into() },
+            ],
+            vec![
+                "let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;",
+                "let present = unsafe { shim::optional_out(present) };",
+                "shim::ui()?;",
+                "::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle, _>(this, |receiver| {",
+                "    let result = ::ferroui_controls::platform::IPlatformHandle::handle_descriptor(receiver);",
+                "    buffer.set_optional(result, present)?;",
+                "    Ok(())",
+                "})?;",
+            ],
+            true,
+            "UI thread only.",
+        ),
+        (
+            "ferro_controls_i_platform_handle_equals",
+            "ferroui_controls::platform::IPlatformHandle::equals",
+            "Calls `ferroui_controls::platform::IPlatformHandle::equals`. Returns FERRO_OK, or a negative status with the message in `ferro_last_error`. UI thread only.",
+            vec![
+                CParam { name: "this".into(), ty: ctype("FerroHandle", "FerroHandle"), zero: "0".into() },
+                CParam { name: "other".into(), ty: ctype("FerroHandle", "FerroHandle"), zero: "0".into() },
+                CParam { name: "out".into(), ty: ctype("*mut bool", "bool*"), zero: "std::ptr::null_mut()".into() },
+            ],
+            vec![
+                "let out = unsafe { shim::out(out) }?;",
+                "shim::ui()?;",
+                "::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle, _>(this, |receiver| {",
+                "    ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle, _>(other, |other| {",
+                "        let result = ::ferroui_controls::platform::IPlatformHandle::equals(receiver, other);",
+                "        out.set(result);",
+                "        Ok(())",
+                "    })?;",
+                "    Ok(())",
+                "})?;",
+            ],
+            true,
+            "UI thread only.",
+        ),
+        (
+            "ferro_controls_platform_handle_new",
+            "ferroui_controls::platform::PlatformHandle::new",
+            "Calls `ferroui_controls::platform::PlatformHandle::new`. Returns FERRO_OK, or a negative status with the message in `ferro_last_error`. Any thread.",
+            vec![
+                CParam { name: "handle".into(), ty: ctype("i64", "int64_t"), zero: "0".into() },
+                CParam { name: "has_descriptor".into(), ty: ctype("bool", "bool"), zero: "false".into() },
+                CParam { name: "descriptor".into(), ty: ctype("*const c_char", "const char*"), zero: "std::ptr::null()".into() },
+                CParam { name: "descriptor_length".into(), ty: ctype("i64", "int64_t"), zero: "0".into() },
+                CParam { name: "out".into(), ty: ctype("*mut FerroHandle", "FerroHandle*"), zero: "std::ptr::null_mut()".into() },
+            ],
+            vec![
+                "let out = unsafe { shim::out(out) }?;",
+                "let descriptor = if has_descriptor { Some(unsafe { shim::text(descriptor, descriptor_length) }?) } else { None };",
+                "let result = ::ferroui_controls::platform::PlatformHandle::new(shim::signed_index(handle)?, descriptor);",
+                "out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::platform::PlatformHandle>(result));",
+            ],
+            true,
+            "Any thread.",
+        ),
+    ];
+    for (c_name, rust_path, doc, params, body, fails, thread) in specs {
+        if used_names.insert(c_name.to_string()) {
+            out.push(Shim {
+                item: usize::MAX,
+                c_name: c_name.to_string(),
+                params,
+                body: body.into_iter().map(String::from).collect(),
+                doc: doc.to_string(),
+                rust_path: rust_path.to_string(),
+                is_unsafe: true,
+                fails_without_arguments: fails,
+                form: PlanForm::Default,
+                thread,
+            });
+        }
+    }
+    out
+}
+
 /// The value structs and unit enumerations of the areas that have a C form.
 fn collect_types(
     workspace: &Workspace,
@@ -4457,46 +4601,57 @@ fn collect_types(
     let mut structs = BTreeMap::new();
     let mut enums = BTreeMap::new();
     for area in AREAS {
-        let Some(krate) = workspace.crate_index(area.krate) else {
+        let mut crate_indices = Vec::new();
+        if let Some(krate) = workspace.crate_index(area.krate) {
+            crate_indices.push(krate);
+        }
+        if area.krate == "ferroui_base" {
+            if let Some(geom) = workspace.crate_index("ferroui_geometry") {
+                crate_indices.push(geom);
+            }
+        }
+        if crate_indices.is_empty() {
             continue;
-        };
-        let api = &workspace.crates[krate];
+        }
         let mut struct_names: HashMap<String, usize> = HashMap::new();
         let mut enum_names: HashMap<String, usize> = HashMap::new();
         let mut candidates_structs = Vec::new();
         let mut candidates_enums = Vec::new();
-        for (index, def) in api.defs.iter().enumerate() {
-            if !def.is_public()
-                || !api.code.modules[def.module].cfg.is_empty()
-                || !def.path_cfg.is_empty()
-            {
-                continue;
-            }
-            let item = api.code.modules[def.module].items.get(def.item);
-            match (def.kind, item) {
-                (DefKind::Struct, Some(Item::Struct(declared)))
-                    if values.contains(def.path())
-                        && !has_attribute(&declared.attrs, "non_exhaustive")
-                        && !has_cfg(&declared.attrs)
-                        && !has_attribute(&declared.attrs, "deprecated")
-                        && declared.fields.iter().all(|field| !has_cfg(&field.attrs)) =>
+        for &krate in &crate_indices {
+            let api = &workspace.crates[krate];
+            for (index, def) in api.defs.iter().enumerate() {
+                if !def.is_public()
+                    || !is_always_enabled_capi_cfg(&api.code.modules[def.module].cfg)
+                    || !is_always_enabled_capi_cfg(&def.path_cfg)
                 {
-                    *struct_names.entry(def.name.clone()).or_default() += 1;
-                    candidates_structs.push(index);
+                    continue;
                 }
-                (DefKind::Enum, Some(Item::Enum(declared)))
-                    if workspace.unit_only(krate, index)
-                        && !has_cfg(&declared.attrs)
-                        && !has_attribute(&declared.attrs, "deprecated")
-                        && declared.variants.iter().all(|variant| {
-                            !has_cfg(&variant.attrs) && !has_attribute(&variant.attrs, "deprecated")
-                        })
-                        && enum_values(declared).is_some() =>
-                {
-                    *enum_names.entry(def.name.clone()).or_default() += 1;
-                    candidates_enums.push(index);
+                let item = api.code.modules[def.module].items.get(def.item);
+                match (def.kind, item) {
+                    (DefKind::Struct, Some(Item::Struct(declared)))
+                        if values.contains(def.path())
+                            && !has_attribute(&declared.attrs, "non_exhaustive")
+                            && !has_cfg(&declared.attrs)
+                            && !has_attribute(&declared.attrs, "deprecated")
+                            && declared.fields.iter().all(|field| !has_cfg(&field.attrs)) =>
+                    {
+                        *struct_names.entry(def.name.clone()).or_default() += 1;
+                        candidates_structs.push((krate, index));
+                    }
+                    (DefKind::Enum, Some(Item::Enum(declared)))
+                        if workspace.unit_only(krate, index)
+                            && !has_cfg(&declared.attrs)
+                            && !has_attribute(&declared.attrs, "deprecated")
+                            && declared.variants.iter().all(|variant| {
+                                !has_cfg(&variant.attrs) && !has_attribute(&variant.attrs, "deprecated")
+                            })
+                            && enum_values(declared).is_some() =>
+                    {
+                        *enum_names.entry(def.name.clone()).or_default() += 1;
+                        candidates_enums.push((krate, index));
+                    }
+                    _ => {}
                 }
-                _ => {}
             }
         }
         let type_pascal = |name: &str| {
@@ -4506,7 +4661,8 @@ fn collect_types(
                 name.to_string()
             }
         };
-        let qualified = |index: usize| -> String {
+        let qualified = |krate: usize, index: usize| -> String {
+            let api = &workspace.crates[krate];
             let def = &api.defs[index];
             let module = &api.code.modules[def.module].path;
             module
@@ -4515,10 +4671,10 @@ fn collect_types(
                 .chain([type_pascal(&def.name)])
                 .collect()
         };
-        for index in candidates_structs {
-            let def = &api.defs[index];
+        for (krate, index) in candidates_structs {
+            let def = &workspace.crates[krate].defs[index];
             let base = if struct_names[&def.name] > 1 {
-                qualified(index)
+                qualified(krate, index)
             } else {
                 type_pascal(&def.name)
             };
@@ -4527,10 +4683,10 @@ fn collect_types(
                 structs.insert(def.path().to_string(), (area.name.to_string(), name));
             }
         }
-        for index in candidates_enums {
-            let def = &api.defs[index];
+        for (krate, index) in candidates_enums {
+            let def = &workspace.crates[krate].defs[index];
             let base = if enum_names[&def.name] > 1 {
-                qualified(index)
+                qualified(krate, index)
             } else {
                 type_pascal(&def.name)
             };
@@ -4568,6 +4724,7 @@ fn collect_types(
     let type_sources: Vec<(&str, &str)> = AREAS
         .iter()
         .map(|area| (area.krate, area.name))
+        .chain(std::iter::once(("ferroui_geometry", "base")))
         .chain(std::iter::once(("ferroui_system", "system")))
         .collect();
     for (krate_ident, owner) in type_sources {
@@ -4577,8 +4734,8 @@ fn collect_types(
         let api = &workspace.crates[krate];
         for (index, def) in api.defs.iter().enumerate() {
             if !def.is_public()
-                || !api.code.modules[def.module].cfg.is_empty()
-                || !def.path_cfg.is_empty()
+                || !is_always_enabled_capi_cfg(&api.code.modules[def.module].cfg)
+                || !is_always_enabled_capi_cfg(&def.path_cfg)
                 || workspace.has_any_generics(krate, index)
             {
                 continue;

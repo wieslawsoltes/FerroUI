@@ -11,7 +11,7 @@ use ferroui_base::input::platform::{
 };
 use ferroui_base::input::{AsyncDataTransferExtensions, DataFormat, DataTransfer, IAsyncDataTransfer, LocalBoxFuture};
 use ferroui_base::media::imaging::{Bitmap, PngBitmapEncoderOptions};
-use ferroui_x11::selections::uri_list_helper;
+use ferroui_linux_common::selections::uri_list_helper;
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::utilities::HandlerList;

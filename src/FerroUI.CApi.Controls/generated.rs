@@ -6528,10 +6528,10 @@ pub unsafe extern "C" fn ferro_i_native_control_host_impl_create_default_child(t
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
-        let parent = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle>(parent)?;
+        let parent = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::platform::IPlatformHandle>(parent)?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::INativeControlHostImpl, _>(this, |receiver| {
             let result = ::ferroui_controls::platform::INativeControlHostImpl::create_default_child(receiver, parent);
-            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_controls::platform::INativeControlHostDestroyableControlHandle>(result));
+            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::INativeControlHostDestroyableControlHandle>(result));
             Ok(())
         })?;
         Ok(())
@@ -6544,7 +6544,7 @@ pub unsafe extern "C" fn ferro_i_native_control_host_impl_create_new_attachment(
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
-        let handle = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle>(handle)?;
+        let handle = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::platform::IPlatformHandle>(handle)?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::INativeControlHostImpl, _>(this, |receiver| {
             let result = ::ferroui_controls::platform::INativeControlHostImpl::create_new_attachment(receiver, handle);
             out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_controls::platform::INativeControlHostControlTopLevelAttachment>(result));
@@ -6561,24 +6561,11 @@ pub unsafe extern "C" fn ferro_i_native_control_host_impl_is_compatible_with(thi
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::INativeControlHostImpl, _>(this, |receiver| {
-            ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle, _>(handle, |handle| {
+            ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformHandle, _>(handle, |handle| {
                 let result = ::ferroui_controls::platform::INativeControlHostImpl::is_compatible_with(receiver, handle);
                 out.set(result);
                 Ok(())
             })?;
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_controls::platform::INativeControlHostDestroyableControlHandle::destroy` (generated; see `include/ferroui_controls.h`). UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_i_native_control_host_destroyable_control_handle_destroy(this: FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::INativeControlHostDestroyableControlHandle, _>(this, |receiver| {
-            ::ferroui_controls::platform::INativeControlHostDestroyableControlHandle::destroy(receiver);
             Ok(())
         })?;
         Ok(())
@@ -6710,85 +6697,6 @@ pub unsafe extern "C" fn ferro_i_platform_feedback_perform(this: FerroHandle, fe
         let feedback = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls::FeedbackAction>(feedback)?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::IPlatformFeedback, _>(this, |receiver| {
             let result = ::ferroui_controls::IPlatformFeedback::perform(receiver, feedback, crate::enums::feedback_type_from(type_)?);
-            out.set(result);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_controls::platform::IPlatformHandle::handle` (generated; see `include/ferroui_controls.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_controls_i_platform_handle_handle(this: FerroHandle, out: *mut i64) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle, _>(this, |receiver| {
-            let result = ::ferroui_controls::platform::IPlatformHandle::handle(receiver);
-            out.set(result as i64);
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_controls::platform::IPlatformHandle::handle_descriptor` (generated; see `include/ferroui_controls.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_controls_i_platform_handle_handle_descriptor(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
-    shim::run(|| {
-        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
-        let present = unsafe { shim::optional_out(present) };
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle, _>(this, |receiver| {
-            let result = ::ferroui_controls::platform::IPlatformHandle::handle_descriptor(receiver);
-            buffer.set_optional(result, present)?;
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_controls::platform::IPlatformHandle::equals` (generated; see `include/ferroui_controls.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_controls_i_platform_handle_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle, _>(this, |receiver| {
-            ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle, _>(other, |other| {
-                let result = ::ferroui_controls::platform::IPlatformHandle::equals(receiver, other);
-                out.set(result);
-                Ok(())
-            })?;
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_controls::platform::INativePlatformHandleSurface::size` (generated; see `include/ferroui_controls.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_i_native_platform_handle_surface_size(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBasePixelSize) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::INativePlatformHandleSurface, _>(this, |receiver| {
-            let result = ::ferroui_controls::platform::INativePlatformHandleSurface::size(receiver);
-            out.set(::ferroui_capi_base::FerroBasePixelSize::from_rust(&result));
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_controls::platform::INativePlatformHandleSurface::scaling` (generated; see `include/ferroui_controls.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_i_native_platform_handle_surface_scaling(this: FerroHandle, out: *mut f64) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::INativePlatformHandleSurface, _>(this, |receiver| {
-            let result = ::ferroui_controls::platform::INativePlatformHandleSurface::scaling(receiver);
             out.set(result);
             Ok(())
         })?;
@@ -6972,7 +6880,7 @@ pub unsafe extern "C" fn ferro_i_top_level_impl_handle(this: FerroHandle, out: *
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::ITopLevelImpl, _>(this, |receiver| {
             let result = ::ferroui_controls::platform::ITopLevelImpl::handle(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformHandle>(result));
             Ok(())
         })?;
         Ok(())
@@ -7271,7 +7179,7 @@ pub unsafe extern "C" fn ferro_controls_as_native_menu_exporter_provider(object_
 pub extern "C" fn ferro_i_tray_icon_impl_set_icon(this: FerroHandle, icon: FerroHandle) -> FerroStatus {
     shim::run(|| {
         shim::ui()?;
-        let icon = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_controls::platform::IWindowIconImpl>(icon)?;
+        let icon = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::platform::IWindowIconImpl>(icon)?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::ITrayIconImpl, _>(this, |receiver| {
             ::ferroui_controls::platform::ITrayIconImpl::set_icon(receiver, icon);
             Ok(())
@@ -7548,7 +7456,7 @@ pub extern "C" fn ferro_i_window_impl_set_window_decorations(this: FerroHandle, 
 pub extern "C" fn ferro_i_window_impl_set_icon(this: FerroHandle, icon: FerroHandle) -> FerroStatus {
     shim::run(|| {
         shim::ui()?;
-        let icon = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_controls::platform::IWindowIconImpl>(icon)?;
+        let icon = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::platform::IWindowIconImpl>(icon)?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::IWindowImpl, _>(this, |receiver| {
             ::ferroui_controls::platform::IWindowImpl::set_icon(receiver, icon);
             Ok(())
@@ -16321,7 +16229,7 @@ pub unsafe extern "C" fn ferro_interop_automation_peer_new(native_control_handle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
-        let native_control_handle = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle>(native_control_handle)?;
+        let native_control_handle = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::platform::IPlatformHandle>(native_control_handle)?;
         let result = ::ferroui_controls::automation::peers::InteropAutomationPeer::new(native_control_handle);
         out.set(shim::handle(&result)?);
         Ok(())
@@ -16335,7 +16243,7 @@ pub unsafe extern "C" fn ferro_interop_automation_peer_native_control_handle(obj
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::automation::peers::InteropAutomationPeer>(object)?;
         let result = ::ferroui_controls::automation::peers::InteropAutomationPeer::native_control_handle(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformHandle>(result));
         Ok(())
     })
 }
@@ -21492,7 +21400,7 @@ pub unsafe extern "C" fn ferro_feedback_action_text_handle_move(out: *mut FerroH
 pub unsafe extern "C" fn ferro_platform_screen_new(platform_handle: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let platform_handle = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle>(platform_handle)?;
+        let platform_handle = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::platform::IPlatformHandle>(platform_handle)?;
         let result = ::ferroui_controls::platform::PlatformScreen::new(platform_handle);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::platform::PlatformScreen>(result));
         Ok(())
@@ -21553,18 +21461,6 @@ pub unsafe extern "C" fn ferro_platform_feedback_get_feedback_type(control: Ferr
         let control = shim::object::<::ferroui_base::input::InputElement>(control)?;
         let result = ::ferroui_controls::PlatformFeedback::get_feedback_type(&control);
         out.set(crate::enums::feedback_type_to(result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_controls::platform::PlatformHandle::new` (generated; see `include/ferroui_controls.h`). Any thread.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_controls_platform_handle_new(handle: i64, has_descriptor: bool, descriptor: *const c_char, descriptor_length: i64, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let descriptor = if has_descriptor { Some(unsafe { shim::text(descriptor, descriptor_length) }?) } else { None };
-        let result = ::ferroui_controls::platform::PlatformHandle::new(shim::signed_index(handle)?, descriptor);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::platform::PlatformHandle>(result));
         Ok(())
     })
 }
@@ -21638,7 +21534,7 @@ pub unsafe extern "C" fn ferro_platform_manager_create_embeddable_top_level(out:
 pub unsafe extern "C" fn ferro_screen_new(platform_handle: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let platform_handle = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle>(platform_handle)?;
+        let platform_handle = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::platform::IPlatformHandle>(platform_handle)?;
         let result = ::ferroui_controls::platform::Screen::new(platform_handle);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::platform::Screen>(result));
         Ok(())
@@ -21796,7 +21692,7 @@ pub unsafe extern "C" fn ferro_screen_try_get_platform_handle(this: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::platform::Screen, _>(this, |receiver| {
             let result = ::ferroui_controls::platform::Screen::try_get_platform_handle(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformHandle>(result));
             Ok(())
         })?;
         Ok(())
@@ -33494,7 +33390,7 @@ pub unsafe extern "C" fn ferro_top_level_try_get_platform_handle(object: FerroHa
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::TopLevel>(object)?;
         let result = ::ferroui_controls::TopLevel::try_get_platform_handle(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformHandle>(result));
         Ok(())
     })
 }
@@ -49278,7 +49174,7 @@ pub unsafe extern "C" fn ferro_window_icon_platform_impl(this: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::WindowIcon, _>(this, |receiver| {
             let result = ::ferroui_controls::WindowIcon::platform_impl(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_controls::platform::IWindowIconImpl>(result));
+            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::IWindowIconImpl>(result));
             Ok(())
         })?;
         Ok(())
@@ -67202,7 +67098,7 @@ pub unsafe extern "C" fn ferro_native_control_host_native_control_handle(object:
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls::NativeControlHost>(object)?;
         let result = ::ferroui_controls::NativeControlHost::native_control_handle(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformHandle>(result));
         Ok(())
     })
 }
@@ -75162,6 +75058,67 @@ pub extern "C" fn ferro_visual_transition_set_storyboard(object: FerroHandle, va
         let receiver = shim::object::<::ferroui_controls::VisualTransition>(object)?;
         let value = shim::optional_object::<::ferroui_controls::animation::Storyboard>(value)?;
         ::ferroui_controls::VisualTransition::set_storyboard(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::platform::IPlatformHandle::handle` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_controls_i_platform_handle_handle(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle, _>(this, |receiver| {
+            let result = ::ferroui_controls::platform::IPlatformHandle::handle(receiver);
+            out.set(result as i64);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::platform::IPlatformHandle::handle_descriptor` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_controls_i_platform_handle_handle_descriptor(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle, _>(this, |receiver| {
+            let result = ::ferroui_controls::platform::IPlatformHandle::handle_descriptor(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::platform::IPlatformHandle::equals` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_controls_i_platform_handle_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle, _>(other, |other| {
+                let result = ::ferroui_controls::platform::IPlatformHandle::equals(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::platform::PlatformHandle::new` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_controls_platform_handle_new(handle: i64, has_descriptor: bool, descriptor: *const c_char, descriptor_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let descriptor = if has_descriptor { Some(unsafe { shim::text(descriptor, descriptor_length) }?) } else { None };
+        let result = ::ferroui_controls::platform::PlatformHandle::new(shim::signed_index(handle)?, descriptor);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::platform::PlatformHandle>(result));
         Ok(())
     })
 }

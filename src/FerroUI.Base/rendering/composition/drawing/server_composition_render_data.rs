@@ -6,10 +6,48 @@ use crate::rendering::composition::server::{
 };
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::Rect;
+use smallvec::SmallVec;
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::time::Duration;
+
+crate::ferro_thread_local! {
+    /// Shared replay scope stack reused across all `ServerCompositionRenderData` replays on the
+    /// render thread (eliminating a per-visual `Vec<ReplayScope>` heap allocation).
+    static SHARED_REPLAY_SCOPES: RefCell<Vec<ReplayScope>> = const { RefCell::new(Vec::new()) };
+}
+
+fn with_replay_scopes(f: impl FnOnce(&mut Vec<ReplayScope>)) {
+    let mut borrowed = SHARED_REPLAY_SCOPES
+        .try_with(|cell| {
+            if let Ok(mut guard) = cell.try_borrow_mut() {
+                guard.clear();
+                Some(std::mem::take(&mut *guard))
+            } else {
+                None
+            }
+        })
+        .ok()
+        .flatten();
+    if let Some(mut scopes) = borrowed.take() {
+        f(&mut scopes);
+        scopes.clear();
+        if scopes.capacity() <= 256 {
+            let _ = SHARED_REPLAY_SCOPES.try_with(|cell| {
+                if let Ok(mut guard) = cell.try_borrow_mut() {
+                    if scopes.capacity() > guard.capacity() {
+                        *guard = scopes;
+                    }
+                }
+            });
+        }
+    } else {
+        // Reentrant replay (e.g., backdrop brush): use a local stack.
+        let mut local = Vec::new();
+        f(&mut local);
+    }
+}
 
 /// What a visual drew, on the server: the stream to replay, and the
 /// subscriptions to the server-side resources it draws with.
@@ -18,10 +56,9 @@ pub struct ServerCompositionRenderData {
     compositor: Weak<ServerCompositor>,
     core: ServerRenderResourceCore,
     stream: RefCell<Option<RenderDataStream>>,
-    referenced_resources: RefCell<Vec<Rc<dyn IServerRenderResource>>>,
+    referenced_resources: RefCell<SmallVec<[Rc<dyn IServerRenderResource>; 2]>>,
     bounds: Cell<Option<LtrbRect>>,
     bounds_valid: Cell<bool>,
-    replay_scopes: RefCell<Vec<ReplayScope>>,
 }
 
 impl ServerCompositionRenderData {
@@ -31,15 +68,19 @@ impl ServerCompositionRenderData {
             compositor: Rc::downgrade(compositor),
             core: ServerRenderResourceCore::new(),
             stream: RefCell::new(None),
-            referenced_resources: RefCell::new(Vec::new()),
+            referenced_resources: RefCell::new(SmallVec::new()),
             bounds: Cell::new(None),
             bounds_valid: Cell::new(false),
-            replay_scopes: RefCell::new(Vec::new()),
         })
     }
 
     pub fn is_disposed(&self) -> bool {
         self.core.is_disposed()
+    }
+
+    /// Borrows the underlying recorded [`RenderDataStream`] if present.
+    pub(crate) fn with_stream<R>(&self, f: impl FnOnce(&RenderDataStream) -> R) -> Option<R> {
+        self.stream.borrow().as_ref().map(f)
     }
 
     fn as_observer(&self) -> Option<Rc<dyn IServerRenderResourceObserver>> {
@@ -80,7 +121,12 @@ impl ServerCompositionRenderData {
     /// Replays the drawn content onto a platform drawing context.
     pub fn render(&self, context: &mut dyn IDrawingContextImpl) {
         if let Some(stream) = self.stream.borrow().as_ref() {
-            stream.replay_with_scopes(context, &mut self.replay_scopes.borrow_mut());
+            if stream.max_depth() == 0 {
+                let mut empty = Vec::new();
+                stream.replay_with_scopes(context, &mut empty);
+            } else {
+                with_replay_scopes(|scopes| stream.replay_with_scopes(context, scopes));
+            }
         }
     }
 
@@ -88,7 +134,12 @@ impl ServerCompositionRenderData {
     /// This preserves cap sizes during composition scaling without UI-thread redraws.
     pub fn render_as_rounded_rectangle(&self, context: &mut dyn IDrawingContextImpl, radius: crate::Vector) {
         if let Some(stream) = self.stream.borrow().as_ref() {
-            stream.replay_as_rounded_rectangle(context, &mut self.replay_scopes.borrow_mut(), radius);
+            if stream.max_depth() == 0 {
+                let mut empty = Vec::new();
+                stream.replay_as_rounded_rectangle(context, &mut empty, radius);
+            } else {
+                with_replay_scopes(|scopes| stream.replay_as_rounded_rectangle(context, scopes, radius));
+            }
         }
     }
 
@@ -121,7 +172,7 @@ impl ServerCompositionRenderData {
         if let Some(mut stream) = self.release_content() {
             stream.dispose();
         }
-        *self.referenced_resources.borrow_mut() = Vec::new();
+        *self.referenced_resources.borrow_mut() = SmallVec::new();
     }
 }
 

@@ -47,6 +47,14 @@
       "reason": "Viewport-gated async virtual image loader crate added in #2352 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
     },
     {
+      "crate": "ferroui_linux_common",
+      "reason": "Internal shared Linux windowing helper crate (GLib dispatcher, raw event grouping, icon loader, URI-list helper, scan-code map) extracted from ferroui-x11 for ferroui-x11 and ferroui-wayland (#1775); not a cross-platform C ABI surface."
+    },
+    {
+      "crate": "ferroui_render",
+      "reason": "Standalone Rust renderer facade selecting Skia, Vello, Quartz, or Direct2D backends via feature-gated constructors without FerroLocator (#1775); C hosts select rendering backends through ferroui.h."
+    },
+    {
       "crate": "ferrodock",
       "reason": "Docking layout control crate consolidated into the five-crate Dock workspace in #2024; tracked for its own pay-for-use C ABI area in a follow-up."
     },
@@ -398,6 +406,56 @@
       "path": "ferroui_vello::gpu::VelloWgpuDevice::copy_texture_to_target",
       "kind": "method",
       "reason": "Low-level wgpu GPU texture-to-texture DMA copy helper taking raw `wgpu::Texture`/`wgpu::TextureView` handles (#2355); internal to the Vello wgpu backend and not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_system::task::Runnable::new",
+      "kind": "constructor",
+      "reason": "Rust-internal type-erased `FnOnce() + Send + 'static` runnable wrapper powering `Dispatcher::spawn_local`/`spawn_background` (Track 6); foreign hosts post callbacks through `ferro_dispatcher_post`."
+    },
+    {
+      "path": "ferroui_base::platform::IPlatformRenderInterfaceImportedImage::try_snapshot_with_timeline_semaphores",
+      "kind": "trait_method",
+      "reason": "Low-level GPU interop trait method returning `Result<Arc<SharedBitmapImpl>, String>` for fallible semaphore-synchronized external texture snapshots (#640/#1759); internal to backend interop."
+    },
+    {
+      "path": "ferroui_base::platform::IPlatformRenderInterfaceImportedImage::snapshot_with_automatic_sync",
+      "kind": "trait_method",
+      "reason": "Low-level GPU interop trait method returning `Arc<SharedBitmapImpl>` for automatically-synchronized IOSurface/external GPU textures (#1759); internal to backend interop."
+    },
+    {
+      "path": "ferroui_base::platform::IDrawingContextImpl::draw_primitive_batches",
+      "kind": "trait_method",
+      "reason": "Low-level backend-internal fast path accepting borrowed `&[UiPrimitiveBatch<'_>]` slices coalesced by `ServerCompositor` (Track 4); not exposed directly across the C ABI."
+    },
+    {
+      "path": "ferroui_base::rendering::UiPrimitiveBatch",
+      "kind": "enum",
+      "reason": "Lifetime-parameterized borrowed slice enum (`UiPrimitiveBatch<'a>`) passed internally from `ServerCompositor` to backend `IDrawingContextImpl::draw_primitive_batches` (Track 4)."
+    },
+    {
+      "path": "ferroui_base::platform::IPlatformHandle::raw_window_handle",
+      "kind": "trait_method",
+      "reason": "Rust `raw-window-handle` 0.6 interoperability trait method returning `Option<RawWindowHandle>` (#1775); C hosts retrieve raw platform pointers via `ferro_i_platform_handle_handle`."
+    },
+    {
+      "path": "ferroui_base::platform::IPlatformHandle::raw_display_handle",
+      "kind": "trait_method",
+      "reason": "Rust `raw-window-handle` 0.6 interoperability trait method returning `Option<RawDisplayHandle>` (#1775); C hosts retrieve raw display pointers through platform-specific handles."
+    },
+    {
+      "path": "ferroui_base::platform::default_raw_window_handle",
+      "kind": "function",
+      "reason": "Rust `raw-window-handle` 0.6 adapter helper converting an `IPlatformHandle` into `Option<RawWindowHandle>` (#1775); Rust-ecosystem-only interop."
+    },
+    {
+      "path": "ferroui_base::platform::default_raw_display_handle",
+      "kind": "function",
+      "reason": "Rust `raw-window-handle` 0.6 adapter helper converting an `IPlatformHandle` into `Option<RawDisplayHandle>` (#1775); Rust-ecosystem-only interop."
+    },
+    {
+      "path": "ferroui_base::rendering::composition::server::ServerCompositor::subtree_cache",
+      "kind": "method",
+      "reason": "Render-thread-internal accessor returning `&RefCell<SubtreeSurfaceCache>` for selective GPU subtree surface caching (#821); internal to `ServerCompositor`."
     },
     {
       "path": "ferroui_markup_xaml_loader::back_end::merge_include_sources",

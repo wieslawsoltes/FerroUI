@@ -1011,6 +1011,138 @@ fn path_property_of(
     }
 }
 
+/// Raw function-pointer getter shim for [`FnPtrPropertyInfo`].
+type RawGetShim = fn(*const (), &MarkupValue, &'static str) -> Result<MarkupValue, BindingError>;
+/// Raw function-pointer setter shim for [`FnPtrPropertyInfo`].
+type RawSetShim = fn(*const (), &MarkupValue, MarkupValue, &'static str) -> Result<(), BindingError>;
+
+#[cold]
+#[inline(never)]
+fn typed_owner_error(name: &str, expected: &str, owner: &MarkupValue) -> BindingError {
+    BindingError::message(format!(
+        "{name}: the owner is not a {expected} ({})",
+        owner.as_ref().map_or("null", |owner| owner.type_name())
+    ))
+}
+
+#[cold]
+#[inline(never)]
+fn typed_value_error(name: &str, expected: &str) -> BindingError {
+    BindingError::message(format!("{name}: the value is not a {expected}"))
+}
+
+#[cold]
+#[inline(never)]
+fn fn_ptr_no_setter(name: &str) -> BindingError {
+    BindingError::message(format!("Property {name} doesn't have a setter"))
+}
+
+/// Non-generic [`IPropertyInfo`] backed directly by raw function pointers instead of
+/// per-`(This, V)` boxed `Rc<dyn Fn>` closures.
+struct FnPtrPropertyInfo {
+    name: &'static str,
+    property_type: ValueType,
+    cached_boxed_boolean: bool,
+    raw_get: *const (),
+    get_shim: RawGetShim,
+    raw_set: Option<(*const (), RawSetShim)>,
+}
+
+impl FnPtrPropertyInfo {
+    fn read_owner(&self, owner: MarkupValue) -> Result<Option<BoxedValue>, BindingError> {
+        let value = (self.get_shim)(self.raw_get, &owner, self.name)?.map(normalize_object);
+        if self.cached_boxed_boolean {
+            if let Some(value) = value.as_ref().and_then(|value| value.downcast_ref::<bool>()) {
+                return Ok(Some(ferroui_base::utilities::BooleanBoxes::box_(*value)));
+            }
+        }
+        Ok(value)
+    }
+
+    fn write_owner(&self, owner: MarkupValue, value: Option<&BoxedValue>) -> Result<(), BindingError> {
+        let Some((raw_set, set_shim)) = self.raw_set else {
+            return Err(fn_ptr_no_setter(self.name));
+        };
+        let value = match value {
+            Some(value) if self.property_type.is_object() => object_assignment_value(Some(value.clone())),
+            other => other.cloned(),
+        };
+        set_shim(raw_set, &owner, value, self.name)
+    }
+}
+
+impl IPropertyInfo for FnPtrPropertyInfo {
+    fn name(&self) -> &str {
+        self.name
+    }
+
+    fn get(&self, target: &dyn AnyValue) -> Option<BoxedValue> {
+        self.try_get(target).ok().flatten()
+    }
+
+    fn try_get(&self, target: &dyn AnyValue) -> Result<Option<BoxedValue>, BindingError> {
+        self.read_owner(owner_handle(target)?)
+    }
+
+    fn set(&self, target: &dyn AnyValue, value: Option<&BoxedValue>) -> Result<(), BindingError> {
+        self.write_owner(owner_handle(target)?, value)
+    }
+
+    fn get_boxed(&self, target: &BoxedValue) -> Option<BoxedValue> {
+        self.try_get_boxed(target).ok().flatten()
+    }
+
+    fn try_get_boxed(&self, target: &BoxedValue) -> Result<Option<BoxedValue>, BindingError> {
+        self.read_owner(Some(target.clone()))
+    }
+
+    fn set_boxed(&self, target: &BoxedValue, value: Option<&BoxedValue>) -> Result<(), BindingError> {
+        self.write_owner(Some(target.clone()), value)
+    }
+
+    fn can_set(&self) -> bool {
+        self.raw_set.is_some()
+    }
+
+    fn can_get(&self) -> bool {
+        true
+    }
+
+    fn property_type(&self) -> ValueType {
+        self.property_type
+    }
+}
+
+#[inline(never)]
+fn raw_get_shim<This: Clone + 'static, V: Clone + PartialEq + 'static>(
+    raw_fn: *const (),
+    owner: &MarkupValue,
+    name: &'static str,
+) -> Result<MarkupValue, BindingError> {
+    // SAFETY: `raw_fn` was cast from `fn(&This) -> V` in `typed_path_property::<This, V>`.
+    let get: fn(&This) -> V = unsafe { std::mem::transmute(raw_fn) };
+    if let Some(this) = owner.as_ref().and_then(|owner| owner.downcast_ref::<This>()) {
+        return Ok(into_markup_value(get(this)));
+    }
+    let this = typed_owner::<This>(owner, name)?;
+    Ok(into_markup_value(get(&this)))
+}
+
+#[inline(never)]
+fn raw_set_shim<This: Clone + 'static, V: Clone + PartialEq + 'static>(
+    raw_fn: *const (),
+    owner: &MarkupValue,
+    value: MarkupValue,
+    name: &'static str,
+) -> Result<(), BindingError> {
+    // SAFETY: `raw_fn` was cast from `fn(&This, V)` in `typed_path_property::<This, V>`.
+    let set: fn(&This, V) = unsafe { std::mem::transmute(raw_fn) };
+    let this = typed_owner::<This>(owner, name)?;
+    let value = from_markup_value::<V>(&value).ok_or_else(|| typed_value_error(name, std::any::type_name::<V>()))?;
+    set(&this, value);
+    Ok(())
+}
+
 /// The element of a compiled binding path for the plain (declared) instance property `name`
 /// through the typed functions its declaration generated (#1492): `get` is
 /// `__markup_get_<Name>`, `set` is `__markup_set_<Name>` when the property has an infallible
@@ -1029,34 +1161,22 @@ pub fn typed_path_property<This: Clone + 'static, V: Clone + PartialEq + 'static
     get: fn(&This) -> V,
     set: Option<fn(&This, V)>,
 ) -> CompiledBindingPathBuilder {
-    let make = || {
-        let get: TypedGet = Rc::new(move |owner: &MarkupValue| {
-            // The owner as it is when it is of the type the function takes, without a clone.
-            if let Some(this) = owner.as_ref().and_then(|owner| owner.downcast_ref::<This>()) {
-                return Ok(into_markup_value(get(this)));
-            }
-            let this = typed_owner::<This>(owner, name)?;
-            Ok(into_markup_value(get(&this)))
-        });
-        let set: Option<TypedSet> = set.map(|set| {
-            Rc::new(move |owner: &MarkupValue, value: MarkupValue| {
-                let this = typed_owner::<This>(owner, name)?;
-                let value = from_markup_value::<V>(&value).ok_or_else(|| {
-                    BindingError::message(format!(
-                        "{name}: the value is not a {}",
-                        std::any::type_name::<V>()
-                    ))
-                })?;
-                set(&this, value);
-                Ok(())
-            }) as TypedSet
-        });
-        (get, set)
-    };
     let property_type = property_type.unwrap_or_else(ValueType::of::<V>);
+    let raw_get = get as *const ();
+    let raw_set = set.map(|s| (s as *const (), raw_set_shim::<This, V> as RawSetShim));
     // The type of the owner is part of the key: two getters of the same code can share an address.
-    let key = (get as usize, TypeId::of::<This>(), name);
-    typed_path_property_of(builder, key, name, property_type, cached_boxed_boolean, accepts_null, &make)
+    let key = (raw_get as usize, TypeId::of::<This>(), name);
+    typed_path_property_of(
+        builder,
+        key,
+        name,
+        property_type,
+        cached_boxed_boolean,
+        accepts_null,
+        raw_get,
+        raw_get_shim::<This, V>,
+        raw_set,
+    )
 }
 
 /// The parts of the typed element of a plain property whose path is this single property
@@ -1078,26 +1198,17 @@ pub fn typed_path_parts<This: 'static, V: 'static>(
     (TypedPathProbe::new(), Some(getter), setter)
 }
 
-/// The getter of [`typed_path_property`] over the owner in its untyped form.
-type TypedGet = Rc<dyn Fn(&MarkupValue) -> Result<MarkupValue, BindingError>>;
-/// The setter of [`typed_path_property`] over the owner in its untyped form.
-type TypedSet = Rc<dyn Fn(&MarkupValue, MarkupValue) -> Result<(), BindingError>>;
-
 /// The owner of a typed accessor as the type its function takes, with the conversions an
 /// invoker of the declaration applies to it.
+#[inline(never)]
 fn typed_owner<This: Clone + 'static>(owner: &MarkupValue, name: &str) -> Result<This, BindingError> {
-    from_markup_value::<This>(owner).ok_or_else(|| {
-        BindingError::message(format!(
-            "{name}: the owner is not a {} ({})",
-            std::any::type_name::<This>(),
-            owner.as_ref().map_or("null", |owner| owner.type_name())
-        ))
-    })
+    from_markup_value::<This>(owner).ok_or_else(|| typed_owner_error(name, std::any::type_name::<This>(), owner))
 }
 
 /// The part of [`typed_path_property`] that does not depend on the types: the description,
 /// cached per getter (`key`: its address, the type of the owner and the name) and thread, and the
 /// element over it.
+#[allow(clippy::too_many_arguments)]
 #[inline(never)]
 fn typed_path_property_of(
     builder: &CompiledBindingPathBuilder,
@@ -1106,7 +1217,9 @@ fn typed_path_property_of(
     property_type: ValueType,
     cached_boxed_boolean: bool,
     accepts_null: bool,
-    make: &dyn Fn() -> (TypedGet, Option<TypedSet>),
+    raw_get: *const (),
+    get_shim: RawGetShim,
+    raw_set: Option<(*const (), RawSetShim)>,
 ) -> CompiledBindingPathBuilder {
     ferroui_base::ferro_thread_local! {
         static INFOS: RefCell<HashMap<(usize, TypeId, &'static str), Rc<dyn IPropertyInfo>>> = RefCell::new(HashMap::new());
@@ -1114,8 +1227,14 @@ fn typed_path_property_of(
     let info = match INFOS.with(|infos| infos.borrow().get(&key).cloned()) {
         Some(info) => info,
         None => {
-            let (get, set) = make();
-            let info = new_typed_property_info(name, property_type, cached_boxed_boolean, get, set);
+            let info: Rc<dyn IPropertyInfo> = Rc::new(FnPtrPropertyInfo {
+                name,
+                property_type,
+                cached_boxed_boolean,
+                raw_get,
+                get_shim,
+                raw_set,
+            });
             INFOS.with(|infos| infos.borrow_mut().insert(key, info.clone()));
             info
         }
@@ -1125,55 +1244,6 @@ fn typed_path_property_of(
         true => builder.property_with(info, factory, true),
         false => builder.property(info, factory),
     }
-}
-
-/// The description of a property over typed accessors, with the four accessor forms
-/// [`new_clr_property_info`] gives a declared property: the owner as an object of the object
-/// model or as a boxed value, the result in the form of the value of a node.
-fn new_typed_property_info(
-    name: &'static str,
-    property_type: ValueType,
-    cached_boxed_boolean: bool,
-    get: TypedGet,
-    set: Option<TypedSet>,
-) -> Rc<dyn IPropertyInfo> {
-    let read = move |owner: MarkupValue| -> Result<Option<BoxedValue>, BindingError> {
-        let value = get(&owner)?.map(normalize_object);
-        if cached_boxed_boolean {
-            if let Some(value) = value.as_ref().and_then(|value| value.downcast_ref::<bool>()) {
-                return Ok(Some(ferroui_base::utilities::BooleanBoxes::box_(*value)));
-            }
-        }
-        Ok(value)
-    };
-    let read = Rc::new(read);
-    // An object passed to a property of type `object` is handed over in the untyped form.
-    let write = set.map(|set| {
-        Rc::new(move |owner: MarkupValue, value: Option<&BoxedValue>| {
-            let value = match value {
-                Some(value) if property_type.is_object() => object_assignment_value(Some(value.clone())),
-                other => other.cloned(),
-            };
-            set(&owner, value)
-        })
-    });
-    let getter: FalliblePropertyGetter = {
-        let read = read.clone();
-        Rc::new(move |target: &dyn AnyValue| read(owner_handle(target)?))
-    };
-    let boxed_getter: BoxedPropertyGetter = Rc::new(move |target: &BoxedValue| read(Some(target.clone())));
-    let setter: Option<PropertySetter> = write.clone().map(|write| {
-        Rc::new(move |target: &dyn AnyValue, value: Option<&BoxedValue>| write(owner_handle(target)?, value))
-            as PropertySetter
-    });
-    let boxed_setter: Option<BoxedPropertySetter> = write.map(|write| {
-        Rc::new(move |target: &BoxedValue, value: Option<&BoxedValue>| write(Some(target.clone()), value))
-            as BoxedPropertySetter
-    });
-    Rc::new(
-        ClrPropertyInfo::new_fallible(name, Some(getter), setter, property_type)
-            .with_boxed_accessors(Some(boxed_getter), boxed_setter),
-    )
 }
 
 /// The element of a compiled binding path for the indexer with one 32-bit integer

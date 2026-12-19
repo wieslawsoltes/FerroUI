@@ -199,6 +199,33 @@ pub trait IDrawingContextImpl {
         None
     }
 
+    /// Draws coalesced, draw-order-sorted UI primitive batches produced by the compositor's
+    /// spatial `BoundsOrderIndex` pass (Modernization Track 4).
+    ///
+    /// Backends that support instanced UI pipelines override this to submit contiguous batches
+    /// directly without per-item virtual dispatch; the default replays every primitive through
+    /// the standard `IDrawingContextImpl` methods with pixel-identical output.
+    fn draw_primitive_batches(&mut self, batches: &[crate::rendering::UiPrimitiveBatch<'_>]) {
+        crate::rendering::replay_primitive_batches_default(self, batches);
+    }
+
+    /// Whether this drawing context opts into compositor-side [`UiPrimitiveBatch`] coalescing
+    /// via [`draw_primitive_batches`](Self::draw_primitive_batches).
+    fn prefers_primitive_batches(&self) -> bool {
+        false
+    }
+
+    /// Horizontal Y-strip pixel row ranges `[top, bottom)` when the drawing context records into
+    /// per-band partitioned streams (e.g., Skia Graphite pipelined layers, #1364).
+    /// Returns `None` for non-banded contexts.
+    fn band_y_bounds(&self) -> Option<&[(i32, i32)]> {
+        None
+    }
+
+    /// Sets the active 8-bit band visibility bitmask (bit `k` set if the current visual's
+    /// screen-space Y-bounds intersect band `k`) so banded recorders skip out-of-band draws (#1364).
+    fn set_active_band_mask(&mut self, _mask: u8) {}
+
     /// Lets the backend recover its concrete type.
     fn as_any_mut(&mut self) -> &mut dyn Any;
 

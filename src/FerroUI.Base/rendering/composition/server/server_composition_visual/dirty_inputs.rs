@@ -202,8 +202,11 @@ impl ServerCompositionVisual {
 
     pub(super) fn on_parent_changed_core(&self) {
         if self.parent().is_some() {
-            self.delay_propagate_needs_bounds_update.set(true);
-            self.delay_propagate_is_dirty_for_render.set(true);
+            self.delay_propagate_flags.set(
+                self.delay_propagate_flags.get()
+                    | super::DELAY_PROPAGATE_NEEDS_BOUNDS_UPDATE
+                    | super::DELAY_PROPAGATE_IS_DIRTY_FOR_RENDER,
+            );
             self.enqueue_own_properties_recompute();
         }
         self.att_helper_parent_changed();
@@ -214,12 +217,14 @@ impl ServerCompositionVisual {
         // A rect of zero size is what a change of the drawing items left there: it has
         // nothing to unite with.
         let current = self.extra_dirty_rect.get();
-        self.extra_dirty_rect.set(if self.delay_propagate_has_extra_dirty_rects.get() && !current.is_zero_size() {
+        let has_extra = self.delay_propagate_flags.get() & super::DELAY_PROPAGATE_HAS_EXTRA_DIRTY_RECTS != 0;
+        self.extra_dirty_rect.set(if has_extra && !current.is_zero_size() {
             current.union(rect)
         } else {
             rect
         });
-        self.delay_propagate_has_extra_dirty_rects.set(true);
+        self.delay_propagate_flags
+            .set(self.delay_propagate_flags.get() | super::DELAY_PROPAGATE_HAS_EXTRA_DIRTY_RECTS);
         self.enqueue_own_properties_recompute();
     }
 
@@ -256,12 +261,13 @@ impl ServerCompositionVisual {
     /// render: what else it shows is not drawn again for an item (section 9.42).
     pub(crate) fn content_items_changed(&self) {
         self.draw_item_flags.set(self.draw_item_flags.get() | DRAW_ITEMS_DIRTY);
-        if !self.delay_propagate_has_extra_dirty_rects.get() {
+        if self.delay_propagate_flags.get() & super::DELAY_PROPAGATE_HAS_EXTRA_DIRTY_RECTS == 0 {
             // A rect the update pass has not taken yet stays; one it took is not added again.
             if !self.needs_to_add_extra_dirty_rect_to_dirty_region.get() {
                 self.extra_dirty_rect.set(LtrbRect::default());
             }
-            self.delay_propagate_has_extra_dirty_rects.set(true);
+            self.delay_propagate_flags
+                .set(self.delay_propagate_flags.get() | super::DELAY_PROPAGATE_HAS_EXTRA_DIRTY_RECTS);
         }
         self.enqueue_own_properties_recompute();
     }

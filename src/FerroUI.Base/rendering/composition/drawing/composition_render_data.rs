@@ -6,6 +6,7 @@ use crate::rendering::composition::server::ServerObjectId;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::{Compositor, ICompositorSerializable};
 use crate::{Point, Ref};
+use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -14,7 +15,7 @@ use std::rc::{Rc, Weak};
 pub struct CompositionRenderData {
     compositor: Weak<Compositor>,
     stream: RefCell<RenderDataStream>,
-    resources: RefCell<Vec<RecordedResource>>,
+    resources: RefCell<SmallVec<[RecordedResource; 1]>>,
     items_sent: Cell<bool>,
     disposed: Cell<bool>,
     server: ServerObjectId,
@@ -23,14 +24,15 @@ pub struct CompositionRenderData {
 impl CompositionRenderData {
     pub(crate) fn new(
         compositor: &Rc<Compositor>,
-        stream: RenderDataStream,
+        mut stream: RenderDataStream,
         resources: Vec<RecordedResource>,
     ) -> Rc<CompositionRenderData> {
+        stream.seal_into_arena();
         let server = compositor.create_server_object(|server_compositor, _| ServerCompositionRenderData::new(server_compositor));
         Rc::new(CompositionRenderData {
             compositor: Rc::downgrade(compositor),
             stream: RefCell::new(stream),
-            resources: RefCell::new(resources),
+            resources: RefCell::new(SmallVec::from_vec(resources)),
             items_sent: Cell::new(false),
             disposed: Cell::new(false),
             server,
@@ -60,9 +62,10 @@ impl CompositionRenderData {
     /// serialization and has the visual drawn again.
     pub(crate) fn replace_recording(
         &self,
-        stream: RenderDataStream,
+        mut stream: RenderDataStream,
         resources: Vec<RecordedResource>,
     ) -> RenderDataStream {
+        let scratch = stream.seal_into_arena_taking_scratch();
         let mut old_stream = self.stream.replace(stream);
         // As in `dispose`: a stream that was sent is released by the server-side render data,
         // which resets itself when it reads the new one.
@@ -72,13 +75,13 @@ impl CompositionRenderData {
         self.items_sent.set(false);
         // The new recording took its references while it was recorded, so a resource of both
         // recordings stays referenced while those of the old one are released.
-        let old_resources = self.resources.replace(resources);
+        let old_resources = self.resources.replace(SmallVec::from_vec(resources));
         if let Some(compositor) = self.compositor.upgrade() {
             for resource in old_resources {
                 resource.with_resource(|r| r.release_on_compositor(&compositor));
             }
         }
-        old_stream.recycle();
+        old_stream.recycle_with_scratch(scratch);
         old_stream
     }
 

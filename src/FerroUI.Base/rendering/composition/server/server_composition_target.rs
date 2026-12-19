@@ -99,10 +99,34 @@ pub struct ServerCompositionTarget {
     /// desktop-performance.md) and had nothing new to present, or the
     /// target was not ready. The next tick presents it.
     layer_unpresented: Cell<bool>,
+    /// Whether the target has completed presenting its first frame (#753).
+    /// Before frame 1, `update()` uses a root-only dirty collector instead of accumulating
+    /// thousands of per-visual dirty rects that `full_redraw` discards anyway.
+    has_presented_first_frame: Cell<bool>,
     /// The backdrops drawn in the frames so far (winui-materials.md): the
     /// visual that painted each and its area in device pixels. A dirty
     /// rectangle that touches one makes all of it dirty.
     backdrop_regions: RefCell<Vec<(Weak<ServerCompositionVisual>, LtrbRect)>>,
+}
+
+/// Zero-allocation dirty rect collector used before the first frame is presented (#753).
+struct RootOnlyDirtyRectCollector {
+    any_dirty: Cell<bool>,
+}
+
+impl RootOnlyDirtyRectCollector {
+    fn new() -> Self {
+        Self { any_dirty: Cell::new(false) }
+    }
+}
+
+impl IDirtyRectCollector for RootOnlyDirtyRectCollector {
+    #[inline]
+    fn add_rect(&self, rect: LtrbRect) {
+        if !rect.is_zero_size() {
+            self.any_dirty.set(true);
+        }
+    }
 }
 
 /// The side, in logical units, of the offscreen scene the effects are
@@ -211,6 +235,7 @@ impl ServerCompositionTarget {
                 drew_frame: Cell::new(false),
                 only_presented_held_frame: Cell::new(false),
                 layer_unpresented: Cell::new(false),
+                has_presented_first_frame: Cell::new(false),
                 backdrop_regions: RefCell::new(Vec::new()),
             }
         })
@@ -355,17 +380,23 @@ impl ServerCompositionTarget {
 
         let scaling = self.scaling();
         let transform = Matrix::create_scale(scaling, scaling);
-        let tracker: Rc<dyn IDirtyRectCollector> = self.dirty_rects.clone();
-        let collector: Rc<dyn IDirtyRectCollector> = match self.debug_events() {
-            Some(events) => Rc::new(DebugEventsDirtyRectCollectorProxy::new(tracker, events)),
-            None => tracker,
-        };
         let pixel_size = self.pixel_size();
-        root.update_root(
-            collector,
-            transform,
-            LtrbRect::new(0.0, 0.0, pixel_size.width as f64, pixel_size.height as f64),
-        );
+        let root_bounds = LtrbRect::new(0.0, 0.0, pixel_size.width as f64, pixel_size.height as f64);
+        if !self.has_presented_first_frame.get() && self.debug_events().is_none() {
+            let root_collector = Rc::new(RootOnlyDirtyRectCollector::new());
+            root.update_root(root_collector.clone(), transform, root_bounds);
+            if root_collector.any_dirty.get() {
+                self.full_redraw_requested.set(true);
+                self.redraw_requested.set(true);
+            }
+        } else {
+            let tracker: Rc<dyn IDirtyRectCollector> = self.dirty_rects.clone();
+            let collector: Rc<dyn IDirtyRectCollector> = match self.debug_events() {
+                Some(events) => Rc::new(DebugEventsDirtyRectCollectorProxy::new(tracker, events)),
+                None => tracker,
+            };
+            root.update_root(collector, transform, root_bounds);
+        }
         self.update_requested.set(false);
         self.overlays.mark_update_call_end(self);
     }
@@ -587,6 +618,7 @@ impl ServerCompositionTarget {
                 // of the target; the next tick presents this frame.
                 if !held_before && layer.has_pending_frame() {
                     self.end_frame(render_bounds);
+                    self.has_presented_first_frame.set(true);
                     self.report_render_counters();
                     return;
                 }
@@ -702,6 +734,9 @@ impl ServerCompositionTarget {
             }
 
             self.end_frame(render_bounds);
+            if self.drew_frame.get() {
+                self.has_presented_first_frame.set(true);
+            }
         }
         render_target_context.dispose();
         self.report_render_counters();

@@ -81,6 +81,14 @@ members = [
     "src/FerroUI.ReloadProtocol",
     "src/FerroUI.HotPatch",
     "src/FerroUI.System",
+    "src/FerroUI.Geometry",
+    "src/FerroUI.Platform.Core",
+    "src/FerroUI.Graphics.Contracts",
+    "src/FerroUI.Rendering.Contracts",
+    "src/FerroUI.Accessibility.Contracts",
+    "src/FerroUI.Windowing.Contracts",
+    "src/FerroUI.Render",
+    "src/FerroUI.Window",
     "src/ProTranslate/FerroUI.ProTranslate.Core",
     "src/ProTranslate/FerroUI.ProTranslate.Formats",
     "src/ProTranslate/FerroUI.ProTranslate.Build",
@@ -148,6 +156,7 @@ members = [
     "src/FerroUI.Native",
     "src/Windows/FerroUI.Win32",
     "src/FerroUI.Desktop",
+    "src/FerroUI.Linux.Common",
     "src/FerroUI.X11",
     "src/FerroUI.Wayland",
     "src/iOS/FerroUI.iOS",
@@ -416,6 +425,7 @@ ferroui-inspect = { version = "=0.7.0-preview.1", path = "src/FerroUI.Inspect" }
 ferroui-devtools = { version = "=0.7.0-preview.1", path = "src/FerroUI.DevTools", default-features = false }
 ferroui-mcp = { version = "=0.7.0-preview.1", path = "src/FerroUI.Mcp" }
 ferroui-system = { version = "=0.7.0-preview.1", path = "src/FerroUI.System" }
+ferroui-geometry = { version = "=0.7.0-preview.1", path = "src/FerroUI.Geometry" }
 ferroui-protranslate-core = { version = "=0.7.0-preview.1", path = "src/ProTranslate/FerroUI.ProTranslate.Core" }
 ferroui-protranslate-formats = { version = "=0.7.0-preview.1", path = "src/ProTranslate/FerroUI.ProTranslate.Formats" }
 ferroui-protranslate-build = { version = "=0.7.0-preview.1", path = "src/ProTranslate/FerroUI.ProTranslate.Build" }
@@ -430,6 +440,11 @@ ferroui-reactiveui-testing = { version = "=0.7.0-preview.1", path = "src/FerroUI
 ferroui-reactiveui-controls = { version = "=0.7.0-preview.1", path = "src/FerroUI.ReactiveUI.Controls" }
 ferroui-ident-macros = { version = "=0.7.0-preview.1", path = "src/FerroUI.Ident.Macros" }
 ferroui-base = { version = "=0.7.0-preview.1", path = "src/FerroUI.Base" }
+ferroui-platform-core = { version = "=0.7.0-preview.1", path = "src/FerroUI.Platform.Core" }
+ferroui-graphics-contracts = { version = "=0.7.0-preview.1", path = "src/FerroUI.Graphics.Contracts" }
+ferroui-rendering-contracts = { version = "=0.7.0-preview.1", path = "src/FerroUI.Rendering.Contracts" }
+ferroui-accessibility-contracts = { version = "=0.7.0-preview.1", path = "src/FerroUI.Accessibility.Contracts" }
+ferroui-windowing-contracts = { version = "=0.7.0-preview.1", path = "src/FerroUI.Windowing.Contracts" }
 ferroui-controls = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls" }
 ferroui-view = { version = "=0.7.0-preview.1", path = "src/FerroUI.View" }
 ferroui-view-syntax = { version = "=0.7.0-preview.1", path = "src/FerroUI.View.Syntax" }
@@ -484,6 +499,7 @@ ferroui-native = { version = "=0.7.0-preview.1", path = "src/FerroUI.Native" }
 # checked for a Windows target on any host.
 ferroui-win32 = { version = "=0.7.0-preview.1", path = "src/Windows/FerroUI.Win32", default-features = false }
 ferroui-desktop = { version = "=0.7.0-preview.1", path = "src/FerroUI.Desktop" }
+ferroui-linux-common = { version = "=0.7.0-preview.1", path = "src/FerroUI.Linux.Common" }
 ferroui-x11 = { version = "=0.7.0-preview.1", path = "src/FerroUI.X11" }
 ferroui-wayland = { version = "=0.7.0-preview.1", path = "src/FerroUI.Wayland" }
 ferroui-ios = { version = "=0.7.0-preview.1", path = "src/iOS/FerroUI.iOS", default-features = false }
@@ -523,7 +539,7 @@ ferroui-themes-fluent = { version = "=0.7.0-preview.1", path = "src/FerroUI.Them
 ferroui-themes-winui = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.WinUI" }
 ferroui-themes-macos = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.MacOS" }
 ferroui-themes-material = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.Material" }
-ferroui-opengl = { version = "=0.7.0-preview.1", path = "src/FerroUI.OpenGL" }
+ferroui-opengl = { version = "=0.7.0-preview.1", path = "src/FerroUI.OpenGL", default-features = false }
 ferroui-metal = { version = "=0.7.0-preview.1", path = "src/FerroUI.Metal" }
 ferroui-remote-protocol = { version = "=0.7.0-preview.1", path = "src/FerroUI.Remote.Protocol" }
 ferroui-designer-support = { version = "=0.7.0-preview.1", path = "src/FerroUI.DesignerSupport" }
@@ -562,6 +578,7 @@ indexmap = "2.14"
 # A fast hasher for maps keyed by identities and short keys (the TreeDataGrid's recycle pools).
 rustc-hash = "2.1"
 smallvec = "1.16"
+raw-window-handle = "0.6"
 # GUIDs and UUIDs, one type for the workspace (docs/idiomatic-rust.md, section 2.2): the identifiers
 # of Splat, the remote protocol and MicroCom are built on it. Without the random generator here; a
 # crate that makes random identifiers adds the feature `v4`.
@@ -872,6 +889,9 @@ opt-level = "s"
 opt-level = "s"
 
 [profile.browser.package.ferroui-system]
+opt-level = "s"
+
+[profile.browser.package.ferroui-geometry]
 opt-level = "s"
 
 [profile.browser.package.ferroui-browser]

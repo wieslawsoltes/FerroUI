@@ -1987,10 +1987,6 @@ FerroStatus ferro_i_native_control_host_impl_create_new_attachment(FerroHandle t
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_native_control_host_impl_is_compatible_with(FerroHandle this, FerroHandle handle, bool* out);
 
-// Calls `ferroui_controls::platform::INativeControlHostDestroyableControlHandle::destroy`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_i_native_control_host_destroyable_control_handle_destroy(FerroHandle this);
-
 // Calls `ferroui_controls::platform::INativeControlHostControlTopLevelAttachment::attached_to`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_native_control_host_control_top_level_attachment_attached_to(FerroHandle this, FerroHandle* out);
@@ -2026,26 +2022,6 @@ FerroStatus ferro_i_platform_dialog_impl_is_open(FerroHandle this, bool* out);
 // Calls `ferroui_controls::IPlatformFeedback::perform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_platform_feedback_perform(FerroHandle this, FerroHandle feedback, int32_t type_, bool* out);
-
-// Calls `ferroui_controls::platform::IPlatformHandle::handle`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_controls_i_platform_handle_handle(FerroHandle this, int64_t* out);
-
-// Calls `ferroui_controls::platform::IPlatformHandle::handle_descriptor`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_controls_i_platform_handle_handle_descriptor(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
-
-// Calls `ferroui_controls::platform::IPlatformHandle::equals`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_controls_i_platform_handle_equals(FerroHandle this, FerroHandle other, bool* out);
-
-// Calls `ferroui_controls::platform::INativePlatformHandleSurface::size`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_i_native_platform_handle_surface_size(FerroHandle this, FerroBasePixelSize* out);
-
-// Calls `ferroui_controls::platform::INativePlatformHandleSurface::scaling`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_i_native_platform_handle_surface_scaling(FerroHandle this, double* out);
 
 // Calls `ferroui_controls::platform::IPopupImpl::popup_positioner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -6790,10 +6766,6 @@ FerroStatus ferro_platform_feedback_set_feedback_type(FerroHandle control, int32
 // Calls `ferroui_controls::PlatformFeedback::get_feedback_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_platform_feedback_get_feedback_type(FerroHandle control, int32_t* out);
-
-// Calls `ferroui_controls::platform::PlatformHandle::new`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_controls_platform_handle_new(int64_t handle, bool has_descriptor, const char* descriptor, int64_t descriptor_length, FerroHandle* out);
 
 // Calls `ferroui_controls::platform::PlatformManager::designer_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -24697,6 +24669,30 @@ FerroStatus ferro_visual_transition_storyboard(FerroHandle object, FerroHandle* 
 // Calls `ferroui_controls::VisualTransition::set_storyboard`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_transition_set_storyboard(FerroHandle object, FerroHandle value);
+
+// Calls `ferroui_controls::platform::IPlatformHandle::handle`. Returns FERRO_OK, or a negative status with the message in `ferro_last_error`. UI thread only.
+//
+// Calls `ferroui_controls::platform::IPlatformHandle::handle`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_controls_i_platform_handle_handle(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_controls::platform::IPlatformHandle::handle_descriptor`. Returns FERRO_OK, or a negative status with the message in `ferro_last_error`. UI thread only.
+//
+// Calls `ferroui_controls::platform::IPlatformHandle::handle_descriptor`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_controls_i_platform_handle_handle_descriptor(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_controls::platform::IPlatformHandle::equals`. Returns FERRO_OK, or a negative status with the message in `ferro_last_error`. UI thread only.
+//
+// Calls `ferroui_controls::platform::IPlatformHandle::equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_controls_i_platform_handle_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_controls::platform::PlatformHandle::new`. Returns FERRO_OK, or a negative status with the message in `ferro_last_error`. Any thread.
+//
+// Calls `ferroui_controls::platform::PlatformHandle::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_controls_platform_handle_new(int64_t handle, bool has_descriptor, const char* descriptor, int64_t descriptor_length, FerroHandle* out);
 
 // Subscribes `function` to the routed event `Click` of a `Button` (event ID 6, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
 //

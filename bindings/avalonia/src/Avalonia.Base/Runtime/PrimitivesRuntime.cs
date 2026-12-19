@@ -1582,6 +1582,11 @@ namespace Avalonia.Media
     public partial class FontFamily
     {
         private readonly string _name;
+
+        /// <summary>The families as the native font manager finds them: a family of a registered collection keeps
+        /// its collection (<c>fonts:App#Roboto</c>), without which the name would be looked up in the system fonts.</summary>
+        internal string NativeName { get; }
+
         public static FontFamily Default { get; } = new(DefaultFontFamilyName);
 
         public FontFamily(string name) : this(null, name) { }
@@ -1595,6 +1600,7 @@ namespace Avalonia.Media
 
             var parts = name.Split(',', StringSplitOptions.TrimEntries);
             var cleanNames = new string[parts.Length];
+            var nativeNames = new string[parts.Length];
             Uri? firstSource = null;
             for (int i = 0; i < parts.Length; i++)
             {
@@ -1605,14 +1611,17 @@ namespace Avalonia.Media
                     var pathPart = seg[..hash].Trim();
                     var inner = seg[(hash + 1)..].Trim();
                     cleanNames[i] = inner;
+                    nativeNames[i] = pathPart.StartsWith("fonts:", StringComparison.OrdinalIgnoreCase) ? pathPart + "#" + inner : inner;
                     if (i == 0 && pathPart.Length > 0 && Uri.TryCreate(pathPart, UriKind.RelativeOrAbsolute, out var u))
                         firstSource = u;
                 }
                 else
                 {
                     cleanNames[i] = seg;
+                    nativeNames[i] = seg;
                 }
             }
+            NativeName = string.Join(", ", nativeNames);
 
             FamilyNames = Fonts.FamilyNameCollection.FromNames(cleanNames);
             _name = FamilyNames.PrimaryFamilyName;

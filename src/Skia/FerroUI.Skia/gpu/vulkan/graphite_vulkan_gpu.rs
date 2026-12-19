@@ -45,6 +45,7 @@ const GRAPHITE_IMAGE_USAGE: u32 = vk::ImageUsageFlags::INPUT_ATTACHMENT.as_raw()
 pub struct GraphiteVulkanSkiaGpu {
     vulkan: Rc<dyn IVulkanPlatformGraphicsContext>,
     gr_context: Rc<GraphiteGrContext>,
+    external_objects: Option<Rc<GraphiteVulkanExternalObjectsFeature>>,
 }
 
 impl GraphiteVulkanSkiaGpu {
@@ -59,8 +60,14 @@ impl GraphiteVulkanSkiaGpu {
         let gr_context = super::graphite_vulkan::make_context_with_budget(&*vulkan, gpu_budget)
             .and_then(|context| GraphiteGrContext::on_vulkan_with_budget(context, gpu_budget));
         current.dispose();
-        let gr_context = gr_context?;
-        Some(Rc::new(Self { vulkan, gr_context: Rc::new(gr_context) }))
+        let gr_context = Rc::new(gr_context?);
+        let features: &dyn IOptionalFeatureProvider = &*vulkan;
+        let external_objects = features
+            .try_get::<dyn ferroui_vulkan::IVulkanContextExternalObjectsFeature>()
+            .map(|feature| {
+                Rc::new(GraphiteVulkanExternalObjectsFeature::new(gr_context.clone(), vulkan.clone(), feature))
+            });
+        Some(Rc::new(Self { vulkan, gr_context, external_objects }))
     }
 
     /// The Vulkan context the GPU renders with.
@@ -90,9 +97,12 @@ impl GraphiteVulkanSkiaGpu {
 }
 
 impl IOptionalFeatureProvider for GraphiteVulkanSkiaGpu {
-    /// No feature: the import of images of other devices is Ganesh's
-    /// (`VulkanSkiaExternalObjectsFeature`), and has no Graphite counterpart yet.
-    fn try_get_feature(&self, _feature_type: TypeId) -> Option<Rc<dyn Any>> {
+    fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IExternalObjectsRenderInterfaceContextFeature>() {
+            let feature: Rc<dyn ferroui_base::platform::IExternalObjectsRenderInterfaceContextFeature> =
+                self.external_objects.clone()?;
+            return Some(Rc::new(feature));
+        }
         None
     }
 }
@@ -333,6 +343,209 @@ impl ISkiaGpuRenderSession for GraphiteVulkanRenderSession {
 
     fn surface_origin(&self) -> SkiaSurfaceOrigin {
         SkiaSurfaceOrigin::TopLeft
+    }
+}
+
+/// External GPU image and semaphore importer for Skia Graphite on Vulkan (`#1759`).
+///
+/// Supports `VulkanOpaquePosixFileDescriptor`, `DmaBufFileDescriptor`, `D3D11TextureNtHandle`,
+/// `D3D11TextureGlobalSharedHandle`, `VulkanOpaqueNtHandle`, `VulkanOpaqueKmtHandle`, and
+/// `AndroidHardwareBuffer` via the underlying `IVulkanContextExternalObjectsFeature`.
+struct GraphiteVulkanExternalObjectsFeature {
+    gr_context: Rc<GraphiteGrContext>,
+    vulkan: Rc<dyn IVulkanPlatformGraphicsContext>,
+    feature: Rc<dyn ferroui_vulkan::IVulkanContextExternalObjectsFeature>,
+}
+
+impl GraphiteVulkanExternalObjectsFeature {
+    fn new(
+        gr_context: Rc<GraphiteGrContext>,
+        vulkan: Rc<dyn IVulkanPlatformGraphicsContext>,
+        feature: Rc<dyn ferroui_vulkan::IVulkanContextExternalObjectsFeature>,
+    ) -> Self {
+        Self { gr_context, vulkan, feature }
+    }
+}
+
+struct GraphiteVulkanImportedSemaphore {
+    inner: RefCell<Option<Rc<dyn ferroui_vulkan::IVulkanExternalSemaphore>>>,
+}
+
+impl ferroui_base::platform::IPlatformRenderInterfaceImportedObject for GraphiteVulkanImportedSemaphore {
+    fn dispose(&self) {
+        if let Some(inner) = self.inner.borrow_mut().take() {
+            inner.dispose();
+        }
+    }
+}
+
+impl ferroui_base::platform::IPlatformRenderInterfaceImportedSemaphore for GraphiteVulkanImportedSemaphore {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+struct GraphiteVulkanImportedImage {
+    gr_context: Rc<GraphiteGrContext>,
+    vulkan: Rc<dyn IVulkanPlatformGraphicsContext>,
+    inner: RefCell<Option<Rc<dyn ferroui_vulkan::IVulkanExternalImage>>>,
+    properties: ferroui_base::platform::PlatformGraphicsExternalImageProperties,
+}
+
+impl GraphiteVulkanImportedImage {
+    fn snapshot_inner(&self) -> Arc<ferroui_base::platform::SharedBitmapImpl> {
+        let inner = self
+            .inner
+            .borrow()
+            .clone()
+            .unwrap_or_else(|| panic!("The imported Graphite Vulkan image has been disposed."));
+        let info = inner.info();
+        let queue_family = self.vulkan.device().graphics_queue_family_index();
+        let backend_texture = super::graphite_backend_texture(&info, queue_family);
+        let color_type = if self.properties.format
+            == ferroui_base::platform::PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm
+        {
+            ColorType::RGBA8888
+        } else {
+            ColorType::BGRA8888
+        };
+        let image = self.gr_context.with_recorder(|recorder| {
+            let wrapped = skia_safe::gpu::graphite::images::wrap_texture(
+                recorder,
+                &backend_texture,
+                color_type,
+                skia_safe::AlphaType::Premul,
+                Some(ColorSpace::new_srgb()),
+            )?;
+            let mut surface = skia_safe::gpu::graphite::surfaces::render_target(
+                recorder,
+                wrapped.image_info(),
+                skia_safe::gpu::Mipmapped::No,
+                None,
+                None,
+            )?;
+            let mut paint = skia_safe::Paint::default();
+            paint.set_blend_mode(skia_safe::BlendMode::Src);
+            let canvas = surface.canvas();
+            if !self.properties.top_left_origin {
+                canvas.translate((0.0, wrapped.height() as f32));
+                canvas.scale((1.0, -1.0));
+            }
+            canvas.draw_image_with_sampling_options(
+                &wrapped,
+                (0.0, 0.0),
+                skia_safe::SamplingOptions::default(),
+                Some(&paint),
+            );
+            skia_safe::gpu::graphite::surfaces::as_image_copy(&surface, None, skia_safe::gpu::Mipmapped::No)
+        });
+        let image = image.unwrap_or_else(|| panic!("Unable to snapshot imported Graphite Vulkan texture."));
+        self.gr_context.flush();
+        Arc::new(crate::immutable_bitmap::ImmutableBitmap::from_image(image, None))
+    }
+}
+
+impl ferroui_base::platform::IPlatformRenderInterfaceImportedObject for GraphiteVulkanImportedImage {
+    fn dispose(&self) {
+        if let Some(inner) = self.inner.borrow_mut().take() {
+            inner.dispose();
+        }
+    }
+}
+
+impl ferroui_base::platform::IPlatformRenderInterfaceImportedImage for GraphiteVulkanImportedImage {
+    fn snapshot_with_keyed_mutex(&self, _acquire_index: u32, _release_index: u32) -> Arc<ferroui_base::platform::SharedBitmapImpl> {
+        self.snapshot_inner()
+    }
+
+    fn snapshot_with_semaphores(
+        &self,
+        wait_for_semaphore: &Rc<dyn ferroui_base::platform::IPlatformRenderInterfaceImportedSemaphore>,
+        signal_semaphore: &Rc<dyn ferroui_base::platform::IPlatformRenderInterfaceImportedSemaphore>,
+    ) -> Arc<ferroui_base::platform::SharedBitmapImpl> {
+        let wait = wait_for_semaphore
+            .as_any()
+            .downcast_ref::<GraphiteVulkanImportedSemaphore>()
+            .and_then(|s| s.inner.borrow().clone())
+            .unwrap_or_else(|| panic!("The semaphore was not imported by GraphiteVulkanSkiaGpu."));
+        let signal = signal_semaphore
+            .as_any()
+            .downcast_ref::<GraphiteVulkanImportedSemaphore>()
+            .and_then(|s| s.inner.borrow().clone())
+            .unwrap_or_else(|| panic!("The semaphore was not imported by GraphiteVulkanSkiaGpu."));
+        wait.submit_wait_semaphore();
+        let bitmap = self.snapshot_inner();
+        signal.submit_signal_semaphore();
+        bitmap
+    }
+
+    fn snapshot_with_timeline_semaphores(
+        &self,
+        _wait_for_semaphore: &Rc<dyn ferroui_base::platform::IPlatformRenderInterfaceImportedSemaphore>,
+        _wait_for_value: u64,
+        _signal_semaphore: &Rc<dyn ferroui_base::platform::IPlatformRenderInterfaceImportedSemaphore>,
+        _signal_value: u64,
+    ) -> Arc<ferroui_base::platform::SharedBitmapImpl> {
+        panic!("Specified method is not supported.");
+    }
+
+    fn snapshot_with_automatic_sync(&self) -> Arc<ferroui_base::platform::SharedBitmapImpl> {
+        self.snapshot_inner()
+    }
+}
+
+impl ferroui_base::platform::IExternalObjectsRenderInterfaceContextFeature for GraphiteVulkanExternalObjectsFeature {
+    fn import_image(
+        &self,
+        handle: Rc<dyn ferroui_base::platform::IPlatformHandle>,
+        properties: ferroui_base::platform::PlatformGraphicsExternalImageProperties,
+    ) -> Rc<dyn ferroui_base::platform::IPlatformRenderInterfaceImportedImage> {
+        let imported = self.feature.import_image(handle, properties.clone());
+        Rc::new(GraphiteVulkanImportedImage {
+            gr_context: self.gr_context.clone(),
+            vulkan: self.vulkan.clone(),
+            inner: RefCell::new(Some(imported)),
+            properties,
+        })
+    }
+
+    fn import_semaphore(
+        &self,
+        handle: Rc<dyn ferroui_base::platform::IPlatformHandle>,
+    ) -> Rc<dyn ferroui_base::platform::IPlatformRenderInterfaceImportedSemaphore> {
+        Rc::new(GraphiteVulkanImportedSemaphore {
+            inner: RefCell::new(Some(self.feature.import_semaphore(handle))),
+        })
+    }
+
+    fn import_shared_image(
+        &self,
+        _image: Arc<dyn ferroui_base::rendering::composition::ICompositionImportableSharedGpuContextImage>,
+    ) -> Rc<dyn ferroui_base::platform::IPlatformRenderInterfaceImportedImage> {
+        panic!("Specified method is not supported.");
+    }
+
+    fn get_synchronization_capabilities(
+        &self,
+        image_handle_type: &str,
+    ) -> ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities {
+        self.feature.get_synchronization_capabilities(image_handle_type)
+    }
+
+    fn device_uuid(&self) -> Option<Vec<u8>> {
+        self.feature.device_uuid()
+    }
+
+    fn device_luid(&self) -> Option<Vec<u8>> {
+        self.feature.device_luid()
+    }
+
+    fn supported_image_handle_types(&self) -> Vec<String> {
+        self.feature.supported_image_handle_types()
+    }
+
+    fn supported_semaphore_types(&self) -> Vec<String> {
+        self.feature.supported_semaphore_types()
     }
 }
 

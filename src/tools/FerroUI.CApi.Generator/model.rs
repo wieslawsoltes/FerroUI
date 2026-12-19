@@ -70,6 +70,16 @@ pub fn extract(root: &Path) -> Result<Extraction, String> {
                 .map(|warning| format!("{}: {warning}", api.info.ident)),
         );
     }
+    // `ferroui-geometry` was extracted out of `ferroui-base` with full `pub use` re-exports
+    // (Track 7 / #1775). Fold its items into `ferroui_base` so every `FerroBase*` geometry C ABI
+    // function keeps its area, header, and stable ID.
+    if let (Some(geom_idx), Some(base_idx)) = (
+        workspace.crate_index("ferroui_geometry"),
+        workspace.crate_index("ferroui_base"),
+    ) {
+        let geom_items = std::mem::take(&mut items[geom_idx]);
+        items[base_idx].extend(geom_items);
+    }
     // The typed functions of the areas (#2096): their files, and the status of what they cover.
     let hand_written = hand_written_names(root, &workspace, &items);
     // The routed events of the classes, with the IDs the generic calls give them.

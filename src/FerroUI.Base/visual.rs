@@ -1342,7 +1342,7 @@ impl Visual {
     // --- properties -------------------------------------------------------
 
     /// The bounds of the control relative to its parent.
-    #[inline]
+    #[inline(always)]
     pub fn bounds(&self) -> Rect {
         self.bounds.get()
     }
@@ -1359,6 +1359,39 @@ impl Visual {
             bump_deferred_geometry_version();
         }
         self.set_and_raise_cell(Self::bounds_property(), &self.bounds, value);
+    }
+
+    /// O(1) compositor-only bounds translation for `ScrollContentPresenter` (#757): materializes
+    /// a pixel-snapped `CompositionVisual` on this content host if needed, updates its bounds and
+    /// compositor offset directly, and skips re-arranging any descendant rows.
+    #[doc(hidden)]
+    pub fn apply_scroll_offset_fast_path(&self, new_bounds: Rect) -> bool {
+        let Some(comp) = self.composition_visual() else {
+            return false;
+        };
+        if !comp.is_pixel_snapping_enabled() {
+            comp.set_is_pixel_snapping_enabled(true);
+        }
+        let old = self.bounds.get();
+        if old != new_bounds {
+            self.bounds.set(new_bounds);
+            bump_geometry_version();
+            if self.elided_state.get() & (ELIDED_DEFERRED_OFFSCREEN | ELIDED_HAS_DEFERRED) != 0 {
+                bump_deferred_geometry_version();
+            }
+            // Directly push the updated offset on the dedicated container visual so even
+            // synchronous inspection sees the new offset immediately, then queue a lightweight
+            // properties-dirty sync (no re-record, no child walk).
+            let offset = self.composition_offset(false);
+            if comp.offset() != offset {
+                comp.set_offset(offset);
+            }
+            if let Some(source) = self.presentation_source() {
+                source.renderer().add_dirty_properties(self);
+            }
+            self.raise_direct_property_changed(Self::bounds_property(), &old, &new_bounds);
+        }
+        true
     }
 
     /// The answer of a class that overrides `render` and not `resize_changes_drawing`: a
@@ -1757,7 +1790,7 @@ impl Visual {
     /// [`composition_item_placement`](Self::composition_item_placement) keeps for the visuals
     /// below it: both give the same number, to the last bit.
     pub(crate) fn composition_offset(&self, mark: bool) -> crate::Vector3D {
-        let bounds = self.bounds.get();
+        let bounds = self.bounds();
         let (x, y) = self.visual_parent().map_or((0.0, 0.0), |parent| parent.elided_origin(mark));
         crate::Vector3D::new(x + bounds.x, y + bounds.y, 0.0)
     }
@@ -1772,7 +1805,7 @@ impl Visual {
         if mark {
             self.elided_state.set(self.elided_state.get() | ELIDED_OFFSET_THROUGH);
         }
-        let position = self.bounds.get();
+        let position = self.bounds();
         (x + position.x, y + position.y)
     }
 
@@ -1787,7 +1820,7 @@ impl Visual {
     ) -> Option<(Ref<Visual>, (f64, f64))> {
         placements.validate();
         let (holder, x, y) = Self::placement_below(&self.visual_parent()?, placements)?;
-        let bounds = self.bounds.get();
+        let bounds = self.bounds();
         let offset = (x + bounds.x, y + bounds.y);
         debug_assert!(
             self.nearest_composition_ancestor().is_some_and(|ancestor| ancestor.ptr_eq(&holder))
@@ -1819,7 +1852,7 @@ impl Visual {
         // the mark does: the mark is taken away where the entries are dropped (the visual gets a
         // composition visual, or leaves its tree).
         visual.elided_state.set(visual.elided_state.get() | ELIDED_OFFSET_THROUGH);
-        let position = visual.bounds.get();
+        let position = visual.bounds();
         let (x, y) = (x + position.x, y + position.y);
         placements.below.insert(key, (holder.clone(), x, y));
         Some((holder, x, y))
@@ -1832,7 +1865,7 @@ impl Visual {
     /// composition visual ([`elided_origin`](Self::elided_origin)): the walk down the visuals
     /// that moved carries it, so no visual walks up for it (section 9.47).
     fn synchronize_composition_offset(&self, origin: (f64, f64)) {
-        let bounds = self.bounds.get();
+        let bounds = self.bounds();
         let offset = (origin.0 + bounds.x, origin.1 + bounds.y);
         debug_assert!(
             self.composition_offset(false) == crate::Vector3D::new(offset.0, offset.1, 0.0),
@@ -1879,7 +1912,7 @@ impl Visual {
             if !has_composition_visual && child.elided_state.get() & ELIDED_OFFSET_THROUGH != 0 {
                 // As `elided_origin` adds them: nothing for a visual out of the tree.
                 let below = if child.is_attached_to_visual_tree() {
-                    let position = child.bounds.get();
+                    let position = child.bounds();
                     (origin.0 + position.x, origin.1 + position.y)
                 } else {
                     (0.0, 0.0)
@@ -2079,7 +2112,7 @@ impl Visual {
             {
                 return None;
             }
-            let hbounds = holder.bounds.get();
+            let hbounds = holder.bounds();
             if hbounds.width <= 0.0 || hbounds.height <= 0.0 {
                 return None;
             }
@@ -2088,7 +2121,7 @@ impl Visual {
             Some((-pad_x, -pad_y, hbounds.width + pad_x, hbounds.height + pad_y))
         });
         let (min_x, min_y, max_x, max_y) = clip_rect?;
-        let vbounds = self.bounds.get();
+        let vbounds = self.bounds();
         if x + vbounds.width < min_x || x > max_x || y + vbounds.height < min_y || y > max_y {
             Some(holder)
         } else {
@@ -2154,7 +2187,7 @@ impl Visual {
     /// The size the drawing of the visual is clipped to as an item.
     pub(crate) fn composition_item_clip(&self) -> Option<(f64, f64)> {
         self.clip_to_bounds().then(|| {
-            let bounds = self.bounds.get();
+            let bounds = self.bounds();
             (bounds.width, bounds.height)
         })
     }

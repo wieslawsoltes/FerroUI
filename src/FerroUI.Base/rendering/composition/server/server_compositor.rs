@@ -259,6 +259,8 @@ pub struct ServerCompositor {
     diagnostic_text_renderer: RefCell<Option<Rc<super::DiagnosticTextRenderer>>>,
     _context_subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
     context_change_handler: RefCell<Option<Arc<dyn Fn(super::super::RenderContextState) + Send + Sync>>>,
+    /// Hard-capped 64 MiB LRU cache of settled static visual subtrees (`#821`).
+    subtree_cache: RefCell<super::SubtreeSurfaceCache>,
 }
 
 impl ServerCompositor {
@@ -329,6 +331,7 @@ impl ServerCompositor {
             diagnostic_text_renderer: RefCell::new(None),
             _context_subscriptions: RefCell::new(Vec::new()),
             context_change_handler: RefCell::new(None),
+            subtree_cache: RefCell::new(super::SubtreeSurfaceCache::default()),
         });
         let weak = Rc::downgrade(&compositor);
         let disposed = compositor.render_interface.context_disposed(move || {
@@ -344,6 +347,11 @@ impl ServerCompositor {
         });
         *compositor._context_subscriptions.borrow_mut() = vec![disposed.detach(), created.detach()];
         compositor
+    }
+
+    /// Hard-capped 64 MiB LRU cache of settled static visual subtrees (`#821`).
+    pub fn subtree_cache(&self) -> &RefCell<super::SubtreeSurfaceCache> {
+        &self.subtree_cache
     }
 
     /// The object pools of the tree walks.
@@ -459,7 +467,15 @@ impl ServerCompositor {
 
     fn apply_pending_batches(&self) {
         let mut had_batches = false;
-        while let Some(mut batch) = self.batches.dequeue() {
+        // Take only the batches already waiting at the start of this tick before calling
+        // `notify_accepted()`. Notifying inside `while let Some(batch) = self.batches.dequeue()`
+        // lets a UI thread that finishes the next frame faster than deserialization enqueue
+        // another batch before this loop exits, starving rendering and dropping frames.
+        let mut queued = smallvec::SmallVec::<[_; 2]>::new();
+        while let Some(batch) = self.batches.dequeue() {
+            queued.push(batch);
+        }
+        for mut batch in queued {
             // The batch belongs to this frame from here on: the thread of
             // the compositor may start on the next one.
             batch.batch.notify_accepted();
@@ -944,6 +960,14 @@ impl ServerCompositor {
 
     /// Trims GPU texture caches, scratch surfaces, and internal pools on the render thread.
     pub fn trim_memory(&self, level: crate::platform::MemoryTrimLevel) {
+        match level {
+            crate::platform::MemoryTrimLevel::Idle => {
+                self.subtree_cache.borrow_mut().trim_inactive(120);
+            }
+            crate::platform::MemoryTrimLevel::Background | crate::platform::MemoryTrimLevel::Critical => {
+                self.subtree_cache.borrow_mut().clear();
+            }
+        }
         let Some(backend) = self.render_interface.existing_backend_context() else {
             return;
         };
@@ -965,6 +989,7 @@ impl ServerCompositor {
     }
 
     pub fn reset_all_gpu_resources(&self) {
+        self.subtree_cache.borrow_mut().clear();
         let targets = self.active_targets.borrow().clone();
         for target in targets {
             target.reset_render_target();
@@ -997,6 +1022,7 @@ impl ServerCompositor {
     /// Not from upstream, where these objects are finalized by the garbage
     /// collector, on the thread of the context.
     pub fn release_gpu_resources(&self) {
+        self.subtree_cache.borrow_mut().clear();
         if self.render_interface.existing_backend_context().is_none() {
             return;
         }

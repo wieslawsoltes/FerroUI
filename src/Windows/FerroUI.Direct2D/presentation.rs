@@ -6,7 +6,6 @@ use ferroui_base::{
     platform::{surfaces::IPlatformRenderSurface, *},
     PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError, Vector,
 };
-use ferroui_controls::platform::INativePlatformHandleSurface;
 use std::{
     any::{Any, TypeId},
     cell::RefCell,

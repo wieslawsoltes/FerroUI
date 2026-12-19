@@ -1084,6 +1084,20 @@ pub unsafe extern "C" fn ferro_vello_framebuffer_render_target_from_render_targe
     })
 }
 
+/// Calls `ferroui_vello::VelloPath::id` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_path_id(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vello::VelloPath, _>(this, |receiver| {
+            let result = ::ferroui_vello::VelloPath::id(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_vello::VelloPath::empty` (generated; see `include/ferroui_vello.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_vello_path_empty(out: *mut FerroHandle) -> FerroStatus {
@@ -1482,6 +1496,21 @@ pub unsafe extern "C" fn ferro_vello_options_rendering_mode_order(this: FerroHan
 pub extern "C" fn ferro_vello_platform_initialize() -> FerroStatus {
     shim::run(|| {
         ::ferroui_vello::VelloPlatform::initialize();
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::VelloPlatform::create_standalone` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_platform_create_standalone(options: FerroHandle, out: *mut FerroHandle, out_: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let out_ = unsafe { shim::out(out_) }?;
+        let options = ::ferroui_capi_base::opaque::clone_value::<::ferroui_vello::VelloOptions>(options)?;
+        let result = ::ferroui_vello::VelloPlatform::create_standalone(options);
+        let tuple_result = result;
+        { let result = tuple_result.0; out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformRenderInterface>(result)); }
+        { let result = tuple_result.1; out_.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::IFontManagerImpl>(result)); }
         Ok(())
     })
 }

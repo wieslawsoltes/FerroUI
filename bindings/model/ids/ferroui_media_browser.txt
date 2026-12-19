@@ -19,3 +19,4 @@
 18	method ferroui_media_browser::BrowserFrameStream::has_pending_frame_work
 19	method ferroui_media_browser::PendingWebGlFrame::poll
 20	method ferroui_media_browser::PendingWebGlFrame::finish
+21	struct ferroui_media_browser::BrowserTextureImporter

@@ -18,6 +18,8 @@ mod typography_tests;
 mod harf_buzz_typeface;
 mod hb;
 
-pub use harf_buzz_application_extensions::{HarfBuzzApplicationExtensions, HarfBuzzPlatform};
+#[cfg(feature = "app-builder")]
+pub use harf_buzz_application_extensions::HarfBuzzApplicationExtensions;
+pub use harf_buzz_application_extensions::HarfBuzzPlatform;
 pub use harf_buzz_text_shaper::HarfBuzzTextShaper;
 pub use harf_buzz_typeface::HarfBuzzTypeface;

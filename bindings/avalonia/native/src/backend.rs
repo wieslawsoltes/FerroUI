@@ -399,6 +399,8 @@ pub extern "C" fn ferro_avalonia_set_theme(theme: i32) -> FerroStatus {
     FERRO_OK
 }
 
+// Each system returns its own window system above the fallbacks.
+#[allow(unreachable_code)]
 fn resolve_windowing_auto() -> i32 {
     if let Ok(env) = std::env::var("FERROUI_WINDOWING") {
         match env.trim().to_ascii_lowercase().as_str() {
@@ -1743,6 +1745,21 @@ pub extern "C" fn ferro_avalonia_element_arrange(
     }))
     .map(|_| FERRO_OK)
     .unwrap_or(ferroui_capi::FERRO_ERROR)
+}
+
+/// Runs the pending layout of the window or root an element is in (`Layoutable::update_layout`), without
+/// running any other job of the dispatcher. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_element_update_layout(handle: FerroHandle) -> FerroStatus {
+    let Some(obj) = object_of(handle) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let Some(lay) = obj.cast::<Layoutable>() else {
+        return FERRO_TYPE_MISMATCH;
+    };
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| lay.update_layout()))
+        .map(|_| FERRO_OK)
+        .unwrap_or(ferroui_capi::FERRO_ERROR)
 }
 
 /// Reads the current layout `Bounds` (`x, y, width, height`) of any `Visual` handle.

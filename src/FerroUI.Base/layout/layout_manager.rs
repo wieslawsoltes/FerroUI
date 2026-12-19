@@ -1,5 +1,6 @@
 use rustc_hash::FxHashMap;
 use super::layout_queue::LayoutQueue;
+use super::window_layout_arena;
 use super::{
     BringIntoViewRequest, EffectiveViewportChangedEventArgs, IBringIntoViewLayoutManager, ILayoutManager, ILayoutRoot,
     Layoutable,
@@ -21,6 +22,18 @@ const MAX_PASSES: i32 = 10;
 struct EffectiveViewportChangedListener {
     listener: Ref<Layoutable>,
     viewport: Cell<Option<Rect>>,
+    arena_id: u16,
+    layout_node: Cell<window_layout_arena::LayoutNodeId>,
+}
+
+impl Drop for EffectiveViewportChangedListener {
+    fn drop(&mut self) {
+        let node_id = self.layout_node.replace(window_layout_arena::LayoutNodeId::NONE);
+        if node_id.is_some() {
+            window_layout_arena::unregister_viewport_listener(self.arena_id, node_id);
+            window_layout_arena::free_node(node_id);
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -34,6 +47,13 @@ enum ArrangeResult {
 pub struct LayoutManager {
     this: Weak<LayoutManager>,
     owner: Weak<dyn ILayoutRoot>,
+    /// Dedicated per-window SoA `WindowLayoutArena` identifier (`0` after disposal).
+    arena_id: Cell<u16>,
+    /// Inline fast-path flag mirroring `!effective_viewport_changed_listeners.is_empty()` to avoid
+    /// TLS or `RefCell` lookups on every layout pass.
+    has_viewport_listeners: Cell<bool>,
+    /// Last `visual::geometry_version()` at which every viewport listener was evaluated cleanly.
+    last_viewport_geometry_version: Cell<Option<u64>>,
     to_measure: RefCell<LayoutQueue<Ref<Layoutable>>>,
     to_arrange: RefCell<LayoutQueue<Ref<Layoutable>>>,
     to_arrange_after_measure: RefCell<Vec<Ref<Layoutable>>>,
@@ -58,9 +78,13 @@ pub struct LayoutManager {
 impl LayoutManager {
     /// Creates a layout manager for a layout root.
     pub fn new(owner: Weak<dyn ILayoutRoot>) -> Rc<Self> {
+        let arena_id = window_layout_arena::alloc_window_arena();
         Rc::new_cyclic(|this| Self {
             this: this.clone(),
             owner,
+            arena_id: Cell::new(arena_id),
+            has_viewport_listeners: Cell::new(false),
+            last_viewport_geometry_version: Cell::new(None),
             to_measure: RefCell::new(LayoutQueue::new(|v| !v.is_measure_valid())),
             to_arrange: RefCell::new(LayoutQueue::new(|v| !v.is_arrange_valid())),
             to_arrange_after_measure: RefCell::new(Vec::new()),
@@ -333,13 +357,20 @@ impl LayoutManager {
     }
 
     fn raise_effective_viewport_changed(&self) -> bool {
+        if !self.has_effective_viewport_listeners() {
+            return false;
+        }
+        let initial_version = crate::visual::geometry_version();
+        if self.last_viewport_geometry_version.get() == Some(initial_version) {
+            return false;
+        }
         let start_count = self.to_measure.borrow().count() + self.to_arrange.borrow().count();
 
         // The viewports of the ancestors the listeners share are computed once in the pass while
         // nothing they are computed from changes (a handler of the event may change it, so the
         // version of the geometry is checked before each listener).
         let (mut listeners, mut ancestors) = std::mem::take(&mut *self.effective_viewport_scratch.borrow_mut());
-        let mut version = crate::visual::geometry_version();
+        let mut version = initial_version;
 
         listeners.extend(self.effective_viewport_changed_listeners.borrow().iter().cloned());
         for l in &listeners {
@@ -361,7 +392,13 @@ impl LayoutManager {
         ancestors.clear();
         *self.effective_viewport_scratch.borrow_mut() = (listeners, ancestors);
 
-        start_count != self.to_measure.borrow().count() + self.to_arrange.borrow().count()
+        let dirty = start_count != self.to_measure.borrow().count() + self.to_arrange.borrow().count();
+        if !dirty && crate::visual::geometry_version() == initial_version {
+            self.last_viewport_geometry_version.set(Some(initial_version));
+        } else {
+            self.last_viewport_geometry_version.set(None);
+        }
+        dirty
     }
 
     /// `CalculateEffectiveViewport` with the viewports of the ancestors in `ancestors` (by
@@ -588,15 +625,24 @@ impl ILayoutManager for LayoutManager {
     }
 
     fn register_effective_viewport_listener(&self, control: &Layoutable) {
-        self.effective_viewport_changed_listeners
-            .borrow_mut()
-            .push(Rc::new(EffectiveViewportChangedListener { listener: control.to_ref(), viewport: Cell::new(None) }));
+        let arena_id = self.arena_id.get();
+        let node_id = window_layout_arena::ensure_node_in_arena(window_layout_arena::LayoutNodeId::NONE, arena_id);
+        window_layout_arena::register_viewport_listener(arena_id, node_id);
+        self.effective_viewport_changed_listeners.borrow_mut().push(Rc::new(EffectiveViewportChangedListener {
+            listener: control.to_ref(),
+            viewport: Cell::new(None),
+            arena_id,
+            layout_node: Cell::new(node_id),
+        }));
+        self.has_viewport_listeners.set(true);
+        self.last_viewport_geometry_version.set(None);
     }
 
     fn unregister_effective_viewport_listener(&self, control: &Layoutable) {
-        self.effective_viewport_changed_listeners
-            .borrow_mut()
-            .retain(|l| !std::ptr::eq(&*l.listener as *const Layoutable, control as *const Layoutable));
+        let mut listeners = self.effective_viewport_changed_listeners.borrow_mut();
+        listeners.retain(|l| !std::ptr::eq(&*l.listener as *const Layoutable, control as *const Layoutable));
+        self.has_viewport_listeners.set(!listeners.is_empty());
+        self.last_viewport_geometry_version.set(None);
     }
 
     fn dispose(&self) {
@@ -604,10 +650,35 @@ impl ILayoutManager for LayoutManager {
         self.to_measure.borrow_mut().dispose();
         self.to_arrange.borrow_mut().dispose();
         *self.bring_into_view_requests.borrow_mut() = None;
+        self.effective_viewport_changed_listeners.borrow_mut().clear();
+        self.has_viewport_listeners.set(false);
+        self.last_viewport_geometry_version.set(None);
+        let arena_id = self.arena_id.replace(0);
+        if arena_id != 0 {
+            window_layout_arena::drop_window_arena(arena_id);
+        }
     }
 
     fn as_bring_into_view_layout_manager(&self) -> Option<&dyn IBringIntoViewLayoutManager> {
         Some(self)
+    }
+
+    fn layout_arena_id(&self) -> u16 {
+        self.arena_id.get()
+    }
+
+    #[inline(always)]
+    fn has_effective_viewport_listeners(&self) -> bool {
+        self.has_viewport_listeners.get()
+    }
+}
+
+impl Drop for LayoutManager {
+    fn drop(&mut self) {
+        let arena_id = self.arena_id.replace(0);
+        if arena_id != 0 {
+            window_layout_arena::drop_window_arena(arena_id);
+        }
     }
 }
 

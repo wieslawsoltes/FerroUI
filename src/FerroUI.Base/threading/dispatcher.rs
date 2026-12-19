@@ -1,6 +1,7 @@
 use std::any::Any;
 use std::cell::{Cell, RefCell};
-use std::collections::{BTreeMap, HashMap};
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, BinaryHeap, HashMap};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
@@ -46,8 +47,12 @@ pub(crate) struct DispatcherLocal {
     pub(crate) jobs: RefCell<HashMap<u64, LocalCallback>>,
     /// Results of completed local operations that have not been taken yet.
     pub(crate) results: RefCell<HashMap<u64, Box<dyn Any>>>,
-    pub(crate) timers: RefCell<Vec<Rc<DispatcherTimer>>>,
-    pub(crate) timers_version: Cell<i64>,
+    /// Active scheduled timers keyed by raw pointer identity, storing `(generation, timer)`.
+    pub(crate) timers: RefCell<HashMap<usize, (u64, Rc<DispatcherTimer>)>>,
+    /// Min-heap of `(due_time_in_ms, generation, timer_ptr)` for O(1) amortized next-due lookup
+    /// and O(log N) insertion/promotion. Stale entries are lazily skipped via `generation`.
+    pub(crate) timer_heap: RefCell<BinaryHeap<Reverse<(i64, u64, usize)>>>,
+    pub(crate) next_timer_gen: Cell<u64>,
     pub(crate) shutdown_started: HandlerList<dyn Fn(&Arc<Dispatcher>)>,
     pub(crate) shutdown_finished: HandlerList<dyn Fn(&Arc<Dispatcher>)>,
     pub(crate) unhandled_exception: HandlerList<DispatcherUnhandledExceptionEventHandler>,
@@ -73,8 +78,9 @@ impl DispatcherLocal {
             tasks_pruned_at: Cell::new(0),
             jobs: RefCell::new(HashMap::new()),
             results: RefCell::new(HashMap::new()),
-            timers: RefCell::new(Vec::new()),
-            timers_version: Cell::new(0),
+            timers: RefCell::new(HashMap::new()),
+            timer_heap: RefCell::new(BinaryHeap::new()),
+            next_timer_gen: Cell::new(1),
             shutdown_started: HandlerList::new(),
             shutdown_finished: HandlerList::new(),
             unhandled_exception: HandlerList::new(),
@@ -426,9 +432,7 @@ impl Dispatcher {
         }
 
         if let Some(shift) = time_shift {
-            for timer in local.timers.borrow().iter() {
-                timer.shift_due_time(shift);
-            }
+            Self::shift_timers_and_rebuild_heap(&local, shift);
         }
     }
 

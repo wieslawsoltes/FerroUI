@@ -5,3 +5,5 @@
 4	struct ferroui_quartz::QuartzRenderInterface
 5	struct ferroui_quartz::QuartzFontManager
 6	struct ferroui_quartz::QuartzTextShaper
+7	constructor ferroui_quartz::QuartzRenderInterface::new
+8	static_method ferroui_quartz::QuartzRenderInterface::create_standalone

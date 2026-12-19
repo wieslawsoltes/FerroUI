@@ -1,7 +1,7 @@
 //! The event loop of the platform over the connection to the server.
 
 pub mod g_lib_dispatcher_impl;
-pub mod glib_dispatcher_impl_base;
+pub use ferroui_linux_common::dispatching::glib_dispatcher_impl_base;
 pub mod i_x11_platform_dispatcher;
 pub mod x11_event_dispatcher;
 pub mod x11_platform_threading;

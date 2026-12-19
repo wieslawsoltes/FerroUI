@@ -297,37 +297,40 @@ their own conversion on the device.
 
 | Backend | Platform | Handle types | Import feature | Test |
 |---|---|---|---|---|
-| Skia (Graphite/Metal) | macOS, iOS | `IOSurfaceRef` | `Skia/gpu/metal/skia_metal_external_objects_feature.rs` | `Skia/gpu/metal/tests.rs`: `an_imported_image_is_copied_between_the_wait_and_the_signal` (Metal device, fake inner feature) |
+| Skia (Graphite/Metal) | macOS, iOS | `IOSurfaceRef` | `Skia/gpu/metal/skia_metal_external_objects_feature.rs` (direct sync + automatic-sync snapshot) | `Skia/gpu/metal/tests.rs`: `an_imported_image_is_copied_between_the_wait_and_the_signal` (Metal device, fake inner feature) |
 | Skia (Ganesh GL) | Linux, Windows (ANGLE), Android | `SharedFrameGlTexture2D` | `Skia/gpu/open_gl/gl_skia_external_objects_feature.rs` | none |
 | Skia (WebGL2) | Browser | `BrowserTransferredVideoFrame`, `SharedFrameGlTexture2D` | same | none in Rust; the catalog media test plays video through this route without naming it |
-| Skia (Vulkan) | Linux | `VulkanOpaquePosixFileDescriptor`; `DmaBufFileDescriptor` when DMA-BUF frames are turned on | `Skia/gpu/vulkan/vulkan_skia_external_objects_feature.rs` | the base crate only: `FerroUI.Vulkan/live_tests.rs`: `the_memory_of_an_image_exported_as_a_file_descriptor_is_imported` (lavapipe in CI); no test of the Skia wrapper or of DMA-BUF |
-| Skia (Vulkan) | Windows | `VulkanOpaqueNtHandle`, `VulkanOpaqueKmtHandle` | same | the base crate only (`the_external_objects_feature_names_what_it_imports`) |
-| Vello | macOS | `IOSurfaceRef` | `Vello/gpu/external_objects.rs` | `Vello/gpu/metal_tests.rs`: `a_shared_frame_is_converted_once_on_the_device_and_its_storage_given_back_after_the_gpu` (Metal device, fake inner feature) |
+| Skia (Vulkan — Ganesh & Graphite) | Linux | `VulkanOpaquePosixFileDescriptor`, `DmaBufFileDescriptor` (enabled by default; opt out via `FERROUI_VULKAN_DMA_BUF=0`) | `Skia/gpu/vulkan/vulkan_skia_external_objects_feature.rs`, `Skia/gpu/vulkan/graphite_vulkan_gpu.rs` | `FerroUI.Vulkan/live_tests.rs`: `the_memory_of_an_image_exported_as_a_file_descriptor_is_imported` (lavapipe in CI) |
+| Skia (Vulkan — Ganesh & Graphite) | Windows | `VulkanOpaqueNtHandle`, `VulkanOpaqueKmtHandle`, `D3D11TextureNtHandle`, `D3D11TextureGlobalSharedHandle` | `Skia/gpu/vulkan/vulkan_skia_external_objects_feature.rs`, `Skia/gpu/vulkan/graphite_vulkan_gpu.rs` | `FerroUI.Vulkan/vulkan_external_objects_feature.rs` unit tests + `the_external_objects_feature_names_what_it_imports` |
+| Skia (Vulkan — Ganesh & Graphite) | Android | `VulkanOpaquePosixFileDescriptor`, `AndroidHardwareBuffer` | `FerroUI.Vulkan/vulkan_external_objects_feature.rs` + Skia Vulkan wrappers | `FerroUI.Vulkan/vulkan_external_objects_feature.rs` unit tests |
+| Vello | macOS | `IOSurfaceRef` (explicit wait/signal + automatic-sync GPU snapshot) | `Vello/gpu/external_objects.rs` | `Vello/gpu/metal_tests.rs`: `a_shared_frame_is_converted_once_on_the_device_and_its_storage_given_back_after_the_gpu` (Metal device, fake inner feature) |
 | Vello | Linux, Windows | `SharedFrameGlTexture2D` | `Vello/gpu/gl_external_objects.rs` | none |
-| Vello | Linux | `DmaBufFileDescriptor` | `Vello/gpu/dma_buf_external_objects.rs` | none |
+| Vello | Linux | `DmaBufFileDescriptor` (enabled by default; opt out via `FERROUI_VELLO_DMA_BUF_IMPORT=0`) | `Vello/gpu/dma_buf_external_objects.rs` | none |
 | Vello | Windows | `D3D11TextureNtHandle` | `Vello/gpu/d3d12_external_objects.rs` | none |
 | Vello | Browser | `BrowserTransferredVideoFrame`, `SharedFrameGlTexture2D` | `Vello/web_gl/external_objects.rs` | none |
 | Direct2D | Windows | `SharedFrameD3D11Texture2D`, `D3D11TextureNtHandle`, `D3D11TextureGlobalSharedHandle` | `Windows/FerroUI.Direct2D/external_objects.rs` | none |
-| Quartz | macOS | `IOSurfaceRef` | `Quartz/external_objects.rs` | `Quartz/external_objects_tests.rs`: `imported_frames_validate_convert_on_gpu_once_and_retire_after_completion` (the conversion; `import_image` itself is not called) |
+| Quartz | macOS | `IOSurfaceRef` (fallible semaphore snapshots + automatic-sync GPU snapshot) | `Quartz/external_objects.rs` | `Quartz/external_objects_tests.rs`: `imported_frames_validate_convert_on_gpu_once_and_retire_after_completion` (the conversion; `import_image` itself is not called) |
 | ProGPU | macOS, iOS | `IOSurfaceRef` | `ProGPU/FerroUI.ProGPU/external_objects.rs` | `ProGPU/FerroUI.ProGPU/media_interop_tests.rs`: `metal_external_objects_import_converts_once_refuses_stale_and_retires_after_gpu` (Metal device, fake inner feature) |
 | ProGPU | Linux, Windows, Android | `SharedFrameGlTexture2D` | `ProGPU/FerroUI.ProGPU/gl_external_objects.rs` | none |
-| ProGPU | Linux, Android | `DmaBufFileDescriptor` | `ProGPU/FerroUI.ProGPU/dma_buf_external_objects.rs` | none |
+| ProGPU | Linux, Android | `DmaBufFileDescriptor`, `AndroidHardwareBuffer` (Android) | `ProGPU/FerroUI.ProGPU/dma_buf_external_objects.rs` | none |
 | ProGPU | Windows | `D3D11TextureNtHandle` | `ProGPU/FerroUI.ProGPU/d3d12_external_objects.rs` | none |
 | ProGPU | Browser | `BrowserTransferredVideoFrame` | `ProGPU/FerroUI.ProGPU/browser_external_objects.rs` | none |
 | Shared Metal feature | macOS | `IOSurfaceRef` | `FerroUI.Native/metal.rs` | inline: `an_io_surface_is_imported_with_the_format_of_the_image`, `a_handle_that_is_not_an_io_surface_is_not_imported_as_an_image` (headless, logged device) |
 | Shared Metal feature | iOS | `IOSurfaceRef` | `iOS/FerroUI.iOS/metal/external_frames.rs` | none |
 
-No backend imports an Android `AHardwareBuffer`. No test imports a real IOSurface through a
-backend on a real GPU: the Metal tests above use a fake inner feature.
+On Android, `KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER` is wired into
+`FerroUI.Vulkan` (`VK_ANDROID_external_memory_android_hardware_buffer`) and `FerroUI.ProGPU`.
+Hardware validation on a physical Android device and real-GPU IOSurface end-to-end tests remain
+follow-up runtime verification items.
 
 ### What WebView2 and PdfView need
 
 | Producer | Handle type | Backends that import it | Gaps |
 |---|---|---|---|
-| WebView2 on Windows (#1752) | `D3D11TextureNtHandle` | Direct2D, Vello (D3D12), ProGPU (D3D12); Skia through the ANGLE import of ferroui-media-windows (GL) | Skia on Vulkan takes no D3D11 handle |
-| WebView2 on Linux (#1753) | `DmaBufFileDescriptor` | Vello, ProGPU, Skia on Vulkan (when turned on); Skia GL through the EGL import of ferroui-media-linux | tests of every cell |
-| WebView2 on Android (#1754) | external GLES texture converted to `SharedFrameGlTexture2D` (a `SurfaceTexture` of ferroui-media-android; no new handle type) | Skia GL, ProGPU GL through ferroui-media-android | `AHardwareBuffer` in any backend; Vello on Android (the engine reports `Embedded` there) |
-| WebView2 on macOS and iOS (#1755) | `IOSurfaceRef` | Skia (Graphite), Vello (macOS), Quartz, ProGPU | Vello on iOS; a test with a real IOSurface |
+| WebView2 on Windows (#1752) | `D3D11TextureNtHandle` | Direct2D, Vello (D3D12), ProGPU (D3D12), Skia Vulkan (Ganesh & Graphite); Skia GL through the ANGLE import of ferroui-media-windows | GPU integration test for Skia Vulkan D3D11 import |
+| WebView2 on Linux (#1753) | `DmaBufFileDescriptor` | Vello (default-on), ProGPU, Skia Vulkan (default-on); Skia GL through the EGL import of ferroui-media-linux | GPU integration tests per cell |
+| WebView2 on Android (#1754) | external GLES texture converted to `SharedFrameGlTexture2D` or `AndroidHardwareBuffer` | Skia GL, ProGPU GL, Skia Vulkan (`AndroidHardwareBuffer`), ProGPU (`AndroidHardwareBuffer`) | Vello on Android (the engine reports `Embedded` there); device emulator tests |
+| WebView2 on macOS and iOS (#1755) | `IOSurfaceRef` | Skia (Graphite & Ganesh, with automatic-sync snapshot), Vello (macOS, with automatic-sync snapshot), Quartz (fallible + automatic-sync snapshot), ProGPU | Vello on iOS; a test with a real IOSurface |
 | PdfView page cache and images (#1757, #1758) | none across APIs: the pages are drawn by the backend into its own textures | every backend | none |
 
 Each gap that a producer needs is closed with that producer, one change per backend, and

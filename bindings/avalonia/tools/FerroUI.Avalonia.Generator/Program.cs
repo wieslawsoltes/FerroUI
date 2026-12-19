@@ -10,7 +10,7 @@ namespace FerroUI.Avalonia.Generator;
 
 /// <summary>
 /// Entry point for the FerroUI.Avalonia automatic 100% API shim generator:
-/// 1. Generates `FerroIds.g.cs` from `bindings/model/ferroui-api.json` (543 classes, 1,159 properties, 103 events).
+/// 1. Reads `bindings/model/ferroui-api.json`; its numbers (`FerroIds.g.cs`) are written by `scripts/generate_avalonia_ids.py`.
 /// 2. Generates `FerroCrates.g.cs` from `bindings/avalonia/model/ferroui-crates.json` (all 184 FerroUI crates).
 /// 3. Generates 100.00% public & protected C# API shim partial files + assembly metadata for every
 ///    Avalonia 12.2.1 assembly, merging cleanly with handcrafted Runtime Kernel files.
@@ -115,10 +115,6 @@ internal static class Program
 
         var ferroModel = FerroApiModel.Load(modelPath);
         int staleCount = 0;
-
-        // 1. Emit FerroIds.g.cs
-        var ferroIdsOut = Path.Combine(avaloniaRoot, "src", "FerroUI.Avalonia.Interop", "Generated", "FerroIds.g.cs");
-        WriteOrCheck(ferroIdsOut, ferroModel.EmitFerroIdsCs(), checkOnly, ref staleCount);
 
         // 2. Emit FerroPublicKeys.g.cs (exact hex public key blobs for InternalsVisibleTo)
         var keysOut = Path.Combine(avaloniaRoot, "src", "FerroUI.Avalonia.Interop", "Generated", "FerroPublicKeys.g.cs");

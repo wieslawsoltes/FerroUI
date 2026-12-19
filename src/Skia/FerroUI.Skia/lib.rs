@@ -48,6 +48,7 @@ mod sk_paint_cache;
 mod sk_round_rect_cache;
 mod sk_text_blob_builder_cache;
 mod skia_backend_context;
+#[cfg(feature = "app-builder")]
 mod skia_application_extensions;
 mod skia_options;
 mod skia_platform;
@@ -83,6 +84,8 @@ pub use locked_framebuffer::LockedFramebuffer;
 pub use metal_libraries::register_metal_libraries;
 pub use picture_render_target::PictureRenderTarget;
 pub use platform_render_interface::PlatformRenderInterface;
+/// Zero-locator alias for [`PlatformRenderInterface`].
+pub type SkiaRenderInterface = PlatformRenderInterface;
 pub use rectangle_geometry_impl::RectangleGeometryImpl;
 pub use render_target_bitmap_impl::RenderTargetBitmapImpl;
 pub use sk_cache_base::SkCacheBase;
@@ -90,6 +93,7 @@ pub use sk_paint_cache::SkPaintCache;
 pub use sk_round_rect_cache::SkRoundRectCache;
 pub use sk_text_blob_builder_cache::SkTextBlobBuilderCache;
 pub use skia_backend_context::SkiaContext;
+#[cfg(feature = "app-builder")]
 pub use skia_application_extensions::SkiaApplicationExtensions;
 pub use skia_options::{
     DEFAULT_FRAME_PIPELINING_BANDS, DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES, MAX_FRAME_PIPELINING_BANDS, SkiaFramePipelining,
