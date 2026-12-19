@@ -1243,6 +1243,7 @@ namespace Avalonia.Controls
                     // Recycle oldest head items if window exceeded maxWindow
                     while (_firstRealized < targetFirst && _firstRealized <= _lastRealized)
                     {
+                        _firstRealizedTop += GetItemHeight(_firstRealized);
                         RecycleIndex(_firstRealized, fromFront: true);
                         _firstRealized++;
                     }
@@ -1264,6 +1265,9 @@ namespace Avalonia.Controls
             UpdateVirtualizationViewport(_lastScrollY, vh);
         }
 
+        /// <summary>Where the first realized row starts, in the content of the scroll viewer.</summary>
+        private double _firstRealizedTop;
+
         private double GetItemHeight(int index)
             => _knownHeights.TryGetValue(index, out var h) && h > 0 ? h : _estimatedItemHeight;
 
@@ -1276,16 +1280,10 @@ namespace Avalonia.Controls
             {
                 var ch = kv.Value.Container.FerroHandle;
                 if (ch == 0) continue;
-                var (_, _, _, bh) = FerroBackendHost.GetElementBounds(ch);
-                if (bh <= 0.5)
+                // The height the panel gives the row: its margin is in it, rounded as the layout rounds it.
+                var (_, total) = FerroBackendHost.GetElementDesiredSize(ch);
+                if (total > 0.5)
                 {
-                    var (_, dh) = FerroBackendHost.GetElementDesiredSize(ch);
-                    bh = dh;
-                }
-                if (bh > 0.5)
-                {
-                    var m = kv.Value.Container.Margin;
-                    double total = bh + m.Top + m.Bottom;
                     _knownHeights[kv.Key] = total;
                     sum += total;
                     measured++;
@@ -1320,31 +1318,45 @@ namespace Avalonia.Controls
 
             SampleRealizedHeights();
 
-            // Estimate first & last visible indices covering [scrollY - buffer, scrollY + viewportH + buffer]
+            // The first row keeps the place it has: the rows above and below it are placed from there by their own
+            // heights. A place worked out from an average height would move with the average, from frame to frame.
             double itemH = Math.Max(4.0, _estimatedItemHeight);
-            double buffer = Math.Max(itemH * 2.0, 48.0);
-            double viewTop = Math.Max(0, _lastScrollY - buffer);
-            double viewBottom = _lastScrollY + _lastViewportH + buffer;
-
-            int newFirst;
-            int newLast;
-
-            if (_hasMeasuredHeight)
+            double viewTop = _lastScrollY;
+            double viewBottom = _lastScrollY + _lastViewportH;
+            int first = _firstRealized;
+            double top = _firstRealizedTop;
+            double realizedBottom = top;
+            for (int i = first; i >= 0 && i <= _lastRealized; i++)
+                realizedBottom += GetItemHeight(i);
+            if (first < 0 || first >= count || viewTop > realizedBottom + _lastViewportH || viewTop < top - _lastViewportH)
             {
-                // Walk cumulative heights if near start or use O(1) division for large offsets
-                newFirst = Math.Clamp((int)Math.Floor(viewTop / itemH), 0, count - 1);
-                int visibleCount = Math.Max(4, (int)Math.Ceiling((viewBottom - viewTop) / itemH) + 2);
-                // Cap to a reasonable maximum window even at micro tile sizes
-                visibleCount = Math.Min(visibleCount, 96);
-                newLast = Math.Clamp(newFirst + visibleCount - 1, newFirst, count - 1);
+                // Nothing realized near the viewport: the place of the row is an estimate, as whole as its height is.
+                first = Math.Clamp((int)Math.Floor(viewTop / itemH), 0, count - 1);
+                top = Math.Round(first * itemH);
             }
-            else
+            while (first > 0 && top > viewTop)
             {
-                // Initial realization before first native layout pass
-                int initialCount = Math.Clamp((int)Math.Ceiling((_lastViewportH + 128.0) / itemH) + 2, 12, 32);
-                newFirst = Math.Clamp((int)Math.Floor(viewTop / itemH), 0, count - 1);
-                newLast = Math.Clamp(newFirst + initialCount - 1, newFirst, count - 1);
+                first--;
+                top -= GetItemHeight(first);
             }
+            while (first < count - 1 && top + GetItemHeight(first) <= viewTop)
+            {
+                top += GetItemHeight(first);
+                first++;
+            }
+            if (first == 0) top = 0;
+
+            // One row more than the heights ask for: a row that was not laid out yet may be lower than the estimate.
+            int last = first;
+            double bottom = top + GetItemHeight(first);
+            while (last < count - 1 && bottom < viewBottom)
+            {
+                last++;
+                bottom += GetItemHeight(last);
+            }
+            int newFirst = first;
+            int newLast = Math.Min(count - 1, _hasMeasuredHeight ? last + 1 : Math.Max(last, first + 11));
+            _firstRealizedTop = Math.Max(0, top);
 
             RealizeRange(newFirst, newLast);
         }
@@ -1362,6 +1374,15 @@ namespace Avalonia.Controls
             int visibleCount = Math.Clamp((int)Math.Ceiling(_lastViewportH / Math.Max(8.0, _estimatedItemHeight)) + 4, 8, 28);
             int newLast = count - 1;
             int newFirst = Math.Max(0, newLast - visibleCount + 1);
+            if (newFirst >= _firstRealized && _firstRealized >= 0 && newFirst <= _lastRealized + 1)
+            {
+                for (int i = _firstRealized; i < newFirst; i++)
+                    _firstRealizedTop += GetItemHeight(i);
+            }
+            else
+            {
+                _firstRealizedTop = Math.Round(newFirst * Math.Max(4.0, _estimatedItemHeight));
+            }
             RealizeRange(newFirst, newLast);
         }
 
@@ -1507,7 +1528,7 @@ namespace Avalonia.Controls
             }
             int count = _sourceList.Count;
             double itemH = Math.Max(4.0, _estimatedItemHeight);
-            double topH = _firstRealized * itemH;
+            double topH = _firstRealizedTop;
             int remainingBelow = Math.Max(0, count - 1 - _lastRealized);
             double botH = remainingBelow * itemH;
             UpdateSpacers(topH, botH);
@@ -2150,7 +2171,8 @@ namespace Avalonia.Controls.Primitives
             var lc = ((ILogical)element).LogicalChildren;
             for (int i = 0; i < lc.Count; i++)
             {
-                if (lc[i] is StyledElement child)
+                // A child that is a visual child too is visited once, below: twice would double the work at every level.
+                if (lc[i] is StyledElement child && !(child is Visual cv && ReferenceEquals(cv.VisualParent, element)))
                     ClearTemplatedParentRecursive(child, owner);
             }
             if (element is Visual v)
@@ -2204,7 +2226,8 @@ namespace Avalonia.Controls.Primitives
             var lc = ((ILogical)element).LogicalChildren;
             for (int i = 0; i < lc.Count; i++)
             {
-                if (lc[i] is StyledElement child)
+                // A child that is a visual child too is visited once, below: twice would double the work at every level.
+                if (lc[i] is StyledElement child && !(child is Visual cv && ReferenceEquals(cv.VisualParent, element)))
                     StyleTemplateSubtreeRecursive(child);
             }
             if (element is Visual v)

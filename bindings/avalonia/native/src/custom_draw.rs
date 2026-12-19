@@ -17,16 +17,17 @@ use crate::backend::cached_solid_brush;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{LayoutableImpl, LayoutableImplExt};
-use ferroui_base::media::immutable::ImmutablePen;
+use ferroui_base::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush, ImmutablePen};
 use ferroui_base::media::{
-    BoxShadows, DrawingContext, FlowDirection, FormattedText, Geometry, IBrush, ImmediateDrawingContext, IPen,
+    BoxShadows, Color, DrawingContext, FlowDirection, FormattedText, Geometry, GradientSpreadMethod, IBrush,
+    ImmediateDrawingContext, IPen,
     PushedState, Typeface,
 };
 use ferroui_base::rendering::scene_graph::ICustomDrawOperation;
 use ferroui_base::utilities::Locale;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_overrides, instantiate, FerroObject, FerroObjectImpl, Matrix, Point, Rect,
-    Ref, RoundedRect, Size, StyledElementImpl, VisualImpl, VisualImplExt,
+    Ref, RelativePoint, RelativeUnit, RoundedRect, Size, StyledElementImpl, VisualImpl, VisualImplExt,
 };
 use ferroui_capi::{
     handle_of, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_OK,
@@ -524,6 +525,91 @@ pub unsafe extern "C" fn ferro_avalonia_ctx_draw_custom(
     .unwrap_or(FERRO_INVALID_STATE)
 }
 
+ferroui_base::ferro_thread_local! {
+    /// The gradient the next filled shape is drawn with, in place of its color.
+    static NEXT_FILL: RefCell<Option<Rc<dyn IBrush>>> = const { RefCell::new(None) };
+    /// The gradients made so far, by their points, spread and stops: a control draws the same ones every frame.
+    static GRADIENTS: RefCell<HashMap<Vec<u64>, Rc<dyn IBrush>>> = RefCell::new(HashMap::new());
+}
+
+/// The most gradients kept for the next frames.
+const GRADIENTS_KEPT: usize = 512;
+
+/// The fill of a shape: the gradient set for it, or the color.
+fn fill_brush(argb: u32) -> Option<Rc<dyn IBrush>> {
+    NEXT_FILL.with(|fill| fill.borrow_mut().take()).or_else(|| solid_brush(argb))
+}
+
+/// Sets the linear gradient the next rectangle, ellipse or path of this context is filled with.
+/// `points` are the start and the end (`x, y, x, y`), each absolute or a share of the shape.
+/// UI thread only.
+///
+/// # Safety
+/// `points` has four values; `offsets` and `argb_colors` have `stop_count` values.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_ctx_fill_linear_gradient(
+    ctx_token: i64,
+    points: *const f64,
+    start_absolute: bool,
+    end_absolute: bool,
+    spread_method: i32,
+    opacity: f64,
+    offsets: *const f64,
+    argb_colors: *const u32,
+    stop_count: i32,
+) -> FerroStatus {
+    if ctx_token >= 0 || points.is_null() || offsets.is_null() || argb_colors.is_null() || !(1..=4096).contains(&stop_count) {
+        return FERRO_INVALID_ARGUMENT;
+    }
+    let count = stop_count as usize;
+    let (points, offsets, colors) = unsafe {
+        (
+            std::slice::from_raw_parts(points, 4),
+            std::slice::from_raw_parts(offsets, count),
+            std::slice::from_raw_parts(argb_colors, count),
+        )
+    };
+    if !opacity.is_finite() || points.iter().chain(offsets).any(|value| !value.is_finite()) {
+        return FERRO_INVALID_ARGUMENT;
+    }
+    let mut key = Vec::with_capacity(6 + 2 * count);
+    key.push(u64::from(start_absolute) | u64::from(end_absolute) << 1 | u64::from(spread_method as u32) << 2);
+    key.push(opacity.to_bits());
+    key.extend(points.iter().chain(offsets).map(|value| value.to_bits()));
+    key.extend(colors.iter().map(|color| u64::from(*color)));
+    let brush = GRADIENTS.with(|gradients| {
+        let mut gradients = gradients.borrow_mut();
+        if let Some(brush) = gradients.get(&key) {
+            return brush.clone();
+        }
+        let unit = |absolute| if absolute { RelativeUnit::Absolute } else { RelativeUnit::Relative };
+        let stops: Vec<_> =
+            offsets.iter().zip(colors).map(|(offset, color)| ImmutableGradientStop::new(*offset, Color::from_uint32(*color))).collect();
+        let spread = match spread_method {
+            1 => GradientSpreadMethod::Reflect,
+            2 => GradientSpreadMethod::Repeat,
+            _ => GradientSpreadMethod::Pad,
+        };
+        let brush: Rc<dyn IBrush> = Rc::new(ImmutableLinearGradientBrush::new(
+            &stops,
+            opacity,
+            None,
+            None,
+            spread,
+            Some(RelativePoint::new(points[0], points[1], unit(start_absolute))),
+            Some(RelativePoint::new(points[2], points[3], unit(end_absolute))),
+            None,
+        ));
+        if gradients.len() >= GRADIENTS_KEPT {
+            gradients.clear();
+        }
+        gradients.insert(key, brush.clone());
+        brush
+    });
+    NEXT_FILL.with(|fill| *fill.borrow_mut() = Some(brush));
+    FERRO_OK
+}
+
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_ctx_draw_rect(
     ctx_token: i64,
@@ -539,7 +625,7 @@ pub extern "C" fn ferro_avalonia_ctx_draw_rect(
 ) -> FerroStatus {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         with_top_ctx(ctx_token, |ctx| {
-            let b = solid_brush(fill_argb);
+            let b = fill_brush(fill_argb);
             let p = solid_pen(stroke_argb, thickness);
             let rect = Rect::new(x, y, w, h);
             let shadows = BoxShadows::default();
@@ -572,7 +658,7 @@ pub extern "C" fn ferro_avalonia_ctx_draw_ellipse(
 ) -> FerroStatus {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         with_top_ctx(ctx_token, |ctx| {
-            let b = solid_brush(fill_argb);
+            let b = fill_brush(fill_argb);
             let p = solid_pen(stroke_argb, thickness);
             ctx.draw_ellipse_at(b.as_ref(), p.as_ref(), Point::new(cx, cy), rx, ry);
             FERRO_OK
@@ -616,8 +702,8 @@ pub unsafe extern "C" fn ferro_avalonia_ctx_draw_path(
     };
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         with_top_ctx(ctx_token, |ctx| {
+            let b = fill_brush(fill_argb);
             if let Ok(geom) = Geometry::parse(svg) {
-                let b = solid_brush(fill_argb);
                 let p = solid_pen(stroke_argb, thickness);
                 ctx.draw_geometry(b.as_ref(), p.as_ref(), &geom);
             }

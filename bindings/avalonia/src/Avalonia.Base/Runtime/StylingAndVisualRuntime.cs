@@ -939,14 +939,12 @@ namespace Avalonia
         public event EventHandler<VisualTreeAttachmentEventArgs>? AttachedToVisualTree;
         public event EventHandler<VisualTreeAttachmentEventArgs>? DetachedFromVisualTree;
 
-        private bool _hasManagedBounds;
-
         public Rect Bounds
         {
             get
             {
-                if (_hasManagedBounds)
-                    return _bounds;
+                // What the native layout gave the element is what is on the screen. The managed layout, whose
+                // text sizes are estimates, only answers for elements the native one has not placed.
                 var h = FerroHandle;
                 if (h != 0 && FerroNative.IsAvailable)
                 {
@@ -958,7 +956,6 @@ namespace Avalonia
             }
             protected set
             {
-                _hasManagedBounds = true;
                 var old = _bounds;
                 _bounds = value;
                 if (old != value)
@@ -1912,6 +1909,28 @@ namespace Avalonia.Media
 
         private static uint PenArgb(IPen? p) => p?.Brush != null ? BrushArgb(p.Brush) : 0u;
 
+        /// <summary>The fill of the next shape: a linear gradient is handed over whole, any other brush as its color.</summary>
+        private uint FillArgb(IBrush? brush)
+        {
+            if (brush is ILinearGradientBrush { GradientStops: { Count: > 0 } stops } gradient)
+            {
+                int n = stops.Count;
+                Span<double> offsets = n <= 16 ? stackalloc double[n] : new double[n];
+                Span<uint> colors = n <= 16 ? stackalloc uint[n] : new uint[n];
+                for (int i = 0; i < n; i++)
+                {
+                    offsets[i] = stops[i].Offset;
+                    colors[i] = stops[i].Color.ToUInt32();
+                }
+                var (start, end) = (gradient.StartPoint, gradient.EndPoint);
+                FerroNative.FillLinearGradient(
+                    _ctx, [start.Point.X, start.Point.Y, end.Point.X, end.Point.Y],
+                    start.Unit == RelativeUnit.Absolute, end.Unit == RelativeUnit.Absolute,
+                    (int)gradient.SpreadMethod, gradient.Opacity, offsets, colors);
+            }
+            return BrushArgb(brush);
+        }
+
         protected override void DrawRectangleCore(IBrush? brush, IPen? pen, RoundedRect rrect, BoxShadows boxShadows = default)
         {
             if (!FerroNative.IsAvailable) return;
@@ -1919,7 +1938,7 @@ namespace Avalonia.Media
             double rx = rrect.RadiiTopLeft.X;
             double ry = rrect.RadiiTopLeft.Y;
             var ring = FerroSharedRing.TryGetExisting();
-            if (ring != null && ring.IsBatching)
+            if (ring != null && ring.IsBatching && brush is not IGradientBrush)
             {
                 if (rx > 0 || ry > 0)
                     ring.EnqueueDrawRoundedRect(_ctx, r.X, r.Y, r.Width, r.Height, rx, ry, BrushArgb(brush), PenArgb(pen), pen?.Thickness ?? 0);
@@ -1928,7 +1947,8 @@ namespace Avalonia.Media
             }
             else
             {
-                FerroNative.DrawRect(_ctx, r.X, r.Y, r.Width, r.Height, rx, ry, BrushArgb(brush), PenArgb(pen), pen?.Thickness ?? 0);
+                FlushRingIfPending();
+                FerroNative.DrawRect(_ctx, r.X, r.Y, r.Width, r.Height, rx, ry, FillArgb(brush), PenArgb(pen), pen?.Thickness ?? 0);
             }
         }
 
@@ -1936,7 +1956,7 @@ namespace Avalonia.Media
         {
             if (!FerroNative.IsAvailable) return;
             FlushRingIfPending();
-            FerroNative.DrawEllipse(_ctx, rect.Center.X, rect.Center.Y, rect.Width * 0.5, rect.Height * 0.5, BrushArgb(brush), PenArgb(pen), pen?.Thickness ?? 0);
+            FerroNative.DrawEllipse(_ctx, rect.Center.X, rect.Center.Y, rect.Width * 0.5, rect.Height * 0.5, FillArgb(brush), PenArgb(pen), pen?.Thickness ?? 0);
         }
 
         protected override void DrawLineCore(IPen pen, Point p1, Point p2)
@@ -1955,11 +1975,11 @@ namespace Avalonia.Media
             {
                 var span = sg.GetUtf8PathSpan();
                 if (!span.IsEmpty)
-                    FerroNative.DrawPathUtf8(_ctx, span, BrushArgb(brush), PenArgb(pen), pen?.Thickness ?? 0);
+                    FerroNative.DrawPathUtf8(_ctx, span, FillArgb(brush), PenArgb(pen), pen?.Thickness ?? 0);
                 return;
             }
             if (!string.IsNullOrEmpty(geometry.PathData))
-                FerroNative.DrawPath(_ctx, geometry.PathData, BrushArgb(brush), PenArgb(pen), pen?.Thickness ?? 0);
+                FerroNative.DrawPath(_ctx, geometry.PathData, FillArgb(brush), PenArgb(pen), pen?.Thickness ?? 0);
         }
 
         public override void DrawGlyphRun(IBrush? foreground, GlyphRun glyphRun) { }

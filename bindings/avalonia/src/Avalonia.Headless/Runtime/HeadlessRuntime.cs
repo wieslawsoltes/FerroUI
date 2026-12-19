@@ -105,12 +105,12 @@ namespace Avalonia.Headless
                     return new WriteableBitmap(
                         new PixelSize(sw, sh),
                         new Vector(96.0 * scale, 96.0 * scale),
-                        PixelFormats.Bgra8888,
+                        fb.Format == 2 ? PixelFormats.Rgba8888 : PixelFormats.Bgra8888,
                         AlphaFormat.Unpremul);
                 }
                 // Copy FerroUI's shared-memory framebuffer into an owned WriteableBitmap snapshot
                 return new WriteableBitmap(
-                    PixelFormats.Bgra8888,
+                    fb.Format == 2 ? PixelFormats.Rgba8888 : PixelFormats.Bgra8888,
                     AlphaFormat.Unpremul,
                     (nint)fb.Data,
                     new PixelSize((int)fb.Width, (int)fb.Height),

@@ -1713,7 +1713,7 @@ namespace Avalonia
                     return;
                 }
                 case FontFamily ff:
-                    if (useRing) ring.EnqueueSetStr16(handle, pid, ff.Name); else FerroNative.SetStr16(handle, pid, ff.Name);
+                    if (useRing) ring.EnqueueSetStr16(handle, pid, ff.NativeName); else FerroNative.SetStr16(handle, pid, ff.NativeName);
                     return;
                 default:
                     if (prop.FerroKind == FerroPropKind.String && value is IFormattable)

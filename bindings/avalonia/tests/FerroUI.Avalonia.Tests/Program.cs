@@ -10,6 +10,7 @@ using Avalonia;
 using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
@@ -63,6 +64,7 @@ internal static class Program
         Run("20. TextBlock Inlines, Run, TextElement & MultiBinding Live INPC", TestInlinesAndMultiBindingInpc);
         Run("21. Round 3: BatchRelease, Focus, Popup, Themes, Crates, EventRoute & XAML Inlines", TestRound3Regressions);
         Run("22. Round 4: Zero-Override Inheritance, Ring Opcodes 33-34 & Control Parity", TestRound4Regressions);
+        Run("23. Frames: Sizes, Fonts, Gradients, Nested Templates & List Positions", TestFramesShowWhatIsDescribed);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -550,7 +552,7 @@ internal static class Program
         var win = new Window { Width = 128, Height = 128, Content = new StackPanel { Children = { box, tb, img } } };
         win.Show();
         using var frame = win.CaptureRenderedFrame();
-        Assert(frame != null && frame.Format == PixelFormats.Bgra8888, $"Headless capture must report Bgra8888, got {frame?.Format}");
+        Assert(frame != null && frame.Format == PixelFormats.Rgba8888, $"Headless capture must report Rgba8888, the format of its pixels, got {frame?.Format}");
     }
 
     private sealed class VirtualTestItems : ItemsControl
@@ -761,6 +763,149 @@ internal static class Program
         public double Scaling => 1.0;
         public Point LastPos { get; private set; }
         public void MoveAndResize(Point devicePoint, Size virtualSize) => LastPos = devicePoint;
+    }
+
+    /// <summary>Draws itself as one filled path and remembers the size it was told it has.</summary>
+    private sealed class SelfDrawn(IBrush fill) : Control
+    {
+        public Size Seen { get; private set; }
+
+        public override void Render(DrawingContext context)
+        {
+            Seen = Bounds.Size;
+            var shape = new StreamGeometry();
+            using (var path = shape.Open())
+            {
+                path.BeginFigure(new Point(0, 0), isFilled: true);
+                path.LineTo(new Point(Seen.Width, 0));
+                path.LineTo(new Point(Seen.Width, Seen.Height));
+                path.LineTo(new Point(0, Seen.Height));
+                path.EndFigure(isClosed: true);
+            }
+            context.DrawGeometry(fill, null, shape);
+        }
+    }
+
+    /// <summary>The colors of one column of the window's last frame, as 0xRRGGBB.</summary>
+    private static unsafe int[] Column(Window window, int x)
+    {
+        using var bitmap = window.CaptureRenderedFrame() ?? throw new Exception("no frame");
+        using var buffer = bitmap.Lock();
+        bool bgra = buffer.Format == PixelFormat.Bgra8888;
+        var colors = new int[buffer.Size.Height];
+        for (int y = 0; y < colors.Length; y++)
+        {
+            byte* pixel = (byte*)buffer.Address + y * buffer.RowBytes + x * 4;
+            colors[y] = bgra ? pixel[2] << 16 | pixel[1] << 8 | pixel[0] : pixel[0] << 16 | pixel[1] << 8 | pixel[2];
+        }
+        return colors;
+    }
+
+    private static bool Near(int a, int b) =>
+        Math.Abs((a >> 16) - (b >> 16)) < 12 && Math.Abs((a >> 8 & 255) - (b >> 8 & 255)) < 12 && Math.Abs((a & 255) - (b & 255)) < 12;
+
+    private static void TestFramesShowWhatIsDescribed()
+    {
+        // The numbers of the properties are those of the loaded library.
+        Assert(FerroNative.ResolvePropertyId("Width") == FerroIds.Properties.Width, "the number of Width is stale");
+        Assert(FerroNative.ResolvePropertyId("Text") == FerroIds.Properties.Text, "the number of Text is stale");
+
+        // A family of a registered collection keeps its collection.
+        static string? SentToNative(string family) => (string?)typeof(FontFamily)
+            .GetProperty("NativeName", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(new FontFamily(family));
+        Assert(SentToNative("fonts:App#Some Sans") == "fonts:App#Some Sans", $"sent as '{SentToNative("fonts:App#Some Sans")}'");
+        Assert(SentToNative("fonts:App#Some Sans, Arial") == "fonts:App#Some Sans, Arial", "a fallback changes the collection");
+        Assert(SentToNative("avares://App/Assets#Some Sans") == "Some Sans", "an embedded font goes by its name");
+
+        // A control sees the size it is drawn with, beside a text whose width only the native layout knows.
+        var fade = new ImmutableLinearGradientBrush(
+            [new ImmutableGradientStop(0, Colors.Blue), new ImmutableGradientStop(1, Colors.White)],
+            startPoint: new RelativePoint(0, 0, RelativeUnit.Relative), endPoint: new RelativePoint(0, 1, RelativeUnit.Relative));
+        var drawn = new SelfDrawn(fade) { Height = 100 };
+        var beside = new TextBlock { Text = "iiiiiiiiiiiiiiii", FontSize = 20, VerticalAlignment = VerticalAlignment.Top };
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), VerticalAlignment = VerticalAlignment.Top };
+        Grid.SetColumn(beside, 1);
+        row.Children.Add(drawn);
+        row.Children.Add(beside);
+        var window = new Window { Width = 400, Height = 200, Background = Brushes.White, Content = row };
+        window.Show();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+        var (_, _, width, height) = FerroBackendHost.GetElementBounds(drawn.FerroHandle);
+        Assert(width is > 100 and < 390 && height == 100, $"the native layout gave {width} x {height}");
+        Assert(drawn.Bounds.Size == new Size(width, height), $"Bounds are {drawn.Bounds.Size}, the layout gave {width} x {height}");
+        Assert(drawn.Seen == new Size(width, height), $"drawn with {drawn.Seen}, the layout gave {width} x {height}");
+
+        // The gradient fades over the whole shape.
+        var column = Column(window, 10);
+        Assert(Near(column[1], 0x0202FF) && Near(column[50], 0x8080FF) && Near(column[98], 0xFDFDFF),
+            $"the gradient is {column[1]:X6}, {column[50]:X6}, {column[98]:X6}");
+        window.Close();
+
+        // Forty levels below a template cost forty visits, not two to the fortieth.
+        Control nested = new Border { Width = 10, Height = 10 };
+        for (int level = 0; level < 40; level++) nested = new Border { Child = nested };
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var deep = new Window { Width = 100, Height = 100, Content = new ContentControl { Content = nested } };
+        deep.Show();
+        Assert(clock.Elapsed < TimeSpan.FromSeconds(5), $"forty levels took {clock.Elapsed}");
+        deep.Close();
+
+        // A scrolled list of rows of two heights shows every row at its place, in every frame.
+        IBrush[] fills = [Brushes.Red, Brushes.Lime, Brushes.Blue];
+        int[] colors = [0xFF0000, 0x00FF00, 0x0000FF];
+        static int RowHeight(int index) => index % 4 == 1 ? 90 : 30;
+        var list = new RowList(fills, RowHeight)
+        {
+            ItemsSource = Enumerable.Range(0, 2000).ToArray(),
+            ItemsPanel = new FuncTemplate<Panel?>(() => new VirtualizingStackPanel()),
+        };
+        var scroller = new ScrollViewer
+        {
+            Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        };
+        var listWindow = new Window { Width = 100, Height = 200, Background = Brushes.White, Content = scroller };
+        listWindow.Show();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+        for (int step = 0; step <= 60; step++)
+        {
+            int offset = step <= 40 ? step * 17 : (80 - step) * 17; // down, then up again
+            scroller.Offset = new Vector(0, offset);
+            global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+            var shown = Column(listWindow, 50);
+            int index = 0, top = 0;
+            while (top + RowHeight(index) <= offset) top += RowHeight(index++);
+            for (int y = 0; y < shown.Length; y++)
+            {
+                while (top + RowHeight(index) <= offset + y) top += RowHeight(index++);
+                if (y + offset == top) continue; // the edge between two rows
+                Assert(Near(shown[y], colors[index % 3]), $"scrolled to {offset}, line {y} is {shown[y]:X6}, not row {index}");
+            }
+        }
+        listWindow.Close();
+    }
+
+    /// <summary>Rows of given heights and colors.</summary>
+    private sealed class RowList(IBrush[] fills, Func<int, int> height) : ItemsControl
+    {
+        protected override Type StyleKeyOverride => typeof(ItemsControl);
+
+        protected override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
+        {
+            recycleKey = DefaultRecycleKey;
+            return true;
+        }
+
+        protected override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey) => new Border();
+
+        protected override void PrepareContainerForItemOverride(Control container, object? item, int index)
+        {
+            base.PrepareContainerForItemOverride(container, item, index);
+            var border = (Border)container;
+            border.Height = height(index);
+            border.Background = fills[index % fills.Length];
+        }
     }
 
     private static void TestRound4Regressions()

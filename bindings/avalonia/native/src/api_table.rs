@@ -7,6 +7,7 @@ use crate::backend::{
     ferro_avalonia_add_font_bytes, ferro_avalonia_bitmap_create_rgba, ferro_avalonia_bitmap_release,
     ferro_avalonia_canvas_set_pos, ferro_avalonia_capabilities, ferro_avalonia_element_arrange,
     ferro_avalonia_element_bounds, ferro_avalonia_element_desired_size, ferro_avalonia_element_measure,
+    ferro_avalonia_element_update_layout,
     ferro_avalonia_grid_set_cell, ferro_avalonia_grid_set_defs,
     ferro_avalonia_headless_mouse, ferro_avalonia_headless_text_input, ferro_avalonia_headless_tick,
     ferro_avalonia_image_set_bitmap, ferro_avalonia_init_backend, ferro_avalonia_invalidate,
@@ -24,6 +25,7 @@ use crate::backend::{
 use crate::custom_draw::{
     ferro_avalonia_ctx_draw_custom, ferro_avalonia_ctx_draw_ellipse, ferro_avalonia_ctx_draw_line,
     ferro_avalonia_ctx_draw_path, ferro_avalonia_ctx_draw_rect, ferro_avalonia_ctx_draw_text,
+    ferro_avalonia_ctx_fill_linear_gradient,
     ferro_avalonia_ctx_pop, ferro_avalonia_ctx_push_clip, ferro_avalonia_ctx_push_opacity,
     ferro_avalonia_ctx_push_transform, ferro_avalonia_custom_create, ferro_avalonia_skia_api_table,
     FerroCustomDrawDisposeFn, FerroCustomDrawHitTestFn, FerroCustomDrawRenderFn, FerroCustomLayoutFn,
@@ -37,7 +39,7 @@ use crate::{
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 4;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 5;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -264,6 +266,11 @@ pub struct FerroAvaloniaApiTable {
 
     // v4: Batched handle release (drains GC-finalized handles + transform caches in 1 call)
     pub batch_release: unsafe extern "C" fn(*const FerroHandle, i64) -> i64,
+
+    // v5: gradient fills of the shapes a control draws itself, and the pending layout of a root
+    pub ctx_fill_linear_gradient:
+        unsafe extern "C" fn(i64, *const f64, bool, bool, i32, f64, *const f64, *const u32, i32) -> FerroStatus,
+    pub element_update_layout: extern "C" fn(FerroHandle) -> FerroStatus,
 }
 
 static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
@@ -426,6 +433,8 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     ctx_push_opacity: ferro_avalonia_ctx_push_opacity,
     ctx_pop: ferro_avalonia_ctx_pop,
     batch_release: ferro_avalonia_batch_release,
+    ctx_fill_linear_gradient: ferro_avalonia_ctx_fill_linear_gradient,
+    element_update_layout: ferro_avalonia_element_update_layout,
 };
 
 /// Returns the static versioned function-pointer table owned by the library for the
