@@ -59,7 +59,13 @@ unsafe fn make_context_options(opts: *const FerroSkiaGraphiteContextOptions) -> 
         native.fRequireOrderedRecordings = o.require_ordered_recordings != 0;
         native.fSetBackendLabels = o.set_backend_labels != 0;
         if o.internal_multisample_count > 0 {
-            native.fInternalMultisampleCount = o.internal_multisample_count as _;
+            native.fInternalMultisampleCount = match o.internal_multisample_count {
+                2..=3 => skia_bindings::skgpu_graphite_SampleCount::k2,
+                4..=7 => skia_bindings::skgpu_graphite_SampleCount::k4,
+                8..=15 => skia_bindings::skgpu_graphite_SampleCount::k8,
+                16.. => skia_bindings::skgpu_graphite_SampleCount::k16,
+                _ => skia_bindings::skgpu_graphite_SampleCount::k1,
+            };
         }
         if o.gpu_budget_in_bytes > 0 {
             native.fGpuBudgetInBytes = o.gpu_budget_in_bytes as usize;
@@ -69,13 +75,11 @@ unsafe fn make_context_options(opts: *const FerroSkiaGraphiteContextOptions) -> 
 }
 
 #[cfg(any(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)), feature = "graphite-vulkan"))]
-fn backend_api_to_i32(api: sk::gpu::BackendAPI) -> i32 {
+fn backend_api_to_i32(api: sk::gpu::BackendApi) -> i32 {
     match api {
-        sk::gpu::BackendAPI::Metal => 0,
-        sk::gpu::BackendAPI::Vulkan => 1,
-        sk::gpu::BackendAPI::Dawn => 2,
-        sk::gpu::BackendAPI::OpenGL => 3,
-        sk::gpu::BackendAPI::Direct3D => 4,
+        sk::gpu::BackendApi::Metal => 0,
+        sk::gpu::BackendApi::Vulkan => 1,
+        sk::gpu::BackendApi::Dawn => 2,
         _ => -1,
     }
 }
@@ -193,7 +197,7 @@ pub unsafe extern "C" fn ferro_skia_graphite_context_insert_recording(
         return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let c = &mut *(ctx as *mut graphite::Context);
             let ins = &*info;
-            let rec = &*(ins.recording as *const graphite::Recording);
+            let rec = &mut *(ins.recording as *mut graphite::Recording);
             let mut insert_info = graphite::InsertRecordingInfo::new(rec);
             if !ins.target_surface.is_null() {
                 let native = *(&mut insert_info as *mut graphite::InsertRecordingInfo)
@@ -237,9 +241,9 @@ pub unsafe extern "C" fn ferro_skia_graphite_context_submit(
                 let native = &mut *(&mut sub as *mut graphite::SubmitInfo)
                     .cast::<skia_bindings::skgpu_graphite_SubmitInfo>();
                 native.fSync = if s.sync != 0 {
-                    skia_bindings::skgpu_graphite_SyncToCpu::kYes
+                    skia_bindings::skgpu_graphite_SyncToCpu::Yes
                 } else {
-                    skia_bindings::skgpu_graphite_SyncToCpu::kNo
+                    skia_bindings::skgpu_graphite_SyncToCpu::No
                 };
                 if s.mark_boundary != 0 {
                     native.fMarkBoundary = skia_bindings::skgpu_graphite_MarkFrameBoundary::kYes;
