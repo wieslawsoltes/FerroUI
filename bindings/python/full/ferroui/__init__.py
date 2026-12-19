@@ -555,7 +555,7 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = -899287299476857910
+_API_FINGERPRINT = -7130281976017107715
 _SELECTION_FINGERPRINT = 0
 
 
@@ -1901,6 +1901,8 @@ class Key(_enum.IntEnum):
     MEDIA_SUBTITLE = 100025
     MEDIA_TV_GUIDE = 100026
     MEDIA_PREVIOUS_CHANNEL = 100027
+    GAMEPAD_LEFT_SHOULDER = 200000
+    GAMEPAD_RIGHT_SHOULDER = 200001
 
 
 class KeyboardAcceleratorPlacementMode(_enum.IntEnum):
@@ -2065,6 +2067,15 @@ class NavigationViewSelectionFollowsFocus(_enum.IntEnum):
     """
     DISABLED = 0
     ENABLED = 1
+
+
+class NavigationViewShoulderNavigationEnabled(_enum.IntEnum):
+    """When the shoulder buttons of a gamepad move the selection between the items of the top pane
+    (WinUI's `NavigationViewShoulderNavigationEnabled`, with its values).
+    """
+    WHEN_SELECTION_FOLLOWS_FOCUS = 0
+    ALWAYS = 1
+    NEVER = 2
 
 
 class NotificationPosition(_enum.IntEnum):
@@ -13104,9 +13115,13 @@ class NavigationView(ContentControl):
     `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their
     order, the selected item stays in the pane, and an item selected in the menu moves into the
     pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a
-    hierarchical `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md,
-    section 10.4): the animations of the pane, the shadow of the pane, the padding of the title
-    bar, the shoulder navigation and the selectors of templates and styles.
+    hierarchical `SelectionModel` (follow-up F1). While the pane overlays the content,
+    `ShadowCaster` casts its theme shadow and moves and fades with the pane by composition
+    animations (`SetDropShadow`, `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the
+    panes clear of the title bar of a window extended into its decorations
+    (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a gamepad move the selection in the
+    top pane (`ShoulderNavigationEnabled`). Missing (docs/porting/winui-controls.md, section
+    10.4): the selectors of templates and styles.
     """
     __slots__ = ()
     TYPE_ID = 250
@@ -13273,6 +13288,18 @@ class NavigationView(ContentControl):
         _set_bool(self.handle, 488, value)
 
     @property
+    def is_title_bar_auto_padding_enabled(self) -> bool:
+        """IsTitleBarAutoPaddingEnabled. Defines the `IsTitleBarAutoPaddingEnabled` property:
+        whether the panes keep clear of the title bar of a window extended into its decorations
+        (`TemplateSettings.TopPadding`). `true` by default.
+        """
+        return _get_bool(self.handle, 1160)
+
+    @is_title_bar_auto_padding_enabled.setter
+    def is_title_bar_auto_padding_enabled(self, value: bool) -> None:
+        _set_bool(self.handle, 1160, value)
+
+    @property
     def menu_item_container_style(self) -> "FerroObject | None":
         """MenuItemContainerStyle. Defines the `MenuItemContainerStyle` property: the control theme
         of the containers.
@@ -13402,6 +13429,18 @@ class NavigationView(ContentControl):
     @property
     def settings_item_object(self) -> "FerroObject | None":
         return _get_object(self.handle, 856)
+
+    @property
+    def shoulder_navigation_enabled(self) -> "NavigationViewShoulderNavigationEnabled":
+        """ShoulderNavigationEnabled. Defines the `ShoulderNavigationEnabled` property: when the
+        shoulder buttons of a gamepad move the selection in the top pane.
+        `WhenSelectionFollowsFocus` by default.
+        """
+        return _enum_value(NavigationViewShoulderNavigationEnabled, _get_i64(self.handle, 1161))
+
+    @shoulder_navigation_enabled.setter
+    def shoulder_navigation_enabled(self, value: "NavigationViewShoulderNavigationEnabled") -> None:
+        _set_i64(self.handle, 1161, value)
 
     @property
     def template_settings(self) -> "FerroObject | None":

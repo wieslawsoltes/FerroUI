@@ -37,6 +37,9 @@ cc.workspace = true
 [package.metadata.release]
 group = "rendering"
 
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["memory-diagnostics"] }
+
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 # The same font shaped by HarfBuzz, the shaper of the other backends (#640).
 ferroui-harfbuzz.workspace = true

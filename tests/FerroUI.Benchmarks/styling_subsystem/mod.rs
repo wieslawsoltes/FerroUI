@@ -30,6 +30,7 @@ pub mod selector_match;
 pub mod setter_apply;
 pub mod styles_changed;
 pub mod styles_in_scope;
+pub mod theme_switch;
 pub mod wall;
 
 pub fn register(registry: &mut Registry) {
@@ -42,4 +43,5 @@ pub fn register(registry: &mut Registry) {
     resource_lookup::register(registry);
     detach_reattach::register(registry);
     dynamic_resources::register(registry);
+    theme_switch::register(registry);
 }

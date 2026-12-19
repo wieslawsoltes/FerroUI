@@ -73,6 +73,10 @@
     {
       "crate": "ferrodock_serializer_json",
       "reason": "Docking JSON layout serializer crate consolidated into the five-crate Dock workspace in #2024; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_controls_map",
+      "reason": "Tile-based MapControl crate added in #556 (#1635/#1641) after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
     }
   ],
   "rules": [
@@ -494,6 +498,26 @@
       "reason": "Vello internal geometry helper returning a `kurbo::BezPath` for a rounded rectangle (#2370); external kurbo type not part of the cross-platform C ABI."
     },
     {
+      "path": "ferroui_base::diagnostics::MemoryCounterProvider",
+      "kind": "trait",
+      "reason": "Non-dyn-compatible Rust subsystem trait with a static `memory_counters()` function pointer registered by crate internals (#1909); foreign hosts read counters through `MemoryDiagnostics`."
+    },
+    {
+      "path": "ferroui_base::diagnostics::MemoryCounterProvider::memory_counters",
+      "kind": "trait_method",
+      "reason": "Static associated function on `MemoryCounterProvider` with no receiver (#1909); invoked through internal Rust subsystem registration rather than a C vtable."
+    },
+    {
+      "path": "ferroui_base::diagnostics::MemoryCounter::count",
+      "kind": "constructor",
+      "reason": "Generic `impl Into<Cow<'static, str>>` Rust convenience constructor for crate-internal counter sources (#1909); `MemoryCounter` fields and accessors are exposed through the generated C ABI."
+    },
+    {
+      "path": "ferroui_base::diagnostics::MemoryCounter::bytes",
+      "kind": "constructor",
+      "reason": "Generic `impl Into<Cow<'static, str>>` Rust convenience constructor for crate-internal counter sources (#1909); `MemoryCounter` fields and accessors are exposed through the generated C ABI."
+    },
+    {
       "path": "ferroui_vello::gpu::window_surface::PRIMARY_BACKENDS",
       "kind": "const",
       "reason": "Raw `wgpu::Backends` bitmask constant for internal Vello WGPU backend selection (#2355); not part of the cross-platform C ABI."
@@ -624,6 +648,11 @@
       "reason": "Rust convenience constructor taking `Option<url::Url>` (#2361); C callers construct `AsyncSvgImage` via `ferro_async_svg_image_from_request`."
     },
     {
+      "path": "ferroui_base::diagnostics::MemoryDiagnostics::register_source",
+      "kind": "static_method",
+      "reason": "Memory diagnostics closure registration helper (#1909); C ABI callers read snapshots through `ferro_memory_diagnostics_*`."
+    },
+    {
       "path": "ferroui_vello::DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES",
       "kind": "const",
       "reason": "Target-conditional default GPU image texture budget constant (`#[cfg(target_family = \"wasm\")]` vs desktop) added in #1910; configured through `VelloOptions`."
@@ -637,6 +666,41 @@
       "path": "ferroui_base::rendering::composition::FrameComparison",
       "kind": "struct",
       "reason": "Rust composition-target frame comparison result struct (#2368); C ABI callers receive its fields via ferro_window_compare_frame out-parameters."
+    },
+    {
+      "path": "ferroui_base::controls::IResourceNode::resource_key_variance",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal theme-switching hook returning `(contains_key, may_vary_by_theme)` without materializing deferred resources (#2396); Rust-only fast path."
+    },
+    {
+      "path": "ferroui_base::controls::IResourceNode::try_get_resource_with_variance",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal theme-switching hook returning `Option<(ResourceValue, bool)>` invariance metadata (#2396); Rust-only fast path."
+    },
+    {
+      "path": "ferroui_base::controls::IResourceNode::try_get_cached_resource_for_target",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal theme-switching hook for `ApplicationHost` pre-cast string resource lookup (#2396); Rust-only fast path."
+    },
+    {
+      "path": "ferroui_base::media::text_formatting::DrawableTextRun::draw_with_foreground",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal color-only repaint hook avoiding HarfBuzz re-shaping on theme switches (#2396); Rust-only fast path."
+    },
+    {
+      "path": "ferroui_base::media::text_formatting::TextLine::draw_with_foreground",
+      "kind": "trait_method",
+      "reason": "`#[doc(hidden)]` internal color-only repaint hook avoiding HarfBuzz re-shaping on theme switches (#2396); Rust-only fast path."
+    },
+    {
+      "path": "ferroui_view::prelude::NavigationViewProps::shoulder_navigation_enabled",
+      "kind": "trait_method",
+      "reason": "Rust consuming `self` fluent builder helper generated for `NavigationView::shoulder_navigation_enabled_property` (#1394); C ABI callers set the property directly through the generated `NavigationView` setters and property IDs."
+    },
+    {
+      "path": "ferroui_view::prelude::NavigationViewProps::is_title_bar_auto_padding_enabled",
+      "kind": "trait_method",
+      "reason": "Rust consuming `self` fluent builder helper generated for `NavigationView::is_title_bar_auto_padding_enabled_property` (#1394); C ABI callers set the property directly through the generated `NavigationView` setters and property IDs."
     }
   ]
 }

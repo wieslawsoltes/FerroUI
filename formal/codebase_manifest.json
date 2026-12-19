@@ -255,7 +255,7 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1812,
+      "fileCount": 1813,
       "primaryLaw": "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"
     },
     {
@@ -315,7 +315,7 @@
     {
       "path": "src/FerroUI.Controls",
       "domain": "controlsAndThemes",
-      "fileCount": 1220,
+      "fileCount": 1222,
       "primaryLaw": "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"
     },
     {
@@ -371,6 +371,12 @@
       "domain": "controlsAndThemes",
       "fileCount": 26,
       "primaryLaw": "FerroLean.Src.FerroUIControlsLiveCharts.Root.controls_livecharts_tooltip_progress_unit_and_zero_dur_safe"
+    },
+    {
+      "path": "src/FerroUI.Controls.Map",
+      "domain": "controlsAndThemes",
+      "fileCount": 12,
+      "primaryLaw": "FerroLean.Src.FerroUIControlsMap.Root.controls_map_web_mercator_tile_bounds_and_zoom_clamped"
     },
     {
       "path": "src/FerroUI.Controls.Markdown",
@@ -519,7 +525,7 @@
     {
       "path": "src/FerroUI.Diagnostics",
       "domain": "designerAndDevTools",
-      "fileCount": 81,
+      "fileCount": 82,
       "primaryLaw": "FerroLean.Src.FerroUIDiagnostics.RootPart01.diagnostics_thickness_reentrancy_no_cycle"
     },
     {
@@ -1137,13 +1143,13 @@
     {
       "path": "src/Quartz/FerroUI.Quartz",
       "domain": "graphicsAndGpu",
-      "fileCount": 24,
+      "fileCount": 25,
       "primaryLaw": "FerroLean.Src.Quartz.FerroUIQuartz.Root.blend_screen_multiply_demorgan"
     },
     {
       "path": "src/Skia/FerroUI.Skia",
       "domain": "graphicsAndGpu",
-      "fileCount": 154,
+      "fileCount": 155,
       "primaryLaw": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"
     },
     {
@@ -1185,7 +1191,7 @@
     {
       "path": "src/Windows/FerroUI.Direct2D",
       "domain": "graphicsAndGpu",
-      "fileCount": 20,
+      "fileCount": 21,
       "primaryLaw": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"
     },
     {
@@ -1231,5 +1237,5 @@
       "primaryLaw": "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_coherence_single_root_invariant"
     }
   ],
-  "totalUnits": 183
+  "totalUnits": 185
 }

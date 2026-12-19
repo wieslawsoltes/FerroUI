@@ -76,6 +76,7 @@ collision DateTimeAxis # decision 3
 collision DensityStyle # decision 2, live
 collision InfoBarPanel # decision 4
 collision LineSeries # decision 3
+collision MapInteractionMode # FerroUI.Controls (MapControl) and FerroUI.LiveCharts (GeoMap)
 collision OverlayLayer # decision 1, live
 collision SystemAccentColors # decision 4
 collision TabViewEqualWidthPanel # decision 4

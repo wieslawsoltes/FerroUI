@@ -406,6 +406,23 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::diagnostics::MemoryCounterUnit` with the value `value`.
+    pub fn memory_counter_unit_from(value: i32) -> Outcome<::ferroui_base::diagnostics::MemoryCounterUnit> {
+        match value {
+            0 => Ok(::ferroui_base::diagnostics::MemoryCounterUnit::Count),
+            1 => Ok(::ferroui_base::diagnostics::MemoryCounterUnit::Bytes),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::diagnostics::MemoryCounterUnit`.
+    pub fn memory_counter_unit_to(value: ::ferroui_base::diagnostics::MemoryCounterUnit) -> i32 {
+        match value {
+            ::ferroui_base::diagnostics::MemoryCounterUnit::Count => 0,
+            ::ferroui_base::diagnostics::MemoryCounterUnit::Bytes => 1,
+        }
+    }
+
     /// The member of `ferroui_base::diagnostics::ValueContributorKind` with the value `value`.
     pub fn value_contributor_kind_from(value: i32) -> Outcome<::ferroui_base::diagnostics::ValueContributorKind> {
         match value {
@@ -836,6 +853,8 @@ pub mod enums {
             100025 => Ok(::ferroui_base::input::Key::MediaSubtitle),
             100026 => Ok(::ferroui_base::input::Key::MediaTvGuide),
             100027 => Ok(::ferroui_base::input::Key::MediaPreviousChannel),
+            200000 => Ok(::ferroui_base::input::Key::GamepadLeftShoulder),
+            200001 => Ok(::ferroui_base::input::Key::GamepadRightShoulder),
             _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
         }
     }
@@ -1037,6 +1056,8 @@ pub mod enums {
             ::ferroui_base::input::Key::MediaSubtitle => 100025,
             ::ferroui_base::input::Key::MediaTvGuide => 100026,
             ::ferroui_base::input::Key::MediaPreviousChannel => 100027,
+            ::ferroui_base::input::Key::GamepadLeftShoulder => 200000,
+            ::ferroui_base::input::Key::GamepadRightShoulder => 200001,
         }
     }
 
@@ -11730,6 +11751,18 @@ pub unsafe extern "C" fn ferro_i_value_frame_diagnostic_values(this: FerroHandle
             buffer.set(result.into_iter().map(crate::opaque::insert))?;
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::diagnostics::format_bytes` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_format_bytes(bytes: u64, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        shim::ui()?;
+        let result = ::ferroui_base::diagnostics::format_bytes(bytes);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -45298,6 +45331,92 @@ pub unsafe extern "C" fn ferro_value_entry_diagnostic_new(property: FerroHandle,
         let value = crate::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::AnyValue>(value)?;
         let result = ::ferroui_base::diagnostics::ValueEntryDiagnostic::new(property, value);
         out.set(crate::opaque::insert::<::ferroui_base::diagnostics::ValueEntryDiagnostic>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::diagnostics::MemoryCounter::key` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_memory_counter_key(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::diagnostics::MemoryCounter, _>(this, |receiver| {
+            let result = ::ferroui_base::diagnostics::MemoryCounter::key(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::diagnostics::MemoryCounter::display_value` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_memory_counter_display_value(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::diagnostics::MemoryCounter, _>(this, |receiver| {
+            let result = ::ferroui_base::diagnostics::MemoryCounter::display_value(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::diagnostics::MemoryDiagnostics::ENABLED` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_memory_diagnostics_enabled(out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::diagnostics::MemoryDiagnostics::ENABLED;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::diagnostics::MemoryDiagnostics::snapshot` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_memory_diagnostics_snapshot(buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_base::diagnostics::MemoryDiagnostics::snapshot();
+        buffer.set(result.into_iter().map(crate::opaque::insert))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::diagnostics::MemoryDiagnostics::value` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_memory_diagnostics_value(key: *const c_char, key_length: i64, out: *mut u64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let key = unsafe { shim::text(key, key_length) }?;
+        let result = ::ferroui_base::diagnostics::MemoryDiagnostics::value(key);
+        match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::diagnostics::MemoryDiagnostics::visual_tree_counters` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_memory_diagnostics_visual_tree_counters(root: FerroHandle, top_classes: i64, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let root = shim::object::<::ferroui_base::Visual>(root)?;
+        let result = ::ferroui_base::diagnostics::MemoryDiagnostics::visual_tree_counters(&root, shim::index(top_classes)?);
+        buffer.set(result.into_iter().map(crate::opaque::insert))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::diagnostics::MemoryDiagnostics::report` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_memory_diagnostics_report(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::diagnostics::MemoryDiagnostics::report();
+        buffer.set(&result)?;
         Ok(())
     })
 }

@@ -3269,6 +3269,17 @@ pub unsafe extern "C" fn ferro_main_view_model_hot_keys_tab(out: *mut i32) -> Fe
     })
 }
 
+/// Calls `ferroui_diagnostics::diagnostics::view_models::MainViewModel::MEMORY_TAB` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_main_view_model_memory_tab(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_diagnostics::diagnostics::view_models::MainViewModel::MEMORY_TAB;
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_diagnostics::diagnostics::view_models::MainViewModel::FIRST_EXTENSION_TAB` (generated; see `include/ferroui_diagnostics.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_main_view_model_first_extension_tab(out: *mut i32) -> FerroStatus {
@@ -3944,6 +3955,20 @@ pub unsafe extern "C" fn ferro_main_view_model_registered_pages(buffer: *mut Fer
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_diagnostics::diagnostics::view_models::MainViewModel::registered_pages();
         buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_diagnostics::diagnostics::view_models::MainViewModel::memory_page` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_main_view_model_memory_page(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::view_models::MainViewModel, _>(this, |receiver| {
+            let result = ::ferroui_diagnostics::diagnostics::view_models::MainViewModel::memory_page(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_diagnostics::diagnostics::views::MemoryPage>(result));
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -5542,6 +5567,56 @@ pub extern "C" fn ferro_main_window_selected_control(object: FerroHandle, contro
         let receiver = shim::object::<::ferroui_diagnostics::diagnostics::views::MainWindow>(object)?;
         let control = shim::optional_object::<::ferroui_controls::Control>(control)?;
         ::ferroui_diagnostics::diagnostics::views::MainWindow::selected_control(&receiver, control);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_diagnostics::diagnostics::views::MemoryPage::new` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_memory_page_new(root: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let root = shim::object::<::ferroui_base::FerroObject>(root)?;
+        let result = ::ferroui_diagnostics::diagnostics::views::MemoryPage::new(root);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_diagnostics::diagnostics::views::MemoryPage>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_diagnostics::diagnostics::views::MemoryPage::view` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_memory_page_view(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::views::MemoryPage, _>(this, |receiver| {
+            let result = ::ferroui_diagnostics::diagnostics::views::MemoryPage::view(receiver);
+            out.set(shim::handle(&result)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_diagnostics::diagnostics::views::MemoryPage::refresh` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_memory_page_refresh(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_diagnostics::diagnostics::views::MemoryPage, _>(this, |receiver| {
+            ::ferroui_diagnostics::diagnostics::views::MemoryPage::refresh(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_diagnostics::diagnostics::views::MemoryPage::report` (generated; see `include/ferroui_diagnostics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_memory_page_report(root: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let root = shim::object::<::ferroui_base::FerroObject>(root)?;
+        let result = ::ferroui_diagnostics::diagnostics::views::MemoryPage::report(&root);
+        buffer.set(&result)?;
         Ok(())
     })
 }

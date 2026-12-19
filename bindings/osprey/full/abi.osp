@@ -10,7 +10,7 @@
 namespace ferroui;
 
 // apiFingerprint() -> int: the fingerprint of the API model (ferro_api_fingerprint), format 2.
-fn apiFingerprint() = -899287299476857910
+fn apiFingerprint() = -7130281976017107715
 // selectionFingerprint() -> int: the fingerprint of the selection of these bindings, which a
 // library built for the same manifest returns (ferro_selection_fingerprint); 0 for every class.
 fn selectionFingerprint() = 0
@@ -1724,6 +1724,8 @@ fn zoomedOutViewPropertyId() = 1156
 fn hapticFeedbackIsEnabledPropertyId() = 1157
 fn scrollViewerOverscrollEffectPropertyId() = 1158
 fn scrollViewerScrollPhysicsPropertyId() = 1159
+fn isTitleBarAutoPaddingEnabledPropertyId() = 1160
+fn shoulderNavigationEnabledPropertyId() = 1161
 fn accessKeyEventId() = 1
 fn accessKeyPressedEventId() = 2
 fn backRequestedEventId() = 3
@@ -2232,10 +2234,12 @@ extern fn ferro_headless_compare(actual: int, expected: int, tolerance: int32, d
 // of the framework ([`ferro_show`](crate::ferro_show)). The UI thread is the thread of the
 // host's loop: the main thread on macOS, iOS and Android; the thread of the windows on Windows
 // and Linux. On macOS the platform does not install its application delegate, its menu or its
-// process name: those belong to the host. `flags` is `0` or [`FERRO_HOSTED_GLIB`]. Once per
-// process, and not after `ferro_app_run` ([`FERRO_INVALID_STATE`]). A build without a platform
-// (without the feature `desktop`) runs the managed loop of the framework: posted work, timers
-// and frames work, views do not. UI thread only.
+// process name: those belong to the host. `flags` is `0` or a bitwise OR of
+// [`FERRO_HOSTED_GLIB`], [`FERRO_HOSTED_ACCESSIBILITY_ENABLED`] and
+// [`FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL`]. Once per process, and not after `ferro_app_run`
+// ([`FERRO_INVALID_STATE`]). A build without a platform (without the feature `desktop`) runs
+// the managed loop of the framework: posted work, timers and frames work, views do not. UI
+// thread only.
 extern fn ferro_app_init_hosted(flags: int) -> int32
 // Runs one step of the loop of the UI thread: the work that is ready (posted work, due timers,
 // layout and rendering, events of the platform). When the platform's events come through a
@@ -4929,7 +4933,7 @@ fn itemsUpdatingScrollModeName(value) = match value {
 }
 
 // Defines the keys available on a keyboard.
-type Key = KeyNone | KeyCancel | KeyBack | KeyTab | KeyLineFeed | KeyClear | KeyReturn | KeyPause | KeyCapsLock | KeyHangulMode | KeyJunjaMode | KeyFinalMode | KeyKanjiMode | KeyEscape | KeyImeConvert | KeyImeNonConvert | KeyImeAccept | KeyImeModeChange | KeySpace | KeyPageUp | KeyPageDown | KeyEnd | KeyHome | KeyLeft | KeyUp | KeyRight | KeyDown | KeySelect | KeyPrint | KeyExecute | KeySnapshot | KeyInsert | KeyDelete | KeyHelp | KeyD0 | KeyD1 | KeyD2 | KeyD3 | KeyD4 | KeyD5 | KeyD6 | KeyD7 | KeyD8 | KeyD9 | KeyA | KeyB | KeyC | KeyD | KeyE | KeyF | KeyG | KeyH | KeyI | KeyJ | KeyK | KeyL | KeyM | KeyN | KeyO | KeyP | KeyQ | KeyR | KeyS | KeyT | KeyU | KeyV | KeyW | KeyX | KeyY | KeyZ | KeyLWin | KeyRWin | KeyApps | KeySleep | KeyNumPad0 | KeyNumPad1 | KeyNumPad2 | KeyNumPad3 | KeyNumPad4 | KeyNumPad5 | KeyNumPad6 | KeyNumPad7 | KeyNumPad8 | KeyNumPad9 | KeyMultiply | KeyAdd | KeySeparator | KeySubtract | KeyDecimal | KeyDivide | KeyF1 | KeyF2 | KeyF3 | KeyF4 | KeyF5 | KeyF6 | KeyF7 | KeyF8 | KeyF9 | KeyF10 | KeyF11 | KeyF12 | KeyF13 | KeyF14 | KeyF15 | KeyF16 | KeyF17 | KeyF18 | KeyF19 | KeyF20 | KeyF21 | KeyF22 | KeyF23 | KeyF24 | KeyNumLock | KeyScroll | KeyLeftShift | KeyRightShift | KeyLeftCtrl | KeyRightCtrl | KeyLeftAlt | KeyRightAlt | KeyBrowserBack | KeyBrowserForward | KeyBrowserRefresh | KeyBrowserStop | KeyBrowserSearch | KeyBrowserFavorites | KeyBrowserHome | KeyVolumeMute | KeyVolumeDown | KeyVolumeUp | KeyMediaNextTrack | KeyMediaPreviousTrack | KeyMediaStop | KeyMediaPlayPause | KeyLaunchMail | KeySelectMedia | KeyLaunchApplication1 | KeyLaunchApplication2 | KeyOemSemicolon | KeyOemPlus | KeyOemComma | KeyOemMinus | KeyOemPeriod | KeyOemQuestion | KeyOemTilde | KeyAbntC1 | KeyAbntC2 | KeyOemOpenBrackets | KeyOemPipe | KeyOemCloseBrackets | KeyOemQuotes | KeyOem8 | KeyOemBackslash | KeyImeProcessed | KeySystem | KeyOemAttn | KeyOemFinish | KeyDbeHiragana | KeyDbeSbcsChar | KeyDbeDbcsChar | KeyOemBackTab | KeyDbeNoRoman | KeyCrSel | KeyExSel | KeyEraseEof | KeyPlay | KeyDbeNoCodeInput | KeyNoName | KeyDbeEnterDialogConversionMode | KeyOemClear | KeyDeadCharProcessed | KeyFnLeftArrow | KeyFnRightArrow | KeyFnUpArrow | KeyFnDownArrow | KeyMediaHome | KeyMediaChannelList | KeyMediaChannelRaise | KeyMediaChannelLower | KeyMediaRecord | KeyMediaRed | KeyMediaGreen | KeyMediaYellow | KeyMediaBlue | KeyMediaMenu | KeyMediaMore | KeyMediaOption | KeyMediaInfo | KeyMediaSearch | KeyMediaSubtitle | KeyMediaTvGuide | KeyMediaPreviousChannel
+type Key = KeyNone | KeyCancel | KeyBack | KeyTab | KeyLineFeed | KeyClear | KeyReturn | KeyPause | KeyCapsLock | KeyHangulMode | KeyJunjaMode | KeyFinalMode | KeyKanjiMode | KeyEscape | KeyImeConvert | KeyImeNonConvert | KeyImeAccept | KeyImeModeChange | KeySpace | KeyPageUp | KeyPageDown | KeyEnd | KeyHome | KeyLeft | KeyUp | KeyRight | KeyDown | KeySelect | KeyPrint | KeyExecute | KeySnapshot | KeyInsert | KeyDelete | KeyHelp | KeyD0 | KeyD1 | KeyD2 | KeyD3 | KeyD4 | KeyD5 | KeyD6 | KeyD7 | KeyD8 | KeyD9 | KeyA | KeyB | KeyC | KeyD | KeyE | KeyF | KeyG | KeyH | KeyI | KeyJ | KeyK | KeyL | KeyM | KeyN | KeyO | KeyP | KeyQ | KeyR | KeyS | KeyT | KeyU | KeyV | KeyW | KeyX | KeyY | KeyZ | KeyLWin | KeyRWin | KeyApps | KeySleep | KeyNumPad0 | KeyNumPad1 | KeyNumPad2 | KeyNumPad3 | KeyNumPad4 | KeyNumPad5 | KeyNumPad6 | KeyNumPad7 | KeyNumPad8 | KeyNumPad9 | KeyMultiply | KeyAdd | KeySeparator | KeySubtract | KeyDecimal | KeyDivide | KeyF1 | KeyF2 | KeyF3 | KeyF4 | KeyF5 | KeyF6 | KeyF7 | KeyF8 | KeyF9 | KeyF10 | KeyF11 | KeyF12 | KeyF13 | KeyF14 | KeyF15 | KeyF16 | KeyF17 | KeyF18 | KeyF19 | KeyF20 | KeyF21 | KeyF22 | KeyF23 | KeyF24 | KeyNumLock | KeyScroll | KeyLeftShift | KeyRightShift | KeyLeftCtrl | KeyRightCtrl | KeyLeftAlt | KeyRightAlt | KeyBrowserBack | KeyBrowserForward | KeyBrowserRefresh | KeyBrowserStop | KeyBrowserSearch | KeyBrowserFavorites | KeyBrowserHome | KeyVolumeMute | KeyVolumeDown | KeyVolumeUp | KeyMediaNextTrack | KeyMediaPreviousTrack | KeyMediaStop | KeyMediaPlayPause | KeyLaunchMail | KeySelectMedia | KeyLaunchApplication1 | KeyLaunchApplication2 | KeyOemSemicolon | KeyOemPlus | KeyOemComma | KeyOemMinus | KeyOemPeriod | KeyOemQuestion | KeyOemTilde | KeyAbntC1 | KeyAbntC2 | KeyOemOpenBrackets | KeyOemPipe | KeyOemCloseBrackets | KeyOemQuotes | KeyOem8 | KeyOemBackslash | KeyImeProcessed | KeySystem | KeyOemAttn | KeyOemFinish | KeyDbeHiragana | KeyDbeSbcsChar | KeyDbeDbcsChar | KeyOemBackTab | KeyDbeNoRoman | KeyCrSel | KeyExSel | KeyEraseEof | KeyPlay | KeyDbeNoCodeInput | KeyNoName | KeyDbeEnterDialogConversionMode | KeyOemClear | KeyDeadCharProcessed | KeyFnLeftArrow | KeyFnRightArrow | KeyFnUpArrow | KeyFnDownArrow | KeyMediaHome | KeyMediaChannelList | KeyMediaChannelRaise | KeyMediaChannelLower | KeyMediaRecord | KeyMediaRed | KeyMediaGreen | KeyMediaYellow | KeyMediaBlue | KeyMediaMenu | KeyMediaMore | KeyMediaOption | KeyMediaInfo | KeyMediaSearch | KeyMediaSubtitle | KeyMediaTvGuide | KeyMediaPreviousChannel | KeyGamepadLeftShoulder | KeyGamepadRightShoulder
 // keyName(value: Key) -> string: the name of a member, which the ABI sets by name.
 fn keyName(value) = match value {
     KeyNone => "None"
@@ -5126,6 +5130,8 @@ fn keyName(value) = match value {
     KeyMediaSubtitle => "MediaSubtitle"
     KeyMediaTvGuide => "MediaTvGuide"
     KeyMediaPreviousChannel => "MediaPreviousChannel"
+    KeyGamepadLeftShoulder => "GamepadLeftShoulder"
+    KeyGamepadRightShoulder => "GamepadRightShoulder"
 }
 
 // Whether the tooltip of an element shows its keyboard accelerator (WinUI's
@@ -5323,6 +5329,16 @@ type NavigationViewSelectionFollowsFocus = NavigationViewSelectionFollowsFocusDi
 fn navigationViewSelectionFollowsFocusName(value) = match value {
     NavigationViewSelectionFollowsFocusDisabled => "Disabled"
     NavigationViewSelectionFollowsFocusEnabled => "Enabled"
+}
+
+// When the shoulder buttons of a gamepad move the selection between the items of the top pane
+// (WinUI's `NavigationViewShoulderNavigationEnabled`, with its values).
+type NavigationViewShoulderNavigationEnabled = NavigationViewShoulderNavigationEnabledWhenSelectionFollowsFocus | NavigationViewShoulderNavigationEnabledAlways | NavigationViewShoulderNavigationEnabledNever
+// navigationViewShoulderNavigationEnabledName(value: NavigationViewShoulderNavigationEnabled) -> string: the name of a member, which the ABI sets by name.
+fn navigationViewShoulderNavigationEnabledName(value) = match value {
+    NavigationViewShoulderNavigationEnabledWhenSelectionFollowsFocus => "WhenSelectionFollowsFocus"
+    NavigationViewShoulderNavigationEnabledAlways => "Always"
+    NavigationViewShoulderNavigationEnabledNever => "Never"
 }
 
 // Describes the possible positions for notifications that are displayed by a

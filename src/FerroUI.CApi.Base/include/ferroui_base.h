@@ -157,6 +157,10 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_I_VALUE_FRAME_DIAGNOSTIC_FRAME_TYPE_STYLE 3
 #define FERRO_BASE_I_VALUE_FRAME_DIAGNOSTIC_FRAME_TYPE_TEMPLATE 4
 
+/* The members of `ferroui_base::diagnostics::MemoryCounterUnit`. */
+#define FERRO_BASE_MEMORY_COUNTER_UNIT_COUNT 0
+#define FERRO_BASE_MEMORY_COUNTER_UNIT_BYTES 1
+
 /* The members of `ferroui_base::diagnostics::ValueContributorKind`. */
 #define FERRO_BASE_VALUE_CONTRIBUTOR_KIND_DIRECT 0
 #define FERRO_BASE_VALUE_CONTRIBUTOR_KIND_CURRENT_VALUE 1
@@ -437,6 +441,8 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_KEY_MEDIA_SUBTITLE 100025
 #define FERRO_BASE_KEY_MEDIA_TV_GUIDE 100026
 #define FERRO_BASE_KEY_MEDIA_PREVIOUS_CHANNEL 100027
+#define FERRO_BASE_KEY_GAMEPAD_LEFT_SHOULDER 200000
+#define FERRO_BASE_KEY_GAMEPAD_RIGHT_SHOULDER 200001
 
 /* The members of `ferroui_base::input::KeyDeviceType`. */
 #define FERRO_BASE_KEY_DEVICE_TYPE_KEYBOARD 0
@@ -3948,6 +3954,10 @@ FerroStatus ferro_i_value_frame_diagnostic_is_active(FerroHandle this, bool* out
 // Calls `ferroui_base::diagnostics::IValueFrameDiagnostic::values`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_value_frame_diagnostic_values(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::diagnostics::format_bytes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_format_bytes(uint64_t bytes, char* buffer, int64_t capacity, int64_t* length);
 
 // Whether the counters are compiled in (the feature `perf-counters`). Any thread.
 //
@@ -14107,6 +14117,40 @@ FerroStatus ferro_ferro_property_value_is_overridden_current_value(FerroHandle t
 // Calls `ferroui_base::diagnostics::ValueEntryDiagnostic::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_value_entry_diagnostic_new(FerroHandle property, FerroHandle value, FerroHandle* out);
+
+// Calls `ferroui_base::diagnostics::MemoryCounter::key`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_memory_counter_key(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::diagnostics::MemoryCounter::display_value`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_memory_counter_display_value(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Whether memory counter tracking is compiled in (`ferroui-base/memory-diagnostics`).
+// 
+// Backends guard their registration and per-flush reporting with `if MemoryDiagnostics::ENABLED`
+// so applications without developer tools compile out every backend counter hook with zero
+// runtime or binary-size cost. Any thread.
+//
+// Calls `ferroui_base::diagnostics::MemoryDiagnostics::ENABLED`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_memory_diagnostics_enabled(bool* out);
+
+// Calls `ferroui_base::diagnostics::MemoryDiagnostics::snapshot`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_memory_diagnostics_snapshot(FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::diagnostics::MemoryDiagnostics::value`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_memory_diagnostics_value(const char* key, int64_t key_length, uint64_t* out, bool* present);
+
+// Calls `ferroui_base::diagnostics::MemoryDiagnostics::visual_tree_counters`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_memory_diagnostics_visual_tree_counters(FerroHandle root, int64_t top_classes, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::diagnostics::MemoryDiagnostics::report`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_memory_diagnostics_report(char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::diagnostics::perf_counters::PerfCountersSnapshot::virtual_calls_total`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

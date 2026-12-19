@@ -969,7 +969,22 @@ impl ValueStore {
                 match self.get_or_promote_effective_value(owner, property) {
                     Some(existing) => {
                         if priority <= existing.base_priority() {
-                            self.reevaluate_effective_value(owner, property, Some(existing), Some(entry), false);
+                            // Fast path: when `entry` is already the active winning entry at this
+                            // exact priority and still holds a value (e.g. a Style DynamicResource
+                            // switching from Light brush to Dark brush), update in place in O(1)
+                            // instead of rescanning every ValueFrame on the control.
+                            if self.styling_count() == 0
+                                && existing.priority() == priority
+                                && existing.base_priority() == priority
+                                && existing
+                                    .value_entry()
+                                    .is_some_and(|current| std::ptr::addr_eq(Rc::as_ptr(&current), Rc::as_ptr(entry)))
+                                && entry.has_value()
+                            {
+                                existing.set_and_raise(owner, entry, priority);
+                            } else {
+                                self.reevaluate_effective_value(owner, property, Some(existing), Some(entry), false);
+                            }
                         }
                     }
                     None => self.add_effective_value_and_raise(owner, property, entry, priority),

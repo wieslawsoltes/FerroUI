@@ -1142,6 +1142,13 @@
       "law": "FerroLean.Src.FerroUIDevTools.Root.devtools_cdp_depth_bounded"
     },
     {
+      "id": "src.ferro_ui_devtools.cdp_performance_get_metrics",
+      "file": "src/FerroUI.DevTools/protocol.rs",
+      "law": "FerroLean.Src.FerroUIDevTools.Root.devtools_cdp_depth_bounded",
+      "pattern": "\"Performance\\.getMetrics\" => \\{[\\s\\S]*?MemoryDiagnostics::snapshot\\(\\)",
+      "dotall": true
+    },
+    {
       "id": "src.ferro_ui_diagnostics.diagnostics_thickness_guard",
       "file": "src/FerroUI.Diagnostics/diagnostics/controls/thickness_editor.rs",
       "pattern": "this\\.is_updating_thickness\\.set\\(true\\);",
@@ -2399,6 +2406,13 @@
       "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_image_texture_active_protection_and_idle_eviction",
       "pattern": "if\\s+total\\s*>\\s*hard_budget\\s*&&\\s*!recent\\.is_empty\\(\\)\\s*\\{",
       "note": "Vello image texture cache enforces the configured hard burst cap (hard_image_texture_budget(soft_budget)) by evicting oldest non-current-frame textures during rapid scroll bursts."
+    },
+    {
+      "id": "src.vello.ferro_ui_vello.image_textures_memory_counters",
+      "file": "src/Vello/FerroUI.Vello/scene/image_textures.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_image_texture_active_protection_and_idle_eviction",
+      "pattern": "KEPT_TEXTURES\\.store\\(textures\\.len\\(\\) as u64, Ordering::Relaxed\\);[\\s\\S]*?KEPT_TEXTURE_BYTES\\.store\\(total, Ordering::Relaxed\\);",
+      "dotall": true
     },
     {
       "id": "src.ferro_ui_vello.vello_webgl_pooled_size_bounds_alignment_idempotent",
@@ -10885,6 +10899,51 @@
       "file": "src/FerroUI.Controls/navigation_view.rs",
       "law": "FerroLean.Src.FerroUIControls.RootFilesPart04.navigation_view_visual_state_display_mode_discriminants_valid",
       "pattern": "enum\\ VisualStateDisplayMode\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls.navigation_view_title_bar_auto_padding",
+      "file": "src/FerroUI.Controls/navigation_view.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_pane_shadow_and_title_bar_padding_postconditions",
+      "pattern": "pub fn is_title_bar_auto_padding_enabled\\(&self\\) -> bool"
+    },
+    {
+      "id": "src.ferro_ui_controls.navigation_view_shoulder_nav_enum",
+      "file": "src/FerroUI.Controls/navigation_view_events.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "pub enum NavigationViewShoulderNavigationEnabled \\{"
+    },
+    {
+      "id": "src.ferro_ui_base.gamepad_shoulder_keys",
+      "file": "src/FerroUI.Base/input/key.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "GamepadLeftShoulder = 200000,[\\s\\S]*?GamepadRightShoulder = 200001,",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_remote_protocol.gamepad_shoulder_keys",
+      "file": "src/FerroUI.Remote.Protocol/input/key.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "GamepadLeftShoulder = 200000,[\\s\\S]*?GamepadRightShoulder = 200001,",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_android.gamepad_shoulder_keycodes",
+      "file": "src/Android/FerroUI.Android/platform/input/android_keyboard_device.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "pub const BUTTON_L1: i32 = 102;\\s*pub const BUTTON_R1: i32 = 103;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml_winui.shoulder_nav_migration",
+      "file": "src/Markup/FerroUI.Markup.Xaml.WinUI/importer/migration.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "\"NavigationViewShoulderNavigationEnabled\""
+    },
+    {
+      "id": "src.ferro_ui_view.shoulder_navigation_enabled_builder",
+      "file": "src/FerroUI.View/generated/builders.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_shoulder_navigation_mode_and_gamepad_keys",
+      "pattern": "fn shoulder_navigation_enabled<M>"
     },
     {
       "id": "src.ferro_ui_controls.navigation_view_events_navigation_view_display_mode_discriminants_valid",
@@ -26952,6 +27011,19 @@
       "file": "src/FerroUI.CApi/hosted.rs",
       "law": "FerroLean.Src.FerroUICApi.RootFiles.hosted_kind_discriminants_valid",
       "pattern": "enum\\ Kind\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_c_api.hosted_browser_flags_decode_options",
+      "file": "src/FerroUI.CApi/hosted.rs",
+      "law": "FerroLean.Src.FerroUICApi.RootFiles.hosted_browser_flags_disjoint_and_decode_options",
+      "pattern": "pub\\(crate\\) const fn browser_options_from_flags\\(flags: i64\\) -> \\(bool, bool\\)"
+    },
+    {
+      "id": "src.ferro_ui_c_api.lib_hosted_browser_flag_constants",
+      "file": "src/FerroUI.CApi/lib.rs",
+      "law": "FerroLean.Src.FerroUICApi.RootFiles.hosted_browser_flags_disjoint_and_decode_options",
+      "pattern": "pub const FERRO_HOSTED_ACCESSIBILITY_ENABLED: i64 = 1 << 1;[\\s\\S]*?pub const FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL: i64 = 1 << 2;",
+      "dotall": true
     },
     {
       "id": "src.ferro_ui_c_api.capi_event_ids_model_dynamic_disjoint",
@@ -56152,10 +56224,24 @@
       "law": "FerroLean.Src.FerroUIBase.MediaFilesPart13.media_text_options_for_device_transform_preserves_explicit_and_unhints_nonupright"
     },
     {
+      "id": "src.skia.ferro_ui_skia.memory_counters_share_drop",
+      "file": "src/Skia/FerroUI.Skia/memory_counters.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.memory_counters_counter_share_conservation",
+      "pattern": "impl<const N: usize> Drop for CounterShare<N> \\{[\\s\\S]*?self\\.report\\(\\[0; N\\]\\);",
+      "dotall": true
+    },
+    {
       "id": "src.ferro_ui_quartz.drawing_snaps_baseline_uses_device_transform",
       "file": "src/Quartz/FerroUI.Quartz/drawing.rs",
       "pattern": "fn snaps_baseline\\(&self, text: TextOptions\\) -> bool[\\s\\S]*?\\.for_device_transform\\(",
       "law": "FerroLean.Src.FerroUIBase.MediaFilesPart13.media_text_options_for_device_transform_preserves_explicit_and_unhints_nonupright",
+      "dotall": true
+    },
+    {
+      "id": "src.quartz.ferro_ui_quartz.memory_counters_slots",
+      "file": "src/Quartz/FerroUI.Quartz/memory_counters.rs",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.memory_counters_nine_slots_distinct",
+      "pattern": "const NAMES: \\[&str; 9\\] =[\\s\\S]*?fn labelled\\(values: \\[u64; 9\\]\\)",
       "dotall": true
     },
     {
@@ -56310,6 +56396,13 @@
       "law": "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"
     },
     {
+      "id": "src.windows.ferro_ui_direct2d.memory_counters_slots",
+      "file": "src/Windows/FerroUI.Direct2D/memory_counters.rs",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.memory_counters_twelve_slots_distinct",
+      "pattern": "const NAMES: \\[&str; 12\\] =[\\s\\S]*?fn labelled\\(values: \\[u64; 12\\]\\)",
+      "dotall": true
+    },
+    {
       "id": "src.ferro_ui_c_api_frameworks.capi_frameworks_header_svg_async_exports",
       "file": "src/FerroUI.CApi.Frameworks/include/ferroui_svg.h",
       "pattern": "ferro_async_svg_image_from_request",
@@ -56441,6 +56534,13 @@
       "description": "src/FerroUI.Diagnostics: the event API returns the subscription guard (#1911): dropping the guard disposes the handle once, detach disposes nothing."
     },
     {
+      "id": "src.ferro_ui_diagnostics.memory_page_top_classes",
+      "file": "src/FerroUI.Diagnostics/diagnostics/views/memory_page.rs",
+      "law": "FerroLean.Src.FerroUIDiagnostics.FilesPart03.diagnostics_views_memory_page_top_classes_bound",
+      "pattern": "const TOP_CLASSES: usize = 15;[\\s\\S]*?MemoryDiagnostics::visual_tree_counters\\(visual, TOP_CLASSES\\)",
+      "dotall": true
+    },
+    {
       "id": "src.ferroui_edit.subscription_guard",
       "file": "src/FerroUI.Edit/commands.rs",
       "pattern": "fn\\ can_execute_changed\\(\\&self,\\ handler:\\ Rc<dyn\\ Fn\\(\\)>\\)\\ \\->\\ Subscription\\ \\{",
@@ -56554,10 +56654,24 @@
       "description": "src/FerroUI.CApi.Base: generated opaque handles store Subscription directly so dropping/releasing disposes the subscription guard once (#1911)."
     },
     {
+      "id": "src.ferro_ui_c_api_base.memory_counter_unit_conversion",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip",
+      "pattern": "pub fn memory_counter_unit_from\\(value: i32\\)[\\s\\S]*?pub fn memory_counter_unit_to\\(",
+      "dotall": true
+    },
+    {
       "id": "src.ferro_ui_c_api_frameworks.diagnostics_application_closed_subscription",
       "file": "src/FerroUI.CApi.Frameworks/generated/diagnostics.rs",
       "pattern": "opaque::insert::<::ferroui_system::Subscription>\\(result\\)",
       "law": "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation"
+    },
+    {
+      "id": "src.ferro_ui_c_api_frameworks.diagnostics_memory_page_capi_shims",
+      "file": "src/FerroUI.CApi.Frameworks/generated/diagnostics.rs",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Root.capi_frameworks_lib_pay_for_use_isolation",
+      "pattern": "pub unsafe extern \"C\" fn ferro_main_view_model_memory_tab\\([\\s\\S]*?pub unsafe extern \"C\" fn ferro_main_view_model_memory_page\\(",
+      "dotall": true
     },
     {
       "id": "src.ferro_ui.dock_facade_reexports",
@@ -59882,6 +59996,151 @@
       "file": "src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust/source_declarations.rs",
       "law": "FerroLean.Src.Dock.FerroDockSerializerSystemTextJsonGeneratorsRust.RootFiles.source_declarations_rust_declaration_kind_discriminants_valid",
       "pattern": "pub\\ enum\\ RustDeclarationKind\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_system.handler_list_sparse_tombstone_compaction",
+      "file": "src/FerroUI.System/events/handler_list.rs",
+      "law": "FerroLean.Src.FerroUISystem.Events.handler_list_strictly_sorted_append_and_remove",
+      "pattern": "enum\\ HandlerState<F:\\ \\?Sized>"
+    },
+    {
+      "id": "src.ferro_ui_base.property_changed_filtered_listener_dispatch",
+      "file": "src/FerroUI.Base/ferro_object.rs",
+      "law": "FerroLean.Src.FerroUIBase.RootFilesPart01.ferro_object_value_marker_discriminants_valid",
+      "pattern": "pub\\ fn\\ property_changed_for\\("
+    },
+    {
+      "id": "src.ferro_ui_base.resource_dict_non_materializing_theme_variance",
+      "file": "src/FerroUI.Base/controls/resource_dictionary.rs",
+      "law": "FerroLean.Src.FerroUIBase.Controls.resource_dict_own_wins",
+      "pattern": "pub\\ fn\\ may_vary_by_theme\\(&self,\\ key:\\ &ResourceKey\\)\\ ->\\ bool"
+    },
+    {
+      "id": "src.ferro_ui_base.memory_diagnostics_bitmap_accounting",
+      "file": "src/FerroUI.Base/diagnostics/memory_diagnostics.rs",
+      "law": "FerroLean.Src.FerroUIBase.DiagnosticsFiles.diagnostics_memory_diagnostics_unit_and_balance",
+      "pattern": "pub\\(crate\\) fn bitmap_created\\(bytes: u64\\)[\\s\\S]*?pub\\(crate\\) fn bitmap_released\\(bytes: u64\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_controls.text_block_foreground_color_only_draw_fast_path",
+      "file": "src/FerroUI.Controls/text_block.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootFilesPart07.text_block_bounded_clamp_order_safe",
+      "pattern": "text_layout_foreground_dirty:\\ Cell<bool>,"
+    },
+    {
+      "id": "src.ferro_ui_controls.top_level_theme_value_frame_disposed_on_switch",
+      "file": "src/FerroUI.Controls/top_level.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootFilesPart08.top_level_property_slot_precedence",
+      "pattern": "application_theme_value:\\ RefCell<Option<Subscription>>,"
+    },
+    {
+      "id": "src.ferro_ui_controls.application_host_target_typed_string_resource_cache",
+      "file": "src/FerroUI.Controls/application.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootFilesPart01.application_property_slot_precedence",
+      "pattern": "fn\\ try_get_cached_resource_for_target\\("
+    },
+    {
+      "id": "src.ferro_ui_controls.navigation_view_pane_shadow_depth",
+      "file": "src/FerroUI.Controls/navigation_view_pane_shadow.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootPart03.navigation_view_pane_shadow_and_title_bar_padding_postconditions",
+      "pattern": "pub\\(crate\\) const PANE_OVERLAY_SHADOW_DEPTH: f64 = 16\\.0;"
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml.dynamic_resource_theme_invariant_subscription_sync",
+      "file": "src/Markup/FerroUI.Markup.Xaml/data/dynamic_resource_expression.rs",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXaml.Data.dynamic_resource_seq_gate_rejects_stale_and_dup",
+      "pattern": "fn\\ sync_theme_variant_subscription\\(&self\\)"
+    },
+    {
+      "id": "src.ferro_ui_themes_win_ui.winui_theme_per_key_theme_variance_query",
+      "file": "src/FerroUI.Themes.WinUI/winui_theme.rs",
+      "law": "FerroLean.Src.FerroUIThemesWinUI.RootPart02.winui_high_contrast_refcount_edges_and_idempotent",
+      "pattern": "pub\\ fn\\ may_vary_by_theme\\(&self,\\ key:\\ &ResourceKey\\)\\ ->\\ bool"
+    },
+    {
+      "id": "src.ferro_ui_themes_fluent.fluent_theme_per_key_theme_variance_query",
+      "file": "src/FerroUI.Themes.Fluent/fluent_theme.rs",
+      "law": "FerroLean.Src.FerroUIThemesFluent.RootFiles.fluent_theme_density_style_discriminants_valid",
+      "pattern": "pub\\ fn\\ may_vary_by_theme\\(&self,\\ key:\\ &ResourceKey\\)\\ ->\\ bool"
+    },
+    {
+      "id": "src.ferro_ui_themes_mac_os.macos_system_accent_unchanged_color_skips_broadcast",
+      "file": "src/FerroUI.Themes.MacOS/Accents/system_accent_colors.rs",
+      "law": "FerroLean.Src.FerroUIThemesMacOS.Accents.macos_system_accent_seven_shade_ladder_strict_order",
+      "pattern": "if\\ !self\\.invalidate_colors\\.get\\(\\)\\ &&\\ self\\.system_accent_color\\.get\\(\\)\\ ==\\ e\\.accent_color1\\(\\)"
+    },
+    {
+      "id": "src.ferro_ui_themes_material.material_theme_per_key_theme_variance_query",
+      "file": "src/FerroUI.Themes.Material/material_theme.rs",
+      "law": "FerroLean.Src.FerroUIThemesMaterial.RootFilesPart01.material_theme_density_style_discriminants_valid",
+      "pattern": "pub\\ fn\\ may_vary_by_theme\\(&self,\\ key:\\ &ResourceKey\\)\\ ->\\ bool"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.build_module_exports_contract",
+      "file": "src/FerroUI.Controls.Map/build.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.build_module_exports_contract",
+      "pattern": "fn main\\(\\) \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.elements_map_element_discriminants_valid",
+      "file": "src/FerroUI.Controls.Map/elements.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.elements_map_element_discriminants_valid",
+      "pattern": "pub enum MapElement \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.geo_tile_size_and_max_latitude",
+      "file": "src/FerroUI.Controls.Map/geo.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.Root.controls_map_web_mercator_tile_bounds_and_zoom_clamped",
+      "pattern": "pub const TILE_SIZE: f64 = 256\\.0;"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.lib_module_exports_contract",
+      "file": "src/FerroUI.Controls.Map/lib.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.lib_module_exports_contract",
+      "pattern": "mod register_types;"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.map_control_rect_extents_nonneg",
+      "file": "src/FerroUI.Controls.Map/map_control.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.map_control_rect_extents_nonneg",
+      "pattern": "pub struct MapControl"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.register_types_module_exports_contract",
+      "file": "src/FerroUI.Controls.Map/register_types.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.register_types_module_exports_contract",
+      "pattern": "pub static ASSEMBLY: MarkupAssembly"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.rust_paths_module_exports_contract",
+      "file": "src/FerroUI.Controls.Map/rust_paths.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.rust_paths_module_exports_contract",
+      "pattern": "ferroui_base::ferro_rust_paths!"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.tiles_cache_capacity_and_subslice_safe",
+      "file": "src/FerroUI.Controls.Map/tiles.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.tiles_cache_capacity_and_subslice_safe",
+      "pattern": "pub struct TileSource \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.automation_scroll_peer_type_contract",
+      "file": "src/FerroUI.Controls.Map/automation.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.automation_scroll_peer_type_contract",
+      "pattern": "const SMALL_STEP: f64 = 64\\.0;"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.http_tile_loader_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Controls.Map/http.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.RootFiles.http_tile_loader_lifecycle_close_fail_closed",
+      "pattern": "pub struct HttpTileLoader \\{"
+    },
+    {
+      "id": "src.ferro_ui_controls_map.osm_cache_age_and_policy",
+      "file": "src/FerroUI.Controls.Map/osm.rs",
+      "law": "FerroLean.Src.FerroUIControlsMap.Root.controls_map_automation_scroll_and_osm_cache_policy",
+      "pattern": "pub const OPEN_STREET_MAP_CACHE_AGE: Duration = Duration::from_secs\\(7 \\* 24 \\* 60 \\* 60\\);"
     }
   ]
 }
