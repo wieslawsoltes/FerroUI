@@ -33,6 +33,7 @@ pub mod managed_popups;
 pub mod managed_reports;
 pub mod managed_selection;
 pub mod managed_scroll;
+mod records;
 pub mod ring;
 pub mod slots;
 pub mod store;

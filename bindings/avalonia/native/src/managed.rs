@@ -13,6 +13,7 @@
 
 pub use crate::managed_calls::*;
 use crate::custom_draw::run_managed_render;
+use crate::records::{give_record, numbered, record_of, take_record, Record};
 use ferroui_base::collections::FerroList;
 use ferroui_base::controls::{NameScope, NameScopeRef};
 use ferroui_base::input::InputElement;
@@ -55,6 +56,19 @@ struct Peer {
     is_known: bool,
 }
 
+impl Peer {
+    #[inline]
+    fn of(record: &Record) -> Self {
+        Self {
+            data: record.data.get(),
+            hooks: record.hooks.get(),
+            interest: record.interest.get(),
+            template_child: record.template_child.get(),
+            is_known: record.is_known.get(),
+        }
+    }
+}
+
 /// A copy of the virtual table of a class with the slots of `hooks` replaced: the table follows the
 /// address of the one it was copied from.
 #[repr(C)]
@@ -95,7 +109,6 @@ pub(crate) type Addresses<T> = HashMap<usize, T, std::hash::BuildHasherDefault<A
 
 ferroui_base::ferro_thread_local! {
     static CALLBACKS: Cell<Option<ManagedCallbacks>> = const { Cell::new(None) };
-    static PEERS: RefCell<Addresses<Peer>> = RefCell::new(Addresses::default());
     static SUBSCRIPTIONS: RefCell<Addresses<Subscriptions>> = RefCell::new(Addresses::default());
     static TABLES: RefCell<HashMap<(usize, usize, u32), &'static PatchedHead>> = RefCell::new(HashMap::new());
     /// The name scopes of the templates being built, the innermost last.
@@ -117,7 +130,7 @@ fn root<T: ObjectType + Upcast<FerroObject>>(object: &Ref<T>) -> &FerroObject {
 
 #[inline]
 fn peer_of(object: &FerroObject) -> Option<Peer> {
-    PEERS.with(|peers| peers.borrow().get(&address_of(object)).copied())
+    record_of(object).map(Peer::of)
 }
 
 #[inline]
@@ -163,11 +176,9 @@ pub(crate) fn interest_of(object: &FerroObject) -> u32 {
 }
 
 pub(crate) fn set_interest(object: &FerroObject, interest: u32) {
-    PEERS.with(|peers| {
-        if let Some(peer) = peers.borrow_mut().get_mut(&address_of(object)) {
-            peer.interest = interest;
-        }
-    });
+    if let Some(record) = record_of(object) {
+        record.interest.set(interest);
+    }
 }
 
 fn is_patched(object: &FerroObject) -> bool {
@@ -282,11 +293,9 @@ fn change_template_slot(this: &Layoutable) {
 }
 
 fn set_template_child(object: &FerroObject, child: usize) {
-    PEERS.with(|peers| {
-        if let Some(peer) = peers.borrow_mut().get_mut(&address_of(object)) {
-            peer.template_child = child;
-        }
-    });
+    if let Some(record) = record_of(object) {
+        record.template_child.set(child);
+    }
 }
 
 fn apply_template_slot(this: &TemplatedControl, e: &TemplateAppliedEventArgs) {
@@ -589,7 +598,7 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, data: *mut 
             give_table(&object, 0, class);
         }
         if !data.is_null() {
-            PEERS.with(|peers| peers.borrow_mut().insert(address_of(&object), Peer { data, hooks: 0, interest: 0, template_child: 0, is_known: false }));
+            give_record(&object).data.set(data);
         }
         // SAFETY: the caller's.
         unsafe { address.write(&*object as *const FerroObject) };
@@ -601,7 +610,7 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, data: *mut 
 /// Forgets the .NET object of an element: called when .NET releases its handle.
 pub(crate) fn forget(object: &FerroObject) {
     let address = address_of(object);
-    PEERS.with(|peers| peers.borrow_mut().remove(&address));
+    take_record(object);
     crate::managed_scroll::forget(address);
     // Dropped outside the borrow: ending a subscription calls the element.
     let held = (
@@ -638,8 +647,10 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
     if hooks != before.map_or(0, |peer| peer.hooks) && !give_table(&object, hooks, class_of(&object).map_or(std::ptr::null(), |class| class)) {
         return FERRO_TYPE_MISMATCH;
     }
-    let (interest, template_child) = before.map_or((0, 0), |peer| (peer.interest, peer.template_child));
-    PEERS.with(|peers| peers.borrow_mut().insert(address_of(&object), Peer { data, hooks, interest, template_child, is_known: true }));
+    let record = give_record(&object);
+    record.data.set(data);
+    record.hooks.set(hooks);
+    record.is_known.set(true);
     crate::managed_scroll::attach(&object, data, hooks);
     if hooks & HOOK_ITEMS != 0 {
         crate::managed_selection::listen(&object);
@@ -1141,8 +1152,9 @@ ferroui_base::styled_value!(ManagedItem);
 impl ManagedItem {
     /// The .NET object of the items control, and the index of the item in it now.
     fn place(&self) -> Option<(Peer, ManagedCallbacks, i32)> {
-        let peer = PEERS.with(|peers| peers.borrow().get(&self.owner).copied())?;
-        let items = ITEMS.with(|items| items.borrow().get(&self.owner).cloned())?;
+        // The items are there as long as .NET holds the control, and so is its record.
+        let (number, items) = ITEMS.with(|items| items.borrow().get(&self.owner).cloned())?;
+        let peer = numbered(number).map(Peer::of)?;
         let index = items.snapshot().iter().position(|item| item.id == self.id)?;
         Some((peer, callbacks()?, i32::try_from(index).ok()?))
     }
@@ -1192,7 +1204,8 @@ pub extern "C" fn ferro_avalonia_items_templated(handle: FerroHandle, templated:
 }
 
 ferroui_base::ferro_thread_local! {
-    static ITEMS: RefCell<Addresses<Rc<FerroList<ManagedItem>>>> = RefCell::new(Addresses::default());
+    /// The items of a control, by its address, with the number of its record.
+    static ITEMS: RefCell<Addresses<(u32, Rc<FerroList<ManagedItem>>)>> = RefCell::new(Addresses::default());
     static NEXT_ITEM: Cell<i64> = const { Cell::new(0) };
 }
 
@@ -1222,11 +1235,12 @@ pub extern "C" fn ferro_avalonia_items_changed(
         return FERRO_INVALID_ARGUMENT;
     };
     let key = address_of(root(&control));
-    let items = ITEMS.with(|items| items.borrow().get(&key).cloned());
+    let number = root(&control).record_number();
+    let items = ITEMS.with(|items| items.borrow().get(&key).map(|(_, items)| items.clone()));
     status_of(|| {
         let Some(items) = items.filter(|_| change != 4) else {
             let items = Rc::new(FerroList::from_items(new_items(key, count)));
-            ITEMS.with(|all| all.borrow_mut().insert(key, items.clone()));
+            ITEMS.with(|all| all.borrow_mut().insert(key, (number, items.clone())));
             control.set_items_source(Some(ItemsSource::from(items)));
             return;
         };

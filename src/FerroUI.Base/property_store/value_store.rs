@@ -168,6 +168,9 @@ pub(crate) struct ValueStore {
     /// Changes with every change of an effective value of the store: the kept copies of property
     /// values (`HotValue`) are valid while it stays the same.
     value_generation: Cell<u32>,
+    /// The number a language binding gave the object (`FerroObject::record_number`), 0 for none: in four bytes
+    /// the alignment of the store leaves free.
+    record_number: Cell<u32>,
     #[cfg(all(debug_assertions, feature = "hot-reload"))]
     local_write_versions: RefCell<Vec<(u32, u64, u64)>>,
 }
@@ -226,6 +229,7 @@ impl ValueStore {
             rare: OnceCell::new(),
             packed: Cell::new(0),
             value_generation: Cell::new(1),
+            record_number: Cell::new(0),
             #[cfg(all(debug_assertions, feature = "hot-reload"))]
             local_write_versions: RefCell::new(Vec::new()),
         }
@@ -2130,6 +2134,16 @@ impl ValueStore {
 
     /// The generation of the effective values of the store.
     #[inline]
+    pub(crate) fn record_number(&self) -> u32 {
+        self.record_number.get()
+    }
+
+    #[inline]
+    pub(crate) fn set_record_number(&self, number: u32) {
+        self.record_number.set(number);
+    }
+
+    #[inline(always)]
     pub(crate) fn value_generation(&self) -> u32 {
         self.value_generation.get()
     }

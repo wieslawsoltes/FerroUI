@@ -187,6 +187,11 @@ pub struct FerroObject {
     dispatcher: OnceCell<Arc<Dispatcher>>,
 }
 
+// Every element of every application is as large as this: a field more is paid by all of them. (Of the build that ships: a
+// development build adds `DEVELOPMENT_OBJECT_BYTES`, the tracing of leak tests a word to each weak reference.)
+#[cfg(all(target_pointer_width = "64", not(feature = "tagged-weak-references")))]
+const _: () = assert!(std::mem::size_of::<FerroObject>() - DEVELOPMENT_OBJECT_BYTES == 208);
+
 /// The identity of the root class, which type checks compare (#612).
 static FERRO_OBJECT_IDENTITY: TypeIdentity = TypeIdentity::new("FerroObject");
 
@@ -823,6 +828,20 @@ impl FerroObject {
     #[doc(hidden)]
     pub const fn store_layout() -> crate::property_store::StoreLayout {
         crate::property_store::StoreLayout::at(std::mem::offset_of!(FerroObject, values))
+    }
+
+    /// The number a language binding gave the object, 0 for none: what it keeps of the object is found by it.
+    #[doc(hidden)]
+    #[inline]
+    pub fn record_number(&self) -> u32 {
+        self.values.record_number()
+    }
+
+    /// Gives the object its number for a language binding.
+    #[doc(hidden)]
+    #[inline]
+    pub fn set_record_number(&self, number: u32) {
+        self.values.set_record_number(number);
     }
 
     /// The priority of the value a styled property has, for a language binding.
