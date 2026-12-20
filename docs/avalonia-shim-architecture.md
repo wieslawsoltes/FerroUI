@@ -82,6 +82,9 @@ Where this starts (20 December 2026, the comparison's screens with the objects o
 | Nothing is boxed and nothing allocated on a hot path; typed access per property | Property access, events, layout | Partly |
 | The .NET object of an element is found through a pointer the element keeps, not in a dictionary | Results that are objects | Partly |
 | A small object owns the handle and has the finalizer, not the control | Every owner of a handle | In use |
+| The thin object: no field for what FerroUI stores (section 3.5) | Every element | Next |
+| Ownership moves with the parent: while FerroUI's tree holds the element, its .NET object has no finalizer | Every element in a tree | Next |
+| An object without state of the application is not kept, but made again when somebody asks for it | Template parts, plain elements | Next |
 | The collector hears how much native memory left the tree | Elements | In use |
 | Lists and rare state are made when they are first needed | Children, classes, handlers | In use |
 
@@ -201,6 +204,29 @@ FerroUI is the engine. The .NET side has the public types, the property system, 
 Nothing in the binding draws with the CPU where FerroUI draws with the GPU. A custom draw operation gets the canvas of the frame (`Avalonia.Skia` over `FerroUI.SkiaSharp`); bitmaps and pictures of .NET are objects of FerroUI and are drawn by handle.
 
 ---
+
+### 3.5 The Thin Object (Design)
+
+The .NET object of an element has two fields: the address of its element in FerroUI, and a reference to an extension that most elements never have. Today it has some fifty, most of them a second copy.
+
+| What | Where it is | How .NET reads it |
+|---|---|---|
+| Values of properties | The value store of the element | The presence mask, the slots, and a call for what is in neither (section 2.2) |
+| Values that are .NET objects (a data context, the content) | The store holds a handle to the object | The object behind the handle |
+| Parent, children, templated parent, root | The tree of FerroUI | Through pointers. `Children`, `LogicalChildren` and `VisualChildren` are views that are made when asked for |
+| Focus, pointer over, enabled, loaded, classes | Flags and lists of the element | The flags where they are |
+| Styles, resources, templates | FerroUI | Calls |
+| Handlers, bindings to .NET sources, properties and fields of the application | The extension, or the fields of its class | .NET |
+
+**Identity.** An application may compare references and derive from every class, so one element has one .NET object as long as anybody in .NET can see it. The element keeps a weak handle to it. When the object is gone and the element is asked for again, a new one is made, which is right only if the old one had no state. An object has state when its class is the application's, or when it has an extension.
+
+**Lifetime.** The collector has to see the references between .NET objects, or a tree with handlers would never be freed, or be freed too early:
+
+- An element belongs to its parent in FerroUI. While it has one, its .NET object neither owns a reference nor has a finalizer. When it leaves its parent, it has both again.
+- The .NET object of a parent refers to the .NET objects of those children that have state, and to no others. This list is the only copy of the tree that .NET has.
+- A strong handle from FerroUI to a .NET object exists only for the roots that are shown. Everywhere else the references above decide, so a tree that nobody holds is collected with all its handlers.
+
+**What it costs to check.** The memory of the wall and the patchwork, the pauses of the collector, and own tests 36 to 38 (parts live as long as their owner, many children, elements that left the tree) before and after.
 
 ## 4. Automatic 100% API Shim Generation Pipeline
 
