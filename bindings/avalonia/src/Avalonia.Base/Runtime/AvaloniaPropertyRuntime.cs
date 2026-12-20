@@ -658,8 +658,8 @@ namespace Avalonia
             ulong* room = stackalloc ulong[4];
             *room = 0;
             // FerroUI knows no default that is an object: .NET has it.
-            // Who looks for a property by its name in FerroUI finds the one FerroUI has.
-            return FerroSlots.Register(_name, FerroPropertyId > 0 ? 0 : FerroClasses.Of(_ownerType), KindOfValues, HasObjects ? room : ToSlot(GetDefaultValue(_ownerType), KindOfValues, room), _inherits);
+            // The one beside a property of FerroUI has a name of its own: handlers of FerroUI go by the name, too.
+            return FerroSlots.Register(FerroPropertyId > 0 ? $"{_ownerType.FullName}.{_name}" : _name, FerroPropertyId > 0 ? 0 : FerroClasses.Of(_ownerType), KindOfValues, HasObjects ? room : ToSlot(GetDefaultValue(_ownerType), KindOfValues, room), _inherits);
         }
 
         private protected override void SendCoercion(Type type)
