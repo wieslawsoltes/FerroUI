@@ -158,6 +158,19 @@ internal static class Lives
             foreach (var child in panel.Children) child.Classes.Clear();
             window.Close();
         }),
+        ("a child that is replaced, and one that is hidden", static gone =>
+        {
+            var holder = new Border();
+            for (int i = 0; i < 20; i++)
+            {
+                var (child, weaker) = (new Border { Width = i }, new Border { Width = -i + 20 });
+                gone.Add(new(child));
+                gone.Add(new(weaker));
+                using (holder.SetValue(Decorator.ChildProperty, weaker, BindingPriority.Style)) holder.Child = child;
+            }
+            holder.Child = null;
+            GC.KeepAlive(holder);
+        }),
         ("a list that changes its items", static gone =>
         {
             var items = new ObservableCollection<string>(Enumerable.Range(0, 100).Select(static i => $"item {i}"));

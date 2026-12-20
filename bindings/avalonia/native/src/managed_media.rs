@@ -399,8 +399,11 @@ pub unsafe extern "C" fn ferro_avalonia_ease(name: *const u8, length: i64, progr
     easing_of(name).map_or(progress, |easing| easing.ease(progress))
 }
 
-/// A curve by its name, as [`ferro_avalonia_ease`] has it.
-fn easing_of(name: &str) -> Option<Easing> {
+/// A curve by its name, as [`ferro_avalonia_ease`] has it, or `own:` and the weak handle of one an application writes.
+pub(crate) fn easing_of(name: &str) -> Option<Easing> {
+    if let Some(handle) = name.strip_prefix("own:") {
+        return crate::managed_animations::own_easing(handle);
+    }
     EASINGS.with(|easings| {
         let mut easings = easings.borrow_mut();
         if let Some(easing) = easings.get(name) {

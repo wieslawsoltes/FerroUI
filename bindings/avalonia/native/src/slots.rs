@@ -9,18 +9,21 @@
 
 use crate::managed::managed_of;
 use crate::managed_object::{Form, ManagedObject};
-use crate::store::{call, Source, Takes};
+use crate::store::{call, number_of, Source, Takes};
+use ferroui_base::animation::{ICustomAnimator, InterpolatingAnimator};
 use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
 use ferroui_base::media::Color;
 use ferroui_base::property_store::StoreLayout;
 use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
-use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Size, StyledPropertyMetadata, StyledPropertyOptions, Thickness, TypeInfo, Vector, WeakRef};
+use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Ref, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector, WeakRef};
 use ferroui_base::EnumMembers;
 use ferroui_capi::{object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::utilities::Decimal;
+use ferroui_controls::Control;
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
+use std::marker::PhantomData;
 use std::rc::{Rc, Weak};
 use std::mem::{offset_of, size_of};
 
@@ -133,6 +136,30 @@ impl Shared for ManagedObject {
     }
     fn form(&self) -> Form {
         ManagedObject::form(self)
+    }
+}
+
+/// An element that is the value of a property, as the child of a decorator: the same on both sides.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub(crate) struct ElementForm {
+    object: *const FerroObject,
+    /// The weak handle of its object of .NET, for who reads the value; null where .NET knows none.
+    peer: *mut c_void,
+}
+
+impl Shared for Option<Ref<Control>> {
+    type Form = ElementForm;
+    /// An element comes into the tree: each change is a call.
+    const IS_FORM: bool = false;
+    fn of(form: ElementForm) -> Self {
+        // SAFETY: .NET gives the address of an element it holds.
+        unsafe { form.object.as_ref() }.and_then(|object| object.to_ref().cast::<Control>())
+    }
+    fn form(&self) -> ElementForm {
+        let Some(control) = self else { return ElementForm { object: std::ptr::null(), peer: std::ptr::null_mut() } };
+        let object: &FerroObject = (**control).upcast();
+        ElementForm { object, peer: managed_of(object).map_or(std::ptr::null_mut(), |(data, _)| data) }
     }
 }
 
@@ -400,6 +427,15 @@ macro_rules! kinds {
             }
         }
 
+        /// The animator of .NET `own` for the values of a property: FerroUI asks it for each step.
+        pub(crate) fn animator(property: &FerroProperty, kind: u32, own: ManagedObject) -> Option<Rc<dyn ICustomAnimator>> {
+            let number = number_of(property);
+            match kind {
+                $($number => Some(Rc::new(Stepped::<$type> { own, number, values: PhantomData }) as Rc<dyn ICustomAnimator>),)*
+                _ => None,
+            }
+        }
+
         /// Writes a value of the type of `kind` to `out`: whether it is one.
         ///
         /// # Safety
@@ -422,6 +458,27 @@ macro_rules! kinds {
     };
 }
 
+/// An animator of .NET for a property with values of a type.
+struct Stepped<T> {
+    own: ManagedObject,
+    number: i32,
+    values: PhantomData<fn() -> T>,
+}
+
+impl<T: Shared + Clone + Default + StyledValue> InterpolatingAnimator for Stepped<T> {
+    type Value = T;
+
+    fn interpolate(&self, progress: f64, old_value: &T, new_value: &T) -> T {
+        let (old, new) = (old_value.form(), new_value.form());
+        let mut room: Room = [0; 8];
+        let out: *mut c_void = room.as_mut_ptr().cast();
+        // SAFETY: the forms live through the call, and the room takes one of every type.
+        let is_made = unsafe { crate::managed_animations::step(&self.own, self.number, progress, std::ptr::addr_of!(old).cast(), std::ptr::addr_of!(new).cast(), out) };
+        // SAFETY: .NET wrote a value of the property.
+        if is_made { unsafe { taken::<T>(out) } } else { old_value.clone() }
+    }
+}
+
 kinds! {
     2 => f64,
     3 => bool,
@@ -439,6 +496,8 @@ kinds! {
     13 => ManagedObject,
     14 => Decimal,
     15 => Option<Decimal>,
+    // An element, as the child of a decorator.
+    16 => Option<Ref<Control>>,
 }
 
 /// The values of a source for an enumeration, which the store takes as members: each replaces the one before at the priority.

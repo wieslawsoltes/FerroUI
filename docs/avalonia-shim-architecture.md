@@ -327,6 +327,10 @@ The table of functions itself is the struct of `api_table.rs`; its C# form (`Fer
 
 **Gestures.** The recognizers are those of FerroUI: a pointer that moves does not enter .NET for them, and an element shows those its control has too. A recognizer of an application derives from `GestureRecognizer`, whose four members are slots of the table of its class (`managed_gestures.rs`). The events of the gestures cross with their values, as a swipe does.
 
+**Animations.** FerroUI runs them (`managed_animations.rs`). When one starts on an object, by `RunAsync` or by a style, .NET gives it its time and its key frames at once; a value both sides have crosses in its form, and one for a property of FerroUI beside that of .NET as the handle or the text it has there. Nothing of .NET is called for a step but the animator (`SetAnimator`, `RegisterCustomAnimator`) and the easing an application writes. A property of .NET whose values FerroUI does not know, as a brush, is animated in FerroUI only: .NET reads the value it has below the animation, and a binding for it in a key frame is read when the animation starts.
+
+**What is read at once.** The graphemes, words, sentences and line breaks of a text, the glyphs a font has, and what a font says of itself cross as one list (`managed_typefaces.rs`), not item by item.
+
 **Fonts.** A collection of fonts is one of FerroUI under its key (`managed_fonts.rs`): .NET gives it the files, and FerroUI reads them, matches families and finds a font for a character. Its members are bound through `views`.
 
 The finalizer of a `FerroOwned` releases the handle on a thread of its own, so a generated call keeps the owners alive until it returned. A call that takes an object reads its handle first, which may make the object, and then sends what .NET has set.

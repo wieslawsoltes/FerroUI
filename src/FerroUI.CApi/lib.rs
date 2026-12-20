@@ -398,7 +398,7 @@ pub use api_types::*;
 pub use values::{
     ferro_clear, ferro_get_bool, ferro_get_bool_or, ferro_get_cstr, ferro_get_cstr_or, ferro_get_f64, ferro_get_f64_or,
     ferro_get_handle, ferro_get_i64, ferro_get_i64_or, ferro_get_str, ferro_set_bool, ferro_set_f64, ferro_set_handle,
-    ferro_set_i64, ferro_set_str, ferro_set_str16,
+    ferro_set_i64, ferro_set_str, ferro_set_str16, value_of_object, value_of_text,
 };
 
 use std::ffi::{c_char, c_void};

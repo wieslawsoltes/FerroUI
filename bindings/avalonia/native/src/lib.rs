@@ -22,7 +22,8 @@ pub mod drawing;
 pub mod managed;
 pub mod managed_calls;
 pub mod managed_events;
-pub mod managed_binding;
+pub mod managed_animations;
+mod managed_binding;
 mod managed_culture;
 mod managed_fonts;
 mod managed_gestures;
@@ -42,6 +43,7 @@ pub mod managed_styles;
 #[cfg(feature = "themes-fluent")]
 mod managed_theme;
 mod managed_transfer;
+mod managed_typefaces;
 mod markup_nodes;
 mod markup_types;
 pub mod managed_popups;
@@ -300,7 +302,7 @@ mod tests {
         assert_eq!((t.panel_insert_child)(panel, 0, b1), ferroui_capi::FERRO_OK);
         assert_eq!((t.panel_insert_child)(panel, 1, b2), ferroui_capi::FERRO_OK);
         assert_eq!((t.panel_move_child)(panel, 0, 1), ferroui_capi::FERRO_OK);
-        assert_eq!((t.panel_clear)(panel), ferroui_capi::FERRO_OK);
+        assert_eq!((t.panel_remove_range)(panel, 0, 2, b2, b1), ferroui_capi::FERRO_OK);
 
         // Without a renderer there is no bitmap; nothing unwinds.
         let pixels = [255u8; 4 * 4 * 4];

@@ -220,8 +220,7 @@ namespace Avalonia.UnitTests
         {
             var locatorScope = AvaloniaLocator.EnterScope();
             var app = new UnitTestApplication(services);
-            if (app.Services.GlobalClock is IObservable<TimeSpan> clockObs)
-                AvaloniaLocator.CurrentMutable.Bind<IObservable<TimeSpan>>().ToConstant(clockObs);
+            if (FerroNative.IsAvailable) FerroNative.Check(FerroImports.AnimationClockManual(MockGlobalClock.IsUsed = app.Services.GlobalClock is MockGlobalClock));
             if (app.Services.WindowingPlatform != null)
                 AvaloniaLocator.CurrentMutable.Bind<IWindowingPlatform>().ToConstant(app.Services.WindowingPlatform);
             return Disposable.Create(() =>
@@ -250,18 +249,17 @@ namespace Avalonia.UnitTests
                 _host = FerroNative.Create(FerroIds.Types.Window);
                 // In a canvas, which gives the root the size it wants. The window is larger than any root of the
                 // tests, and the root clips, so that the viewport is that of the root.
-                var canvas = FerroNative.Create(FerroIds.Types.Canvas);
+                _canvas = FerroNative.Create(FerroIds.Types.Canvas);
                 // The layers are those of the template of a window, which is there with a theme only.
-                var layers = FerroNative.Create(FerroIds.Types.VisualLayerManager);
-                FerroNative.SetHandle(layers, FerroIds.Properties.Child, canvas);
-                FerroNative.SetHandle(_host, FerroIds.Properties.Content, layers);
-                FerroHandleRegistry.ScheduleRelease(layers);
+                _layers = new Avalonia.Controls.Primitives.VisualLayerManager { EnableOverlayLayer = true, EnableAdornerLayer = true, EnableTextSelectorLayer = true, EnablePopupOverlayLayer = true };
+                FerroNative.SetHandle(_layers.FerroHandle, FerroIds.Properties.Child, _canvas);
+                FerroNative.SetHandle(_host, FerroIds.Properties.Content, _layers.FerroHandle);
                 FerroNative.SetF64(_host, FerroIds.Properties.Width, 4000);
                 FerroNative.SetF64(_host, FerroIds.Properties.Height, 4000);
                 FerroElementBridge.ShowWindow(_host);
                 FerroNative.SetBool(FerroHandle, FerroIds.Properties.ClipToBounds, true);
-                FerroNative.AddChild(canvas, EnsureElement());
-                FerroHandleRegistry.ScheduleRelease(canvas);
+                FerroNative.AddChild(_canvas, EnsureElement());
+                if (MockGlobalClock.IsUsed) FerroNative.Check(FerroImports.AnimationClockAttach(FerroHandle, true));
                 FerroElementBridge.UpdateLayout(_host);
             }
             AttachAsVisualRoot();
@@ -269,12 +267,21 @@ namespace Avalonia.UnitTests
 
         ~TestRoot()
         {
-            var host = _host;
-            if (host != 0) FerroNative.PostToUiThread(() => { FerroElementBridge.CloseWindow(host); FerroHandleRegistry.ScheduleRelease(host); });
+            var (host, canvas) = (_host, _canvas);
+            if (host != 0) FerroNative.PostToUiThread(() => { FerroElementBridge.CloseWindow(host); FerroHandleRegistry.ScheduleRelease(canvas); FerroHandleRegistry.ScheduleRelease(host); });
         }
 
         /// <summary>FerroUI lays out what is in a window: the root is in a headless one.</summary>
-        private readonly ulong _host;
+        private readonly Avalonia.Controls.Primitives.VisualLayerManager? _layers;
+        private readonly ulong _host, _canvas;
+
+        /// <summary>A root in another one is its child, and no longer in a window of its own.</summary>
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == ParentProperty && change.NewValue != null && _canvas != 0) FerroNative.RemoveChild(_canvas, FerroHandle);
+        }
+
         private double _layoutScaling = 1.0;
 
         /// <summary>The layout manager of the window the root is in. As in Avalonia's, the root has the size it wants.</summary>
@@ -725,19 +732,16 @@ namespace Avalonia.UnitTests
         }
     }
 
-    internal class MockGlobalClock : IObservable<TimeSpan>
+    /// <summary>The clock of FerroUI a test advances itself: the roots of the test have it.</summary>
+    internal class MockGlobalClock
     {
-        private readonly List<IObserver<TimeSpan>> _observers = new();
+        internal static bool IsUsed;
+        private TimeSpan _now;
         public PlayState PlayState { get; set; } = PlayState.Run;
         public void Pulse(TimeSpan systemTime)
         {
-            foreach (var o in _observers.ToArray())
-                o.OnNext(systemTime);
-        }
-        public IDisposable Subscribe(IObserver<TimeSpan> observer)
-        {
-            _observers.Add(observer);
-            return Disposable.Create(() => _observers.Remove(observer));
+            FerroNative.Check(FerroImports.AnimationClockAdvance((systemTime - _now).TotalSeconds));
+            _now = systemTime;
         }
     }
 

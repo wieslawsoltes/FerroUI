@@ -351,7 +351,7 @@ public static unsafe partial class FerroNative
     }
 
     /// <summary>The version of the table this assembly is written for (<c>FERRO_AVALONIA_API_TABLE_VERSION</c>).</summary>
-    private const uint ApiTableVersion = 11;
+    private const uint ApiTableVersion = 15;
 
     public static bool TryEnsureLoaded()
     {
@@ -698,18 +698,6 @@ public static unsafe partial class FerroNative
             s_postCallbacks.TryRemove(token, out _);
     }
 
-    private static int AddFontBytesCore(byte* uptr, int ulen, (nint Data, int Len) s)
-        => Api->AddFontBytes(uptr, ulen, (byte*)s.Data, s.Len);
-
-    public static bool AddFontBytes(string uri, ReadOnlySpan<byte> bytes)
-    {
-        if (bytes.IsEmpty || !IsAvailable) return false;
-        fixed (byte* dataPtr = bytes)
-        {
-            return WithUtf8(uri, ((nint)dataPtr, bytes.Length), &AddFontBytesCore) == FerroOk;
-        }
-    }
-
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void PanelInsertChild(ulong parent, int index, ulong child)
     {
@@ -737,17 +725,6 @@ public static unsafe partial class FerroNative
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void PanelClear(ulong parent)
-    {
-        if (parent == 0 || !IsAvailable) return;
-        if (FerroSharedRing.ActiveBatchRing is { } ring)
-            ring.EnqueuePanelClear(parent);
-        else
-        {
-            FerroSharedRing.FlushIfPending();
-            Api->PanelClear(parent);
-        }
-    }
 
     public static void TextBlockSetInlines(ulong tbHandle, ReadOnlySpan<ulong> runHandles)
     {

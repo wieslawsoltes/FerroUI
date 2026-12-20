@@ -23,9 +23,6 @@ namespace Avalonia
         /// <summary>FerroUI shows elements here that .NET does not know.</summary>
         private protected virtual bool ShowsUnknown => _isOfFerro;
 
-        /// <summary>Whose template the elements FerroUI shows here are part of.</summary>
-        private protected virtual AvaloniaObject? OwnerOfShown => TemplatedParent;
-
         private protected void AskForVisuals()
         {
             _isAsked = true;
@@ -54,19 +51,20 @@ namespace Avalonia
             if (_isWatched) ReadVisuals();
         }
 
-        private unsafe void ReadVisuals()
+        private void ReadVisuals()
         {
-            int count = ShowsUnknown ? FerroImports.VisualChildren(FerroHandle, null, 0) : 0;
+            int count = ShowsUnknown ? FerroImports.VisualChildren(FerroHandle, default) : 0;
             var handles = new ulong[count];
-            fixed (ulong* first = handles) if (count > 0) FerroImports.VisualChildren(FerroHandle, first, count);
+            if (count > 0) FerroImports.VisualChildren(FerroHandle, handles);
             var shown = Array.ConvertAll(handles, static handle => FerroObjects.Take<Visual>(handle));
             using var adoption = new AdoptionScope();
             var known = KnownVisuals;
             foreach (var gone in known.Where(child => child._isFound && !shown.Contains(child)).ToArray()) known.Remove(gone);
             for (int i = 0; i < count; i++)
             {
-                if (shown[i] is not { VisualParent: null } child || ReferenceEquals(child, this)) continue;
-                child.TemplatedParent ??= OwnerOfShown;
+                // .NET puts what it made itself into the tree.
+                if (shown[i] is not { _isOfFerro: true, VisualParent: null } child) continue;
+                child.TemplatedParent ??= FerroElementBridge.ElementOfData(FerroImports.TemplateOwner(child.FerroHandle)) as AvaloniaObject;
                 child._isFound = true;
                 known.Insert(Math.Min(i, known.Count), child);
             }

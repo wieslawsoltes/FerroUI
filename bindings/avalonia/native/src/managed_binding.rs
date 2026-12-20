@@ -16,7 +16,7 @@ use ferroui_base::data::core::parsers::{BindingExpressionGrammar, Node};
 use ferroui_base::data::core::{BindingExpression, BindingExpressionOptions, ObservableSink, UntypedBindingExpression, ValueType};
 use ferroui_base::data::{BindingChainError, BindingError, BindingErrorType, BindingBase, BindingExpressionBase, BindingMode, BindingNotification, BindingOperations, BindingPriority, UpdateSourceTrigger};
 use ferroui_base::metadata::MarkupValue;
-use ferroui_base::reactive::{Disposable, IDisposable, IObservable, IObserver, Subscription};
+use ferroui_base::reactive::{Disposable, IDisposable, IObservable, IObserver, ObservableError, Subscription};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
 use ferroui_base::utilities::{CultureInfo, Decimal};
 use ferroui_base::media::Color;
@@ -912,20 +912,59 @@ pub unsafe extern "C" fn ferro_avalonia_binding_attach(binding: *const Binding, 
 /// The holder of the object of .NET (a setter) keeps it.
 pub struct ManagedBinding(pub ManagedObject);
 
+/// The expression .NET makes of a binding for a property of an object; `None` for an object or a property it does not know.
+fn expression_of(binding: &ManagedObject, target: &FerroObject, property: Option<&'static FerroProperty>) -> Option<Rc<BindingExpression>> {
+    let mut made = BindingInstance { binding: std::ptr::null(), keeper: Form::default() };
+    let number = property.map_or(0, number_of);
+    // SAFETY: .NET gave the function and the object, and the rest lives through the call.
+    let is_made = number != 0 && managed_of(target).is_some_and(|(data, _)| unsafe { (calls().instance)(&binding.form(), data, number, &mut made) } != 0);
+    if !is_made {
+        return None;
+    }
+    // SAFETY: .NET gave back what `ferro_avalonia_binding_new` made.
+    let binding = unsafe { held(made.binding) };
+    let (expression, root) = (binding.own.borrow_mut().take()?, binding.root.upgrade()?);
+    *root.keeper.borrow_mut() = Some(ManagedObject::new(made.keeper));
+    Some(expression)
+}
+
+/// The values a binding of .NET gives a property of an object, as a key frame takes them.
+pub(crate) struct BoundValues {
+    pub(crate) binding: ManagedObject,
+    pub(crate) target: WeakRef<FerroObject>,
+    pub(crate) property: &'static FerroProperty,
+}
+
+/// Gives on what is a value.
+struct OnlyValues(Rc<dyn IObserver<BoxedValue>>);
+
+impl IObserver<Option<BoxedValue>> for OnlyValues {
+    fn on_next(&self, value: Option<BoxedValue>) {
+        if let Some(value) = value.filter(|value| !BindingOperations::is_unset(Some(value)) && !BindingOperations::is_do_nothing(Some(value))) {
+            self.0.on_next(value);
+        }
+    }
+
+    fn on_error(&self, error: ObservableError) {
+        self.0.on_error(error);
+    }
+
+    fn on_completed(&self) {
+        self.0.on_completed();
+    }
+}
+
+impl IObservable<BoxedValue> for BoundValues {
+    fn subscribe(&self, observer: Rc<dyn IObserver<BoxedValue>>) -> Rc<dyn IDisposable> {
+        let expression = self.target.upgrade().and_then(|target| expression_of(&self.binding, &target, Some(self.property)));
+        expression.map_or_else(Disposable::empty, |expression| expression.to_observable(None).subscribe(Rc::new(OnlyValues(observer))))
+    }
+}
+
 impl BindingBase for ManagedBinding {
     fn create_instance(&self, target: &FerroObject, property: Option<&'static FerroProperty>, _: Option<&Ref<FerroObject>>) -> Rc<dyn BindingExpressionBase> {
-        let mut made = BindingInstance { binding: std::ptr::null(), keeper: Form::default() };
-        let number = property.map_or(0, number_of);
-        // SAFETY: .NET gave the function and the object, and the rest lives through the call.
-        let is_made = number != 0 && managed_of(target).is_some_and(|(data, _)| unsafe { (calls().instance)(&self.0.form(), data, number, &mut made) } != 0);
-        if is_made {
-            // SAFETY: .NET gave back what `ferro_avalonia_binding_new` made.
-            let binding = unsafe { held(made.binding) };
-            let (own, root) = (binding.own.borrow_mut().take(), binding.root.upgrade());
-            if let (Some(expression), Some(root)) = (own, root) {
-                *root.keeper.borrow_mut() = Some(ManagedObject::new(made.keeper));
-                return expression;
-            }
+        if let Some(expression) = expression_of(&self.0, target, property) {
+            return expression;
         }
         // For an object or a property .NET does not know there is nothing to give.
         let owner = Owner(Rc::new(Cell::new(std::ptr::null_mut())));

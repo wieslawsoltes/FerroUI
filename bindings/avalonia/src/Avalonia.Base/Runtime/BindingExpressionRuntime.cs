@@ -165,6 +165,9 @@ namespace Avalonia.Data
             FerroImports.BindingCalls(&calls);
         }
 
+        /// <summary>Gives FerroUI the functions of bindings, before it makes the first one itself.</summary>
+        internal static void Start() { }
+
         public FerroBindingExpression(AvaloniaObject target, AvaloniaProperty property, BindingBase binding, BindingPriority? priority = null, Action<object?>? sink = null, bool inStore = false)
         {
             (_target, _targetProperty, _sink) = (target, property, sink);
@@ -968,7 +971,7 @@ namespace Avalonia
         internal override unsafe void WriteForm(AvaloniaObject owner, object? value, void* room)
         {
             var allowed = Allowed(owner, value is TValue typed ? typed : default!);
-            if (HasObjects) *(FerroObjectForm*)room = owner.KeepValue(allowed);
+            if (HasObjects) *(FerroObjectForm*)room = FormOf(owner, allowed);
             else ToSlot(allowed, Slot.Kind, (ulong*)room);
         }
     }

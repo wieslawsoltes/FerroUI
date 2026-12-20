@@ -173,6 +173,14 @@ public static unsafe partial class FerroElementBridge
         finally { Leave(); }
     }
 
+    /// <summary>Removes the children from <paramref name="first"/> to <paramref name="last"/>; false where the panel does not have them there.</summary>
+    public static bool RemoveChildren(ulong panel, int index, int count, ulong first, ulong last)
+    {
+        Enter();
+        try { return FerroNative.Api->PanelRemoveRange(panel, index, count, first, last) == 0; }
+        finally { Leave(); }
+    }
+
     /// <summary>Makes a call that may run code of .NET, and throws what that threw.</summary>
     public static void Call(Func<int> call)
     {

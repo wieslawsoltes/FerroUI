@@ -1,14 +1,14 @@
 {
   "total": {
-    "lines": 22169,
+    "lines": 22383,
     "imports": 34,
-    "unsafe": 147
+    "unsafe": 141
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 10880,
+      "lines": 11097,
       "imports": 0,
-      "unsafe": 85
+      "unsafe": 84
     },
     "Avalonia.Browser": {
       "lines": 10,
@@ -16,9 +16,9 @@
       "unsafe": 0
     },
     "Avalonia.Controls": {
-      "lines": 5445,
+      "lines": 5465,
       "imports": 0,
-      "unsafe": 28
+      "unsafe": 23
     },
     "Avalonia.Controls.ColorPicker": {
       "lines": 73,
@@ -106,7 +106,7 @@
       "unsafe": 1
     },
     "FerroUI.Avalonia.Interop": {
-      "lines": 3774,
+      "lines": 3751,
       "imports": 34,
       "unsafe": 27
     },
@@ -129,6 +129,19 @@
         "unsafe": 147
       },
       "because": "Sizes, places and the values of styles are read where FerroUI keeps them, so each of these reads takes no call; the engine of styles in C# is gone with 600 lines."
+    },
+    {
+      "was": {
+        "lines": 22240,
+        "imports": 34,
+        "unsafe": 147
+      },
+      "is": {
+        "lines": 22424,
+        "imports": 34,
+        "unsafe": 148
+      },
+      "because": "Members that had no body have one: the breaks of a text, the axes, languages and glyphs of a font, the animators and easings of an application; the key frames go to FerroUI at once"
     }
   ]
 }

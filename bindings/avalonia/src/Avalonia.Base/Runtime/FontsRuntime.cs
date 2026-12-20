@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using Avalonia.Media.Fonts;
 using FerroUI.Avalonia.Interop;
 using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
@@ -90,10 +91,43 @@ namespace Avalonia.Media.Fonts
         {
             if (_asked is { } known) return known;
             ulong filled, asked;
-            fixed (byte* key = FerroBound.Utf8(Key.OriginalString, stackalloc byte[256], out long length)) asked = FerroImports.FontCollection(key, length, &filled);
+            fixed (byte* key = FerroBound.Utf8(Key.OriginalString, stackalloc byte[256], out long length)) asked = FerroImports.FontCollection(key, length, &filled, (void*)Finder, &Find);
             if (asked == 0) throw new ArgumentException($"'{Key}' is no key of a collection of fonts.");
             (_asked, _filled) = (new(asked), new(filled));
             return _asked;
+        }
+
+        /// <summary>This object, where its class finds typefaces for characters itself.</summary>
+        private nint Finder => OwnAssemblies.Contains(((Match)TryMatchCharacterFromPlatform).Method.DeclaringType!) ? 0 : Animation.OwnTransitions.NumberOf(this);
+        private delegate bool Match(int codepoint, FontCollectionKey key, string? familyName, System.Globalization.CultureInfo? culture, out GlyphTypeface? glyphTypeface);
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+        private static ulong Find(void* collection, int codepoint, int* key, byte* family, long familyLength, byte* culture, long cultureLength)
+        {
+            try
+            {
+                static string? Text(byte* text, long length) => text == null ? null : System.Text.Encoding.UTF8.GetString(text, (int)length);
+                return GCHandle.FromIntPtr((nint)collection).Target is FontCollectionBase own
+                    && own.TryMatchCharacterFromPlatform(codepoint, *(FontCollectionKey*)key, Text(family, familyLength), Text(culture, cultureLength) is { } name ? new(name) : null, out var found) ? found.FerroHandle : 0;
+            }
+            catch (Exception e) { FerroElementBridge.Failed(e); return 0; }
+        }
+
+        protected virtual bool TryMatchCharacterFromPlatform(int codepoint, FontCollectionKey key, string? familyName, System.Globalization.CultureInfo? culture, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out GlyphTypeface? glyphTypeface)
+        {
+            glyphTypeface = null;
+            return false;
+        }
+
+        protected bool TryGetNearestMatch(IDictionary<FontCollectionKey, GlyphTypeface?> glyphTypefaces, FontCollectionKey key, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out GlyphTypeface? glyphTypeface)
+        {
+            var (keys, typefaces) = (glyphTypefaces.Keys.ToArray(), glyphTypefaces.Values.ToArray());
+            long found;
+            fixed (FontCollectionKey* first = keys)
+            fixed (ulong* handles = Array.ConvertAll(typefaces, static typeface => typeface?.FerroHandle ?? 0)) found = FerroImports.FontNearest((int*)first, handles, keys.Length, (int*)&key);
+            GC.KeepAlive(typefaces);
+            glyphTypeface = found < 0 ? null : typefaces[found];
+            return glyphTypeface != null;
         }
 
         internal ulong FerroHandle => Made().Handle;
@@ -170,6 +204,155 @@ namespace Avalonia.Media.Fonts
             bool any = fonts.TryAddFontSource(source);
             if (any) FontManager.Current.AddFontCollection(fonts);
             return s_assets[source] = any ? fonts.Key.OriginalString : source.Host.Equals("avalonia.fonts.inter", StringComparison.OrdinalIgnoreCase) ? "fonts:Inter" : null;
+        }
+    }
+}
+
+namespace Avalonia.Media
+{
+    /// <summary>What FerroUI knows of a font or a text, read at once (<c>managed_typefaces.rs</c>).</summary>
+    internal static unsafe class FontReads
+    {
+        public static string[] Lines(ulong typeface, int what) => System.Text.Encoding.UTF8.GetString(Imaging.NativeBytes.Of((write, state) => FerroImports.TypefaceText(typeface, what, write, state)).ToArray())
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+        public static bool Metrics(ulong typeface, ReadOnlySpan<ushort> glyphs, Span<GlyphMetrics> metrics)
+        {
+            fixed (ushort* first = glyphs) fixed (GlyphMetrics* into = metrics) return FerroImports.GlyphMetrics(typeface, (char*)first, glyphs.Length, into);
+        }
+
+        public static ReadOnlySpan<Fonts.Tables.Cmap.CodepointRange> Ranges(ulong map)
+            => MemoryMarshal.Cast<byte, Fonts.Tables.Cmap.CodepointRange>(Imaging.NativeBytes.Of((write, state) => FerroImports.GlyphRanges(map, write, state)).ToArray());
+
+        public static ReadOnlySpan<int> Parts(ReadOnlySpan<char> text, int kind)
+        {
+            fixed (char* first = text)
+            {
+                var (units, length) = ((nint)first, text.Length);
+                return MemoryMarshal.Cast<byte, int>(Imaging.NativeBytes.Of((write, state) => FerroImports.TextBreaks((char*)units, length, kind, write, state)).ToArray());
+            }
+        }
+    }
+
+    public sealed partial class GlyphTypeface
+    {
+        private string[]?[] _texts = new string[]?[4];
+        private string[] Lines(int what) => _texts[what] ??= FontReads.Lines(FerroHandle, what);
+
+        private static float Number(string text) => float.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+
+        public ReadOnlySpan<string> DesignLanguages => Lines(0);
+        public ReadOnlySpan<string> SupportedLanguages => Lines(1);
+        public IReadOnlyList<FontVariationAxis> VariationAxes => Array.ConvertAll(Lines(2), static line => line.Split('\t') is var v
+            ? new FontVariationAxis(OpenTypeTag.Parse(v[0]), v[1], Number(v[2]), Number(v[3]), Number(v[4]), v[5] == "1") : default);
+        public IReadOnlyList<FontVariationInstance> NamedInstances => Lines(3).Select(static (line, index) => new FontVariationInstance(line[..line.IndexOf('\t')], index,
+            line[(line.IndexOf('\t') + 1)..].Split(',', StringSplitOptions.RemoveEmptyEntries).ToDictionary(static at => OpenTypeTag.Parse(at[..at.IndexOf('=')]), static at => Number(at[(at.IndexOf('=') + 1)..])), null)).ToArray();
+
+        public GlyphTypeface WithVariations(FontVariationSettings? settings, int? instanceIndex = null)
+        {
+            var varied = FerroImports.TypefaceVaried(FerroHandle, settings?.FerroHandle ?? 0, instanceIndex ?? -1);
+            GC.KeepAlive(settings);
+            return varied == 0 ? this : new GlyphTypeface(varied);
+        }
+
+        public bool TryGetGlyphMetrics(ReadOnlySpan<ushort> glyphIndices, Span<GlyphMetrics> metrics)
+            => metrics.Length >= glyphIndices.Length && FontReads.Metrics(FerroHandle, glyphIndices, metrics);
+    }
+}
+
+namespace Avalonia.Media.Fonts.Tables.Cmap
+{
+    public readonly partial struct CharacterToGlyphMap
+    {
+        public CodepointRangeEnumerator GetMappedRanges() => new(FontReads.Ranges(FerroHandle));
+
+        public IReadOnlyDictionary<int, ushort> AsReadOnlyDictionary()
+        {
+            var all = new Dictionary<int, ushort>();
+            for (var ranges = GetMappedRanges(); ranges.MoveNext();)
+            {
+                var points = Enumerable.Range(ranges.Current.Start, ranges.Current.End - ranges.Current.Start + 1).ToArray();
+                var glyphs = new ushort[points.Length];
+                GetGlyphs(points, glyphs);
+                for (int i = 0; i < points.Length; i++) if (glyphs[i] != 0) all[points[i]] = glyphs[i];
+            }
+            return all;
+        }
+    }
+
+    public ref partial struct CodepointRangeEnumerator
+    {
+        private readonly ReadOnlySpan<CodepointRange> _ranges;
+        private int _next;
+        internal CodepointRangeEnumerator(ReadOnlySpan<CodepointRange> ranges) => _ranges = ranges;
+        public CodepointRange Current => _ranges[_next - 1];
+        public bool MoveNext() => _next < _ranges.Length && ++_next > 0;
+    }
+}
+
+namespace Avalonia.Media.TextFormatting.Unicode
+{
+    /// <summary>The parts of a text, which FerroUI finds all at once: <paramref name="size"/> numbers for each (<c>ferro_avalonia_text_breaks</c>).</summary>
+    internal ref struct TextParts(ReadOnlySpan<char> text, int kind, int size)
+    {
+        private readonly ReadOnlySpan<int> _all = FontReads.Parts(text, kind);
+        private int _next;
+
+        public bool Next(out ReadOnlySpan<int> part)
+        {
+            part = _next < _all.Length ? _all.Slice(_next, size) : default;
+            _next += size;
+            return !part.IsEmpty;
+        }
+    }
+
+    public ref partial struct GraphemeEnumerator
+    {
+        private TextParts _parts;
+        public GraphemeEnumerator(ReadOnlySpan<char> text) => _parts = new(text, 0, 3);
+        public bool MoveNext(out Grapheme grapheme)
+        {
+            bool has = _parts.Next(out var part);
+            grapheme = has ? new(new Codepoint((uint)part[0]), part[1], part[2]) : default;
+            return has;
+        }
+    }
+
+    public ref partial struct WordBreakEnumerator
+    {
+        private readonly ReadOnlySpan<char> _text;
+        private TextParts _parts;
+        public WordBreakEnumerator(ReadOnlySpan<char> text) { _text = text; _parts = new(text, 1, 4); }
+        public bool MoveNext(out WordSegment segment)
+        {
+            bool has = _parts.Next(out var part);
+            segment = has ? new(part[0], _text.Slice(part[0], part[1]), part[2], part[3]) : default;
+            return has;
+        }
+    }
+
+    public ref partial struct SentenceBreakEnumerator
+    {
+        private readonly ReadOnlySpan<char> _text;
+        private TextParts _parts;
+        public SentenceBreakEnumerator(ReadOnlySpan<char> text) { _text = text; _parts = new(text, 2, 2); }
+        public bool MoveNext(out SentenceSegment segment)
+        {
+            bool has = _parts.Next(out var part);
+            segment = has ? new(part[0], _text.Slice(part[0], part[1])) : default;
+            return has;
+        }
+    }
+
+    public ref partial struct LineBreakEnumerator
+    {
+        private TextParts _parts;
+        public LineBreakEnumerator(ReadOnlySpan<char> text) { _text = text; _parts = new(text, 3, 3); }
+        public bool MoveNext(out LineBreak lineBreak)
+        {
+            bool has = _parts.Next(out var part);
+            lineBreak = has ? new(part[0], part[1], part[2] != 0) : default;
+            return has;
         }
     }
 }
