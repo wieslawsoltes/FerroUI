@@ -146,14 +146,14 @@ internal static partial class Operations
             var (window, boxes, _) = Deep<TextBox>();
             return new(() => { for (int i = 0; i < n / 10; i++) boxes[++s_value % 100].Focus(); }, Close(window));
         }, .1),
-        new("select: an item of a list", static n =>
+        new("select: the next item", static n =>
         {
             var list = new ListBox { ItemsSource = Enumerable.Range(0, 100).Select(static i => $"item {i}").ToList(), Width = 300, Height = 400 };
             var (window, _) = Show([list]);
             return new(() => { for (int i = 0; i < n / 10; i++) { list.SelectedIndex = ++s_value % 8; window.UpdateLayout(); } }, Close(window));
         }, .1),
-        new("disable: a panel of 1,000", static n => Disable(n, isEnabled: false)),
-        new("enable: a panel of 1,000", static n => Disable(n, isEnabled: true)),
+        new("disable: a panel of 1000", static n => Disable(n, isEnabled: false)),
+        new("enable: a panel of 1000", static n => Disable(n, isEnabled: true)),
         new("class: added", static n => Class(n, isAdded: true)),
         new("class: removed", static n => Class(n, isAdded: false)),
         new("recycle: a page of a list", static n =>
@@ -167,8 +167,8 @@ internal static partial class Operations
         }, .1),
         new("variant: light to dark, 1,000", static n => Variant(n)),
         new("variant: light to dark, 10,000", static n => Variant(10 * n), 10),
-        new("style: added", static n => WholeStyle(n, isAdded: true)),
-        new("style: removed", static n => WholeStyle(n, isAdded: false)),
+        new("style: added to the window", static n => WholeStyle(n, isAdded: true)),
+        new("style: removed from the window", static n => WholeStyle(n, isAdded: false)),
         new("value: by two numbers", static n => Given(n, new Setter(Layoutable.WidthProperty, 20d), new Setter(Layoutable.HeightProperty, 5d))),
         new("value: by a binding", static n => Given(n, new Setter(Layoutable.WidthProperty, new Binding("Size")))),
         new("value: by a template", static n => Given(n, new Setter(Decorator.ChildProperty, new FuncTemplate<Control>(static () => new Panel())))),
