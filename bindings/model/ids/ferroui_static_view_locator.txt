@@ -8,3 +8,5 @@
 7	method ferroui_static_view_locator::RuntimeType::name
 8	method ferroui_static_view_locator::RuntimeType::generic_definition
 9	method ferroui_static_view_locator::RuntimeType::to_string
+10	method ferroui_static_view_locator::RuntimeType::value_equals
+11	method ferroui_static_view_locator::RuntimeType::value_hash

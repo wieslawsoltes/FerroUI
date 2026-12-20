@@ -1,6 +1,6 @@
 use std::fmt;
 use std::hash::{Hash, Hasher};
-use std::rc::Rc;
+use std::sync::Arc;
 use std::str::FromStr;
 
 use crate::media::fonts::OpenTypeTag;
@@ -94,7 +94,7 @@ fn write_invariant(f: &mut fmt::Formatter<'_>, value: f64) -> fmt::Result {
 /// were specified in.
 #[derive(Clone, Debug)]
 pub struct FontVariationSettings {
-    variations: Rc<[FontVariation]>,
+    variations: Arc<[FontVariation]>,
     hash_code: u64,
 }
 
@@ -102,7 +102,7 @@ impl FontVariationSettings {
     fn from_sorted(sorted_variations: Vec<FontVariation>) -> Self {
         let hash_code = Self::compute_hash_code(&sorted_variations);
 
-        Self { variations: Rc::from(sorted_variations), hash_code }
+        Self { variations: Arc::from(sorted_variations), hash_code }
     }
 
     /// The empty settings: no axis is varied.
@@ -154,6 +154,38 @@ impl FontVariationSettings {
     /// Tries to get the user-space value for an axis.
     pub fn try_get_value(&self, tag: OpenTypeTag) -> Option<f64> {
         self.variations.iter().find(|variation| variation.tag == tag).map(|variation| variation.value)
+    }
+
+    /// Interpolates between two settings: axis by axis when both name the same axes, otherwise
+    /// `from` before the middle and `to` from there on.
+    pub fn interpolate(
+        from: Option<&FontVariationSettings>,
+        to: Option<&FontVariationSettings>,
+        progress: f64,
+    ) -> Option<FontVariationSettings> {
+        let nearest = if progress < 0.5 { from } else { to };
+        let (Some(from), Some(to)) = (from, to) else {
+            return nearest.cloned();
+        };
+
+        let same_axes = !from.is_empty()
+            && from.variations.iter().map(|axis| axis.tag).eq(to.variations.iter().map(|axis| axis.tag));
+        if !same_axes {
+            return nearest.cloned();
+        }
+
+        Some(Self::from_sorted(
+            from.variations
+                .iter()
+                .zip(to.variations.iter())
+                .map(|(a, b)| {
+                    let value = a.value + (b.value - a.value) * progress;
+                    // Between two infinities there is no number.
+                    let value = if value.is_nan() { if progress < 0.5 { a.value } else { b.value } } else { value };
+                    FontVariation::new(a.tag, value)
+                })
+                .collect(),
+        ))
     }
 
     /// Parses a comma-separated list of `tag=value` pairs, e.g.
@@ -314,7 +346,7 @@ impl fmt::Display for FontVariationSettings {
 
 impl PartialEq for FontVariationSettings {
     fn eq(&self, other: &Self) -> bool {
-        if Rc::ptr_eq(&self.variations, &other.variations) {
+        if Arc::ptr_eq(&self.variations, &other.variations) {
             return true;
         }
 

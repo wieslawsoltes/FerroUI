@@ -64,9 +64,7 @@ pub use i_surface_orientation::ISurfaceOrientation;
 pub use ltrb_rect::{LtrbPixelRect, LtrbRect};
 #[cfg(not(target_family = "wasm"))]
 pub use managed_dispatcher_impl::{IManagedDispatcherInputProvider, ManagedDispatcherImpl};
-#[doc(hidden)]
-pub use pixel_format::PixelFormatEnum;
-pub use pixel_format::{PixelFormat, PixelFormats};
+pub use pixel_format::{PixelFormat, PixelFormatEnum, PixelFormats};
 pub use platform_graphics_device_adapter_description::PlatformGraphicsDeviceAdapterDescription;
 pub use platform_graphics_external_memory::{
     KnownPlatformGraphicsExternalImageHandleTypes,

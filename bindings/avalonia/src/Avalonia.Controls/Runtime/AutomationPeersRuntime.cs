@@ -8,53 +8,41 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using FerroUI.Avalonia.Interop;
+using FerroAbi = FerroUI.Abi.Avalonia_Controls.FerroAbi;
 
 namespace Avalonia.Automation.Peers
 {
     public abstract partial class AutomationPeer
     {
-        public void BringIntoView() => BringIntoViewCore();
-        public string? GetAcceleratorKey() => GetAcceleratorKeyCore();
-        public string? GetAccessKey() => GetAccessKeyCore();
-        public AutomationControlType GetAutomationControlType() => GetControlTypeOverrideCore();
-        public string? GetAutomationId() => GetAutomationIdCore();
-        public Rect GetBoundingRectangle() => GetBoundingRectangleCore();
-        public IReadOnlyList<AutomationPeer> GetChildren() => GetOrCreateChildrenCore();
         public string GetClassName() => GetClassNameOverrideCore();
-        public int GetHeadingLevel() => GetHeadingLevelCore();
         public string? GetHelpText() => GetHelpTextCore();
-        public string? GetItemStatus() => GetItemStatusCore();
-        public string? GetItemType() => GetItemTypeCore();
-        public AutomationPeer? GetLabeledBy() => GetLabeledByCore();
-        public AutomationLandmarkType? GetLandmarkType() => GetLandmarkTypeCore();
-        public AutomationLiveSetting GetLiveSetting() => GetLiveSettingCore();
-        public string? GetLocalizedControlType() => GetLocalizedControlTypeCore();
         public string? GetName() => GetNameCore();
-        public AutomationPeer? GetParent() => GetParentCore();
         public string? GetPlaceholderText() => GetPlaceholderTextCore();
         public T? GetProvider<T>() => GetProviderCore(typeof(T)) is T t ? t : default;
         protected virtual object? GetProviderCore(Type providerType) => providerType.IsInstanceOfType(this) ? this : null;
-        public bool HasKeyboardFocus() => HasKeyboardFocusCore();
-        public bool IsContentElement() => IsContentElementOverrideCore();
-        public bool IsControlElement() => IsControlElementOverrideCore();
-        public bool IsEnabled() => IsEnabledCore();
-        public bool IsKeyboardFocusable() => IsKeyboardFocusableCore();
-        public bool IsOffscreen() => IsOffscreenCore();
-        public void SetFocus() => SetFocusCore();
-        public bool ShowContextMenu() => ShowContextMenuCore();
 
-        protected virtual string GetClassNameOverrideCore() => GetClassNameCore();
-        protected virtual AutomationControlType GetControlTypeOverrideCore() => GetAutomationControlTypeCore();
         protected virtual bool IsContentElementOverrideCore() => IsContentElementCore();
-        protected virtual bool IsControlElementOverrideCore() => IsControlElementCore();
 
         protected void RaiseChildrenChangedEvent() => ChildrenChanged?.Invoke(this, EventArgs.Empty);
         public void RaisePropertyChangedEvent(AutomationProperty property, object? oldValue, object? newValue)
             => PropertyChanged?.Invoke(this, new AutomationPropertyChangedEventArgs(property, oldValue, newValue));
     }
 
-    public partial class ControlAutomationPeer
+    public unsafe partial class ControlAutomationPeer
     {
+        private FerroOwned? _ferro;
+
+        /// <summary>The peer FerroUI has for the control.</summary>
+        internal ulong FerroHandle => (_ferro ??= MakeFerro()).Handle;
+
+        private FerroOwned MakeFerro()
+        {
+            ulong peer;
+            FerroAbi.Check(FerroAbi.ferro_control_automation_peer_create_peer_for_element(_owner.FerroHandle, &peer));
+            return new(peer);
+        }
+
         private static readonly ConditionalWeakTable<Control, AutomationPeer> s_peers = new();
         private readonly Control _owner = null!;
         private AutomationPeer? _parent;
@@ -86,26 +74,16 @@ namespace Avalonia.Automation.Peers
 
         public AutomationPeer GetOrCreate(Control element) => CreatePeerForElement(element);
 
-        protected override void BringIntoViewCore() => _owner.BringIntoView();
-        protected override string? GetAcceleratorKeyCore() => AutomationProperties.GetAcceleratorKey(_owner);
-        protected override string? GetAccessKeyCore() => AutomationProperties.GetAccessKey(_owner);
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Custom;
         protected override AutomationControlType GetControlTypeOverrideCore()
             => AutomationProperties.GetControlTypeOverride(_owner) ?? GetAutomationControlTypeCore();
         protected override string? GetAutomationIdCore()
             => AutomationProperties.GetAutomationId(_owner) ?? _owner.Name;
         protected override Rect GetBoundingRectangleCore() => _owner.Bounds;
-        protected override string GetClassNameCore() => _owner.GetType().Name;
         protected override string GetClassNameOverrideCore()
             => AutomationProperties.GetClassNameOverride(_owner) ?? GetClassNameCore();
-        protected override int GetHeadingLevelCore() => AutomationProperties.GetHeadingLevel(_owner);
         protected override string? GetHelpTextCore() => AutomationProperties.GetHelpText(_owner);
-        protected override string? GetItemStatusCore() => AutomationProperties.GetItemStatus(_owner);
-        protected override string? GetItemTypeCore() => AutomationProperties.GetItemType(_owner);
         protected override AutomationPeer? GetLabeledByCore()
             => AutomationProperties.GetLabeledBy(_owner) is { } lbl ? CreatePeerForElement(lbl) : null;
-        protected override AutomationLandmarkType? GetLandmarkTypeCore() => AutomationProperties.GetLandmarkType(_owner);
-        protected override AutomationLiveSetting GetLiveSettingCore() => AutomationProperties.GetLiveSetting(_owner);
 
         protected override string? GetNameCore()
         {
@@ -163,8 +141,6 @@ namespace Avalonia.Automation.Peers
             return null;
         }
 
-        protected override bool HasKeyboardFocusCore() => _owner.IsFocused;
-        protected override bool IsContentElementCore() => true;
         protected override bool IsContentElementOverrideCore()
         {
             var view = AutomationProperties.GetAccessibilityView(_owner);
@@ -177,7 +153,6 @@ namespace Avalonia.Automation.Peers
             };
         }
 
-        protected override bool IsControlElementCore() => true;
         protected override bool IsControlElementOverrideCore()
         {
             if (AutomationProperties.GetIsControlElementOverride(_owner) is bool b)
@@ -191,28 +166,18 @@ namespace Avalonia.Automation.Peers
             };
         }
 
-        protected override bool IsEnabledCore() => _owner.IsEffectivelyEnabled;
-        protected override bool IsKeyboardFocusableCore() => _owner.Focusable && _owner.IsEffectivelyEnabled && _owner.IsEffectivelyVisible;
-        protected override void SetFocusCore() => _owner.Focus();
         protected override bool ShowContextMenuCore() => false;
         protected internal override bool TrySetParent(AutomationPeer? parent) { _parent = parent; return true; }
     }
 
     public partial class NoneAutomationPeer
     {
-        public NoneAutomationPeer(Control owner) : base(owner) { }
         protected internal NoneAutomationPeer() : base() { }
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.None;
-        protected override bool IsControlElementCore() => false;
-        protected override bool IsContentElementCore() => false;
     }
 
     public partial class ContentControlAutomationPeer
     {
-        public ContentControlAutomationPeer(ContentControl owner) : base(owner) { }
         protected internal ContentControlAutomationPeer() : base() { }
-        public new ContentControl Owner => (ContentControl)base.Owner;
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Pane;
         protected override string? GetHelpTextCore() => base.GetHelpTextCore();
         protected override string? GetNameCore()
         {
@@ -260,46 +225,25 @@ namespace Avalonia.Automation.Peers
             return null;
         }
 
-        protected override bool IsContentElementCore() => base.IsContentElementCore();
-        protected override bool IsControlElementCore() => base.IsControlElementCore();
     }
 
     public partial class ButtonAutomationPeer
     {
-        public ButtonAutomationPeer(Button owner) : base(owner) { }
         protected internal ButtonAutomationPeer() : base() { }
-        public new Button Owner => (Button)base.Owner;
         protected override string? GetAcceleratorKeyCore() => base.GetAcceleratorKeyCore();
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Button;
         protected override string GetClassNameCore() => "Button";
-        protected override bool IsContentElementCore() => true;
-        protected override bool IsControlElementCore() => true;
-        public void Invoke() => Owner.PerformClick();
     }
 
     public partial class ToggleButtonAutomationPeer
     {
         public ToggleButtonAutomationPeer(ToggleButton owner) : base(owner) { }
         protected internal ToggleButtonAutomationPeer() : base() { }
-        public new ToggleButton Owner => (ToggleButton)base.Owner;
         public ToggleState ToggleState => Owner.IsChecked switch
         {
             true => ToggleState.On,
             false => ToggleState.Off,
             null => ToggleState.Indeterminate,
         };
-        protected override AutomationControlType GetAutomationControlTypeCore()
-            => Owner is CheckBox ? AutomationControlType.CheckBox : AutomationControlType.Button;
-        protected override bool IsContentElementCore() => true;
-        protected override bool IsControlElementCore() => true;
-        public void Toggle()
-        {
-            if (!IsEnabled()) throw new ElementNotEnabledException();
-            var oldState = ToggleState;
-            bool? next = Owner.IsChecked == true ? (Owner.IsThreeState ? null : false) : (Owner.IsChecked == null ? false : true);
-            Owner.SetCurrentValue(ToggleButton.IsCheckedProperty, next);
-            RaisePropertyChangedEvent(TogglePatternIdentifiers.ToggleStateProperty, oldState, ToggleState);
-        }
     }
 
     public partial class SplitButtonAutomationPeer
@@ -325,26 +269,6 @@ namespace Avalonia.Automation.Peers
         private void OnFlyoutClosed(object? s, EventArgs e)
             => RaisePropertyChangedEvent(ExpandCollapsePatternIdentifiers.ExpandCollapseStateProperty, ExpandCollapseState.Expanded, ExpandCollapseState.Collapsed);
 
-        public new SplitButton Owner => (SplitButton)base.Owner;
-        public bool ShowsMenu => true;
-        public ExpandCollapseState ExpandCollapseState => Owner.Flyout?.IsOpen == true ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed;
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.SplitButton;
-        protected override string GetClassNameCore() => "SplitButton";
-        protected override bool IsContentElementCore() => true;
-        protected override bool IsControlElementCore() => true;
-
-        public void Expand()
-        {
-            if (!IsEnabled()) throw new ElementNotEnabledException();
-            Owner.Flyout?.ShowAt(Owner);
-        }
-
-        public void Collapse()
-        {
-            if (!IsEnabled()) throw new ElementNotEnabledException();
-            Owner.Flyout?.Hide();
-        }
-
         void IInvokeProvider.Invoke()
         {
             if (!IsEnabled()) throw new ElementNotEnabledException();
@@ -359,29 +283,13 @@ namespace Avalonia.Automation.Peers
     {
         public ToggleSplitButtonAutomationPeer(ToggleSplitButton owner) : base(owner) { }
         protected internal ToggleSplitButtonAutomationPeer() : base() { }
-        public new ToggleSplitButton Owner => (ToggleSplitButton)base.Owner;
         public ToggleState ToggleState => Owner.IsChecked ? ToggleState.On : ToggleState.Off;
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.SplitButton;
-        protected override string GetClassNameCore() => "ToggleSplitButton";
-        public void Toggle()
-        {
-            if (!IsEnabled()) throw new ElementNotEnabledException();
-            var old = ToggleState;
-            Owner.SetCurrentValue(ToggleSplitButton.IsCheckedProperty, !Owner.IsChecked);
-            Owner.RaiseEvent(new RoutedEventArgs(SplitButton.ClickEvent, Owner));
-            var cmd = Owner.Command;
-            if (cmd != null && cmd.CanExecute(Owner.CommandParameter))
-                cmd.Execute(Owner.CommandParameter);
-            RaisePropertyChangedEvent(TogglePatternIdentifiers.ToggleStateProperty, old, ToggleState);
-        }
     }
 
     public partial class TextBlockAutomationPeer
     {
         public TextBlockAutomationPeer(TextBlock owner) : base(owner) { }
         protected internal TextBlockAutomationPeer() : base() { }
-        public new TextBlock Owner => (TextBlock)base.Owner;
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Text;
         protected override string? GetNameCore() => base.GetNameCore() ?? Owner.Text;
         protected override bool IsControlElementCore() => true;
     }
@@ -393,8 +301,6 @@ namespace Avalonia.Automation.Peers
             owner.PropertyChanged += OwnerPropertyChanged;
         }
         protected internal TextBoxAutomationPeer() : base() { }
-        public new TextBox Owner => (TextBox)base.Owner;
-        public bool IsReadOnly => Owner.IsReadOnly;
 
         private static string? MaskText(string? text, char passwordChar, bool reveal)
             => (passwordChar != '\0' && !reveal && !string.IsNullOrEmpty(text))
@@ -402,14 +308,13 @@ namespace Avalonia.Automation.Peers
                 : text;
 
         public string? Value => MaskText(Owner.Text, Owner.PasswordChar, Owner.RevealPassword);
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Edit;
-        protected override string? GetPlaceholderTextCore() => Owner.PlaceholderText ?? Owner.Watermark;
         public void SetValue(string? value)
         {
             if (!IsEnabled()) throw new ElementNotEnabledException();
             if (IsReadOnly) throw new InvalidOperationException("TextBox is read-only.");
             Owner.SetCurrentValue(TextBox.TextProperty, value!);
         }
+
         protected virtual void OwnerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
         {
             if (e.Property == TextBox.TextProperty)
@@ -445,18 +350,6 @@ namespace Avalonia.Automation.Peers
             owner.PropertyChanged += OwnerPropertyChanged;
         }
         protected internal RangeBaseAutomationPeer() : base() { }
-        public new RangeBase Owner => (RangeBase)base.Owner;
-        public double Value => Owner.Value;
-        public double Minimum => Owner.Minimum;
-        public double Maximum => Owner.Maximum;
-        public double SmallChange => Owner.SmallChange;
-        public double LargeChange => Owner.LargeChange;
-        public virtual bool IsReadOnly => !Owner.IsEffectivelyEnabled;
-        public void SetValue(double value)
-        {
-            if (!IsEnabled()) throw new ElementNotEnabledException();
-            Owner.SetCurrentValue(RangeBase.ValueProperty, Math.Clamp(value, Owner.Minimum, Owner.Maximum));
-        }
         protected virtual void OwnerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
         {
             if (e.Property == RangeBase.ValueProperty)
@@ -470,11 +363,7 @@ namespace Avalonia.Automation.Peers
 
     public partial class ScrollBarAutomationPeer
     {
-        public ScrollBarAutomationPeer(ScrollBar owner) : base(owner) { }
         protected internal ScrollBarAutomationPeer() : base() { }
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.ScrollBar;
-        protected override string GetClassNameCore() => "ScrollBar";
-        protected override bool IsContentElementCore() => false;
     }
 
     public partial class NumericUpDownAutomationPeer
@@ -514,28 +403,6 @@ namespace Avalonia.Automation.Peers
             return (double)v;
         }
 
-        public new NumericUpDown Owner => (NumericUpDown)base.Owner;
-        public bool IsReadOnly => Owner.IsReadOnly;
-        public double Maximum => (double)Owner.Maximum;
-        public double Minimum => (double)Owner.Minimum;
-        public double SmallChange => (double)Owner.Increment;
-        public double LargeChange => (double)Owner.Increment;
-        public double Value => ClampToDouble(Owner.Value, Owner.Minimum, Owner.Maximum);
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Spinner;
-        protected override string GetClassNameCore() => "NumericUpDown";
-        public void SetValue(double value)
-        {
-            if (!IsEnabled()) throw new ElementNotEnabledException();
-            if (Owner.IsReadOnly) throw new InvalidOperationException("NumericUpDown is read-only.");
-            if (double.IsNaN(value) || double.IsInfinity(value)) return;
-            var d = (decimal)value;
-            if (Owner.Minimum <= Owner.Maximum)
-            {
-                if (d < Owner.Minimum) d = Owner.Minimum;
-                if (d > Owner.Maximum) d = Owner.Maximum;
-            }
-            Owner.SetCurrentValue(NumericUpDown.ValueProperty, d);
-        }
     }
 
     public partial class AutoCompleteBoxAutomationPeer
@@ -553,15 +420,6 @@ namespace Avalonia.Automation.Peers
             };
         }
         protected internal AutoCompleteBoxAutomationPeer() : base() { }
-        public new AutoCompleteBox Owner => (AutoCompleteBox)base.Owner;
-        public bool IsReadOnly => !Owner.IsEffectivelyEnabled;
-        public bool ShowsMenu => true;
-        public ExpandCollapseState ExpandCollapseState => Owner.IsDropDownOpen ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed;
-        public string? Value { get => Owner.Text; set => Owner.SetCurrentValue(AutoCompleteBox.TextProperty, value!); }
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Group;
-        protected override string GetClassNameCore() => "AutoCompleteBox";
-        public void Expand() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(AutoCompleteBox.IsDropDownOpenProperty, true); }
-        public void Collapse() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(AutoCompleteBox.IsDropDownOpenProperty, false); }
         void IValueProvider.SetValue(string? value) { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(AutoCompleteBox.TextProperty, value!); }
     }
 
@@ -569,18 +427,7 @@ namespace Avalonia.Automation.Peers
     {
         public CalendarAutomationPeer(Calendar owner) : base(owner) { }
         protected internal CalendarAutomationPeer() : base() { }
-        public new Calendar Owner => (Calendar)base.Owner;
-        public bool CanSelectMultiple => Owner.SelectionMode == CalendarSelectionMode.MultipleRange || Owner.SelectionMode == CalendarSelectionMode.SingleRange;
-        public bool IsSelectionRequired => false;
-        public bool IsReadOnly => !Owner.IsEffectivelyEnabled;
-        public string? Value => Owner.SelectedDate?.ToString();
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Calendar;
-        protected override string GetClassNameCore() => "Calendar";
         public IReadOnlyList<AutomationPeer> GetSelection() => Array.Empty<AutomationPeer>();
-        public void SetValue(string? value)
-        {
-            if (DateTime.TryParse(value, out var dt)) Owner.SetCurrentValue(Calendar.SelectedDateProperty, dt);
-        }
     }
 
     public partial class CalendarDatePickerAutomationPeer
@@ -598,60 +445,21 @@ namespace Avalonia.Automation.Peers
             };
         }
         protected internal CalendarDatePickerAutomationPeer() : base() { }
-        public new CalendarDatePicker Owner => (CalendarDatePicker)base.Owner;
-        public ExpandCollapseState ExpandCollapseState => Owner.IsDropDownOpen ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed;
-        public bool IsReadOnly => !Owner.IsEffectivelyEnabled;
-        public bool ShowsMenu => true;
-        public string? Value => Owner.Text ?? Owner.SelectedDate?.ToShortDateString();
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Button;
-        protected override string GetClassNameCore() => "CalendarDatePicker";
-        protected override bool IsContentElementCore() => true;
-        protected override bool IsControlElementCore() => true;
-        public void Expand() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(CalendarDatePicker.IsDropDownOpenProperty, true); }
-        public void Collapse() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(CalendarDatePicker.IsDropDownOpenProperty, false); }
-        public void SetValue(string? value)
-        {
-            if (!IsEnabled()) throw new ElementNotEnabledException();
-            Owner.SetCurrentValue(CalendarDatePicker.TextProperty, value!);
-            if (DateTime.TryParse(value, out var dt)) Owner.SetCurrentValue(CalendarDatePicker.SelectedDateProperty, dt);
-        }
-        public void Invoke() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(CalendarDatePicker.IsDropDownOpenProperty, !Owner.IsDropDownOpen); }
     }
 
     public partial class DatePickerAutomationPeer
     {
-        public DatePickerAutomationPeer(DatePicker owner) : base(owner) { }
         protected internal DatePickerAutomationPeer() : base() { }
-        public new DatePicker Owner => (DatePicker)base.Owner;
-        public bool IsReadOnly => !Owner.IsEffectivelyEnabled;
-        public string? Value => Owner.SelectedDate?.ToString();
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Custom;
-        public void SetValue(string? value)
-        {
-            if (DateTimeOffset.TryParse(value, out var dt)) Owner.SetCurrentValue(DatePicker.SelectedDateProperty, (DateTimeOffset?)dt);
-        }
     }
 
     public partial class TimePickerAutomationPeer
     {
-        public TimePickerAutomationPeer(TimePicker owner) : base(owner) { }
         protected internal TimePickerAutomationPeer() : base() { }
-        public new TimePicker Owner => (TimePicker)base.Owner;
-        public bool IsReadOnly => !Owner.IsEffectivelyEnabled;
-        public string? Value => Owner.SelectedTime?.ToString();
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Custom;
-        public void SetValue(string? value)
-        {
-            if (TimeSpan.TryParse(value, out var ts)) Owner.SetCurrentValue(TimePicker.SelectedTimeProperty, (TimeSpan?)ts);
-        }
     }
 
     public partial class ItemsControlAutomationPeer
     {
-        public ItemsControlAutomationPeer(ItemsControl owner) : base(owner) { }
         protected internal ItemsControlAutomationPeer() : base() { }
-        public new ItemsControl Owner => (ItemsControl)base.Owner;
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.List;
     }
 
     public abstract partial class SelectingItemsControlAutomationPeer
@@ -688,35 +496,19 @@ namespace Avalonia.Automation.Peers
 
     public partial class ListBoxAutomationPeer
     {
-        public ListBoxAutomationPeer(ListBox owner) : base(owner) { }
         protected internal ListBoxAutomationPeer() : base() { }
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.List;
     }
 
     public partial class ListItemAutomationPeer
     {
-        public ListItemAutomationPeer(ContentControl owner) : base(owner) { }
         protected internal ListItemAutomationPeer() : base() { }
-        public bool IsSelected => SelectingItemsControl.GetIsSelected(Owner) || (Owner is ListBoxItem lbi && lbi.IsSelected);
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.ListItem;
-        public void Select()
-        {
-            if (Owner is ListBoxItem lbi) lbi.IsSelected = true;
-            else SelectingItemsControl.SetIsSelected(Owner, true);
-        }
     }
 
     public partial class ComboBoxAutomationPeer
     {
-        public ComboBoxAutomationPeer(ComboBox owner) : base(owner) { }
         protected internal ComboBoxAutomationPeer() : base() { }
-        public new ComboBox Owner => (ComboBox)base.Owner;
-        public bool ShowsMenu => true;
-        public ExpandCollapseState ExpandCollapseState => Owner.IsDropDownOpen ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed;
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.ComboBox;
         protected override IReadOnlyList<AutomationPeer> GetSelectionCore() => base.GetSelectionCore();
-        public void Expand() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(ComboBox.IsDropDownOpenProperty, true); }
-        public void Collapse() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(ComboBox.IsDropDownOpenProperty, false); }
         bool IValueProvider.IsReadOnly => !Owner.IsEditable || !Owner.IsEffectivelyEnabled;
         string? IValueProvider.Value => Owner.IsEditable ? Owner.Text : Owner.SelectedItem?.ToString();
         void IValueProvider.SetValue(string? value)
@@ -757,8 +549,6 @@ namespace Avalonia.Automation.Peers
         protected internal TreeViewAutomationPeer() : base() { }
         public new TreeView Owner => (TreeView)base.Owner;
         public bool CanSelectMultiple => Owner.SelectionMode.HasFlag(SelectionMode.Multiple);
-        public bool IsSelectionRequired => false;
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Tree;
 
         private void RefreshVisibleSelection()
         {
@@ -832,9 +622,6 @@ namespace Avalonia.Automation.Peers
             RaisePropertyChangedEvent(ExpandCollapsePatternIdentifiers.ExpandCollapseStateProperty, prev, next);
         }
 
-        public new TreeViewItem Owner => (TreeViewItem)base.Owner;
-        public bool ShowsMenu => false;
-        public bool IsSelected => Owner.IsSelected;
         public ExpandCollapseState ExpandCollapseState
             => Owner.ItemCount == 0 ? ExpandCollapseState.LeafNode
              : (Owner.IsExpanded ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed);
@@ -850,7 +637,6 @@ namespace Avalonia.Automation.Peers
                 return null;
             }
         }
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.TreeItem;
         public void Expand()
         {
             if (!IsEnabled()) throw new ElementNotEnabledException();
@@ -863,7 +649,6 @@ namespace Avalonia.Automation.Peers
             if (ExpandCollapseState == ExpandCollapseState.LeafNode) throw new InvalidOperationException("Cannot collapse a leaf TreeViewItem.");
             Owner.SetCurrentValue(TreeViewItem.IsExpandedProperty, false);
         }
-        public void Select() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(TreeViewItem.IsSelectedProperty, true); }
         void ISelectionItemProvider.AddToSelection() => Select();
         void ISelectionItemProvider.RemoveFromSelection() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(TreeViewItem.IsSelectedProperty, false); }
     }
@@ -872,22 +657,14 @@ namespace Avalonia.Automation.Peers
     {
         public MenuItemAutomationPeer(MenuItem owner) : base(owner) { }
         protected internal MenuItemAutomationPeer() : base() { }
-        public new MenuItem Owner => (MenuItem)base.Owner;
-        public bool ShowsMenu => Owner.ItemCount > 0;
-        public ExpandCollapseState ExpandCollapseState => Owner.ItemCount == 0 ? ExpandCollapseState.LeafNode : (Owner.IsSubMenuOpen ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed);
         public ToggleState ToggleState => Owner.IsChecked ? ToggleState.On : ToggleState.Off;
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.MenuItem;
-        public void Expand() => Owner.SetCurrentValue(MenuItem.IsSubMenuOpenProperty, true);
-        public void Collapse() => Owner.SetCurrentValue(MenuItem.IsSubMenuOpenProperty, false);
         void IInvokeProvider.Invoke() => Owner.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, Owner));
         void IToggleProvider.Toggle() => Owner.SetCurrentValue(MenuItem.IsCheckedProperty, !Owner.IsChecked);
     }
 
     public partial class NativeMenuBarAutomationPeer
     {
-        public NativeMenuBarAutomationPeer(NativeMenuBar owner) : base(owner) { }
         protected internal NativeMenuBarAutomationPeer() : base() { }
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.MenuBar;
     }
 
     public partial class PipsPagerAutomationPeer
@@ -895,58 +672,39 @@ namespace Avalonia.Automation.Peers
         public PipsPagerAutomationPeer(PipsPager owner) : base(owner) { }
         protected internal PipsPagerAutomationPeer() : base() { }
         public new PipsPager Owner => (PipsPager)base.Owner;
-        public bool CanSelectMultiple => false;
-        public bool IsSelectionRequired => true;
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.List;
-        protected override string GetClassNameCore() => "PipsPager";
         protected override string? GetNameCore() => base.GetNameCore();
         public IReadOnlyList<AutomationPeer> GetSelection() => Array.Empty<AutomationPeer>();
     }
 
     public partial class ScrollViewerAutomationPeer
     {
-        public ScrollViewerAutomationPeer(ScrollViewer owner) : base(owner) { }
         protected internal ScrollViewerAutomationPeer() : base() { }
-        public new ScrollViewer Owner => (ScrollViewer)base.Owner;
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.ScrollViewer;
     }
 
     public partial class ContentPageAutomationPeer
     {
-        public ContentPageAutomationPeer(ContentPage owner) : base(owner) { }
         protected internal ContentPageAutomationPeer() : base() { }
-        public new ContentPage Owner => (ContentPage)base.Owner;
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Pane;
         protected override string? GetNameCore() => base.GetNameCore() ?? Owner.Header?.ToString();
         protected override string GetClassNameCore() => "ContentPage";
     }
 
     public partial class NavigationPageAutomationPeer
     {
-        public NavigationPageAutomationPeer(NavigationPage owner) : base(owner) { }
         protected internal NavigationPageAutomationPeer() : base() { }
-        public new NavigationPage Owner => (NavigationPage)base.Owner;
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Pane;
         protected override string? GetNameCore() => base.GetNameCore() ?? Owner.Header?.ToString() ?? Owner.CurrentPage?.Header?.ToString();
         protected override string GetClassNameCore() => "NavigationPage";
     }
 
     public partial class TabbedPageAutomationPeer
     {
-        public TabbedPageAutomationPeer(TabbedPage owner) : base(owner) { }
         protected internal TabbedPageAutomationPeer() : base() { }
-        public new TabbedPage Owner => (TabbedPage)base.Owner;
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Pane;
         protected override string? GetNameCore() => base.GetNameCore() ?? Owner.Header?.ToString();
         protected override string GetClassNameCore() => "TabbedPage";
     }
 
     public partial class CarouselPageAutomationPeer
     {
-        public CarouselPageAutomationPeer(CarouselPage owner) : base(owner) { }
         protected internal CarouselPageAutomationPeer() : base() { }
-        public new CarouselPage Owner => (CarouselPage)base.Owner;
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Pane;
         protected override string? GetNameCore() => base.GetNameCore() ?? Owner.Header?.ToString();
         protected override string GetClassNameCore() => "CarouselPage";
     }
@@ -964,31 +722,20 @@ namespace Avalonia.Automation.Peers
             };
         }
         protected internal DrawerPageAutomationPeer() : base() { }
-        public new DrawerPage Owner => (DrawerPage)base.Owner;
-        public bool ShowsMenu => false;
-        public ExpandCollapseState ExpandCollapseState => Owner.IsOpen ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed;
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Pane;
         protected override string? GetNameCore() => base.GetNameCore() ?? Owner.Header?.ToString();
         protected override string GetClassNameCore() => "DrawerPage";
-        public void Expand() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(DrawerPage.IsOpenProperty, true); }
-        public void Collapse() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(DrawerPage.IsOpenProperty, false); }
     }
 
     public partial class WindowBaseAutomationPeer
     {
-        public WindowBaseAutomationPeer(WindowBase owner) : base(owner) { }
         protected internal WindowBaseAutomationPeer() : base() { }
-        public new WindowBase Owner => (WindowBase)base.Owner;
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Window;
     }
 
     public partial class WindowAutomationPeer
     {
         public WindowAutomationPeer(Window owner) : base(owner) { }
         protected internal WindowAutomationPeer() : base() { }
-        public new Window Owner => (Window)base.Owner;
         protected override IReadOnlyList<AutomationPeer> GetChildrenCore() => base.GetChildrenCore();
-        protected override string? GetNameCore() => base.GetNameCore() ?? Owner.Title;
     }
 
     public partial class PopupAutomationPeer
@@ -997,8 +744,6 @@ namespace Avalonia.Automation.Peers
         protected internal PopupAutomationPeer() : base() { }
         public new Popup Owner => (Popup)base.Owner;
         protected override IReadOnlyList<AutomationPeer> GetChildrenCore() => base.GetChildrenCore();
-        protected override bool IsContentElementCore() => false;
-        protected override bool IsControlElementCore() => false;
     }
 
     public partial class PopupRootAutomationPeer
@@ -1006,18 +751,11 @@ namespace Avalonia.Automation.Peers
         public PopupRootAutomationPeer(PopupRoot owner) : base(owner) { }
         protected internal PopupRootAutomationPeer() : base() { }
         public new PopupRoot Owner => (PopupRoot)base.Owner;
-        protected override AutomationPeer? GetParentCore() => base.GetParentCore();
-        protected override bool IsContentElementCore() => false;
-        protected override bool IsControlElementCore() => true;
     }
 
     public partial class ToolTipAutomationPeer
     {
-        public ToolTipAutomationPeer(ToolTip owner) : base(owner) { }
         protected internal ToolTipAutomationPeer() : base() { }
-        public new ToolTip Owner => (ToolTip)base.Owner;
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.ToolTip;
-        protected override string GetClassNameCore() => "ToolTip";
     }
 }
 
@@ -1040,53 +778,31 @@ namespace Avalonia.Controls.Automation.Peers
             };
         }
         protected internal ExpanderAutomationPeer() : base() { }
-        public new Expander Owner => (Expander)base.Owner;
-        public bool ShowsMenu => false;
-        public ExpandCollapseState ExpandCollapseState => Owner.IsExpanded ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed;
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Expander;
-        protected override bool IsContentElementCore() => true;
-        protected override bool IsControlElementCore() => true;
-        public void Expand() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(Expander.IsExpandedProperty, true); }
-        public void Collapse() { if (!IsEnabled()) throw new ElementNotEnabledException(); Owner.SetCurrentValue(Expander.IsExpandedProperty, false); }
     }
 
     public partial class ProgressBarAutomationPeer
     {
-        public ProgressBarAutomationPeer(RangeBase owner) : base(owner) { }
         protected internal ProgressBarAutomationPeer() : base() { }
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.ProgressBar;
-        protected override string GetClassNameCore() => "ProgressBar";
     }
 
     public partial class UserControlAutomationPeer
     {
-        public UserControlAutomationPeer(UserControl owner) : base(owner) { }
         protected internal UserControlAutomationPeer() : base() { }
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Custom;
     }
 
     public partial class SliderAutomationPeer
     {
-        public SliderAutomationPeer(Slider owner) : base(owner) { }
         protected internal SliderAutomationPeer() : base() { }
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Slider;
-        protected override string GetClassNameCore() => "Slider";
     }
 
     public partial class ThumbAutomationPeer
     {
-        public ThumbAutomationPeer(Thumb owner) : base(owner) { }
         protected internal ThumbAutomationPeer() : base() { }
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Thumb;
-        protected override bool IsContentElementCore() => false;
     }
 
     public partial class ImageAutomationPeer
     {
-        public ImageAutomationPeer(Control owner) : base(owner) { }
         protected internal ImageAutomationPeer() : base() { }
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Image;
-        protected override string GetClassNameCore() => "Image";
     }
 
     public partial class RadioButtonAutomationPeer
@@ -1094,21 +810,11 @@ namespace Avalonia.Controls.Automation.Peers
         public RadioButtonAutomationPeer(RadioButton owner) : base(owner) { }
         protected internal RadioButtonAutomationPeer() : base() { }
         public new RadioButton Owner => (RadioButton)base.Owner;
-        public bool IsSelected => Owner.IsChecked == true;
-        public ISelectionProvider? SelectionContainer => null;
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.RadioButton;
-        protected override string GetClassNameCore() => "RadioButton";
-        public void Select() => Owner.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
-        public void AddToSelection() => Select();
-        public void RemoveFromSelection() => Owner.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
     }
 
     public partial class LabelAutomationPeer
     {
-        public LabelAutomationPeer(Label owner) : base(owner) { }
         protected internal LabelAutomationPeer() : base() { }
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Text;
-        protected override string GetClassNameCore() => "Label";
         protected override string? GetNameCore() => base.GetNameCore() ?? (Owner is Label l ? l.Content?.ToString() : null);
     }
 }
@@ -1124,52 +830,10 @@ namespace Avalonia.Controls
             => new global::Avalonia.Automation.Peers.ControlAutomationPeer(this);
     }
 
-    public partial class ContentControl { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.ContentControlAutomationPeer(this); }
-    public partial class Button { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.ButtonAutomationPeer(this); }
-    public partial class SplitButton { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.SplitButtonAutomationPeer(this); }
-    public partial class ToggleSplitButton { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.ToggleSplitButtonAutomationPeer(this); }
-    public partial class RadioButton { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Controls.Automation.Peers.RadioButtonAutomationPeer(this); }
-    public partial class TextBlock { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.TextBlockAutomationPeer(this); }
-    public partial class TextBox { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.TextBoxAutomationPeer(this); }
-    public partial class Slider { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Controls.Automation.Peers.SliderAutomationPeer(this); }
-    public partial class ProgressBar { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Controls.Automation.Peers.ProgressBarAutomationPeer(this); }
-    public partial class NumericUpDown { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.NumericUpDownAutomationPeer(this); }
-    public partial class AutoCompleteBox { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.AutoCompleteBoxAutomationPeer(this); }
-    public partial class Calendar { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.CalendarAutomationPeer(this); }
-    public partial class CalendarDatePicker { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.CalendarDatePickerAutomationPeer(this); }
-    public partial class DatePicker { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.DatePickerAutomationPeer(this); }
-    public partial class TimePicker { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.TimePickerAutomationPeer(this); }
-    public partial class ItemsControl { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.ItemsControlAutomationPeer(this); }
-    public partial class ListBox { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.ListBoxAutomationPeer(this); }
-    public partial class ListBoxItem { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.ListItemAutomationPeer(this); }
-    public partial class ComboBox { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.ComboBoxAutomationPeer(this); }
-    public partial class TreeView { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.TreeViewAutomationPeer(this); }
-    public partial class TreeViewItem { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.TreeViewItemAutomationPeer(this); }
-    public partial class Expander { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Controls.Automation.Peers.ExpanderAutomationPeer(this); }
-    public partial class MenuItem { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.MenuItemAutomationPeer(this); }
-    public partial class NativeMenuBar { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.NativeMenuBarAutomationPeer(this); }
-    public partial class PipsPager { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.PipsPagerAutomationPeer(this); }
-    public partial class ScrollViewer { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.ScrollViewerAutomationPeer(this); }
-    public partial class ContentPage { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.ContentPageAutomationPeer(this); }
-    public partial class NavigationPage { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.NavigationPageAutomationPeer(this); }
-    public partial class TabbedPage { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.TabbedPageAutomationPeer(this); }
-    public partial class CarouselPage { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.CarouselPageAutomationPeer(this); }
-    public partial class DrawerPage { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.DrawerPageAutomationPeer(this); }
-    public partial class WindowBase { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.WindowBaseAutomationPeer(this); }
-    public partial class Window { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.WindowAutomationPeer(this); }
-    public partial class Image { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Controls.Automation.Peers.ImageAutomationPeer(this); }
-    public partial class Label { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Controls.Automation.Peers.LabelAutomationPeer(this); }
-    public partial class ToolTip { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.ToolTipAutomationPeer(this); }
-    public partial class UserControl { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Controls.Automation.Peers.UserControlAutomationPeer(this); }
 }
 
 namespace Avalonia.Controls.Primitives
 {
-    public partial class ToggleButton { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.ToggleButtonAutomationPeer(this); }
-    public partial class ScrollBar { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.ScrollBarAutomationPeer(this); }
-    public partial class Thumb { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Controls.Automation.Peers.ThumbAutomationPeer(this); }
-    public partial class Popup { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.PopupAutomationPeer(this); }
-    public partial class PopupRoot { protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.PopupRootAutomationPeer(this); }
 }
 
 namespace Avalonia.Automation

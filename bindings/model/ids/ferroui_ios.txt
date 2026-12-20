@@ -191,3 +191,4 @@
 190	method ferroui_ios::ios_back_gesture::IosSystemNavigationManager::update
 191	method ferroui_ios::ios_back_gesture::IosSystemNavigationManager::end
 192	method ferroui_ios::IosRenderingMode::to_string
+193	function ferroui_ios::input_handler::convert_modifier_keys

@@ -18,6 +18,7 @@ fn zeroed<T: Copy>() -> T {
 #[test]
 fn generated_functions_0() {
     assert!(ferro_svg_register_types() < 0, "ferro_svg_register_types");
+    assert!(unsafe { ferro_async_svg_image_from_uri(0, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_async_svg_image_from_uri");
     assert!(unsafe { ferro_async_svg_image_from_request(0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_async_svg_image_from_request");
     assert!(unsafe { ferro_async_svg_image_from_request_with_loader(0, zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_async_svg_image_from_request_with_loader");
     assert!(unsafe { ferro_async_svg_image_status(0, std::ptr::null_mut()) } < 0, "ferro_async_svg_image_status");

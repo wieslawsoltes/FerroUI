@@ -148,7 +148,7 @@ pub unsafe extern "C" fn ferro_native_camera_session_settings(this: FerroHandle,
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_media_camera::NativeCameraSession, _>(this, |receiver| {
             let result = ::ferroui_media_camera::NativeCameraSession::settings(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media_camera::CameraSettings>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_media_camera::CameraSettings>(result));
             Ok(())
         })?;
         Ok(())
@@ -239,7 +239,7 @@ pub unsafe extern "C" fn ferro_camera_error_new(kind: i32, message: *const c_cha
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_media_camera::CameraError::new(crate::media_camera::enums::camera_error_kind_from(kind)?, message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media_camera::CameraError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_media_camera::CameraError>(result));
         Ok(())
     })
 }
@@ -359,7 +359,7 @@ pub unsafe extern "C" fn ferro_camera_session_settings(this: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_media_camera::CameraSession, _>(this, |receiver| {
             let result = ::ferroui_media_camera::CameraSession::settings(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media_camera::CameraSettings>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_media_camera::CameraSettings>(result));
             Ok(())
         })?;
         Ok(())

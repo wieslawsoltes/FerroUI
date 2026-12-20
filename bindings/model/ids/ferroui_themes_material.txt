@@ -706,3 +706,7 @@
 705	method ferroui_themes_material::MaterialTheme::as_resource_provider
 706	method ferroui_themes_material::MaterialDynamicColorError::to_string
 707	method ferroui_themes_material::MaterialAndroidColorError::to_string
+708	assoc_const ferroui_themes_material::MaterialColorRole::ALL
+709	assoc_const ferroui_themes_material::MaterialStatusColor::ALL
+710	assoc_const ferroui_themes_material::MaterialPaletteStyle::ALL
+711	assoc_const ferroui_themes_material::MaterialMotionRole::ALL

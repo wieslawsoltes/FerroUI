@@ -37,5 +37,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_document_replica_has_sequence_gaps(0, std::ptr::null_mut()) } < 0, "ferro_document_replica_has_sequence_gaps");
     assert!(unsafe { ferro_document_replica_snapshot(0, std::ptr::null_mut()) } < 0, "ferro_document_replica_snapshot");
     assert!(ferro_document_replica_prune_presence(0, 0, 0) < 0, "ferro_document_replica_prune_presence");
+    assert!(unsafe { ferro_operation_id_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_operation_id_value_equals");
+    assert!(unsafe { ferro_operation_id_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_operation_id_value_hash");
 }
 

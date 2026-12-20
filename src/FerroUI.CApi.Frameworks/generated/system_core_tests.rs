@@ -99,5 +99,16 @@ fn generated_functions_1() {
     assert!(ferro_cancellation_guard_detach(0) < 0, "ferro_cancellation_guard_detach");
     assert!(unsafe { ferro_drop_guard_disarm(0, std::ptr::null_mut()) } < 0, "ferro_drop_guard_disarm");
     assert!(unsafe { ferro_task_work_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_task_work_error_to_string");
+    assert!(unsafe { ferro_data_errors_changed_event_args_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_data_errors_changed_event_args_value_equals");
+    assert!(unsafe { ferro_data_errors_changed_event_args_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_data_errors_changed_event_args_value_hash");
+    assert!(unsafe { ferro_enum_value_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_enum_value_value_equals");
+    assert!(unsafe { ferro_enum_value_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_enum_value_value_hash");
+    assert!(unsafe { ferro_canceled_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_canceled_value_equals");
+    assert!(unsafe { ferro_canceled_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_canceled_value_hash");
+    assert!(unsafe { ferro_canceled_value_default(std::ptr::null_mut()) } < 0, "ferro_canceled_value_default");
+    assert!(unsafe { ferro_id_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_id_value_equals");
+    assert!(unsafe { ferro_id_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_id_value_hash");
+    assert!(unsafe { ferro_on_finished_id_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_on_finished_id_value_equals");
+    assert!(unsafe { ferro_on_finished_id_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_on_finished_id_value_hash");
 }
 

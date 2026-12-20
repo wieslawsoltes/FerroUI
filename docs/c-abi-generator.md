@@ -249,9 +249,38 @@ FerroStatus ferro_border_new(FerroHandle* out);
 | `Ref<Class>`, `&Class` | `FerroHandle`; out: a new handle with one reference counted. |
 | `Option<T>` in | `bool has_name` before the parameter (a handle of `0` for a class). |
 | `Option<T>` out | `bool* present` after the out-parameter (a handle of `0` for a class). |
+| a small struct (below) | `FerroHandle`; in the `_by_value` form of the function the C struct. |
+| a set of flags (`bitflags!`) | `int32_t` with the bits, and a constant for each flag. Any bits are taken. |
+| `url::Url` | its text, as `&str`. |
+| `impl IntoIterator<Item = T>` | the items, as `Vec<T>`. |
 | text out | `char* buffer, int64_t capacity, int64_t* length`: the two-call form of `ferro_get_str` (`FERRO_BUFFER_TOO_SMALL` with the length written). |
 | `Duration` | microseconds, `int64_t`. |
 | `Result<T, E>` | the status: `FERRO_ERROR` with the text of the error in `ferro_last_error()`. |
+
+**Small structs.** A `Copy` struct of at most eight plain fields that are private has a handle, as
+every opaque value. When a constructor takes all of its fields and methods return them, by the
+names of the fields, every function that takes or returns one has a second form with the suffix
+`_by_value`, where it crosses as a C struct (`ferro_codepoint_script_by_value(const
+FerroBaseCodepoint* this, int32_t* out)`): no handle, no thread, no release. A type gets one with a
+public constructor and public getters; the model names them (`c_by_value`, `c_value_struct`).
+
+**Values that are compared.** A type with `PartialEq` that is a key (`Hash`) or the value of a
+property (`ValueTypeRegistration`) has `value_equals`, with `Hash` `value_hash`, and with `Default`
+`value_default`: what a language needs to make it a value of its own.
+
+**Opaque handles.** A handle of `opaque.rs` has the highest bit set, which no handle of an object
+has. Who may use it depends on the type:
+
+- A type that can be copied, that no method changes (`&mut self`) and whose fields are plain data down
+  to the last belongs to no thread. Its values are in a table of the process, and every function takes
+  them on every thread. The generator picks these types (`values_of_no_thread`), and the table takes
+  `Send + Sync` values only, so a wrong choice does not compile.
+- The others belong to the thread that made them. `ferro_opaque_release` takes such a handle from any
+  thread; the owner gives the reference back before it makes its next handle, or in a job of the UI
+  thread.
+
+A parameter that is an interface takes the handle of an object too, where the framework converts the
+object to the interface.
 
 **Comments.** The header says of each function what it calls, its status and its thread. The
 documentation of the framework item is in the reference documentation (#2106), not in the

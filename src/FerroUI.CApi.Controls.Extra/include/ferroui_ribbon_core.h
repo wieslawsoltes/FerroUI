@@ -12,6 +12,13 @@
 #include "ferroui.h"
 #include "ferroui_base.h"
 
+/* The members of `ferroribbon_core::commands::RibbonModifierKeys`. */
+#define FERRO_RIBBON_CORE_RIBBON_MODIFIER_KEYS_NONE 0
+#define FERRO_RIBBON_CORE_RIBBON_MODIFIER_KEYS_CONTROL 1
+#define FERRO_RIBBON_CORE_RIBBON_MODIFIER_KEYS_SHIFT 2
+#define FERRO_RIBBON_CORE_RIBBON_MODIFIER_KEYS_ALT 4
+#define FERRO_RIBBON_CORE_RIBBON_MODIFIER_KEYS_META 8
+
 /* The members of `ferroribbon_core::customization_editor::RibbonCustomizationRowKind`. */
 #define FERRO_RIBBON_CORE_RIBBON_CUSTOMIZATION_ROW_KIND_TAB 0
 #define FERRO_RIBBON_CORE_RIBBON_CUSTOMIZATION_ROW_KIND_GROUP 1
@@ -1197,9 +1204,29 @@ FerroStatus ferro_ribbon_command_catalog_set_enabled(FerroHandle this, FerroHand
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ribbon_command_catalog_set_checked(FerroHandle this, FerroHandle id, bool has_checked, bool checked);
 
+// Calls `ferroribbon_core::commands::RibbonModifierKeys::from_raw`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_modifier_keys_from_raw(int32_t value, int32_t* out);
+
+// Calls `ferroribbon_core::commands::RibbonModifierKeys::raw`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_modifier_keys_raw(int32_t this, int32_t* out);
+
+// Calls `ferroribbon_core::commands::RibbonModifierKeys::has_flag`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_modifier_keys_has_flag(int32_t this, int32_t flag, bool* out);
+
+// Calls `ferroribbon_core::commands::RibbonModifierKeys::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_modifier_keys_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroribbon_core::commands::RibbonKeyGestureFormatError::to_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ribbon_key_gesture_format_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroribbon_core::commands::RibbonKeyGesture::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_key_gesture_new(int32_t modifiers, FerroHandle key, FerroHandle* out);
 
 // Calls `ferroribbon_core::commands::RibbonKeyGesture::treat_meta_as_control`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1216,6 +1243,10 @@ FerroStatus ferro_ribbon_key_gesture_parse(FerroHandle text, FerroHandle* out);
 // Calls `ferroribbon_core::commands::RibbonKeyGesture::try_parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ribbon_key_gesture_try_parse(FerroHandle text, FerroHandle gesture, bool* out);
+
+// Calls `ferroribbon_core::commands::RibbonKeyGesture::matches`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_key_gesture_matches(FerroHandle this, FerroHandle key, int32_t modifiers, bool* out);
 
 // Calls `ferroribbon_core::commands::RibbonKeyGesture::to_ribbon_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -3746,6 +3777,270 @@ FerroStatus ferro_ribbon_customization_editor_selected(FerroHandle this, FerroHa
 // Calls `ferroribbon_core::customization_editor::RibbonCustomizationEditor::select`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ribbon_customization_editor_select(FerroHandle this, FerroHandle id);
+
+// Calls `ferroribbon_core::RibbonItemSize::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_item_size_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::RibbonItemSize::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_item_size_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::RibbonItemSize::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_item_size_value_default(FerroHandle* out);
+
+// Calls `ferroribbon_core::RibbonGroupState::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_group_state_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::RibbonGroupState::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_group_state_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::RibbonGroupState::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_group_state_value_default(FerroHandle* out);
+
+// Calls `ferroribbon_core::RibbonDisplayMode::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_display_mode_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::RibbonDisplayMode::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_display_mode_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::RibbonDisplayMode::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_display_mode_value_default(FerroHandle* out);
+
+// Calls `ferroribbon_core::RibbonVisibilityMode::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_visibility_mode_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::RibbonVisibilityMode::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_visibility_mode_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::RibbonVisibilityMode::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_visibility_mode_value_default(FerroHandle* out);
+
+// Calls `ferroribbon_core::RibbonMinimizeBehavior::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_minimize_behavior_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::RibbonMinimizeBehavior::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_minimize_behavior_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::RibbonMinimizeBehavior::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_minimize_behavior_value_default(FerroHandle* out);
+
+// Calls `ferroribbon_core::RibbonQuickAccessPosition::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_quick_access_position_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::RibbonQuickAccessPosition::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_quick_access_position_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::RibbonQuickAccessPosition::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_quick_access_position_value_default(FerroHandle* out);
+
+// Calls `ferroribbon_core::RibbonDensity::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_density_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::RibbonDensity::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_density_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::RibbonDensity::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_density_value_default(FerroHandle* out);
+
+// Calls `ferroribbon_core::RibbonSimplifiedVisibility::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_simplified_visibility_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::RibbonSimplifiedVisibility::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_simplified_visibility_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::RibbonSimplifiedVisibility::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_simplified_visibility_value_default(FerroHandle* out);
+
+// Calls `ferroribbon_core::RibbonGroupItemsLayout::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_group_items_layout_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::RibbonGroupItemsLayout::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_group_items_layout_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::RibbonGroupItemsLayout::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_group_items_layout_value_default(FerroHandle* out);
+
+// Calls `ferroribbon_core::RibbonContextualActivation::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_contextual_activation_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::RibbonContextualActivation::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_contextual_activation_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::RibbonContextualActivation::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_contextual_activation_value_default(FerroHandle* out);
+
+// Calls `ferroribbon_core::RibbonMergeAction::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_merge_action_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::RibbonMergeAction::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_merge_action_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::RibbonMergeAction::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_merge_action_value_default(FerroHandle* out);
+
+// Calls `ferroribbon_core::RibbonBackstagePlacement::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_backstage_placement_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::RibbonBackstagePlacement::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_backstage_placement_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::RibbonBackstagePlacement::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_backstage_placement_value_default(FerroHandle* out);
+
+// Calls `ferroribbon_core::RibbonToolBarOrientation::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_tool_bar_orientation_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::RibbonToolBarOrientation::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_tool_bar_orientation_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::RibbonToolBarOrientation::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_tool_bar_orientation_value_default(FerroHandle* out);
+
+// Calls `ferroribbon_core::commands::RibbonKeyGesture::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_key_gesture_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::commands::RibbonKeyGesture::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_key_gesture_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::commands::RibbonKeyGesture::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_key_gesture_value_default(FerroHandle* out);
+
+// Calls `ferroribbon_core::layout::RibbonReductionStrategy::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_reduction_strategy_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::layout::RibbonReductionStrategy::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_reduction_strategy_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::layout::RibbonReductionStrategy::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_reduction_strategy_value_default(FerroHandle* out);
+
+// Calls `ferroribbon_core::layout::RibbonSizeDefinition::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_size_definition_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::layout::RibbonSizeDefinition::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_size_definition_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::layout::RibbonSizeDefinition::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_size_definition_value_default(FerroHandle* out);
+
+// Calls `ferroribbon_core::model::RibbonIconKind::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_icon_kind_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::model::RibbonIconKind::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_icon_kind_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::model::RibbonIconKind::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_icon_kind_value_default(FerroHandle* out);
+
+// Calls `ferroribbon_core::RibbonString::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_string_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::RibbonString::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_string_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::RibbonString::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_string_value_default(FerroHandle* out);
+
+// Calls `ferroribbon_core::text::RibbonOrdinalIgnoreCaseKey::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ordinal_key_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::text::RibbonOrdinalIgnoreCaseKey::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ordinal_key_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::theming::RibbonColorSwatch::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_color_swatch_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::theming::RibbonColorSwatch::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_color_swatch_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::theming::RibbonThemePalette::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_theme_palette_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::theming::RibbonThemePalette::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_theme_palette_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::keytips::RibbonKeyTipRequest::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_key_tip_request_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::keytips::RibbonKeyTipRequest::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_key_tip_request_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::keytips::RibbonKeyTipRequest::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_key_tip_request_value_default(FerroHandle* out);
+
+// Calls `ferroribbon_core::keytips::RibbonKeyTipMatch::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_key_tip_match_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroribbon_core::keytips::RibbonKeyTipMatch::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_key_tip_match_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroribbon_core::keytips::RibbonKeyTipMatch::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ribbon_key_tip_match_value_default(FerroHandle* out);
 
 #ifdef __cplusplus
 }

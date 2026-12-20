@@ -416,3 +416,17 @@
 415	method ferroui_markup_xaml::markup_extensions::XBindErrors::to_string
 416	method ferroui_markup_xaml::xaml_il::runtime::compiled::CompiledLoadError::to_string
 417	method ferroui_markup_xaml::XamlLoadError::to_string
+418	trait_method ferroui_markup_xaml::IUriContext::base_uri
+419	trait_method ferroui_markup_xaml::IUriContext::set_base_uri
+420	method ferroui_markup_xaml::diagnostics::XamlSourceInfo::source_uri
+421	constructor ferroui_markup_xaml::styling::MergeResourceInclude::new
+422	constructor ferroui_markup_xaml::styling::ResourceInclude::new
+423	constructor ferroui_markup_xaml::styling::StyleInclude::new
+424	method ferroui_markup_xaml::xaml_il::runtime::XamlIlContext::base_uri
+425	method ferroui_markup_xaml::xaml_il::runtime::XamlIlContext::set_base_uri
+426	static_method ferroui_markup_xaml::FerroXamlLoader::has_public_compiled_document
+427	static_method ferroui_markup_xaml::FerroXamlLoader::load
+428	static_method ferroui_markup_xaml::FerroXamlLoader::load_with_service_provider
+429	static_method ferroui_markup_xaml::FerroXamlLoader::try_load_with_service_provider
+430	constructor ferroui_markup_xaml::RuntimeXamlLoaderDocument::with_base_uri
+431	constructor ferroui_markup_xaml::RuntimeXamlLoaderDocument::with_base_uri_and_root_instance

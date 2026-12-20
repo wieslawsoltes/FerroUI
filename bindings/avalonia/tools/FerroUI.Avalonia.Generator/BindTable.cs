@@ -14,6 +14,23 @@ internal sealed class BindTable
     /// <summary>The bodies of members that exist for types of .NET only.</summary>
     public Dictionary<string, string> Net { get; private init; } = new(StringComparer.Ordinal);
 
+    /// <summary>Types of which each instance owns a handle of FerroUI.</summary>
+    public HashSet<string> Owned { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Classes whose instances have a small struct of FerroUI in them.</summary>
+    public HashSet<string> Inline { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Classes of the property system whose methods and computed members are calls.</summary>
+    public HashSet<string> Asked { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>How the handle of an object is found that may be one of .NET, by its type: <c>Handle({0})</c>.</summary>
+    public Dictionary<string, string> Handles { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>How the object of a handle is made, by its type: <c>Of({0})</c>.</summary>
+    public Dictionary<string, string> Made { get; private init; } = new(StringComparer.Ordinal);
+
+    /// <summary>What a converter from text makes, where its name does not say it.</summary>
+    public Dictionary<string, string> Converters { get; private init; } = new(StringComparer.Ordinal);
+
+    /// <summary>The functions the handwritten code of an assembly calls.</summary>
+    public Dictionary<string, string[]> Calls { get; private init; } = new(StringComparer.Ordinal);
+
     /// <summary>The functions the runtime in <c>FerroUI.Avalonia.Interop</c> calls.</summary>
     public string[] Kernel { get; private init; } = [];
 
@@ -21,6 +38,7 @@ internal sealed class BindTable
     {
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
         Dictionary<string, string> Read(string name) => doc.RootElement.GetProperty(name).EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.GetString()!, StringComparer.Ordinal);
-        return new() { Members = Read("members"), Net = Read("net"), Kernel = doc.RootElement.GetProperty("kernel").EnumerateArray().Select(static f => f.GetString()!).ToArray() };
+        string[] Names(string name) => doc.RootElement.GetProperty(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
+        return new() { Members = Read("members"), Net = Read("net"), Handles = Read("handles"), Made = Read("made"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Kernel = Names("kernel") };
     }
 }

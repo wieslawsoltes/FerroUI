@@ -6,7 +6,7 @@
 
 namespace Avalonia.Markup.Xaml
 {
-    public static partial class AvaloniaXamlLoader
+    public static unsafe partial class AvaloniaXamlLoader
     {
     }
     public partial interface IProvideValueTarget
@@ -36,9 +36,11 @@ namespace Avalonia.Markup.Xaml.Converters
 {
     public partial class AvaloniaPropertyTypeConverter : global::System.ComponentModel.TypeConverter
     {
+        public AvaloniaPropertyTypeConverter() { }
     }
     public partial class PointsListTypeConverter : global::System.ComponentModel.TypeConverter
     {
+        public PointsListTypeConverter() { }
     }
 }
 
@@ -53,24 +55,39 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
     }
     public sealed partial class DynamicResourceExtension : global::Avalonia.Data.BindingBase
     {
+        public DynamicResourceExtension() { }
+        public DynamicResourceExtension(object resourceKey) : base() { this.ResourceKey = resourceKey; }
+        [global::Avalonia.Metadata.ConstructorArgumentAttribute("resourceKey")]
+        public object ResourceKey { get; set; }
     }
     public sealed partial class OnFormFactorExtension : global::Avalonia.Markup.Xaml.MarkupExtensions.OnFormFactorExtensionBase<object, global::Avalonia.Markup.Xaml.MarkupExtensions.On>
     {
     }
     public abstract partial class OnFormFactorExtensionBase<TReturn, TOn> : global::Avalonia.Metadata.IAddChild<TOn> where TOn : global::Avalonia.Markup.Xaml.MarkupExtensions.On<TReturn>
     {
+        [global::Avalonia.Metadata.MarkupExtensionDefaultOptionAttribute()]
+        public TReturn Default { get; set; }
+        [global::Avalonia.Metadata.MarkupExtensionOptionAttribute((global::Avalonia.Platform.FormFactorType)1)]
+        public TReturn Desktop { get; set; }
+        [global::Avalonia.Metadata.MarkupExtensionOptionAttribute((global::Avalonia.Platform.FormFactorType)2)]
+        public TReturn Mobile { get; set; }
+        [global::Avalonia.Metadata.MarkupExtensionOptionAttribute((global::Avalonia.Platform.FormFactorType)3)]
+        public TReturn TV { get; set; }
     }
     public sealed partial class OnFormFactorExtension<TReturn> : global::Avalonia.Markup.Xaml.MarkupExtensions.OnFormFactorExtensionBase<TReturn, global::Avalonia.Markup.Xaml.MarkupExtensions.On<TReturn>>
     {
     }
     public partial class StaticResourceExtension
     {
+        public StaticResourceExtension() { }
+        public StaticResourceExtension(object resourceKey) { this.ResourceKey = resourceKey; }
+        public object ResourceKey { get; set; }
     }
 }
 
 namespace Avalonia.Markup.Xaml.MarkupExtensions.CompiledBindings
 {
-    public static partial class PropertyInfoAccessorFactory
+    public static unsafe partial class PropertyInfoAccessorFactory
     {
     }
 }
@@ -106,7 +123,7 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
     {
          global::System.Collections.Generic.IEnumerable<object> Parents { get; }
     }
-    public static partial class XamlIlRuntimeHelpers
+    public static unsafe partial class XamlIlRuntimeHelpers
     {
     }
 }

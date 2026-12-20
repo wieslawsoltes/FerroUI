@@ -34,3 +34,4 @@
 33	function ferroui_metal::shader_libraries::wanted
 34	function ferroui_metal::metal_library_counts
 35	function ferroui_metal::shader_libraries::was_key_found
+36	trait_method ferroui_metal::IMetalExternalObjectsFeature::get_synchronization_capabilities

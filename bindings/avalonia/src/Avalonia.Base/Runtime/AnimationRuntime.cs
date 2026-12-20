@@ -46,16 +46,6 @@ namespace Avalonia.Animation
         public static bool operator !=(Cue left, Cue right) => !left.Equals(right);
     }
 
-    public partial class CueTypeConverter
-    {
-        public CueTypeConverter() { }
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType)
-            => sourceType == typeof(string) || base.CanConvertFrom(context, sourceType);
-
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
-            => value is string s ? Cue.Parse(s, culture ?? CultureInfo.InvariantCulture) : base.ConvertFrom(context, culture, value);
-    }
-
     public sealed partial class KeyFrame
     {
         protected override ulong CreateNativeFerroHandle() => 0;

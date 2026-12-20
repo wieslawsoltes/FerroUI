@@ -96,7 +96,7 @@ pub unsafe extern "C" fn ferro_media_error_new(kind: i32, message: *const c_char
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_media::MediaError::new(crate::media::enums::media_error_kind_from(kind)?, message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media::MediaError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_media::MediaError>(result));
         Ok(())
     })
 }
@@ -107,7 +107,7 @@ pub unsafe extern "C" fn ferro_media_error_cancelled(out: *mut FerroHandle) -> F
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_media::MediaError::cancelled();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media::MediaError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_media::MediaError>(result));
         Ok(())
     })
 }

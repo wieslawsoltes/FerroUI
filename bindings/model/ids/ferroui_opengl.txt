@@ -432,3 +432,6 @@
 431	method ferroui_opengl::egl::MakeCurrentError::to_string
 432	method ferroui_opengl::egl::BeginImageDrawError::to_string
 433	method ferroui_opengl::OpenGlError::to_string
+434	method ferroui_opengl::GlVersion::value_equals
+435	method ferroui_opengl::GlVersion::value_hash
+436	trait_method ferroui_opengl::IGlContextExternalObjectsFeature::get_synchronization_capabilities

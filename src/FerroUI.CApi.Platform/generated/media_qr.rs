@@ -167,7 +167,7 @@ pub unsafe extern "C" fn ferro_qr_analysis_options(this: FerroHandle, out: *mut 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_media_qr::QrAnalysis, _>(this, |receiver| {
             let result = ::ferroui_media_qr::QrAnalysis::options(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media_qr::QrOptions>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_media_qr::QrOptions>(result));
             Ok(())
         })?;
         Ok(())
@@ -224,7 +224,7 @@ pub unsafe extern "C" fn ferro_qr_publication_policy_publish(this: FerroHandle, 
         let candidates = unsafe { shim::slice(candidates, candidates_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_media_qr::QrCandidate>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_media_qr::QrPublicationPolicy, _>(this, |receiver| {
             let result = ::ferroui_media_qr::QrPublicationPolicy::publish(receiver, candidates);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_media_qr::QrCandidate>))?;
             Ok(())
         })?;
         Ok(())

@@ -186,7 +186,7 @@ pub unsafe extern "C" fn ferro_i_pretext_text_shaper_shape_text(this: FerroHandl
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_pretext_contracts::PretextShapedRun>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_pretext_contracts::PretextShapedRun>(result));
             Ok(())
         })?;
         Ok(())
@@ -278,7 +278,7 @@ pub unsafe extern "C" fn ferro_pretext_font_descriptor_new(size: f64, primary_fa
         let out = unsafe { shim::out(out) }?;
         let primary_family = unsafe { shim::text(primary_family, primary_family_length) }?;
         let result = ::ferroui_pretext_contracts::PretextFontDescriptor::new(size, primary_family, weight, italic);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_pretext_contracts::PretextFontDescriptor>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_pretext_contracts::PretextFontDescriptor>(result));
         Ok(())
     })
 }
@@ -290,7 +290,7 @@ pub unsafe extern "C" fn ferro_pretext_font_parser_parse(font: *const c_char, fo
         let out = unsafe { shim::out(out) }?;
         let font = unsafe { shim::text(font, font_length) }?;
         let result = ::ferroui_pretext_contracts::PretextFontParser::parse(font);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_pretext_contracts::PretextFontDescriptor>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_pretext_contracts::PretextFontDescriptor>(result));
         Ok(())
     })
 }
@@ -303,7 +303,7 @@ pub unsafe extern "C" fn ferro_pretext_shaped_run_new(kind: i32, glyphs: *const 
         let glyphs = unsafe { shim::slice(glyphs, glyphs_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
         let font_runs = unsafe { shim::slice(font_runs, font_runs_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_pretext_contracts::PretextShapedFontRun>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_pretext_contracts::PretextShapedRun::new(crate::pretext_contracts::enums::pretext_glyph_run_kind_from(kind)?, glyphs, font_runs, advance_x, advance_y);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_pretext_contracts::PretextShapedRun>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_pretext_contracts::PretextShapedRun>(result));
         Ok(())
     })
 }
@@ -357,7 +357,7 @@ pub unsafe extern "C" fn ferro_pretext_shaped_run_font_runs(this: FerroHandle, b
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_pretext_contracts::PretextShapedRun, _>(this, |receiver| {
             let result = ::ferroui_pretext_contracts::PretextShapedRun::font_runs(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_pretext_contracts::PretextShapedFontRun>))?;
             Ok(())
         })?;
         Ok(())

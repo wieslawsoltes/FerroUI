@@ -33,3 +33,4 @@
 32	struct ferroui_fonts_web::WebResourceFontFetcher
 33	constructor ferroui_fonts_web::WebResourceFontFetcher::new
 34	method ferroui_fonts_web::WebFontCollection::trim_memory
+35	method ferroui_fonts_web::WebFontCollection::set_base_uri

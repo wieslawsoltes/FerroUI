@@ -109,3 +109,14 @@
 108	method ferroui_system::task::Id::to_string
 109	method ferroui_system::task::JoinError::to_string
 110	method ferroui_system::threading::tasks::TaskWorkError::to_string
+111	method ferroui_system::component_model::DataErrorsChangedEventArgs::value_equals
+112	method ferroui_system::component_model::DataErrorsChangedEventArgs::value_hash
+113	method ferroui_system::EnumValue::value_equals
+114	method ferroui_system::EnumValue::value_hash
+115	method ferroui_system::task::Canceled::value_equals
+116	method ferroui_system::task::Canceled::value_hash
+117	constructor ferroui_system::task::Canceled::value_default
+118	method ferroui_system::task::Id::value_equals
+119	method ferroui_system::task::Id::value_hash
+120	method ferroui_system::task::OnFinishedId::value_equals
+121	method ferroui_system::task::OnFinishedId::value_hash

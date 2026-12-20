@@ -1519,6 +1519,14 @@ FerroStatus ferro_browser_windowing_platform_keyboard(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_windowing_platform_register(void);
 
+// Calls `ferroui_browser::BrowserScreenKey::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_screen_key_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_browser::BrowserScreenKey::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_screen_key_value_hash(FerroHandle this, int32_t* out);
+
 #ifdef __cplusplus
 }
 #endif

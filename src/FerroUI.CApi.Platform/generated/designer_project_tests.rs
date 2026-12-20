@@ -67,6 +67,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_created_source_file_uri(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_created_source_file_uri");
     assert!(unsafe { ferro_created_source_file_source(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_created_source_file_source");
     assert!(unsafe { ferro_repository_ancestor(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_repository_ancestor");
+    assert!(unsafe { ferro_template_all(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_template_all");
     assert!(unsafe { ferro_template_label(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_template_label");
     assert!(unsafe { ferro_template_entry(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_template_entry");
     assert!(unsafe { ferro_template_description(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_template_description");
@@ -79,5 +80,11 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_rust_module_sources_source(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_rust_module_sources_source");
     assert!(unsafe { ferro_rust_module_sources_for_module(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_rust_module_sources_for_module");
     assert!(unsafe { ferro_rust_module_sources_with_file_text(0, std::ptr::null(), 1, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_rust_module_sources_with_file_text");
+    assert!(unsafe { ferro_published_asset_move_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_published_asset_move_value_equals");
+}
+
+#[test]
+fn generated_functions_1() {
+    assert!(unsafe { ferro_published_asset_move_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_published_asset_move_value_hash");
 }
 

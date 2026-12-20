@@ -91,7 +91,7 @@ pub unsafe extern "C" fn ferro_binding_expression_grammar_parse(text: *const c_c
             Err(error) => return Err(shim::failed_display(&error)),
         };
         let tuple_result = result;
-        { let result = tuple_result.0; buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?; }
+        { let result = tuple_result.0; buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_syntax::binding_expression_grammar::Node>))?; }
         { let result = tuple_result.1; out.set(crate::markup_syntax::enums::source_mode_to(result)); }
         Ok(())
     })
@@ -109,7 +109,7 @@ pub unsafe extern "C" fn ferro_binding_expression_grammar_parse_with_spans(text:
             Err(error) => return Err(shim::failed_display(&error)),
         };
         let tuple_result = result;
-        { let result = tuple_result.0; buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?; }
+        { let result = tuple_result.0; buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_markup_syntax::binding_expression_grammar::SpannedNode>))?; }
         { let result = tuple_result.1; out.set(crate::markup_syntax::enums::source_mode_to(result)); }
         Ok(())
     })
@@ -122,7 +122,7 @@ pub unsafe extern "C" fn ferro_markup_syntax_expression_parse_error_new(column: 
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_markup_syntax::ExpressionParseError::new(column, message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_markup_syntax::ExpressionParseError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_syntax::ExpressionParseError>(result));
         Ok(())
     })
 }
@@ -179,7 +179,7 @@ pub unsafe extern "C" fn ferro_selector_grammar_parse(s: *const c_char, s_length
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_syntax::selector_grammar::SelectorSyntax>))?;
         Ok(())
     })
 }
@@ -196,8 +196,8 @@ pub unsafe extern "C" fn ferro_selector_grammar_name_ranges(s: *const c_char, s_
             Err(error) => return Err(shim::failed_display(&error)),
         };
         let tuple_result = result;
-        { let result = tuple_result.0; buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?; }
-        { let result = tuple_result.1; buffer_.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?; }
+        { let result = tuple_result.0; buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_syntax::selector_grammar::SelectorSyntax>))?; }
+        { let result = tuple_result.1; buffer_.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_markup_syntax::selector_grammar::SelectorName>))?; }
         Ok(())
     })
 }
@@ -214,8 +214,8 @@ pub unsafe extern "C" fn ferro_selector_grammar_operand_ranges(s: *const c_char,
             Err(error) => return Err(shim::failed_display(&error)),
         };
         let tuple_result = result;
-        { let result = tuple_result.0; buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?; }
-        { let result = tuple_result.1; buffer_.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?; }
+        { let result = tuple_result.0; buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup_syntax::selector_grammar::SelectorSyntax>))?; }
+        { let result = tuple_result.1; buffer_.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_markup_syntax::selector_grammar::SelectorOperand>))?; }
         Ok(())
     })
 }

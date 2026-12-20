@@ -55,6 +55,14 @@ FerroStatus ferro_runtime_type_generic_definition(FerroHandle this, char* buffer
 // ferro_last_error(). Any thread.
 FerroStatus ferro_runtime_type_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_static_view_locator::RuntimeType::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_runtime_type_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_static_view_locator::RuntimeType::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_runtime_type_value_hash(FerroHandle this, int32_t* out);
+
 #ifdef __cplusplus
 }
 #endif

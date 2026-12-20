@@ -48,6 +48,10 @@ FerroStatus ferro_design_window_loader_load_designer_window(const char* xaml, in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_design_window_loader_load_designer_window_with_scaling(const char* xaml, int64_t xaml_length, bool has_assembly_path, const char* assembly_path, int64_t assembly_path_length, bool has_xaml_file_project_path, const char* xaml_file_project_path, int64_t xaml_file_project_path_length, double render_scaling, FerroHandle* out);
 
+// Calls `ferroui_designer_support::remote::html_transport::HtmlWebSocketTransport::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_html_web_socket_transport_new(FerroHandle signal_transport, const char* listen_uri, int64_t listen_uri_length, FerroHandle* out);
+
 // Calls `ferroui_designer_support::remote::html_transport::SimpleWebSocketHttpServer::accept`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_simple_web_socket_http_server_accept(FerroHandle this, FerroHandle* out);

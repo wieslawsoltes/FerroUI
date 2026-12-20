@@ -744,6 +744,82 @@ FerroStatus ferro_singleton_property_changed_event_args_error_message(char* buff
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dependency_resolver_registrar_new(FerroHandle resolver, FerroHandle* out);
 
+// Calls `ferroui_reactiveui::MessageKey::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_message_key_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_reactiveui::MessageKey::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_message_key_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_reactiveui::ReactiveRecord::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_reactive_record_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_reactiveui::ReactiveRecord::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_reactive_record_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_reactiveui::ReactiveRecord::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_reactive_record_value_default(FerroHandle* out);
+
+// Calls `ferroui_reactiveui::ConverterTypePair::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_converter_type_pair_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_reactiveui::ConverterTypePair::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_converter_type_pair_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_reactiveui::ConverterType::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_converter_type_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_reactiveui::ConverterType::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_converter_type_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_reactiveui::ObservedPropertyKey::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_observed_property_key_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_reactiveui::ObservedPropertyKey::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_observed_property_key_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_reactiveui::ExcludeFromViewRegistration::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_exclude_from_view_registration_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_reactiveui::ExcludeFromViewRegistration::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_exclude_from_view_registration_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_reactiveui::ExcludeFromViewRegistration::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_exclude_from_view_registration_value_default(FerroHandle* out);
+
+// Calls `ferroui_reactiveui::SingleInstanceView::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_single_instance_view_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_reactiveui::SingleInstanceView::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_single_instance_view_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_reactiveui::SingleInstanceView::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_single_instance_view_value_default(FerroHandle* out);
+
+// Calls `ferroui_reactiveui::ViewContract::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_view_contract_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_reactiveui::ViewContract::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_view_contract_value_hash(FerroHandle this, int32_t* out);
+
 #ifdef __cplusplus
 }
 #endif

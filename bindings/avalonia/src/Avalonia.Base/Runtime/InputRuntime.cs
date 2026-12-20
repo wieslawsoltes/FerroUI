@@ -505,57 +505,6 @@ namespace Avalonia.Input
         }
     }
 
-    /// <summary>The pointers are those of FerroUI: an object of this class stands for one by its number.</summary>
-    public partial class Pointer
-    {
-        private static int s_nextFreePointerId = 1000;
-        private static readonly Dictionary<int, Pointer> s_pointers = new();
-        private readonly bool _isOwn;
-        private IInputElement? _foreign;
-
-        public Pointer(int id, PointerType type, bool isPrimary) : this(id, type, isPrimary, isOwn: true) { }
-
-        private Pointer(int id, PointerType type, bool isPrimary, bool isOwn) => (Id, Type, IsPrimary, _isOwn) = (id, type, isPrimary, isOwn);
-
-        protected internal Pointer() { }
-
-        public IInputElement? Captured => _foreign ?? FerroElementBridge.PointerCaptured(Id) as IInputElement;
-        public int Id { get; }
-        public bool IsGestureRecognitionSkipped { get; set; }
-        public bool IsPrimary { get; }
-        public PointerType Type { get; }
-
-        public static int GetNextFreeId() => System.Threading.Interlocked.Increment(ref s_nextFreePointerId);
-
-        internal static Pointer Of(int id, PointerType type, bool isPrimary)
-        {
-            if (s_pointers.TryGetValue(id, out var known) && known.Type == type && known.IsPrimary == isPrimary) return known;
-            // A touch has a number of its own: what is here is of touches that ended.
-            if (s_pointers.Count > 16) s_pointers.Clear();
-            return s_pointers[id] = new Pointer(id, type, isPrimary, isOwn: false);
-        }
-
-        public void Capture(IInputElement? control)
-        {
-            _foreign = null;
-            if (control is InputElement or null)
-            {
-                FerroElementBridge.CapturePointer(Id, (int)Type, IsPrimary, (control as InputElement)?.EnsureElement() ?? 0);
-                if (_isOwn && control is null) FerroElementBridge.ReleasePointer(Id);
-            }
-            else _foreign = control;
-            PlatformCapture(control);
-        }
-
-        protected virtual void PlatformCapture(IInputElement? element) { }
-
-        public void Dispose()
-        {
-            _foreign = null;
-            if (_isOwn) FerroElementBridge.ReleasePointer(Id);
-        }
-    }
-
     public partial class PointerEventArgs
     {
         /// <summary>The position is one in the root of the tree: FerroUI made the event.</summary>
@@ -578,16 +527,6 @@ namespace Avalonia.Input
             if (Pointer is Pointer p) p.IsGestureRecognitionSkipped = true;
             if (Sequence != 0) FerroElementBridge.SkipGestures(Sequence);
         }
-    }
-
-    public partial class PointerWheelEventArgs
-    {
-        public PointerWheelEventArgs(object source, IPointer pointer, Visual rootVisual, Point rootVisualPosition, ulong timestamp, PointerPointProperties properties, KeyModifiers modifiers, Vector delta)
-            : base(InputElement.PointerWheelChangedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers) => Delta = delta;
-
-        protected internal PointerWheelEventArgs() : base(InputElement.PointerWheelChangedEvent, null, null!, null, default, 0, default, default) { }
-
-        public Vector Delta { get; }
     }
 
     public partial class TappedEventArgs
@@ -615,22 +554,17 @@ namespace Avalonia.Input
 
         protected internal HoldingRoutedEventArgs() { }
 
-        public HoldingState HoldingState { get; }
-        public PointerType PointerType { get; }
-        public Point Position { get; }
     }
 
     public partial class FocusChangingEventArgs
     {
         private bool _canceled;
 
-        public FocusChangingEventArgs(RoutedEvent routedEvent) : base(routedEvent) { }
         internal FocusChangingEventArgs(RoutedEvent routedEvent, IInputElement? newElement) : base(routedEvent) => NewFocusedElement = newElement!;
         protected internal FocusChangingEventArgs() { }
 
         public bool Canceled => _canceled;
         internal override bool IsCanceled => _canceled;
-        public IInputElement NewFocusedElement { get; } = null!;
         public bool TryCancel() => _canceled = Sequence != 0;
         public bool TrySetNewFocusedElement(IInputElement inputElement) => ReferenceEquals(inputElement, NewFocusedElement);
     }
@@ -848,6 +782,54 @@ namespace Avalonia
             var old = GetValue(property);
             SetDirectStoreValue(property, value);
             RaisePropertyChanged(property, old, value);
+        }
+    }
+}
+
+namespace Avalonia.Input
+{
+    /// <summary>The pointers are those of FerroUI: an object of this class stands for one by its number.</summary>
+    public partial class Pointer
+    {
+        private static int s_nextFreePointerId = 1000;
+        private static readonly Dictionary<int, Pointer> s_pointers = new();
+        private readonly bool _isOwn;
+        private IInputElement? _foreign;
+
+        public Pointer(int id, PointerType type, bool isPrimary) : this(id, type, isPrimary, isOwn: true) { }
+
+        private Pointer(int id, PointerType type, bool isPrimary, bool isOwn) => (Id, Type, IsPrimary, _isOwn) = (id, type, isPrimary, isOwn);
+
+        protected internal Pointer() { }
+
+        public IInputElement? Captured => _foreign ?? FerroElementBridge.PointerCaptured(Id) as IInputElement;
+
+        public static int GetNextFreeId() => System.Threading.Interlocked.Increment(ref s_nextFreePointerId);
+
+        internal static Pointer Of(int id, PointerType type, bool isPrimary)
+        {
+            if (s_pointers.TryGetValue(id, out var known) && known.Type == type && known.IsPrimary == isPrimary) return known;
+            // A touch has a number of its own: what is here is of touches that ended.
+            if (s_pointers.Count > 16) s_pointers.Clear();
+            return s_pointers[id] = new Pointer(id, type, isPrimary, isOwn: false);
+        }
+
+        public void Capture(IInputElement? control)
+        {
+            _foreign = null;
+            if (control is InputElement or null)
+            {
+                FerroElementBridge.CapturePointer(Id, (int)Type, IsPrimary, (control as InputElement)?.EnsureElement() ?? 0);
+                if (_isOwn && control is null) FerroElementBridge.ReleasePointer(Id);
+            }
+            else _foreign = control;
+            PlatformCapture(control);
+        }
+
+        public void Dispose()
+        {
+            _foreign = null;
+            if (_isOwn) FerroElementBridge.ReleasePointer(Id);
         }
     }
 }

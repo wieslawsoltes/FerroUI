@@ -168,3 +168,11 @@
 167	method ferroui_treedatagrid_core::GridLength::to_string
 168	method ferroui_treedatagrid_core::IndexPath::to_string
 169	method ferroui_treedatagrid_core::selection::IndexRange::to_string
+170	method ferroui_treedatagrid_core::CellIndex::value_equals
+171	method ferroui_treedatagrid_core::CellIndex::value_hash
+172	constructor ferroui_treedatagrid_core::CellIndex::value_default
+173	method ferroui_treedatagrid_core::IndexPath::value_equals
+174	method ferroui_treedatagrid_core::IndexPath::value_hash
+175	constructor ferroui_treedatagrid_core::IndexPath::value_default
+176	method ferroui_treedatagrid_core::selection::IndexRange::value_equals
+177	method ferroui_treedatagrid_core::selection::IndexRange::value_hash

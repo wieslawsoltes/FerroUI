@@ -414,6 +414,10 @@ FerroStatus ferro_motion_editor_session_copy_active_parameters(FerroHandle this,
 // ferro_last_error(). Any thread.
 FerroStatus ferro_motion_editor_session_paste_parameters(FerroHandle this, bool* out);
 
+// Calls `ferroui_motion_editor::MotionEditorSession::handle_key`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_motion_editor_session_handle_key(FerroHandle this, int32_t key, int32_t mods, bool* out);
+
 // Calls `ferroui_motion_editor::MotionTimelineCanvas::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_motion_timeline_canvas_new(FerroHandle* out);

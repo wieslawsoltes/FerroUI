@@ -5,15 +5,6 @@ using System.Collections.Specialized;
 
 namespace Avalonia.Animation
 {
-    public partial class PageSlide
-    {
-        public PageSlide(TimeSpan duration, SlideAxis orientation = SlideAxis.Horizontal)
-        {
-            Duration = duration;
-            Orientation = orientation;
-        }
-    }
-
     internal static class PageTransitions
     {
         /// <summary>Gives a property of FerroUI the transition it has of the same kind. One an application makes itself runs in .NET only.</summary>

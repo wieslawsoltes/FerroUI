@@ -156,6 +156,10 @@ FerroStatus ferro_ios_pointer_event_type(int32_t device, int64_t phase, bool is_
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_pressure(double force, double maximum_possible_force, float* out);
 
+// Calls `ferroui_ios::input_handler::convert_modifier_keys`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_convert_modifier_keys(bool has_ui_modifier, int64_t ui_modifier, int32_t* out);
+
 // Calls `ferroui_ios::input_handler::ts`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_ts(bool has_event_timestamp, double event_timestamp, uint64_t* out);
