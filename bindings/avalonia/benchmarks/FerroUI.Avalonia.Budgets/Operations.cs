@@ -53,6 +53,20 @@ internal static class Operations
         return (run(window, panel, borders), () => { window.Close(); Dispatcher.UIThread.RunJobs(); });
     }
 
+    /// <summary>Elements that come into a window whose style gives them values, and leave it.</summary>
+    private static (Action, Action) Attach(int n, params Setter[] setters)
+    {
+        var borders = Enumerable.Range(0, n).Select(static _ => new Border()).ToArray();
+        var (window, panel) = Show([]);
+        if (setters.Length > 0)
+        {
+            var style = new Style(static x => x.OfType<Border>());
+            foreach (var setter in setters) style.Setters.Add(setter);
+            window.Styles.Add(style);
+        }
+        return (() => { foreach (var b in borders) panel.Children.Add(b); panel.Children.Clear(); }, window.Close);
+    }
+
     public static readonly Operation[] All =
     [
         new("make an element", static n => { var made = new Border[n]; return (() => { for (int i = 0; i < n; i++) made[i] = new Border(); }, () => Array.Clear(made)); }),
@@ -81,13 +95,9 @@ internal static class Operations
             Dispatcher.UIThread.RunJobs();
             return () => { s_value++; foreach (var b in borders) b.Classes.Set("big", (s_value & 1) == 0); };
         })),
-        new("attach an element a style gives two values, and take it away", static n =>
-        {
-            var borders = Enumerable.Range(0, n).Select(static _ => new Border()).ToArray();
-            var (window, panel) = Show([]);
-            window.Styles.Add(new Style(static x => x.OfType<Border>()) { Setters = { new Setter(Layoutable.WidthProperty, 20d), new Setter(Layoutable.HeightProperty, 20d) } });
-            return (() => { foreach (var b in borders) panel.Children.Add(b); panel.Children.Clear(); }, window.Close);
-        }),
+        new("attach an element, and take it away", static n => Attach(n)),
+        new("attach an element a style gives two values, and take it away", static n => Attach(n, new Setter(Layoutable.WidthProperty, 20d), new Setter(Layoutable.HeightProperty, 20d))),
+        new("attach an element a style gives a brush, and take it away", static n => Attach(n, new Setter(Border.BackgroundProperty, Brushes.Red))),
         new("a binding to a number, updated", static n => InWindow(n, static (_, _, borders) =>
         {
             var models = borders.Select(static _ => new Model()).ToArray();

@@ -90,4 +90,67 @@ internal static partial class Program
             return (new Style(x => x.OfType<Border>()) { Setters = { new Setter(Control.TagProperty, value) } }, value);
         }
     }
+
+    private static void TestStylesThatChange()
+    {
+        var panel = new Canvas();
+        var window = new Window { Width = 400, Height = 300, Content = panel };
+        window.Show();
+        Border Add(params string[] classes)
+        {
+            var added = new Border();
+            added.Classes.AddRange(classes);
+            panel.Children.Add(added);
+            window.UpdateLayout();
+            return added;
+        }
+
+        // A setter that fails is an error at each element, and the style works when it is corrected.
+        var wrong = new Setter(Layoutable.HeightProperty, "no number");
+        window.Styles.Add(new Style(x => x.OfType<Border>().Class("bad")) { Setters = { wrong } });
+        for (int i = 0; i < 2; i++)
+        {
+            bool refused = false;
+            try { Add("bad"); }
+            catch (InvalidCastException) { refused = true; }
+            Assert(refused, $"A value of another type is refused at element {i}");
+        }
+        wrong.Value = 12d;
+        Assert(Add("bad").Height == 12, "The corrected setter gives its value");
+
+        // The next element gets the value a setter has then.
+        var changing = new Setter(Layoutable.WidthProperty, 10d);
+        window.Styles.Add(new Style(x => x.OfType<Border>().Class("next")) { Setters = { changing } });
+        Assert(Add("next").Width == 10, "The first value");
+        changing.Value = 20d;
+        Assert(Add("next").Width == 20, "The next element has the next value");
+
+        // A theme that is made for each question lives as long as FerroUI uses it, with what its setters have.
+        int made = 0;
+        window.Resources = new Making(typeof(Plain), () =>
+        {
+            made++;
+            return new ControlTheme(typeof(Plain)) { Setters = { new Setter(Control.TagProperty, new object()) }, Children = { new Style(x => x.Nesting().Class("late")) { Setters = { new Setter(Control.TagProperty, new Version(1, 2)) } } } };
+        });
+        var themed = new Plain();
+        panel.Children.Add(themed);
+        window.UpdateLayout();
+        Assert(made > 0 && themed.Tag is not null, "The theme gives an object");
+        for (int i = 0; i < 2; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); Dispatcher.UIThread.RunJobs(); }
+        themed.Classes.Add("late");
+        Assert(themed.Tag is Version, $"An object of the theme is there after a collection: {themed.Tag}");
+        window.Close();
+    }
+
+    private sealed class Plain : Control;
+
+    /// <summary>Resources with one that is made anew each time.</summary>
+    private sealed class Making(object key, Func<object> make) : ResourceDictionary
+    {
+        public override bool TryGetResource(object asked, ThemeVariant? theme, out object? value)
+        {
+            value = Equals(asked, key) ? make() : null;
+            return value is not null;
+        }
+    }
 }

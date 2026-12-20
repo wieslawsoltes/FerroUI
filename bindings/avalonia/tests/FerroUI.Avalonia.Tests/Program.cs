@@ -92,6 +92,7 @@ internal static partial class Program
         Run("44. Transforms, Geometries, Drawings & Events Are FerroUI's Too", TestMediaInFerro);
         Run("45. What Is at a Place: Points, Shapes, Filters & the Source of a Window", TestWhatIsAtAPlace);
         Run("46. Styles: Order, Shared Values, Classes, Current Values & Objects", TestStyles);
+        Run("47. Styles That Fail, Change or Are Made Anew", TestStylesThatChange);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

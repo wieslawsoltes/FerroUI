@@ -120,6 +120,8 @@ namespace Avalonia
                 _resources?.RemoveOwner(this);
                 _resources = value;
                 _resources?.AddOwner(this);
+                // Also when they say that they have none: some make a resource when it is asked for.
+                TellResources();
             }
         }
 
@@ -500,11 +502,14 @@ namespace Avalonia
         bool IResourceNode.HasResources
             => (_resources != null && _resources.HasResources) || (_styles != null && ((IResourceNode)_styles).HasResources);
 
-        unsafe void IResourceHost.NotifyHostedResourcesChanged(ResourcesChangedEventArgs e)
+        void IResourceHost.NotifyHostedResourcesChanged(ResourcesChangedEventArgs e)
         {
-            FerroElementBridge.Call(() => FerroImports.ResourcesChanged((void*)NativeAddress));
+            TellResources();
             ((ILogical)this).NotifyResourcesChanged(e);
         }
+
+        /// <summary>FerroUI asks for resources here from now on, and again for those it did not find.</summary>
+        private unsafe void TellResources() => FerroElementBridge.Call(() => FerroImports.ResourcesChanged((void*)NativeAddress));
 
         void ILogical.NotifyResourcesChanged(ResourcesChangedEventArgs e)
         {

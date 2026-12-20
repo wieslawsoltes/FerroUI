@@ -129,6 +129,14 @@ public static unsafe partial class FerroElementBridge
         s_calls++;
     }
 
+    /// <summary>Adds a child or takes it away. It comes into the tree, so styles, templates and handlers run; what they throw is thrown here.</summary>
+    internal static void ChangeChildren(ulong parent, ulong child, bool isAdded)
+    {
+        Enter();
+        try { FerroNative.Check(isAdded ? FerroNative.Api->AddChild(parent, child) : FerroNative.Api->RemoveChild(parent, child)); }
+        finally { Leave(); }
+    }
+
     /// <summary>Makes a call that may run code of .NET, and throws what that threw.</summary>
     public static void Call(Func<int> call)
     {
