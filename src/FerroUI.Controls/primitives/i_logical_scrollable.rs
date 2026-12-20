@@ -68,6 +68,7 @@ pub trait ILogicalScrollable: IScrollable {
 }
 
 /// Views an object as the interface, if it is one that implements it.
+#[doc(hidden)]
 pub type LogicalScrollableCast = for<'a> fn(&'a FerroObject) -> Option<&'a dyn ILogicalScrollable>;
 
 ferroui_base::ferro_thread_local! {
@@ -92,6 +93,7 @@ pub fn register_logical_scrollable<T: ObjectType + ILogicalScrollable>() {
 /// Declares that objects of the class `type_` (and of the classes derived from it) may implement
 /// [`ILogicalScrollable`]: `cast` says which. For a language binding, whose classes are no classes of
 /// the object model.
+#[doc(hidden)]
 pub fn register_logical_scrollable_cast(type_: &'static TypeInfo, cast: LogicalScrollableCast) {
     LOGICAL_SCROLLABLE_TYPES.with(|types| {
         let mut types = types.borrow_mut();
