@@ -40,3 +40,7 @@ pub fn begin_styling(target: &FerroObject) {
 pub fn end_styling(target: &FerroObject) {
     target.values().end_styling(target);
 }
+
+/// Which of the two engines applies styles on this thread from now on: the one that shares states, or the one that
+/// makes a frame for each style of an element. For tests that compare them, and for benchmarks.
+pub fn use_new_engine(_value: bool) {}

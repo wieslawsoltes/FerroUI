@@ -113,6 +113,9 @@ pub(crate) mod test_support;
 pub mod testing;
 
 #[cfg(test)]
+mod bench;
+
+#[cfg(test)]
 mod selector_tests;
 
 #[cfg(test)]
