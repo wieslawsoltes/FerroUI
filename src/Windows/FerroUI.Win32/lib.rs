@@ -47,6 +47,8 @@ mod win32_gl_manager;
 mod platform_constants;
 mod win32_platform_options;
 mod win32_platform_settings;
+#[cfg(feature = "share")]
+mod win32_share;
 mod tray_icon_impl;
 mod win32_native_control_host;
 mod win32_storage_provider;
@@ -143,7 +145,7 @@ pub use win32_dispatcher_impl::Win32DispatcherImpl;
 #[cfg(windows)]
 pub use win32_platform::{Win32ApplicationExtensions, Win32Platform};
 #[cfg(windows)]
-pub use win32_platform_settings::Win32PlatformSettings;
+pub use win32_platform_settings::{register_accessibility_settings, Win32PlatformSettings};
 #[cfg(windows)]
 pub use win_screen::WinScreen;
 #[cfg(windows)]
