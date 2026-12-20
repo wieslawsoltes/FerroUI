@@ -19,10 +19,11 @@ namespace Avalonia.Controls.Presenters
     {
         static ItemsPresenter() => ItemsPanelProperty.OverrideDefaultValue<ItemsPresenter>(new Avalonia.Controls.Templates.FuncTemplate<Panel>(static () => new StackPanel()));
 
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.Template;
+
         protected override void OnNativeHandleCreated(ulong handle)
         {
             base.OnNativeHandleCreated(handle);
-            RequestHooks(handle, FerroHooks.Template);
             FerroElementBridge.SetPartTemplate(handle, 1, ItemsPanelProperty.GetDefaultValue(GetType()));
         }
 

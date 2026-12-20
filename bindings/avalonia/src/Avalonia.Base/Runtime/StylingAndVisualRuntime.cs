@@ -36,7 +36,6 @@ namespace Avalonia
         private StyledElement? _parent;
         private AvaloniaObject? _templatedParent;
         private ILogicalRoot? _logicalRoot;
-        private int _initCount;
         private bool _isInitialized;
         private string? _name;
 
@@ -75,7 +74,7 @@ namespace Avalonia
             set
             {
                 if (string.Equals(_name, value, StringComparison.Ordinal)) return;
-                if (((ILogical)this).IsAttachedToLogicalTree && _initCount == 0)
+                if (((ILogical)this).IsAttachedToLogicalTree && InitCount == 0)
                     throw new InvalidOperationException("Cannot set Name after control has been added to logical tree.");
                 var old = _name;
                 _name = value;
@@ -253,7 +252,7 @@ namespace Avalonia
 
             // FerroUI gave the element its styles when it came into the tree.
             using var handlers = new HandlerScope();
-            if (_initCount == 0) InitializeIfNeeded();
+            if (InitCount == 0) InitializeIfNeeded();
 
             OnOwnAttachedToLogicalTree();
             OnAttachedToLogicalTree(e);
@@ -485,7 +484,7 @@ namespace Avalonia
         /// <summary>FerroUI gives an element its theme and its styles when it comes into the tree, and again before a layout.</summary>
         public bool ApplyStyling()
         {
-            if (_initCount > 0) return false;
+            if (InitCount > 0) return false;
             FerroElementBridge.Call(Style);
             return true;
 
@@ -561,27 +560,24 @@ namespace Avalonia
             return false;
         }
 
-        /// <summary>FerroUI gives an element that comes into the tree while it is initialized its styles at the end.</summary>
-        public virtual unsafe void BeginInit()
-        {
-            if (_initCount++ == 0) FerroNative.Check(FerroImports.HoldStyles((void*)NativeAddress, true));
-        }
+        /// <summary>The count is FerroUI's: an element that comes into the tree meanwhile gets its styles at the end.</summary>
+        public virtual void BeginInit() => InitCount++;
 
         public virtual void EndInit()
         {
-            if (_initCount == 0)
+            if (InitCount == 0)
                 throw new InvalidOperationException("EndInit called without matching BeginInit.");
-            _initCount--;
-            if (_initCount == 0)
+            InitCount--;
+            if (InitCount == 0)
             {
-                unsafe { FerroElementBridge.Call(() => FerroImports.HoldStyles((void*)NativeAddress, false)); }
+                if (((ILogical)this).IsAttachedToLogicalTree) ApplyStyling();
                 InitializeIfNeeded();
             }
         }
 
         protected void InitializeIfNeeded()
         {
-            if (_initCount == 0 && !_isInitialized)
+            if (InitCount == 0 && !_isInitialized)
             {
                 _isInitialized = true;
                 InitializeInFerro();
@@ -626,11 +622,12 @@ namespace Avalonia
         /// <summary>The members of the layout and of the drawing a class of an application overrides.</summary>
         private FerroHooks HooksOf(Type type)
         {
-            if (!s_hooks.TryGetValue(type, out var hooks)) s_hooks[type] = hooks = OwnAssemblies.Contains(type) ? FerroHooks.None : OverriddenMembers();
+            if (!s_hooks.TryGetValue(type, out var hooks)) s_hooks[type] = hooks = OverriddenMembers();
             return hooks;
         }
 
-        /// <summary>Asks this object, the first one of its class, which members the application overrides.</summary>
+        /// <summary>Asks this object, the first one of its class, what FerroUI calls it for: the members an application overrides, and what a class of this
+        /// package needs for every object.</summary>
         private protected virtual FerroHooks OverriddenMembers()
             => (IsOfApplication((Action<DrawingContext>)Render) ? FerroHooks.Render : 0) | (HearsInApplication ? FerroHooks.Bounds : 0);
 
@@ -1437,8 +1434,12 @@ namespace Avalonia.Interactivity
         {
             if (e?.RoutedEvent is null) return;
             e.Source ??= this;
-            if (e.RoutedEvent.InputKind >= 0 && RaiseInput(e)) return;
-            if (!e.RoutedEvent.IsHeard) return;
+            var routed = e.RoutedEvent;
+            bool isHeardInFerro = routed.IsHeardInFerro;
+            if (!isHeardInFerro && !routed.IsHeard) return;
+            // One FerroUI alone listens to has no number yet.
+            if (isHeardInFerro) routed.Listen(inClass: false);
+            if (routed.InputKind >= 0 && RaiseInput(e) || !routed.IsHeard) return;
             if (e.RoutedEvent.RoutingStrategies == RoutingStrategies.Direct && (_handlers is null || !_handlers.ContainsKey(e.RoutedEvent)))
             {
                 e.Route = RoutingStrategies.Direct;

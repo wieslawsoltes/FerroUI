@@ -143,6 +143,8 @@ public enum FerroInput
     DragOver,
     DragLeave,
     Drop,
+    SwipeGesture,
+    SwipeGestureEnded,
 }
 
 /// <summary>What an event of the input carries.</summary>
@@ -483,5 +485,266 @@ public static unsafe partial class FerroElementBridge
     {
         try { Of(data)?.ElementMade(what); }
         catch (Exception e) { Failed(e); }
+    }
+
+    /// <summary>Runs native <c>Layoutable::measure(Size::new(width, height))</c> on any <c>Layoutable</c>
+    /// handle. UI thread only.</summary>
+    public static void Measure(ulong handle, double width, double height)
+    {
+        Enter();
+        try { FerroNative.Check(FerroNative.Api->ElementMeasure(handle, width, height)); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Runs native <c>Layoutable::arrange(Rect::new(x, y, width, height))</c> on any
+    /// <c>Layoutable</c> handle. UI thread only.</summary>
+    public static void Arrange(ulong handle, double x, double y, double width, double height)
+    {
+        Enter();
+        try { FerroNative.Check(FerroNative.Api->ElementArrange(handle, x, y, width, height)); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Runs the pending layout of the window or root an element is in
+    /// (<c>Layoutable::update_layout</c>), without running any other job of the dispatcher. UI thread
+    /// only.</summary>
+    public static void UpdateLayout(ulong handle)
+    {
+        Enter();
+        try { FerroNative.Check(FerroNative.Api->ElementUpdateLayout(handle)); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Builds the visual tree of a templated control (<c>Layoutable::apply_template</c>). UI thread
+    /// only.</summary>
+    public static void ApplyTemplate(ulong handle)
+    {
+        Enter();
+        try { FerroNative.Check(FerroNative.Api->ApplyTemplate(handle)); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Turns the events of the layout of an element on or off: 1,
+    /// <c>effective_viewport_changed</c>; 2, <c>layout_updated</c>. The element has a .NET object. UI thread
+    /// only.</summary>
+    public static void LayoutEvents(ulong handle, int @event, bool on)
+    {
+        Enter();
+        try { FerroNative.Check(FerroNative.Api->LayoutEvents(handle, @event, on ? (byte)1 : (byte)0)); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Puts <c>child</c> into the visual children of <c>parent</c> at <c>index</c> (at the end
+    /// where it is past it), as <c>VisualChildren.Insert</c> of a control of an application does. A child
+    /// that is there already stays. UI thread only.</summary>
+    public static void InsertVisualChild(ulong parent, ulong child, int index)
+    {
+        Enter();
+        try { FerroNative.Check(FerroNative.Api->VisualInsert(parent, child, index)); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Takes <c>child</c> out of the visual children of <c>parent</c>; one that is not there is no
+    /// error. UI thread only.</summary>
+    public static void RemoveVisualChild(ulong parent, ulong child)
+    {
+        Enter();
+        try { FerroNative.Check(FerroNative.Api->VisualRemove(parent, child)); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Makes <c>parent</c> the logical parent of <c>child</c> (0: none), where it inherits its
+    /// values and finds its styles and resources. UI thread only.</summary>
+    public static void SetLogicalParent(ulong child, ulong parent)
+    {
+        Enter();
+        try { FerroNative.Check(FerroNative.Api->LogicalSetParent(child, parent)); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Tells an items control how the items of .NET changed. <c>change</c> is 0 (added at
+    /// <c>index</c>), 1 (removed from <c>index</c>), 2 (replaced at <c>index</c>), 3 (moved from
+    /// <c>index</c> to <c>target</c>) or 4 (all new). UI thread only.</summary>
+    public static void ItemsChanged(ulong handle, int change, int index, int count, int target)
+    {
+        Enter();
+        try { FerroNative.Check(FerroNative.Api->ItemsChanged(handle, change, index, count, target)); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Closes a window as its <c>close</c> does: the events tell .NET, which may cancel it. UI
+    /// thread only.</summary>
+    public static void CloseWindow(ulong window)
+    {
+        Enter();
+        try { FerroNative.Api->WindowClose(window); }
+        finally { Leave(); }
+    }
+
+    /// <summary>The .NET object of an element raised its <c>ScrollInvalidated</c>. UI thread only.</summary>
+    public static void ScrollInvalidated(ulong handle)
+    {
+        Enter();
+        try { FerroNative.Api->ScrollInvalidated(handle); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Whether the items of an items control have a template of .NET. UI thread only.</summary>
+    public static void SetItemsTemplated(ulong handle, bool templated)
+    {
+        Enter();
+        try { FerroNative.Api->ItemsTemplated(handle, templated ? (byte)1 : (byte)0); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Makes the child of a content presenter from its content now, in a logical tree or not. UI
+    /// thread only.</summary>
+    public static void UpdateContent(ulong handle)
+    {
+        Enter();
+        try { FerroNative.Api->ContentUpdate(handle); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Sets the scaling of a headless window: the layout rounds to its pixels. UI thread
+    /// only.</summary>
+    public static void SetWindowScaling(ulong window, double scaling)
+    {
+        Enter();
+        try { FerroNative.Api->WindowSetScaling(window, scaling); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Hides a window. UI thread only.</summary>
+    public static void HideWindow(ulong window)
+    {
+        Enter();
+        try { FerroNative.Api->WindowHide(window); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Shows a window directly in headless or non-loop mode (<c>Window::show</c> + dispatcher
+    /// jobs). UI thread only.</summary>
+    public static void ShowWindow(ulong window)
+    {
+        Enter();
+        try { FerroNative.Api->WindowShow(window); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Injects a headless mouse press (<c>kind=1</c>), move (<c>kind=2</c>), or release
+    /// (<c>kind=3</c>) on a <c>Window</c>/<c>TopLevel</c> handle. UI thread only.</summary>
+    public static void HeadlessMouse(ulong window, int kind, double x, double y, int button, int modifiers)
+    {
+        Enter();
+        try { FerroNative.Check(FerroNative.Api->HeadlessMouse(window, kind, x, y, button, (uint)modifiers)); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Turns the wheel over a headless window. UI thread only.</summary>
+    public static void HeadlessWheel(ulong window, double x, double y, double dx, double dy, int modifiers)
+    {
+        Enter();
+        try { FerroNative.Check(FerroNative.Api->HeadlessWheel(window, x, y, dx, dy, (uint)modifiers)); }
+        finally { Leave(); }
+    }
+
+    /// <summary>A touch of a headless window: <c>action</c> 1 begins the contact with this number, 2 moves
+    /// it, 3 ends it, 4 cancels it. UI thread only.</summary>
+    public static void HeadlessTouch(ulong window, int action, int contact, double x, double y, int modifiers)
+    {
+        Enter();
+        try { FerroNative.Check(FerroNative.Api->HeadlessTouch(window, action, contact, x, y, (uint)modifiers)); }
+        finally { Leave(); }
+    }
+
+    /// <summary><c>base.On…(e)</c>: the member of the FerroUI class of the element, for the event being
+    /// routed. Returns whether the event is handled after it, and before it what <c>handled</c> says. UI
+    /// thread only.</summary>
+    public static bool CallInputMember(ulong element, int kind, long sequence, bool handled)
+    {
+        Enter();
+        try { return FerroNative.Api->InputBase(element, kind, sequence, handled ? (byte)1 : (byte)0) != 0; }
+        finally { Leave(); }
+    }
+
+    /// <summary><c>base.</c> of an override of one of <c>members</c>, or the member itself where nothing
+    /// overrides it. UI thread only.</summary>
+    public static void CallMember(ulong element, int member)
+    {
+        Enter();
+        try { FerroNative.Check(FerroNative.Api->Member(element, member)); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Gives an element a command of .NET, or takes it away. With the command it has, the command
+    /// says that whether it can run changed. UI thread only.</summary>
+    public static void SetCommand(ulong element, bool hasCommand)
+    {
+        Enter();
+        try { FerroNative.Api->Command(element, hasCommand ? (byte)1 : (byte)0); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Captures a pointer to an element; 0: releases it. UI thread only.</summary>
+    public static void CapturePointer(int pointer, int kind, bool isPrimary, ulong element)
+    {
+        Enter();
+        try { FerroNative.Api->PointerCapture(pointer, kind, isPrimary ? (byte)1 : (byte)0, element); }
+        finally { Leave(); }
+    }
+
+    /// <summary>The .NET object a pointer is captured to, null for none. UI thread only.</summary>
+    public static IFerroElement? PointerCaptured(int pointer) { return Of(FerroNative.Api->PointerCaptured(pointer)); }
+
+    /// <summary>Has the gestures of the event being routed leave the pointer alone. UI thread
+    /// only.</summary>
+    public static void SkipGestures(long sequence) { FerroNative.Api->PointerSkipGestures(sequence); }
+
+    /// <summary>Forgets a pointer .NET made. UI thread only.</summary>
+    public static void ReleasePointer(int pointer) { FerroNative.Api->PointerRelease(pointer); }
+
+    /// <summary>Shows a flyout at a control, or a context menu. UI thread only.</summary>
+    public static void ShowFlyout(ulong flyout, ulong target, bool atPointer)
+    {
+        Enter();
+        try { FerroNative.Check(FerroNative.Api->FlyoutShow(flyout, target, atPointer ? (byte)1 : (byte)0)); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Hides a flyout, which may refuse with <c>can_cancel</c>. UI thread only.</summary>
+    public static void HideFlyout(ulong flyout, bool canCancel)
+    {
+        Enter();
+        try { FerroNative.Api->FlyoutHide(flyout, canCancel ? (byte)1 : (byte)0); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Tells .NET when an element comes into a tree and when it leaves it, now too where it is in
+    /// one. For an element whose place only FerroUI knows, as the content of a flyout. Once for an element;
+    /// UI thread only.</summary>
+    public static void WatchAttachment(ulong element)
+    {
+        Enter();
+        try { FerroNative.Api->WatchAttachment(element); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Tells .NET the value of a property it just wrote: FerroUI may keep another one, and where
+    /// that is the one it had, nothing changed. UI thread only.</summary>
+    public static void ReportValue(ulong element, long id, int number)
+    {
+        Enter();
+        try { FerroNative.Api->ReportValue(element, id, number); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Tells .NET the pseudo classes of an element, those it has and from now on each change. Once
+    /// for an element. UI thread only.</summary>
+    public static void WatchClasses(ulong element)
+    {
+        Enter();
+        try { FerroNative.Api->WatchClasses(element); }
+        finally { Leave(); }
     }
 }

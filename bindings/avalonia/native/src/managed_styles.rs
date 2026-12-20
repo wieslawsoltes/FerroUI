@@ -546,14 +546,3 @@ pub unsafe extern "C" fn ferro_avalonia_is_used(object: *const FerroObject) -> b
     // One is the handle of .NET, and one is this.
     object.has_more_handles_than(2)
 }
-
-/// Holds the styles of an element back that comes into the tree while it is initialized, or gives them. UI thread only.
-///
-/// # Safety
-/// `element` is the address of an object.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_hold_styles(element: *const FerroObject, on: bool) -> FerroStatus {
-    // SAFETY: the caller's.
-    let Some(element) = (unsafe { &*element }).downcast_ref::<StyledElement>() else { return FERRO_BAD_HANDLE };
-    call(|| if on { element.begin_init() } else { element.end_init() })
-}

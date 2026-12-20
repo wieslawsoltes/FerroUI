@@ -114,8 +114,15 @@ pub const DRAG_ENTER: i32 = 24;
 pub const DRAG_OVER: i32 = 25;
 pub const DRAG_LEAVE: i32 = 26;
 pub const DROP: i32 = 27;
+pub const SWIPE_GESTURE: i32 = 28;
+pub const SWIPE_GESTURE_ENDED: i32 = 29;
 
 const ROUTES: RoutingStrategies = RoutingStrategies::DIRECT.union(RoutingStrategies::TUNNEL).union(RoutingStrategies::BUBBLE);
+
+/// The handler .NET has for its own listeners says nothing about those of FerroUI.
+pub(crate) fn uncounted(event: RoutedEvent) {
+    event.listeners().set(event.listeners().get().saturating_sub(1));
+}
 
 /// Has the event `kind` call .NET on every element of a route that asks for it.
 pub(crate) fn listen(kind: i32) {
@@ -123,142 +130,182 @@ pub(crate) fn listen(kind: i32) {
         GETTING_FOCUS => {
             let event = InputElement::getting_focus_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, GETTING_FOCUS), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, GETTING_FOCUS)).detach();
         }
         LOSING_FOCUS => {
             let event = InputElement::losing_focus_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, LOSING_FOCUS), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, LOSING_FOCUS)).detach();
         }
         GOT_FOCUS => {
             let event = InputElement::got_focus_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, GOT_FOCUS), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, GOT_FOCUS)).detach();
         }
         LOST_FOCUS => {
             let event = InputElement::lost_focus_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, LOST_FOCUS), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, LOST_FOCUS)).detach();
         }
         KEY_DOWN => {
             let event = InputElement::key_down_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, KEY_DOWN), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, KEY_DOWN)).detach();
         }
         KEY_UP => {
             let event = InputElement::key_up_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, KEY_UP), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, KEY_UP)).detach();
         }
         TEXT_INPUT => {
             let event = InputElement::text_input_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, TEXT_INPUT), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, TEXT_INPUT)).detach();
         }
         POINTER_ENTERED => {
             let event = InputElement::pointer_entered_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, POINTER_ENTERED), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, POINTER_ENTERED)).detach();
         }
         POINTER_EXITED => {
             let event = InputElement::pointer_exited_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, POINTER_EXITED), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, POINTER_EXITED)).detach();
         }
         POINTER_MOVED => {
             let event = InputElement::pointer_moved_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, POINTER_MOVED), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, POINTER_MOVED)).detach();
         }
         POINTER_PRESSED => {
             let event = InputElement::pointer_pressed_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, POINTER_PRESSED), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, POINTER_PRESSED)).detach();
         }
         POINTER_RELEASED => {
             let event = InputElement::pointer_released_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, POINTER_RELEASED), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, POINTER_RELEASED)).detach();
         }
         POINTER_CAPTURE_LOST => {
             let event = InputElement::pointer_capture_lost_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, POINTER_CAPTURE_LOST), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, POINTER_CAPTURE_LOST)).detach();
         }
         POINTER_WHEEL_CHANGED => {
             let event = InputElement::pointer_wheel_changed_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, POINTER_WHEEL_CHANGED), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, POINTER_WHEEL_CHANGED)).detach();
         }
         TAPPED => {
             let event = InputElement::tapped_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, TAPPED), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, TAPPED)).detach();
         }
         RIGHT_TAPPED => {
             let event = InputElement::right_tapped_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, RIGHT_TAPPED), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, RIGHT_TAPPED)).detach();
         }
         DOUBLE_TAPPED => {
             let event = InputElement::double_tapped_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, DOUBLE_TAPPED), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, DOUBLE_TAPPED)).detach();
         }
         HOLDING => {
             let event = InputElement::holding_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, HOLDING), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, HOLDING)).detach();
         }
         CONTEXT_REQUESTED => {
             let event = InputElement::context_requested_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, CONTEXT_REQUESTED), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, CONTEXT_REQUESTED)).detach();
         }
         CONTEXT_CANCELED => {
             let event = InputElement::context_canceled_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, CONTEXT_CANCELED), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, CONTEXT_CANCELED)).detach();
         }
         DRAG_STARTED => {
             let event = Thumb::drag_started_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, DRAG_STARTED), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, DRAG_STARTED)).detach();
         }
         DRAG_DELTA => {
             let event = Thumb::drag_delta_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, DRAG_DELTA), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, DRAG_DELTA)).detach();
         }
         DRAG_COMPLETED => {
             let event = Thumb::drag_completed_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, DRAG_COMPLETED), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, DRAG_COMPLETED)).detach();
         }
         SPIN => {
             let event = Spinner::spin_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, SPIN), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, SPIN)).detach();
         }
         DRAG_ENTER => {
             let event = DragDrop::drag_enter_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, DRAG_ENTER), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, DRAG_ENTER)).detach();
         }
         DRAG_OVER => {
             let event = DragDrop::drag_over_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, DRAG_OVER), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, DRAG_OVER)).detach();
         }
         DRAG_LEAVE => {
             let event = DragDrop::drag_leave_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, DRAG_LEAVE), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, DRAG_LEAVE)).detach();
         }
         DROP => {
             let event = DragDrop::drop_event();
             event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, DROP), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
             event.route_finished().subscribe(|args| route_finished(args, DROP)).detach();
+        }
+        SWIPE_GESTURE => {
+            let event = InputElement::swipe_gesture_event();
+            event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, SWIPE_GESTURE), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
+            event.route_finished().subscribe(|args| route_finished(args, SWIPE_GESTURE)).detach();
+        }
+        SWIPE_GESTURE_ENDED => {
+            let event = InputElement::swipe_gesture_ended_event();
+            event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, SWIPE_GESTURE_ENDED), ROUTES, true).detach();
+            uncounted(event.as_routed_event());
+            event.route_finished().subscribe(|args| route_finished(args, SWIPE_GESTURE_ENDED)).detach();
         }
         _ => {}
     }

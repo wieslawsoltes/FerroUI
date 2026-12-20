@@ -71,8 +71,9 @@ pub struct BindingCalls {
     pub convert: unsafe extern "C" fn(*mut c_void, i32, *const ManagedItem, *mut ManagedItem, *mut BindingFailure),
     /// Gives the target a value.
     pub publish: unsafe extern "C" fn(*mut c_void, *const ManagedItem, *const BindingFailure),
-    /// Writes a value as the property of the target has it in the store: 0 for none, 1 to leave it as it is, 2 for a value.
-    pub shape: unsafe extern "C" fn(*mut c_void, *const ManagedItem, *mut c_void, *mut BindingFailure) -> i32,
+    /// Writes a value as the property of the target has it in the store: 0 for none, 1 to leave it as it is, 2 for a value. The first number is
+    /// 1 for a value of the source, which the converter gets, and 0 for one of the binding itself.
+    pub shape: unsafe extern "C" fn(*mut c_void, i32, *const ManagedItem, *mut c_void, *mut BindingFailure) -> i32,
     /// Makes the expression of a binding, which is an object of .NET, for the property (by its number) of an object of .NET.
     pub instance: unsafe extern "C" fn(*const Form, *mut c_void, i32, *mut BindingInstance) -> u8,
 }
@@ -506,7 +507,7 @@ impl Shape {
         if self.property.is_valid_value(given.as_any()) { value } else { default_value(self.property, self.property.owner_type()) }
     }
 
-    fn of(&self, from: Option<&BoxedValue>) -> Result<MarkupValue, BindingError> {
+    fn of(&self, from: Option<&BoxedValue>, is_of_source: bool) -> Result<MarkupValue, BindingError> {
         if let Some(value) = from.filter(|value| self.is_plain && (***value).type_id() == self.property.property_type() && !value.is::<ManagedObject>()) {
             return Ok(Some(self.allowed(value.clone())));
         }
@@ -514,7 +515,7 @@ impl Shape {
         let (mut room, mut failure) = ([0u64; 4], BindingFailure::none());
         let at = room.as_mut_ptr().cast::<c_void>();
         // SAFETY: .NET gave the function, its expression is not released, and the room takes a value of every kind.
-        let state = unsafe { (calls().shape)(owner, &item(&from.cloned()), at, &mut failure) };
+        let state = unsafe { (calls().shape)(owner, i32::from(is_of_source), &item(&from.cloned()), at, &mut failure) };
         let made = match state {
             // SAFETY: .NET wrote a value of the kind of the property.
             2 => Some(unsafe { take(self.property, kind_of(self.property), at) }.map_or_else(FerroProperty::unset_value, |value| self.allowed(value))),
@@ -527,7 +528,7 @@ impl Shape {
 
 impl IValueConverter for Shape {
     fn convert(&self, value: Option<&BoxedValue>, _: ValueType, _: Option<&BoxedValue>, _: &CultureInfo) -> Result<MarkupValue, BindingError> {
-        self.of(value)
+        self.of(value, true)
     }
     fn convert_back(&self, _: Option<&BoxedValue>, _: ValueType, _: Option<&BoxedValue>, _: &CultureInfo) -> Result<MarkupValue, BindingError> {
         Ok(Some(Rc::new(OfTarget)))
@@ -623,7 +624,7 @@ pub unsafe extern "C" fn ferro_avalonia_binding_new(target: *mut c_void, path: *
     let shape = property.map(|property| Shape { owner: owner.clone(), property, is_plain: flags & 2 == 0 });
     let fallback = match &shape {
         // In the store it has the form of the property, as each value.
-        Some(shape) if !BindingOperations::is_unset(fallback.as_ref()) => shape.of(fallback.as_ref()).unwrap_or_else(|_| Some(FerroProperty::unset_value())),
+        Some(shape) if !BindingOperations::is_unset(fallback.as_ref()) => shape.of(fallback.as_ref(), false).unwrap_or_else(|_| Some(FerroProperty::unset_value())),
         _ => fallback,
     };
     let converter = match shape {

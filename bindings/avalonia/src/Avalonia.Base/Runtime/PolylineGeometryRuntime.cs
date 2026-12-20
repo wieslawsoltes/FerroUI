@@ -36,7 +36,7 @@ namespace Avalonia.Animation
                     text.Append(FormattableString.Invariant($"fade {fade.Duration.TotalMilliseconds} 0 {fade.FadeInEasing.FerroName} {fade.FadeOutEasing.FerroName}\n"));
                     break;
                 default:
-                    text.Append("own ").Append(OwnTransitions.NumberOf(transition)).Append('\n');
+                    text.Append(transition is IProgressPageTransition ? "progress " : "own ").Append(OwnTransitions.NumberOf(transition)).Append('\n');
                     break;
             }
         }
@@ -55,7 +55,7 @@ namespace Avalonia.Animation
         private static readonly ConditionalWeakTable<IPageTransition, Handle> s_handles = new();
         private static readonly Dictionary<long, CancellationTokenSource> s_running = new();
 
-        static unsafe OwnTransitions() => FerroImports.Transitions(&Start, &Cancel);
+        static unsafe OwnTransitions() => FerroImports.Transitions(&Start, &Cancel, &Update);
 
         public static nint NumberOf(IPageTransition transition) => s_handles.GetValue(transition, static transition => new Handle(transition)).Number;
 
@@ -79,6 +79,24 @@ namespace Avalonia.Animation
                 FerroElementBridge.Failed(e);
                 return 0;
             }
+        }
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static unsafe void Update(void* transition, FerroPageProgress* e)
+        {
+            try
+            {
+                if (At(transition) is not IProgressPageTransition own) return;
+                if (e->Count < 0)
+                {
+                    if (At(e->From) is Visual visual) own.Reset(visual);
+                    return;
+                }
+                var items = new List<PageTransitionItem>(e->Count);
+                for (int i = 0; i < e->Count; i++) if (At(e->Items[i].Page) is Visual page) items.Add(new PageTransitionItem((int)e->Items[i].Index, page, e->Items[i].Offset));
+                own.Update(e->Progress, At(e->From) as Visual, At(e->To) as Visual, e->Forward != 0, e->PageLength, items);
+            }
+            catch (Exception error) { FerroElementBridge.Failed(error); }
         }
 
         private static async void End(Task task, long question)
