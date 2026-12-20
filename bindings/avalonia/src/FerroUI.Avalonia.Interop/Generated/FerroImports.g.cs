@@ -914,6 +914,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_release")]
     public static partial void BindingRelease(void* binding);
 
+    /// <summary>Gives the store of an object an expression made for one of its properties. <c>keeper</c> is
+    /// the expression of .NET, which goes with it.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_attach")]
+    public static partial int BindingAttach(void* binding, ulong target, int priority, FerroObjectForm* keeper);
+
     /// <summary>Binds the property <c>to</c> of <c>target</c> to <c>from</c> of <c>source</c>, when both
     /// have numbers, truths or plain structs of the same type; null otherwise. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_link")]
