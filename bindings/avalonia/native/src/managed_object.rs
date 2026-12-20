@@ -6,7 +6,8 @@
 //! ([`Freed`]): so the place is used as long as FerroUI has the value anywhere, below an animation or in an event,
 //! and nobody guesses.
 
-use std::cell::Cell;
+use ferroui_base::BoxedValue;
+use std::cell::{Cell, OnceCell};
 use std::ptr::NonNull;
 
 /// What both sides know of an object: the number is the weak GC handle of its holder, shifted by [`PLACE_BITS`], and the
@@ -26,6 +27,8 @@ pub const PLACE_BITS: u32 = 16;
 struct Place {
     form: Form,
     count: Cell<usize>,
+    /// What the object is for FerroUI, where a style gives it for both.
+    native: OnceCell<BoxedValue>,
 }
 
 /// An object of .NET, or none.
@@ -43,11 +46,30 @@ impl ManagedObject {
         if form.number == 0 {
             return Self(None);
         }
-        Self(Some(NonNull::from(Box::leak(Box::new(Place { form, count: Cell::new(1) })))))
+        Self(Some(NonNull::from(Box::leak(Box::new(Place { form, count: Cell::new(1), native: OnceCell::new() })))))
     }
 
     pub fn form(&self) -> Form {
         self.place().map_or(Form::default(), |place| place.form)
+    }
+
+    /// The object with what it is for FerroUI.
+    pub fn with_native(form: Form, native: BoxedValue) -> Self {
+        let object = Self::new(form);
+        object.set_native(native);
+        object
+    }
+
+    /// Notes what the object is for FerroUI, unless that is known.
+    pub fn set_native(&self, native: BoxedValue) {
+        if let Some(place) = self.place() {
+            let _ = place.native.set(native);
+        }
+    }
+
+    /// What the object is for FerroUI, when that came with it.
+    pub fn native(&self) -> Option<BoxedValue> {
+        self.place()?.native.get().cloned()
     }
 
     /// The weak handle of the holder.

@@ -9,9 +9,9 @@ use crate::records::{record_of, Record};
 use crate::slots::quiet;
 use ferroui_base::language_binding::{apply_effects, set_hooks, Hooks};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::{FerroObject, FerroProperty};
+use ferroui_base::{FerroObject, FerroProperty, Ref};
 use ferroui_capi::{call, FerroStatus};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::mem::offset_of;
 use std::sync::atomic::Ordering;
 
@@ -24,6 +24,8 @@ pub struct Changes {
     count: Cell<u32>,
     capacity: u32,
     records: [Cell<*const Record>; CAPACITY],
+    /// Objects whose record went with an effect that is not given yet. .NET does not know of them.
+    left: RefCell<Vec<(Ref<FerroObject>, u8)>>,
 }
 
 const _: () = assert!(offset_of!(Changes, records) == 8);
@@ -44,6 +46,7 @@ pub extern "C" fn ferro_avalonia_changes() -> *const Changes {
                 count: Cell::new(0),
                 capacity: CAPACITY as u32,
                 records: [const { Cell::new(std::ptr::null()) }; CAPACITY],
+                left: RefCell::default(),
             }))
         });
         slot.set(Some(changes));
@@ -110,11 +113,26 @@ pub extern "C" fn ferro_avalonia_changes_take() -> FerroStatus {
     call(take)
 }
 
+/// Keeps what changes of an object have an effect on when its record goes. It calls nothing: the table of the handles may be open.
+/// The list, which the record is in, is taken before anything looks.
+pub(crate) fn leave(object: &FerroObject, effects: u8) {
+    if let Some(changes) = CHANGES.with(Cell::get) {
+        changes.left.borrow_mut().push((object.to_ref(), effects));
+    }
+}
+
 /// Gives the effects of everything in the list. What they call may write more, which is taken too.
 pub(crate) fn take() {
     let Some(changes) = CHANGES.with(Cell::get) else { return };
-    // What hears of an invalid layout may write more, behind the place this one is at.
-    while let Some(place) = changes.count.get().checked_sub(1) {
+    loop {
+        // Both lists until both are empty: what hears of an invalid layout may write more, behind the place this one is at, or let go of
+        // an object whose record is further on.
+        let left = changes.left.borrow_mut().pop();
+        if let Some((object, effects)) = left {
+            apply_effects(&object, effects);
+            continue;
+        }
+        let Some(place) = changes.count.get().checked_sub(1) else { break };
         changes.count.set(place);
         // SAFETY: a record lives as long as the process, and .NET writes no other address.
         let record = unsafe { &*changes.records[place as usize % CAPACITY].get() };

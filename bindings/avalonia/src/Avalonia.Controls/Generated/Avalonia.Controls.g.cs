@@ -18,8 +18,6 @@ namespace Avalonia
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Styling.ThemeVariant> RequestedThemeVariantProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Application, global::Avalonia.Styling.ThemeVariant>("RequestedThemeVariant", defaultValue: global::Avalonia.Styling.ThemeVariant.Default);
         public global::Avalonia.Controls.ApplicationLifetimes.IApplicationLifetime ApplicationLifetime { get; set; }
         public object DataContext { get => GetValue(DataContextProperty); set => SetValue(DataContextProperty, value); }
-        public event global::System.EventHandler ActualThemeVariantChanged;
-        public event global::System.EventHandler<global::Avalonia.Controls.ResourcesChangedEventArgs> ResourcesChanged;
         public virtual void Initialize() { }
         public virtual void OnFrameworkInitializationCompleted() { }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }

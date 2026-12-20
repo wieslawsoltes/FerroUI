@@ -81,7 +81,11 @@
     <Linked Include="Avalonia.Base/Data/IndexerDescriptor.cs" />
     <Linked Include="Avalonia.Base/Data/Optional.cs" />
     <Linked Include="Avalonia.Base/Data/RelativeSource.cs" />
+    <Linked Include="Avalonia.Base/Controls/ResourceNodeExtensions.cs" />
+    <Linked Include="Avalonia.Base/Controls/ResourcesChangedEventArgs.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/AvaloniaPropertyValue.cs" />
+    <Linked Include="Avalonia.Base/Diagnostics/Diagnostic.Activities.cs" />
+    <Linked Include="Avalonia.Base/Diagnostics/Diagnostic.Consts.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/DebugDisplayHelper.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/INotifyCollectionChangedDebug.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/TrimmingMessages.cs" />

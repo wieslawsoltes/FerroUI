@@ -17,9 +17,18 @@ namespace FerroUI.Avalonia.Budgets;
 /// <summary>Something an application does to <c>n</c> things. The same operation is counted for the budgets and timed for the benchmarks.</summary>
 /// <param name="Make">Makes what it is done to: the action, which may run many times, and what ends it.</param>
 /// <param name="Per">How many times the thing is done for each of the <c>n</c>.</param>
-internal sealed record Operation(string Name, Func<int, (Action Run, Action End)> Make, double Per = 1);
+internal sealed record Operation(string Name, Func<int, Case> Make, double Per = 1);
 
-internal static class Operations
+/// <summary>What is counted and timed, and what ends it.</summary>
+internal sealed record Case(Action Run, Action End)
+{
+    /// <summary>What has to be done before each time, and is no part of it.</summary>
+    public Action Before { get; init; } = static () => { };
+
+    public static implicit operator Case((Action Run, Action End) made) => new(made.Run, made.End);
+}
+
+internal static partial class Operations
 {
     private static double s_sink;
     private static int s_value;
@@ -52,6 +61,10 @@ internal static class Operations
         var (window, panel) = Show(borders);
         return (run(window, panel, borders), () => { window.Close(); Dispatcher.UIThread.RunJobs(); });
     }
+
+    /// <summary>Has the borders of a window take their brush from a resource, through a style.</summary>
+    private static void Follow(Window window)
+        => window.Styles.Add(new Style(static x => x.OfType<Border>()) { Setters = { new Setter(Border.BackgroundProperty, new global::Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("paint")) } });
 
     /// <summary>Elements that come into a window whose style gives them values, and leave it.</summary>
     private static (Action, Action) Attach(int n, params Setter[] setters)
@@ -98,6 +111,24 @@ internal static class Operations
         new("attach an element, and take it away", static n => Attach(n)),
         new("attach an element a style gives two values, and take it away", static n => Attach(n, new Setter(Layoutable.WidthProperty, 20d), new Setter(Layoutable.HeightProperty, 20d))),
         new("attach an element a style gives a brush, and take it away", static n => Attach(n, new Setter(Border.BackgroundProperty, Brushes.Red))),
+        new("find a resource of the window from an element", static n => InWindow(n, static (window, _, borders) =>
+        {
+            window.Resources["there"] = Brushes.Red;
+            return () => { foreach (var b in borders) if (b.TryFindResource("there", b.ActualThemeVariant, out object? found)) s_sink++; };
+        })),
+        new("a brush from the variant, at another one", static n => InWindow(n, static (window, _, _) =>
+        {
+            Follow(window);
+            window.Resources.ThemeDictionaries[ThemeVariant.Light] = new ResourceDictionary { ["paint"] = Brushes.White };
+            window.Resources.ThemeDictionaries[ThemeVariant.Dark] = new ResourceDictionary { ["paint"] = Brushes.Black };
+            Dispatcher.UIThread.RunJobs();
+            return () => { s_value++; window.RequestedThemeVariant = (s_value & 1) == 0 ? ThemeVariant.Light : ThemeVariant.Dark; };
+        })),
+        new("a brush that is a resource, replaced", static n => InWindow(n, static (window, _, _) =>
+        {
+            Follow(window);
+            return () => { s_value++; window.Resources["paint"] = (s_value & 1) == 0 ? Brushes.White : Brushes.Black; };
+        })),
         new("a binding to a number, updated", static n => InWindow(n, static (_, _, borders) =>
         {
             var models = borders.Select(static _ => new Model()).ToArray();
@@ -117,7 +148,7 @@ internal static class Operations
         {
             var list = new ListBox { ItemsSource = Enumerable.Range(0, 100 * n).Select(static i => $"item {i}").ToList(), Width = 300, Height = 300 };
             var (window, _) = Show([list]);
-return (() => { for (int i = 0; i < n / 10; i++) { s_value++; list.ScrollIntoView(s_value % n * 10); window.UpdateLayout(); } }, window.Close);
+            return (() => { for (int i = 0; i < n / 10; i++) { s_value++; list.ScrollIntoView(s_value % n * 10); window.UpdateLayout(); } }, window.Close);
         }, .1),
         new("select an item of a list", static n =>
         {

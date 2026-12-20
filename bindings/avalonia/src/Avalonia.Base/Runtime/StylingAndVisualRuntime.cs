@@ -24,7 +24,7 @@ using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia
 {
-    public partial class StyledElement
+    public partial class StyledElement : global::Avalonia.Controls.IResourceListener
     {
         private Classes? _classes;
         private protected AvaloniaList<ILogical>? _logicalChildren;
@@ -113,16 +113,8 @@ namespace Avalonia
 
         public IResourceDictionary Resources
         {
-            get => _resources ??= new ResourceDictionary(this);
-            set
-            {
-                if (ReferenceEquals(_resources, value)) return;
-                _resources?.RemoveOwner(this);
-                _resources = value;
-                _resources?.AddOwner(this);
-                // Also when they say that they have none: some make a resource when it is asked for.
-                TellResources();
-            }
+            get => _resources ??= NativeResources.Give<IResourceDictionary>(this, new ResourceDictionary());
+            set { if (!ReferenceEquals(_resources, value)) _resources = NativeResources.Give(this, value); }
         }
 
         /// <summary>The styles of the element: those FerroUI has for it.</summary>
@@ -142,18 +134,7 @@ namespace Avalonia
         }
 
         public ControlTheme? Theme { get => GetValue(ThemeProperty); set => SetValue(ThemeProperty, value); }
-        private ThemeVariant? _localThemeVariant { get => _extra?.ThemeVariant; set => Extra.ThemeVariant = value; }
-        public ThemeVariant ActualThemeVariant => _localThemeVariant ?? _parent?.ActualThemeVariant ?? OuterThemeVariant ?? ThemeVariant.Default;
-
-        /// <summary>The variant of what is around the root of a tree: the one of the application.</summary>
-        private protected virtual ThemeVariant? OuterThemeVariant => null;
-
-        /// <summary>Gives the element and what is in it the variant it asks for, the one around it for none.</summary>
-        internal void SetLocalThemeVariant(ThemeVariant? variant)
-        {
-            _localThemeVariant = variant == ThemeVariant.Default ? null : variant;
-            RaiseActualThemeVariantChanged();
-        }
+        public unsafe ThemeVariant ActualThemeVariant => ThemeVariant.Of(FerroImports.VariantOf((void*)NativeAddress)) ?? ThemeVariant.Default;
 
         public event EventHandler? DataContextChanged
         {
@@ -162,7 +143,7 @@ namespace Avalonia
         }
         public event EventHandler? ActualThemeVariantChanged
         {
-            add => Extra.ActualThemeVariantChanged += value;
+            add { NativeResources.Watch(this, NativeResources.Variant, ref Extra.Watched); Extra.ActualThemeVariantChanged += value; }
             remove { if (_extra != null) _extra.ActualThemeVariantChanged -= value; }
         }
         public event EventHandler? Initialized
@@ -182,7 +163,7 @@ namespace Avalonia
         }
         public event EventHandler<ResourcesChangedEventArgs>? ResourcesChanged
         {
-            add => Extra.ResourcesChanged += value;
+            add { NativeResources.Watch(this, NativeResources.Changed, ref Extra.Watched); Extra.ResourcesChanged += value; }
             remove { if (_extra != null) _extra.ResourcesChanged -= value; }
         }
 
@@ -389,23 +370,10 @@ namespace Avalonia
             }
 
             if (IsHeard(ParentProperty)) RaisePropertyChanged(ParentProperty, oldParent!, parent);
-
-            bool hasAnyListenerOrChild = _extra?.ResourcesChanged != null
-                || (_logicalChildren != null && _logicalChildren.Count > 0)
-                || (this is Visual vv && vv.HasVisualChildren);
-            if (hasAnyListenerOrChild && HasAnyAncestorResources(parent))
-                ((ILogical)this).NotifyResourcesChanged(ResourcesChangedEventArgs.Create());
+            // FerroUI tells those that come into a tree; a root that is put into one is in its own already.
+            if (this is ILogicalRoot) NativeResources.Notify(this);
         }
 
-        private static bool HasAnyAncestorResources(StyledElement? node)
-        {
-            for (var cur = node; cur != null; cur = cur._parent)
-            {
-                if (((IResourceNode)cur).HasResources) return true;
-                if (((IStyleHost)cur).StylingParent is IResourceNode sp && sp.HasResources) return true;
-            }
-            return false;
-        }
 
         protected virtual void OnDataContextBeginUpdate() { }
         protected virtual void OnDataContextChanged(EventArgs e) => _extra?.DataContextChanged?.Invoke(this, e);
@@ -415,14 +383,6 @@ namespace Avalonia
         internal void InheritFrom(StyledElement? parent)
         {
             InheritanceParent = parent;
-        }
-
-        /// <summary>Tells the element and what is in it, the parts of templates too, that the variant around it is another one.</summary>
-        internal void RaiseActualThemeVariantChanged()
-        {
-            _extra?.ActualThemeVariantChanged?.Invoke(this, EventArgs.Empty);
-            for (int i = 0; i < InheritanceChildCount; i++)
-                if (InheritanceChildAt(i) is StyledElement { _localThemeVariant: null } child) child.RaiseActualThemeVariantChanged();
         }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -462,33 +422,14 @@ namespace Avalonia
         void IStyleHost.StylesAdded(IReadOnlyList<IStyle> styles) { }
         void IStyleHost.StylesRemoved(IReadOnlyList<IStyle> styles) { }
 
-        bool IResourceNode.HasResources
-            => (_resources != null && _resources.HasResources) || (_styles != null && ((IResourceNode)_styles).HasResources);
+        bool IResourceNode.HasResources => NativeResources.Has(this);
+        void IResourceHost.NotifyHostedResourcesChanged(ResourcesChangedEventArgs e) => NativeResources.Notify(this);
+        void ILogical.NotifyResourcesChanged(ResourcesChangedEventArgs e) => NativeResources.Notify(this);
 
-        void IResourceHost.NotifyHostedResourcesChanged(ResourcesChangedEventArgs e)
+        void IResourceListener.Told(int what, int number)
         {
-            TellResources();
-            ((ILogical)this).NotifyResourcesChanged(e);
-        }
-
-        /// <summary>FerroUI asks for resources here from now on, and again for those it did not find.</summary>
-        private unsafe void TellResources() => FerroElementBridge.Call(() => FerroImports.ResourcesChanged((void*)NativeAddress));
-
-        void ILogical.NotifyResourcesChanged(ResourcesChangedEventArgs e)
-        {
-            _extra?.ResourcesChanged?.Invoke(this, e);
-            if (_logicalChildren != null)
-            {
-                for (int i = 0; i < _logicalChildren.Count; i++)
-                    _logicalChildren[i].NotifyResourcesChanged(e);
-            }
-            if (this is Visual v && v.HasVisualChildren)
-            {
-                var vc = v.KnownVisuals;
-                // The logical children among them have heard of it. Asking each for its parent takes no search.
-                for (int i = 0; i < vc.Count; i++)
-                    if (!ReferenceEquals(vc[i].Parent, this)) ((ILogical)vc[i]).NotifyResourcesChanged(e);
-            }
+            if (what == NativeResources.Changed) _extra?.ResourcesChanged?.Invoke(this, new(number));
+            else _extra?.ActualThemeVariantChanged?.Invoke(this, EventArgs.Empty);
         }
 
         public INameScope? FindNameScope()
@@ -501,31 +442,10 @@ namespace Avalonia
             return null;
         }
 
-        public bool TryFindResource(object key, ThemeVariant? theme, out object? value)
-        {
-            theme ??= ActualThemeVariant;
-            // One way up: to what the element inherits from. A key that is nowhere is looked for once at every step.
-            for (IStyleHost? host = this; host != null; host = host.StylingParent)
-            {
-                if (host is StyledElement element)
-                {
-                    if (element.TryGetResource(key, theme, out value)) return true;
-                }
-                // The application, which is above every window.
-                else if (host is IResourceNode node) return node.TryGetResource(key, theme, out value);
-            }
-            return FerroAppResourceRegistry.TryGetGlobalResource(key, theme, out value);
-        }
-
         public bool TryGetResource(object key, ThemeVariant? theme, out object? value)
         {
-            var effectiveTheme = theme ?? ActualThemeVariant;
-            if (_resources != null && _resources.TryGetResource(key, effectiveTheme, out value))
-                return true;
-            if (_styles != null && _styles.TryGetResource(key, effectiveTheme, out value))
-                return true;
             value = null;
-            return false;
+            return (_resources is not null || _styles is not null) && NativeResources.Find(this, 1, key, theme, out value);
         }
 
         /// <summary>The count is FerroUI's: an element that comes into the tree meanwhile gets its styles at the end.</summary>
@@ -557,21 +477,6 @@ namespace Avalonia
 
         void ISetLogicalParent.SetParent(ILogical? parent) => SetLogicalParent(parent as StyledElement);
         void ISetInheritanceParent.SetParent(AvaloniaObject? parent) => InheritanceParent = parent;
-    }
-
-    internal static class FerroAppResourceRegistry
-    {
-        public static Func<object, ThemeVariant?, (bool Found, object? Value)>? GlobalLookup;
-        public static bool TryGetGlobalResource(object key, ThemeVariant? theme, out object? value)
-        {
-            if (GlobalLookup != null)
-            {
-                var (found, v) = GlobalLookup(key, theme);
-                if (found) { value = v; return true; }
-            }
-            value = null;
-            return false;
-        }
     }
 
     [global::FerroUI.Avalonia.Interop.FerroHears("FlowDirection")]
@@ -1477,38 +1382,6 @@ namespace Avalonia.Interactivity
     }
 }
 
-namespace Avalonia.Styling
-{
-    public sealed partial class ThemeVariant
-    {
-        private readonly object _key;
-        private readonly ThemeVariant? _inheritVariant;
-
-        private static readonly ConcurrentDictionary<string, ThemeVariant> s_named = new();
-        /// <summary>The variant with a name.</summary>
-        internal static ThemeVariant? Named(string name) => s_named.GetValueOrDefault(name);
-        public static ThemeVariant Default { get; } = new("Default", null);
-        public static ThemeVariant Light { get; } = new("Light", Default);
-        public static ThemeVariant Dark { get; } = new("Dark", Default);
-
-        public ThemeVariant(object key, ThemeVariant? inheritVariant)
-        {
-            _key = key;
-            _inheritVariant = inheritVariant;
-            if (key is string name) s_named.TryAdd(name, this);
-        }
-
-        public object Key => _key;
-        public ThemeVariant? InheritVariant => _inheritVariant;
-        public bool Equals(ThemeVariant? other) => other is not null && Equals(_key, other._key);
-        public override bool Equals(object? obj) => obj is ThemeVariant tv && Equals(tv);
-        public override int GetHashCode() => _key?.GetHashCode() ?? 0;
-        public override string ToString() => _key?.ToString() ?? "Default";
-        public static bool operator ==(ThemeVariant? left, ThemeVariant? right) => Equals(left, right);
-        public static bool operator !=(ThemeVariant? left, ThemeVariant? right) => !Equals(left, right);
-    }
-}
-
 namespace Avalonia.Controls
 {
     public partial class NameScope
@@ -1587,152 +1460,6 @@ namespace Avalonia.Controls
         }
     }
 
-    public static partial class ResourceNodeExtensions
-    {
-        public static bool TryGetResource(this IResourceHost control, object key, out object? value)
-            => control.TryGetResource(key, (control as IThemeVariantHost)?.ActualThemeVariant, out value);
-        public static bool TryFindResource(this IResourceHost control, object key, out object? value)
-            => control.TryFindResource(key, null, out value);
-        public static bool TryFindResource(this IResourceHost control, object key, ThemeVariant? theme, out object? value)
-        {
-            if (control is StyledElement se) return se.TryFindResource(key, theme, out value);
-            return control.TryGetResource(key, theme, out value);
-        }
-        public static object? FindResource(this IResourceHost control, object key)
-            => control.TryFindResource(key, null, out var v) ? v : null;
-        public static object? FindResource(this IResourceHost control, ThemeVariant? theme, object key)
-            => control.TryFindResource(key, theme, out var v) ? v : null;
-
-        public static IObservable<object?> GetResourceObservable(this IResourceHost control, object key, Func<object?, object?>? converter = null)
-            => new ResourceHostObservable(control, key, converter);
-
-        public static IObservable<object?> GetResourceObservable(this IResourceProvider resourceProvider, object key, Func<object?, object?>? converter = null)
-            => new ResourceProviderObservable(resourceProvider, key, null, converter);
-
-        public static IObservable<object?> GetResourceObservable(this IResourceProvider resourceProvider, object key, ThemeVariant? defaultThemeVariant, Func<object?, object?>? converter = null)
-            => new ResourceProviderObservable(resourceProvider, key, defaultThemeVariant, converter);
-
-        private sealed class ResourceHostObservable(IResourceHost host, object key, Func<object?, object?>? converter) : IObservable<object?>
-        {
-            public IDisposable Subscribe(IObserver<object?> observer)
-            {
-                if (observer is null) throw new ArgumentNullException(nameof(observer));
-                var sub = new Subscription(host, key, converter, observer);
-                sub.Publish();
-                return sub;
-            }
-
-            private sealed class Subscription : IDisposable
-            {
-                private readonly IResourceHost _host;
-                private readonly object _key;
-                private readonly Func<object?, object?>? _converter;
-                private readonly IObserver<object?> _observer;
-                private StyledElement? _templatedParent;
-                private bool _disposed;
-
-                public Subscription(IResourceHost host, object key, Func<object?, object?>? converter, IObserver<object?> observer)
-                {
-                    _host = host;
-                    _key = key;
-                    _converter = converter;
-                    _observer = observer;
-                    _host.ResourcesChanged += OnChanged;
-                    if (_host is StyledElement se)
-                    {
-                        se.ActualThemeVariantChanged += OnThemeChanged;
-                        se.AttachedToLogicalTree += OnTreeChanged;
-                        se.PropertyChanged += OnPropertyChanged;
-                        HookTemplatedParent(se.TemplatedParent as StyledElement);
-                    }
-                    if (_host is Visual vis)
-                        vis.AttachedToVisualTree += OnVisualAttached;
-                }
-
-                private void HookTemplatedParent(StyledElement? tp)
-                {
-                    if (ReferenceEquals(_templatedParent, tp)) return;
-                    if (_templatedParent != null)
-                        _templatedParent.ResourcesChanged -= OnChanged;
-                    _templatedParent = tp;
-                    if (_templatedParent != null)
-                        _templatedParent.ResourcesChanged += OnChanged;
-                }
-
-                private void OnChanged(object? sender, ResourcesChangedEventArgs e) => Publish();
-                private void OnThemeChanged(object? sender, EventArgs e) => Publish();
-                private void OnTreeChanged(object? sender, LogicalTreeAttachmentEventArgs e) => Publish();
-                private void OnVisualAttached(object? sender, VisualTreeAttachmentEventArgs e)
-                {
-                    if (_host is StyledElement se)
-                        HookTemplatedParent(se.TemplatedParent as StyledElement);
-                    Publish();
-                }
-                private void OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
-                {
-                    if (e.Property == StyledElement.TemplatedParentProperty)
-                    {
-                        HookTemplatedParent(e.NewValue as StyledElement);
-                        Publish();
-                    }
-                }
-
-                public void Publish()
-                {
-                    if (_disposed) return;
-                    bool found = _host.TryFindResource(_key, (_host as IThemeVariantHost)?.ActualThemeVariant, out var val);
-                    if (!found && _host is StyledElement se && se.TemplatedParent is StyledElement tp)
-                        found = tp.TryFindResource(_key, se.ActualThemeVariant, out val);
-                    object? resolved = found ? val : AvaloniaProperty.UnsetValue;
-                    if (_converter != null && !ReferenceEquals(resolved, AvaloniaProperty.UnsetValue))
-                        resolved = _converter(resolved);
-                    _observer.OnNext(resolved);
-                }
-
-                public void Dispose()
-                {
-                    if (_disposed) return;
-                    _disposed = true;
-                    _host.ResourcesChanged -= OnChanged;
-                    HookTemplatedParent(null);
-                    if (_host is StyledElement se)
-                    {
-                        se.ActualThemeVariantChanged -= OnThemeChanged;
-                        se.AttachedToLogicalTree -= OnTreeChanged;
-                        se.PropertyChanged -= OnPropertyChanged;
-                    }
-                    if (_host is Visual vis)
-                        vis.AttachedToVisualTree -= OnVisualAttached;
-                }
-            }
-        }
-
-        private sealed class ResourceProviderObservable(IResourceProvider provider, object key, ThemeVariant? theme, Func<object?, object?>? converter) : IObservable<object?>
-        {
-            public IDisposable Subscribe(IObserver<object?> observer)
-            {
-                if (observer is null) throw new ArgumentNullException(nameof(observer));
-                void Emit()
-                {
-                    bool found = provider.TryGetResource(key, theme, out var val);
-                    object? resolved = found ? val : AvaloniaProperty.UnsetValue;
-                    if (converter != null && !ReferenceEquals(resolved, AvaloniaProperty.UnsetValue))
-                        resolved = converter(resolved);
-                    observer.OnNext(resolved);
-                }
-                EventHandler onOwnerChanged = (_, _) => Emit();
-                provider.OwnerChanged += onOwnerChanged;
-                Emit();
-                return new ActionDisposable(() => provider.OwnerChanged -= onOwnerChanged);
-            }
-
-            private sealed class ActionDisposable(Action dispose) : IDisposable
-            {
-                private Action? _dispose = dispose;
-                public void Dispose() => System.Threading.Interlocked.Exchange(ref _dispose, null)?.Invoke();
-            }
-        }
-    }
 }
 
 namespace Avalonia.Media

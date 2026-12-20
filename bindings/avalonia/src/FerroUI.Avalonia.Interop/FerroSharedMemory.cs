@@ -256,6 +256,8 @@ public sealed unsafe class FerroSharedRing
         return ReserveSlow(size);
     }
 
+    /// <summary>Room for a record after those that wait. Null where there is none: then the caller calls FerroUI itself, and what waits
+    /// has gone before, so that the order stays.</summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
     private byte* ReserveSlow(uint size)
     {
@@ -264,12 +266,18 @@ public sealed unsafe class FerroSharedRing
         _buf = _ring->Buffer;
         _cap = _ring->Capacity;
         if (size > _cap)
+        {
+            Flush();
             return null;
+        }
         int retries = 0;
         while (size > _cap - _pos)
         {
             if (retries++ >= 4)
+            {
+                Flush();
                 return null;
+            }
             Flush();
             _buf = _ring->Buffer;
             _cap = _ring->Capacity;
@@ -444,7 +452,8 @@ public sealed unsafe class FerroSharedRing
     {
         uint size = 72 + (uint)numbers.Length * 8;
         var p = Reserve(size);
-        if (p == null) return;
+        // A drawing has no other way to FerroUI: none is lost without a word.
+        if (p == null) throw new InvalidOperationException(FerroNative.IsUiThread ? $"A record of a drawing of {size} bytes does not fit into the ring." : "A drawing is recorded on the UI thread.");
         WriteHeader(p, OpDraw, what, size);
         *(long*)(p + 8) = drawing;
         *(ulong*)(p + 16) = known;

@@ -117,6 +117,9 @@ namespace Avalonia.Data
 
     public abstract partial class BindingBase
     {
+        /// <summary>The resource that gives the values: its key, where an object that is no element looks, and the variant.</summary>
+        internal virtual (object Key, object? Place, Styling.ThemeVariant? Variant)? Resource => null;
+
         internal virtual BindingExpressionBase CreateExpression(
             AvaloniaObject target,
             AvaloniaProperty targetProperty,

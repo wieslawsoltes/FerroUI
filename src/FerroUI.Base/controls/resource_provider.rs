@@ -90,6 +90,7 @@ impl ResourceProvider {
         let old = self.owner();
         if old.as_ref() != value {
             *self.owner.borrow_mut() = value.map(ResourceHostRef::downgrade);
+            super::shared_lookups::changed();
             if !self.owner_changed.is_empty() {
                 for (_, handler) in self.owner_changed.snapshot().iter() {
                     handler();
@@ -116,6 +117,7 @@ impl ResourceProvider {
     /// Notifies the owner, if any, that the resources of the provider have
     /// changed.
     pub fn raise_resources_changed(&self) {
+        super::shared_lookups::changed();
         if let Some(owner) = self.owner() {
             owner.notify_hosted_resources_changed(ResourcesChangedEventArgs::create());
         }

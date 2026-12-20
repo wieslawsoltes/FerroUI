@@ -547,15 +547,15 @@ namespace Avalonia
         }
 
         /// <summary>FerroUI gave a property another value, whatever made it do so.</summary>
-        internal unsafe void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective)
+        internal unsafe void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective, bool isGiven)
         {
-            if (!StyledProperty<T>.HasObjects && _record != 0 && (((FerroRecord*)_record)->Heard & 1UL << (int)(property.Slot.Id & 63)) == 0)
+            if ((!StyledProperty<T>.HasObjects || isGiven) && _record != 0 && (((FerroRecord*)_record)->Heard & 1UL << (int)(property.Slot.Id & 63)) == 0)
                 property.ComesUnheard(this, _address, ((FerroRecord*)_record)->Class);
             // FerroUI itself may hear the value, as for a binding between two elements: in .NET nobody does.
             if (!StyledProperty<T>.HasObjects && isEffective && _record != 0 && _propertyChanged == null && _inpcHandler == null
                 && property.AnswerFor(this, _address, ((FerroRecord*)_record)->Class) >= 0) return;
             if (StyledProperty<T>.HasObjects && EqualityComparer<T>.Default.Equals(old, value)) return;
-            if (isEffective && property.NeedsSync) SyncPropertyToFerro(property, old, value);
+            if (isEffective && property.NeedsSync && !isGiven) SyncPropertyToFerro(property, old, value);
             var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(old), new BindingValue<T>(value), priority, isEffective);
             if (isEffective) RaiseChanged(property, args);
             else OnPropertyChangedCore(args);
@@ -748,6 +748,7 @@ namespace Avalonia
                     case bool state: FerroNative.SetBool(handle, id, state); break;
                     case int or long: FerroNative.SetI64(handle, id, Convert.ToInt64(value)); break;
                     case Matrix matrix: GiveMatrix(id, matrix); break;
+                    case Styling.ThemeVariant variant: AskFor(variant); break;
                     case NumberFormatInfo numbers: FerroSharedRing.FlushIfPending(); FerroCulture.Give(handle, id, numbers); break;
                     case Data.Converters.IValueConverter converter: FerroSharedRing.FlushIfPending(); FerroBindingExpression.Give(this, id, converter); break;
                     case Enum when prop.FerroKind is not (FerroPropKind.Enum or FerroPropKind.Parsed): FerroNative.SetI64(handle, id, Convert.ToInt64(value, CultureInfo.InvariantCulture)); break;
@@ -758,6 +759,8 @@ namespace Avalonia
                     case { } other when TextOf(other, prop.FerroKind is FerroPropKind.String or FerroPropKind.Parsed or FerroPropKind.Enum) is { } text: FerroNative.SetStr16(handle, id, text); break;
                 }
         }
+
+        private unsafe void AskFor(Styling.ThemeVariant variant) => FerroElementBridge.Call(() => FerroImports.VariantRequest((void*)_address, variant.Number));
 
         private unsafe void GiveMatrix(long id, Matrix matrix)
         {
@@ -772,7 +775,7 @@ namespace Avalonia
             string text => text,
             char letter => letter == 0 ? "" : letter.ToString(),
             Animation.IPageTransition transition => Animation.PageTransitions.TextOf(transition),
-            TextTrimming or Input.Cursor or Styling.ThemeVariant { Key: string } => value.ToString(),
+            TextTrimming or Input.Cursor => value.ToString(),
             // The same in every culture, as FerroUI reads it with its own.
             DateTime or DateTimeOffset => ((IFormattable)value).ToString("o", CultureInfo.InvariantCulture),
             decimal or TimeSpan => ((IFormattable)value).ToString(null, CultureInfo.InvariantCulture),

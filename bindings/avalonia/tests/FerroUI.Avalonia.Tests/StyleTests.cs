@@ -144,6 +144,77 @@ internal static partial class Program
 
     private sealed class Plain : Control;
 
+    private static void TestResources()
+    {
+        var (one, two) = (new Border(), new Border());
+        var (inner, outer) = (new Canvas { Children = { one } }, new Canvas());
+        outer.Children.AddRange([inner, two]);
+        var window = new Window { Width = 400, Height = 300, Content = outer, RequestedThemeVariant = ThemeVariant.Light };
+        window.Show();
+
+        // Keys of every kind, and the object that was given.
+        var (brush, immutable, number) = (new SolidColorBrush(Colors.Red), new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(Colors.Blue), (object)(1, "a"));
+        window.Resources["brush"] = brush;
+        window.Resources[typeof(string)] = immutable;
+        window.Resources[(1, "a")] = "text";
+        window.Resources["size"] = 12d;
+        Assert(ReferenceEquals(one.FindResource("brush"), brush) && ReferenceEquals(one.FindResource(typeof(string)), immutable), "The objects are those that were given");
+        Assert((string?)one.FindResource(number) == "text" && (double?)one.FindResource("size") == 12, "A key is one that is equal");
+        Assert(window.Resources.Count == 4 && window.Resources.Keys.Contains((1, "a")), $"The keys: {string.Join(", ", window.Resources.Keys)}");
+        bool refused = false;
+        try { window.Resources.Add("size", 1d); }
+        catch (ArgumentException) { refused = true; }
+        Assert(refused, "A key is there once");
+
+        // What is made later is made once, and may ask for the key it takes the place of.
+        int made = 0;
+        inner.Resources.AddOrThrow("later", () => { made++; return new SolidColorBrush(Colors.Green); });
+        Assert(made == 0 && ReferenceEquals(one.FindResource("later"), one.FindResource("later")) && made == 1, $"Made {made} times");
+
+        // Properties follow a resource: through a style, through a variant, and another one nearer to the element.
+        var follows = new global::Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("paint");
+        window.Styles.Add(new Style(x => x.OfType<Border>()) { Setters = { new Setter(Border.BackgroundProperty, follows), new Setter(Layoutable.WidthProperty, new global::Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("size")) } });
+        var (light, dark) = (new ResourceDictionary { ["paint"] = Colors.White }, new ResourceDictionary { ["paint"] = Brushes.Black });
+        window.Resources.ThemeDictionaries[ThemeVariant.Light] = light;
+        window.Resources.ThemeDictionaries[ThemeVariant.Dark] = dark;
+        window.UpdateLayout();
+        Assert(one.Background is ISolidColorBrush { Color: var white } && white == Colors.White && one.Width == 12, $"A color is a brush: {one.Background}, {one.Width}");
+        int variants = 0, changes = 0;
+        one.ActualThemeVariantChanged += (_, _) => variants++;
+        one.ResourcesChanged += (_, _) => changes++;
+        window.RequestedThemeVariant = ThemeVariant.Dark;
+        Assert(ReferenceEquals(one.Background, Brushes.Black) && ReferenceEquals(two.Background, Brushes.Black) && variants == 1, $"The other variant has its own: {one.Background}, told {variants} times");
+        window.RequestedThemeVariant = new ThemeVariant("Night", ThemeVariant.Dark);
+        Assert(ReferenceEquals(one.Background, Brushes.Black) && one.ActualThemeVariant.Key is "Night", $"One of an application inherits: {one.Background}, {one.ActualThemeVariant}");
+        Assert(changes == 0, "A variant changes no resource");
+        inner.Resources["paint"] = brush;
+        Assert(ReferenceEquals(one.Background, brush) && ReferenceEquals(two.Background, Brushes.Black) && changes == 1, $"The nearer one counts: {one.Background}, {two.Background}, told {changes} times");
+        inner.Resources.Remove("paint");
+        window.Resources["size"] = 20d;
+        Assert(ReferenceEquals(one.Background, Brushes.Black) && one.Width == 20, $"Without it the outer one: {one.Background}, {one.Width}");
+
+        // One that is bound, and what ends it.
+        var bound = one.Bind(Border.BorderBrushProperty, new global::Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("brush"));
+        Assert(ReferenceEquals(one.BorderBrush, brush), "A bound one");
+        window.Resources["brush"] = immutable;
+        Assert(ReferenceEquals(one.BorderBrush, immutable), "Follows");
+        bound.Dispose();
+        Assert(one.BorderBrush is null, $"Until it ends: {one.BorderBrush}");
+
+        // Owners.
+        var merged = new ResourceDictionary { ["late"] = 5 };
+        Assert(merged.Owner is null, "Nobody has it");
+        window.Resources.MergedDictionaries.Add(merged);
+        Assert(ReferenceEquals(merged.Owner, window) && (int?)one.FindResource("late") == 5, $"What merges it belongs to the window: {merged.Owner}");
+        refused = false;
+        try { inner.Resources.MergedDictionaries.Add(merged); }
+        catch (InvalidOperationException) { refused = true; }
+        Assert(refused, "A dictionary has one owner");
+        window.Close();
+    }
+
+    private static void AddOrThrow(this IResourceDictionary dictionary, string key, Func<object> make) => ((ResourceDictionary)dictionary).AddDeferred(key, _ => make());
+
     /// <summary>Resources with one that is made anew each time.</summary>
     private sealed class Making(object key, Func<object> make) : ResourceDictionary
     {

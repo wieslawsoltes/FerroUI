@@ -313,6 +313,61 @@ public unsafe struct BindingInstance
     public FerroObjectForm Keeper;
 }
 
+/// <summary>The key of a resource: a type, a text (UTF-8), or any other object of .NET with its hash
+/// code.</summary>
+public unsafe struct KeyForm
+{
+    public void* Class;
+    public byte* Text;
+    public long Length;
+    public FerroObjectForm Object;
+    public int Hash;
+}
+
+/// <summary>A resource. <c>what</c> is 0 for null, 1 for a value of the type of <c>kind</c> at <c>value</c>,
+/// 2 for an object of .NET whose form is there, 3 for a text, 4 for a handle of an object of FerroUI, 5 for
+/// the content of .NET that makes it (<c>kind</c> is 1 where all get the same), and 6 for a brush of one
+/// color that does not change, with the color and the opacity.</summary>
+public unsafe struct ValueForm
+{
+    public int What;
+    public int Kind;
+    public ulong Value;
+    public ulong Second;
+    public ulong Third;
+    public ulong Fourth;
+    public byte* Text;
+    public long Length;
+}
+
+/// <summary>Who has resources: an element or the application by its weak handle, or another object of
+/// .NET.</summary>
+public unsafe struct OwnerForm
+{
+    public void* Element;
+    public FerroObjectForm Object;
+    public int IsThere;
+}
+
+/// <summary>What .NET does for resources. The first argument is the weak handle of the object it is
+/// about.</summary>
+public unsafe struct ResourceCalls
+{
+    public delegate* unmanaged[Cdecl]<void*, byte> Has;
+    public delegate* unmanaged[Cdecl]<void*, KeyForm*, int, ValueForm*, byte> Find;
+    public delegate* unmanaged[Cdecl]<void*, OwnerForm*, byte, void> Owned;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, ValueForm*, byte> Build;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, ValueForm*, void> Native;
+    public delegate* unmanaged[Cdecl]<int, ValueForm*, byte> Adapt;
+    public delegate* unmanaged[Cdecl]<void*, int, int, void> Told;
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, int, void> OwnerTold;
+}
+
+/// <summary>A provider an application wrote.</summary>
+public unsafe struct ManagedProvider
+{
+}
+
 /// <summary>What .NET does for its styles.</summary>
 public unsafe struct StyleCalls
 {
@@ -320,34 +375,13 @@ public unsafe struct StyleCalls
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, void*, void> Build;
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, byte, void> Apply;
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, FerroObjectForm*, void*, int, byte> Equal;
-    public delegate* unmanaged[Cdecl]<void*, ResourceQuestion*, FoundResource*, byte> Find;
-}
-
-/// <summary>A resource that is looked for: a type, or a text. The variant of the theme is a text; null is
-/// none.</summary>
-public unsafe struct ResourceQuestion
-{
-    public void* Class;
-    public byte* Text;
-    public long Length;
-    public byte* Variant;
-    public long VariantLength;
-}
-
-/// <summary>A resource: a value of the type of <c>kind</c> at <c>value</c>, or the handle of an object there
-/// for the kind 0.</summary>
-public unsafe struct FoundResource
-{
-    public long Kind;
-    public ulong Value;
-    public ulong Second;
-    public ulong Third;
-    public ulong Fourth;
 }
 
 /// <summary>A setter: <c>what</c> is 0 for a value of the type of <c>kind</c> at <c>value</c>, 1 for a
-/// binding, 2 for a template, 3 for the setter itself when .NET keeps the property, and 4 for an animation;
-/// the form of the object is there. <c>property</c> is null for the last two.</summary>
+/// binding, 2 for a template, 3 for the setter itself when .NET keeps the property, 4 for an animation, and
+/// 5 for a resource by its reference; the form of the object is there. <c>property</c> is null for the last
+/// two. For an object <c>fourth</c> is 1 when <c>third</c> is the handle of what it is for FerroUI, whose
+/// property beside this one gets it too.</summary>
 public unsafe struct SetterForm
 {
     public void* Property;
@@ -1298,6 +1332,117 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_theme_density")]
     public static partial int ThemeDensity([MarshalAs(UnmanagedType.U1)] bool isCompact);
 
+    /// <summary>Sets what .NET does for resources. Once, before the first provider. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resource_calls")]
+    public static partial void ResourceCalls(ResourceCalls* calls);
+
+    /// <summary>The number of the variant of the theme with a key, made from the one with the number
+    /// <c>inherited</c> (0 for none) when it is new. The default one is 1, the light one 2, and the dark one
+    /// 3. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_variant")]
+    public static partial int Variant(KeyForm* key, int inherited);
+
+    /// <summary>The key of a variant, and the number of the one it inherits from. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_variant_key")]
+    public static partial int VariantKey(int number, KeyForm* key);
+
+    /// <summary>The variant an element or the application has now, 0 for none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_variant_of")]
+    public static partial int VariantOf(void* @object);
+
+    /// <summary>Asks for a variant for an element and what is in it, or for the application; 0 for the one
+    /// around it. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_variant_request")]
+    public static partial int VariantRequest(void* @object, int number);
+
+    /// <summary>Takes an object of .NET as the application; what the one before it had goes. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_application")]
+    public static partial int Application(void* @object);
+
+    /// <summary>Puts the styles of the application of .NET after those of the themes of FerroUI. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_application_styles")]
+    public static partial int ApplicationStyles(ulong styles);
+
+    /// <summary>Gives an element, a style, a list of styles or the application its dictionary. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resources_set")]
+    public static partial int ResourcesSet(void* owner, ulong dictionary);
+
+    /// <summary>The owner of a provider, a style or a list of styles. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_provider_owner")]
+    public static partial void ProviderOwner(void* provider, OwnerForm* owner);
+
+    /// <summary>Gives a provider, a style or a list of styles an owner, or with <c>is_there</c> 0 takes the
+    /// one it has. The owner is an object of FerroUI by its address, or another one of .NET. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_provider_own")]
+    public static partial int ProviderOwn(void* provider, void* host, OwnerForm* owner);
+
+    /// <summary>Puts a resource into a dictionary, in the place of the one with the key unless
+    /// <c>is_new</c>: an argument that is not valid is a key that is there already. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_dictionary_put")]
+    public static partial int DictionaryPut(void* dictionary, KeyForm* key, ValueForm* value, [MarshalAs(UnmanagedType.U1)] bool isNew);
+
+    /// <summary>Whether a dictionary has a key of its own (0), takes the resource with it out and says
+    /// whether it was there (1), takes out all of them (2), or says how many there are (3). UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_dictionary_ask")]
+    public static partial int DictionaryAsk(void* dictionary, int what, KeyForm* key);
+
+    /// <summary>Writes the keys of a dictionary, where there is room for them, and says how many there are.
+    /// Their texts live until it changes. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_dictionary_keys")]
+    public static partial int DictionaryKeys(void* dictionary, KeyForm* keys, int room);
+
+    /// <summary>The dictionaries merged into one changed: <c>removed</c> at <c>at</c> went, then
+    /// <c>count</c> came there. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_merged_change")]
+    public static partial int MergedChange(void* dictionary, int at, int removed, ulong* added, int count);
+
+    /// <summary>Gives a dictionary the provider for a variant, or takes it out for 0. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_theme_dictionary")]
+    public static partial int ThemeDictionary(void* dictionary, int variant, ulong provider);
+
+    /// <summary>Whether an object has resources: any of those <c>ferro_avalonia_resource_find</c> looks in.
+    /// UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_has_resources")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool HasResources(void* @object);
+
+    /// <summary>Finds a resource: whether it is there. <c>what</c> is 0 for one of a dictionary itself, 1
+    /// for one of an object (a provider, a style, a list of styles, an element or the application), and 2
+    /// for one of an element or what is around it. What is written lives until the next call. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resource_find")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool ResourceFind(void* @object, int what, KeyForm* key, int variant, ValueForm* found);
+
+    /// <summary>Makes a reference to a resource for the setter of a style (<c>SetterForm</c>), which takes
+    /// it over. With <c>place</c> an object that is no element looks there, and with a variant the resource
+    /// is one of that. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resource_reference")]
+    public static partial void* ResourceReference(void* property, KeyForm* key, int variant, ulong place);
+
+    /// <summary>Has a property of an object follow a resource: the number of what does, for
+    /// <c>ferro_avalonia_store_end</c>, 0 for a failure. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resource_follow")]
+    public static partial long ResourceFollow(void* @object, void* property, KeyForm* key, int variant, ulong place, int priority);
+
+    /// <summary>Tells what uses the resources of an object that they changed: an element and what is in it,
+    /// the application, or the owner of a provider. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resources_notify")]
+    public static partial int ResourcesNotify(void* @object);
+
+    /// <summary>Has .NET told from now on of the changes of the resources (1), of the variant (2) or of the
+    /// owner (4) of an object. Once for each of them. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resources_watch")]
+    public static partial int ResourcesWatch(void* @object, int what);
+
     /// <summary>Sets what .NET does for its styles. Once, before the first style. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_style_calls")]
     public static partial void StyleCalls(StyleCalls* calls);
@@ -1328,16 +1473,6 @@ public static unsafe partial class FerroImports
     /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_style_attach")]
     public static partial int StyleAttach(void* style, void* element);
-
-    /// <summary>The resources of a host of .NET changed: those of an element, or of the application. The
-    /// first time FerroUI begins to ask for them. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resources_changed")]
-    public static partial int ResourcesChanged(void* host);
-
-    /// <summary>Puts the styles of the application of .NET after those of the themes of FerroUI, in the
-    /// place of those of the application before it; 0 takes them out. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_application_styles")]
-    public static partial int ApplicationStyles(ulong styles);
 
     /// <summary>Makes the selector of a property with a value, after <c>previous</c>, 0 for none;
     /// <c>text</c> is how the selector shows the value. With a <c>number</c> the property is one .NET keeps,

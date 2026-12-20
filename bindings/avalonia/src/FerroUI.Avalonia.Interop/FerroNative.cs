@@ -469,7 +469,7 @@ public static unsafe partial class FerroNative
         if (status == Thrown) { FerroElementBridge.ThrowPending(); return; }
         var ptr = Volatile.Read(ref _apiPtr);
         var msg = ptr != 0 ? Marshal.PtrToStringUTF8((IntPtr)((FerroAvaloniaApiTableNative*)ptr)->LastError()) : null;
-        throw new FerroInteropException(status, msg ?? $"FerroUI C ABI error ({status})");
+        throw new FerroInteropException(status, $"{msg ?? "FerroUI C ABI error"} [status {status}]");
     }
 
     private delegate TResult Utf8SpanCallback<TResult>(byte* ptr, int len);

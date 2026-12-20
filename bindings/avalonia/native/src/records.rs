@@ -144,7 +144,11 @@ pub(crate) fn take_record(object: &FerroObject) {
     record.object.set(std::ptr::null());
     record.data.set(std::ptr::null_mut());
     record.watch.store(0, Ordering::Relaxed);
-    record.dirty.set(0);
+    let effects = record.dirty.replace(0);
+    if effects != 0 {
+        // .NET wrote a value and let go of the object before anything looked. The object may be shown on.
+        crate::changes::leave(object, effects as u8);
+    }
     record.hooks.set(0);
     record.interest.set(0);
     record.template_child.set(0);
@@ -162,6 +166,7 @@ pub(crate) fn alive() -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ferroui_base::Upcast;
 
     #[test]
     fn an_object_finds_its_record_and_gives_it_back() {
@@ -185,6 +190,32 @@ mod tests {
         other.set_record_number(8);
         assert!(give_record(&other).data.get().is_null());
         assert_eq!(alive(), objects.len());
+    }
+
+    #[test]
+    fn what_a_value_has_an_effect_on_outlives_the_record() {
+        use ferroui_base::{language_binding::MEASURE, Size};
+        use ferroui_capi::{ferro_init, ferro_release, handle_of, FERRO_OK};
+        assert_eq!(ferro_init(), FERRO_OK);
+        crate::changes::ferro_avalonia_changes();
+        for is_told in [false, true] {
+            let border = ferroui_controls::Border::new();
+            border.measure(Size::new(100.0, 100.0));
+            let object: &FerroObject = border.upcast();
+            let handle = handle_of(object.to_ref()).unwrap();
+            let record = give_record(object);
+            // As .NET does when it writes a size nobody listens to.
+            record.dirty.set(u32::from(MEASURE));
+            assert!(border.is_measure_valid());
+            if is_told {
+                take_record(object);
+            }
+            assert_eq!(ferro_release(handle), FERRO_OK);
+            assert!(record_of(object).is_none() && border.is_measure_valid());
+            // What a layout does before it looks.
+            crate::changes::take();
+            assert!(!border.is_measure_valid());
+        }
     }
 
     #[test]

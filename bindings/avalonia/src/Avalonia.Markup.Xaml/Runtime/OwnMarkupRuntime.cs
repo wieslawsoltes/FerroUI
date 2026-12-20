@@ -66,7 +66,7 @@ namespace Avalonia.Markup.Xaml
             (var outer, _loading) = (_loading, name);
             try { known = (IResourceProvider)OwnMarkup.Load(assembly, name, around: new Inside(this)); }
             finally { _loading = outer; }
-            foreach (var owner in Owners) known.AddOwner(owner);
+            if (Owner is { } owner && known.Owner is null) known.AddOwner(owner);
             return _loaded[name] = known;
         }
     }

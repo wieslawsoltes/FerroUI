@@ -123,6 +123,8 @@ namespace Avalonia
 
         /// <summary>FerroUI has another property of this name, which gets each value too.</summary>
         internal bool NeedsSync { get; private set; }
+        /// <summary>FerroUI knows that the two are one, so that a style gives both their values (<see cref="FerroChanges.Pair"/>).</summary>
+        private bool _isPaired;
 
         internal static AvaloniaProperty OfNumber(int number) => s_byNumber[number]!;
         private void TakeNumber()
@@ -137,8 +139,11 @@ namespace Avalonia
             var slot = FerroPropertyId > 0 ? FerroSlots.Property(_ownerType.Name, _name) : default;
             if (slot.Kind == 0 || !IsSlotKind(slot.Kind))
             {
+                var own = slot.Address;
                 slot = RegisterSlot();
                 NeedsSync = FerroPropertyId > 0;
+                _isPaired = own != 0 && NeedsSync && slot.Kind == FerroSlots.Object && !HoldsElement;
+                if (_isPaired) FerroChanges.Pair(slot.Address, own);
             }
             if (slot.Address == 0) throw new InvalidOperationException($"FerroUI has no place for the values of {this}.");
             _slot = slot;
@@ -329,7 +334,7 @@ namespace Avalonia
 
         private long Ask(AvaloniaObject target, nint address, int type)
         {
-            long answer = _isHeard || NeedsSync || IsHeardBy(target) ? ByClass : !IsDirect && FerroChanges.Quiet(address, Slot.Address, Slot.Kind) is >= 0 and var quiet ? quiet : InFerro;
+            long answer = _isHeard || NeedsSync && !_isPaired || IsHeardBy(target) ? ByClass : NeedsSync ? InFerro : !IsDirect && FerroChanges.Quiet(address, Slot.Address, Slot.Kind) is >= 0 and var quiet ? quiet : InFerro;
             // What FerroUI refuses, a property of .NET refuses before: one that does not leaves it to FerroUI.
             if (answer >= 0) answer = (answer & Validated) != 0 && !IsValidated ? InFerro : answer | Known;
             var answers = _answers;
@@ -630,7 +635,7 @@ namespace Avalonia
         internal override void RouteClearValue(AvaloniaObject target) => target.ClearValue(this);
         internal override IDisposable RouteBind(AvaloniaObject target, IObservable<object?> source, BindingPriority priority) => target.Bind(this, source, priority);
         internal override unsafe void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)
-            => target.ValueChanged(this, (flags & 2) != 0 ? target.FromForm(this, (void*)values) : GetDefaultValue(target), target.FromForm(this, (void*)(values + 32)), priority, (flags & 1) != 0);
+            => target.ValueChanged(this, (flags & 2) != 0 ? target.FromForm(this, (void*)values) : GetDefaultValue(target), target.FromForm(this, (void*)(values + 32)), priority, (flags & 1) != 0, (flags & 4) != 0);
         internal override unsafe bool Coerce(AvaloniaObject target, nint value) => target.Coerce(this, (void*)value);
         internal override unsafe uint WriteGiven(AvaloniaObject holder, object? value, void* room)
         {

@@ -51,6 +51,9 @@ public static unsafe partial class FerroChanges
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_unheard")] public static partial void Unheard(nint property, uint type);
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_heard")] public static partial void Heard(nint property);
 
+    /// <summary>FerroUI has a property of its own beside one of .NET: a style gives both their values.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_pair")] public static partial void Pair(nint property, nint own);
+
     private static List* s_list;
     private static readonly uint* s_version = HearingVersion();
 

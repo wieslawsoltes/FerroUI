@@ -1,5 +1,5 @@
 #!/bin/sh
-# run.sh <library of FerroUI.Avalonia> <budgets | lives | aot | micro> [options]: counts, checks what lives, or times (README.md)
+# run.sh <library of FerroUI.Avalonia> <budgets | lives | aot | micro | styles> [options]: counts, checks what lives, or times (README.md)
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 library=$1; command=$2; shift 2
@@ -8,6 +8,18 @@ if [ "$command" = aot ]; then
     out="$here/obj/aot"
     dotnet publish -c Release --use-current-runtime -p:Aot=true -o "$out" -v q -nologo "$here" | grep -E "error" && exit 1
     FERROUI_AVALONIA_LIBRARY="$library" exec "$out/FerroUI.Avalonia.Budgets" lives "$@"
+fi
+if [ "$command" = styles ]; then
+    # Three turns of both, so that what else the machine does meets both, then the counts.
+    out="$here/obj/styles"; rm -rf "$out"; mkdir -p "$out"
+    dotnet build -c Release -v q -nologo "$here/Official" | grep -E "error" && exit 1
+    dotnet build -c Release -v q -nologo "$here" | grep -E "error" && exit 1
+    for turn in 1 2 3; do
+        dotnet "$here/Official/bin/Release/net11.0/Official.dll" sample "$out/official.json" "$@"
+        FERROUI_AVALONIA_LIBRARY="$library" dotnet "$here/bin/Release/net11.0/FerroUI.Avalonia.Budgets.dll" sample "$out/ours.json" "$@"
+    done
+    "$0" "$library" budgets --only ": " --counts "$out/counts.json" > "$out/counts.txt" || tail -1 "$out/counts.txt"
+    exec dotnet "$here/Official/bin/Release/net11.0/Official.dll" compare "$out/ours.json" "$out/official.json" "$out/counts.json"
 fi
 dotnet build -c Release -v q -nologo "$here" | grep -E "error" && exit 1
 export FERROUI_AVALONIA_LIBRARY="$library"

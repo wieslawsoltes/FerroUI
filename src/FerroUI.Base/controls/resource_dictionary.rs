@@ -714,7 +714,9 @@ impl ResourceDictionary {
         let Ok(value) = built else {
             return None;
         };
-        if shared {
+        if !shared {
+            super::shared_lookups::is_made_anew();
+        } else {
             self.inner.borrow_mut().insert(key.clone(), ResourceItem::Value(value.clone()));
             // The entry holds the value now: the group can let go of what it kept for this row.
             // A development reload can restore a saved deferred entry, so the row stays

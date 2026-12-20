@@ -39,6 +39,7 @@ mod managed_lists;
 pub mod managed_media;
 mod managed_platform;
 mod managed_text;
+pub mod managed_resources;
 pub mod managed_styles;
 #[cfg(feature = "themes-fluent")]
 mod managed_theme;

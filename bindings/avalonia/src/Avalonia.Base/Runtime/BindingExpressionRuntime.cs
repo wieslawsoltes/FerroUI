@@ -165,7 +165,7 @@ namespace Avalonia.Data
             FerroImports.BindingCalls(&calls);
         }
 
-        /// <summary>Gives FerroUI the functions of bindings, before it makes the first one itself.</summary>
+        /// <summary>Gives FerroUI the functions above, which a style asks for before .NET has made an expression.</summary>
         internal static void Start() { }
 
         public FerroBindingExpression(AvaloniaObject target, AvaloniaProperty property, BindingBase binding, BindingPriority? priority = null, Action<object?>? sink = null, bool inStore = false)

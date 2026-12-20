@@ -436,6 +436,22 @@ macro_rules! kinds {
             }
         }
 
+        /// The kind of a value, or 0 for one without a form both sides know.
+        pub(crate) fn kind_of_value(value: &dyn ferroui_base::AnyValue) -> u32 {
+            let type_ = value.value_type_id();
+            $(if type_ == TypeId::of::<$type>() { return $number; })*
+            0
+        }
+
+        /// Writes a value of the type of `kind`, which is no enumeration, to `out`: whether it is one.
+        ///
+        /// # Safety
+        /// `out` has room for a value of the type of `kind`.
+        pub(crate) unsafe fn write_value(kind: u32, value: &dyn Any, out: *mut c_void) -> bool {
+            // SAFETY: the caller's; the property matters for an enumeration only.
+            unsafe { give(ferroui_base::StyledElement::data_context_property().as_property(), kind, value, out) }
+        }
+
         /// Writes a value of the type of `kind` to `out`: whether it is one.
         ///
         /// # Safety
@@ -628,7 +644,7 @@ pub extern "C" fn ferro_avalonia_object_address(handle: FerroHandle) -> *const F
     object_of(handle).map_or(std::ptr::null(), |object| &*object as *const FerroObject)
 }
 
-/// The property `name` of the class `owner`, when .NET can read its values in memory. UI thread only.
+/// The property `name` of the class `owner`, with the kind 0 when .NET can not read its values in memory. UI thread only.
 ///
 /// # Safety
 /// The texts have their lengths, and `out` is writable.
@@ -641,7 +657,7 @@ pub unsafe extern "C" fn ferro_avalonia_slot_property(owner: *const u8, owner_le
     };
     let kind = kind_of(property);
     // An ID of a slot has 16 bits.
-    if kind == 0 || property.is_direct() || property.id() >= u32::from(u16::MAX) {
+    if property.is_direct() || property.id() >= u32::from(u16::MAX) {
         return false;
     }
     // SAFETY: the caller's.
