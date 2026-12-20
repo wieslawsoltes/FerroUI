@@ -192,8 +192,8 @@ fn points_of(text: &str) -> Option<Points> {
         .filter(|part| !part.is_empty())
         .map(|part| part.parse().ok())
         .collect::<Option<_>>()?;
-    let pairs = numbers.chunks_exact(2);
-    pairs.remainder().is_empty().then(|| Points::from_items(pairs.map(|pair| Point::new(pair[0], pair[1]))))
+    let (pairs, rest) = numbers.as_chunks::<2>();
+    rest.is_empty().then(|| Points::from_items(pairs.iter().map(|&[x, y]| Point::new(x, y))))
 }
 
 fn text_value_with_markup(markup: Option<&'static MarkupType>, text: &str) -> Result<BoxedValue> {

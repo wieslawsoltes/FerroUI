@@ -104,9 +104,9 @@ pub unsafe extern "C" fn ferro_avalonia_selection_set(
         if selected_index >= 0 {
             selection.select(selected_index);
         }
-        for range in ranges.chunks_exact(2) {
-            if range[0] != range[1] || range[0] != selected_index {
-                selection.select_range(range[0], range[1]);
+        for &[first, last] in ranges.as_chunks::<2>().0 {
+            if first != last || first != selected_index {
+                selection.select_range(first, last);
             }
         }
         selection.set_anchor_index(anchor);

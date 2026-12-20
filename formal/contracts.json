@@ -60266,7 +60266,7 @@
       "id": "src.ferro_ui_c_api.capi_points_are_pairs",
       "file": "src/FerroUI.CApi/values.rs",
       "law": "FerroLean.Src.FerroUICApi.ValueTexts.capi_points_are_pairs",
-      "pattern": "numbers\\.chunks_exact\\(2\\);\\s*pairs\\.remainder\\(\\)\\.is_empty\\(\\)"
+      "pattern": "numbers\\.as_chunks::<2>\\(\\);\\s*rest\\.is_empty\\(\\)"
     }
   ]
 }
