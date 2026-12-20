@@ -1029,6 +1029,7 @@ namespace Avalonia.Controls.Primitives
     {
     }
 
+    [global::FerroUI.Avalonia.Interop.FerroHears("SelectedIndex", "SelectionMode")]
     public partial class SelectingItemsControl
     {
         private ISelectionModel? _selection;

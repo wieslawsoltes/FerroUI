@@ -4,7 +4,8 @@
 //! (`FerroObject::record_number`), so that no object of FerroUI is larger for it, and none is looked up in a map. Records lie in
 //! blocks that never move and are never given back: .NET keeps the address of one as long as it holds its object.
 
-use ferroui_base::FerroObject;
+use ferroui_base::language_binding::watched_by;
+use ferroui_base::{FerroObject, Ref};
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::mem::{offset_of, size_of};
@@ -14,7 +15,7 @@ const BLOCK: usize = 1024;
 
 /// The .NET object of an object, and what the two sides tell each other of it. .NET declares the same struct (`FerroRecord`).
 #[repr(C, align(64))]
-pub(crate) struct Record {
+pub struct Record {
     object: Cell<*const FerroObject>,
     /// The weak `GCHandle` of the object of .NET.
     pub(crate) data: Cell<*mut c_void>,
@@ -31,14 +32,23 @@ pub(crate) struct Record {
     pub(crate) template_child: Cell<usize>,
     /// FerroUI tells .NET what happens to the element.
     pub(crate) is_known: Cell<bool>,
+    /// The number .NET gives the class of its object.
+    class: Cell<u32>,
 }
 
 const _: () = {
     assert!(size_of::<Record>() == 64 && offset_of!(Record, object) == 0 && offset_of!(Record, data) == 8);
-    assert!(offset_of!(Record, watch) == 16 && offset_of!(Record, dirty) == 24 && offset_of!(Record, hooks) == 28);
+    assert!(offset_of!(Record, watch) == 16 && offset_of!(Record, dirty) == 24 && offset_of!(Record, hooks) == 28 && offset_of!(Record, class) == 52);
 };
 
 impl Record {
+    /// The object, as long as .NET has not released it.
+    pub(crate) fn object(&self) -> Option<Ref<FerroObject>> {
+        let object = self.object.get();
+        // SAFETY: .NET holds the object until it gives its record back, which clears the address.
+        (!object.is_null()).then(|| unsafe { &*object }.to_ref())
+    }
+
     fn new(number: u32) -> Self {
         Self {
             object: Cell::new(std::ptr::null()),
@@ -50,6 +60,7 @@ impl Record {
             number: Cell::new(number),
             template_child: Cell::new(0),
             is_known: Cell::new(false),
+            class: Cell::new(0),
         }
     }
 }
@@ -102,6 +113,8 @@ pub(crate) fn give_record(object: &FerroObject) -> &'static Record {
             let first = (records.blocks.len() * BLOCK) as u32;
             if records.last >= first {
                 let block: Vec<Record> = (0..BLOCK as u32).map(|place| Record::new(first + place)).collect();
+                // Before the first object has one: what hears of the objects writes to their records.
+                crate::changes::listen();
                 records.blocks.push(Vec::leak(block));
                 BLOCKS.with(|blocks| blocks.set((records.blocks.as_ptr(), records.blocks.len())));
             }
@@ -111,6 +124,7 @@ pub(crate) fn give_record(object: &FerroObject) -> &'static Record {
     object.set_record_number(number);
     let record = numbered(number).expect("a block holds the number");
     record.object.set(object);
+    record.watch.set(watched_by(object));
     record
 }
 
@@ -127,6 +141,7 @@ pub(crate) fn take_record(object: &FerroObject) {
     record.interest.set(0);
     record.template_child.set(0);
     record.is_known.set(false);
+    record.class.set(0);
     RECORDS.with(|records| records.borrow_mut().free.push(number));
 }
 

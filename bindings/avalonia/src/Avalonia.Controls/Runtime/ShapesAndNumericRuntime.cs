@@ -15,6 +15,7 @@ using FerroUI.Avalonia.Interop;
 namespace Avalonia.Controls
 {
     /// <summary>FerroUI spins, parses and shows the value; its changes are told here as Avalonia tells them.</summary>
+    [global::FerroUI.Avalonia.Interop.FerroHears]
     public partial class NumericUpDown
     {
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -125,6 +126,7 @@ namespace Avalonia.Controls.Shapes
 
 namespace Avalonia.Controls.Primitives
 {
+    [global::FerroUI.Avalonia.Interop.FerroHears("IsChecked")]
     public partial class ToggleButton
     {
         static ToggleButton() => IsCheckedChangedEvent.KeepManaged();

@@ -772,6 +772,7 @@ namespace Avalonia.Controls
         internal void PerformClick() => OnClick();
     }
 
+    [global::FerroUI.Avalonia.Interop.FerroHears("Offset")]
     public partial class ScrollViewer
     {
         private bool _nativeScrollHooked;
@@ -1848,6 +1849,7 @@ namespace Avalonia.Controls.Primitives
 namespace Avalonia.Controls.Presenters
 {
     /// <summary>FerroUI measures, places and draws the content; a data template of .NET makes the control it is shown by.</summary>
+    [global::FerroUI.Avalonia.Interop.FerroHears("RecognizesAccessKey")]
     public partial class ContentPresenter
     {
         private Control? _presentedChild;

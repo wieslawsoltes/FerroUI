@@ -162,7 +162,8 @@ crate::ferro_overrides! { impl FerroObjectImpl for InputElement {
     // The handler leaves where the property is not one it named (`reacts_to`).
     inherited_reactions: crate::InheritedReactions::to(|property| {
         property.has_change_handler(PropertyChangeHandler::InputElement).into()
-    });
+    })
+    .for_every_property();
 
     fn constructed(this: &Self) {
         Self::parent_constructed(this);

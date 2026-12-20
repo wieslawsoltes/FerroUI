@@ -88,7 +88,8 @@ crate::ferro_overrides! { impl FerroObjectImpl for Animatable {
         } else {
             crate::InheritedReaction::While(Animatable::follows_changes)
         }
-    });
+    })
+    .for_every_property();
 
     /// Starts transitions when the base value of a property with a
     /// transition changes, and tracks the transitions collection.
@@ -239,6 +240,12 @@ impl Animatable {
         // (`InheritedReaction::While`), which have an `Animatable` at offset zero.
         let this = unsafe { crate::cast_this::<FerroObject, Animatable>(object) };
         this.transitions_enabled.get() && this.has_transition_states()
+    }
+
+    /// Whether a change of any property may start a transition (`language_binding`).
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn starts_transitions(&self) -> bool {
+        self.transitions_enabled.get() && self.has_transition_states()
     }
 
     /// Whether the object has the states of its transitions, which it has from the first transitions
@@ -394,6 +401,8 @@ impl Animatable {
         if data.transition_state.borrow().is_none() {
             *data.transition_state.borrow_mut() = Some(Vec::new());
         }
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::listener_added(crate::Upcast::<FerroObject>::upcast(self));
     }
 
     fn remove_transitions(&self, items: &[Rc<dyn ITransition>]) {

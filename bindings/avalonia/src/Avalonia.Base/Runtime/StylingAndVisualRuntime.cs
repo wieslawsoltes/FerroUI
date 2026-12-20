@@ -862,6 +862,7 @@ namespace Avalonia
         }
     }
 
+    [global::FerroUI.Avalonia.Interop.FerroHears("FlowDirection")]
     public partial class Visual : IFerroElement
     {
         private AvaloniaList<Visual>? _visualChildren;

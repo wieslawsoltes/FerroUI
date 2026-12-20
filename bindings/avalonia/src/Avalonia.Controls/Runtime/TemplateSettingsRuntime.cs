@@ -135,6 +135,7 @@ namespace Avalonia.Controls
         }
     }
 
+    [global::FerroUI.Avalonia.Interop.FerroHears("SelectedPageIndex")]
     public partial class PipsPager
     {
         private PipsPagerTemplateSettings? _settings;

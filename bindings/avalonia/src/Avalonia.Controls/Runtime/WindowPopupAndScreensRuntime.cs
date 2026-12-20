@@ -159,6 +159,7 @@ namespace Avalonia.Controls.Primitives
     }
 
     /// <summary>FerroUI opens, places and closes the popup.</summary>
+    [global::FerroUI.Avalonia.Interop.FerroHears("IsOpen")]
     public partial class Popup
     {
         static Popup()

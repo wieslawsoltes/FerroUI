@@ -28,6 +28,7 @@ namespace Avalonia.Controls
         internal override bool IsCanceled => Cancel;
     }
 
+    [global::FerroUI.Avalonia.Interop.FerroHears("Padding", "SafeAreaPadding")]
     public abstract partial class Page
     {
         static Page()
@@ -183,6 +184,7 @@ namespace Avalonia.Controls
         }
     }
 
+    [global::FerroUI.Avalonia.Interop.FerroHears("AutomaticallyApplySafeAreaPadding")]
     public partial class ContentPage
     {
         private ContentPresenter? _contentPresenter;

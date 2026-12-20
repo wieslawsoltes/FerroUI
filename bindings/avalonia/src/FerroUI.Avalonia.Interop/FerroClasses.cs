@@ -14,7 +14,7 @@ public static unsafe partial class FerroClasses
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type")] private static partial nint TypeOf(long id);
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_class")] private static partial nint Class(byte* name, int length, nint parent);
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_class_style_key")] private static partial void StyleKey(nint type, nint key);
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_make")] private static partial ulong Make(nint type, nint data, nint* address);
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_make")] private static partial ulong Make(nint type, nint data, FerroMade* made);
 
     /// <summary>The type of a class. A class of this package is the one of its name.</summary>
     public static nint Of(Type type) => s_types.TryGetValue(type, out var known) ? known : s_types.GetOrAdd(type, Find);
@@ -41,27 +41,32 @@ public static unsafe partial class FerroClasses
         if (Of(type) is not 0 and var one && Of(key) is not 0 and var other && one != other) StyleKey(one, other);
     }
 
-    private static readonly ConcurrentDictionary<Type, nint> s_made = new();
+    private static readonly ConcurrentDictionary<Type, (nint Type, int Number)> s_made = new();
+    private static int s_number;
     [ThreadStatic] private static int s_count;
 
     /// <summary>The type the objects of a class are made as: one of .NET for each class, also of this package, so that FerroUI tells .NET what
     /// happens to them.</summary>
-    private static nint MadeAs(Type type)
+    private static (nint, int) MadeAs(Type type)
     {
+        // Two threads that meet here leave a number unused.
+        int number = System.Threading.Interlocked.Increment(ref s_number);
         nint known = Of(type);
-        if (IsOwn?.Invoke(type) != true) return known;
+        if (IsOwn?.Invoke(type) != true) return (known, number);
         var name = Encoding.UTF8.GetBytes(type.FullName ?? type.Name);
-        fixed (byte* text = name) return Class(text, name.Length, known);
+        fixed (byte* text = name) return (Class(text, name.Length, known), number);
     }
 
-    /// <summary>Makes the object of FerroUI for one of .NET, whose weak handle is <paramref name="data"/>, and gives its address.</summary>
-    public static ulong Make(Type type, nint data, out nint address)
+    /// <summary>Makes the object of FerroUI for one of .NET, whose weak handle is <paramref name="data"/>, and gives the addresses of the object and of its record.</summary>
+    public static ulong Make(Type type, nint data, out FerroMade made)
     {
         // Who makes many elements in one job lets none of the dispatcher run that releases those nobody has any more.
         if ((++s_count & 63) == 0 && FerroHandleRegistry.IsPending) FerroHandleRegistry.DrainPendingReleases();
-        nint at = 0;
-        ulong handle = Make(s_made.GetOrAdd(type, MadeAs), data, &at);
-        address = at;
+        var (known, number) = s_made.GetOrAdd(type, MadeAs);
+        FerroMade at = default;
+        ulong handle = Make(known, data, &at);
+        if (at.Record != 0) ((FerroRecord*)at.Record)->Class = number;
+        made = at;
         return handle;
     }
 }

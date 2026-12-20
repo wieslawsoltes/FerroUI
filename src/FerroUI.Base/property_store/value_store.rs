@@ -201,6 +201,9 @@ pub struct StoreLayout {
     pub slots: u32,
     pub arena_bit: u32,
     pub rare: u32,
+    /// The word with the number of slots in use in its lowest four bits, and its bit for values above the local ones.
+    pub state: u32,
+    pub higher_bit: u32,
 }
 
 impl StoreLayout {
@@ -214,6 +217,8 @@ impl StoreLayout {
             slots: super::compact_store::INLINE_SLOTS as u32,
             arena_bit: super::compact_store::META_IN_ARENA as u32,
             rare: (store + std::mem::offset_of!(ValueStore, rare)) as u32,
+            state: (store + std::mem::offset_of!(ValueStore, packed)) as u32,
+            higher_bit: FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES.trailing_zeros(),
         }
     }
 }

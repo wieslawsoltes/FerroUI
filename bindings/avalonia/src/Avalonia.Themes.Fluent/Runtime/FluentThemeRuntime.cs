@@ -8,6 +8,7 @@ using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Themes.Fluent
 {
+    [global::FerroUI.Avalonia.Interop.FerroHears]
     public partial class ColorPaletteResources
     {
         private readonly Dictionary<string, Color> _colors = new(StringComparer.Ordinal);
@@ -132,6 +133,7 @@ namespace Avalonia.Themes.Fluent
         }
     }
 
+    [global::FerroUI.Avalonia.Interop.FerroHears]
     public partial class FluentTheme
     {
         private static readonly Color DefaultAccentColor = Color.FromArgb(0xFF, 0x00, 0x78, 0xD7);

@@ -1245,6 +1245,23 @@ impl FerroObject {
 
     // --- change notification ----------------------------------------------
 
+    #[inline]
+    fn add_listener(&self, property_id: u32, handler: Rc<PropertyChangedHandler>) -> u64 {
+        let token = self.property_changed.add(property_id, handler);
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::listener_added(self);
+        token
+    }
+
+    /// The properties the listeners of the object were added for, by their IDs modulo 64.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn listened_properties(&self) -> u64 {
+        self.property_changed.with(|state| {
+            let entries = state.iter().flat_map(|state| state.entries.iter());
+            entries.fold(0, |bits, (_, id, _)| bits | if *id == WILDCARD_PROPERTY_ID { u64::MAX } else { 1 << (id & 63) })
+        })
+    }
+
     /// Subscribes to property changes on this object. Dropping the returned
     /// guard unsubscribes (#1911); [`Subscription::detach`](crate::reactive::Subscription::detach)
     /// keeps the handler for the life of the object and gives a handle that
@@ -1253,7 +1270,7 @@ impl FerroObject {
         &self,
         handler: impl Fn(&FerroPropertyChangedEventArgs<'_>) + 'static,
     ) -> crate::reactive::Subscription {
-        let token = self.property_changed.add(WILDCARD_PROPERTY_ID, Rc::new(handler));
+        let token = self.add_listener(WILDCARD_PROPERTY_ID, Rc::new(handler));
         let weak = self.to_weak();
         crate::reactive::Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
@@ -1271,7 +1288,7 @@ impl FerroObject {
         property_id: u32,
         handler: impl Fn(&FerroPropertyChangedEventArgs<'_>) + 'static,
     ) -> crate::reactive::Subscription {
-        let token = self.property_changed.add(property_id, Rc::new(handler));
+        let token = self.add_listener(property_id, Rc::new(handler));
         let weak = self.to_weak();
         crate::reactive::Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
@@ -1285,7 +1302,7 @@ impl FerroObject {
     /// takes: [`property_changed`](Self::property_changed) for a subscriber
     /// that keeps the object and the token itself, so that no handle is made.
     pub fn add_property_changed_handler(&self, handler: Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)>) -> u64 {
-        self.property_changed.add(WILDCARD_PROPERTY_ID, handler)
+        self.add_listener(WILDCARD_PROPERTY_ID, handler)
     }
 
     /// Subscribes `handler` to effective changes of the single property `property_id` and returns
@@ -1297,7 +1314,7 @@ impl FerroObject {
         property_id: u32,
         handler: Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)>,
     ) -> u64 {
-        self.property_changed.add(property_id, handler)
+        self.add_listener(property_id, handler)
     }
 
     /// Ends a subscription of [`add_property_changed_handler`](Self::add_property_changed_handler).

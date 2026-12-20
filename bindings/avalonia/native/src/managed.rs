@@ -195,6 +195,7 @@ fn measure_slot(this: &Layoutable, available: Size) -> Size {
         let (mut width, mut height) = (f64::NAN, f64::NAN);
         // SAFETY: .NET gave the function and the data for this object.
         let status = unsafe { (calls.measure)(peer.data, available.width, available.height, &mut width, &mut height) };
+        crate::changes::take();
         if status >= 0 && width.is_finite() && height.is_finite() {
             return Size::new(width, height);
         }
@@ -216,6 +217,7 @@ fn arrange_slot(this: &Layoutable, final_size: Size) -> Size {
         let (mut width, mut height) = (f64::NAN, f64::NAN);
         // SAFETY: as in `measure_slot`.
         let status = unsafe { (calls.arrange)(peer.data, final_size.width, final_size.height, &mut width, &mut height) };
+        crate::changes::take();
         if status >= 0 && width.is_finite() && height.is_finite() {
             return Size::new(width, height);
         }
@@ -572,13 +574,20 @@ pub unsafe extern "C" fn ferro_avalonia_class_style_key(class: *const TypeInfo, 
     }
 }
 
+/// Where an object made for .NET is, and its record.
+#[repr(C)]
+pub struct Made {
+    object: *const FerroObject,
+    record: *const Record,
+}
+
 /// Makes the object of FerroUI for `data`, the weak `GCHandle` of one of .NET, whose class is `class`: its handle. Its address goes
-/// to `address`. The object of a class that can not be made is one of the nearest class above it that can. UI thread only.
+/// and that of its record go to `made`. The object of a class that can not be made is one of the nearest class above it that can. UI thread only.
 ///
 /// # Safety
-/// `class` is a type this module gave; `address` is writable.
+/// `class` is a type this module gave; `made` is writable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, data: *mut c_void, address: *mut *const FerroObject) -> FerroHandle {
+pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, data: *mut c_void, made: *mut Made) -> FerroHandle {
     let managed = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied());
     // SAFETY: the caller's.
     let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);
@@ -597,11 +606,15 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, data: *mut 
         if let Some(class) = managed {
             give_table(&object, 0, class);
         }
-        if !data.is_null() {
-            give_record(&object).data.set(data);
-        }
+        let record: *const Record = if data.is_null() {
+            std::ptr::null()
+        } else {
+            let record = give_record(&object);
+            record.data.set(data);
+            record
+        };
         // SAFETY: the caller's.
-        unsafe { address.write(&*object as *const FerroObject) };
+        unsafe { made.write(Made { object: &*object, record }) };
         handle = ferroui_capi::handle_of(object).unwrap_or(0);
     });
     handle

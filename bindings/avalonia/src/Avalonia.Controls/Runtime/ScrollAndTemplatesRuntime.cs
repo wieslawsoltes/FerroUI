@@ -126,6 +126,7 @@ namespace Avalonia.Controls
 namespace Avalonia.Controls.Presenters
 {
     /// <summary>FerroUI scrolls the content and brings it into view; the offset is read back from it.</summary>
+    [global::FerroUI.Avalonia.Interop.FerroHears("Offset")]
     public partial class ScrollContentPresenter
     {
         private bool ReadScroll(Span<double> values) => FerroElementBridge.ScrollInfo(FerroHandle, values);

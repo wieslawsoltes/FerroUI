@@ -457,6 +457,7 @@ namespace Avalonia.Controls
         global::System.ValueTuple<bool, global::Avalonia.Input.IInputElement> ICustomKeyboardNavigation.GetNext(IInputElement element, NavigationDirection direction) => (false, default!);
     }
 
+    [global::FerroUI.Avalonia.Interop.FerroHears("IsExpanded", "IsSelected")]
     public partial class TreeViewItem
     {
         private Control? _headerControl;

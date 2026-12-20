@@ -39,6 +39,7 @@ namespace Avalonia.Automation.Peers
 
 namespace Avalonia.Controls.Primitives
 {
+    [global::FerroUI.Avalonia.Interop.FerroHears("Color", "HsvColor")]
     public partial class ColorSpectrum
     {
         private bool _updatingColor;

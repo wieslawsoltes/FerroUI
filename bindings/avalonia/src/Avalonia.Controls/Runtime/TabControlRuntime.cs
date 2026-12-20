@@ -7,6 +7,7 @@ namespace Avalonia.Controls
 {
     /// <summary>Shows the content of the selected tab in the part of the template for it. FerroUI does this for its own
     /// template, and moves between the two parts where there is a transition.</summary>
+    [global::FerroUI.Avalonia.Interop.FerroHears("SelectedIndex")]
     public partial class TabControl
     {
         private ContentPresenter? _contentPart;
