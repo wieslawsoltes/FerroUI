@@ -38,6 +38,8 @@ mod input_samples;
 mod items_view_samples;
 mod layout_samples;
 mod list_samples;
+mod map_samples;
+mod map_tiles;
 mod semantic_zoom_samples;
 mod materials_samples;
 mod table_samples;
@@ -79,6 +81,7 @@ mod app;
 
 pub use catalog::{CatalogEntry, DocumentationLink, SampleDefinition, CATALOG, SOURCE_COMMIT};
 pub use gallery::GalleryView;
+pub use map_samples::{online_maps, set_online_maps};
 
 #[cfg(any(feature = "desktop-platform", feature = "capture"))]
 pub use app::App;
@@ -139,6 +142,9 @@ mod ink_samples_tests;
 
 #[cfg(test)]
 mod chart_samples_tests;
+
+#[cfg(test)]
+mod map_samples_tests;
 
 #[cfg(test)]
 mod table_samples_tests;
