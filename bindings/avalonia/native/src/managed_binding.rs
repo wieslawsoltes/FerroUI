@@ -114,6 +114,7 @@ struct Step {
 const NOT: i32 = 3;
 const FIRST_SOURCE: i32 = 5;
 const LAST_SOURCE: i32 = 7;
+const CAST: i32 = 8;
 const ITSELF: i32 = 9;
 
 impl Step {
@@ -137,7 +138,7 @@ impl Step {
             Node::Ancestor { namespace, type_name, level } => {
                 Self { level, owner: owner(namespace.unwrap_or_default(), type_name.unwrap_or_default()), ..Self::new(LAST_SOURCE, String::new()) }
             }
-            Node::TypeCast { namespace, type_name } => Self { owner: owner(namespace, type_name), ..Self::new(8, String::new()) },
+            Node::TypeCast { namespace, type_name } => Self { owner: owner(namespace, type_name), ..Self::new(CAST, String::new()) },
         }
     }
 
@@ -283,6 +284,7 @@ struct Member {
     step: i32,
     text: String,
     accepts_null: bool,
+    is_cast: bool,
 }
 
 impl Member {
@@ -309,6 +311,11 @@ impl ExpressionNode for Member {
         builder.push_str(&self.text);
     }
     fn on_source_changed(&self, source: Option<&BoxedValue>, _: Option<&BindingError>) {
+        if source.is_none() && self.is_cast {
+            // Null is of every type.
+            self.state.set_value(None, None);
+            return;
+        }
         if source.is_none() && self.accepts_null {
             self.state.short_circuit_null();
             return;
@@ -438,7 +445,7 @@ impl IObserver<MarkupValue> for Target {
                 failure.kind = if notification.error_type() == BindingErrorType::DataValidationError { 2 } else { 1 };
                 text = error.to_string();
                 if let Some(chain) = error.inner().downcast_ref::<BindingChainError>() {
-                    text = chain.message();
+                    text = chain.reason().unwrap_or_default().to_string();
                     expression = chain.expression().unwrap_or_default().to_string();
                     point = chain.expression_error_point().unwrap_or_default().to_string();
                 } else if let Some(thrown) = error.inner().downcast_ref::<ManagedError>() {
@@ -485,7 +492,7 @@ pub unsafe extern "C" fn ferro_avalonia_binding_new(target: *mut c_void, path: *
         members.push(is_member.then(|| {
             let mut text = String::new();
             step.write(&mut text);
-            Rc::new(Member { state: NodeState::new(), expression: target, step: index as i32, text, accepts_null: step.accepts_null })
+            Rc::new(Member { state: NodeState::new(), expression: target, step: index as i32, text, accepts_null: step.accepts_null, is_cast: step.kind == CAST })
         }));
         nodes.extend(members[index].clone().map(|member| member as Rc<dyn ExpressionNode>));
     }

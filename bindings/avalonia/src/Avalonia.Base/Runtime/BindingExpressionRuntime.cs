@@ -143,7 +143,7 @@ namespace Avalonia.Data
         private int _opening = -1, _calls;
         private object? _opened, _root;
         private StyledElement? _above;
-        private bool _isWriting, _isPublishing, _isStarted, _awaitsName;
+        private bool _isWriting, _isPublishing, _isStarted, _awaitsName, _owesSource;
 
         public ref FerroHeld Held => ref _held;
         private nint Self => GCHandle.ToIntPtr(_self);
@@ -241,9 +241,12 @@ namespace Avalonia.Data
 
         private void Leave()
         {
-            if (--_calls > 0 || _unused == null) return;
-            foreach (int place in _unused) _held.Free(place);
+            if (--_calls > 0) return;
+            if (_unused != null) foreach (int place in _unused) _held.Free(place);
             _unused = null;
+            if (!_owesSource) return;
+            _owesSource = false;
+            UpdateSource();
         }
 
         [ThreadStatic] private static byte[]? s_text;
@@ -282,6 +285,8 @@ namespace Avalonia.Data
         private static void Open(void* self, int step, ManagedItem* source, ManagedItem* read, BindingFailure* failure)
         {
             if (Of(self) is not { } me) return;
+            // The last step has another object: one that only takes values takes the one of the target.
+            if (me._mode == BindingMode.OneWayToSource && step == me._path.Steps.Length - 1) me._owesSource = true;
             try
             {
                 var at = me._path.Steps[step];
@@ -391,6 +396,8 @@ namespace Avalonia.Data
 
         private void Publish(object? value, Exception? error, BindingErrorType type)
         {
+            // A method of an object is a command where one is wanted.
+            if (value is Delegate method && _targetProperty!.PropertyType == typeof(System.Windows.Input.ICommand)) value = new MethodToCommandConverter(method);
             (_value, _error, _errorType) = (value, error, type);
             // Before there is a source nobody misses its values.
             if (type == BindingErrorType.Error && error is BindingChainException chain && _root != null)
