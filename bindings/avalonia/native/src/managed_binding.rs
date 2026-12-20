@@ -677,6 +677,10 @@ impl Binding {
         if !base.is_running() {
             return;
         }
+        // Without data there is nothing to miss yet.
+        if !self.validates && self.root.upgrade().is_some_and(|root| root.is_data_context && matches!(&*root.first.borrow(), Some(None))) {
+            return;
+        }
         let error = base.error().map(|error| (error.exception, error.error_type));
         if self.has_error.replace(error.is_some()) || error.is_some() || self.validates {
             publish(&self.owner, &ManagedItem { kind: 202, ..Default::default() }, error.as_ref());
