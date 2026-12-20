@@ -71,3 +71,16 @@ fn the_meta_word_of_a_slot_is_the_one_the_store_writes() {
     assert_eq!(state & 15, 1);
     assert_eq!(slot_meta(Layoutable::margin_property()), None);
 }
+
+#[test]
+fn a_foreign_property_is_told_to_its_listeners_alone() {
+    let property = FerroProperty::register::<Layoutable, f64>("Foreign", 0.0);
+    property.as_property().mark_foreign();
+    let element = element();
+    let told = std::rc::Rc::new(Cell::new(0));
+    let (by_object, by_class) = (told.clone(), told.clone());
+    let _object = element.property_changed_for(property.as_property().id(), move |_| by_object.set(by_object.get() + 1));
+    let _class = property.as_property().changed().add_class_handler::<Layoutable>(move |_, _| by_class.set(by_class.get() + 10));
+    element.set_value(property, 2.0);
+    assert_eq!((element.get_value(property), told.get()), (2.0, 11));
+}

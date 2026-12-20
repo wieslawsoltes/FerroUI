@@ -1183,6 +1183,22 @@ impl FerroProperty {
         self.shared.holders.get()
     }
 
+    /// Says that no class of FerroUI knows the property: one a language binding registered. Its changes are told to who listens, and to no
+    /// handler of a class.
+    #[cfg(feature = "language-binding")]
+    pub fn mark_foreign(&self) {
+        self.add_change_handlers(Self::FOREIGN);
+    }
+
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn is_foreign(&self) -> bool {
+        self.change_handlers() & Self::FOREIGN != 0
+    }
+
+    /// Above the bits of the classes.
+    #[cfg(feature = "language-binding")]
+    const FOREIGN: u32 = 1 << 31;
+
     /// Where the number of [`holders`](Self::holders) is, for a language binding that reads it in place: it stays there.
     #[cfg(feature = "language-binding")]
     pub fn holders_address(&self) -> *const u32 {
