@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using FerroUI.Avalonia.Interop;
+using FerroAbi = global::FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia
 {
@@ -24,12 +25,15 @@ namespace Avalonia
                 FerroElementBridge.Release(handle);
                 return null;
             }
-            return AvaloniaObject.Existing(handle, () =>
+            bool isNew = FerroElementBridge.ElementOf(handle) is not T;
+            var taken = AvaloniaObject.Existing(handle, () =>
             {
                 IsTaking = true;
                 try { return (T)s_classes[FerroNative.Api->TypeOf(handle)](); }
                 finally { IsTaking = false; }
             });
+            if (isNew) taken?.Taken();
+            return taken;
         }
 
         /// <summary>An object is being made for one FerroUI has: its values are there already.</summary>
@@ -38,6 +42,11 @@ namespace Avalonia
 
     public partial class AvaloniaObject
     {
+        /// <summary>The object was made for one FerroUI has: reads what it keeps beside its properties.</summary>
+        private protected virtual void OnTaken() { }
+
+        internal void Taken() => OnTaken();
+
         /// <summary>What a debugger shows of the object.</summary>
         internal string DebugDisplay => GetDebugDisplay(includeContent: true);
 
@@ -49,5 +58,29 @@ namespace Avalonia
         }
 
         internal virtual void BuildDebugDisplay(System.Text.StringBuilder builder, bool includeContent) => builder.Append(GetType().Name);
+    }
+}
+
+namespace Avalonia.Media
+{
+    public abstract partial class Geometry
+    {
+        private protected override unsafe void OnTaken()
+        {
+            ulong transform;
+            FerroAbi.Check(FerroAbi.ferro_geometry_transform(FerroHandle, &transform));
+            if (FerroObjects.Take<Transform>(transform) is { } taken) using (Adopting(TransformProperty)) SetCurrentValue(TransformProperty, taken);
+        }
+    }
+
+    public partial class PolylineGeometry
+    {
+        private protected override unsafe void OnTaken()
+        {
+            base.OnTaken();
+            int rule;
+            FerroAbi.Check(FerroAbi.ferro_polyline_geometry_fill_rule(FerroHandle, &rule));
+            FillRule = (FillRule)rule;
+        }
     }
 }

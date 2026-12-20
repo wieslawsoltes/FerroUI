@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 786] = [
+static TABLE: [Bound; 788] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_base_line_break_new_by_value as *const ()),
@@ -196,6 +196,7 @@ static TABLE: [Bound; 786] = [
     Bound(ferroui_capi_base::ferro_geometry_get_fill_intersection_result as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_get_render_bounds as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_get_widened_geometry as *const ()),
+    Bound(ferroui_capi_base::ferro_geometry_transform as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_try_get_point_at_distance as *const ()),
     Bound(ferroui_capi_base::ferro_geometry_try_get_segment as *const ()),
     Bound(ferroui_capi_base::ferro_glyph_run_baseline_origin as *const ()),
@@ -493,6 +494,7 @@ static TABLE: [Bound; 786] = [
     Bound(ferroui_capi_base::ferro_pointer_point_properties_none as *const ()),
     Bound(ferroui_capi_base::ferro_pointer_point_properties_with_pen_state as *const ()),
     Bound(ferroui_capi_base::ferro_pointer_point_properties_with_pen_state_and_contact_rect as *const ()),
+    Bound(ferroui_capi_base::ferro_polyline_geometry_fill_rule as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_close as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_is_inside_popup as *const ()),
     Bound(ferroui_capi_controls::ferro_popup_is_pointer_over_popup as *const ()),
@@ -800,7 +802,7 @@ static TABLE: [Bound; 786] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 7250779678086236551 {
+    if fingerprint == 8389753083253035315 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

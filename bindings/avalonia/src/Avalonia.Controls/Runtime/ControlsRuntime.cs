@@ -752,11 +752,7 @@ namespace Avalonia.Controls
             if (h == 0 || !FerroNative.IsAvailable) return;
             if (e.Action != NotifyCollectionChangedAction.Move) ParentItems(e.OldItems, e.Action == NotifyCollectionChangedAction.Reset ? ItemsView : e.NewItems);
             var change = FerroItemsChange.Of(e, ItemsView.Count);
-            LeavingItems.Tell(e.OldItems, () =>
-            {
-                if (change.What == 4) ResetItems(h);
-                else FerroElementBridge.ItemsChanged(h, change);
-            });
+            LeavingItems.Tell(e.OldItems, () => FerroElementBridge.ItemsChanged(h, change));
             if (change.What == 3 && ItemsPanelRoot is { } panel and not VirtualizingPanel) panel.SortContainers(this);
             RaisePropertyChanged(ItemCountProperty, -1, ItemsView.Count);
         }

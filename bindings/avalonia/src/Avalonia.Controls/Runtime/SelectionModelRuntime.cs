@@ -36,7 +36,6 @@ namespace Avalonia.Controls
     {
         [ThreadStatic] private static IList? s_items;
 
-        public static IList? Now => s_items;
 
         public static void Tell(IList? items, Action change)
         {
@@ -103,6 +102,8 @@ namespace Avalonia.Controls.Selection
         private readonly FerroModel _model;
         private bool _isOfControl;
         private (bool Is, T? Item) _wanted;
+        /// <summary>The items from before while others come.</summary>
+        private System.Runtime.CompilerServices.StrongBox<ItemsSourceView<T>?>? _former;
         private IReadOnlyList<IndexRange>? _ranges;
         private EventHandler<SelectionModelSelectionChangedEventArgs>? _selectionChanged;
 
@@ -129,9 +130,10 @@ namespace Avalonia.Controls.Selection
         private protected override void SetSource(IEnumerable? value)
         {
             if (ReferenceEquals(base.Source, value)) return;
-            var before = ItemsView;
+            _former = new(ItemsView);
             base.SetSource(value);
-            if (!_isOfControl) LeavingItems.Tell(before, () => _model.SetSource(ItemsView?.Count ?? -1));
+            if (!_isOfControl) LeavingItems.Tell(_former.Value, () => _model.SetSource(ItemsView?.Count ?? -1));
+            _former = null;
             if (!_wanted.Is || ItemsView is null) return;
             var item = _wanted.Item;
             _wanted = default;
@@ -206,7 +208,9 @@ namespace Avalonia.Controls.Selection
         {
             var (selected, deselected) = (RangesOf(values[..(joined * 2)]), RangesOf(values[(joined * 2)..((joined + left) * 2)]));
             // With other items, those that were selected are in the ones from before.
-            var before = LeavingItems.Now as ItemsSourceView<T> ?? ItemsView;
+            var before = _former is { } former ? former.Value : ItemsView;
+            // An index that is selected takes the place of the item that waits for its source.
+            if (joined > 0 && ItemsView is null) _wanted = default;
             IReadOnlyList<T?>? gone = null;
             if (values.Length > (joined + left) * 2)
             {

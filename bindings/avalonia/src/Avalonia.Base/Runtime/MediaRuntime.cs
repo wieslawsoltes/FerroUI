@@ -606,7 +606,7 @@ namespace Avalonia.Media
         public PolylineGeometry(IEnumerable<Point> points, bool isFilled, FillRule fillRule)
             => (FillRule, IsFilled, Points) = (fillRule, isFilled, new Points(points));
 
-        public FillRule FillRule { get; }
+        public FillRule FillRule { get; private set; }
 
         [global::Avalonia.Metadata.Content]
         public IList<Point> Points

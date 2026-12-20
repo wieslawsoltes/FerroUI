@@ -60,7 +60,7 @@ namespace Avalonia.Controls
                     NavigatedFrom?.Invoke(this, from);
                     break;
                 case 3:
-                    Navigation = e.Kind == 0 ? null : this.FindLogicalAncestorOfType<NavigationPage>();
+                    Navigation = e.Kind == 0 ? null : _host;
                     break;
                 case 11:
                     using (Adopting(CurrentPageProperty)) SetCurrentValue(CurrentPageProperty, other);
@@ -72,6 +72,9 @@ namespace Avalonia.Controls
             }
             return 0;
         }
+
+        /// <summary>The page that was last asked to show this one.</summary>
+        private protected NavigationPage? _host;
 
         private async Task AskAsync(NavigatingFromEventArgs e)
         {
@@ -138,7 +141,11 @@ namespace Avalonia.Controls
         private unsafe Task<Page?> Go(Way way, Page? page = null, Page? before = null, bool animates = false, IPageTransition? transition = null, object? parameter = null)
         {
             FerroSharedRing.FlushIfPending();
-            if (page != null) _pages.Add(page);
+            if (page != null)
+            {
+                _pages.Add(page);
+                if (way is not (Way.PopToPage or Way.Remove)) page._host = this;
+            }
             var result = new TaskCompletionSource<Page?>();
             var (text, form) = (animates ? PageTransitions.Of(transition) : [], Keep(parameter));
             // A transition an application wrote is known to FerroUI by a weak handle only.
@@ -173,6 +180,18 @@ namespace Avalonia.Controls
                 var text = Encoding.UTF8.GetString(error, (int)length);
                 result.TrySetException(failed == 2 ? new ArgumentException(text) : new InvalidOperationException(text));
             }
+        }
+
+        private bool _isRestoring;
+
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            if (change.Property != PagesProperty || _isRestoring) return;
+            _isRestoring = true;
+            try { SetCurrentValue(PagesProperty, change.OldValue); }
+            finally { _isRestoring = false; }
+            throw new InvalidOperationException("Direct assignment to NavigationPage.Pages is not supported. Use PushAsync, PopAsync, InsertPage, RemovePage, or ReplaceAsync to modify the navigation stack.");
         }
 
         private static Page Given(Page page, [CallerArgumentExpression(nameof(page))] string? name = null) => page ?? throw new ArgumentNullException(name);

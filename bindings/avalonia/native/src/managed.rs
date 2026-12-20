@@ -1413,10 +1413,7 @@ pub(crate) fn apply_change(owner: usize, change: i32, index: i32, count: i32, ta
                 }
             }
             3 if at + count <= held => items.move_range(at, count, usize::try_from(target).unwrap_or(0)),
-            4 => {
-                items.clear();
-                items.insert_range(0, new_items(owner, count));
-            }
+            4 => drop(items.replace_all(new_items(owner, count))),
             _ => {}
         });
     })
