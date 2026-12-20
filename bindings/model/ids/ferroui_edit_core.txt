@@ -920,3 +920,4 @@
 919	constructor ferroui_edit_core::TextViewPosition::value_default
 920	constructor ferroui_edit_core::editing::Selection::from_segments
 921	constructor ferroui_edit_core::editing::Selection::from_rectangle_segments
+922	method ferroui_edit_core::snippets::SnippetSession::active_elements

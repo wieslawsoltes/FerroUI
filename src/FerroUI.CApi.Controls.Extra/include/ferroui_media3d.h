@@ -282,6 +282,14 @@ FerroStatus ferro_mesh_geometry3_d_id(FerroHandle object, uint64_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_mesh_geometry3_d_version(FerroHandle object, uint64_t* out);
 
+// Calls `ferroui_media3d::MeshGeometry3D::texture_coordinates`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_mesh_geometry3_d_texture_coordinates(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_media3d::MeshGeometry3D::set_texture_coordinates`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_mesh_geometry3_d_set_texture_coordinates(FerroHandle object, FerroHandle value);
+
 // Calls `ferroui_media3d::MeshGeometry3D::mesh_data`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_mesh_geometry3_d_mesh_data(FerroHandle object, FerroHandle* out);

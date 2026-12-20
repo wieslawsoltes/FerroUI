@@ -72,10 +72,7 @@ namespace Avalonia.Animation.Easings
             fixed (byte* first = bytes) return FerroImports.Ease(first, length, progress);
         }
     }
-}
 
-namespace Avalonia.Animation.Easings
-{
     public partial class SpringEasing
     {
         internal override string FerroName => FormattableString.Invariant($"spring:{Mass},{Stiffness},{Damping},{InitialVelocity}");

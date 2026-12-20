@@ -79,12 +79,13 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_in_memory_translation_provider_is_empty(0, std::ptr::null_mut()) } < 0, "ferro_in_memory_translation_provider_is_empty");
     assert!(ferro_in_memory_translation_provider_clear(0) < 0, "ferro_in_memory_translation_provider_clear");
     assert!(unsafe { ferro_composite_translation_provider_with_failure_behavior(0, 0, std::ptr::null_mut()) } < 0, "ferro_composite_translation_provider_with_failure_behavior");
+    assert!(unsafe { ferro_composite_translation_provider_providers(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_composite_translation_provider_providers");
     assert!(unsafe { ferro_region_profile_for_culture(0, std::ptr::null_mut()) } < 0, "ferro_region_profile_for_culture");
-    assert!(unsafe { ferro_region_profile_for_region(std::ptr::null(), 1, 0, std::ptr::null_mut()) } < 0, "ferro_region_profile_for_region");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_region_profile_for_region(std::ptr::null(), 1, 0, std::ptr::null_mut()) } < 0, "ferro_region_profile_for_region");
     assert!(unsafe { ferro_translation_service_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_translation_service_new");
     assert!(unsafe { ferro_translation_service_with_options(0, 0, 0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_translation_service_with_options");
     assert!(unsafe { ferro_translation_service_cultures(0, std::ptr::null_mut()) } < 0, "ferro_translation_service_cultures");

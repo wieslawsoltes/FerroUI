@@ -757,14 +757,15 @@ fn generated_functions_10() {
     assert!(unsafe { ferro_weak_snippet_session_upgrade(0, std::ptr::null_mut()) } < 0, "ferro_weak_snippet_session_upgrade");
     assert!(unsafe { ferro_snippet_session_downgrade(0, std::ptr::null_mut()) } < 0, "ferro_snippet_session_downgrade");
     assert!(unsafe { ferro_snippet_session_link(0, zeroed(), std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_snippet_session_link");
+    assert!(unsafe { ferro_snippet_session_active_elements(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_snippet_session_active_elements");
     assert!(unsafe { ferro_snippet_session_get_active_element(0, 0, std::ptr::null_mut()) } < 0, "ferro_snippet_session_get_active_element");
     assert!(unsafe { ferro_snippet_session_replaceable_element(0, 0, std::ptr::null_mut()) } < 0, "ferro_snippet_session_replaceable_element");
     assert!(unsafe { ferro_snippet_session_fields(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_snippet_session_fields");
-    assert!(unsafe { ferro_snippet_session_named_anchor(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_snippet_session_named_anchor");
 }
 
 #[test]
 fn generated_functions_11() {
+    assert!(unsafe { ferro_snippet_session_named_anchor(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_snippet_session_named_anchor");
     assert!(unsafe { ferro_snippet_session_is_closed(0, std::ptr::null_mut()) } < 0, "ferro_snippet_session_is_closed");
     assert!(unsafe { ferro_snippet_session_is_insertion_completed(0, std::ptr::null_mut()) } < 0, "ferro_snippet_session_is_insertion_completed");
     assert!(unsafe { ferro_snippet_session_document(0, std::ptr::null_mut()) } < 0, "ferro_snippet_session_document");
@@ -828,11 +829,11 @@ fn generated_functions_11() {
     assert!(unsafe { ferro_rope_text_reader_read_block(0, std::ptr::null_mut(), 0, std::ptr::null_mut()) } < 0, "ferro_rope_text_reader_read_block");
     assert!(unsafe { ferro_rope_text_reader_read_chunk(0, std::ptr::null_mut()) } < 0, "ferro_rope_text_reader_read_chunk");
     assert!(unsafe { ferro_rope_text_reader_read_line(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_rope_text_reader_read_line");
-    assert!(unsafe { ferro_rope_text_reader_read_to_end_utf16(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_rope_text_reader_read_to_end_utf16");
 }
 
 #[test]
 fn generated_functions_12() {
+    assert!(unsafe { ferro_rope_text_reader_read_to_end_utf16(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_rope_text_reader_read_to_end_utf16");
     assert!(unsafe { ferro_rope_text_reader_read_to_end_utf16_view(0, std::ptr::null_mut()) } < 0, "ferro_rope_text_reader_read_to_end_utf16_view");
     assert!(unsafe { ferro_rope_text_reader_read_to_end(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_rope_text_reader_read_to_end");
     assert!(unsafe { ferro_rope_text_reader_into_utf8(0, std::ptr::null_mut()) } < 0, "ferro_rope_text_reader_into_utf8");

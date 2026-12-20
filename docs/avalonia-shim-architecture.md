@@ -310,11 +310,14 @@ To guarantee both **100.00% API surface coverage** AND **100% real execution** (
 | Struct | A struct with the layout of C | `Point`, `Color`, `Codepoint`, `PixelFormat` |
 | Inline | A class with such a struct in it | `KeyGesture` |
 | Owned | An object or a struct with a `FerroOwned`, the small object that has the handle and the finalizer. A struct nobody made has the default of FerroUI. What an unchanging value gives is made once | `FontFamily`, `BoxShadows`, `TransformOperations` |
+| Backed | An abstract class, and a class of the shim behind it that owns the object of FerroUI and has the members the abstract class leaves open | `TextLine` |
+| Measured | An object whose measures cross at once, as a struct it keeps | the lines of a text |
+| Temporary | A value of .NET that FerroUI gets an object of for one call: from a constructor, from its text, or from the items of a list | `Typeface`, `TextTrimming`, `TextDecorationCollection` |
 | Object | An object of the property system, which has its handle | `Visual`, `Geometry` |
 
 The finalizer of a `FerroOwned` releases the handle on a thread of its own, so a generated call keeps the owners alive until it returned. A call that takes an object reads its handle first, which may make the object, and then sends what .NET has set.
 
-`bind.json` says what names cannot: `members`, `owned`, `inline`, `handles` and `made` (an object that may be one of .NET), `converters`, `net` (members for types of .NET, with their body), and `calls` (functions the handwritten code uses, as `FerroAbi.ferro_...`).
+`bind.json` says what names cannot: `members`, `owned`, `inline`, `backed`, `temporary`, `texts`, `handles` and `made` (an object that may be one of .NET), `converters`, `net` (members for types of .NET, with their body), and `calls` (functions the handwritten code uses, as `FerroAbi.ferro_...`).
 
 **Plain members.** A member whose official code is a line without a branch over the public API (a constant, a cast, a call of another member, a property set from a parameter) is a fact as a default value is. `PlainCode` reads it from the official assembly, and writes it as C#. Anything with logic has no answer there: it is bound to FerroUI, linked from upstream, or written by hand. With the variable `GUESSED` set to a file the generator lists the members it has neither for.
 

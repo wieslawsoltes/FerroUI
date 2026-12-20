@@ -192,6 +192,10 @@ FerroStatus ferro_reactive_composite_disposable_clear(FerroHandle this);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_reactive_composite_disposable_contains(FerroHandle this, FerroHandle item, bool* out);
 
+// Calls `ferroui_reactive::disposables::CompositeDisposable::to_vec`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composite_disposable_to_vec(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_reactive::disposables::CompositeDisposable::is_read_only`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_reactive_composite_disposable_is_read_only(FerroHandle this, bool* out);
