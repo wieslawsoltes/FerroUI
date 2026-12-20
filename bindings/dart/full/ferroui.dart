@@ -462,7 +462,7 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = -7130281976017107715;
+const int _apiFingerprint = 4981396862085409226;
 const int _selectionFingerprint = 0;
 
 final _ferroEventValue =
@@ -2939,6 +2939,13 @@ extension type TextBlock._(int handle) implements Control {
   /// Inlines. Defines the `Inlines` property.
   String get inlines => _getString(handle, 415);
   set inlines(String value) => _setString(handle, 415, value);
+  /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the
+  /// text follows the text size and bold text settings of the system (WinUI's
+  /// `TextBlock.IsTextScaleFactorEnabled`,
+  /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+  /// with the class where the build looks properties up by name.
+  bool get isTextScaleFactorEnabled => _getBool(handle, 1162);
+  set isTextScaleFactorEnabled(bool value) => _setBool(handle, 1162, value);
   /// IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the text,
   /// read only.
   bool get isTextTrimmed => _getBool(handle, 503);
@@ -3201,6 +3208,13 @@ extension type TemplatedControl._(int handle) implements Control {
   /// Foreground. Defines the `Foreground` property.
   String get foreground => _getString(handle, 333);
   set foreground(String value) => _setString(handle, 333, value);
+  /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the
+  /// text follows the text size and bold text settings of the system (WinUI's
+  /// `Control.IsTextScaleFactorEnabled`,
+  /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+  /// with the class where the build looks properties up by name.
+  bool get isTextScaleFactorEnabled => _getBool(handle, 1162);
+  set isTextScaleFactorEnabled(bool value) => _setBool(handle, 1162, value);
   /// LetterSpacing. Defines the `LetterSpacing` property.
   double get letterSpacing => _getF64(handle, 568);
   set letterSpacing(double value) => _setF64(handle, 568, value);
@@ -3737,6 +3751,21 @@ extension type TextElement._(int handle) implements StyledElement {
   /// TextElement.Foreground (attached). Defines the `Foreground` property.
   static String getForeground(FerroObject target) => _getString(target.handle, 966);
   static void setForeground(FerroObject target, String value) => _setString(target.handle, 966, value);
+  /// TextElement.IsTextScaleFactorEnabled (attached). Defines the `IsTextScaleFactorEnabled`
+  /// property (WinUI's `TextElement.IsTextScaleFactorEnabled`,
+  /// `Control.IsTextScaleFactorEnabled`, ...): whether text follows the text size of the system
+  /// ([`IPlatformAccessibilitySettings::text_scale`]) and its bold text setting
+  /// ([`PlatformAccessibilityValues::bold_text_enabled`]). `true` by default and inherited, as
+  /// WinUI's (it inherits through `TextFormatting`), so `False` on a page or a control keeps
+  /// the text under it at the sizes and weights it sets (#1829). Registered on the first use of
+  /// an accessor of the property, and with the properties of the class where the build looks
+  /// properties up by name (`TypeInfo::LOOKUP_BY_NAME`), so that an application without text
+  /// scaling links none of it. [`IPlatformAccessibilitySettings::text_scale`]:
+  /// ferroui_base::platform::IPlatformAccessibilitySettings::text_scale
+  /// [`PlatformAccessibilityValues::bold_text_enabled`]:
+  /// ferroui_base::platform::PlatformAccessibilityValues::bold_text_enabled
+  static bool getIsTextScaleFactorEnabled(FerroObject target) => _getBool(target.handle, 1163);
+  static void setIsTextScaleFactorEnabled(FerroObject target, bool value) => _setBool(target.handle, 1163, value);
   /// TextElement.Language (attached). The inherited text language, a locale. Markup accepts a
   /// BCP-47 language tag (an IETF tag, as for a culture), and an empty tag (the invariant
   /// culture, the unknown locale `und`) resolves to the preferred application language when
@@ -5029,6 +5058,13 @@ extension type ContentPresenter._(int handle) implements Control {
   /// HorizontalContentAlignment. Defines the `HorizontalContentAlignment` property.
   HorizontalAlignment get horizontalContentAlignment => HorizontalAlignment(_getI64(handle, 381));
   set horizontalContentAlignment(HorizontalAlignment value) => _setI64(handle, 381, value.value);
+  /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the
+  /// text follows the text size and bold text settings of the system (WinUI's
+  /// `ContentPresenter.IsTextScaleFactorEnabled`,
+  /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+  /// with the class where the build looks properties up by name.
+  bool get isTextScaleFactorEnabled => _getBool(handle, 1162);
+  set isTextScaleFactorEnabled(bool value) => _setBool(handle, 1162, value);
   /// LetterSpacing. Defines the `LetterSpacing` property.
   double get letterSpacing => _getF64(handle, 568);
   set letterSpacing(double value) => _setF64(handle, 568, value);
@@ -5943,9 +5979,11 @@ extension type IconElement._(int handle) implements TemplatedControl {
 /// in the WinUI theme), set by the theme, where WinUI takes it from the default font of a font
 /// icon. The font is not bundled: off Windows an application supplies a symbol font and sets
 /// `SymbolThemeFontFamily` or the icon's `FontFamily` (docs/porting/winui-controls.md, section
-/// 5.2). The WinUI theme has the template; the Fluent and Simple themes have none. Missing
-/// (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled` (FerroUI has no text
-/// scale factor).
+/// 5.2). The WinUI theme has the template; the Fluent and Simple themes have none.
+/// `IsTextScaleFactorEnabled` is the property of the control
+/// ([`TemplatedControl::is_text_scale_factor_enabled_property`]); as in WinUI, the glyph keeps
+/// its size and weight with the text size and bold text settings of the system: the text part
+/// of the template has text scaling off (`CFontIcon::ApplyTemplate`, #1829).
 extension type FontIcon._(int handle) implements IconElement {
   static const int typeId = 134;
   factory FontIcon() => FontIcon._(_create(typeId));
@@ -5975,8 +6013,7 @@ extension type IconSource._(int handle) implements FerroObject {
   set foreground(String value) => _setString(handle, 333, value);
 }
 
-/// The description of a [`FontIcon`] (WinUI's `FontIconSource`). Missing
-/// (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled`.
+/// The description of a [`FontIcon`] (WinUI's `FontIconSource`).
 extension type FontIconSource._(int handle) implements IconSource {
   static const int typeId = 135;
   factory FontIconSource() => FontIconSource._(_create(typeId));
@@ -5997,6 +6034,11 @@ extension type FontIconSource._(int handle) implements IconSource {
   /// Glyph. Defines the `Glyph` property.
   String get glyph => _getString(handle, 346);
   set glyph(String value) => _setString(handle, 346, value);
+  /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: the value of
+  /// the property of the icons the source makes (WinUI's
+  /// `FontIconSource.IsTextScaleFactorEnabled`). `true` by default.
+  bool get isTextScaleFactorEnabled => _getBool(handle, 1162);
+  set isTextScaleFactorEnabled(bool value) => _setBool(handle, 1162, value);
   /// MirroredWhenRightToLeft. Defines the `MirroredWhenRightToLeft` property.
   bool get mirroredWhenRightToLeft => _getBool(handle, 624);
   set mirroredWhenRightToLeft(bool value) => _setBool(handle, 624, value);
@@ -9914,6 +9956,13 @@ extension type RichTextBlock._(int handle) implements Control {
   set foreground(String value) => _setString(handle, 333, value);
   /// HasOverflowContent.
   bool get hasOverflowContent => _getBool(handle, 362);
+  /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the
+  /// text follows the text size and bold text settings of the system (WinUI's
+  /// `RichTextBlock.IsTextScaleFactorEnabled`,
+  /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+  /// with the class where the build looks properties up by name.
+  bool get isTextScaleFactorEnabled => _getBool(handle, 1162);
+  set isTextScaleFactorEnabled(bool value) => _setBool(handle, 1162, value);
   /// IsTextSelectionEnabled.
   bool get isTextSelectionEnabled => _getBool(handle, 502);
   set isTextSelectionEnabled(bool value) => _setBool(handle, 502, value);
