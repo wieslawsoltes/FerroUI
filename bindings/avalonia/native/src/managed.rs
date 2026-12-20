@@ -1386,8 +1386,6 @@ ferroui_base::ferro_thread_local! {
     static ITEMS: RefCell<Addresses<Rc<FerroList<ManagedItem>>>> = RefCell::new(Addresses::default());
     /// The items that leave with the change .NET tells now, by their owner.
     static LEAVING: RefCell<Addresses<Vec<ManagedItem>>> = RefCell::new(Addresses::default());
-    /// The controls in an update of .NET, with the items that were selected before the first new list of it: FerroUI decides at the end.
-    static UPDATING: RefCell<Addresses<Option<Vec<ManagedItem>>>> = RefCell::new(Addresses::default());
     static NEXT_ITEM: Cell<i64> = const { Cell::new(0) };
     static KEPT: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
     /// Where the item was that was looked for last.
@@ -1423,18 +1421,6 @@ pub(crate) fn change_items(owner: usize, items: Option<Rc<FerroList<ManagedItem>
         });
         change();
     });
-}
-
-/// A control of .NET begins an update, or ends it with `end`; what leaves with a new list of the update leaves at its end.
-pub(crate) fn update_items(owner: usize, begins: bool, end: impl FnOnce()) {
-    if begins {
-        UPDATING.with(|all| all.borrow_mut().insert(owner, None));
-        return end();
-    }
-    match UPDATING.with(|all| all.borrow_mut().remove(&owner)).flatten() {
-        Some(leaving) => while_leaving(owner, leaving, end),
-        None => end(),
-    }
 }
 
 fn while_leaving(owner: usize, leaving: Vec<ManagedItem>, change: impl FnOnce()) {
@@ -1477,13 +1463,6 @@ pub extern "C" fn ferro_avalonia_items_changed(
     let key = owner_of(&object);
     let kept = KEPT.with(RefCell::take);
     let selected = if change >= 4 && items_of(key).is_some() { selected_items(&object) } else { Vec::new() };
-    if change >= 4 {
-        UPDATING.with(|all| {
-            if let Some(first @ None) = all.borrow_mut().get_mut(&key) {
-                *first = Some(selected.clone());
-            }
-        });
-    }
     if change != 5 && items_of(key).is_some() {
         return change_list(key, (change, index, count, target), object.is::<SelectingItemsControl>().then_some((selected, kept)));
     }
