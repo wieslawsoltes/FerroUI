@@ -1346,6 +1346,8 @@ namespace Avalonia.Controls.Primitives
     /// </summary>
     public partial class TemplatedControl
     {
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (IsOfApplication((Action<TemplateAppliedEventArgs>)OnApplyTemplate) ? FerroHooks.Template : 0);
+
         private Control? _templateChild;
         private INameScope? _templateScope;
 

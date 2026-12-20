@@ -683,8 +683,12 @@ pub unsafe extern "C" fn ferro_avalonia_initialized(object: *const FerroObject) 
     status_of(|| element.initialize_if_needed())
 }
 
-/// Forgets the .NET object of an element: called when .NET releases its handle.
-pub(crate) fn forget(object: &FerroObject) {
+/// Forgets the .NET object of an element, whose weak `GCHandle` is `data`: called when .NET releases the handle of it. An element
+/// that was shown on after its object was gone may have another one by now, which stays.
+pub(crate) fn forget(object: &FerroObject, data: *mut c_void) {
+    if data.is_null() || record_of(object).is_none_or(|record| record.data.get() != data) {
+        return;
+    }
     let address = address_of(object);
     take_record(object);
     OWNERS.with(|owners| owners.borrow_mut().remove(&address));
@@ -1488,4 +1492,29 @@ pub unsafe extern "C" fn ferro_avalonia_scroll_info(handle: FerroHandle, out: *m
 /// The elements with subscriptions, the templates and the lists of items that are alive.
 pub(crate) fn alive() -> (usize, usize, usize) {
     (SUBSCRIPTIONS.with(|all| all.borrow().len()), TEMPLATES.with(|all| all.borrow().len()), ITEMS.with(|all| all.borrow().len()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ferroui_capi::{ferro_create, ferro_init, ferro_retain, ferro_type_id};
+
+    #[test]
+    fn the_second_object_of_an_element_stays_when_the_first_is_released() {
+        assert_eq!(ferro_init(), FERRO_OK);
+        // SAFETY: the name has its length.
+        let element = ferro_create(unsafe { ferro_type_id(c"Border".as_ptr(), 6) });
+        let (first, second) = (8 as *mut c_void, 16 as *mut c_void);
+        assert_eq!(ferro_avalonia_managed_attach(element, first, 0), FERRO_OK);
+        assert_eq!(ferro_retain(element), FERRO_OK);
+        // The first object is gone, and .NET asks for the element again before the release of the first is drained.
+        assert_eq!(ferro_avalonia_managed_attach(element, second, 0), FERRO_OK);
+        // SAFETY: one handle and its object.
+        assert_eq!(unsafe { crate::ferro_avalonia_batch_release(&element, &first, 1) }, 1);
+        assert_eq!(ferro_avalonia_managed_data(element), second);
+        let object = object_of(element).unwrap();
+        // SAFETY: as above.
+        assert_eq!(unsafe { crate::ferro_avalonia_batch_release(&element, &second, 1) }, 1);
+        assert!(record_of(&object).is_none());
+    }
 }

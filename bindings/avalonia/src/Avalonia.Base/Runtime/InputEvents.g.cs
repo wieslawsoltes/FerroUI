@@ -32,28 +32,9 @@ namespace Avalonia.Input
             ContextCanceledEvent,
         ];
 
-        /// <summary>The members an event of the input calls, for the overrides of a class.</summary>
-        private static readonly (string Name, System.Type Args)[] s_inputMembers =
-        [
-            (nameof(OnGettingFocus), typeof(FocusChangingEventArgs)),
-            (nameof(OnLosingFocus), typeof(FocusChangingEventArgs)),
-            (nameof(OnGotFocus), typeof(FocusChangedEventArgs)),
-            (nameof(OnLostFocus), typeof(FocusChangedEventArgs)),
-            (nameof(OnKeyDown), typeof(KeyEventArgs)),
-            (nameof(OnKeyUp), typeof(KeyEventArgs)),
-            (nameof(OnTextInput), typeof(TextInputEventArgs)),
-            (nameof(OnPointerEntered), typeof(PointerEventArgs)),
-            (nameof(OnPointerExited), typeof(PointerEventArgs)),
-            (nameof(OnPointerMoved), typeof(PointerEventArgs)),
-            (nameof(OnPointerPressed), typeof(PointerPressedEventArgs)),
-            (nameof(OnPointerReleased), typeof(PointerReleasedEventArgs)),
-            (nameof(OnPointerCaptureLost), typeof(PointerCaptureLostEventArgs)),
-            (nameof(OnPointerWheelChanged), typeof(PointerWheelEventArgs)),
-            (nameof(OnTapped), typeof(TappedEventArgs)),
-            (nameof(OnRightTapped), typeof(TappedEventArgs)),
-            (nameof(OnDoubleTapped), typeof(TappedEventArgs)),
-            (nameof(OnHolding), typeof(HoldingRoutedEventArgs)),
-        ];
+        /// <summary>Whether the class is one of an application that overrides a member of the input.</summary>
+        private bool OverridesInput() =>
+            IsOfApplication((System.Action<FocusChangingEventArgs>)OnGettingFocus) || IsOfApplication((System.Action<FocusChangingEventArgs>)OnLosingFocus) || IsOfApplication((System.Action<FocusChangedEventArgs>)OnGotFocus) || IsOfApplication((System.Action<FocusChangedEventArgs>)OnLostFocus) || IsOfApplication((System.Action<KeyEventArgs>)OnKeyDown) || IsOfApplication((System.Action<KeyEventArgs>)OnKeyUp) || IsOfApplication((System.Action<TextInputEventArgs>)OnTextInput) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerEntered) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerExited) || IsOfApplication((System.Action<PointerEventArgs>)OnPointerMoved) || IsOfApplication((System.Action<PointerPressedEventArgs>)OnPointerPressed) || IsOfApplication((System.Action<PointerReleasedEventArgs>)OnPointerReleased) || IsOfApplication((System.Action<PointerCaptureLostEventArgs>)OnPointerCaptureLost) || IsOfApplication((System.Action<PointerWheelEventArgs>)OnPointerWheelChanged) || IsOfApplication((System.Action<TappedEventArgs>)OnTapped) || IsOfApplication((System.Action<TappedEventArgs>)OnRightTapped) || IsOfApplication((System.Action<TappedEventArgs>)OnDoubleTapped) || IsOfApplication((System.Action<HoldingRoutedEventArgs>)OnHolding);
 
         private static void AddOwnClassHandlers()
         {
@@ -177,17 +158,6 @@ namespace Avalonia
             "ScrollBar" => ["IsExpanded", "Visibility", "ViewportSize", "AllowAutoHide", "IsVisible"],
             "Window" => ["WindowState"],
             "WindowBase" => ["IsActive"],
-            _ => null,
-        };
-    }
-
-    /// <summary>The members of a class FerroUI calls where an application overrides them.</summary>
-    internal static class ElementMembers
-    {
-        public static string[]? Of(string type) => type switch
-        {
-            "Button" => ["OnClick", "OpenFlyout", "CloseFlyout", "OnFlyoutOpened", "OnFlyoutClosed"],
-            "ToggleButton" => ["Toggle"],
             _ => null,
         };
     }

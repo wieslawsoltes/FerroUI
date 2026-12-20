@@ -223,13 +223,7 @@ namespace Avalonia.Input
             FerroElementBridge.SetClassInputInterest(s_classInterest, s_finishInterest);
         }
 
-        /// <summary>Whether a class of an application overrides a member of the input.</summary>
-        internal static bool OverridesInput(Type type)
-        {
-            foreach (var (name, args) in s_inputMembers)
-                if (Overrides(type, name, args)) return true;
-            return false;
-        }
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (OverridesInput() ? FerroHooks.Input : 0);
 
         public bool Focus(NavigationMethod method = NavigationMethod.Unspecified, KeyModifiers keyModifiers = KeyModifiers.None)
             => FerroElementBridge.Focus(EnsureElement(), (int)method, (int)keyModifiers);

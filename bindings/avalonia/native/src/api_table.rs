@@ -40,7 +40,7 @@ use crate::{
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 7;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 8;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -235,7 +235,7 @@ pub struct FerroAvaloniaApiTable {
     pub ctx_pop: extern "C" fn(i64) -> FerroStatus,
 
     // v4: Batched handle release (drains GC-finalized handles + transform caches in 1 call)
-    pub batch_release: unsafe extern "C" fn(*const FerroHandle, i64) -> i64,
+    pub batch_release: unsafe extern "C" fn(*const FerroHandle, *const *mut c_void, i64) -> i64,
 
     // v5: gradient fills of the shapes a control draws itself, and the pending layout of a root
     pub element_update_layout: extern "C" fn(FerroHandle) -> FerroStatus,

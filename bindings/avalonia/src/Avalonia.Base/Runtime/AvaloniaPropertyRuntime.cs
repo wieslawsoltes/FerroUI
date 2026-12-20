@@ -292,26 +292,32 @@ namespace Avalonia
         /// was not asked, and the version the answers are of.</summary>
         private protected long[] _answers = [];
         private protected uint _version;
-        private bool _isHeard;
+        private volatile bool _isHeard;
         private const long Known = 1L << 33, Validated = 1L << 34;
 
         /// <summary>Somebody who asks for the changes of the property on all objects listens to them, as far as this property knows.</summary>
         private protected void Heard()
         {
             if (_isHeard) return;
-            (_isHeard, _answers) = (true, []);
+            // Any thread: the one of the interface may ask, or tell FerroUI, at the same time. It looks at the mark after it wrote, this one
+            // after the mark.
+            _isHeard = true;
+            System.Threading.Interlocked.MemoryBarrier();
+            _answers = [];
             if (_isUnheard) FerroChanges.Heard(_slot.Address);
         }
 
         /// <summary>FerroUI was told that some classes do not hear the property.</summary>
-        private bool _isUnheard;
+        private volatile bool _isUnheard;
 
         /// <summary>A change came that nobody who listens to the object hears: FerroUI keeps those of the class to itself when nobody else does.</summary>
         internal void ComesUnheard(AvaloniaObject target, int type)
         {
-            if (_isHeard || NeedsSync || IsHeardBy(target.GetType())) return;
+            if (_isHeard || NeedsSync || IsHeardBy(target)) return;
             _isUnheard = true;
             FerroChanges.Unheard(_slot.Address, (uint)type);
+            System.Threading.Interlocked.MemoryBarrier();
+            if (_isHeard) FerroChanges.Heard(_slot.Address);
         }
 
         /// <summary>What a change has an effect on when nobody hears it, negative when somebody does.</summary>
@@ -325,27 +331,30 @@ namespace Avalonia
         private long Ask(AvaloniaObject target, nint address, int type)
         {
             ref readonly var slot = ref Slot;
-            long answer = _isHeard || NeedsSync || IsHeardBy(target.GetType()) ? -1 : FerroChanges.Quiet(address, slot.Address, slot.Kind);
+            long answer = _isHeard || NeedsSync || IsHeardBy(target) ? -1 : FerroChanges.Quiet(address, slot.Address, slot.Kind);
             // What FerroUI refuses, a property of .NET refuses before: one that does not leaves it to FerroUI.
             if (answer >= 0) answer = (answer & Validated) != 0 && !IsValidated ? -1 : answer | Known;
-            if (_version != FerroChanges.Version) (_version, _answers) = (FerroChanges.Version, []);
-            if (_answers.Length <= type) Array.Resize(ref _answers, type + 16);
-            return _answers[type] = answer;
+            var answers = _answers;
+            if (_version != FerroChanges.Version) (_version, answers) = (FerroChanges.Version, []);
+            if (answers.Length <= type) Array.Resize(ref answers, type + 16);
+            answers[type] = answer;
+            _answers = answers;
+            System.Threading.Interlocked.MemoryBarrier();
+            if (!_isHeard) return answer;
+            _answers = [];
+            return -1;
         }
 
         private protected virtual bool IsValidated => false;
 
-        /// <summary>Whether a class reacts to a change itself: one of an application does when it overrides the member for that.</summary>
-        private bool IsHeardBy(Type type)
+        /// <summary>Whether the class of an object reacts to a change itself: one of an application does when it overrides the member for that.</summary>
+        private bool IsHeardBy(AvaloniaObject target)
         {
-            const System.Reflection.BindingFlags Declared = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
-            for (var t = type; t != null && t != typeof(AvaloniaObject); t = t.BaseType)
-                if (OwnAssemblies.Contains(t))
-                {
-                    foreach (var own in t.GetCustomAttributes(typeof(FerroHearsAttribute), false))
+            if (target.HearsInApplication) return true;
+            for (var type = target.GetType(); type != null && type != typeof(AvaloniaObject); type = type.BaseType)
+                if (OwnAssemblies.Contains(type))
+                    foreach (var own in type.GetCustomAttributes(typeof(FerroHearsAttribute), false))
                         if (((FerroHearsAttribute)own).Hears(_name)) return true;
-                }
-                else if (t.GetMethod("OnPropertyChanged", Declared) != null || t.GetMethod("OnPropertyChangedCore", Declared) != null) return true;
             return false;
         }
 

@@ -197,6 +197,10 @@ namespace Avalonia.Layout
 
         protected virtual void OnMeasureInvalidated() { }
 
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
+            | (IsOfApplication((Func<Size, Size>)MeasureOverride) ? FerroHooks.Measure : 0) | (IsOfApplication((Func<Size, Size>)ArrangeOverride) ? FerroHooks.Arrange : 0)
+            | (IsOfApplication((Action)OnMeasureInvalidated) ? FerroHooks.MeasureInvalidated : 0);
+
         private protected override void OnElementMeasureInvalidated() => OnMeasureInvalidated();
 
         protected override void OnAttachedToVisualTreeCore(VisualTreeAttachmentEventArgs e) => base.OnAttachedToVisualTreeCore(e);
