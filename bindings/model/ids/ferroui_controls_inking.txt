@@ -322,8 +322,8 @@
 321	constructor ferroui_controls_inking::InkToolbarMenuButtonAutomationPeer::new
 322	constructor ferroui_controls_inking::InkToolbarFlyoutItemAutomationPeer::new
 323	constructor ferroui_controls_inking::InkToolbarStrokeWidthSliderAutomationPeer::new
-324	method ferroui_controls_inking::InkError::to_string
-325	enum ferroui_controls_inking::CoreInputDeviceTypes
+324	enum ferroui_controls_inking::CoreInputDeviceTypes
+325	method ferroui_controls_inking::InkError::to_string
 326	method ferroui_controls_inking::InkStrokeBuilder::create_stroke
 327	method ferroui_controls_inking::InkStrokeBuilder::create_stroke_from_ink_points
 328	method ferroui_controls_inking::InkPresenter::input_device_types

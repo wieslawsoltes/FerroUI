@@ -25,6 +25,7 @@ import FerroLean.Src.FerroUIControls.CommandBarFlyout
 import FerroLean.Src.FerroUIControls.CommandBarFlyoutFiles
 import FerroLean.Src.FerroUIControls.Converters
 import FerroLean.Src.FerroUIControls.ConvertersFiles
+import FerroLean.Src.FerroUIControls.DataTransferManager
 import FerroLean.Src.FerroUIControls.DateTimePickers
 import FerroLean.Src.FerroUIControls.DateTimePickersFiles
 import FerroLean.Src.FerroUIControls.Diagnostics

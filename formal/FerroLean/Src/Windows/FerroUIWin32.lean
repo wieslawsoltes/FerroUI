@@ -15,6 +15,7 @@ import FerroLean.Src.Windows.FerroUIWin32.OsSettings
 import FerroLean.Src.Windows.FerroUIWin32.Root
 import FerroLean.Src.Windows.FerroUIWin32.RootFilesPart01
 import FerroLean.Src.Windows.FerroUIWin32.RootFilesPart02
+import FerroLean.Src.Windows.FerroUIWin32.Share
 import FerroLean.Src.Windows.FerroUIWin32.Vulkan
 import FerroLean.Src.Windows.FerroUIWin32.VulkanFiles
 import FerroLean.Src.Windows.FerroUIWin32.WinRt
