@@ -1684,8 +1684,12 @@ namespace Avalonia.Interactivity
         {
             if (e?.RoutedEvent is null) return;
             e.Source ??= this;
-            if (e.RoutedEvent.InputKind >= 0 && RaiseInput(e)) return;
-            if (!e.RoutedEvent.IsHeard) return;
+            var routed = e.RoutedEvent;
+            bool isHeardInFerro = routed.IsHeardInFerro;
+            if (!isHeardInFerro && !routed.IsHeard) return;
+            // One FerroUI alone listens to has no number yet.
+            if (isHeardInFerro) routed.Listen(inClass: false);
+            if (routed.InputKind >= 0 && RaiseInput(e) || !routed.IsHeard) return;
             if (e.RoutedEvent.RoutingStrategies == RoutingStrategies.Direct && (_handlers is null || !_handlers.ContainsKey(e.RoutedEvent)))
             {
                 e.Route = RoutingStrategies.Direct;

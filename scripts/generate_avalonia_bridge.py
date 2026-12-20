@@ -260,11 +260,14 @@ def rust_events(table: dict) -> str:
     out += ["}", ""]
     out += [f"pub const {event['name'].upper()}: i32 = {i};" for i, event in enumerate(events)]
     out += ["", "const ROUTES: RoutingStrategies = RoutingStrategies::DIRECT.union(RoutingStrategies::TUNNEL).union(RoutingStrategies::BUBBLE);",
+            "", "/// The handler .NET has for its own listeners says nothing about those of FerroUI.", "pub(crate) fn uncounted(event: RoutedEvent) {",
+            "    event.listeners().set(event.listeners().get().saturating_sub(1));", "}",
             "", "/// Has the event `kind` call .NET on every element of a route that asks for it.", "pub(crate) fn listen(kind: i32) {", "    match kind {"]
     for event in events:
         name = event["name"]
         out += [f"        {name.upper()} => {{", f"            let event = {event.get('owner', 'InputElement')}::{name}_event();",
                 f"            event.add_class_handler_untyped(Interactive::TYPE, |target, args| route_step(target, args, {name.upper()}), ROUTES, true).detach();",
+                "            uncounted(event.as_routed_event());",
                 f"            event.route_finished().subscribe(|args| route_finished(args, {name.upper()})).detach();", "        }"]
     out += ["        _ => {}", "    }", "}", ""]
     for event in members:

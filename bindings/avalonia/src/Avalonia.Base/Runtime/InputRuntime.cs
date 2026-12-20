@@ -35,14 +35,38 @@ namespace Avalonia.Interactivity
         internal static RoutedEvent Plain(int kind) => s_plain[kind - PlainEvents];
 
         /// <summary>The arguments of an event that says nothing but that it happens, by their class: what makes them of the event and its source.</summary>
-        private static readonly Dictionary<Type, Func<RoutedEvent, object?, RoutedEventArgs>> s_plainArgs = new()
+        private static readonly Dictionary<Type, PlainArgs> s_plainArgs = new()
         {
-            [typeof(RoutedEventArgs)] = static (routedEvent, source) => new RoutedEventArgs(routedEvent, source),
-            [typeof(CancelRoutedEventArgs)] = static (routedEvent, source) => new CancelRoutedEventArgs(routedEvent, source),
+            [typeof(RoutedEventArgs)] = static (routedEvent, source, in _) => new RoutedEventArgs(routedEvent, source),
+            [typeof(CancelRoutedEventArgs)] = static (routedEvent, source, in _) => new CancelRoutedEventArgs(routedEvent, source),
+            [typeof(SwipeGestureEventArgs)] = static (_, source, in input) => new SwipeGestureEventArgs(input.Count, new Vector(input.DeltaX, input.DeltaY), new Vector(input.X, input.Y)) { Source = source },
+            [typeof(SwipeGestureEndedEventArgs)] = static (_, source, in input) => new SwipeGestureEndedEventArgs(input.Count, new Vector(input.X, input.Y)) { Source = source },
         };
 
-        internal static void AddPlainArgs<T>(Func<RoutedEvent, object?, T> make) where T : RoutedEventArgs => s_plainArgs[typeof(T)] = make;
-        internal RoutedEventArgs MakePlainArgs(object? source) => s_plainArgs[_eventArgsType](this, source);
+        private delegate RoutedEventArgs PlainArgs(RoutedEvent routedEvent, object? source, in FerroInputEvent input);
+
+        internal static void AddPlainArgs<T>(Func<RoutedEvent, object?, T> make) where T : RoutedEventArgs => s_plainArgs[typeof(T)] = (routedEvent, source, in _) => make(routedEvent, source);
+        internal RoutedEventArgs MakePlainArgs(object? source, in FerroInputEvent input) => s_plainArgs[_eventArgsType](this, source, in input);
+
+        /// <summary>Where FerroUI has the number of its own handlers of the event; null where it has no such event.</summary>
+        private unsafe uint* _listeners;
+        private bool _isKnown;
+
+        /// <summary>Whether FerroUI itself listens to the event: one .NET raises has to reach it, and nobody is called where nobody does.</summary>
+        internal unsafe bool IsHeardInFerro
+        {
+            get
+            {
+                if (!_isKnown && FerroNative.IsAvailable)
+                {
+                    _isKnown = true;
+                    if (FerroEventId > 0 && OwnAssemblies.Contains(_ownerType))
+                        fixed (byte* owner = FerroBound.Utf8(_ownerType.Name, stackalloc byte[128], out long ownerLength), name = FerroBound.Utf8(_name, stackalloc byte[128], out long length))
+                            _listeners = FerroImports.EventListeners(owner, ownerLength, name, length);
+                }
+                return _listeners != null && *_listeners != 0;
+            }
+        }
 
         /// <summary>The event comes from a change .NET sees itself.</summary>
         internal void KeepManaged() => _inputKind = NotRouted;
@@ -371,7 +395,7 @@ namespace Avalonia.Input
                     e = SpinArgs!(input.Count, input.Button != 0);
                     break;
                 case >= (FerroInput)RoutedEvent.PlainEvents:
-                    e = RoutedEvent.Plain(input.Kind).MakePlainArgs(source);
+                    e = RoutedEvent.Plain(input.Kind).MakePlainArgs(source, in input);
                     e.Sequence = input.Sequence;
                     return e;
                 case FerroInput.ContextRequested when input.HasPosition == 0:
@@ -451,6 +475,12 @@ namespace Avalonia.Input
                     break;
                 case ContextRequestedEventArgs:
                     break;
+                case SwipeGestureEventArgs swipe:
+                    (input.Count, input.DeltaX, input.DeltaY, input.X, input.Y) = (swipe.Id, swipe.Delta.X, swipe.Delta.Y, swipe.Velocity.X, swipe.Velocity.Y);
+                    break;
+                case SwipeGestureEndedEventArgs swipe:
+                    (input.Count, input.X, input.Y) = (swipe.Id, swipe.Velocity.X, swipe.Velocity.Y);
+                    break;
                 case VectorEventArgs vector when kind is FerroInput.DragStarted or FerroInput.DragDelta or FerroInput.DragCompleted:
                     (input.X, input.Y) = (vector.Vector.X, vector.Vector.Y);
                     break;
@@ -465,7 +495,8 @@ namespace Avalonia.Input
             try
             {
                 if (!FerroElementBridge.RaiseInput(EnsureElement(handle), ref input, text, root?.FerroHandle ?? 0)) return false;
-                e.Handled = input.Handled != 0;
+                e.Handled = (input.Handled & 1) != 0;
+                if ((input.Handled & 2) != 0 && e is CancelRoutedEventArgs announced) announced.Cancel = true;
             }
             finally
             {
