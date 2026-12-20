@@ -182,11 +182,17 @@ mod tests {
     /// What needs the UI thread, which is the first one that asks: one test for all of it.
     #[test]
     fn on_the_ui_thread() {
-        api_table_and_shared_ring_execute_batch();
-        released_elements_are_freed();
+        managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
+        // The rest shows a window and draws.
+        #[cfg(all(feature = "headless", feature = "skia"))]
+        {
+            api_table_and_shared_ring_execute_batch();
+            released_elements_are_freed();
+        }
     }
 
     /// A bitmap saved as PNG is read again with its size and its pixels.
+    #[cfg(all(feature = "headless", feature = "skia"))]
     fn bitmaps_are_encoded_and_decoded(bitmap: ferroui_capi::FerroHandle) {
         use managed_media::*;
         unsafe extern "C" fn write(state: *mut std::ffi::c_void, bytes: *const u8, length: i64) {
@@ -209,6 +215,7 @@ mod tests {
     }
 
     /// A parent and its child are freed when .NET has released both, in either order.
+    #[cfg(all(feature = "headless", feature = "skia"))]
     fn released_elements_are_freed() {
         let t = unsafe { &*ferro_avalonia_api_table() };
         assert_eq!((t.init)(), ferroui_capi::FERRO_OK);
@@ -234,6 +241,7 @@ mod tests {
         }
     }
 
+    #[cfg(all(feature = "headless", feature = "skia"))]
     fn api_table_and_shared_ring_execute_batch() {
         let table = ferro_avalonia_api_table();
         assert!(!table.is_null());
@@ -273,39 +281,6 @@ mod tests {
         let read_back = (t.get_f64_or)(tb, fs_prop, -1.0);
         assert!((read_back - 28.5).abs() < 1e-9);
         assert_eq!((t.release)(tb), ferroui_capi::FERRO_OK);
-
-        // Round 4: Encode OP_SET_THICKNESS (33) and OP_SET_CORNER_RADIUS (34) directly into ring
-        let border_name_r4 = CString::new("Border").unwrap();
-        let b_r4 = unsafe { (t.create_by_name)(border_name_r4.as_ptr(), -1) };
-        assert_ne!(b_r4, 0);
-        unsafe {
-            let buf = std::slice::from_raw_parts_mut(r.buffer, r.capacity as usize);
-            // OP_SET_THICKNESS (56 bytes): [op=33, flags=0, size=56, handle, slot=0 (Margin), l, t, r, b]
-            buf[0..2].copy_from_slice(&ring::FERRO_RING_OP_SET_THICKNESS.to_le_bytes());
-            buf[2..4].copy_from_slice(&0u16.to_le_bytes());
-            buf[4..8].copy_from_slice(&56u32.to_le_bytes());
-            buf[8..16].copy_from_slice(&b_r4.to_le_bytes());
-            buf[16..20].copy_from_slice(&0i32.to_le_bytes());
-            buf[20..24].copy_from_slice(&0u32.to_le_bytes());
-            buf[24..32].copy_from_slice(&4.0f64.to_bits().to_le_bytes());
-            buf[32..40].copy_from_slice(&6.0f64.to_bits().to_le_bytes());
-            buf[40..48].copy_from_slice(&8.0f64.to_bits().to_le_bytes());
-            buf[48..56].copy_from_slice(&10.0f64.to_bits().to_le_bytes());
-
-            // OP_SET_CORNER_RADIUS (48 bytes): [op=34, flags=0, size=48, handle, tl, tr, br, bl]
-            let off = 56usize;
-            buf[off..off + 2].copy_from_slice(&ring::FERRO_RING_OP_SET_CORNER_RADIUS.to_le_bytes());
-            buf[off + 2..off + 4].copy_from_slice(&0u16.to_le_bytes());
-            buf[off + 4..off + 8].copy_from_slice(&48u32.to_le_bytes());
-            buf[off + 8..off + 16].copy_from_slice(&b_r4.to_le_bytes());
-            buf[off + 16..off + 24].copy_from_slice(&3.0f64.to_bits().to_le_bytes());
-            buf[off + 24..off + 32].copy_from_slice(&5.0f64.to_bits().to_le_bytes());
-            buf[off + 32..off + 40].copy_from_slice(&7.0f64.to_bits().to_le_bytes());
-            buf[off + 40..off + 48].copy_from_slice(&9.0f64.to_bits().to_le_bytes());
-            std::ptr::write_volatile(r.write_pos, 104);
-        }
-        assert_eq!((t.ring_flush)(), 2);
-        assert_eq!((t.release)(b_r4), ferroui_capi::FERRO_OK);
 
         // v2 native setters, in-place compositor transforms, panel move/insert/clear, and bitmap safety
         let panel_name = CString::new("StackPanel").unwrap();

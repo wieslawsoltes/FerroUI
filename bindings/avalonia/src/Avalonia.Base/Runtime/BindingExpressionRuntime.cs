@@ -190,7 +190,7 @@ namespace Avalonia.Data
                     _anchor = of.DefaultAnchor?.Target as StyledElement;
                     break;
                 case TemplateBinding of:
-                    if (of.Property != null) _path = new BindingSteps([new BindingStep { Kind = StepKind.Property, Name = of.Property.Name, Info = of.Property, Accessors = PropertyAccessor.Of }]);
+                    if (of.Property != null) _path = of.Property.Path.Built;
                     _relative = new RelativeSource(RelativeSourceMode.TemplatedParent);
                     (_converter, _parameter, _culture, _format) = (of.Converter, of.ConverterParameter, of.ConverterCulture, of.StringFormat);
                     (mode, _priority) = (of.Mode == BindingMode.Default ? BindingMode.OneWay : of.Mode, priority ?? BindingPriority.Template);
