@@ -60819,6 +60819,24 @@
       "pattern": "^haptics = \\[\\\"ferroui-desktop\\?/haptics\\\", \\\"ferroui-browser\\?/haptics\\\"\\]",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.Haptics.browser_perform_answers_vibrator",
       "description": "The facade forwards the opt-in haptics of the desktop and the browser."
+    },
+    {
+      "id": "src.ferro_ui_base.data_package_property_set",
+      "file": "src/FerroUI.Base/input/data_package.rs",
+      "law": "FerroLean.Src.FerroUIBase.SharePackage.data_package_empty_iff_no_payload",
+      "pattern": "pub struct DataPackagePropertySet"
+    },
+    {
+      "id": "src.ferro_ui_base.share_ui_theme_enum",
+      "file": "src/FerroUI.Base/platform/i_share_impl.rs",
+      "law": "FerroLean.Src.FerroUIBase.SharePackage.share_ui_theme_discriminants_roundtrip",
+      "pattern": "pub enum ShareUITheme"
+    },
+    {
+      "id": "src.ferro_ui_controls.data_transfer_manager_struct",
+      "file": "src/FerroUI.Controls/data_transfer_manager.rs",
+      "law": "FerroLean.Src.FerroUIControls.DataTransferManager.data_transfer_deferral_balanced",
+      "pattern": "pub struct DataTransferManager"
     }
   ]
 }
