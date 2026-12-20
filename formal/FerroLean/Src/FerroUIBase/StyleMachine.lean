@@ -27,8 +27,9 @@ structure Machine where
   /-- The kinds of frames each element has now; those that are not in it are added when styles are applied. -/
   applied : List (List Nat) := []
   serial : Nat := 1
-  /-- The styles, with the kind of their frame, that have a frame all elements share. -/
+  /-- As upstream: the styles, with the kind of their frame, that have a frame which any element gets. -/
   shared : List (Nat × Nat) := []
+  asUpstream : Bool := false
   deriving Repr
 
 variable (m : Machine)
@@ -49,16 +50,22 @@ def Machine.below : Nat → Nat → List Nat
   | fuel + 1, e => e :: (m.world.get e).kids.flatMap (Machine.below fuel)
 def Machine.family (e : Nat) : List Nat := m.below m.elements.length e
 
-/-- `try_attach_instance`: the first element that a style matches without a condition leaves a frame behind, if all of the
-    setters are plain. Every later element gets that one, which is always on, also where the style has a condition for it:
-    below an `or`, or with a `:not` of a type and a class, what is a condition for one element is none for another. Only a
-    style whose own selector is an `or` does not share. So it matters who was styled first. -/
+/-- As upstream (`StyleBase.Attach`): the first element that a style matches without a condition leaves a frame behind, if
+    all of the setters are plain. Every later element gets that one, which is always on, also where the style has a
+    condition for it: below an `or`, or with a `:not` of a type and a class, what is a condition for one element is none
+    for another. Only a style whose own selector is an `or` does not share. So it matters who was styled first. FerroUI
+    does not do so (`docs/porting/DEVIATIONS.md`): a frame is shared only between elements for which it has no condition. -/
+def share (apart : List Nat) : List (Nat × Nat) → List Frame → List Frame × List (Nat × Nat)
+  | known, [] => ([], known)
+  | known, f :: rest =>
+    if apart.contains f.style then let (out, known) := share apart known rest; (f :: out, known)
+    else if known.contains (f.style, f.kind) then let (out, known) := share apart known rest; ({ f with rank := 9 + f.kind, on := true } :: out, known)
+    else
+      let leaves := f.rank / 3 = 3 ∧ f.setters.all (fun x => x.2 matches .plain _)
+      let (out, known) := share apart (if leaves then known ++ [(f.style, f.kind)] else known) rest
+      (f :: out, known)
 def Machine.sharing (fs : List Frame) : List Frame × List (Nat × Nat) :=
-  let apart := (m.stylesOf.flatten.flatMap Doc.alternatives) ++ m.themes.flatMap (·.nested.alternatives)
-  fs.foldl (fun (out, known) f =>
-    if apart.contains f.style then (out ++ [f], known)
-    else if known.contains (f.style, f.kind) then (out ++ [{ f with rank := 9 + f.kind, on := true }], known)
-    else (out ++ [f], if f.rank / 3 = 3 ∧ f.setters.all (fun x => x.2 matches .plain _) then known ++ [(f.style, f.kind)] else known)) ([], m.shared)
+  if m.asUpstream then share ((m.stylesOf.flatten.flatMap Doc.alternatives) ++ m.themes.flatMap (·.nested.alternatives)) m.shared fs else (fs, m.shared)
 
 /-- `apply_styling`: the kinds it has not, the theme first, and one look at the end. -/
 def Machine.apply (e : Nat) : Machine :=

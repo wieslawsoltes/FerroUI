@@ -98,6 +98,8 @@ import FerroLean.Src.FerroUIBase.StyleCompiled
 import FerroLean.Src.FerroUIBase.StyleDocuments
 import FerroLean.Src.FerroUIBase.StyleEdges
 import FerroLean.Src.FerroUIBase.StyleHandlerCases
+import FerroLean.Src.FerroUIBase.StyleHandlerDeviation
+import FerroLean.Src.FerroUIBase.StyleHandlerEquality
 import FerroLean.Src.FerroUIBase.StyleHandlers
 import FerroLean.Src.FerroUIBase.StyleLists
 import FerroLean.Src.FerroUIBase.StyleLooking
@@ -106,6 +108,7 @@ import FerroLean.Src.FerroUIBase.StyleMemory
 import FerroLean.Src.FerroUIBase.StyleNesting
 import FerroLean.Src.FerroUIBase.StyleSelectors
 import FerroLean.Src.FerroUIBase.StyleSets
+import FerroLean.Src.FerroUIBase.StyleSharingDeviation
 import FerroLean.Src.FerroUIBase.StyleStore
 import FerroLean.Src.FerroUIBase.StyleTelling
 import FerroLean.Src.FerroUIBase.StyleVectors

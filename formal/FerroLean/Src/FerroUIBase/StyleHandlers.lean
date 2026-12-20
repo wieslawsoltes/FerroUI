@@ -62,6 +62,10 @@ structure State where
   listeners : List Nat := []
   handlers : List Handler := []
   changes : List (Nat × Int) := []
+  /-- As upstream: a frame that was on when it was asked gives all of its setters. -/
+  asUpstream : Bool := false
+  /-- A setter was not offered, because a handler had turned its frame off. Upstream offers it. -/
+  held : Bool := false
   deriving Repr
 
 def default_ (p : Nat) : Int := 100 + p
@@ -93,6 +97,9 @@ def look (s : State) (i : Nat) : State × Bool × Bool := match s.frames[i]? wit
     let s := if f.told.isNone && !f.rule.asks.isEmpty then { s with listeners := s.listeners ++ [i] } else s
     ({ s with frames := s.frames.modify i (fun f => { f with seen := on, told := some (f.told.getD on) }) }, on, on != f.seen)
 
+/-- Whether a frame that was asked may still give: a handler may have turned it off. -/
+def stillOn (s : State) (f : Frame) : Bool := s.asUpstream || f.rule.asks.isEmpty || classesMatch s.classes f.rule.asks
+
 def stronger (s : State) (n : Option Nat) (i priority : Nat) : Bool := match n with
   | none => true
   | some n => let o := object s n; priority < o.priority || (priority == o.priority && o.current && o.giver != some i)
@@ -109,20 +116,29 @@ def finish (s : State) (n : Nat) : State :=
     change s n (fun o => { o with value := default_ o.property, giver := none })
   else s
 
-/-- `reevaluate_effective_values`: the setters of a frame that was on when it was asked are all offered, also when a handler
-    turns it off in between. -/
-def lookAll (s : State) : State :=
-  let s := s.values.foldl (fun s v => change s v.2 (begin_ false)) s
-  let s := (List.range s.frames.length).reverse.foldl (fun s i =>
-    let (s, on, _) := look s i
-    if !on then s else match s.frames[i]? with
-      | none => s
-      | some f => f.rule.setters.foldl (fun s (p, v) =>
-        if stronger s (objectOf s p) i f.rule.priority then
-          let (s, n) := match objectOf s p with | some n => (s, n) | none => make s p
-          write tell s n v f.rule.priority false (some i)
-        else s) s) s
-  (s.values.reverse.map (·.2)).foldl (finish tell) s
+/-- A property gets a value from the frame `i`, in the object it has or in a new one. -/
+def give (s : State) (p i k : Nat) (v : Int) : State := match objectOf s p with
+  | some n => write tell s n v k false (some i)
+  | none => write tell (make s p).1 (make s p).2 v k false (some i)
+
+/-- A setter of the frame `i`. -/
+def offer (i : Nat) (f : Frame) (s : State) (setter : Nat × Int) : State :=
+  if stillOn s f then
+    if stronger s (objectOf s setter.1) i f.rule.priority then give tell s setter.1 i f.rule.priority setter.2 else s
+  else { s with held := true }
+
+/-- All that the frame `i` gives. A handler may turn it off while its setters are offered: it gives nothing from then on. -/
+def ask (s : State) (i : Nat) : State :=
+  if (look s i).2.1 then match (look s i).1.frames[i]? with
+    | none => (look s i).1
+    | some f => f.rule.setters.foldl (offer tell i f) (look s i).1
+  else (look s i).1
+
+def beginAll (s : State) : State := s.values.foldl (fun s v => change s v.2 (begin_ false)) s
+def askAll (s : State) : State := (List.range s.frames.length).reverse.foldl (ask tell) s
+def endAll (s : State) : State := (s.values.reverse.map (·.2)).foldl (finish tell) s
+/-- `reevaluate_effective_values`. -/
+def lookAll (s : State) : State := endAll tell (askAll tell (beginAll s))
 
 /-- `reevaluate_effective_value` from the frame `i` down, for the object the look began with. -/
 def lookDown (p : Nat) : List Nat → Option Nat → State → State
@@ -146,28 +162,31 @@ def lookAt (s : State) (p : Nat) (clearsLocal : Bool) : State :=
   let s := (n.map (fun n => change s n (begin_ clearsLocal))).getD s
   lookDown tell p (List.range s.frames.length).reverse n s
 
-/-- The classes changed: each activator that listened before looks whether its answer is another one. -/
-def classesChanged (s : State) : State := s.listeners.foldl (fun s i => match s.frames[i]? with
+/-- The activator of the frame `i` hears of the classes, and looks whether its answer is another one. -/
+def hear (s : State) (i : Nat) : State := match s.frames[i]? with
   | none => s
   | some f =>
     let on := classesMatch s.classes f.rule.asks
-    if f.told == some on then s else
+    if f.told = some on then s else
       let s := { s with frames := s.frames.modify i (fun f => { f with told := some on }) }
       match f.rule.setters with
       | [] => s
       | [(p, _)] => lookAt tell s p false
-      | _ => lookAll tell s) s
+      | _ => lookAll tell s
+/-- The activators that listened before the classes changed hear of it one after the other. -/
+def classesChanged (s : State) : State := s.listeners.foldl (hear tell) s
+
+/-- A value that is not from a style, in the object the property has or in a new one. -/
+def put (s : State) (p : Nat) (v : Int) (current : Bool) : State :=
+  let (s, n) := match objectOf s p with | some n => (s, n) | none => make s p
+  write tell s n v (if current then (object s n).priority else 0) current (object s n).giver
 
 def happen (s : State) : Event → State
   | .enter => lookAll tell s
   | .addClass c => if s.classes.contains c then s else classesChanged tell { s with classes := s.classes ++ [c] }
   | .removeClass c => if s.classes.contains c then classesChanged tell { s with classes := s.classes.filter (· ≠ c) } else s
-  | .set p v =>
-    let (s, n) := match objectOf s p with | some n => (s, n) | none => make s p
-    write tell s n v 0 false (object s n).giver
-  | .current p v =>
-    let (s, n) := match objectOf s p with | some n => (s, n) | none => make s p
-    write tell s n v (object s n).priority true (object s n).giver
+  | .set p v => put tell s p v false
+  | .current p v => put tell s p v true
   | .clear p => match objectOf s p with
     | some n => if (object s n).priority = 0 ∨ (object s n).current then lookAt tell (change s n (fun o => { o with current := false })) p true else s
     | none => s
@@ -190,13 +209,13 @@ def State.value (s : State) (p : Nat) : Int × Nat × Bool := match objectOf s p
 def State.styled (s : State) (p : Nat) : Int := (s.frames.reverse.findSome? (fun f =>
   if f.rule.asks.isEmpty || classesMatch s.classes f.rule.asks then f.rule.setters.lookup p else none)).getD (default_ p)
 
-def start (rules : List Rule) (handlers : List Handler) : State :=
-  { frames := (rules.filter (·.asks.isEmpty) ++ rules.filter (!·.asks.isEmpty)).map ({ rule := · }), handlers }
+def start (rules : List Rule) (handlers : List Handler) (asUpstream : Bool := false) : State :=
+  { asUpstream, frames := (rules.filter (·.asks.isEmpty) ++ rules.filter (!·.asks.isEmpty)).map ({ rule := · }), handlers }
 
-/-- As the original: a handler of the first value takes the class away again, and the setters that were not offered yet give
-    their values all the same. The style is off and its second value is there. -/
-theorem a_style_that_a_handler_turned_off_goes_on_giving :
-    let s := act 1 (act 1 (start [⟨[0], [(0, 5), (1, 6)]⟩] [⟨0, 5, .removeClass 0⟩]) .enter) (.addClass 0)
-    (s.classes, s.value 0, s.value 1, s.styled 1) = ([], (100, 99, false), (6, 1, false), 101) := by decide
+/-- A handler of the first value takes the class away again. The second one is not given any more. Upstream gives it all the
+    same, and it stays while the style is off. -/
+theorem a_style_that_a_handler_turned_off_gives_nothing_more :
+    let run := fun up => act 1 (act 1 (start [⟨[0], [(0, 5), (1, 6)]⟩] [⟨0, 5, .removeClass 0⟩] up) .enter) (.addClass 0)
+    ((run false).value 1, (run true).value 1, (run true).styled 1) = ((101, 99, false), (6, 1, false), 101) := by decide
 
 end FerroLean.Src.FerroUIBase.StyleHandlers

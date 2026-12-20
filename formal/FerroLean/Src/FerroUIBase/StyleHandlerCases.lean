@@ -29,7 +29,7 @@ def caseText (name : String) (rules : List Rule) (handlers : List Handler) (even
     handlers.map (fun h => words ["when", "1", toString h.property, toString h.value, text h.event]) ++ lines ++ ["end"])
 
 def named : List (String × List Rule × List Handler × List Event) := [
-  ("a-style-that-a-handler-turned-off-goes-on-giving", [⟨[0], [(0, 5), (1, 6)]⟩], [⟨0, 5, .removeClass 0⟩], [.enter, .addClass 0, .addClass 1]),
+  ("a-style-that-a-handler-turned-off-gives-nothing-more", [⟨[0], [(0, 5), (1, 6)]⟩], [⟨0, 5, .removeClass 0⟩], [.enter, .addClass 0, .addClass 1]),
   ("a-handler-turns-on-a-stronger-style", [⟨[0], [(0, 5), (1, 6)]⟩, ⟨[1], [(1, 7), (2, 8)]⟩], [⟨0, 5, .addClass 1⟩], [.enter, .addClass 0, .removeClass 0]),
   ("a-handler-sets-what-was-not-told-yet", [⟨[0], [(0, 5), (1, 6)]⟩], [⟨0, 5, .set 1 9⟩], [.enter, .addClass 0, .clear 1]),
   ("a-handler-hears-that-a-value-ends", [⟨[0], [(0, 5), (1, 6)]⟩], [⟨1, 101, .addClass 0⟩], [.enter, .addClass 0, .removeClass 0]),
