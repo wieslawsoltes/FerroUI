@@ -2023,3 +2023,19 @@ fn a_property_test_runs_again_when_the_property_changes() {
     target.set_foo("short");
     assert_eq!(target.double(), before);
 }
+
+/// A value given at the priority of a style by code is not the theme's: it stays when the theme goes.
+#[test]
+fn a_value_given_at_the_priority_of_a_style_stays_when_the_theme_goes() {
+    for priority in [BindingPriority::Style, BindingPriority::StyleTrigger, BindingPriority::Template] {
+        for theme_sets_it in [true, false] {
+            let target = Class1::new();
+            let setters = if theme_sets_it { vec![foo_setter("theme")] } else { vec![Setter::new(Class1::double_property(), 5.0)] };
+            target.set_theme(Some(ControlTheme::with_setters(Class1::TYPE, setters)));
+            let _root = TestRoot::with_child(&target);
+            let _held = target.set_value_with_priority(Class1::foo_property(), "given".to_string(), priority);
+            target.set_theme(None);
+            assert_eq!(target.foo(), "given", "{priority:?}, theme sets it: {theme_sets_it}");
+        }
+    }
+}

@@ -1260,7 +1260,8 @@ impl ValueStore {
             }
             let count = match &giver {
                 Giver::Frame(frame) if !frame.is_active() => continue,
-                Giver::Frame(_) if after.is_some_and(|after| matches!(after, Place::Lost(_))) => continue,
+                // Also after a property that lost its value: a value that waits for the look may have its value from a frame,
+                // as one that code gave at the priority of a style. Values that do not wait keep theirs (`has_higher_priority`).
                 Giver::Frame(frame) => frame.base().entry_count(),
                 Giver::Rule(rule, _) => {
                     if after.is_some_and(|after| Place::of(&state, *rule, u32::MAX) < after) {
