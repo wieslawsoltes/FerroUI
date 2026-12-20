@@ -6507,7 +6507,4 @@
 6506	method ferroui_controls::NavigationView::set_shoulder_navigation_enabled
 6507	method ferroui_controls::NavigationView::is_title_bar_auto_padding_enabled
 6508	method ferroui_controls::NavigationView::set_is_title_bar_auto_padding_enabled
-6509	struct ferroui_controls::SystemNavigationManager
-6510	static_method ferroui_controls::SystemNavigationManager::get_is_back_gesture_enabled
-6511	static_method ferroui_controls::SystemNavigationManager::set_is_back_gesture_enabled
-6512	method ferroui_controls::AppBuilder::with_back_navigation
+6509	enum ferroui_controls::DensityStyle
