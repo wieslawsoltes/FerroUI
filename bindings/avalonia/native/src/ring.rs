@@ -16,10 +16,11 @@ use crate::backend::{
     ferro_avalonia_scroll_set_offset, ferro_avalonia_set_corner_radius,
     ferro_avalonia_set_solid_brush, ferro_avalonia_set_thickness, ferro_avalonia_set_transform,
 };
+use crate::managed_media::set_handle;
 use ferroui_capi::{
     ferro_add_child, ferro_clear, ferro_draw_brush,     ferro_draw_pen, ferro_draw_pop, ferro_draw_push_clip, ferro_draw_push_opacity, ferro_draw_push_transform,
     ferro_draw_rect, ferro_pseudo_class_set, ferro_remove_child, ferro_set_bool, ferro_set_f64,
-    ferro_set_handle, ferro_set_i64, ferro_set_str16, ferro_style_class_add, ferro_style_class_remove,
+    ferro_set_i64, ferro_set_str16, ferro_style_class_add, ferro_style_class_remove,
     FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_OK,
 };
 use std::cell::RefCell;
@@ -301,7 +302,7 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
             let handle: FerroHandle = read_u64(rec, 8);
             let prop = read_i64(rec, 16);
             let val = read_u64(rec, 24);
-            ferro_set_handle(handle, prop, val)
+            set_handle(handle, prop, val)
         }
         FERRO_RING_OP_SET_STR16 if rec.len() >= 32 => {
             let handle: FerroHandle = read_u64(rec, 8);

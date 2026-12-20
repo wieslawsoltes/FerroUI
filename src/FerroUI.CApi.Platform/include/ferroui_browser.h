@@ -817,6 +817,10 @@ FerroStatus ferro_render_target_browser_surface_size_changed(FerroHandle this, v
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_target_browser_surface_scaling_changed(FerroHandle this, void (*handler)(void*), void* handler_data, FerroReleaseFn handler_release, uint64_t* out);
 
+// Calls `ferroui_browser::rendering::RenderTargetBrowserSurface::get_render_surfaces`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_render_target_browser_surface_get_render_surfaces(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_browser::rendering::RenderTargetBrowserSurface::shared`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_target_browser_surface_shared(FerroHandle this, FerroHandle* out);

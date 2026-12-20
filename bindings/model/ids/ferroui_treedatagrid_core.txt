@@ -176,3 +176,5 @@
 175	constructor ferroui_treedatagrid_core::IndexPath::value_default
 176	method ferroui_treedatagrid_core::selection::IndexRange::value_equals
 177	method ferroui_treedatagrid_core::selection::IndexRange::value_hash
+178	trait_method ferroui_treedatagrid_core::ITreeDataGridSource::columns_untyped
+179	trait_method ferroui_treedatagrid_core::models::IRows::to_vec
