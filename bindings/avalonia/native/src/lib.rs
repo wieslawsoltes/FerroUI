@@ -191,6 +191,8 @@ mod tests {
     #[test]
     fn on_the_ui_thread() {
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
+        records::tests::a_record_goes_with_the_last_handle();
+        records::tests::what_a_value_has_an_effect_on_outlives_the_record();
         // The rest shows a window and draws.
         #[cfg(all(feature = "headless", feature = "skia"))]
         {

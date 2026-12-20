@@ -164,7 +164,7 @@ pub(crate) fn alive() -> usize {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use ferroui_base::Upcast;
 
@@ -192,8 +192,8 @@ mod tests {
         assert_eq!(alive(), objects.len());
     }
 
-    #[test]
-    fn what_a_value_has_an_effect_on_outlives_the_record() {
+    /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
+    pub(crate) fn what_a_value_has_an_effect_on_outlives_the_record() {
         use ferroui_base::{language_binding::MEASURE, Size};
         use ferroui_capi::{ferro_init, ferro_release, handle_of, FERRO_OK};
         assert_eq!(ferro_init(), FERRO_OK);
@@ -218,8 +218,8 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_record_goes_with_the_last_handle() {
+    /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
+    pub(crate) fn a_record_goes_with_the_last_handle() {
         use ferroui_capi::{ferro_init, ferro_release, ferro_retain, handle_of, object_of, FERRO_OK};
         assert_eq!(ferro_init(), FERRO_OK);
         let object = FerroObject::new();
