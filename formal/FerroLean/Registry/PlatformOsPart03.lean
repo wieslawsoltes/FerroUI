@@ -303,7 +303,10 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Native.FerroUINative.SharePicker.frn_share_picker_fail_closed_empty_or_detached" "platformOs" "native/FerroUI.Native/src/OSX/FrnSharePicker.h" "L9-L15" "FrnSharePicker::showAt fails closed when the view has no window or no items were added.",
   LawEntry.mk "FerroLean.Native.FerroUINative.SharePicker.frn_share_picker_reports_once" "platformOs" "native/FerroUI.Native/src/OSX/FrnSharePicker.mm" "L1-L30" "FrnSharePicker clears _events on first delivery so completion is reported at most once.",
   LawEntry.mk "FerroLean.Src.FerroUINative.Share.macos_share_requires_feature_and_top_level" "platformOs" "src/FerroUI.Native/mac_os_share.rs" "L1-L30" "macOS NSSharingServicePicker is supported iff the share feature and native top level are present.",
-  LawEntry.mk "FerroLean.Src.Windows.FerroUIWin32.Share.win32_share_title_never_empty" "platformOs" "src/Windows/FerroUI.Win32/win32_share.rs" "L14-L28" "Win32 share content always yields a non-empty DataPackage title required by ShowShareUIForWindow."
+  LawEntry.mk "FerroLean.Src.Windows.FerroUIWin32.Share.win32_share_title_never_empty" "platformOs" "src/Windows/FerroUI.Win32/win32_share.rs" "L14-L28" "Win32 share content always yields a non-empty DataPackage title required by ShowShareUIForWindow.",
+  LawEntry.mk "FerroLean.Src.Browser.FerroUIBrowser.Share.browser_share_requires_support_and_activation" "platformOs" "src/Browser/FerroUI.Browser/browser_share.rs" "L1-L32" "Browser navigator.share runs iff secure context support and transient user activation both hold.",
+  LawEntry.mk "FerroLean.Src.Browser.FerroUIBrowser.Share.browser_share_helper_support_identity" "platformOs" "src/Browser/FerroUI.Browser/interop/share_helper.rs" "L1-L28" "Browser ShareHelper wasm-bindgen bridge preserves navigator.share support flag.",
+  LawEntry.mk "FerroLean.Src.Browser.FerroUIBrowser.Share.browser_share_filtered_files_bounded" "platformOs" "src/Browser/FerroUI.Browser/webapp/modules/ferroui/share.ts" "L20-L32" "Browser shareDataOf drops unshareable files so output file count never exceeds input count."
 ]
 
 end FerroLean.Registry.PlatformOsPart03

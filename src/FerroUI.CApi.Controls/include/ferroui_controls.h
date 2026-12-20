@@ -16037,6 +16037,38 @@ FerroStatus ferro_application_run(FerroHandle object, FerroHandle closable);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_application_run_with_token(FerroHandle object, FerroHandle token);
 
+// Calls `ferroui_controls::DataTransferManager::for_top_level`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_transfer_manager_for_top_level(FerroHandle top_level, FerroHandle* out);
+
+// Calls `ferroui_controls::DataTransferManager::is_supported`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_transfer_manager_is_supported(FerroHandle this, bool* out);
+
+// Calls `ferroui_controls::DataTransferManager::selection_rect_of`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_transfer_manager_selection_rect_of(FerroHandle element, FerroBaseRect* out, bool* present);
+
+// Calls `ferroui_controls::DataRequest::data`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_request_data(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_controls::DataRequest::set_data`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_request_set_data(FerroHandle this, FerroHandle value);
+
+// Calls `ferroui_controls::DataRequest::fail_with_display_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_request_fail_with_display_text(FerroHandle this, const char* value, int64_t value_length_);
+
+// Calls `ferroui_controls::DataRequest::get_deferral`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_request_get_deferral(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_controls::DataRequestDeferral::complete`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_request_deferral_complete(FerroHandle this);
+
 // Calls `ferroui_controls::Window::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_new(FerroHandle* out);
