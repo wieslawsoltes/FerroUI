@@ -59,6 +59,86 @@
     "Callbacks": 0,
     "Bytes": 1104.1
   },
+  "attach: a page of 1,000 (100)": {
+    "Calls": 5.01,
+    "Callbacks": 0,
+    "Bytes": 336.7
+  },
+  "attach: a page of 1,000 (1000)": {
+    "Calls": 5.001,
+    "Callbacks": 0,
+    "Bytes": 336.1
+  },
+  "attach: Border (100)": {
+    "Calls": 3.1,
+    "Callbacks": 0,
+    "Bytes": 343.2
+  },
+  "attach: Border (1000)": {
+    "Calls": 3.01,
+    "Callbacks": 0,
+    "Bytes": 336.7
+  },
+  "attach: Button (100)": {
+    "Calls": 3.1,
+    "Callbacks": 0,
+    "Bytes": 343.2
+  },
+  "attach: Button (1000)": {
+    "Calls": 3.01,
+    "Callbacks": 0,
+    "Bytes": 336.7
+  },
+  "attach: CheckBox (100)": {
+    "Calls": 5.1,
+    "Callbacks": 0,
+    "Bytes": 343.2
+  },
+  "attach: CheckBox (1000)": {
+    "Calls": 5.01,
+    "Callbacks": 0,
+    "Bytes": 336.7
+  },
+  "attach: ComboBox (100)": {
+    "Calls": 3.1,
+    "Callbacks": 0,
+    "Bytes": 343.2
+  },
+  "attach: ComboBox (1000)": {
+    "Calls": 3.01,
+    "Callbacks": 0,
+    "Bytes": 336.7
+  },
+  "attach: Slider (100)": {
+    "Calls": 3.1,
+    "Callbacks": 0,
+    "Bytes": 343.2
+  },
+  "attach: Slider (1000)": {
+    "Calls": 3.01,
+    "Callbacks": 0,
+    "Bytes": 336.7
+  },
+  "attach: TextBlock (100)": {
+    "Calls": 3.1,
+    "Callbacks": 0,
+    "Bytes": 343.2
+  },
+  "attach: TextBlock (1000)": {
+    "Calls": 3.01,
+    "Callbacks": 0,
+    "Bytes": 336.7
+  },
+  "attach: TextBox (100)": {
+    "Calls": 3.1,
+    "Callbacks": 0,
+    "Bytes": 343.2
+  },
+  "attach: TextBox (1000)": {
+    "Calls": 3.01,
+    "Callbacks": 0,
+    "Bytes": 336.7
+  },
   "bring an item of a list into view (100)": {
     "Calls": 186,
     "Callbacks": 56,
@@ -68,6 +148,136 @@
     "Calls": 186,
     "Callbacks": 56,
     "Bytes": 3840
+  },
+  "class: added (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "class: added (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "class: removed (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "class: removed (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "detach: a page of 1,000 (100)": {
+    "Calls": 3.01,
+    "Callbacks": 0,
+    "Bytes": 345
+  },
+  "detach: a page of 1,000 (1000)": {
+    "Calls": 5.002,
+    "Callbacks": 0,
+    "Bytes": 344.1
+  },
+  "detach: Border (100)": {
+    "Calls": 2.1,
+    "Callbacks": 0,
+    "Bytes": 353.6
+  },
+  "detach: Border (1000)": {
+    "Calls": 2.01,
+    "Callbacks": 0,
+    "Bytes": 345
+  },
+  "detach: Button (100)": {
+    "Calls": 2.1,
+    "Callbacks": 0,
+    "Bytes": 353.6
+  },
+  "detach: Button (1000)": {
+    "Calls": 2.01,
+    "Callbacks": 0,
+    "Bytes": 345
+  },
+  "detach: CheckBox (100)": {
+    "Calls": 3.1,
+    "Callbacks": 0,
+    "Bytes": 353.6
+  },
+  "detach: CheckBox (1000)": {
+    "Calls": 3.01,
+    "Callbacks": 0,
+    "Bytes": 345
+  },
+  "detach: ComboBox (100)": {
+    "Calls": 2.1,
+    "Callbacks": 0,
+    "Bytes": 353.6
+  },
+  "detach: ComboBox (1000)": {
+    "Calls": 2.01,
+    "Callbacks": 0,
+    "Bytes": 345
+  },
+  "detach: Slider (100)": {
+    "Calls": 2.1,
+    "Callbacks": 0,
+    "Bytes": 353.6
+  },
+  "detach: Slider (1000)": {
+    "Calls": 2.01,
+    "Callbacks": 0,
+    "Bytes": 345
+  },
+  "detach: TextBlock (100)": {
+    "Calls": 2.1,
+    "Callbacks": 0,
+    "Bytes": 353.6
+  },
+  "detach: TextBlock (1000)": {
+    "Calls": 2.01,
+    "Callbacks": 0,
+    "Bytes": 345
+  },
+  "detach: TextBox (100)": {
+    "Calls": 2.1,
+    "Callbacks": 0,
+    "Bytes": 353.6
+  },
+  "detach: TextBox (1000)": {
+    "Calls": 2.01,
+    "Callbacks": 0,
+    "Bytes": 345
+  },
+  "disable: a panel of 1,000 (100)": {
+    "Calls": 0.01,
+    "Callbacks": 1.01,
+    "Bytes": 64.6
+  },
+  "disable: a panel of 1,000 (1000)": {
+    "Calls": 0.001,
+    "Callbacks": 1.001,
+    "Bytes": 64.1
+  },
+  "enable: a panel of 1,000 (100)": {
+    "Calls": 0.01,
+    "Callbacks": 1.01,
+    "Bytes": 64.6
+  },
+  "enable: a panel of 1,000 (1000)": {
+    "Calls": 0.001,
+    "Callbacks": 1.001,
+    "Bytes": 64.1
+  },
+  "focus: the next text box (100)": {
+    "Calls": 1,
+    "Callbacks": 4,
+    "Bytes": 256
+  },
+  "focus: the next text box (1000)": {
+    "Calls": 1,
+    "Callbacks": 4,
+    "Bytes": 256
   },
   "inherit a value (100)": {
     "Calls": 0.01,
@@ -99,6 +309,26 @@
     "Callbacks": 0,
     "Bytes": 0
   },
+  "local: a value over a style (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "local: a value over a style (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "local: cleared (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "local: cleared (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
   "make an element (100)": {
     "Calls": 0.02,
     "Callbacks": 0,
@@ -118,6 +348,26 @@
     "Calls": 2.017,
     "Callbacks": 0,
     "Bytes": 336.3
+  },
+  "pointer: over a button (100)": {
+    "Calls": 2,
+    "Callbacks": 2,
+    "Bytes": 128
+  },
+  "pointer: over a button (1000)": {
+    "Calls": 2,
+    "Callbacks": 2,
+    "Bytes": 128
+  },
+  "pointer: press and release a button (100)": {
+    "Calls": 4,
+    "Callbacks": 2,
+    "Bytes": 176
+  },
+  "pointer: press and release a button (1000)": {
+    "Calls": 4,
+    "Callbacks": 2,
+    "Bytes": 176
   },
   "read a value that is inherited (100)": {
     "Calls": 1,
@@ -158,6 +408,26 @@
     "Calls": 1,
     "Callbacks": 0,
     "Bytes": 0
+  },
+  "recycle: a page of a list (100)": {
+    "Calls": 22.1,
+    "Callbacks": 8.3,
+    "Bytes": 500
+  },
+  "recycle: a page of a list (1000)": {
+    "Calls": 22.34,
+    "Callbacks": 8.52,
+    "Bytes": 508.1
+  },
+  "select: an item of a list (100)": {
+    "Calls": 15,
+    "Callbacks": 6,
+    "Bytes": 1280
+  },
+  "select: an item of a list (1000)": {
+    "Calls": 15,
+    "Callbacks": 6,
+    "Bytes": 1168
   },
   "set a brush (100)": {
     "Calls": 1,
@@ -218,5 +488,95 @@
     "Calls": 154.17,
     "Callbacks": 11,
     "Bytes": 17584
+  },
+  "style: added (100)": {
+    "Calls": 0.03,
+    "Callbacks": 0,
+    "Bytes": 2.5
+  },
+  "style: added (1000)": {
+    "Calls": 0.003,
+    "Callbacks": 0,
+    "Bytes": 0.2
+  },
+  "style: removed (100)": {
+    "Calls": 0.03,
+    "Callbacks": 0,
+    "Bytes": 2.2
+  },
+  "style: removed (1000)": {
+    "Calls": 0.003,
+    "Callbacks": 0,
+    "Bytes": 0.2
+  },
+  "value: by a binding (100)": {
+    "Calls": 5.01,
+    "Callbacks": 1,
+    "Bytes": 1293.5
+  },
+  "value: by a binding (1000)": {
+    "Calls": 5.001,
+    "Callbacks": 1,
+    "Bytes": 1289.1
+  },
+  "value: by a brush (100)": {
+    "Calls": 3.01,
+    "Callbacks": 1,
+    "Bytes": 440.7
+  },
+  "value: by a brush (1000)": {
+    "Calls": 3.001,
+    "Callbacks": 1,
+    "Bytes": 440.1
+  },
+  "value: by a dynamic resource (100)": {
+    "Calls": 3.01,
+    "Callbacks": 1,
+    "Bytes": 440.7
+  },
+  "value: by a dynamic resource (1000)": {
+    "Calls": 3.001,
+    "Callbacks": 1,
+    "Bytes": 440.1
+  },
+  "value: by a template (100)": {
+    "Calls": 7.03,
+    "Callbacks": 3,
+    "Bytes": 1928.7
+  },
+  "value: by a template (1000)": {
+    "Calls": 9.049,
+    "Callbacks": 3,
+    "Bytes": 1936.1
+  },
+  "value: by two numbers (100)": {
+    "Calls": 3.01,
+    "Callbacks": 1,
+    "Bytes": 440.7
+  },
+  "value: by two numbers (1000)": {
+    "Calls": 4.002,
+    "Callbacks": 1,
+    "Bytes": 446.9
+  },
+  "variant: light to dark, 1,000 (100)": {
+    "Calls": 0.03,
+    "Callbacks": 0.01,
+    "Bytes": 1.9
+  },
+  "variant: light to dark, 1,000 (1000)": {
+    "Calls": 0.003,
+    "Callbacks": 0.001,
+    "Bytes": 0.1
+  },
+  "variant: light to dark, 10,000 (100)": {
+    "Calls": 0.003,
+    "Callbacks": 0.001,
+    "Bytes": 0.1
+  },
+  "variant: light to dark, 10,000 (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
   }
 }
