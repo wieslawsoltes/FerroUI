@@ -1772,34 +1772,6 @@ namespace Avalonia.Controls
     {
          void RaiseClicked();
     }
-    public partial interface INavigation
-    {
-         bool CanGoBack { get; }
-         global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.Page> ModalStack { get; }
-         global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.Page> NavigationStack { get; }
-         int StackDepth { get; }
-         void InsertPage(global::Avalonia.Controls.Page page, global::Avalonia.Controls.Page before);
-         global::System.Threading.Tasks.Task PopAllModalsAsync();
-         global::System.Threading.Tasks.Task PopAllModalsAsync(global::Avalonia.Animation.IPageTransition transition);
-         global::System.Threading.Tasks.Task<global::Avalonia.Controls.Page> PopAsync();
-         global::System.Threading.Tasks.Task<global::Avalonia.Controls.Page> PopAsync(global::Avalonia.Animation.IPageTransition transition);
-         global::System.Threading.Tasks.Task<global::Avalonia.Controls.Page> PopModalAsync();
-         global::System.Threading.Tasks.Task<global::Avalonia.Controls.Page> PopModalAsync(global::Avalonia.Animation.IPageTransition transition);
-         global::System.Threading.Tasks.Task PopToPageAsync(global::Avalonia.Controls.Page page);
-         global::System.Threading.Tasks.Task PopToPageAsync(global::Avalonia.Controls.Page page, global::Avalonia.Animation.IPageTransition transition);
-         global::System.Threading.Tasks.Task PopToRootAsync();
-         global::System.Threading.Tasks.Task PopToRootAsync(global::Avalonia.Animation.IPageTransition transition);
-         global::System.Threading.Tasks.Task PushAsync(global::Avalonia.Controls.Page page);
-         global::System.Threading.Tasks.Task PushAsync(global::Avalonia.Controls.Page page, global::Avalonia.Animation.IPageTransition transition);
-         global::System.Threading.Tasks.Task PushAsync(global::Avalonia.Controls.Page page, global::Avalonia.Animation.IPageTransition transition, object parameter) { return default!; }
-         global::System.Threading.Tasks.Task PushModalAsync(global::Avalonia.Controls.Page page);
-         global::System.Threading.Tasks.Task PushModalAsync(global::Avalonia.Controls.Page page, global::Avalonia.Animation.IPageTransition transition);
-         global::System.Threading.Tasks.Task PushModalAsync(global::Avalonia.Controls.Page page, global::Avalonia.Animation.IPageTransition transition, object parameter) { return default!; }
-         void RemovePage(global::Avalonia.Controls.Page page);
-         global::System.Threading.Tasks.Task ReplaceAsync(global::Avalonia.Controls.Page page);
-         global::System.Threading.Tasks.Task ReplaceAsync(global::Avalonia.Controls.Page page, global::Avalonia.Animation.IPageTransition transition);
-         global::System.Threading.Tasks.Task ReplaceAsync(global::Avalonia.Controls.Page page, global::Avalonia.Animation.IPageTransition transition, object parameter) { return default!; }
-    }
     public partial interface IPlatformFeedback
     {
          bool Perform(global::Avalonia.Controls.FeedbackAction feedback, global::Avalonia.Controls.FeedbackType type);
@@ -6091,43 +6063,6 @@ namespace Avalonia.Platform
          global::Avalonia.Platform.Screen ScreenFromTopLevel(global::Avalonia.Platform.ITopLevelImpl topLevel);
          global::Avalonia.Platform.Screen ScreenFromWindow(global::Avalonia.Platform.IWindowBaseImpl window);
     }
-    public partial interface ITopLevelImpl : global::Avalonia.IOptionalFeatureProvider, global::System.IDisposable
-    {
-        public partial struct PaintOptions : global::System.IEquatable<global::Avalonia.Platform.ITopLevelImpl.PaintOptions>
-        {
-            public bool FlushRenderPass { get; init; }
-            public override bool Equals(object obj) => obj is global::Avalonia.Platform.ITopLevelImpl.PaintOptions known && Equals(known);
-            public bool Equals(global::Avalonia.Platform.ITopLevelImpl.PaintOptions other) => global::System.Collections.Generic.EqualityComparer<bool>.Default.Equals(FlushRenderPass, other.FlushRenderPass);
-            public override int GetHashCode() => global::System.HashCode.Combine(FlushRenderPass);
-            public override string ToString() => $"PaintOptions {{ FlushRenderPass = {FlushRenderPass} }}";
-            public static bool operator ==(global::Avalonia.Platform.ITopLevelImpl.PaintOptions left, global::Avalonia.Platform.ITopLevelImpl.PaintOptions right) => left.Equals(right);
-            public static bool operator !=(global::Avalonia.Platform.ITopLevelImpl.PaintOptions left, global::Avalonia.Platform.ITopLevelImpl.PaintOptions right) => !left.Equals(right);
-        }
-         global::Avalonia.Controls.AcrylicPlatformCompensationLevels AcrylicCompensationLevels { get; }
-         global::Avalonia.Size ClientSize { get; }
-         global::System.Action Closed { get; set; }
-         global::Avalonia.Rendering.Composition.Compositor Compositor { get; }
-         double DesktopScaling { get; }
-         global::Avalonia.Platform.IPlatformHandle Handle { get; }
-         global::System.Action<global::Avalonia.Input.Raw.RawInputEventArgs> Input { get; set; }
-         global::System.Action LostFocus { get; set; }
-         global::System.Action<global::System.Nullable<global::Avalonia.Platform.ITopLevelImpl.PaintOptions>> Paint { get; set; }
-         object PlatformSpecificSceneInfo { get; }
-         global::System.Action<object> PlatformSpecificSceneInfoChanged { get; set; }
-         double RenderScaling { get; }
-         global::System.Action<global::Avalonia.Size, global::Avalonia.Controls.WindowResizeReason> Resized { get; set; }
-         global::System.Action<double> ScalingChanged { get; set; }
-         global::Avalonia.Platform.Surfaces.IPlatformRenderSurface[] Surfaces { get; }
-         global::Avalonia.Controls.WindowTransparencyLevel TransparencyLevel { get; }
-         global::System.Action<global::Avalonia.Controls.WindowTransparencyLevel> TransparencyLevelChanged { get; set; }
-         global::Avalonia.Platform.IPopupImpl CreatePopup();
-         global::Avalonia.Point PointToClient(global::Avalonia.PixelPoint point);
-         global::Avalonia.PixelPoint PointToScreen(global::Avalonia.Point point);
-         void SetCursor(global::Avalonia.Platform.ICursorImpl cursor);
-         void SetFrameThemeVariant(global::System.Nullable<global::Avalonia.Platform.PlatformThemeVariant> themeVariant);
-         void SetInputRoot(global::Avalonia.Input.IInputRoot inputRoot);
-         void SetTransparencyLevelHint(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.WindowTransparencyLevel> transparencyLevels);
-    }
     public partial interface ITrayIconImpl : global::System.IDisposable
     {
          global::Avalonia.Controls.Platform.INativeMenuExporter MenuExporter { get; }
@@ -6156,40 +6091,6 @@ namespace Avalonia.Platform
     public partial interface IWindowIconImpl
     {
          void Save(global::System.IO.Stream outputStream);
-    }
-    public partial interface IWindowImpl : global::Avalonia.Platform.IWindowBaseImpl, global::Avalonia.Platform.ITopLevelImpl, global::Avalonia.IOptionalFeatureProvider, global::System.IDisposable
-    {
-         global::Avalonia.Controls.Platform.PlatformAllowedWindowActions AllowedWindowActions { get; }
-         global::System.Action<global::Avalonia.Controls.Platform.PlatformAllowedWindowActions> AllowedWindowActionsChanged { get; set; }
-         global::System.Func<global::Avalonia.Controls.WindowCloseReason, bool> Closing { get; set; }
-         global::System.Action DrawnDecorationsRequestChanged { get; set; }
-         global::System.Action<bool> ExtendClientAreaToDecorationsChanged { get; set; }
-         global::Avalonia.Thickness ExtendedMargins { get; }
-         global::System.Action GotInputWhenDisabled { get; set; }
-         bool IsClientAreaExtendedToDecorations { get; }
-         bool NeedsManagedDecorations { get; }
-         global::Avalonia.Thickness OffScreenMargin { get; }
-         global::Avalonia.Controls.Platform.PlatformRequestedDrawnDecoration RequestedDrawnDecorations { get; }
-         global::Avalonia.Controls.WindowState WindowState { get; set; }
-         global::System.Action<global::Avalonia.Controls.WindowState> WindowStateChanged { get; set; }
-         bool WindowStateGetterIsUsable { get; }
-         void BeginMoveDrag(global::Avalonia.Input.PointerPressedEventArgs e);
-         void BeginResizeDrag(global::Avalonia.Controls.WindowEdge edge, global::Avalonia.Input.PointerPressedEventArgs e);
-         void CanResize(bool value);
-         void Move(global::Avalonia.PixelPoint point);
-         void Resize(global::Avalonia.Size clientSize, global::Avalonia.Controls.WindowResizeReason reason = (global::Avalonia.Controls.WindowResizeReason)2);
-         void SetCanMaximize(bool value);
-         void SetCanMinimize(bool value);
-         void SetEnabled(bool enable);
-         void SetExtendClientAreaTitleBarHeightHint(double titleBarHeight);
-         void SetExtendClientAreaToDecorationsHint(bool extendIntoClientAreaHint);
-         void SetIcon(global::Avalonia.Platform.IWindowIconImpl icon);
-         void SetMinMaxSize(global::Avalonia.Size minSize, global::Avalonia.Size maxSize);
-         void SetParent(global::Avalonia.Platform.IWindowImpl parent);
-         void SetShadowExtents(global::Avalonia.Thickness extents) { }
-         void SetTitle(string title);
-         void SetWindowDecorations(global::Avalonia.Controls.WindowDecorations enabled);
-         void ShowTaskbarIcon(bool value);
     }
     public partial interface IWindowingPlatform
     {

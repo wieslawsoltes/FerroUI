@@ -6945,26 +6945,6 @@ namespace Avalonia.Platform
     {
          void DrawRectangle(global::Avalonia.Media.IExperimentalAcrylicMaterial material, global::Avalonia.RoundedRect rect);
     }
-    public partial interface IExternalObjectsHandleWrapRenderInterfaceContextFeature
-    {
-         global::Avalonia.Platform.IExternalObjectsWrappedGpuHandle WrapImageHandleOnAnyThread(global::Avalonia.Platform.IPlatformHandle handle, global::Avalonia.Platform.PlatformGraphicsExternalImageProperties properties);
-         global::Avalonia.Platform.IExternalObjectsWrappedGpuHandle WrapSemaphoreHandleOnAnyThread(global::Avalonia.Platform.IPlatformHandle handle);
-    }
-    public partial interface IExternalObjectsRenderInterfaceContextFeature
-    {
-         byte[] DeviceLuid { get; }
-         byte[] DeviceUuid { get; }
-         global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.PlatformGraphicsDrmFormat> SupportedDmaBufFormats { get; }
-         global::System.Collections.Generic.IReadOnlyList<string> SupportedImageHandleTypes { get; }
-         global::System.Collections.Generic.IReadOnlyList<string> SupportedSemaphoreTypes { get; }
-         global::Avalonia.Rendering.Composition.CompositionGpuImportedImageSynchronizationCapabilities GetSynchronizationCapabilities(string imageHandleType);
-         global::Avalonia.Platform.IPlatformRenderInterfaceImportedImage ImportImage(global::Avalonia.Rendering.Composition.ICompositionImportableSharedGpuContextImage image);
-         global::Avalonia.Platform.IPlatformRenderInterfaceImportedImage ImportImage(global::Avalonia.Platform.IPlatformHandle handle, global::Avalonia.Platform.PlatformGraphicsExternalImageProperties properties);
-         global::Avalonia.Platform.IPlatformRenderInterfaceImportedSemaphore ImportSemaphore(global::Avalonia.Platform.IPlatformHandle handle);
-    }
-    public partial interface IExternalObjectsWrappedGpuHandle : global::Avalonia.Platform.IPlatformHandle, global::System.IDisposable
-    {
-    }
     public partial interface IFontManagerImpl
     {
          string GetDefaultFontFamilyName();
@@ -7060,58 +7040,6 @@ namespace Avalonia.Platform
          nint Handle { get; }
          string HandleDescriptor { get; }
     }
-    public partial interface IPlatformRenderInterface
-    {
-         global::Avalonia.Platform.AlphaFormat DefaultAlphaFormat { get; }
-         global::Avalonia.Platform.PixelFormat DefaultPixelFormat { get; }
-         bool SupportsIndividualRoundRects { get; }
-         bool SupportsRegions { get; }
-         global::Avalonia.Platform.IGeometryImpl BuildGlyphRunGeometry(global::Avalonia.Media.GlyphRun glyphRun);
-         global::Avalonia.Platform.IPlatformRenderInterfaceContext CreateBackendContext(global::Avalonia.Platform.IPlatformGraphicsContext graphicsApiContext);
-         global::Avalonia.Platform.IGeometryImpl CreateCombinedGeometry(global::Avalonia.Media.GeometryCombineMode combineMode, global::Avalonia.Platform.IGeometryImpl g1, global::Avalonia.Platform.IGeometryImpl g2);
-         global::Avalonia.Platform.IGeometryImpl CreateEllipseGeometry(global::Avalonia.Rect rect);
-         global::Avalonia.Platform.IGeometryImpl CreateGeometryGroup(global::Avalonia.Media.FillRule fillRule, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.IGeometryImpl> children);
-         global::Avalonia.Platform.IGlyphRunImpl CreateGlyphRun(global::Avalonia.Media.GlyphTypeface glyphTypeface, double fontRenderingEmSize, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.TextFormatting.GlyphInfo> glyphInfos, global::Avalonia.Point baselineOrigin);
-         global::Avalonia.Platform.IGeometryImpl CreateLineGeometry(global::Avalonia.Point p1, global::Avalonia.Point p2);
-         global::Avalonia.Platform.IGeometryImpl CreateRectangleGeometry(global::Avalonia.Rect rect);
-         global::Avalonia.Platform.IPlatformRenderInterfaceRegion CreateRegion();
-         global::Avalonia.Platform.IRenderTargetBitmapImpl CreateRenderTargetBitmap(global::Avalonia.PixelSize size, global::Avalonia.Vector dpi);
-         global::Avalonia.Platform.IStreamGeometryBuilder CreateStreamGeometryBuilder(global::Avalonia.Platform.IGeometryImpl source = null);
-         global::Avalonia.Platform.IWriteableBitmapImpl CreateWriteableBitmap(global::Avalonia.PixelSize size, global::Avalonia.Vector dpi, global::Avalonia.Platform.PixelFormat format, global::Avalonia.Platform.AlphaFormat alphaFormat);
-         bool IsSupportedBitmapPixelFormat(global::Avalonia.Platform.PixelFormat format);
-         global::Avalonia.Platform.IBitmapImpl LoadBitmap(string fileName);
-         global::Avalonia.Platform.IBitmapImpl LoadBitmap(global::System.IO.Stream stream);
-         global::Avalonia.Platform.IBitmapImpl LoadBitmap(global::Avalonia.Platform.PixelFormat format, global::Avalonia.Platform.AlphaFormat alphaFormat, nint data, global::Avalonia.PixelSize size, global::Avalonia.Vector dpi, int stride);
-         global::Avalonia.Platform.IBitmapImpl LoadBitmapToHeight(global::System.IO.Stream stream, int height, global::Avalonia.Media.Imaging.BitmapInterpolationMode interpolationMode = (global::Avalonia.Media.Imaging.BitmapInterpolationMode)4);
-         global::Avalonia.Platform.IBitmapImpl LoadBitmapToWidth(global::System.IO.Stream stream, int width, global::Avalonia.Media.Imaging.BitmapInterpolationMode interpolationMode = (global::Avalonia.Media.Imaging.BitmapInterpolationMode)4);
-         global::Avalonia.Platform.IWriteableBitmapImpl LoadWriteableBitmap(string fileName);
-         global::Avalonia.Platform.IWriteableBitmapImpl LoadWriteableBitmap(global::System.IO.Stream stream);
-         global::Avalonia.Platform.IWriteableBitmapImpl LoadWriteableBitmapToHeight(global::System.IO.Stream stream, int height, global::Avalonia.Media.Imaging.BitmapInterpolationMode interpolationMode = (global::Avalonia.Media.Imaging.BitmapInterpolationMode)4);
-         global::Avalonia.Platform.IWriteableBitmapImpl LoadWriteableBitmapToWidth(global::System.IO.Stream stream, int width, global::Avalonia.Media.Imaging.BitmapInterpolationMode interpolationMode = (global::Avalonia.Media.Imaging.BitmapInterpolationMode)4);
-         global::Avalonia.Platform.IBitmapImpl ResizeBitmap(global::Avalonia.Platform.IBitmapImpl bitmapImpl, global::Avalonia.PixelSize destinationSize, global::Avalonia.Media.Imaging.BitmapInterpolationMode interpolationMode = (global::Avalonia.Media.Imaging.BitmapInterpolationMode)4);
-    }
-    public partial interface IPlatformRenderInterfaceContext : global::Avalonia.IOptionalFeatureProvider, global::System.IDisposable
-    {
-         bool IsLost { get; }
-         global::System.Nullable<global::Avalonia.PixelSize> MaxOffscreenRenderTargetPixelSize { get; }
-         global::System.Collections.Generic.IReadOnlyDictionary<global::System.Type, object> PublicFeatures { get; }
-         global::Avalonia.Platform.IDrawingContextLayerImpl CreateOffscreenRenderTarget(global::Avalonia.PixelSize pixelSize, global::Avalonia.Vector scaling, bool enableTextAntialiasing);
-         global::Avalonia.Platform.IRenderTarget CreateRenderTarget(global::System.Collections.Generic.IEnumerable<global::Avalonia.Platform.Surfaces.IPlatformRenderSurface> surfaces);
-         bool IsReadyToCreateRenderTarget(global::System.Collections.Generic.IEnumerable<global::Avalonia.Platform.Surfaces.IPlatformRenderSurface> surfaces) { return default!; }
-    }
-    public partial interface IPlatformRenderInterfaceImportedImage : global::Avalonia.Platform.IPlatformRenderInterfaceImportedObject, global::System.IDisposable
-    {
-         global::Avalonia.Platform.IBitmapImpl SnapshotWithAutomaticSync();
-         global::Avalonia.Platform.IBitmapImpl SnapshotWithKeyedMutex(uint acquireIndex, uint releaseIndex);
-         global::Avalonia.Platform.IBitmapImpl SnapshotWithSemaphores(global::Avalonia.Platform.IPlatformRenderInterfaceImportedSemaphore waitForSemaphore, global::Avalonia.Platform.IPlatformRenderInterfaceImportedSemaphore signalSemaphore);
-         global::Avalonia.Platform.IBitmapImpl SnapshotWithTimelineSemaphores(global::Avalonia.Platform.IPlatformRenderInterfaceImportedSemaphore waitForSemaphore, ulong waitForValue, global::Avalonia.Platform.IPlatformRenderInterfaceImportedSemaphore signalSemaphore, ulong signalValue);
-    }
-    public partial interface IPlatformRenderInterfaceImportedObject : global::System.IDisposable
-    {
-    }
-    public partial interface IPlatformRenderInterfaceImportedSemaphore : global::Avalonia.Platform.IPlatformRenderInterfaceImportedObject, global::System.IDisposable
-    {
-    }
     public partial interface IPlatformRenderInterfaceRegion : global::System.IDisposable
     {
          global::Avalonia.Platform.LtrbPixelRect Bounds { get; }
@@ -7146,29 +7074,6 @@ namespace Avalonia.Platform
          global::System.Nullable<global::Avalonia.Platform.AlphaFormat> AlphaFormat { get; }
          global::System.Nullable<global::Avalonia.Platform.PixelFormat> Format { get; }
          global::Avalonia.Platform.ILockedFramebuffer Lock();
-    }
-    public partial interface IRenderTarget : global::System.IDisposable
-    {
-        public partial struct RenderTargetSceneInfo : global::System.IEquatable<global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo>
-        {
-            public RenderTargetSceneInfo(global::Avalonia.PixelSize size, double scaling, global::Avalonia.Rendering.Composition.CompositionTransparencyLevel transparencyLevel) { this = default; Size = size; Scaling = scaling; TransparencyLevel = transparencyLevel; }
-            public RenderTargetSceneInfo(global::Avalonia.PixelSize Size, double Scaling, global::Avalonia.Size LogicalSize, global::Avalonia.Rendering.Composition.CompositionTransparencyLevel TransparencyLevel, object PlatformSpecificSceneInfo = null) { this = default; this.Size = Size; this.Scaling = Scaling; this.LogicalSize = LogicalSize; this.TransparencyLevel = TransparencyLevel; this.PlatformSpecificSceneInfo = PlatformSpecificSceneInfo; }
-            public global::Avalonia.Size LogicalSize { get; set; }
-            public object PlatformSpecificSceneInfo { get; set; }
-            public double Scaling { get; set; }
-            public global::Avalonia.PixelSize Size { get; set; }
-            public global::Avalonia.Rendering.Composition.CompositionTransparencyLevel TransparencyLevel { get; set; }
-            public void Deconstruct(out global::Avalonia.PixelSize Size, out double Scaling, out global::Avalonia.Size LogicalSize, out global::Avalonia.Rendering.Composition.CompositionTransparencyLevel TransparencyLevel, out object PlatformSpecificSceneInfo) { Size = this.Size; Scaling = this.Scaling; LogicalSize = this.LogicalSize; TransparencyLevel = this.TransparencyLevel; PlatformSpecificSceneInfo = this.PlatformSpecificSceneInfo; }
-            public override bool Equals(object obj) => obj is global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo known && Equals(known);
-            public bool Equals(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo other) => global::System.Collections.Generic.EqualityComparer<global::Avalonia.PixelSize>.Default.Equals(Size, other.Size) && global::System.Collections.Generic.EqualityComparer<double>.Default.Equals(Scaling, other.Scaling) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Size>.Default.Equals(LogicalSize, other.LogicalSize) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Rendering.Composition.CompositionTransparencyLevel>.Default.Equals(TransparencyLevel, other.TransparencyLevel) && global::System.Collections.Generic.EqualityComparer<object>.Default.Equals(PlatformSpecificSceneInfo, other.PlatformSpecificSceneInfo);
-            public override int GetHashCode() => global::System.HashCode.Combine(Size, Scaling, LogicalSize, TransparencyLevel, PlatformSpecificSceneInfo);
-            public override string ToString() => $"RenderTargetSceneInfo {{ Size = {Size}, Scaling = {Scaling}, LogicalSize = {LogicalSize}, TransparencyLevel = {TransparencyLevel}, PlatformSpecificSceneInfo = {PlatformSpecificSceneInfo} }}";
-            public static bool operator ==(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo left, global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo right) => left.Equals(right);
-            public static bool operator !=(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo left, global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo right) => !left.Equals(right);
-        }
-         global::Avalonia.Platform.PlatformRenderTargetState PlatformRenderTargetState { get; }
-         global::Avalonia.Platform.RenderTargetProperties Properties { get; }
-         global::Avalonia.Platform.IDrawingContextImpl CreateDrawingContext(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo, out global::Avalonia.Platform.RenderTargetDrawingContextProperties properties);
     }
     public partial interface IRenderTargetBitmapImpl : global::Avalonia.Platform.IReadableBitmapImpl, global::Avalonia.Platform.IBitmapImpl, global::System.IDisposable
     {
@@ -7579,47 +7484,6 @@ namespace Avalonia.Platform.Storage
 
 namespace Avalonia.Platform.Surfaces
 {
-    public unsafe partial struct FramebufferLockProperties : global::System.IEquatable<global::Avalonia.Platform.Surfaces.FramebufferLockProperties>
-    {
-        private bool _previous_frame_is_retained;
-        public FramebufferLockProperties(bool PreviousFrameIsRetained) { this._previous_frame_is_retained = PreviousFrameIsRetained; }
-        public bool PreviousFrameIsRetained { get => _previous_frame_is_retained; set => _previous_frame_is_retained = value; }
-        public void Deconstruct(out bool PreviousFrameIsRetained) { PreviousFrameIsRetained = this.PreviousFrameIsRetained; }
-        public override bool Equals(object obj) => obj is global::Avalonia.Platform.Surfaces.FramebufferLockProperties other && Equals(other);
-        public bool Equals(global::Avalonia.Platform.Surfaces.FramebufferLockProperties other) => _previous_frame_is_retained == other._previous_frame_is_retained;
-        public override int GetHashCode() => global::System.HashCode.Combine(_previous_frame_is_retained);
-        public override string ToString() => $"FramebufferLockProperties {{ PreviousFrameIsRetained = {PreviousFrameIsRetained} }}";
-        public static bool operator ==(global::Avalonia.Platform.Surfaces.FramebufferLockProperties left, global::Avalonia.Platform.Surfaces.FramebufferLockProperties right) => left.Equals(right);
-        public static bool operator !=(global::Avalonia.Platform.Surfaces.FramebufferLockProperties left, global::Avalonia.Platform.Surfaces.FramebufferLockProperties right) => !left.Equals(right);
-    }
-    public partial class FuncFramebufferRenderTarget : global::Avalonia.Platform.Surfaces.IFramebufferRenderTarget, global::System.IDisposable, global::Avalonia.Platform.Surfaces.IPlatformRenderSurfaceRenderTarget
-    {
-        public delegate global::Avalonia.Platform.ILockedFramebuffer LockFramebufferDelegate(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo, out global::Avalonia.Platform.Surfaces.FramebufferLockProperties properties);
-        public FuncFramebufferRenderTarget(global::System.Func<global::Avalonia.Platform.ILockedFramebuffer> lockFramebuffer) { }
-        public FuncFramebufferRenderTarget(global::Avalonia.Platform.Surfaces.FuncFramebufferRenderTarget.LockFramebufferDelegate lockFramebuffer, bool retainsFrameContents = false) { RetainsFrameContents = retainsFrameContents; }
-        protected internal FuncFramebufferRenderTarget() { }
-        public bool RetainsFrameContents { get; }
-        public void Dispose() { }
-        public global::Avalonia.Platform.ILockedFramebuffer Lock(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo, out global::Avalonia.Platform.Surfaces.FramebufferLockProperties properties) { properties = default!; return default!; }
-        global::Avalonia.Platform.PlatformRenderTargetState global::Avalonia.Platform.Surfaces.IPlatformRenderSurfaceRenderTarget.State { get => default!; }
-    }
-    public partial interface IFramebufferPlatformSurface : global::Avalonia.Platform.Surfaces.IPlatformRenderSurface
-    {
-         global::Avalonia.Platform.Surfaces.IFramebufferRenderTarget CreateFramebufferRenderTarget();
-    }
-    public partial interface IFramebufferRenderTarget : global::System.IDisposable, global::Avalonia.Platform.Surfaces.IPlatformRenderSurfaceRenderTarget
-    {
-         bool RetainsFrameContents { get; }
-         global::Avalonia.Platform.ILockedFramebuffer Lock(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo, out global::Avalonia.Platform.Surfaces.FramebufferLockProperties properties);
-    }
-    public partial interface IPlatformRenderSurface
-    {
-         bool IsReady { get; }
-    }
-    public partial interface IPlatformRenderSurfaceRenderTarget
-    {
-         global::Avalonia.Platform.PlatformRenderTargetState State { get; }
-    }
 }
 
 namespace Avalonia.Reactive
@@ -7639,11 +7503,6 @@ namespace Avalonia.Rendering
         public virtual bool RunsInBackground { get => default!; }
         public global::System.Action<global::System.TimeSpan> Tick { get; set; }
         protected virtual global::System.IDisposable StartCore(global::System.Action<global::System.TimeSpan> tick) { return default!; }
-    }
-    public partial interface ICustomHitTest
-    {
-         bool HitTest(global::Avalonia.Point point);
-         global::Avalonia.Media.IntersectionResult HitTest(global::Avalonia.Media.Geometry geometry) { return default!; }
     }
     public partial interface IPresentationSource
     {
@@ -7810,14 +7669,6 @@ namespace Avalonia.Rendering.Composition
         Succeeded = unchecked((int)0),
         TypeMismatch = unchecked((int)1),
         NotFound = unchecked((int)2),
-    }
-    [global::System.Flags]
-    public enum CompositionGpuImportedImageSynchronizationCapabilities : int
-    {
-        Semaphores = unchecked((int)1),
-        KeyedMutex = unchecked((int)2),
-        Automatic = unchecked((int)4),
-        TimelineSemaphores = unchecked((int)8),
     }
     public abstract partial class CompositionGradientBrush : global::Avalonia.Rendering.Composition.CompositionBrush, global::Avalonia.Media.IGradientBrush
     {
@@ -8028,40 +7879,6 @@ namespace Avalonia.Rendering.Composition
     public static partial class ElementComposition
     {
     }
-    public partial interface ICompositionGpuImportedObject : global::System.IAsyncDisposable
-    {
-         global::System.Threading.Tasks.Task ImportCompleted { get; }
-         bool IsLost { get; }
-    }
-    public partial interface ICompositionGpuInterop
-    {
-         byte[] DeviceLuid { get; set; }
-         byte[] DeviceUuid { get; set; }
-         bool IsLost { get; }
-         global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.PlatformGraphicsDrmFormat> SupportedDmaBufFormats { get; }
-         global::System.Collections.Generic.IReadOnlyList<string> SupportedImageHandleTypes { get; }
-         global::System.Collections.Generic.IReadOnlyList<string> SupportedSemaphoreTypes { get; }
-         global::Avalonia.Rendering.Composition.CompositionGpuImportedImageSynchronizationCapabilities GetSynchronizationCapabilities(string imageHandleType);
-         global::Avalonia.Rendering.Composition.ICompositionImportedGpuImage ImportImage(global::Avalonia.Rendering.Composition.ICompositionImportableSharedGpuContextImage image);
-         global::Avalonia.Rendering.Composition.ICompositionImportedGpuImage ImportImage(global::Avalonia.Platform.IPlatformHandle handle, global::Avalonia.Platform.PlatformGraphicsExternalImageProperties properties);
-         global::Avalonia.Rendering.Composition.ICompositionImportedGpuSemaphore ImportSemaphore(global::Avalonia.Platform.IPlatformHandle handle);
-         global::Avalonia.Rendering.Composition.ICompositionImportedGpuImage ImportSemaphore(global::Avalonia.Rendering.Composition.ICompositionImportableSharedGpuContextSemaphore image);
-    }
-    public partial interface ICompositionImportableSharedGpuContextImage : global::System.IDisposable
-    {
-    }
-    public partial interface ICompositionImportableSharedGpuContextObject : global::System.IDisposable
-    {
-    }
-    public partial interface ICompositionImportableSharedGpuContextSemaphore : global::System.IDisposable
-    {
-    }
-    public partial interface ICompositionImportedGpuImage : global::Avalonia.Rendering.Composition.ICompositionGpuImportedObject, global::System.IAsyncDisposable
-    {
-    }
-    public partial interface ICompositionImportedGpuSemaphore : global::Avalonia.Rendering.Composition.ICompositionGpuImportedObject, global::System.IAsyncDisposable
-    {
-    }
     public partial class QuaternionKeyFrameAnimation : global::Avalonia.Rendering.Composition.Animations.KeyFrameAnimation
     {
         public QuaternionKeyFrameAnimation(global::Avalonia.Rendering.Composition.Compositor compositor) { }
@@ -8247,13 +8064,6 @@ namespace Avalonia.Rendering.Composition.Transport
 
 namespace Avalonia.Rendering.SceneGraph
 {
-    public partial interface ICustomDrawOperation : global::System.IEquatable<global::Avalonia.Rendering.SceneGraph.ICustomDrawOperation>, global::System.IDisposable
-    {
-         global::Avalonia.Rect Bounds { get; }
-         bool HitTest(global::Avalonia.Point p);
-         global::Avalonia.Media.IntersectionResult HitTest(global::Avalonia.Media.Geometry geometry) { return default!; }
-         void Render(global::Avalonia.Media.ImmediateDrawingContext context);
-    }
 }
 
 namespace Avalonia.Styling

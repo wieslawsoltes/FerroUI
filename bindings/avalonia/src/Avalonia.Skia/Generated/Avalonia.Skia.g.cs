@@ -35,12 +35,6 @@ namespace Avalonia.Skia
     {
          global::Avalonia.Platform.IPartialPresentationFeature PartialPresentation { get; }
     }
-    public partial interface ISkiaGpuRenderTarget : global::System.IDisposable
-    {
-         global::Avalonia.Platform.RenderTargetProperties Properties { get; }
-         global::Avalonia.Platform.PlatformRenderTargetState State { get; }
-         global::Avalonia.Skia.ISkiaGpuRenderSession BeginRenderingSession(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo);
-    }
     public partial interface ISkiaSharpApiLease : global::System.IDisposable
     {
          double CurrentOpacity { get; }

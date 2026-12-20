@@ -191,6 +191,7 @@ internal static class Program
         var bindTable = BindTable.Load(Path.Combine(avaloniaRoot, "bind.json"));
         if (reportOnly) return BindReport.Run(abi!, TargetAssemblies.Where(upstreamDlls.ContainsKey).Select(n => mlc.LoadFromAssemblyPath(upstreamDlls[n])).ToList());
 
+        var links = LinkedSource.Load(Path.Combine(avaloniaRoot, "links.props"), Path.Combine(repoRoot, "third_party", "Avalonia", "src"));
         int totalTypes = 0, totalMembers = 0, totalAssemblies = 0;
 
         foreach (var asmName in TargetAssemblies)
@@ -204,6 +205,7 @@ internal static class Program
             var projDir = Path.Combine(avaloniaRoot, "src", asmName);
             var runtimeDir = Path.Combine(projDir, "Runtime");
             var kernel = RuntimeKernelIndex.ScanDirectory(runtimeDir);
+            links.Declare(asmName, kernel);
 
             var asm = mlc.LoadFromAssemblyPath(dllPath);
             var fwds = ReadForwardedTypes(dllPath);

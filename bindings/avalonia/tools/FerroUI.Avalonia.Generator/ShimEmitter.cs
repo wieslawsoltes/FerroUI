@@ -186,6 +186,7 @@ internal sealed class ShimEmitter
     private void EmitType(StringBuilder sb, Type t, string indent)
     {
         var typeKey = GetTypeKey(t);
+        if (_kernel.LinkedTypes.Contains(typeKey)) return;
         bool inKernel = _kernel.DeclaredTypes.Contains(typeKey);
         EmittedTypes++;
 

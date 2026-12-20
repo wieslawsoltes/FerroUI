@@ -1,0 +1,121 @@
+<Project>
+  <!-- What exists in .NET only is upstream source, compiled unchanged: the files of third_party/Avalonia/src that each project links.
+       Directory.Build.targets adds them to the compilation, and the generator writes nothing for the types they declare
+       (docs/avalonia-shim-architecture.md, section 4.5). -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Base'">
+    <Linked Include="Avalonia.Base/Platform/IExternalObjectsRenderInterfaceContextFeature.cs" />
+    <Linked Include="Avalonia.Base/Platform/IPlatformRenderInterface.cs" />
+    <Linked Include="Avalonia.Base/Platform/IRenderTarget.cs" />
+    <Linked Include="Avalonia.Base/Platform/Interop/Utf8Buffer.cs" />
+    <Linked Include="Avalonia.Base/Platform/Surfaces/IFramebufferPlatformSurface.cs" />
+    <Linked Include="Avalonia.Base/Platform/Surfaces/IPlatformRenderSurface.cs" />
+    <Linked Include="Avalonia.Base/Rendering/Composition/CompositionExternalMemory.cs" />
+    <Linked Include="Avalonia.Base/Rendering/ICustomHitTest.cs" />
+    <Linked Include="Avalonia.Base/Rendering/SceneGraph/CustomDrawOperation.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls'">
+    <Linked Include="Avalonia.Controls/Page/INavigation.cs" />
+    <Linked Include="Avalonia.Controls/Platform/ITopLevelImpl.cs" />
+    <Linked Include="Avalonia.Controls/Platform/IWindowImpl.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.MicroCom'">
+    <Linked Include="Avalonia.MicroCom/CallbackBase.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.OpenGL'">
+    <Linked Include="Avalonia.OpenGL/Composition/CompositionGlContextOptions.cs" />
+    <Linked Include="Avalonia.OpenGL/Composition/ICompositionGlContext.cs" />
+    <Linked Include="Avalonia.OpenGL/Composition/ICompositionGlTexture.cs" />
+    <Linked Include="Avalonia.OpenGL/Egl/EglBufferAgeTracker.cs" />
+    <Linked Include="Avalonia.OpenGL/Egl/EglConsts.cs" />
+    <Linked Include="Avalonia.OpenGL/Egl/EglContext.cs" />
+    <Linked Include="Avalonia.OpenGL/Egl/EglDisplay.cs" />
+    <Linked Include="Avalonia.OpenGL/Egl/EglDisplayOptions.cs" />
+    <Linked Include="Avalonia.OpenGL/Egl/EglDisplayUtils.cs" />
+    <Linked Include="Avalonia.OpenGL/Egl/EglErrors.cs" />
+    <Linked Include="Avalonia.OpenGL/Egl/EglExternalObjectsFeature.Drm.cs" />
+    <Linked Include="Avalonia.OpenGL/Egl/EglExternalObjectsFeature.cs" />
+    <Linked Include="Avalonia.OpenGL/Egl/EglGlPlatformImageSurfaceBase.cs" />
+    <Linked Include="Avalonia.OpenGL/Egl/EglGlPlatformSurface.cs" />
+    <Linked Include="Avalonia.OpenGL/Egl/EglGlPlatformSurfaceBase.cs" />
+    <Linked Include="Avalonia.OpenGL/Egl/EglImage.cs" />
+    <Linked Include="Avalonia.OpenGL/Egl/EglInterface.cs" />
+    <Linked Include="Avalonia.OpenGL/Egl/EglPartialPresentation.cs" />
+    <Linked Include="Avalonia.OpenGL/Egl/EglPlatformGraphics.cs" />
+    <Linked Include="Avalonia.OpenGL/Egl/EglSurface.cs" />
+    <Linked Include="Avalonia.OpenGL/Features/ExternalObjectsOpenGlExtensionFeature.cs" />
+    <Linked Include="Avalonia.OpenGL/GlBasicInfoInterface.cs" />
+    <Linked Include="Avalonia.OpenGL/GlConsts.cs" />
+    <Linked Include="Avalonia.OpenGL/GlEntryPointAttribute.cs" />
+    <Linked Include="Avalonia.OpenGL/GlErrors.cs" />
+    <Linked Include="Avalonia.OpenGL/GlInterface.cs" />
+    <Linked Include="Avalonia.OpenGL/GlVersion.cs" />
+    <Linked Include="Avalonia.OpenGL/IGlContext.cs" />
+    <Linked Include="Avalonia.OpenGL/IGlContextExternalObjectsFeature.cs" />
+    <Linked Include="Avalonia.OpenGL/IOpenGlTextureSharingRenderInterfaceContextFeature.cs" />
+    <Linked Include="Avalonia.OpenGL/IPlatformGraphicsOpenGlContextFactory.cs" />
+    <Linked Include="Avalonia.OpenGL/OpenGlException.cs" />
+    <Linked Include="Avalonia.OpenGL/Surfaces/IGlPlatformSurface.cs" />
+    <Linked Include="Avalonia.OpenGL/Surfaces/IGlPlatformSurfaceRenderTarget.cs" />
+    <Linked Include="Avalonia.OpenGL/Surfaces/IGlPlatformSurfaceRenderingSession.cs" />
+    <Linked Include="Shared/SourceGeneratorAttributes.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Remote.Protocol'">
+    <Linked Include="Avalonia.Base/Diagnostics/TrimmingMessages.cs" />
+    <Linked Include="Avalonia.Base/Input/Key.cs" />
+    <Linked Include="Avalonia.Base/Input/PhysicalKey.cs" />
+    <Linked Include="Avalonia.Remote.Protocol/AvaloniaRemoteMessageGuidAttribute.cs" />
+    <Linked Include="Avalonia.Remote.Protocol/BsonStreamTransport.cs" />
+    <Linked Include="Avalonia.Remote.Protocol/BsonTcpTransport.cs" />
+    <Linked Include="Avalonia.Remote.Protocol/DefaultMessageTypeResolver.cs" />
+    <Linked Include="Avalonia.Remote.Protocol/DesignMessages.cs" />
+    <Linked Include="Avalonia.Remote.Protocol/EventStash.cs" />
+    <Linked Include="Avalonia.Remote.Protocol/IMessageTypeResolver.cs" />
+    <Linked Include="Avalonia.Remote.Protocol/ITransport.cs" />
+    <Linked Include="Avalonia.Remote.Protocol/InputMessages.cs" />
+    <Linked Include="Avalonia.Remote.Protocol/MetsysBson.cs" />
+    <Linked Include="Avalonia.Remote.Protocol/TcpTransportBase.cs" />
+    <Linked Include="Avalonia.Remote.Protocol/TransportConnectionWrapper.cs" />
+    <Linked Include="Avalonia.Remote.Protocol/TransportMessages.cs" />
+    <Linked Include="Avalonia.Remote.Protocol/ViewportMessages.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Skia'">
+    <Linked Include="Skia/Avalonia.Skia/Gpu/ISkiaGpuRenderTarget.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Vulkan'">
+    <Linked Include="Avalonia.Vulkan/IVulkanContextExternalObjectsFeature.cs" />
+    <Linked Include="Avalonia.Vulkan/IVulkanDevice.cs" />
+    <Linked Include="Avalonia.Vulkan/IVulkanPlatformSurface.cs" />
+    <Linked Include="Avalonia.Vulkan/IVulkanRenderTarget.cs" />
+    <Linked Include="Avalonia.Vulkan/Interop/VulkanCommandBuffer.cs" />
+    <Linked Include="Avalonia.Vulkan/Interop/VulkanCommandBufferPool.cs" />
+    <Linked Include="Avalonia.Vulkan/Interop/VulkanDebugLogger.cs" />
+    <Linked Include="Avalonia.Vulkan/Interop/VulkanDevice.Create.cs" />
+    <Linked Include="Avalonia.Vulkan/Interop/VulkanDevice.cs" />
+    <Linked Include="Avalonia.Vulkan/Interop/VulkanDisplay.cs" />
+    <Linked Include="Avalonia.Vulkan/Interop/VulkanFence.cs" />
+    <Linked Include="Avalonia.Vulkan/Interop/VulkanImage.cs" />
+    <Linked Include="Avalonia.Vulkan/Interop/VulkanInstance.cs" />
+    <Linked Include="Avalonia.Vulkan/Interop/VulkanKhrSurface.cs" />
+    <Linked Include="Avalonia.Vulkan/Interop/VulkanMemoryHelper.cs" />
+    <Linked Include="Avalonia.Vulkan/Interop/VulkanSemaphore.cs" />
+    <Linked Include="Avalonia.Vulkan/UnmanagedInterop/Utf8BufferArray.cs" />
+    <Linked Include="Avalonia.Vulkan/UnmanagedInterop/VulkanDeviceApi.cs" />
+    <Linked Include="Avalonia.Vulkan/UnmanagedInterop/VulkanEnums.cs" />
+    <Linked Include="Avalonia.Vulkan/UnmanagedInterop/VulkanGlobalApi.cs" />
+    <Linked Include="Avalonia.Vulkan/UnmanagedInterop/VulkanInstanceApi.cs" />
+    <Linked Include="Avalonia.Vulkan/UnmanagedInterop/VulkanStructs.cs" />
+    <Linked Include="Avalonia.Vulkan/VulkanBindings.cs" />
+    <Linked Include="Avalonia.Vulkan/VulkanContext.cs" />
+    <Linked Include="Avalonia.Vulkan/VulkanException.cs" />
+    <Linked Include="Avalonia.Vulkan/VulkanExternalObjectsFeature.cs" />
+    <Linked Include="Avalonia.Vulkan/VulkanImageInfo.cs" />
+    <Linked Include="Avalonia.Vulkan/VulkanKhrSurfaceRenderTarget.cs" />
+    <Linked Include="Avalonia.Vulkan/VulkanOptions.cs" />
+    <Linked Include="Avalonia.Vulkan/VulkanPlatformGraphics.cs" />
+    <Linked Include="Shared/SourceGeneratorAttributes.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.Avalonia.SourceGenerators'">
+    <Linked Include="tools/DevGenerators/GetProcAddressInitialization.cs" />
+    <Linked Include="tools/DevGenerators/Helpers.cs" />
+  </ItemGroup>
+</Project>
