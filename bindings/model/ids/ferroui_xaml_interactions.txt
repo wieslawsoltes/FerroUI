@@ -198,3 +198,4 @@
 197	method ferroui_xaml_interactions::OpenFilePickerBehaviorBase::execute
 198	method ferroui_xaml_interactions::OpenFolderPickerBehaviorBase::execute
 199	method ferroui_xaml_interactions::SaveFilePickerBehaviorBase::execute
+200	method ferroui_xaml_interactions::AsyncActionMode::to_string

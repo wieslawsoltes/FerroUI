@@ -51,6 +51,10 @@ FerroStatus ferro_runtime_type_name(FerroHandle this, char* buffer, int64_t capa
 // ferro_last_error(). Any thread.
 FerroStatus ferro_runtime_type_generic_definition(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_static_view_locator::RuntimeType::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_runtime_type_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 #ifdef __cplusplus
 }
 #endif

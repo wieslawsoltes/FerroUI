@@ -1791,6 +1791,20 @@ pub unsafe extern "C" fn ferro_regex_options(this: FerroHandle, out: *mut crate:
     })
 }
 
+/// Calls `ferroui_remote_protocol::metsys_bson::Regex::to_string` (generated; see `include/ferroui_remote_protocol.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_regex_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_remote_protocol::metsys_bson::Regex, _>(this, |receiver| {
+            let result = ::ferroui_remote_protocol::metsys_bson::Regex::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_remote_protocol::metsys_bson::DateTime::from_unix_ticks` (generated; see `include/ferroui_remote_protocol.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_date_time_from_unix_ticks(ticks: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -2120,6 +2134,20 @@ pub unsafe extern "C" fn ferro_object_id_decode_hex_view(val: *const c_char, val
     })
 }
 
+/// Calls `ferroui_remote_protocol::metsys_bson::ObjectId::to_string` (generated; see `include/ferroui_remote_protocol.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_object_id_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_remote_protocol::metsys_bson::ObjectId, _>(this, |receiver| {
+            let result = ::ferroui_remote_protocol::metsys_bson::ObjectId::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_remote_protocol::metsys_bson::MagicProperty::new` (generated; see `include/ferroui_remote_protocol.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_magic_property_new(property: FerroHandle, index: i64, name: *const c_char, name_length: i64, ignored: bool, ignored_if_null: bool, out: *mut FerroHandle) -> FerroStatus {
@@ -2402,6 +2430,20 @@ pub unsafe extern "C" fn ferro_bson_error_message(this: FerroHandle, buffer: *mu
     })
 }
 
+/// Calls `ferroui_remote_protocol::metsys_bson::BsonError::to_string` (generated; see `include/ferroui_remote_protocol.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_bson_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_remote_protocol::metsys_bson::BsonError, _>(this, |receiver| {
+            let result = ::ferroui_remote_protocol::metsys_bson::BsonError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_remote_protocol::metsys_bson::configuration::BsonConfiguration::instance` (generated; see `include/ferroui_remote_protocol.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_bson_configuration_instance(out: *mut FerroHandle) -> FerroStatus {
@@ -2443,6 +2485,20 @@ pub unsafe extern "C" fn ferro_exception_details_new(out: *mut FerroHandle) -> F
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_remote_protocol::designer::ExceptionDetails::new();
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_remote_protocol::designer::ExceptionDetails>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_remote_protocol::Error::to_string` (generated; see `include/ferroui_remote_protocol.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_remote_protocol_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_remote_protocol::Error, _>(this, |receiver| {
+            let result = ::ferroui_remote_protocol::Error::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -2619,6 +2675,20 @@ pub unsafe extern "C" fn ferro_pixel_format_from_value(value: i32, out: *mut i32
         let present = unsafe { shim::out(present) }?;
         let result = ::ferroui_remote_protocol::viewport::PixelFormat::from_value(value);
         match result { Some(result) => { present.set(true); out.set(crate::remote_protocol::enums::pixel_format_to(result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_remote_protocol::input::ParseKeyError::to_string` (generated; see `include/ferroui_remote_protocol.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_remote_protocol_parse_key_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_remote_protocol::input::ParseKeyError, _>(this, |receiver| {
+            let result = ::ferroui_remote_protocol::input::ParseKeyError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -2993,6 +3063,32 @@ pub unsafe extern "C" fn ferro_remote_protocol_key_parse(s: *const c_char, s_len
     })
 }
 
+/// Calls `ferroui_remote_protocol::input::Key::to_string` (generated; see `include/ferroui_remote_protocol.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_remote_protocol_key_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::remote_protocol::enums::key_from(this)?;
+        let result = ::ferroui_remote_protocol::input::Key::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_remote_protocol::input::ParsePhysicalKeyError::to_string` (generated; see `include/ferroui_remote_protocol.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_remote_protocol_parse_physical_key_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_remote_protocol::input::ParsePhysicalKeyError, _>(this, |receiver| {
+            let result = ::ferroui_remote_protocol::input::ParsePhysicalKeyError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_remote_protocol::input::PhysicalKey::value` (generated; see `include/ferroui_remote_protocol.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_remote_protocol_physical_key_value(this: i32, out: *mut i32) -> FerroStatus {
@@ -3040,6 +3136,18 @@ pub unsafe extern "C" fn ferro_remote_protocol_physical_key_parse(s: *const c_ch
             Err(error) => return Err(shim::failed_display(&error)),
         };
         out.set(crate::remote_protocol::enums::physical_key_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_remote_protocol::input::PhysicalKey::to_string` (generated; see `include/ferroui_remote_protocol.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_remote_protocol_physical_key_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::remote_protocol::enums::physical_key_from(this)?;
+        let result = ::ferroui_remote_protocol::input::PhysicalKey::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }

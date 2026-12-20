@@ -1802,6 +1802,18 @@ pub unsafe extern "C" fn ferro_insets_manager_display_edge_to_edge_changed(this:
     })
 }
 
+/// Calls `ferroui_ios::IosRenderingMode::to_string` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_rendering_mode_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::ios::enums::ios_rendering_mode_from(this)?;
+        let result = ::ferroui_ios::IosRenderingMode::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_ios::platform_settings::PlatformSettings::trait_collection_did_change` (generated; see `include/ferroui_ios.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_platform_settings_trait_collection_did_change(this: FerroHandle) -> FerroStatus {

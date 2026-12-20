@@ -110,3 +110,8 @@
 109	static_method ferroui_dynamic_data::DynamicDataOptions::sort_and_bind
 110	static_method ferroui_dynamic_data::DynamicDataOptions::set_sort_and_bind
 111	method ferroui_dynamic_data::kernel::OptionElse::else_
+112	method ferroui_dynamic_data::cache::PageRequest::to_string
+113	method ferroui_dynamic_data::cache::PageResponse::to_string
+114	method ferroui_dynamic_data::cache::VirtualRequest::to_string
+115	method ferroui_dynamic_data::cache::VirtualResponse::to_string
+116	method ferroui_dynamic_data::list::SortError::to_string

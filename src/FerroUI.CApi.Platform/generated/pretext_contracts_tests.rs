@@ -27,6 +27,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_i_pretext_text_shaper_factory_is_supported(0, std::ptr::null_mut()) } < 0, "ferro_i_pretext_text_shaper_factory_is_supported");
     assert!(unsafe { ferro_i_pretext_text_shaper_factory_priority(0, std::ptr::null_mut()) } < 0, "ferro_i_pretext_text_shaper_factory_priority");
     assert!(unsafe { ferro_i_pretext_text_shaper_factory_create_shaper(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_i_pretext_text_shaper_factory_create_shaper");
+    assert!(unsafe { ferro_pretext_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_pretext_error_to_string");
     assert!(unsafe { ferro_pretext_font_descriptor_new(0.0, std::ptr::null(), 1, 0, false, std::ptr::null_mut()) } < 0, "ferro_pretext_font_descriptor_new");
     assert!(unsafe { ferro_pretext_font_parser_parse(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_pretext_font_parser_parse");
     assert!(unsafe { ferro_pretext_shaped_run_new(0, std::ptr::null(), 0, std::ptr::null(), 0, 0.0, 0.0, std::ptr::null_mut()) } < 0, "ferro_pretext_shaped_run_new");

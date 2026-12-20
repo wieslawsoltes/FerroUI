@@ -3558,6 +3558,20 @@ pub unsafe extern "C" fn ferro_egl_context_is_current(this: FerroHandle, out: *m
     })
 }
 
+/// Calls `ferroui_opengl::egl::MakeCurrentError::to_string` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_make_current_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::MakeCurrentError, _>(this, |receiver| {
+            let result = ::ferroui_opengl::egl::MakeCurrentError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_opengl::egl::EglDisplay::new_default` (generated; see `include/ferroui_opengl.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_egl_display_new_default(out: *mut FerroHandle) -> FerroStatus {
@@ -3733,6 +3747,20 @@ pub unsafe extern "C" fn ferro_egl_display_lock(this: FerroHandle, out: *mut Fer
         ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::EglDisplay, _>(this, |receiver| {
             let result = ::ferroui_opengl::egl::EglDisplay::lock(receiver);
             out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::egl::BeginImageDrawError::to_string` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_begin_image_draw_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::egl::BeginImageDrawError, _>(this, |receiver| {
+            let result = ::ferroui_opengl::egl::BeginImageDrawError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -4770,6 +4798,20 @@ pub unsafe extern "C" fn ferro_open_gl_error_get_formatted_exception_for_code(fu
         let func_name = unsafe { shim::text(func_name, func_name_length) }?;
         let result = ::ferroui_opengl::OpenGlError::get_formatted_exception_for_code(func_name, error_code);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::OpenGlError>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_opengl::OpenGlError::to_string` (generated; see `include/ferroui_opengl.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_open_gl_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_opengl::OpenGlError, _>(this, |receiver| {
+            let result = ::ferroui_opengl::OpenGlError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }

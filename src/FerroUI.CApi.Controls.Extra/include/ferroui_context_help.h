@@ -233,6 +233,10 @@ FerroStatus ferro_help_topic_related(FerroHandle this, const char* id, int64_t i
 // ferro_last_error(). Any thread.
 FerroStatus ferro_help_topic_primary_anchor(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_controls_context_help::HelpCatalogError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_help_catalog_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls_context_help::HelpCatalog::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_help_catalog_new(const FerroHandle* topics, int64_t topics_count, FerroHandle* out);
@@ -404,6 +408,10 @@ FerroStatus ferro_help_overlay_is_compact(FerroHandle object, bool* out);
 // Calls `ferroui_controls_context_help::HelpOverlay::callout_layout`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_help_overlay_callout_layout(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls_context_help::HelpSessionError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_help_session_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls_context_help::HelpSession::is_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

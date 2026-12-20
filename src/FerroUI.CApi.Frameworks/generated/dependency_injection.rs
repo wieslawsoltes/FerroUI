@@ -419,6 +419,20 @@ pub unsafe extern "C" fn ferro_service_descriptor_dependencies(this: FerroHandle
     })
 }
 
+/// Calls `ferroui_dependency_injection::ServiceDescriptor::to_string` (generated; see `include/ferroui_dependency_injection.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_service_descriptor_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dependency_injection::ServiceDescriptor, _>(this, |receiver| {
+            let result = ::ferroui_dependency_injection::ServiceDescriptor::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_dependency_injection::AsyncServiceScope::new` (generated; see `include/ferroui_dependency_injection.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_async_service_scope_new(scope: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -521,6 +535,20 @@ pub unsafe extern "C" fn ferro_service_key_is_any(this: FerroHandle, out: *mut b
         ::ferroui_capi_base::opaque::with::<::ferroui_dependency_injection::ServiceKey, _>(this, |receiver| {
             let result = ::ferroui_dependency_injection::ServiceKey::is_any(receiver);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dependency_injection::ServiceError::to_string` (generated; see `include/ferroui_dependency_injection.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_service_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dependency_injection::ServiceError, _>(this, |receiver| {
+            let result = ::ferroui_dependency_injection::ServiceError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())

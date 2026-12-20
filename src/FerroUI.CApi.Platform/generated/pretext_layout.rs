@@ -119,6 +119,18 @@ impl FerroPretextLayoutWrapMetrics {
     }
 }
 
+/// Calls `ferroui_pretext_layout::LayoutError::to_string` (generated; see `include/ferroui_pretext_layout.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_layout_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::pretext_layout::enums::layout_error_from(this)?;
+        let result = ::ferroui_pretext_layout::LayoutError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_pretext_layout::ColumnFlowLayout::layout_into_columns` (generated; see `include/ferroui_pretext_layout.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_column_flow_layout_layout_into_columns(prepared: FerroHandle, columns: *const crate::pretext_layout::FerroPretextLayoutRectObstacle, columns_count: i64, rectangles: *const crate::pretext_layout::FerroPretextLayoutRectObstacle, rectangles_count: i64, circles: *const crate::pretext_layout::FerroPretextLayoutCircleObstacle, circles_count: i64, line_height: f64, min_slot_width: f64, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {

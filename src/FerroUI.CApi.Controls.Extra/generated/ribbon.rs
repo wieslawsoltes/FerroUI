@@ -1447,6 +1447,20 @@ pub unsafe extern "C" fn ferro_visibility_raw(this: FerroHandle, out: *mut i32) 
     })
 }
 
+/// Calls `ferroribbon::compat::Visibility::to_string` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_visibility_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::compat::Visibility, _>(this, |receiver| {
+            let result = ::ferroribbon::compat::Visibility::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroribbon::compat::RibbonInputTextBox::new` (generated; see `include/ferroui_ribbon.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ribbon_input_text_box_new(out: *mut FerroHandle) -> FerroStatus {
@@ -2438,6 +2452,20 @@ pub unsafe extern "C" fn ferro_ribbon_icon_presenter_create_path(data: FerroHand
     })
 }
 
+/// Calls `ferroribbon::primitives::RibbonImageLoadError::to_string` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_image_load_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::primitives::RibbonImageLoadError, _>(this, |receiver| {
+            let result = ::ferroribbon::primitives::RibbonImageLoadError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroribbon::primitives::RibbonIconPresenter::IMAGE_BASE_URI_RESOURCE` (generated; see `include/ferroui_ribbon.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ribbon_icon_presenter_image_base_uri_resource(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -2563,6 +2591,20 @@ pub unsafe extern "C" fn ferro_ribbon_item_content_part_raw(this: FerroHandle, o
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroribbon::primitives::RibbonItemContentPart>(this)?;
         let result = ::ferroribbon::primitives::RibbonItemContentPart::raw(receiver);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::primitives::RibbonItemContentPart::to_string` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_item_content_part_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::primitives::RibbonItemContentPart, _>(this, |receiver| {
+            let result = ::ferroribbon::primitives::RibbonItemContentPart::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -3376,6 +3418,20 @@ pub unsafe extern "C" fn ferro_ribbon_simplified_label_from_raw(value: i32, out:
     })
 }
 
+/// Calls `ferroribbon::controls::RibbonItemHelperError::to_string` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_item_helper_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::controls::RibbonItemHelperError, _>(this, |receiver| {
+            let result = ::ferroribbon::controls::RibbonItemHelperError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroribbon::controls::RibbonItemHelper::get_source_item` (generated; see `include/ferroui_ribbon.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ribbon_item_helper_get_source_item(element: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -4087,6 +4143,20 @@ pub unsafe extern "C" fn ferro_ribbon_screen_tip_has_extended_content(object: Fe
         let receiver = shim::object::<::ferroribbon::controls::RibbonScreenTip>(object)?;
         let result = ::ferroribbon::controls::RibbonScreenTip::has_extended_content(&receiver);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::controls::RibbonScreenTipError::to_string` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_screen_tip_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::controls::RibbonScreenTipError, _>(this, |receiver| {
+            let result = ::ferroribbon::controls::RibbonScreenTipError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -5284,6 +5354,20 @@ pub unsafe extern "C" fn ferro_ribbon_panel_presentation_raw(this: FerroHandle, 
     })
 }
 
+/// Calls `ferroribbon::controls::RibbonPanelPresentation::to_string` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_panel_presentation_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::controls::RibbonPanelPresentation, _>(this, |receiver| {
+            let result = ::ferroribbon::controls::RibbonPanelPresentation::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroribbon::controls::RibbonTab::new` (generated; see `include/ferroui_ribbon.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ribbon_tab_new(out: *mut FerroHandle) -> FerroStatus {
@@ -6097,6 +6181,20 @@ pub unsafe extern "C" fn ferro_ribbon_find_location(object: FerroHandle, item: F
         let tuple_result = result;
         { let result = tuple_result.0; out.set(shim::optional_handle(result.as_ref())?); }
         { let result = tuple_result.1; out_.set(shim::optional_handle(result.as_ref())?); }
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::controls::RibbonContextMenuError::to_string` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_context_menu_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::controls::RibbonContextMenuError, _>(this, |receiver| {
+            let result = ::ferroribbon::controls::RibbonContextMenuError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -8046,6 +8144,20 @@ pub extern "C" fn ferro_ribbon_check_box_apply_layout(object: FerroHandle, layou
         let receiver = shim::object::<::ferroribbon::controls::RibbonCheckBox>(object)?;
         let layout = ::ferroui_capi_base::opaque::clone_value::<::ferroribbon::controls::RibbonItemLayout>(layout)?;
         ::ferroribbon::controls::RibbonCheckBox::apply_layout(&receiver, layout);
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::controls::RibbonMenuError::to_string` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_menu_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::controls::RibbonMenuError, _>(this, |receiver| {
+            let result = ::ferroribbon::controls::RibbonMenuError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -10584,6 +10696,20 @@ pub extern "C" fn ferro_ribbon_gallery_close_drop_down(object: FerroHandle) -> F
     })
 }
 
+/// Calls `ferroribbon::controls::RibbonColorDialogError::to_string` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_color_dialog_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::controls::RibbonColorDialogError, _>(this, |receiver| {
+            let result = ::ferroribbon::controls::RibbonColorDialogError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroribbon::controls::RibbonColorPicker::new` (generated; see `include/ferroui_ribbon.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ribbon_color_picker_new(out: *mut FerroHandle) -> FerroStatus {
@@ -11997,6 +12123,18 @@ pub extern "C" fn ferro_ribbon_title_bar_remove_app_icon_click(object: FerroHand
     })
 }
 
+/// Calls `ferroribbon::controls::RibbonTitleBarWindowError::to_string` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_title_bar_window_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::ribbon::enums::ribbon_title_bar_window_error_from(this)?;
+        let result = ::ferroribbon::controls::RibbonTitleBarWindowError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroribbon::controls::RibbonTitleBar::attach_to_window` (generated; see `include/ferroui_ribbon.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ribbon_title_bar_attach_to_window(object: FerroHandle, window: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -12350,6 +12488,20 @@ pub extern "C" fn ferro_ribbon_application_menu_remove_recent_item_invoked(objec
     })
 }
 
+/// Calls `ferroribbon::controls::RibbonCustomizeDialogError::to_string` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_customize_dialog_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::controls::RibbonCustomizeDialogError, _>(this, |receiver| {
+            let result = ::ferroribbon::controls::RibbonCustomizeDialogError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroribbon::controls::RibbonCustomizeDialog::page` (generated; see `include/ferroui_ribbon.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ribbon_customize_dialog_page(object: FerroHandle, out: *mut i32) -> FerroStatus {
@@ -12614,6 +12766,18 @@ pub extern "C" fn ferro_ribbon_dialog_closing_event_args_set_cancel(this: FerroH
     })
 }
 
+/// Calls `ferroribbon::controls::RibbonDialogDeferralError::to_string` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_dialog_deferral_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::ribbon::enums::ribbon_dialog_deferral_error_from(this)?;
+        let result = ::ferroribbon::controls::RibbonDialogDeferralError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroribbon::controls::RibbonDialogClosingDeferral::complete` (generated; see `include/ferroui_ribbon.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_ribbon_dialog_closing_deferral_complete(this: FerroHandle) -> FerroStatus {
@@ -12744,6 +12908,32 @@ pub extern "C" fn ferro_ribbon_dialog_host_remove_opened(object: FerroHandle, ha
     })
 }
 
+/// Calls `ferroribbon::controls::RibbonDialogOpenError::to_string` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_dialog_open_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::ribbon::enums::ribbon_dialog_open_error_from(this)?;
+        let result = ::ferroribbon::controls::RibbonDialogOpenError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::theming::RibbonThemeResourceError::to_string` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_theme_resource_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::theming::RibbonThemeResourceError, _>(this, |receiver| {
+            let result = ::ferroribbon::theming::RibbonThemeResourceError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroribbon::theming::RibbonThemeResources::SHARED_URI` (generated; see `include/ferroui_ribbon.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ribbon_theme_resources_shared_uri(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -12826,6 +13016,34 @@ pub unsafe extern "C" fn ferro_ribbon_theme_resources_set_color(object: FerroHan
         let key = unsafe { shim::text(key, key_length) }?;
         let theme = if has_theme { Some(unsafe { shim::text(theme, theme_length) }?) } else { None };
         ::ferroribbon::theming::RibbonThemeResources::set_color(&receiver, key, color.into_rust()?, theme);
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::theming::RibbonThemeError::to_string` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_theme_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::theming::RibbonThemeError, _>(this, |receiver| {
+            let result = ::ferroribbon::theming::RibbonThemeError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::theming::RibbonThemeApplyError::to_string` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_theme_apply_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::theming::RibbonThemeApplyError, _>(this, |receiver| {
+            let result = ::ferroribbon::theming::RibbonThemeApplyError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -12979,6 +13197,20 @@ pub unsafe extern "C" fn ferro_ribbon_theme_get_corner_radius(scope: FerroHandle
         let key = unsafe { shim::text(key, key_length) }?;
         let result = ::ferroribbon::theming::RibbonTheme::get_corner_radius(scope.as_deref(), key, fallback);
         out.set(::ferroui_capi_base::FerroBaseCornerRadius::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroribbon::mvvm::model_values::RibbonModelValueError::to_string` (generated; see `include/ferroui_ribbon.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ribbon_model_value_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroribbon::mvvm::model_values::RibbonModelValueError, _>(this, |receiver| {
+            let result = ::ferroribbon::mvvm::model_values::RibbonModelValueError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }

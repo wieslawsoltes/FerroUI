@@ -40,6 +40,10 @@ FerroStatus ferro_haptic_device_vibrate(FerroHandle this, int32_t duration_ms, b
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ferroboard_controls_register_types(void);
 
+// Calls `ferroboard_controls::icons::IconError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_icon_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroboard_controls::icons::IconFactory::register`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_icon_factory_register(FerroFerroboardCoreKeyIcon icon, FerroHandle normalized_path);
@@ -75,6 +79,10 @@ FerroStatus ferro_icon_factory_create_geometry(FerroFerroboardCoreKeyIcon icon, 
 // Calls `ferroboard_controls::icons::IconFactory::create_geometry_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_icon_factory_create_geometry_value(int32_t icon, double size, FerroHandle* out);
+
+// Calls `ferroboard_controls::input::InputOverrideError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_input_override_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroboard_controls::input::ScreenKeyboardInput::get_input_kind`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -183,6 +191,10 @@ FerroStatus ferro_screen_keyboard_input_is_enabled_for(FerroHandle element, bool
 // Calls `ferroboard_controls::input::ScreenKeyboardInput::is_enabled_for_nullable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_screen_keyboard_input_is_enabled_for_nullable(FerroHandle element, bool* out);
+
+// Calls `ferroboard_controls::input::NativeInputError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_native_input_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroboard_controls::input::TextBoxInputTarget::text_box`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -868,6 +880,10 @@ FerroStatus ferro_padded_stack_panel_padding(FerroHandle object, FerroBaseThickn
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_padded_stack_panel_set_padding(FerroHandle object, FerroBaseThickness value);
 
+// Calls `ferroboard_controls::EmojiFontError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_emoji_font_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroboard_controls::EmojiFont::font_family`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_emoji_font_font_family(FerroHandle this, FerroHandle* out);
@@ -895,6 +911,10 @@ FerroStatus ferro_system_clipboard_service_new(FerroHandle* out);
 // Calls `ferroboard_controls::services::SystemClipboardService::for_visual`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_system_clipboard_service_for_visual(FerroHandle visual, FerroHandle* out);
+
+// Calls `ferroboard_controls::services::PlatformServiceError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_service_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroboard_controls::services::KeyboardHapticService::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -927,6 +947,10 @@ FerroStatus ferro_clipboard_monitor_last_error(FerroHandle this, FerroHandle* ou
 // Calls `ferroboard_controls::services::SystemInputMethodGuard::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_system_input_method_guard_new(FerroHandle target_, FerroHandle* out);
+
+// Calls `ferroboard_controls::themes::ThemeError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_theme_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroboard_controls::themes::KeyStyleRule::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1081,6 +1105,10 @@ FerroStatus ferro_keyboard_visibility_mode_always_visible(FerroFerroboardControl
 // Calls `ferroboard_controls::KeyboardVisibilityMode::Manual`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_keyboard_visibility_mode_manual(FerroFerroboardControlsKeyboardVisibilityMode* out);
+
+// Calls `ferroboard_controls::HostIntegrationError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_host_integration_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroboard_controls::ScreenKeyboardHost::keyboard`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

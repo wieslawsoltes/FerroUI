@@ -72,13 +72,19 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_vulkan_error_from_code(std::ptr::null(), 1, 0, std::ptr::null_mut()) } < 0, "ferro_vulkan_error_from_code");
     assert!(unsafe { ferro_vulkan_error_message(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vulkan_error_message");
     assert!(unsafe { ferro_vulkan_error_throw_on_error(std::ptr::null(), 1, 0) } < 0, "ferro_vulkan_error_throw_on_error");
+    assert!(unsafe { ferro_vulkan_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vulkan_error_to_string");
     assert!(unsafe { ferro_vulkan_offscreen_image_default_usage(std::ptr::null_mut()) } < 0, "ferro_vulkan_offscreen_image_default_usage");
     assert!(unsafe { ferro_vulkan_offscreen_image_new(0, zeroed(), 0, 0, std::ptr::null_mut()) } < 0, "ferro_vulkan_offscreen_image_new");
     assert!(unsafe { ferro_vulkan_offscreen_image_image_info(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_offscreen_image_image_info");
     assert!(unsafe { ferro_vulkan_offscreen_image_device(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_offscreen_image_device");
     assert!(unsafe { ferro_version_new(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_version_new");
+    assert!(unsafe { ferro_version_to_string(std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_version_to_string");
     assert!(ferro_vulkan_platform_specific_options_set_khr_surface_factory(0, 0) < 0, "ferro_vulkan_platform_specific_options_set_khr_surface_factory");
     assert!(unsafe { ferro_vulkan_platform_specific_options_khr_surface_factory(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_platform_specific_options_khr_surface_factory");
+}
+
+#[test]
+fn generated_functions_1() {
     assert!(unsafe { ferro_vulkan_platform_graphics_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_vulkan_platform_graphics_new");
     assert!(unsafe { ferro_vulkan_platform_graphics_try_create(0, 0, std::ptr::null_mut()) } < 0, "ferro_vulkan_platform_graphics_try_create");
 }

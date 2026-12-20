@@ -322,3 +322,4 @@
 321	constructor ferroui_controls_inking::InkToolbarMenuButtonAutomationPeer::new
 322	constructor ferroui_controls_inking::InkToolbarFlyoutItemAutomationPeer::new
 323	constructor ferroui_controls_inking::InkToolbarStrokeWidthSliderAutomationPeer::new
+324	method ferroui_controls_inking::InkError::to_string

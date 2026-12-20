@@ -186,6 +186,10 @@ FerroStatus ferro_i_ink_presenter_stencil_set_foreground_color(FerroHandle this,
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ink_clipboard_new(FerroHandle clipboard, FerroHandle* out);
 
+// Calls `ferroui_controls_inking::InkError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ink_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls_inking::InkPoint::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ink_point_new(FerroBasePoint position, float pressure, FerroInkingInkPoint* out);

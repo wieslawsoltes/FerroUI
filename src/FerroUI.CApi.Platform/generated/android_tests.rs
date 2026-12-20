@@ -33,6 +33,7 @@ fn generated_functions_0() {
     assert!(ferro_i_ferro_activity_set_content(0, 0) < 0, "ferro_i_ferro_activity_set_content");
     assert!(unsafe { ferro_i_ferro_activity_move_task_to_back(0, false, std::ptr::null_mut()) } < 0, "ferro_i_ferro_activity_move_task_to_back");
     assert!(unsafe { ferro_i_ferro_activity_as_ferro_activity_handle(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_i_ferro_activity_as_ferro_activity_handle");
+    assert!(unsafe { ferro_node_action_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_node_action_error_to_string");
     assert!(unsafe { ferro_node_info_new(std::ptr::null_mut()) } < 0, "ferro_node_info_new");
     assert!(ferro_node_info_add_action(0, 0) < 0, "ferro_node_info_add_action");
     assert!(unsafe { ferro_node_info_has_action(0, 0, std::ptr::null_mut()) } < 0, "ferro_node_info_has_action");

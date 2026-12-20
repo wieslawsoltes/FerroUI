@@ -21,3 +21,4 @@
 20	static_method ferroui_markup_syntax::selector_grammar::SelectorGrammar::parse
 21	static_method ferroui_markup_syntax::selector_grammar::SelectorGrammar::name_ranges
 22	static_method ferroui_markup_syntax::selector_grammar::SelectorGrammar::operand_ranges
+23	method ferroui_markup_syntax::ExpressionParseError::to_string

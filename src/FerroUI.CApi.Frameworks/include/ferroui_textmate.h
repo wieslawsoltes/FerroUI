@@ -173,6 +173,10 @@ FerroStatus ferro_language_configuration_line_comment(FerroHandle this, char* bu
 // ferro_last_error(). Any thread.
 FerroStatus ferro_language_configuration_word_pattern(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_textmate::Language::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_language_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_textmate::ThemeName::resource_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_theme_name_resource_name(int32_t this, char* buffer, int64_t capacity, int64_t* length);
@@ -228,6 +232,14 @@ FerroStatus ferro_color_map_colors(FerroHandle this, FerroTextmateColor* buffer,
 // Calls `ferroui_textmate::ColorMap::colors`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_map_colors_view(FerroHandle this, FerroSlice* out);
+
+// Calls `ferroui_textmate::Error::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_textmate::FilenameGlobError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_filename_glob_error_to_string(const FerroTextmateFilenameGlobError* this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_textmate::FilenameGlob::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

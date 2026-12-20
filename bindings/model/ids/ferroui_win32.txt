@@ -1256,3 +1256,7 @@
 1255	assoc_const ferroui_win32::PlatformConstants::WINDOWS8_1
 1256	assoc_const ferroui_win32::PlatformConstants::WINDOWS7
 1257	constructor ferroui_win32::Win32TopLevelSceneInfo::new
+1258	method ferroui_win32::automation::marshalling::VariantError::to_string
+1259	method ferroui_win32::automation::marshalling::SafeArrayLockError::to_string
+1260	method ferroui_win32::direct_x::HANDLE::to_string
+1261	method ferroui_win32::Version::to_string

@@ -821,6 +821,20 @@ pub extern "C" fn ferro_animated_visual_player_set_progress(object: FerroHandle,
     })
 }
 
+/// Calls `ferroui_animated_visuals::LottieError::to_string` (generated; see `include/ferroui_animated_visuals.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_lottie_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_animated_visuals::LottieError, _>(this, |receiver| {
+            let result = ::ferroui_animated_visuals::LottieError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_animated_visuals::LottieVisualSource::new` (generated; see `include/ferroui_animated_visuals.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_lottie_visual_source_new(out: *mut FerroHandle) -> FerroStatus {

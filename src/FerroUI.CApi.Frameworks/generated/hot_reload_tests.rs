@@ -27,6 +27,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_restart_participant_quiesce(0, std::ptr::null_mut()) } < 0, "ferro_restart_participant_quiesce");
     assert!(unsafe { ferro_control_state_adapter_capture(0, 0, std::ptr::null_mut()) } < 0, "ferro_control_state_adapter_capture");
     assert!(unsafe { ferro_hot_reload_key_namespace(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_hot_reload_key_namespace");
+    assert!(unsafe { ferro_reload_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_reload_error_to_string");
     assert!(unsafe { ferro_hot_reload_session_new(std::ptr::null_mut()) } < 0, "ferro_hot_reload_session_new");
     assert!(unsafe { ferro_hot_reload_session_for_runtime_documents(std::ptr::null_mut()) } < 0, "ferro_hot_reload_session_for_runtime_documents");
     assert!(unsafe { ferro_hot_reload_session_register_document(0, std::ptr::null(), 1, std::ptr::null(), 1) } < 0, "ferro_hot_reload_session_register_document");

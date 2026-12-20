@@ -57,11 +57,13 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_page_request_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_page_request_new");
     assert!(unsafe { ferro_page_request_page(0, std::ptr::null_mut()) } < 0, "ferro_page_request_page");
     assert!(unsafe { ferro_page_request_size(0, std::ptr::null_mut()) } < 0, "ferro_page_request_size");
+    assert!(unsafe { ferro_page_request_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_page_request_to_string");
     assert!(unsafe { ferro_page_response_new(0, 0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_page_response_new");
     assert!(unsafe { ferro_page_response_page(0, std::ptr::null_mut()) } < 0, "ferro_page_response_page");
     assert!(unsafe { ferro_page_response_pages(0, std::ptr::null_mut()) } < 0, "ferro_page_response_pages");
     assert!(unsafe { ferro_page_response_page_size(0, std::ptr::null_mut()) } < 0, "ferro_page_response_page_size");
     assert!(unsafe { ferro_page_response_total_size(0, std::ptr::null_mut()) } < 0, "ferro_page_response_total_size");
+    assert!(unsafe { ferro_page_response_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_page_response_to_string");
     assert!(unsafe { ferro_sort_optimisations_none(std::ptr::null_mut()) } < 0, "ferro_sort_optimisations_none");
     assert!(unsafe { ferro_sort_optimisations_compares_immutable_values_only(std::ptr::null_mut()) } < 0, "ferro_sort_optimisations_compares_immutable_values_only");
     assert!(unsafe { ferro_sort_optimisations_ignore_evaluates(std::ptr::null_mut()) } < 0, "ferro_sort_optimisations_ignore_evaluates");
@@ -71,23 +73,26 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_virtual_request_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_virtual_request_new");
     assert!(unsafe { ferro_virtual_request_size(0, std::ptr::null_mut()) } < 0, "ferro_virtual_request_size");
     assert!(unsafe { ferro_virtual_request_start_index(0, std::ptr::null_mut()) } < 0, "ferro_virtual_request_start_index");
+    assert!(unsafe { ferro_virtual_request_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_virtual_request_to_string");
     assert!(unsafe { ferro_virtual_response_new(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_virtual_response_new");
     assert!(unsafe { ferro_virtual_response_size(0, std::ptr::null_mut()) } < 0, "ferro_virtual_response_size");
     assert!(unsafe { ferro_virtual_response_start_index(0, std::ptr::null_mut()) } < 0, "ferro_virtual_response_start_index");
     assert!(unsafe { ferro_virtual_response_total_size(0, std::ptr::null_mut()) } < 0, "ferro_virtual_response_total_size");
+    assert!(unsafe { ferro_virtual_response_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_virtual_response_to_string");
     assert!(unsafe { ferro_transform_async_options_default(std::ptr::null_mut()) } < 0, "ferro_transform_async_options_default");
     assert!(unsafe { ferro_transform_async_options_new(false, 0, false, std::ptr::null_mut()) } < 0, "ferro_transform_async_options_new");
-    assert!(unsafe { ferro_change_statistics_new(false, 0, 0, 0, 0, 0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_change_statistics_new");
-    assert!(unsafe { ferro_change_summary_empty(std::ptr::null_mut()) } < 0, "ferro_change_summary_empty");
-    assert!(unsafe { ferro_change_summary_new(false, 0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_change_summary_new");
-    assert!(unsafe { ferro_change_summary_index(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_change_summary_index");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_change_statistics_new(false, 0, 0, 0, 0, 0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_change_statistics_new");
+    assert!(unsafe { ferro_change_summary_empty(std::ptr::null_mut()) } < 0, "ferro_change_summary_empty");
+    assert!(unsafe { ferro_change_summary_new(false, 0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_change_summary_new");
+    assert!(unsafe { ferro_change_summary_index(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_change_summary_index");
     assert!(unsafe { ferro_list_change_reason_change_type(-1, std::ptr::null_mut()) } < 0, "ferro_list_change_reason_change_type");
     assert!(unsafe { ferro_sort_error_new(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_sort_error_new");
     assert!(unsafe { ferro_sort_error_message(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_sort_error_message");
+    assert!(unsafe { ferro_sort_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_sort_error_to_string");
     assert!(unsafe { ferro_dynamic_data_options_binding(std::ptr::null_mut()) } < 0, "ferro_dynamic_data_options_binding");
     let status: FerroStatus = ferro_dynamic_data_options_set_binding(zeroed());
     assert!(status <= 0, "ferro_dynamic_data_options_set_binding");

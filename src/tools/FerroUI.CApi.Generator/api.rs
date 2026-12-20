@@ -1645,6 +1645,31 @@ impl Workspace {
                             });
                         }
                     }
+                    // The operators and the text of a type: a trait of the standard library that a
+                    // language binding has no other way to call.
+                    Item::Impl(block) => {
+                        let Some(function) = trait_function(block) else {
+                            continue;
+                        };
+                        let Type::Path(self_type) = &*block.self_ty else {
+                            continue;
+                        };
+                        let Some(Target::Def(k, d)) =
+                            self.resolve_type_path(krate, module_index, &self_type.path)
+                        else {
+                            continue;
+                        };
+                        if k != krate || is_test_only(&block.attrs) {
+                            continue;
+                        }
+                        members.push(Member {
+                            def: d,
+                            module: module_index,
+                            kind: MemberKind::MacroFn(function),
+                            impl_generics: None,
+                            impl_cfg: cfgs_of(&api.code.files[module.file], &block.attrs),
+                        });
+                    }
                     Item::Macro(invocation)
                         if macro_name(&invocation.mac) == "ferro_properties" =>
                     {
@@ -1688,6 +1713,84 @@ impl Workspace {
         }
         members
     }
+}
+
+/// The traits of `std::ops` whose implementations are functions of the ABI.
+const OPERATORS: [(&str, &str); 6] = [
+    ("Add", "add"),
+    ("Sub", "sub"),
+    ("Mul", "mul"),
+    ("Div", "div"),
+    ("Rem", "rem"),
+    ("Neg", "neg"),
+];
+
+/// What a shim of the operator `name` (`operator_add_vector`) calls: `::std::ops::Add::add`.
+pub fn operator_call(name: &str) -> Option<String> {
+    let rest = name.strip_prefix("operator_")?;
+    OPERATORS
+        .iter()
+        .find(|(_, function)| {
+            rest.strip_prefix(function)
+                .is_some_and(|after| after.is_empty() || after.starts_with('_'))
+        })
+        .map(|(name, function)| format!("::std::ops::{name}::{function}"))
+}
+
+/// The function an implementation of an operator or of `Display` stands for, as if the type had
+/// it: `operator_add_vector(self, rhs: Vector) -> Point`, `to_string(&self) -> String`. The name
+/// of an operator ends with the type of its right side when that is not the type itself.
+fn trait_function(block: &syn::ItemImpl) -> Option<syn::ItemFn> {
+    let (None, trait_path, _) = block.trait_.as_ref()? else {
+        return None;
+    };
+    if !block.generics.params.is_empty() {
+        return None;
+    }
+    let segment = trait_path.segments.last()?;
+    if segment.ident == "Display" {
+        return Some(syn::parse_quote!(
+            /// The text of the value, as `Display` writes it.
+            pub fn to_string(&self) -> String {}
+        ));
+    }
+    let name = segment.ident.to_string();
+    let &(_, function) = OPERATORS.iter().find(|(operator, _)| *operator == name)?;
+    let output = block.items.iter().find_map(|item| match item {
+        ImplItem::Type(ty) if ty.ident == "Output" => Some(&ty.ty),
+        _ => None,
+    })?;
+    let right = match &segment.arguments {
+        syn::PathArguments::AngleBracketed(arguments) => match arguments.args.first()? {
+            syn::GenericArgument::Type(ty @ Type::Path(path)) => {
+                Some((ty, path.path.segments.last()?.ident.to_string()))
+            }
+            _ => return None,
+        },
+        _ => None,
+    };
+    let suffix = right
+        .as_ref()
+        .filter(|(_, name)| !matches!(&*block.self_ty, Type::Path(own) if own.path.is_ident(name)))
+        .map(|(_, name)| format!("_{}", crate::shims::snake(name)))
+        .unwrap_or_default();
+    let ident = syn::Ident::new(
+        &format!("operator_{function}{suffix}"),
+        proc_macro2::Span::call_site(),
+    );
+    let own = &*block.self_ty;
+    let ty = right.map_or(own, |(ty, _)| ty);
+    Some(if function == "neg" {
+        syn::parse_quote!(
+            /// The operator `-` of the type.
+            pub fn #ident(self) -> #output {}
+        )
+    } else {
+        syn::parse_quote!(
+            /// The operator of the type with this name, as `std::ops` has it.
+            pub fn #ident(self, rhs: #ty) -> #output {}
+        )
+    })
 }
 
 /// The class and the items of `ferro_properties! { impl Class [, also [...]] { items } }`.

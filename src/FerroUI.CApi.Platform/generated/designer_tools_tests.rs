@@ -46,6 +46,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_value_editor_supports(0, 0, std::ptr::null_mut()) } < 0, "ferro_value_editor_supports");
     assert!(unsafe { ferro_designer_tools_high_contrast_key(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_designer_tools_high_contrast_key");
     assert!(unsafe { ferro_designer_tools_known_theme_key(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_designer_tools_known_theme_key");
+    assert!(unsafe { ferro_tool_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_tool_error_to_string");
     assert!(unsafe { ferro_canvas_snap_preferences_enabled(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_canvas_snap_preferences_enabled");
     assert!(unsafe { ferro_canvas_guide_settings_max_guides(std::ptr::null_mut()) } < 0, "ferro_canvas_guide_settings_max_guides");
     assert!(unsafe { ferro_canvas_guide_settings_max_position(std::ptr::null_mut()) } < 0, "ferro_canvas_guide_settings_max_position");
@@ -81,11 +82,11 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_relative_relation_property(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_relative_relation_property");
     assert!(unsafe { ferro_grid_length_to_xaml(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_grid_length_to_xaml");
     assert!(unsafe { ferro_layout_registry_new(std::ptr::null_mut()) } < 0, "ferro_layout_registry_new");
-    assert!(unsafe { ferro_layout_registry_built_in(std::ptr::null_mut()) } < 0, "ferro_layout_registry_built_in");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_layout_registry_built_in(std::ptr::null_mut()) } < 0, "ferro_layout_registry_built_in");
     assert!(unsafe { ferro_layout_registry_revision(0, std::ptr::null_mut()) } < 0, "ferro_layout_registry_revision");
     assert!(unsafe { ferro_layout_registry_supports(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_layout_registry_supports");
     assert!(unsafe { ferro_layout_registry_is_builtin_adapter_for(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_layout_registry_is_builtin_adapter_for");

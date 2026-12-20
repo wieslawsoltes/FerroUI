@@ -187,3 +187,4 @@
 186	static_method ferroui_wayland::xkb_key_transform::XkbKeyTransform::key_from_keysym
 187	static_method ferroui_wayland::xkb_key_transform::XkbKeyTransform::resolve_key_with_fallback
 188	static_method ferroui_wayland::xkb_key_transform::XkbKeyTransform::filter_key_symbol
+189	method ferroui_wayland::FerroWaylandError::to_string

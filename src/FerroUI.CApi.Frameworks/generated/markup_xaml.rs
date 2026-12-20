@@ -1328,6 +1328,20 @@ pub unsafe extern "C" fn ferro_xaml_source_info_get_xaml_source_info_for_key(dic
     })
 }
 
+/// Calls `ferroui_markup_xaml::diagnostics::XamlSourceInfo::to_string` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_xaml_source_info_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml::diagnostics::XamlSourceInfo, _>(this, |receiver| {
+            let result = ::ferroui_markup_xaml::diagnostics::XamlSourceInfo::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_markup_xaml::markup_extensions::compiled_bindings::PropertyInfoAccessorFactory::create_inpc_property_accessor` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_property_info_accessor_factory_create_inpc_property_accessor(target_: FerroHandle, property: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -1865,6 +1879,34 @@ pub unsafe extern "C" fn ferro_x_binding_try_create_instance(this: FerroHandle, 
             Err(error) => return Err(shim::failed_display(&error)),
         };
             out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_base::data::core::BindingExpression>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_markup_xaml::markup_extensions::XBindDiagnostic::to_string` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_x_bind_diagnostic_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml::markup_extensions::XBindDiagnostic, _>(this, |receiver| {
+            let result = ::ferroui_markup_xaml::markup_extensions::XBindDiagnostic::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_markup_xaml::markup_extensions::XBindErrors::to_string` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_x_bind_errors_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml::markup_extensions::XBindErrors, _>(this, |receiver| {
+            let result = ::ferroui_markup_xaml::markup_extensions::XBindErrors::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -3370,6 +3412,20 @@ pub unsafe extern "C" fn ferro_compiled_load_error_line_position(this: FerroHand
     })
 }
 
+/// Calls `ferroui_markup_xaml::xaml_il::runtime::compiled::CompiledLoadError::to_string` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_compiled_load_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml::xaml_il::runtime::compiled::CompiledLoadError, _>(this, |receiver| {
+            let result = ::ferroui_markup_xaml::xaml_il::runtime::compiled::CompiledLoadError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_markup_xaml::xaml_il::runtime::compiled::ConstructionImports::EMPTY` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_construction_imports_empty(out: *mut FerroHandle) -> FerroStatus {
@@ -4193,6 +4249,20 @@ pub unsafe extern "C" fn ferro_xaml_load_error_message(this: FerroHandle, buffer
         ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml::XamlLoadError, _>(this, |receiver| {
             let result = ::ferroui_markup_xaml::XamlLoadError::message(receiver);
             buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_markup_xaml::XamlLoadError::to_string` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_xaml_load_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml::XamlLoadError, _>(this, |receiver| {
+            let result = ::ferroui_markup_xaml::XamlLoadError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())

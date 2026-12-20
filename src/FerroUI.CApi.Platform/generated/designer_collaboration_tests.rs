@@ -23,6 +23,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_designer_collaboration_max_snapshot_bytes(std::ptr::null_mut()) } < 0, "ferro_designer_collaboration_max_snapshot_bytes");
     assert!(unsafe { ferro_designer_collaboration_max_operations(std::ptr::null_mut()) } < 0, "ferro_designer_collaboration_max_operations");
     assert!(unsafe { ferro_designer_collaboration_max_presence_actors(std::ptr::null_mut()) } < 0, "ferro_designer_collaboration_max_presence_actors");
+    assert!(unsafe { ferro_collaboration_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_collaboration_error_to_string");
     assert!(unsafe { ferro_document_replica_actor(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_document_replica_actor");
     assert!(unsafe { ferro_document_replica_document_id(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_document_replica_document_id");
     assert!(unsafe { ferro_document_replica_baseline_hash(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_document_replica_baseline_hash");

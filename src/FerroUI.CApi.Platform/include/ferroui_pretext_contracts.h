@@ -83,6 +83,10 @@ FerroStatus ferro_i_pretext_text_shaper_factory_priority(FerroHandle this, int32
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_pretext_text_shaper_factory_create_shaper(FerroHandle this, const char* font, int64_t font_length, FerroHandle* out);
 
+// Calls `ferroui_pretext_contracts::PretextError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pretext_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_pretext_contracts::PretextFontDescriptor::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pretext_font_descriptor_new(double size, const char* primary_family, int64_t primary_family_length, int32_t weight, bool italic, FerroHandle* out);

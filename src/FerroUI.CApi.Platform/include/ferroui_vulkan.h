@@ -262,6 +262,10 @@ FerroStatus ferro_vulkan_error_message(FerroHandle this, char* buffer, int64_t c
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vulkan_error_throw_on_error(const char* func_name, int64_t func_name_length, int32_t res);
 
+// Calls `ferroui_vulkan::VulkanError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // The usage every offscreen image has: drawn to, sampled, and copied from and to. Any thread.
 //
 // Calls `ferroui_vulkan::VulkanOffscreenImage::DEFAULT_USAGE`. Returns FERRO_OK, or a negative status with the message in
@@ -283,6 +287,10 @@ FerroStatus ferro_vulkan_offscreen_image_device(FerroHandle this, FerroHandle* o
 // Calls `ferroui_vulkan::Version::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_version_new(int32_t major, int32_t minor, int32_t build, FerroVulkanVersion* out);
+
+// Calls `ferroui_vulkan::Version::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_version_to_string(const FerroVulkanVersion* this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_vulkan::VulkanPlatformSpecificOptions::set_khr_surface_factory`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

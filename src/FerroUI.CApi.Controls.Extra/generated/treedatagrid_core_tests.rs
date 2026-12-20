@@ -102,6 +102,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_treedatagrid_core_grid_length_is_absolute(0, std::ptr::null_mut()) } < 0, "ferro_treedatagrid_core_grid_length_is_absolute");
     assert!(unsafe { ferro_treedatagrid_core_grid_length_parse(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_treedatagrid_core_grid_length_parse");
     assert!(unsafe { ferro_grid_length_try_parse(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_grid_length_try_parse");
+    assert!(unsafe { ferro_treedatagrid_core_grid_length_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_treedatagrid_core_grid_length_to_string");
     assert!(unsafe { ferro_row_move_effects_none(std::ptr::null_mut()) } < 0, "ferro_row_move_effects_none");
     assert!(unsafe { ferro_row_move_effects_copy(std::ptr::null_mut()) } < 0, "ferro_row_move_effects_copy");
     assert!(unsafe { ferro_row_move_effects_move(std::ptr::null_mut()) } < 0, "ferro_row_move_effects_move");
@@ -122,6 +123,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_index_path_slice(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_index_path_slice");
     assert!(unsafe { ferro_index_path_to_vec(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_index_path_to_vec");
     assert!(unsafe { ferro_index_path_to_vec_view(0, std::ptr::null_mut()) } < 0, "ferro_index_path_to_vec_view");
+    assert!(unsafe { ferro_index_path_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_index_path_to_string");
     assert!(unsafe { ferro_notifying_base_new(std::ptr::null_mut()) } < 0, "ferro_notifying_base_new");
     assert!(unsafe { ferro_notifying_base_raise_property_changed(0, std::ptr::null(), 1) } < 0, "ferro_notifying_base_raise_property_changed");
     assert!(ferro_rows_changed_event_remove(0, 0) < 0, "ferro_rows_changed_event_remove");
@@ -137,6 +139,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_treedatagrid_core_index_range_adjacent(0, 0, std::ptr::null_mut()) } < 0, "ferro_treedatagrid_core_index_range_adjacent");
     assert!(unsafe { ferro_treedatagrid_core_index_range_get_at(std::ptr::null(), 0, 0, std::ptr::null_mut()) } < 0, "ferro_treedatagrid_core_index_range_get_at");
     assert!(unsafe { ferro_treedatagrid_core_index_range_get_count(std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_treedatagrid_core_index_range_get_count");
+    assert!(unsafe { ferro_treedatagrid_core_index_range_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_treedatagrid_core_index_range_to_string");
     assert!(unsafe { ferro_index_ranges_new(std::ptr::null_mut()) } < 0, "ferro_index_ranges_new");
     assert!(unsafe { ferro_index_ranges_count(0, std::ptr::null_mut()) } < 0, "ferro_index_ranges_count");
     assert!(unsafe { ferro_index_ranges_get(0, 0, std::ptr::null_mut()) } < 0, "ferro_index_ranges_get");
@@ -146,13 +149,13 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_index_ranges_remove(0, 0, std::ptr::null_mut()) } < 0, "ferro_index_ranges_remove");
     assert!(unsafe { ferro_index_ranges_remove_range(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_index_ranges_remove_range");
     assert!(unsafe { ferro_index_ranges_remove_ranges(0, 0, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_index_ranges_remove_ranges");
-    assert!(unsafe { ferro_index_ranges_contains(0, 0, std::ptr::null_mut()) } < 0, "ferro_index_ranges_contains");
-    assert!(unsafe { ferro_index_ranges_contains_descendents(0, 0, std::ptr::null_mut()) } < 0, "ferro_index_ranges_contains_descendents");
-    assert!(unsafe { ferro_index_ranges_to_vec(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_index_ranges_to_vec");
 }
 
 #[test]
 fn generated_functions_2() {
+    assert!(unsafe { ferro_index_ranges_contains(0, 0, std::ptr::null_mut()) } < 0, "ferro_index_ranges_contains");
+    assert!(unsafe { ferro_index_ranges_contains_descendents(0, 0, std::ptr::null_mut()) } < 0, "ferro_index_ranges_contains_descendents");
+    assert!(unsafe { ferro_index_ranges_to_vec(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_index_ranges_to_vec");
     assert!(unsafe { ferro_tree_selection_model_indexes_changed_event_args_new(0, 0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_tree_selection_model_indexes_changed_event_args_new");
     assert!(unsafe { ferro_tree_selection_model_indexes_changed_event_args_parent_index(0, std::ptr::null_mut()) } < 0, "ferro_tree_selection_model_indexes_changed_event_args_parent_index");
     assert!(unsafe { ferro_tree_selection_model_indexes_changed_event_args_start_index(0, std::ptr::null_mut()) } < 0, "ferro_tree_selection_model_indexes_changed_event_args_start_index");

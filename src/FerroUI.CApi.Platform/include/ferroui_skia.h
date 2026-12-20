@@ -420,6 +420,10 @@ FerroStatus ferro_text_rendering_override_set(FerroHandle this, const char* key,
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_rendering_override_apply(FerroHandle this, FerroHandle settings, FerroHandle* out);
 
+// Calls `ferroui_skia::TextRenderingOverride::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_rendering_override_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_skia::TextRenderingSettings::for_scene`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_rendering_settings_for_scene(FerroHandle parameters, double scaling, int32_t transparency_level, FerroHandle* out);

@@ -638,6 +638,30 @@ pub unsafe extern "C" fn ferro_system_core_number_parse_flags_union(this: FerroH
     })
 }
 
+/// Calls `ferroui_system::invariant_numbers::InvariantF64::to_string` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_system_core_invariant_f64_to_string(this: *const crate::system_core::FerroSystemCoreInvariantF64, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_system::invariant_numbers::InvariantF64::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::invariant_numbers::FixedF2::to_string` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_system_core_fixed_f2_to_string(this: *const crate::system_core::FerroSystemCoreFixedF2, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_system::invariant_numbers::FixedF2::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_system::Subscription::new` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_subscription_new(handle: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -767,6 +791,20 @@ pub unsafe extern "C" fn ferro_enum_members_index_of(this: FerroHandle, number: 
     })
 }
 
+/// Calls `ferroui_system::task::Canceled::to_string` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_canceled_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::task::Canceled, _>(this, |receiver| {
+            let result = ::ferroui_system::task::Canceled::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_system::task::ForegroundExecutor::new` (generated; see `include/ferroui_system_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_foreground_executor_new(schedule: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -810,6 +848,20 @@ pub extern "C" fn ferro_background_executor_schedule_runnable(this: FerroHandle,
         let runnable = ::ferroui_capi_base::opaque::take::<::ferroui_system::task::Runnable>(runnable)?;
         ::ferroui_capi_base::opaque::with::<::ferroui_system::task::BackgroundExecutor, _>(this, |receiver| {
             ::ferroui_system::task::BackgroundExecutor::schedule_runnable(receiver, runnable);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::Id::to_string` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_id_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::task::Id, _>(this, |receiver| {
+            let result = ::ferroui_system::task::Id::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -878,6 +930,20 @@ pub unsafe extern "C" fn ferro_join_error_is_panic(this: FerroHandle, out: *mut 
         ::ferroui_capi_base::opaque::with::<::ferroui_system::task::JoinError, _>(this, |receiver| {
             let result = ::ferroui_system::task::JoinError::is_panic(receiver);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::task::JoinError::to_string` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_join_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::task::JoinError, _>(this, |receiver| {
+            let result = ::ferroui_system::task::JoinError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -1043,6 +1109,20 @@ pub unsafe extern "C" fn ferro_drop_guard_disarm(this: FerroHandle, out: *mut Fe
         let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_system::threading::DropGuard>(this)?;
         let result = ::ferroui_system::threading::DropGuard::disarm(receiver);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_system::threading::CancellationToken>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_system::threading::tasks::TaskWorkError::to_string` (generated; see `include/ferroui_system_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_task_work_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_system::threading::tasks::TaskWorkError, _>(this, |receiver| {
+            let result = ::ferroui_system::threading::tasks::TaskWorkError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }

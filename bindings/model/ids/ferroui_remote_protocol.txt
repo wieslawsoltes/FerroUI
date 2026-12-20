@@ -263,3 +263,11 @@
 262	constructor ferroui_remote_protocol::input::PhysicalKey::from_value
 263	method ferroui_remote_protocol::input::PhysicalKey::name
 264	constructor ferroui_remote_protocol::input::PhysicalKey::parse
+265	method ferroui_remote_protocol::metsys_bson::Regex::to_string
+266	method ferroui_remote_protocol::metsys_bson::ObjectId::to_string
+267	method ferroui_remote_protocol::metsys_bson::BsonError::to_string
+268	method ferroui_remote_protocol::Error::to_string
+269	method ferroui_remote_protocol::input::ParseKeyError::to_string
+270	method ferroui_remote_protocol::input::Key::to_string
+271	method ferroui_remote_protocol::input::ParsePhysicalKeyError::to_string
+272	method ferroui_remote_protocol::input::PhysicalKey::to_string

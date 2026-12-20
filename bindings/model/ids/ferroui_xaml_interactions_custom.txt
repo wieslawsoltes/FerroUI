@@ -1262,3 +1262,9 @@
 1261	constructor ferroui_xaml_interactions_custom::TreeViewFilterTextChangedTrigger::new
 1262	method ferroui_xaml_interactions_custom::TreeViewFilterTextChangedTrigger::search_box
 1263	constructor ferroui_xaml_interactions_custom::ToggleIsExpandedOnDoubleTappedBehavior::new
+1264	method ferroui_xaml_interactions_custom::ChangeSize::to_string
+1265	method ferroui_xaml_interactions_custom::WindowActionType::to_string
+1266	method ferroui_xaml_interactions_custom::LogActionLevel::to_string
+1267	method ferroui_xaml_interactions_custom::FluidMoveScope::to_string
+1268	method ferroui_xaml_interactions_custom::SortDirection::to_string
+1269	method ferroui_xaml_interactions_custom::NetworkStatus::to_string

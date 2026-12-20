@@ -1120,6 +1120,20 @@ pub unsafe extern "C" fn ferro_fonts_web_core_resolve_font_variations_view(space
     })
 }
 
+/// Calls `ferroui_fonts_web_core::css::CssParseError::to_string` (generated; see `include/ferroui_fonts_web_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_css_parse_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_fonts_web_core::css::CssParseError, _>(this, |receiver| {
+            let result = ::ferroui_fonts_web_core::css::CssParseError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_fonts_web_core::css::FontStyleDescriptor::DEFAULT_OBLIQUE_ANGLE` (generated; see `include/ferroui_fonts_web_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_font_style_descriptor_default_oblique_angle(out: *mut f32) -> FerroStatus {
@@ -1251,6 +1265,20 @@ pub unsafe extern "C" fn ferro_unicode_range_set_intersects_text(this: FerroHand
     })
 }
 
+/// Calls `ferroui_fonts_web_core::FontDecodeError::to_string` (generated; see `include/ferroui_fonts_web_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_font_decode_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_fonts_web_core::FontDecodeError, _>(this, |receiver| {
+            let result = ::ferroui_fonts_web_core::FontDecodeError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_fonts_web_core::WebFontLimits::DEFAULT` (generated; see `include/ferroui_fonts_web_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_web_font_limits_default(out: *mut crate::fonts_web_core::FerroFontsWebCoreWebFontLimits) -> FerroStatus {
@@ -1340,6 +1368,18 @@ pub unsafe extern "C" fn ferro_font_face_load_status_can_become(this: i32, next:
         let receiver = crate::fonts_web_core::enums::font_face_load_status_from(this)?;
         let result = ::ferroui_fonts_web_core::loading::FontFaceLoadStatus::can_become(receiver, crate::fonts_web_core::enums::font_face_load_status_from(next)?);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_fonts_web_core::loading::FontFaceSetError::to_string` (generated; see `include/ferroui_fonts_web_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_font_face_set_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::fonts_web_core::enums::font_face_set_error_from(this)?;
+        let result = ::ferroui_fonts_web_core::loading::FontFaceSetError::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }

@@ -3781,6 +3781,10 @@ FerroStatus ferro_swipe_control_is_threshold_reached(FerroHandle object, bool* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_control_close(FerroHandle object);
 
+// Calls `ferroui_controls::ExecuteItemsHaveOneItem::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_execute_items_have_one_item_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls::SwipeItemInvokedEventArgs::swipe_control`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_swipe_item_invoked_event_args_swipe_control(FerroHandle this, FerroHandle* out);
@@ -4257,6 +4261,10 @@ FerroStatus ferro_automation_error_argument_out_of_range(const char* param_name,
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_error_not_supported(FerroHandle* out);
 
+// Calls `ferroui_controls::automation::AutomationError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_automation_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls::automation::AutomationProperties::set_accelerator_key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_accelerator_key(FerroHandle element, const char* value, int64_t value_length_);
@@ -4472,6 +4480,10 @@ FerroStatus ferro_element_not_enabled_error_with_message(const char* message, in
 // Calls `ferroui_controls::automation::ElementNotEnabledError::message`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_element_not_enabled_error_message(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_controls::automation::ElementNotEnabledError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_element_not_enabled_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls::automation::ExpandCollapsePatternIdentifiers::expand_collapse_state_property`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -5640,6 +5652,10 @@ FerroStatus ferro_window_base_automation_peer_start_tracking_focus(FerroHandle o
 // Calls `ferroui_controls::automation::peers::WindowBaseAutomationPeer::stop_tracking_focus`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_base_automation_peer_stop_tracking_focus(FerroHandle object);
+
+// Calls `ferroui_controls::automation::provider::TextProviderError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_provider_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls::automation::provider::ViewGeometry::in_root`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -6850,6 +6866,10 @@ FerroStatus ferro_screen_try_get_platform_handle(FerroHandle this, FerroHandle* 
 // Calls `ferroui_controls::platform::Screen::on_removed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_screen_on_removed(FerroHandle this);
+
+// Calls `ferroui_controls::platform::Screen::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_screen_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls::WaylandProperties::set_app_id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -9377,6 +9397,10 @@ FerroStatus ferro_shape_set_stroke_miter_limit(FerroHandle object, double value)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_shape_invalidate_geometry(FerroHandle object);
 
+// Calls `ferroui_controls::templates::TemplateSelectionError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_template_selection_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls::templates::DataTemplateSelector::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_data_template_selector_new(FerroHandle* out);
@@ -9436,6 +9460,10 @@ FerroStatus ferro_string_utils_previous_word(const uint16_t* text, int64_t text_
 // Calls `ferroui_controls::utils::StringUtils::next_word`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_string_utils_next_word(const uint16_t* text, int64_t text_count, int32_t cursor, int32_t* out);
+
+// Calls `ferroui_controls::utils::MaskedTextProviderError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_masked_text_provider_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // The index returned by the `find_*` methods when nothing is found (-1). Any thread.
 //
@@ -9789,6 +9817,10 @@ FerroStatus ferro_masked_text_provider_verify_string(FerroHandle this, const cha
 // ferro_last_error(). Any thread.
 FerroStatus ferro_masked_text_provider_verify_string_with_hint(FerroHandle this, const char* input, int64_t input_length, bool* out, int32_t* out_, int32_t* out__);
 
+// Calls `ferroui_controls::utils::MaskedTextProvider::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_masked_text_provider_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls::utils::BindingEvaluator::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_binding_evaluator_new(FerroHandle* out);
@@ -9868,6 +9900,10 @@ FerroStatus ferro_selecting_items_control_selection_adapter_on_cancel(FerroHandl
 // Calls `ferroui_controls::utils::SelectingItemsControlSelectionAdapter::base_on_cancel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_selecting_items_control_selection_adapter_base_on_cancel(FerroHandle this);
+
+// Calls `ferroui_controls::utils::number_expression::NumberExpressionError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_number_expression_error_to_string(const FerroControlsNumberExpressionError* this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls::AcrylicPlatformCompensationLevels::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -10028,6 +10064,10 @@ FerroStatus ferro_column_definitions_new(FerroHandle* out);
 // Calls `ferroui_controls::ColumnDefinitions::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_column_definitions_parse(const char* s, int64_t s_length, FerroHandle* out);
+
+// Calls `ferroui_controls::ColumnDefinitions::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_column_definitions_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // The pseudoclasses set by the class. Any thread.
 //
@@ -10348,6 +10388,10 @@ FerroStatus ferro_grid_length_parse(const char* s, int64_t s_length, FerroHandle
 // ferro_last_error(). Any thread.
 FerroStatus ferro_grid_length_parse_lengths(const char* s, int64_t s_length, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
+// Calls `ferroui_controls::GridLength::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_grid_length_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls::LayoutTransformControl::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layout_transform_control_new(FerroHandle* out);
@@ -10595,6 +10639,10 @@ FerroStatus ferro_row_definitions_new(FerroHandle* out);
 // Calls `ferroui_controls::RowDefinitions::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_row_definitions_parse(const char* s, int64_t s_length, FerroHandle* out);
+
+// Calls `ferroui_controls::RowDefinitions::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_row_definitions_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls::SizeChangedEventArgs::height_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
@@ -11065,6 +11113,10 @@ FerroStatus ferro_window_transparency_level_acrylic_blur(FerroHandle* out);
 // Calls `ferroui_controls::WindowTransparencyLevel::mica`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_window_transparency_level_mica(FerroHandle* out);
+
+// Calls `ferroui_controls::WindowTransparencyLevel::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_window_transparency_level_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls::WrapPanel::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -15065,6 +15117,10 @@ FerroStatus ferro_pager_control_set_suffix_text(FerroHandle object, const char* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_template_settings(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_controls::navigation::NavigationError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_navigation_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls::navigation::FrameNavigationOptions::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_frame_navigation_options_new(FerroHandle* out);
@@ -15296,6 +15352,10 @@ FerroStatus ferro_page_type_is_assignable_from(FerroHandle this, FerroHandle obj
 // Calls `ferroui_controls::PageType::create`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_page_type_create(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_controls::PageType::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_page_type_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls::NavigationView::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -16501,6 +16561,10 @@ FerroStatus ferro_inline_collection_add_text(FerroHandle this, const char* text,
 // ferro_last_error(). Any thread.
 FerroStatus ferro_inline_collection_invalidated(FerroHandle this, void (*handler)(void*), void* handler_data, FerroReleaseFn handler_release, FerroHandle* out);
 
+// Calls `ferroui_controls::documents::EmbeddedControlRunLengthError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_embedded_control_run_length_error_to_string(const FerroControlsEmbeddedControlRunLengthError* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls::documents::EmbeddedControlRun::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_embedded_control_run_new(FerroHandle control, FerroHandle properties, FerroHandle* out);
@@ -16660,6 +16724,10 @@ FerroStatus ferro_paragraph_list_alignment(FerroHandle object, int32_t* out);
 // Calls `ferroui_controls::documents::Paragraph::set_list_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_paragraph_set_list_alignment(FerroHandle object, int32_t value);
+
+// Calls `ferroui_controls::documents::DocumentError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_document_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls::documents::DocumentTextChange::map_position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -16949,6 +17017,10 @@ FerroStatus ferro_text_highlight_merge_len(FerroHandle this, int64_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_highlight_merge_clear(FerroHandle this);
 
+// Calls `ferroui_controls::documents::TextHighlightError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_highlight_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls::documents::TextHighlightRange::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_highlight_range_new(int32_t start_index, int32_t length_, FerroHandle* out);
@@ -16972,6 +17044,10 @@ FerroStatus ferro_text_highlight_range_set_length(FerroHandle this, int32_t valu
 // Calls `ferroui_controls::documents::TextHighlightRange::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_highlight_range_parse(const char* text, int64_t text_length, FerroHandle* out);
+
+// Calls `ferroui_controls::documents::TextHighlightRange::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_highlight_range_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls::documents::TextRangeCollection::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -18255,6 +18331,10 @@ FerroStatus ferro_rich_text_block_overflow_new(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_range_unit_document(int32_t* out);
 
+// Calls `ferroui_controls::rich_text::TextOperationError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_operation_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls::rich_text::RichEditTextDocument::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rich_edit_text_document_new(FerroHandle document, FerroHandle* out);
@@ -18619,6 +18699,10 @@ FerroStatus ferro_rich_edit_text_selection_set_gravity(FerroHandle this, int32_t
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rich_edit_text_selection_set_gravity_value(FerroHandle this, int32_t value);
 
+// Calls `ferroui_controls::rich_text::TextFieldError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_field_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls::rich_text::RichEditTextDocument::field_story`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rich_edit_text_document_field_story(FerroHandle this, FerroHandle* out);
@@ -18678,6 +18762,10 @@ FerroStatus ferro_editor_selection_caret(int64_t offset, FerroControlsEditorSele
 // Calls `ferroui_controls::rich_text::EditorSelection::is_empty`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_editor_selection_is_empty(const FerroControlsEditorSelection* this, bool* out);
+
+// Calls `ferroui_controls::rich_text::EditError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_edit_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls::rich_text::RichTextEditor::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -18902,6 +18990,10 @@ FerroStatus ferro_rich_text_transfer_read_with_format(FerroHandle data, int32_t 
 // Calls `ferroui_controls::rich_text::RichTextTransfer::read_with_format_for_insertion`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_transfer_read_with_format_for_insertion(FerroHandle data, int32_t format, double default_tab_stop, int64_t* operation);
+
+// Calls `ferroui_controls::rich_text::RtfError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_rtf_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls::rich_text::RtfReader::read`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -20155,6 +20247,10 @@ FerroStatus ferro_index_range_get_at(const FerroHandle* ranges, int64_t ranges_c
 // ferro_last_error(). Any thread.
 FerroStatus ferro_index_range_get_count(const FerroHandle* ranges, int64_t ranges_count, int32_t* out);
 
+// Calls `ferroui_controls::selection::IndexRange::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_index_range_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls::selection::InternalSelectionModel::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_internal_selection_model_new(FerroHandle* out);
@@ -20614,6 +20710,10 @@ FerroStatus ferro_list_box_item_update_selection_from_event(FerroHandle object, 
 // Calls `ferroui_controls::SelectionIndicator::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selection_indicator_new(FerroHandle* out);
+
+// Calls `ferroui_controls::ContentDialogError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_content_dialog_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls::ContentDialogDeferral::complete`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -22070,6 +22170,10 @@ FerroStatus ferro_flex_basis_is_relative(FerroHandle this, bool* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_flex_basis_parse(const char* str, int64_t str_length, FerroHandle* out);
 
+// Calls `ferroui_controls::FlexBasis::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_flex_basis_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls::FlexPanel::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flex_panel_new(FerroHandle* out);
@@ -22225,6 +22329,10 @@ FerroStatus ferro_calendar_mode_changed_event_args_old_mode(FerroHandle this, in
 // Calls `ferroui_controls::CalendarModeChangedEventArgs::new_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_calendar_mode_changed_event_args_new_mode(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_controls::Calendar::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_calendar_to_string(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls::Calendar::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

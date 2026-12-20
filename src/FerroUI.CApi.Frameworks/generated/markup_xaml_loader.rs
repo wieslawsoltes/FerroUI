@@ -1194,6 +1194,34 @@ pub unsafe extern "C" fn ferro_x_bind_path_is_function(this: FerroHandle, out: *
     })
 }
 
+/// Calls `ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindPath::to_string` (generated; see `include/ferroui_markup_xaml_loader.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_x_bind_path_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindPath, _>(this, |receiver| {
+            let result = ::ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindPath::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindArgument::to_string` (generated; see `include/ferroui_markup_xaml_loader.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_x_bind_argument_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindArgument, _>(this, |receiver| {
+            let result = ::ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindArgument::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_markup_xaml_loader::compiler_extensions::visitors::NameScopeRegistrationVisitor::new` (generated; see `include/ferroui_markup_xaml_loader.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_name_scope_registration_visitor_new(initial_metadata_scope_level: i32, target_metadata_scope_level: i32, out: *mut FerroHandle) -> FerroStatus {

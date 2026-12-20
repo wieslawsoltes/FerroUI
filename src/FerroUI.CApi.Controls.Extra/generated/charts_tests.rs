@@ -92,6 +92,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_chart_scene_build_count(0, std::ptr::null_mut()) } < 0, "ferro_chart_scene_build_count");
     assert!(unsafe { ferro_chart_layout_snapshot(0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_chart_layout_snapshot");
     assert!(unsafe { ferro_chart_automation_peer_new(0, std::ptr::null_mut()) } < 0, "ferro_chart_automation_peer_new");
+    assert!(unsafe { ferro_chart_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_chart_error_to_string");
     assert!(unsafe { ferro_data_label_override_new(std::ptr::null(), 1, 0, std::ptr::null_mut()) } < 0, "ferro_data_label_override_new");
     assert!(unsafe { ferro_data_label_override_text(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_data_label_override_text");
     assert!(unsafe { ferro_data_label_override_brush(0, std::ptr::null_mut()) } < 0, "ferro_data_label_override_brush");

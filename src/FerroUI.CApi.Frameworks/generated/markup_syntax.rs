@@ -155,6 +155,20 @@ pub unsafe extern "C" fn ferro_markup_syntax_expression_parse_error_message(this
     })
 }
 
+/// Calls `ferroui_markup_syntax::ExpressionParseError::to_string` (generated; see `include/ferroui_markup_syntax.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_markup_syntax_expression_parse_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_markup_syntax::ExpressionParseError, _>(this, |receiver| {
+            let result = ::ferroui_markup_syntax::ExpressionParseError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_markup_syntax::selector_grammar::SelectorGrammar::parse` (generated; see `include/ferroui_markup_syntax.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_selector_grammar_parse(s: *const c_char, s_length: i64, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {

@@ -257,6 +257,20 @@ pub unsafe extern "C" fn ferro_i_pretext_text_shaper_factory_create_shaper(this:
     })
 }
 
+/// Calls `ferroui_pretext_contracts::PretextError::to_string` (generated; see `include/ferroui_pretext_contracts.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pretext_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_pretext_contracts::PretextError, _>(this, |receiver| {
+            let result = ::ferroui_pretext_contracts::PretextError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_pretext_contracts::PretextFontDescriptor::new` (generated; see `include/ferroui_pretext_contracts.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_pretext_font_descriptor_new(size: f64, primary_family: *const c_char, primary_family_length: i64, weight: i32, italic: bool, out: *mut FerroHandle) -> FerroStatus {

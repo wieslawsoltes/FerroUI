@@ -806,6 +806,20 @@ pub unsafe extern "C" fn ferro_page_request_size(this: FerroHandle, out: *mut i6
     })
 }
 
+/// Calls `ferroui_dynamic_data::cache::PageRequest::to_string` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_request_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::PageRequest, _>(this, |receiver| {
+            let result = ::ferroui_dynamic_data::cache::PageRequest::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_dynamic_data::cache::PageResponse::new` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_page_response_new(page_size: i64, total_size: i64, page: i64, pages: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -867,6 +881,20 @@ pub unsafe extern "C" fn ferro_page_response_total_size(this: FerroHandle, out: 
         ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::PageResponse, _>(this, |receiver| {
             let result = ::ferroui_dynamic_data::cache::PageResponse::total_size(receiver);
             out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageResponse::to_string` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_response_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::PageResponse, _>(this, |receiver| {
+            let result = ::ferroui_dynamic_data::cache::PageResponse::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -981,6 +1009,20 @@ pub unsafe extern "C" fn ferro_virtual_request_start_index(this: FerroHandle, ou
     })
 }
 
+/// Calls `ferroui_dynamic_data::cache::VirtualRequest::to_string` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_request_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::VirtualRequest, _>(this, |receiver| {
+            let result = ::ferroui_dynamic_data::cache::VirtualRequest::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_dynamic_data::cache::VirtualResponse::new` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_virtual_response_new(size: i64, start_index: i64, total_size: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -1028,6 +1070,20 @@ pub unsafe extern "C" fn ferro_virtual_response_total_size(this: FerroHandle, ou
         ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::VirtualResponse, _>(this, |receiver| {
             let result = ::ferroui_dynamic_data::cache::VirtualResponse::total_size(receiver);
             out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualResponse::to_string` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_response_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::VirtualResponse, _>(this, |receiver| {
+            let result = ::ferroui_dynamic_data::cache::VirtualResponse::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -1138,6 +1194,20 @@ pub unsafe extern "C" fn ferro_sort_error_message(this: FerroHandle, buffer: *mu
         ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::list::SortError, _>(this, |receiver| {
             let result = ::ferroui_dynamic_data::list::SortError::message(receiver);
             buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::list::SortError::to_string` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_sort_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::list::SortError, _>(this, |receiver| {
+            let result = ::ferroui_dynamic_data::list::SortError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())

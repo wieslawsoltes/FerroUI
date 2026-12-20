@@ -724,6 +724,20 @@ pub unsafe extern "C" fn ferro_studio_document_catalog_with_review_states(this: 
     })
 }
 
+/// Calls `ferroui_protranslate_studio::StudioError::to_string` (generated; see `include/ferroui_protranslate_studio.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_studio_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_studio::StudioError, _>(this, |receiver| {
+            let result = ::ferroui_protranslate_studio::StudioError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_protranslate_studio::FormatSyntax::for_format` (generated; see `include/ferroui_protranslate_studio.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_format_syntax_for_format(format: i32, out: *mut i32) -> FerroStatus {

@@ -22,3 +22,4 @@
 21	constructor ferroui_markup_xaml_winui::WinUIXamlOptions::for_winui_theme
 22	method ferroui_markup_xaml_winui::WinUIXamlMigration::has_errors
 23	method ferroui_markup_xaml_winui::WinUIXamlMigration::into_xaml
+24	method ferroui_markup_xaml_winui::WinUIXamlMigrationError::to_string

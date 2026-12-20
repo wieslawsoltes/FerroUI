@@ -24,9 +24,11 @@ fn generated_functions_0() {
     assert!(ferro_delayed_binding_add(0, 0, 0) < 0, "ferro_delayed_binding_add");
     assert!(ferro_delayed_binding_apply_bindings(0) < 0, "ferro_delayed_binding_apply_bindings");
     assert!(unsafe { ferro_container_query_grammar_parse(std::ptr::null(), 1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_container_query_grammar_parse");
+    assert!(unsafe { ferro_container_query_parser_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_container_query_parser_error_to_string");
     assert!(unsafe { ferro_container_query_parser_new(std::ptr::null_mut()) } < 0, "ferro_container_query_parser_new");
     assert!(unsafe { ferro_container_query_parser_parse(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_container_query_parser_parse");
     assert!(unsafe { ferro_property_path_grammar_parse(std::ptr::null(), 1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_property_path_grammar_parse");
+    assert!(unsafe { ferro_selector_parser_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_selector_parser_error_to_string");
     assert!(unsafe { ferro_selector_parser_unknown_types_by_name(0, std::ptr::null_mut()) } < 0, "ferro_selector_parser_unknown_types_by_name");
     assert!(unsafe { ferro_selector_parser_parse(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_selector_parser_parse");
 }

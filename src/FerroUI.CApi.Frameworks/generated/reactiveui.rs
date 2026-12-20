@@ -736,6 +736,20 @@ pub unsafe extern "C" fn ferro_message_key_contract(this: FerroHandle, buffer: *
     })
 }
 
+/// Calls `ferroui_reactiveui::PanicError::to_string` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_panic_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::PanicError, _>(this, |receiver| {
+            let result = ::ferroui_reactiveui::PanicError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_reactiveui::ReactiveObject::new` (generated; see `include/ferroui_reactiveui.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_reactive_object_new(out: *mut FerroHandle) -> FerroStatus {
@@ -997,6 +1011,20 @@ pub unsafe extern "C" fn ferro_unhandled_error_inner_exception(this: FerroHandle
     })
 }
 
+/// Calls `ferroui_reactiveui::UnhandledError::to_string` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_unhandled_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::UnhandledError, _>(this, |receiver| {
+            let result = ::ferroui_reactiveui::UnhandledError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_reactiveui::BindingAffinity::FALLBACK` (generated; see `include/ferroui_reactiveui.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_binding_affinity_fallback(out: *mut i32) -> FerroStatus {
@@ -1130,6 +1158,20 @@ pub unsafe extern "C" fn ferro_target_invocation_error_inner_exception(this: Fer
         ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::TargetInvocationError, _>(this, |receiver| {
             let result = ::ferroui_reactiveui::TargetInvocationError::inner_exception(receiver);
             buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::TargetInvocationError::to_string` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_target_invocation_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::TargetInvocationError, _>(this, |receiver| {
+            let result = ::ferroui_reactiveui::TargetInvocationError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -1461,6 +1503,20 @@ pub unsafe extern "C" fn ferro_converter_type_name(this: FerroHandle, buffer: *m
     })
 }
 
+/// Calls `ferroui_reactiveui::ConverterType::to_string` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_converter_type_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ConverterType, _>(this, |receiver| {
+            let result = ::ferroui_reactiveui::ConverterType::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_reactiveui::ReactiveUIBindingBuilder::new` (generated; see `include/ferroui_reactiveui.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_reactive_ui_binding_builder_new(resolver: FerroHandle, current: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -1780,6 +1836,20 @@ pub unsafe extern "C" fn ferro_view_locator_not_found_error_inner_exception(this
         ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ViewLocatorNotFoundError, _>(this, |receiver| {
             let result = ::ferroui_reactiveui::ViewLocatorNotFoundError::inner_exception(receiver);
             buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::ViewLocatorNotFoundError::to_string` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_view_locator_not_found_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ViewLocatorNotFoundError, _>(this, |receiver| {
+            let result = ::ferroui_reactiveui::ViewLocatorNotFoundError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())

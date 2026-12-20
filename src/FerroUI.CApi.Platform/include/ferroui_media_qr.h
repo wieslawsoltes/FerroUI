@@ -41,6 +41,10 @@ typedef struct FerroMediaQrQrFrameGeometry {
 extern "C" {
 #endif
 
+// Calls `ferroui_media_qr::QrError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_qr_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_media_qr::QrFrameGeometry::validate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_qr_frame_geometry_validate(const FerroMediaQrQrFrameGeometry* this);

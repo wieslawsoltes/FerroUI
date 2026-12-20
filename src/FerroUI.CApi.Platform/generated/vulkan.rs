@@ -868,6 +868,20 @@ pub unsafe extern "C" fn ferro_vulkan_error_throw_on_error(func_name: *const c_c
     })
 }
 
+/// Calls `ferroui_vulkan::VulkanError::to_string` (generated; see `include/ferroui_vulkan.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vulkan_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vulkan::VulkanError, _>(this, |receiver| {
+            let result = ::ferroui_vulkan::VulkanError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_vulkan::VulkanOffscreenImage::DEFAULT_USAGE` (generated; see `include/ferroui_vulkan.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_vulkan_offscreen_image_default_usage(out: *mut u32) -> FerroStatus {
@@ -931,6 +945,18 @@ pub unsafe extern "C" fn ferro_version_new(major: i32, minor: i32, build: i32, o
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_vulkan::Version::new(major, minor, build);
         out.set(crate::vulkan::FerroVulkanVersion::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vulkan::Version::to_string` (generated; see `include/ferroui_vulkan.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_version_to_string(this: *const crate::vulkan::FerroVulkanVersion, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_vulkan::Version::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }

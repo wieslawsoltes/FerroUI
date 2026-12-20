@@ -1578,6 +1578,10 @@ FerroStatus ferro_tree_data_grid_row_finalize_unrealize(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_data_grid_row_update_selection(FerroHandle object, FerroHandle selection);
 
+// Calls `ferroui_controls_treedatagrid::primitives::TreeDataGridRowUnrealizeReason::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_tree_data_grid_row_unrealize_reason_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls_treedatagrid::primitives::TreeDataGridRowsPresenter::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_data_grid_rows_presenter_new(FerroHandle* out);
@@ -2319,6 +2323,10 @@ FerroStatus ferro_tree_data_grid_selection_mode_intersects(const FerroTreedatagr
 // Calls `ferroui_controls_treedatagrid::TreeDataGridSelectionMode::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_tree_data_grid_selection_mode_parse(const char* text, int64_t text_length, FerroTreedatagridTreeDataGridSelectionMode* out, bool* present);
+
+// Calls `ferroui_controls_treedatagrid::TreeDataGridSelectionMode::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_tree_data_grid_selection_mode_to_string(const FerroTreedatagridTreeDataGridSelectionMode* this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls_treedatagrid::selection::TreeDataGridCellSelectionInteraction::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

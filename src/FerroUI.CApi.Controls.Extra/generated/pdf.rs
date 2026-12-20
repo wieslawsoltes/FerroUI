@@ -78,6 +78,20 @@ pub extern "C" fn ferro_pdf_register_classes() -> FerroStatus {
     })
 }
 
+/// Calls `ferroui_controls_pdf::PdfError::to_string` (generated; see `include/ferroui_pdf.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pdf_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_pdf::PdfError, _>(this, |receiver| {
+            let result = ::ferroui_controls_pdf::PdfError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_pdf::PdfDocument::page_count` (generated; see `include/ferroui_pdf.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_pdf_document_page_count(this: FerroHandle, out: *mut i64) -> FerroStatus {

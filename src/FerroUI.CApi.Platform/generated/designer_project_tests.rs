@@ -29,6 +29,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_designer_project_assembly_path(std::ptr::null(), 1, std::ptr::null(), 1, false, std::ptr::null(), 0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_designer_project_assembly_path");
     assert!(unsafe { ferro_designer_project_rust_string_like(std::ptr::null(), 1, std::ptr::null(), 1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_designer_project_rust_string_like");
     assert!(unsafe { ferro_designer_project_rust_source_offset(std::ptr::null(), 1, 0, 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_designer_project_rust_source_offset");
+    assert!(unsafe { ferro_project_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_project_error_to_string");
     assert!(unsafe { ferro_markup_catalog_packaged_assets(0, std::ptr::null_mut()) } < 0, "ferro_markup_catalog_packaged_assets");
     assert!(unsafe { ferro_markup_source_rust_type(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_markup_source_rust_type");
     assert!(unsafe { ferro_markup_source_is_class(0, std::ptr::null_mut()) } < 0, "ferro_markup_source_is_class");

@@ -888,6 +888,20 @@ pub unsafe extern "C" fn ferro_material_color_spec_effective_for(this: i32, styl
     })
 }
 
+/// Calls `ferroui_themes_material::MaterialDynamicColorError::to_string` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_dynamic_color_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialDynamicColorError, _>(this, |receiver| {
+            let result = ::ferroui_themes_material::MaterialDynamicColorError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_themes_material::MaterialTonalPalette::ANDROID_SYSTEM_TONES` (generated; see `include/ferroui_themes_material.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_material_tonal_palette_android_system_tones(out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
@@ -1041,6 +1055,20 @@ pub unsafe extern "C" fn ferro_material_color_scheme_from_seed_with_spec(seed: :
             Err(error) => return Err(shim::failed_display(&error)),
         };
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_themes_material::MaterialColorScheme>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_themes_material::MaterialAndroidColorError::to_string` (generated; see `include/ferroui_themes_material.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_material_android_color_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_themes_material::MaterialAndroidColorError, _>(this, |receiver| {
+            let result = ::ferroui_themes_material::MaterialAndroidColorError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }

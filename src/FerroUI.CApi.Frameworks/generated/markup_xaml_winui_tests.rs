@@ -28,5 +28,6 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_win_ui_xaml_options_for_winui_theme(std::ptr::null_mut()) } < 0, "ferro_win_ui_xaml_options_for_winui_theme");
     assert!(unsafe { ferro_win_ui_xaml_migration_has_errors(0, std::ptr::null_mut()) } < 0, "ferro_win_ui_xaml_migration_has_errors");
     assert!(unsafe { ferro_win_ui_xaml_migration_into_xaml(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_win_ui_xaml_migration_into_xaml");
+    assert!(unsafe { ferro_win_ui_xaml_migration_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_win_ui_xaml_migration_error_to_string");
 }
 

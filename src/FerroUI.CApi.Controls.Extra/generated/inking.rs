@@ -576,6 +576,20 @@ pub unsafe extern "C" fn ferro_ink_clipboard_new(clipboard: FerroHandle, out: *m
     })
 }
 
+/// Calls `ferroui_controls_inking::InkError::to_string` (generated; see `include/ferroui_inking.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ink_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_inking::InkError, _>(this, |receiver| {
+            let result = ::ferroui_controls_inking::InkError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_inking::InkPoint::new` (generated; see `include/ferroui_inking.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ink_point_new(position: ::ferroui_capi_base::FerroBasePoint, pressure: f32, out: *mut crate::inking::FerroInkingInkPoint) -> FerroStatus {

@@ -1662,7 +1662,7 @@ fn words(name: &str) -> Vec<String> {
     out
 }
 
-fn snake(name: &str) -> String {
+pub(crate) fn snake(name: &str) -> String {
     words(name).join("_")
 }
 
@@ -5700,7 +5700,8 @@ impl Generator<'_> {
         }
         let call_path = match (item.kind, parent) {
             ("function", _) => format!("::{}", item.path),
-            (_, Some(parent)) => format!("::{parent}::{}", item.name),
+            (_, Some(parent)) => crate::api::operator_call(&item.name)
+                .unwrap_or_else(|| format!("::{parent}::{}", item.name)),
             _ => return Err("a member without its type".to_string()),
         };
         let area_c = area_c_name(area.name);
@@ -6146,7 +6147,8 @@ impl Generator<'_> {
         }
         let call_path = match (item.kind, parent) {
             ("function", _) => format!("::{}", item.path),
-            (_, Some(parent)) => format!("::{parent}::{}", item.name),
+            (_, Some(parent)) => crate::api::operator_call(&item.name)
+                .unwrap_or_else(|| format!("::{parent}::{}", item.name)),
             _ => return Err("a member without its type".to_string()),
         };
         // The name: `ferro_<type>_<member>`, `ferro_<area>_<function>`. A name of the hand-written

@@ -244,6 +244,20 @@ pub unsafe extern "C" fn ferro_camera_error_new(kind: i32, message: *const c_cha
     })
 }
 
+/// Calls `ferroui_media_camera::CameraError::to_string` (generated; see `include/ferroui_media_camera.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_camera_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_camera::CameraError, _>(this, |receiver| {
+            let result = ::ferroui_media_camera::CameraError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_media_camera::CameraCapture::new` (generated; see `include/ferroui_media_camera.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_camera_capture_new(provider: FerroHandle, budget: FerroHandle, out: *mut FerroHandle) -> FerroStatus {

@@ -131,3 +131,4 @@
 130	method ferroui_designer_project::RustModuleSources::source
 131	method ferroui_designer_project::RustModuleSources::for_module
 132	method ferroui_designer_project::RustModuleSources::with_file_text
+133	method ferroui_designer_project::ProjectError::to_string

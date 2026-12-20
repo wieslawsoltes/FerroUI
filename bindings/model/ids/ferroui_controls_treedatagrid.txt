@@ -678,3 +678,5 @@
 677	constructor ferroui_controls_treedatagrid::TreeDataGridFluentTheme::with_service_provider
 678	method ferroui_controls_treedatagrid::TreeDataGridFluentTheme::as_style
 679	method ferroui_controls_treedatagrid::primitives::TreeDataGridElementFactory::clear
+680	method ferroui_controls_treedatagrid::primitives::TreeDataGridRowUnrealizeReason::to_string
+681	method ferroui_controls_treedatagrid::TreeDataGridSelectionMode::to_string

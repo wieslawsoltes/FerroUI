@@ -332,6 +332,10 @@ FerroStatus ferro_fonts_web_core_resolve_font_variations(FerroHandle space, Ferr
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_fonts_web_core_resolve_font_variations_view(FerroHandle space, FerroHandle face, FerroHandle request, FerroSlice* out);
 
+// Calls `ferroui_fonts_web_core::css::CssParseError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_css_parse_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // The angle of `oblique` without an angle (CSS Fonts 4). Any thread.
 //
 // Calls `ferroui_fonts_web_core::css::FontStyleDescriptor::DEFAULT_OBLIQUE_ANGLE`. Returns FERRO_OK, or a negative status with the message in
@@ -376,6 +380,10 @@ FerroStatus ferro_unicode_range_set_contains(FerroHandle this, uint32_t code_poi
 // ferro_last_error(). Any thread.
 FerroStatus ferro_unicode_range_set_intersects_text(FerroHandle this, const char* text, int64_t text_length, bool* out);
 
+// Calls `ferroui_fonts_web_core::FontDecodeError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_font_decode_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // The default limits (`docs/porting/web-fonts.md`, section 7). Any thread.
 //
 // Calls `ferroui_fonts_web_core::WebFontLimits::DEFAULT`. Returns FERRO_OK, or a negative status with the message in
@@ -405,6 +413,10 @@ FerroStatus ferro_patch_map_needs_table_keyed_patch(FerroHandle this, bool* out)
 // Calls `ferroui_fonts_web_core::loading::FontFaceLoadStatus::can_become`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_face_load_status_can_become(int32_t this, int32_t next, bool* out);
+
+// Calls `ferroui_fonts_web_core::loading::FontFaceSetError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_font_face_set_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_fonts_web_core::loading::FontFaceSetState::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

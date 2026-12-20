@@ -57,9 +57,11 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_event_id_with_name(0, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_event_id_with_name");
     assert!(unsafe { ferro_event_id_id(0, std::ptr::null_mut()) } < 0, "ferro_event_id_id");
     assert!(unsafe { ferro_event_id_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_event_id_name");
+    assert!(unsafe { ferro_event_id_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_event_id_to_string");
     assert!(unsafe { ferro_reentrant_lock_new(std::ptr::null_mut()) } < 0, "ferro_reentrant_lock_new");
     assert!(unsafe { ferro_reentrant_lock_is_held_by_current_thread(0, std::ptr::null_mut()) } < 0, "ferro_reentrant_lock_is_held_by_current_thread");
     assert!(unsafe { ferro_authentication_method_from_value(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_authentication_method_from_value");
+    assert!(unsafe { ferro_authentication_method_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_authentication_method_to_string");
     assert!(unsafe { ferro_key_changed_event_args_new(zeroed(), false, std::ptr::null_mut()) } < 0, "ferro_key_changed_event_args_new");
     assert!(unsafe { ferro_key_changed_event_args_keysym(0, std::ptr::null_mut()) } < 0, "ferro_key_changed_event_args_keysym");
     assert!(unsafe { ferro_key_changed_event_args_pressed(0, std::ptr::null_mut()) } < 0, "ferro_key_changed_event_args_pressed");
@@ -79,12 +81,12 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_key_sym_up(std::ptr::null_mut()) } < 0, "ferro_key_sym_up");
     assert!(unsafe { ferro_key_sym_right(std::ptr::null_mut()) } < 0, "ferro_key_sym_right");
     assert!(unsafe { ferro_key_sym_down(std::ptr::null_mut()) } < 0, "ferro_key_sym_down");
-    assert!(unsafe { ferro_key_sym_prior(std::ptr::null_mut()) } < 0, "ferro_key_sym_prior");
-    assert!(unsafe { ferro_key_sym_page_up(std::ptr::null_mut()) } < 0, "ferro_key_sym_page_up");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_key_sym_prior(std::ptr::null_mut()) } < 0, "ferro_key_sym_prior");
+    assert!(unsafe { ferro_key_sym_page_up(std::ptr::null_mut()) } < 0, "ferro_key_sym_page_up");
     assert!(unsafe { ferro_key_sym_next(std::ptr::null_mut()) } < 0, "ferro_key_sym_next");
     assert!(unsafe { ferro_key_sym_page_down(std::ptr::null_mut()) } < 0, "ferro_key_sym_page_down");
     assert!(unsafe { ferro_key_sym_end(std::ptr::null_mut()) } < 0, "ferro_key_sym_end");
@@ -147,12 +149,12 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_key_sym_f6(std::ptr::null_mut()) } < 0, "ferro_key_sym_f6");
     assert!(unsafe { ferro_key_sym_f7(std::ptr::null_mut()) } < 0, "ferro_key_sym_f7");
     assert!(unsafe { ferro_key_sym_f8(std::ptr::null_mut()) } < 0, "ferro_key_sym_f8");
-    assert!(unsafe { ferro_key_sym_f9(std::ptr::null_mut()) } < 0, "ferro_key_sym_f9");
-    assert!(unsafe { ferro_key_sym_f10(std::ptr::null_mut()) } < 0, "ferro_key_sym_f10");
 }
 
 #[test]
 fn generated_functions_2() {
+    assert!(unsafe { ferro_key_sym_f9(std::ptr::null_mut()) } < 0, "ferro_key_sym_f9");
+    assert!(unsafe { ferro_key_sym_f10(std::ptr::null_mut()) } < 0, "ferro_key_sym_f10");
     assert!(unsafe { ferro_key_sym_f11(std::ptr::null_mut()) } < 0, "ferro_key_sym_f11");
     assert!(unsafe { ferro_key_sym_f12(std::ptr::null_mut()) } < 0, "ferro_key_sym_f12");
     assert!(unsafe { ferro_key_sym_f13(std::ptr::null_mut()) } < 0, "ferro_key_sym_f13");
@@ -215,12 +217,12 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_key_sym_question(std::ptr::null_mut()) } < 0, "ferro_key_sym_question");
     assert!(unsafe { ferro_key_sym_at(std::ptr::null_mut()) } < 0, "ferro_key_sym_at");
     assert!(unsafe { ferro_key_sym_a(std::ptr::null_mut()) } < 0, "ferro_key_sym_a");
-    assert!(unsafe { ferro_key_sym_b(std::ptr::null_mut()) } < 0, "ferro_key_sym_b");
-    assert!(unsafe { ferro_key_sym_c(std::ptr::null_mut()) } < 0, "ferro_key_sym_c");
 }
 
 #[test]
 fn generated_functions_3() {
+    assert!(unsafe { ferro_key_sym_b(std::ptr::null_mut()) } < 0, "ferro_key_sym_b");
+    assert!(unsafe { ferro_key_sym_c(std::ptr::null_mut()) } < 0, "ferro_key_sym_c");
     assert!(unsafe { ferro_key_sym_d(std::ptr::null_mut()) } < 0, "ferro_key_sym_d");
     assert!(unsafe { ferro_key_sym_e(std::ptr::null_mut()) } < 0, "ferro_key_sym_e");
     assert!(unsafe { ferro_key_sym_f(std::ptr::null_mut()) } < 0, "ferro_key_sym_f");
@@ -283,12 +285,12 @@ fn generated_functions_3() {
     assert!(unsafe { ferro_pointer_changed_event_args_new(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_pointer_changed_event_args_new");
     assert!(unsafe { ferro_pointer_changed_event_args_x(0, std::ptr::null_mut()) } < 0, "ferro_pointer_changed_event_args_x");
     assert!(unsafe { ferro_pointer_changed_event_args_y(0, std::ptr::null_mut()) } < 0, "ferro_pointer_changed_event_args_y");
-    assert!(unsafe { ferro_pointer_changed_event_args_pressed_buttons(0, std::ptr::null_mut()) } < 0, "ferro_pointer_changed_event_args_pressed_buttons");
-    assert!(unsafe { ferro_remote_clipboard_changed_event_args_new(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_remote_clipboard_changed_event_args_new");
 }
 
 #[test]
 fn generated_functions_4() {
+    assert!(unsafe { ferro_pointer_changed_event_args_pressed_buttons(0, std::ptr::null_mut()) } < 0, "ferro_pointer_changed_event_args_pressed_buttons");
+    assert!(unsafe { ferro_remote_clipboard_changed_event_args_new(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_remote_clipboard_changed_event_args_new");
     assert!(unsafe { ferro_remote_clipboard_changed_event_args_contents(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_remote_clipboard_changed_event_args_contents");
     assert!(unsafe { ferro_creating_desktop_event_args_new(false, std::ptr::null_mut()) } < 0, "ferro_creating_desktop_event_args_new");
     assert!(unsafe { ferro_creating_desktop_event_args_share_desktop(0, std::ptr::null_mut()) } < 0, "ferro_creating_desktop_event_args_share_desktop");
@@ -345,18 +347,19 @@ fn generated_functions_4() {
     assert!(ferro_vnc_server_session_handle_message(0) < 0, "ferro_vnc_server_session_handle_message");
     assert!(ferro_vnc_server_session_negotiate_desktop(0) < 0, "ferro_vnc_server_session_negotiate_desktop");
     assert!(unsafe { ferro_headless_vnc_version_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_headless_vnc_version_new");
+    assert!(unsafe { ferro_headless_vnc_version_to_string(std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_headless_vnc_version_to_string");
     assert!(unsafe { ferro_vnc_encoding_raw(std::ptr::null_mut()) } < 0, "ferro_vnc_encoding_raw");
     assert!(unsafe { ferro_vnc_encoding_copy_rect(std::ptr::null_mut()) } < 0, "ferro_vnc_encoding_copy_rect");
     assert!(unsafe { ferro_vnc_encoding_rre(std::ptr::null_mut()) } < 0, "ferro_vnc_encoding_rre");
     assert!(unsafe { ferro_vnc_encoding_co_rre(std::ptr::null_mut()) } < 0, "ferro_vnc_encoding_co_rre");
     assert!(unsafe { ferro_vnc_encoding_hextile(std::ptr::null_mut()) } < 0, "ferro_vnc_encoding_hextile");
-    assert!(unsafe { ferro_vnc_encoding_zlib(std::ptr::null_mut()) } < 0, "ferro_vnc_encoding_zlib");
-    assert!(unsafe { ferro_vnc_encoding_tight(std::ptr::null_mut()) } < 0, "ferro_vnc_encoding_tight");
-    assert!(unsafe { ferro_vnc_encoding_zlib_hex(std::ptr::null_mut()) } < 0, "ferro_vnc_encoding_zlib_hex");
 }
 
 #[test]
 fn generated_functions_5() {
+    assert!(unsafe { ferro_vnc_encoding_zlib(std::ptr::null_mut()) } < 0, "ferro_vnc_encoding_zlib");
+    assert!(unsafe { ferro_vnc_encoding_tight(std::ptr::null_mut()) } < 0, "ferro_vnc_encoding_tight");
+    assert!(unsafe { ferro_vnc_encoding_zlib_hex(std::ptr::null_mut()) } < 0, "ferro_vnc_encoding_zlib_hex");
     assert!(unsafe { ferro_vnc_encoding_trle(std::ptr::null_mut()) } < 0, "ferro_vnc_encoding_trle");
     assert!(unsafe { ferro_vnc_encoding_zrle(std::ptr::null_mut()) } < 0, "ferro_vnc_encoding_zrle");
     assert!(unsafe { ferro_vnc_encoding_jpeg(std::ptr::null_mut()) } < 0, "ferro_vnc_encoding_jpeg");
@@ -408,23 +411,25 @@ fn generated_functions_5() {
     assert!(unsafe { ferro_vnc_encoding_extended_desktop_size(std::ptr::null_mut()) } < 0, "ferro_vnc_encoding_extended_desktop_size");
     assert!(unsafe { ferro_vnc_encoding_xvp(std::ptr::null_mut()) } < 0, "ferro_vnc_encoding_xvp");
     assert!(unsafe { ferro_vnc_encoding_continuous_update(std::ptr::null_mut()) } < 0, "ferro_vnc_encoding_continuous_update");
+    assert!(unsafe { ferro_vnc_encoding_to_string(std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vnc_encoding_to_string");
     assert!(unsafe { ferro_vnc_error_message(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vnc_error_message");
     assert!(unsafe { ferro_vnc_error_reason(0, std::ptr::null_mut()) } < 0, "ferro_vnc_error_reason");
+    assert!(unsafe { ferro_vnc_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vnc_error_to_string");
     assert!(unsafe { ferro_vnc_framebuffer_new(std::ptr::null(), 1, 0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_vnc_framebuffer_new");
     assert!(unsafe { ferro_vnc_framebuffer_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vnc_framebuffer_name");
     assert!(unsafe { ferro_vnc_framebuffer_width(0, std::ptr::null_mut()) } < 0, "ferro_vnc_framebuffer_width");
     assert!(unsafe { ferro_vnc_framebuffer_height(0, std::ptr::null_mut()) } < 0, "ferro_vnc_framebuffer_height");
     assert!(unsafe { ferro_vnc_framebuffer_stride(0, std::ptr::null_mut()) } < 0, "ferro_vnc_framebuffer_stride");
     assert!(unsafe { ferro_vnc_framebuffer_pixel_format(0, std::ptr::null_mut()) } < 0, "ferro_vnc_framebuffer_pixel_format");
+}
+
+#[test]
+fn generated_functions_6() {
     assert!(ferro_vnc_framebuffer_set_pixel(0, 0, 0, 0) < 0, "ferro_vnc_framebuffer_set_pixel");
     assert!(unsafe { ferro_vnc_framebuffer_set_pixel_bytes(0, 0, 0, std::ptr::null(), 0) } < 0, "ferro_vnc_framebuffer_set_pixel_bytes");
     assert!(unsafe { ferro_vnc_password_challenge_new(std::ptr::null_mut()) } < 0, "ferro_vnc_password_challenge_new");
     assert!(unsafe { ferro_vnc_pixel_format_rgb32(std::ptr::null_mut()) } < 0, "ferro_vnc_pixel_format_rgb32");
     assert!(unsafe { ferro_vnc_pixel_format_new(0, 0, 0, 0, 0, 0, 0, 0, false, false, std::ptr::null_mut()) } < 0, "ferro_vnc_pixel_format_new");
-}
-
-#[test]
-fn generated_functions_6() {
     assert!(unsafe { ferro_headless_vnc_vnc_pixel_format_rgb32(std::ptr::null_mut()) } < 0, "ferro_headless_vnc_vnc_pixel_format_rgb32");
     assert!(unsafe { ferro_vnc_pixel_format_bits_per_pixel(0, std::ptr::null_mut()) } < 0, "ferro_vnc_pixel_format_bits_per_pixel");
     assert!(unsafe { ferro_vnc_pixel_format_bytes_per_pixel(0, std::ptr::null_mut()) } < 0, "ferro_vnc_pixel_format_bytes_per_pixel");
@@ -442,10 +447,12 @@ fn generated_functions_6() {
     assert!(unsafe { ferro_vnc_pixel_format_is_palettized(0, std::ptr::null_mut()) } < 0, "ferro_vnc_pixel_format_is_palettized");
     assert!(unsafe { ferro_vnc_pixel_format_copy(std::ptr::null(), 0, 0, 0, 0, zeroed(), 0, 0, 0, 0, 0, std::ptr::null_mut(), 0) } < 0, "ferro_vnc_pixel_format_copy");
     assert!(unsafe { ferro_vnc_pixel_format_copy_from_framebuffer(0, zeroed(), 0, 0, 0, std::ptr::null_mut(), 0) } < 0, "ferro_vnc_pixel_format_copy_from_framebuffer");
+    assert!(unsafe { ferro_vnc_pixel_format_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vnc_pixel_format_to_string");
     assert!(unsafe { ferro_vnc_rectangle_new(0, 0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_vnc_rectangle_new");
     assert!(unsafe { ferro_vnc_rectangle_area(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_vnc_rectangle_area");
     assert!(unsafe { ferro_vnc_rectangle_is_empty(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_vnc_rectangle_is_empty");
     assert!(unsafe { ferro_vnc_rectangle_intersect(zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_vnc_rectangle_intersect");
     assert!(unsafe { ferro_vnc_rectangle_union(zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_vnc_rectangle_union");
+    assert!(unsafe { ferro_vnc_rectangle_to_string(std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vnc_rectangle_to_string");
 }
 

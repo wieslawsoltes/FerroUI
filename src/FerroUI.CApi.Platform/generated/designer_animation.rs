@@ -345,6 +345,20 @@ pub unsafe extern "C" fn ferro_animation_codec_can_decode(this: FerroHandle, sou
     })
 }
 
+/// Calls `ferroui_designer_animation::AnimationError::to_string` (generated; see `include/ferroui_designer_animation.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_designer_animation_animation_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_animation::AnimationError, _>(this, |receiver| {
+            let result = ::ferroui_designer_animation::AnimationError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_designer_animation::ClipClock::span` (generated; see `include/ferroui_designer_animation.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_clip_clock_span(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -1211,6 +1225,20 @@ pub unsafe extern "C" fn ferro_projected_state_trigger_scan(document: FerroHandl
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(document, |document| {
             let result = ::ferroui_designer_animation::ProjectedStateTrigger::scan(document);
             buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_animation::Repeat::to_string` (generated; see `include/ferroui_designer_animation.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_repeat_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_animation::Repeat, _>(this, |receiver| {
+            let result = ::ferroui_designer_animation::Repeat::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())

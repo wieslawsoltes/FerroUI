@@ -411,3 +411,8 @@
 410	constructor ferroui_markup_xaml::XamlLoadError::new
 411	constructor ferroui_markup_xaml::XamlLoadError::with_message
 412	method ferroui_markup_xaml::XamlLoadError::message
+413	method ferroui_markup_xaml::diagnostics::XamlSourceInfo::to_string
+414	method ferroui_markup_xaml::markup_extensions::XBindDiagnostic::to_string
+415	method ferroui_markup_xaml::markup_extensions::XBindErrors::to_string
+416	method ferroui_markup_xaml::xaml_il::runtime::compiled::CompiledLoadError::to_string
+417	method ferroui_markup_xaml::XamlLoadError::to_string

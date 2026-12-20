@@ -841,6 +841,20 @@ pub unsafe extern "C" fn ferro_event_id_name(this: FerroHandle, buffer: *mut c_c
     })
 }
 
+/// Calls `ferroui_headless_vnc::remote_viewing::logging::EventId::to_string` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_id_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_headless_vnc::remote_viewing::logging::EventId, _>(this, |receiver| {
+            let result = ::ferroui_headless_vnc::remote_viewing::logging::EventId::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_headless_vnc::remote_viewing::utility::ReentrantLock::new` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_reentrant_lock_new(out: *mut FerroHandle) -> FerroStatus {
@@ -874,6 +888,18 @@ pub unsafe extern "C" fn ferro_authentication_method_from_value(value: u8, out: 
         let present = unsafe { shim::out(present) }?;
         let result = ::ferroui_headless_vnc::remote_viewing::vnc::AuthenticationMethod::from_value(value);
         match result { Some(result) => { present.set(true); out.set(crate::headless_vnc::enums::authentication_method_to(result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless_vnc::remote_viewing::vnc::AuthenticationMethod::to_string` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_authentication_method_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::headless_vnc::enums::authentication_method_from(this)?;
+        let result = ::ferroui_headless_vnc::remote_viewing::vnc::AuthenticationMethod::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -3975,6 +4001,18 @@ pub unsafe extern "C" fn ferro_headless_vnc_version_new(major: i32, minor: i32, 
     })
 }
 
+/// Calls `ferroui_headless_vnc::remote_viewing::vnc::Version::to_string` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_headless_vnc_version_to_string(this: *const crate::headless_vnc::FerroHeadlessVncVersion, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_headless_vnc::remote_viewing::vnc::Version::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_headless_vnc::remote_viewing::vnc::VncEncoding::Raw` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_vnc_encoding_raw(out: *mut crate::headless_vnc::FerroHeadlessVncVncEncoding) -> FerroStatus {
@@ -4624,6 +4662,18 @@ pub unsafe extern "C" fn ferro_vnc_encoding_continuous_update(out: *mut crate::h
     })
 }
 
+/// Calls `ferroui_headless_vnc::remote_viewing::vnc::VncEncoding::to_string` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vnc_encoding_to_string(this: *const crate::headless_vnc::FerroHeadlessVncVncEncoding, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_headless_vnc::remote_viewing::vnc::VncEncoding::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_headless_vnc::remote_viewing::vnc::VncError::message` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_vnc_error_message(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -4646,6 +4696,20 @@ pub unsafe extern "C" fn ferro_vnc_error_reason(this: FerroHandle, out: *mut i32
         ::ferroui_capi_base::opaque::with::<::ferroui_headless_vnc::remote_viewing::vnc::VncError, _>(this, |receiver| {
             let result = ::ferroui_headless_vnc::remote_viewing::vnc::VncError::reason(receiver);
             out.set(crate::headless_vnc::enums::vnc_failure_reason_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless_vnc::remote_viewing::vnc::VncError::to_string` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vnc_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_headless_vnc::remote_viewing::vnc::VncError, _>(this, |receiver| {
+            let result = ::ferroui_headless_vnc::remote_viewing::vnc::VncError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -5030,6 +5094,20 @@ pub unsafe extern "C" fn ferro_vnc_pixel_format_copy_from_framebuffer(source: Fe
     })
 }
 
+/// Calls `ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat::to_string` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vnc_pixel_format_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat, _>(this, |receiver| {
+            let result = ::ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_headless_vnc::remote_viewing::vnc::VncRectangle::new` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_vnc_rectangle_new(x: i32, y: i32, width: i32, height: i32, out: *mut crate::headless_vnc::FerroHeadlessVncVncRectangle) -> FerroStatus {
@@ -5083,6 +5161,18 @@ pub unsafe extern "C" fn ferro_vnc_rectangle_union(rect1: crate::headless_vnc::F
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_headless_vnc::remote_viewing::vnc::VncRectangle::union(rect1.into_rust()?, rect2.into_rust()?);
         out.set(crate::headless_vnc::FerroHeadlessVncVncRectangle::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless_vnc::remote_viewing::vnc::VncRectangle::to_string` (generated; see `include/ferroui_headless_vnc.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vnc_rectangle_to_string(this: *const crate::headless_vnc::FerroHeadlessVncVncRectangle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_headless_vnc::remote_viewing::vnc::VncRectangle::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }

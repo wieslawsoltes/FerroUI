@@ -643,3 +643,12 @@
 642	constructor ferroui_edit::VisualLineText::new
 643	method ferroui_edit::TextEditor::load_file
 644	method ferroui_edit::TextEditor::save_file
+645	method ferroui_edit::BackgroundGeometryError::to_string
+646	method ferroui_edit::EditorAdornmentError::to_string
+647	method ferroui_edit::EditorClipboardError::to_string
+648	method ferroui_edit::HighlightingBrushError::to_string
+649	method ferroui_edit::SimpleHighlightingBrush::to_string
+650	method ferroui_edit::RichTextDisplayError::to_string
+651	method ferroui_edit::SyntaxHighlighting::to_string
+652	method ferroui_edit::EditorInputHandlerError::to_string
+653	method ferroui_edit::VisualLineError::to_string

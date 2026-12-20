@@ -52,3 +52,4 @@
 51	method ferroui_controls_pdf::PdfPagesPresenter::page_at
 52	constructor ferroui_controls_pdf::PdfPageVisual::new
 53	method ferroui_controls_pdf::PdfPageVisual::page_index
+54	method ferroui_controls_pdf::PdfError::to_string

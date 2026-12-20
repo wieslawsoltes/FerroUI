@@ -288,6 +288,10 @@ FerroStatus ferro_summary_report(FerroHandle this, char* buffer, int64_t capacit
 // ferro_last_error(). Any thread.
 FerroStatus ferro_scope_set_bytes(FerroHandle this, uint64_t bytes);
 
+// Calls `ferroui_vello::scene::VelloRenderingModeUnavailable::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_rendering_mode_unavailable_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_vello::scene::VelloScenePixelRect::intersect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vello_scene_pixel_rect_intersect(const FerroVelloVelloScenePixelRect* this, FerroVelloVelloScenePixelRect other, FerroVelloVelloScenePixelRect* out, bool* present);

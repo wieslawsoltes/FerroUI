@@ -156,6 +156,7 @@ fn generated_functions_2() {
     assert!(ferro_momentum_scrolling_stop(0) < 0, "ferro_momentum_scrolling_stop");
     assert!(unsafe { ferro_insets_manager_new(std::ptr::null_mut()) } < 0, "ferro_insets_manager_new");
     assert!(unsafe { ferro_insets_manager_display_edge_to_edge_changed(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_insets_manager_display_edge_to_edge_changed");
+    assert!(unsafe { ferro_ios_rendering_mode_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ios_rendering_mode_to_string");
     assert!(ferro_platform_settings_trait_collection_did_change(0) < 0, "ferro_platform_settings_trait_collection_did_change");
     assert!(ferro_platform_settings_on_preferred_language_changed(0) < 0, "ferro_platform_settings_on_preferred_language_changed");
     assert!(unsafe { ferro_icon_stub_new(std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_icon_stub_new");

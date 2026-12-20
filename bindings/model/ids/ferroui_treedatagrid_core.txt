@@ -165,3 +165,6 @@
 164	method ferroui_treedatagrid_core::selection::TreeSelectionModelIndexesChangedEventArgs::delta
 165	constructor ferroui_treedatagrid_core::selection::TreeSelectionModelSourceResetEventArgs::new
 166	method ferroui_treedatagrid_core::selection::TreeSelectionModelSourceResetEventArgs::parent_index
+167	method ferroui_treedatagrid_core::GridLength::to_string
+168	method ferroui_treedatagrid_core::IndexPath::to_string
+169	method ferroui_treedatagrid_core::selection::IndexRange::to_string

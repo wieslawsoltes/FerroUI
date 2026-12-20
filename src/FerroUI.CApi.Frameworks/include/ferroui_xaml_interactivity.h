@@ -294,6 +294,10 @@ FerroStatus ferro_behavior_collection_associated_object(FerroHandle this, FerroH
 // ferro_last_error(). Any thread.
 FerroStatus ferro_behavior_collection_detach(FerroHandle this);
 
+// Calls `ferroui_xaml_interactivity::ComparisonConditionType::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_comparison_condition_type_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_xaml_interactivity::Condition::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_condition_new(FerroHandle* out);
@@ -509,6 +513,10 @@ FerroStatus ferro_untyped_reversible_property_change_revert(FerroHandle this, bo
 // Calls `ferroui_xaml_interactivity::helpers::TemplatedParentHelper::set_templated_parent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_templated_parent_helper_set_templated_parent(FerroHandle target_, FerroHandle value);
+
+// Calls `ferroui_xaml_interactivity::helpers::ConversionError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_conversion_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_xaml_interactivity::helpers::TypeConverterHelper::convert`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

@@ -366,6 +366,10 @@ FerroStatus ferro_text_editor_automation_peer_new(FerroHandle owner, FerroHandle
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_editor_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_edit::BackgroundGeometryError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_background_geometry_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_edit::BackgroundGeometryBuilder::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_background_geometry_builder_new(FerroHandle* out);
@@ -820,6 +824,14 @@ FerroStatus ferro_dotted_line_margin_stroke(FerroHandle object, FerroHandle* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_dotted_line_margin_set_stroke(FerroHandle object, FerroHandle brush);
 
+// Calls `ferroui_edit::EditorAdornmentError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_editor_adornment_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_edit::EditorClipboardError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_editor_clipboard_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_edit::EditorClipboard::html_format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_editor_clipboard_html_format(FerroHandle* out);
@@ -932,6 +944,10 @@ FerroStatus ferro_formatted_text_run_with_size(FerroHandle this, FerroBaseSize s
 // ferro_last_error(). Any thread.
 FerroStatus ferro_formatted_text_run_content(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_edit::HighlightingBrushError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_highlighting_brush_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_edit::SimpleHighlightingBrush::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_simple_highlighting_brush_new(FerroBaseColor color, FerroHandle* out);
@@ -943,6 +959,10 @@ FerroStatus ferro_simple_highlighting_brush_from_brush(FerroHandle brush, FerroH
 // Calls `ferroui_edit::SimpleHighlightingBrush::color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_simple_highlighting_brush_color(FerroHandle this, FerroBaseColor* out);
+
+// Calls `ferroui_edit::SimpleHighlightingBrush::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_simple_highlighting_brush_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_edit::ResourceHighlightingBrush::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1123,6 +1143,10 @@ FerroStatus ferro_popup_with_custom_position_set_offset(FerroHandle object, Ferr
 // Calls `ferroui_edit::PreeditElementGenerator::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_preedit_element_generator_new(int64_t start, int64_t end, const char* text, int64_t text_length, int64_t virtual_padding, FerroHandle* out);
+
+// Calls `ferroui_edit::RichTextDisplayError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_rich_text_display_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_edit::NativeHighlightingStyle::resolve`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1328,6 +1352,10 @@ FerroStatus ferro_tab_element_generator_from_options(FerroHandle options, FerroH
 // ferro_last_error(). Any thread.
 FerroStatus ferro_syntax_highlighting_from_name(const char* name, int64_t name_length, FerroHandle* out);
 
+// Calls `ferroui_edit::SyntaxHighlighting::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_syntax_highlighting_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_edit::TextArea::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_area_new(FerroHandle* out);
@@ -1523,6 +1551,10 @@ FerroStatus ferro_editor_input_bindings_add_key_binding(FerroHandle this, FerroH
 // Calls `ferroui_edit::EditorInputLayer::pop`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_editor_input_layer_pop(FerroHandle this, bool* out);
+
+// Calls `ferroui_edit::EditorInputHandlerError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_editor_input_handler_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_edit::TextArea::active_input_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -2239,6 +2271,10 @@ FerroStatus ferro_visual_line_element_text_run_properties_set_baseline_alignment
 // Calls `ferroui_edit::VisualLineElementTextRunProperties::snapshot`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_visual_line_element_text_run_properties_snapshot(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_edit::VisualLineError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_visual_line_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_edit::VisualLineLinkText::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

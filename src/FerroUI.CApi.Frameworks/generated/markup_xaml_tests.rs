@@ -106,6 +106,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_xaml_source_info_get_xaml_source_info(0, std::ptr::null_mut()) } < 0, "ferro_xaml_source_info_get_xaml_source_info");
     assert!(unsafe { ferro_xaml_source_info_for_object(0, std::ptr::null_mut()) } < 0, "ferro_xaml_source_info_for_object");
     assert!(unsafe { ferro_xaml_source_info_get_xaml_source_info_for_key(0, 0, std::ptr::null_mut()) } < 0, "ferro_xaml_source_info_get_xaml_source_info_for_key");
+    assert!(unsafe { ferro_xaml_source_info_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_xaml_source_info_to_string");
     assert!(unsafe { ferro_property_info_accessor_factory_create_inpc_property_accessor(0, 0, std::ptr::null_mut()) } < 0, "ferro_property_info_accessor_factory_create_inpc_property_accessor");
     assert!(unsafe { ferro_property_info_accessor_factory_try_create_ferro_property_accessor(0, 0, std::ptr::null_mut()) } < 0, "ferro_property_info_accessor_factory_try_create_ferro_property_accessor");
     assert!(unsafe { ferro_property_info_accessor_factory_create_indexer_property_accessor(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_property_info_accessor_factory_create_indexer_property_accessor");
@@ -146,13 +147,15 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_x_binding_update_source_trigger(0, std::ptr::null_mut()) } < 0, "ferro_x_binding_update_source_trigger");
     assert!(unsafe { ferro_x_binding_phase(0, std::ptr::null_mut()) } < 0, "ferro_x_binding_phase");
     assert!(unsafe { ferro_x_binding_try_create_instance(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_x_binding_try_create_instance");
-    assert!(unsafe { ferro_x_bindings_get_for_root(0, std::ptr::null_mut()) } < 0, "ferro_x_bindings_get_for_root");
-    assert!(ferro_x_bindings_update_populated(0) < 0, "ferro_x_bindings_update_populated");
-    assert!(unsafe { ferro_x_bindings_is_initialized(0, std::ptr::null_mut()) } < 0, "ferro_x_bindings_is_initialized");
+    assert!(unsafe { ferro_x_bind_diagnostic_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_x_bind_diagnostic_to_string");
+    assert!(unsafe { ferro_x_bind_errors_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_x_bind_errors_to_string");
 }
 
 #[test]
 fn generated_functions_2() {
+    assert!(unsafe { ferro_x_bindings_get_for_root(0, std::ptr::null_mut()) } < 0, "ferro_x_bindings_get_for_root");
+    assert!(ferro_x_bindings_update_populated(0) < 0, "ferro_x_bindings_update_populated");
+    assert!(unsafe { ferro_x_bindings_is_initialized(0, std::ptr::null_mut()) } < 0, "ferro_x_bindings_is_initialized");
     assert!(unsafe { ferro_x_bindings_is_template(0, std::ptr::null_mut()) } < 0, "ferro_x_bindings_is_template");
     assert!(unsafe { ferro_x_bindings_is_control_template(0, std::ptr::null_mut()) } < 0, "ferro_x_bindings_is_control_template");
     assert!(unsafe { ferro_x_bindings_is_container_driven(0, std::ptr::null_mut()) } < 0, "ferro_x_bindings_is_container_driven");
@@ -214,13 +217,13 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_resource_include_as_resource_provider(0, std::ptr::null_mut()) } < 0, "ferro_resource_include_as_resource_provider");
     assert!(unsafe { ferro_resource_include_as_theme_variant_provider(0, std::ptr::null_mut()) } < 0, "ferro_resource_include_as_theme_variant_provider");
     assert!(unsafe { ferro_style_include_with_service_provider(0, std::ptr::null_mut()) } < 0, "ferro_style_include_with_service_provider");
-    assert!(unsafe { ferro_style_include_owner(0, std::ptr::null_mut()) } < 0, "ferro_style_include_owner");
-    assert!(unsafe { ferro_style_include_source(0, std::ptr::null_mut()) } < 0, "ferro_style_include_source");
-    assert!(ferro_style_include_set_source(0, 0) < 0, "ferro_style_include_set_source");
 }
 
 #[test]
 fn generated_functions_3() {
+    assert!(unsafe { ferro_style_include_owner(0, std::ptr::null_mut()) } < 0, "ferro_style_include_owner");
+    assert!(unsafe { ferro_style_include_source(0, std::ptr::null_mut()) } < 0, "ferro_style_include_source");
+    assert!(ferro_style_include_set_source(0, 0) < 0, "ferro_style_include_set_source");
     assert!(unsafe { ferro_style_include_try_loaded(0, std::ptr::null_mut()) } < 0, "ferro_style_include_try_loaded");
     assert!(unsafe { ferro_style_include_as_style(0, std::ptr::null_mut()) } < 0, "ferro_style_include_as_style");
     assert!(unsafe { ferro_control_template_new(std::ptr::null_mut()) } < 0, "ferro_control_template_new");
@@ -265,6 +268,7 @@ fn generated_functions_3() {
     assert!(unsafe { ferro_compiled_load_error_message(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_compiled_load_error_message");
     assert!(unsafe { ferro_compiled_load_error_line_number(0, std::ptr::null_mut()) } < 0, "ferro_compiled_load_error_line_number");
     assert!(unsafe { ferro_compiled_load_error_line_position(0, std::ptr::null_mut()) } < 0, "ferro_compiled_load_error_line_position");
+    assert!(unsafe { ferro_compiled_load_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_compiled_load_error_to_string");
     assert!(unsafe { ferro_construction_imports_empty(std::ptr::null_mut()) } < 0, "ferro_construction_imports_empty");
     assert!(ferro_object_document_program_populate(0, 0, 0) < 0, "ferro_object_document_program_populate");
     assert!(unsafe { ferro_ferro_xaml_il_xml_namespace_info_new(std::ptr::null_mut()) } < 0, "ferro_ferro_xaml_il_xml_namespace_info_new");
@@ -281,14 +285,14 @@ fn generated_functions_3() {
     assert!(unsafe { ferro_runtime_list_to_declared(0, 0, std::ptr::null_mut()) } < 0, "ferro_runtime_list_to_declared");
     assert!(unsafe { ferro_typed_style_imports_empty(std::ptr::null_mut()) } < 0, "ferro_typed_style_imports_empty");
     assert!(unsafe { ferro_selector_imports_empty(std::ptr::null_mut()) } < 0, "ferro_selector_imports_empty");
-    assert!(unsafe { ferro_typed_selector_program_build_selector(0, std::ptr::null_mut()) } < 0, "ferro_typed_selector_program_build_selector");
-    assert!(unsafe { ferro_xaml_il_context_definition(0, std::ptr::null_mut()) } < 0, "ferro_xaml_il_context_definition");
-    assert!(ferro_xaml_il_context_pop_parent(0) < 0, "ferro_xaml_il_context_pop_parent");
-    assert!(unsafe { ferro_xaml_il_context_parent_service_provider(0, std::ptr::null_mut()) } < 0, "ferro_xaml_il_context_parent_service_provider");
 }
 
 #[test]
 fn generated_functions_4() {
+    assert!(unsafe { ferro_typed_selector_program_build_selector(0, std::ptr::null_mut()) } < 0, "ferro_typed_selector_program_build_selector");
+    assert!(unsafe { ferro_xaml_il_context_definition(0, std::ptr::null_mut()) } < 0, "ferro_xaml_il_context_definition");
+    assert!(ferro_xaml_il_context_pop_parent(0) < 0, "ferro_xaml_il_context_pop_parent");
+    assert!(unsafe { ferro_xaml_il_context_parent_service_provider(0, std::ptr::null_mut()) } < 0, "ferro_xaml_il_context_parent_service_provider");
     assert!(unsafe { ferro_xaml_il_context_inner_service_provider(0, std::ptr::null_mut()) } < 0, "ferro_xaml_il_context_inner_service_provider");
     assert!(ferro_xaml_il_context_set_inner_service_provider(0, 0) < 0, "ferro_xaml_il_context_set_inner_service_provider");
     assert!(unsafe { ferro_xaml_il_context_service_provider_below_inner(0, std::ptr::null_mut()) } < 0, "ferro_xaml_il_context_service_provider_below_inner");
@@ -331,5 +335,6 @@ fn generated_functions_4() {
     assert!(unsafe { ferro_xaml_load_error_new(std::ptr::null_mut()) } < 0, "ferro_xaml_load_error_new");
     assert!(unsafe { ferro_xaml_load_error_with_message(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_xaml_load_error_with_message");
     assert!(unsafe { ferro_xaml_load_error_message(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_xaml_load_error_message");
+    assert!(unsafe { ferro_xaml_load_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_xaml_load_error_to_string");
 }
 

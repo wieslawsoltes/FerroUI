@@ -51,6 +51,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_studio_document_metrics(0, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_studio_document_metrics");
     assert!(unsafe { ferro_studio_document_coverage(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_studio_document_coverage");
     assert!(unsafe { ferro_studio_document_catalog_with_review_states(0, std::ptr::null_mut()) } < 0, "ferro_studio_document_catalog_with_review_states");
+    assert!(unsafe { ferro_studio_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_studio_error_to_string");
     assert!(unsafe { ferro_format_syntax_for_format(0, std::ptr::null_mut()) } < 0, "ferro_format_syntax_for_format");
     assert!(unsafe { ferro_format_helper_build(0, 0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_format_helper_build");
     assert!(unsafe { ferro_format_preview_values_new(0, std::ptr::null_mut()) } < 0, "ferro_format_preview_values_new");
@@ -80,11 +81,11 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_session_service_delete_backup(0, std::ptr::null(), 1) } < 0, "ferro_session_service_delete_backup");
     assert!(unsafe { ferro_session_service_rotate_backups(0, 0, std::ptr::null_mut()) } < 0, "ferro_session_service_rotate_backups");
     assert!(unsafe { ferro_session_service_backup_and_rotate(0, 0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_session_service_backup_and_rotate");
-    assert!(unsafe { ferro_auto_save_scheduler_new(0, std::ptr::null_mut()) } < 0, "ferro_auto_save_scheduler_new");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_auto_save_scheduler_new(0, std::ptr::null_mut()) } < 0, "ferro_auto_save_scheduler_new");
     assert!(ferro_auto_save_scheduler_start(0, 0) < 0, "ferro_auto_save_scheduler_start");
     assert!(ferro_auto_save_scheduler_stop(0) < 0, "ferro_auto_save_scheduler_stop");
     assert!(unsafe { ferro_auto_save_scheduler_is_running(0, std::ptr::null_mut()) } < 0, "ferro_auto_save_scheduler_is_running");

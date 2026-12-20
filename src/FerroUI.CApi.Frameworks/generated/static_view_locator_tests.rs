@@ -23,5 +23,6 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_runtime_type_of_value(0, std::ptr::null_mut()) } < 0, "ferro_runtime_type_of_value");
     assert!(unsafe { ferro_runtime_type_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_runtime_type_name");
     assert!(unsafe { ferro_runtime_type_generic_definition(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_runtime_type_generic_definition");
+    assert!(unsafe { ferro_runtime_type_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_runtime_type_to_string");
 }
 

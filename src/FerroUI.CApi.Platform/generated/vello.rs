@@ -855,6 +855,20 @@ pub extern "C" fn ferro_scope_set_bytes(this: FerroHandle, bytes: u64) -> FerroS
     })
 }
 
+/// Calls `ferroui_vello::scene::VelloRenderingModeUnavailable::to_string` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_rendering_mode_unavailable_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vello::scene::VelloRenderingModeUnavailable, _>(this, |receiver| {
+            let result = ::ferroui_vello::scene::VelloRenderingModeUnavailable::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_vello::scene::VelloScenePixelRect::intersect` (generated; see `include/ferroui_vello.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_vello_scene_pixel_rect_intersect(this: *const crate::vello::FerroVelloVelloScenePixelRect, other: crate::vello::FerroVelloVelloScenePixelRect, out: *mut crate::vello::FerroVelloVelloScenePixelRect, present: *mut bool) -> FerroStatus {

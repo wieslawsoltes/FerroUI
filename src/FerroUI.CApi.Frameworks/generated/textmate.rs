@@ -521,6 +521,20 @@ pub unsafe extern "C" fn ferro_language_configuration_word_pattern(this: FerroHa
     })
 }
 
+/// Calls `ferroui_textmate::Language::to_string` (generated; see `include/ferroui_textmate.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_language_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_textmate::Language, _>(this, |receiver| {
+            let result = ::ferroui_textmate::Language::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_textmate::ThemeName::resource_name` (generated; see `include/ferroui_textmate.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_theme_name_resource_name(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -717,6 +731,32 @@ pub unsafe extern "C" fn ferro_color_map_colors_view(this: FerroHandle, out: *mu
             ::ferroui_capi_base::memory::view(result.iter().map(crate::textmate::FerroTextmateColor::from_rust).collect::<Vec<_>>(), out)?;
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_textmate::Error::to_string` (generated; see `include/ferroui_textmate.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_textmate::Error, _>(this, |receiver| {
+            let result = ::ferroui_textmate::Error::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_textmate::FilenameGlobError::to_string` (generated; see `include/ferroui_textmate.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_filename_glob_error_to_string(this: *const crate::textmate::FerroTextmateFilenameGlobError, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_textmate::FilenameGlobError::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }

@@ -224,6 +224,10 @@ FerroStatus ferro_studio_document_coverage(FerroHandle this, FerroHandle* buffer
 // ferro_last_error(). Any thread.
 FerroStatus ferro_studio_document_catalog_with_review_states(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_protranslate_studio::StudioError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_studio_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_protranslate_studio::FormatSyntax::for_format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_format_syntax_for_format(int32_t format, int32_t* out);

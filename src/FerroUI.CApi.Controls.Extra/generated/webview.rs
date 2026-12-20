@@ -960,6 +960,20 @@ pub extern "C" fn ferro_web_authentication_broker_cancel(view: FerroHandle) -> F
     })
 }
 
+/// Calls `ferroui_controls_webview::WebViewError::to_string` (generated; see `include/ferroui_webview.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_view_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_webview::WebViewError, _>(this, |receiver| {
+            let result = ::ferroui_controls_webview::WebViewError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_webview::NavigationStartingEventArgs::cancel` (generated; see `include/ferroui_webview.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_navigation_starting_event_args_cancel(this: FerroHandle, out: *mut bool) -> FerroStatus {

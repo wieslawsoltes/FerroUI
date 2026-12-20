@@ -396,6 +396,10 @@ FerroStatus ferro_xaml_source_info_for_object(FerroHandle object_, FerroHandle* 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_xaml_source_info_get_xaml_source_info_for_key(FerroHandle dictionary, FerroHandle key, FerroHandle* out);
 
+// Calls `ferroui_markup_xaml::diagnostics::XamlSourceInfo::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xaml_source_info_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_markup_xaml::markup_extensions::compiled_bindings::PropertyInfoAccessorFactory::create_inpc_property_accessor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_property_info_accessor_factory_create_inpc_property_accessor(FerroHandle target_, FerroHandle property, FerroHandle* out);
@@ -555,6 +559,14 @@ FerroStatus ferro_x_binding_phase(FerroHandle this, int32_t* out);
 // Calls `ferroui_markup_xaml::markup_extensions::XBinding::try_create_instance`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_x_binding_try_create_instance(FerroHandle this, FerroHandle target_, FerroHandle target_property, FerroHandle* out);
+
+// Calls `ferroui_markup_xaml::markup_extensions::XBindDiagnostic::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_x_bind_diagnostic_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_markup_xaml::markup_extensions::XBindErrors::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_x_bind_errors_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_markup_xaml::markup_extensions::XBindings::get_for_root`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1000,6 +1012,10 @@ FerroStatus ferro_compiled_load_error_line_number(FerroHandle this, int32_t* out
 // ferro_last_error(). Any thread.
 FerroStatus ferro_compiled_load_error_line_position(FerroHandle this, int32_t* out);
 
+// Calls `ferroui_markup_xaml::xaml_il::runtime::compiled::CompiledLoadError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_compiled_load_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Returns the constant `ferroui_markup_xaml::xaml_il::runtime::compiled::ConstructionImports::EMPTY` (generated; see `include/ferroui_markup_xaml.h`). Any thread.
 //
 // Calls `ferroui_markup_xaml::xaml_il::runtime::compiled::ConstructionImports::EMPTY`. Returns FERRO_OK, or a negative status with the message in
@@ -1253,6 +1269,10 @@ FerroStatus ferro_xaml_load_error_with_message(const char* message, int64_t mess
 // Calls `ferroui_markup_xaml::XamlLoadError::message`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_xaml_load_error_message(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_markup_xaml::XamlLoadError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xaml_load_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 #ifdef __cplusplus
 }

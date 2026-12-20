@@ -21,3 +21,4 @@
 20	method ferroui_media_qr::QrPublicationPolicy::clear_feedback
 21	method ferroui_media_qr::QrPublicationPolicy::accept
 22	method ferroui_media_qr::QrPublicationPolicy::reset
+23	method ferroui_media_qr::QrError::to_string

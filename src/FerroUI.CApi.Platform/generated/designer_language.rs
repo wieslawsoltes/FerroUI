@@ -296,6 +296,20 @@ pub unsafe extern "C" fn ferro_designer_language_plan_event_handler(schema: Ferr
     })
 }
 
+/// Calls `ferroui_designer_language::LanguageError::to_string` (generated; see `include/ferroui_designer_language.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_language_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_language::LanguageError, _>(this, |receiver| {
+            let result = ::ferroui_designer_language::LanguageError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_designer_language::PropertyInfo::is_command` (generated; see `include/ferroui_designer_language.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_property_info_is_command(this: FerroHandle, out: *mut bool) -> FerroStatus {

@@ -254,6 +254,10 @@ FerroStatus ferro_build_tree_scheduler_budget_milliseconds(double* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_build_tree_scheduler_set_budget_milliseconds(double value);
 
+// Calls `ferroui_controls_repeater::ElementFactoryError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_element_factory_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls_repeater::ElementFactoryGetArgs::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_element_factory_get_args_new(FerroHandle data, FerroHandle parent, FerroHandle* out);
@@ -1106,6 +1110,10 @@ FerroStatus ferro_lined_flow_layout_item_aspect_ratios_clear(FerroHandle this);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_lined_flow_layout_item_aspect_ratios_resize(FerroHandle this, int64_t size, int32_t reference_index);
 
+// Calls `ferroui_controls_repeater::LinedFlowLayoutError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_lined_flow_layout_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls_repeater::LinedFlowLayoutItemsInfoRequestedEventArgs::items_range_start_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_lined_flow_layout_items_info_requested_event_args_items_range_start_index(FerroHandle this, int32_t* out);
@@ -1494,6 +1502,10 @@ FerroStatus ferro_repeater_automation_peer_new(FerroHandle owner, FerroHandle* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_repeater_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_controls_repeater::selection::SelectionError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_selection_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls_repeater::selection::IndexPath::create_from`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_index_path_create_from(int32_t index, FerroHandle* out);
@@ -1533,6 +1545,10 @@ FerroStatus ferro_index_path_as_slice_view(FerroHandle this, FerroSlice* out);
 // Calls `ferroui_controls_repeater::selection::IndexPath::clone_with_child_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_index_path_clone_with_child_index(FerroHandle this, int32_t child_index, FerroHandle* out);
+
+// Calls `ferroui_controls_repeater::selection::IndexPath::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_repeater_index_path_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls_repeater::selection::SelectionModel::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1673,6 +1689,10 @@ FerroStatus ferro_selection_model_is_selection_invalidated_due_to_collection_cha
 // Calls `ferroui_controls_repeater::selection::SelectionModel::source_from_item`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_selection_model_source_from_item(FerroHandle data, FerroHandle* out);
+
+// Calls `ferroui_controls_repeater::selection::SelectionModel::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_selection_model_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls_repeater::selection::SelectionModelChildrenRequestedEventArgs::source`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

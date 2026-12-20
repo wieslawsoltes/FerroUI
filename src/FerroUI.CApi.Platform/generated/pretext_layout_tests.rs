@@ -17,6 +17,7 @@ fn zeroed<T: Copy>() -> T {
 
 #[test]
 fn generated_functions_0() {
+    assert!(unsafe { ferro_layout_error_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_layout_error_to_string");
     assert!(unsafe { ferro_column_flow_layout_layout_into_columns(0, std::ptr::null(), 0, std::ptr::null(), 0, std::ptr::null(), 0, 0.0, 0.0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_column_flow_layout_layout_into_columns");
     assert!(unsafe { ferro_rect_obstacle_right(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_rect_obstacle_right");
     assert!(unsafe { ferro_rect_obstacle_bottom(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_rect_obstacle_bottom");

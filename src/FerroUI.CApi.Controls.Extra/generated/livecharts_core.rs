@@ -1895,6 +1895,18 @@ pub unsafe extern "C" fn ferro_circle_easing_function_ease_in_out(t: f64, out: *
     })
 }
 
+/// Calls `ferroui_livecharts::easing::EasingError::to_string` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_easing_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::livecharts_core::enums::easing_error_from(this)?;
+        let result = ::ferroui_livecharts::easing::EasingError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_livecharts::easing::CubicBezierEasingFunction::new` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_livecharts_core_cubic_bezier_easing_function_new(x1: f64, y1: f64, x2: f64, y2: f64, out: *mut FerroHandle) -> FerroStatus {
@@ -3707,6 +3719,18 @@ pub unsafe extern "C" fn ferro_coordinate_is_finite(this: *const crate::livechar
     })
 }
 
+/// Calls `ferroui_livecharts::Coordinate::to_string` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_coordinate_to_string(this: *const crate::livecharts_core::FerroLivechartsCoreCoordinate, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_livecharts::Coordinate::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_livecharts::Error::EMPTY` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_error_empty(out: *mut crate::livecharts_core::FerroLivechartsCoreError) -> FerroStatus {
@@ -4125,6 +4149,18 @@ pub unsafe extern "C" fn ferro_polar_scaler_to_chart_values(this: FerroHandle, p
     })
 }
 
+/// Calls `ferroui_livecharts::measure::ScaleError::to_string` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_scale_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::livecharts_core::enums::scale_error_from(this)?;
+        let result = ::ferroui_livecharts::measure::ScaleError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_livecharts::measure::Scaler::new` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_scaler_new(pixel_start: f64, pixel_size: f64, min: f64, max: f64, orientation: i32, inverted: bool, out: *mut FerroHandle) -> FerroStatus {
@@ -4281,6 +4317,34 @@ pub unsafe extern "C" fn ferro_property_definition_get_motion(this: FerroHandle,
                 out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_livecharts::motion::MotionInfo>(result));
                 Ok(())
             })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_livecharts::motion::PropertyDefinition::to_string` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_property_definition_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_livecharts::motion::PropertyDefinition, _>(this, |receiver| {
+            let result = ::ferroui_livecharts::motion::PropertyDefinition::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_livecharts::motion::PropertyError::to_string` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_property_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_livecharts::motion::PropertyError, _>(this, |receiver| {
+            let result = ::ferroui_livecharts::motion::PropertyError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -4562,6 +4626,20 @@ pub unsafe extern "C" fn ferro_brush_space_reference_rect(this: i32, size: ::fer
         let clip = if has_clip { Some(clip.into_rust()?) } else { None };
         let result = ::ferroui_livecharts::BrushSpace::reference_rect(receiver, size.into_rust()?, plot.into_rust()?, clip);
         match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseRect::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_livecharts::paint::PaintError::to_string` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_paint_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_livecharts::paint::PaintError, _>(this, |receiver| {
+            let result = ::ferroui_livecharts::paint::PaintError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -4925,6 +5003,20 @@ pub unsafe extern "C" fn ferro_sankey_chart_engine_measure(size: ::ferroui_capi_
             Err(error) => return Err(shim::failed_display(&error)),
         };
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::Scene>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_livecharts::ChartError::to_string` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_livecharts_core_chart_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_livecharts::ChartError, _>(this, |receiver| {
+            let result = ::ferroui_livecharts::ChartError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -5534,6 +5626,20 @@ pub unsafe extern "C" fn ferro_drawn_properties_dictionary_is_empty(this: FerroH
         ::ferroui_capi_base::opaque::with::<::ferroui_livecharts::DrawnPropertiesDictionary, _>(this, |receiver| {
             let result = ::ferroui_livecharts::DrawnPropertiesDictionary::is_empty(receiver);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_livecharts::visual_states::StateError::to_string` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_state_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_livecharts::visual_states::StateError, _>(this, |receiver| {
+            let result = ::ferroui_livecharts::visual_states::StateError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())

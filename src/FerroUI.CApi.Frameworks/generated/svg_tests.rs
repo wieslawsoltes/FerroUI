@@ -24,6 +24,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_async_svg_image_error(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_async_svg_image_error");
     assert!(ferro_async_svg_image_cancel(0) < 0, "ferro_async_svg_image_cancel");
     assert!(ferro_async_svg_image_dispose(0) < 0, "ferro_async_svg_image_dispose");
+    assert!(unsafe { ferro_svg_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_svg_error_to_string");
     assert!(unsafe { ferro_svg_document_parse(std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_svg_document_parse");
     assert!(unsafe { ferro_svg_document_parse_with_limits(std::ptr::null(), 0, std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_svg_document_parse_with_limits");
     assert!(unsafe { ferro_svg_document_size(0, std::ptr::null_mut()) } < 0, "ferro_svg_document_size");

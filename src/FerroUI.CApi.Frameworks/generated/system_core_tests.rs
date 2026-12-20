@@ -57,6 +57,8 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_system_core_number_parse_flags_bits(0, std::ptr::null_mut()) } < 0, "ferro_system_core_number_parse_flags_bits");
     assert!(unsafe { ferro_system_core_number_parse_flags_contains(0, 0, std::ptr::null_mut()) } < 0, "ferro_system_core_number_parse_flags_contains");
     assert!(unsafe { ferro_system_core_number_parse_flags_union(0, 0, std::ptr::null_mut()) } < 0, "ferro_system_core_number_parse_flags_union");
+    assert!(unsafe { ferro_system_core_invariant_f64_to_string(std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_system_core_invariant_f64_to_string");
+    assert!(unsafe { ferro_system_core_fixed_f2_to_string(std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_system_core_fixed_f2_to_string");
     assert!(unsafe { ferro_subscription_new(0, std::ptr::null_mut()) } < 0, "ferro_subscription_new");
     assert!(ferro_subscription_dispose(0) < 0, "ferro_subscription_dispose");
     assert!(unsafe { ferro_subscription_detach(0, std::ptr::null_mut()) } < 0, "ferro_subscription_detach");
@@ -67,24 +69,27 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_enum_members_type_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_enum_members_type_name");
     assert!(unsafe { ferro_enum_members_number(0, 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_enum_members_number");
     assert!(unsafe { ferro_enum_members_index_of(0, 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_enum_members_index_of");
+    assert!(unsafe { ferro_canceled_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_canceled_to_string");
     assert!(unsafe { ferro_foreground_executor_new(0, std::ptr::null_mut()) } < 0, "ferro_foreground_executor_new");
     assert!(ferro_foreground_executor_schedule_runnable(0, 0) < 0, "ferro_foreground_executor_schedule_runnable");
     assert!(unsafe { ferro_background_executor_new(std::ptr::null_mut()) } < 0, "ferro_background_executor_new");
     assert!(ferro_background_executor_schedule_runnable(0, 0) < 0, "ferro_background_executor_schedule_runnable");
+    assert!(unsafe { ferro_id_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_id_to_string");
     assert!(unsafe { ferro_abort_handle_id(0, std::ptr::null_mut()) } < 0, "ferro_abort_handle_id");
     assert!(unsafe { ferro_abort_handle_is_finished(0, std::ptr::null_mut()) } < 0, "ferro_abort_handle_is_finished");
     assert!(ferro_abort_handle_abort(0) < 0, "ferro_abort_handle_abort");
     assert!(unsafe { ferro_join_error_is_canceled(0, std::ptr::null_mut()) } < 0, "ferro_join_error_is_canceled");
     assert!(unsafe { ferro_join_error_is_panic(0, std::ptr::null_mut()) } < 0, "ferro_join_error_is_panic");
+    assert!(unsafe { ferro_join_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_join_error_to_string");
+}
+
+#[test]
+fn generated_functions_1() {
     assert!(ferro_runnable_run(0) < 0, "ferro_runnable_run");
     assert!(unsafe { ferro_cancellation_token_new(std::ptr::null_mut()) } < 0, "ferro_cancellation_token_new");
     assert!(unsafe { ferro_cancellation_token_none(std::ptr::null_mut()) } < 0, "ferro_cancellation_token_none");
     assert!(unsafe { ferro_cancellation_token_can_be_cancelled(0, std::ptr::null_mut()) } < 0, "ferro_cancellation_token_can_be_cancelled");
     assert!(unsafe { ferro_cancellation_token_is_cancelled(0, std::ptr::null_mut()) } < 0, "ferro_cancellation_token_is_cancelled");
-}
-
-#[test]
-fn generated_functions_1() {
     assert!(ferro_cancellation_token_cancel(0) < 0, "ferro_cancellation_token_cancel");
     assert!(unsafe { ferro_cancellation_token_child_token(0, std::ptr::null_mut()) } < 0, "ferro_cancellation_token_child_token");
     assert!(unsafe { ferro_cancellation_token_cancelled(0, std::ptr::null_mut()) } < 0, "ferro_cancellation_token_cancelled");
@@ -93,5 +98,6 @@ fn generated_functions_1() {
     assert!(ferro_cancellation_guard_dispose(0) < 0, "ferro_cancellation_guard_dispose");
     assert!(ferro_cancellation_guard_detach(0) < 0, "ferro_cancellation_guard_detach");
     assert!(unsafe { ferro_drop_guard_disarm(0, std::ptr::null_mut()) } < 0, "ferro_drop_guard_disarm");
+    assert!(unsafe { ferro_task_work_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_task_work_error_to_string");
 }
 

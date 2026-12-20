@@ -217,3 +217,17 @@ pub unsafe extern "C" fn ferro_win_ui_xaml_migration_into_xaml(this: FerroHandle
     })
 }
 
+/// Calls `ferroui_markup_xaml_winui::WinUIXamlMigrationError::to_string` (generated; see `include/ferroui_markup_xaml_winui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win_ui_xaml_migration_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_markup_xaml_winui::WinUIXamlMigrationError, _>(this, |receiver| {
+            let result = ::ferroui_markup_xaml_winui::WinUIXamlMigrationError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+

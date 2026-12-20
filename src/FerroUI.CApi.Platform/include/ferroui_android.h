@@ -126,6 +126,10 @@ FerroStatus ferro_i_ferro_activity_move_task_to_back(FerroHandle this, bool non_
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_ferro_activity_as_ferro_activity_handle(FerroHandle this, int64_t* out, bool* present);
 
+// Calls `ferroui_android::automation::NodeActionError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_node_action_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_android::automation::NodeInfo::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_node_info_new(FerroHandle* out);

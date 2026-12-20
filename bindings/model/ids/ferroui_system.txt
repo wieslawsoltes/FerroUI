@@ -103,3 +103,9 @@
 102	constructor ferroui_system::task::BackgroundExecutor::new
 103	method ferroui_system::task::BackgroundExecutor::schedule_runnable
 104	method ferroui_system::task::Runnable::run
+105	method ferroui_system::invariant_numbers::InvariantF64::to_string
+106	method ferroui_system::invariant_numbers::FixedF2::to_string
+107	method ferroui_system::task::Canceled::to_string
+108	method ferroui_system::task::Id::to_string
+109	method ferroui_system::task::JoinError::to_string
+110	method ferroui_system::threading::tasks::TaskWorkError::to_string

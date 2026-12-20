@@ -238,6 +238,14 @@ FerroStatus ferro_system_core_number_parse_flags_contains(FerroHandle this, Ferr
 // ferro_last_error(). Any thread.
 FerroStatus ferro_system_core_number_parse_flags_union(FerroHandle this, FerroHandle other, FerroHandle* out);
 
+// Calls `ferroui_system::invariant_numbers::InvariantF64::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_system_core_invariant_f64_to_string(const FerroSystemCoreInvariantF64* this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_system::invariant_numbers::FixedF2::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_system_core_fixed_f2_to_string(const FerroSystemCoreFixedF2* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_system::Subscription::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_subscription_new(FerroHandle handle, FerroHandle* out);
@@ -278,6 +286,10 @@ FerroStatus ferro_enum_members_number(FerroHandle this, int64_t index, int64_t* 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_enum_members_index_of(FerroHandle this, int64_t number, int64_t* out, bool* present);
 
+// Calls `ferroui_system::task::Canceled::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_canceled_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_system::task::ForegroundExecutor::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_foreground_executor_new(FerroHandle schedule, FerroHandle* out);
@@ -293,6 +305,10 @@ FerroStatus ferro_background_executor_new(FerroHandle* out);
 // Calls `ferroui_system::task::BackgroundExecutor::schedule_runnable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_background_executor_schedule_runnable(FerroHandle this, FerroHandle runnable);
+
+// Calls `ferroui_system::task::Id::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_id_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_system::task::AbortHandle::id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -313,6 +329,10 @@ FerroStatus ferro_join_error_is_canceled(FerroHandle this, bool* out);
 // Calls `ferroui_system::task::JoinError::is_panic`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_join_error_is_panic(FerroHandle this, bool* out);
+
+// Calls `ferroui_system::task::JoinError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_join_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_system::task::Runnable::run`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -365,6 +385,10 @@ FerroStatus ferro_cancellation_guard_detach(FerroHandle this);
 // Calls `ferroui_system::threading::DropGuard::disarm`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_drop_guard_disarm(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_system::threading::tasks::TaskWorkError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_task_work_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 #ifdef __cplusplus
 }

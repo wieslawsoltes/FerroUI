@@ -2512,6 +2512,20 @@ pub unsafe extern "C" fn ferro_variant_value_from_any(value: FerroHandle, out: *
     })
 }
 
+/// Calls `ferroui_win32::automation::marshalling::VariantError::to_string` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_variant_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::automation::marshalling::VariantError, _>(this, |receiver| {
+            let result = ::ferroui_win32::automation::marshalling::VariantError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_win32::automation::marshalling::ComVariant::create` (generated; see `include/ferroui_win32.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_com_variant_create(value: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -2567,6 +2581,18 @@ pub unsafe extern "C" fn ferro_com_variant_marshaller_convert_to_unmanaged(manag
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_win32::automation::marshalling::ComVariant>(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::automation::marshalling::SafeArrayLockError::to_string` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_safe_array_lock_error_to_string(this: *const crate::win32::FerroWin32SafeArrayLockError, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_win32::automation::marshalling::SafeArrayLockError::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -3846,6 +3872,18 @@ pub unsafe extern "C" fn ferro_handle_null(out: *mut crate::win32::FerroWin32HAN
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_win32::direct_x::HANDLE::NULL;
         out.set(crate::win32::FerroWin32HANDLE::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::direct_x::HANDLE::to_string` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_handle_to_string(this: *const crate::win32::FerroWin32HANDLE, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_win32::direct_x::HANDLE::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -13688,6 +13726,18 @@ pub unsafe extern "C" fn ferro_version_with_build(major: u32, minor: u32, build:
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_win32::Version::with_build(major, minor, build);
         out.set(crate::win32::FerroWin32Version::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::Version::to_string` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_version_to_string(this: *const crate::win32::FerroWin32Version, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_win32::Version::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }

@@ -116,3 +116,17 @@ pub unsafe extern "C" fn ferro_runtime_type_generic_definition(this: FerroHandle
     })
 }
 
+/// Calls `ferroui_static_view_locator::RuntimeType::to_string` (generated; see `include/ferroui_static_view_locator.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_runtime_type_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_static_view_locator::RuntimeType, _>(this, |receiver| {
+            let result = ::ferroui_static_view_locator::RuntimeType::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+

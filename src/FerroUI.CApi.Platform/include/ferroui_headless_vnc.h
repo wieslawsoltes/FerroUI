@@ -255,6 +255,10 @@ FerroStatus ferro_event_id_id(FerroHandle this, int32_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_event_id_name(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_headless_vnc::remote_viewing::logging::EventId::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_event_id_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_headless_vnc::remote_viewing::utility::ReentrantLock::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_reentrant_lock_new(FerroHandle* out);
@@ -266,6 +270,10 @@ FerroStatus ferro_reentrant_lock_is_held_by_current_thread(FerroHandle this, boo
 // Calls `ferroui_headless_vnc::remote_viewing::vnc::AuthenticationMethod::from_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_authentication_method_from_value(uint8_t value, int32_t* out, bool* present);
+
+// Calls `ferroui_headless_vnc::remote_viewing::vnc::AuthenticationMethod::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_authentication_method_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_headless_vnc::remote_viewing::vnc::KeyChangedEventArgs::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1753,6 +1761,10 @@ FerroStatus ferro_vnc_server_session_negotiate_desktop(FerroHandle this);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_headless_vnc_version_new(int32_t major, int32_t minor, FerroHeadlessVncVersion* out);
 
+// Calls `ferroui_headless_vnc::remote_viewing::vnc::Version::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_vnc_version_to_string(const FerroHeadlessVncVersion* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Raw encoding. Any thread.
 //
 // Calls `ferroui_headless_vnc::remote_viewing::vnc::VncEncoding::Raw`. Returns FERRO_OK, or a negative status with the message in
@@ -2107,6 +2119,10 @@ FerroStatus ferro_vnc_encoding_xvp(FerroHeadlessVncVncEncoding* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vnc_encoding_continuous_update(FerroHeadlessVncVncEncoding* out);
 
+// Calls `ferroui_headless_vnc::remote_viewing::vnc::VncEncoding::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vnc_encoding_to_string(const FerroHeadlessVncVncEncoding* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_headless_vnc::remote_viewing::vnc::VncError::message`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vnc_error_message(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
@@ -2114,6 +2130,10 @@ FerroStatus ferro_vnc_error_message(FerroHandle this, char* buffer, int64_t capa
 // Calls `ferroui_headless_vnc::remote_viewing::vnc::VncError::reason`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vnc_error_reason(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_headless_vnc::remote_viewing::vnc::VncError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vnc_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_headless_vnc::remote_viewing::vnc::VncFramebuffer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -2231,6 +2251,10 @@ FerroStatus ferro_vnc_pixel_format_copy(const uint8_t* source, int64_t source_co
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vnc_pixel_format_copy_from_framebuffer(FerroHandle source, FerroHeadlessVncVncRectangle source_rectangle, int32_t stride, int32_t target_x, int32_t target_y, uint8_t* target_, int64_t target_count);
 
+// Calls `ferroui_headless_vnc::remote_viewing::vnc::VncPixelFormat::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vnc_pixel_format_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_headless_vnc::remote_viewing::vnc::VncRectangle::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vnc_rectangle_new(int32_t x, int32_t y, int32_t width, int32_t height, FerroHeadlessVncVncRectangle* out);
@@ -2250,6 +2274,10 @@ FerroStatus ferro_vnc_rectangle_intersect(FerroHeadlessVncVncRectangle rect1, Fe
 // Calls `ferroui_headless_vnc::remote_viewing::vnc::VncRectangle::union`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vnc_rectangle_union(FerroHeadlessVncVncRectangle rect1, FerroHeadlessVncVncRectangle rect2, FerroHeadlessVncVncRectangle* out);
+
+// Calls `ferroui_headless_vnc::remote_viewing::vnc::VncRectangle::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vnc_rectangle_to_string(const FerroHeadlessVncVncRectangle* this, char* buffer, int64_t capacity, int64_t* length);
 
 #ifdef __cplusplus
 }

@@ -12520,6 +12520,20 @@ pub extern "C" fn ferro_swipe_control_close(object: FerroHandle) -> FerroStatus 
     })
 }
 
+/// Calls `ferroui_controls::ExecuteItemsHaveOneItem::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_execute_items_have_one_item_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::ExecuteItemsHaveOneItem, _>(this, |receiver| {
+            let result = ::ferroui_controls::ExecuteItemsHaveOneItem::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::SwipeItemInvokedEventArgs::swipe_control` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_swipe_item_invoked_event_args_swipe_control(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -13954,6 +13968,20 @@ pub unsafe extern "C" fn ferro_automation_error_not_supported(out: *mut FerroHan
     })
 }
 
+/// Calls `ferroui_controls::automation::AutomationError::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_automation_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::automation::AutomationError, _>(this, |receiver| {
+            let result = ::ferroui_controls::automation::AutomationError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::automation::AutomationProperties::set_accelerator_key` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_automation_properties_set_accelerator_key(element: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
@@ -14584,6 +14612,20 @@ pub unsafe extern "C" fn ferro_element_not_enabled_error_message(this: FerroHand
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::automation::ElementNotEnabledError, _>(this, |receiver| {
             let result = ::ferroui_controls::automation::ElementNotEnabledError::message(receiver);
             buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::automation::ElementNotEnabledError::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_element_not_enabled_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::automation::ElementNotEnabledError, _>(this, |receiver| {
+            let result = ::ferroui_controls::automation::ElementNotEnabledError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -18187,6 +18229,18 @@ pub extern "C" fn ferro_window_base_automation_peer_stop_tracking_focus(object: 
     })
 }
 
+/// Calls `ferroui_controls::automation::provider::TextProviderError::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_provider_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::enums::text_provider_error_from(this)?;
+        let result = ::ferroui_controls::automation::provider::TextProviderError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::automation::provider::ViewGeometry::in_root` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_geometry_in_root(view: FerroHandle, root: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -21722,6 +21776,20 @@ pub extern "C" fn ferro_screen_on_removed(this: FerroHandle) -> FerroStatus {
     shim::run(|| {
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::platform::Screen, _>(this, |receiver| {
             ::ferroui_controls::platform::Screen::on_removed(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::platform::Screen::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_screen_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::platform::Screen, _>(this, |receiver| {
+            let result = ::ferroui_controls::platform::Screen::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -29091,6 +29159,20 @@ pub extern "C" fn ferro_shape_invalidate_geometry(object: FerroHandle) -> FerroS
     })
 }
 
+/// Calls `ferroui_controls::templates::TemplateSelectionError::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_template_selection_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::templates::TemplateSelectionError, _>(this, |receiver| {
+            let result = ::ferroui_controls::templates::TemplateSelectionError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::templates::DataTemplateSelector::new` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_data_template_selector_new(out: *mut FerroHandle) -> FerroStatus {
@@ -29264,6 +29346,18 @@ pub unsafe extern "C" fn ferro_string_utils_next_word(text: *const u16, text_cou
         let text = unsafe { shim::slice(text, text_count) }?;
         let result = ::ferroui_controls::utils::StringUtils::next_word(text, cursor);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::utils::MaskedTextProviderError::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_masked_text_provider_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::enums::masked_text_provider_error_from(this)?;
+        let result = ::ferroui_controls::utils::MaskedTextProviderError::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -30533,6 +30627,20 @@ pub unsafe extern "C" fn ferro_masked_text_provider_verify_string_with_hint(this
     })
 }
 
+/// Calls `ferroui_controls::utils::MaskedTextProvider::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_masked_text_provider_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::utils::MaskedTextProvider, _>(this, |receiver| {
+            let result = ::ferroui_controls::utils::MaskedTextProvider::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::utils::BindingEvaluator::new` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_binding_evaluator_new(out: *mut FerroHandle) -> FerroStatus {
@@ -30776,6 +30884,18 @@ pub extern "C" fn ferro_selecting_items_control_selection_adapter_base_on_cancel
             ::ferroui_controls::utils::SelectingItemsControlSelectionAdapter::base_on_cancel(receiver);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::utils::number_expression::NumberExpressionError::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_number_expression_error_to_string(this: *const crate::FerroControlsNumberExpressionError, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_controls::utils::number_expression::NumberExpressionError::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -31250,6 +31370,20 @@ pub unsafe extern "C" fn ferro_column_definitions_parse(s: *const c_char, s_leng
             Err(error) => return Err(shim::failed_display(&error)),
         };
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::ColumnDefinitions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::ColumnDefinitions::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_column_definitions_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::ColumnDefinitions, _>(this, |receiver| {
+            let result = ::ferroui_controls::ColumnDefinitions::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -32176,6 +32310,20 @@ pub unsafe extern "C" fn ferro_grid_length_parse_lengths(s: *const c_char, s_len
     })
 }
 
+/// Calls `ferroui_controls::GridLength::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_grid_length_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::GridLength, _>(this, |receiver| {
+            let result = ::ferroui_controls::GridLength::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::LayoutTransformControl::new` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_layout_transform_control_new(out: *mut FerroHandle) -> FerroStatus {
@@ -32921,6 +33069,20 @@ pub unsafe extern "C" fn ferro_row_definitions_parse(s: *const c_char, s_length:
             Err(error) => return Err(shim::failed_display(&error)),
         };
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::RowDefinitions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::RowDefinitions::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_row_definitions_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::RowDefinitions, _>(this, |receiver| {
+            let result = ::ferroui_controls::RowDefinitions::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -34370,6 +34532,20 @@ pub unsafe extern "C" fn ferro_window_transparency_level_mica(out: *mut FerroHan
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls::WindowTransparencyLevel::mica();
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::WindowTransparencyLevel>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::WindowTransparencyLevel::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_window_transparency_level_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::WindowTransparencyLevel, _>(this, |receiver| {
+            let result = ::ferroui_controls::WindowTransparencyLevel::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -45870,6 +46046,20 @@ pub unsafe extern "C" fn ferro_pager_control_template_settings(object: FerroHand
     })
 }
 
+/// Calls `ferroui_controls::navigation::NavigationError::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_navigation_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::navigation::NavigationError, _>(this, |receiver| {
+            let result = ::ferroui_controls::navigation::NavigationError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::navigation::FrameNavigationOptions::new` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_frame_navigation_options_new(out: *mut FerroHandle) -> FerroStatus {
@@ -46638,6 +46828,20 @@ pub unsafe extern "C" fn ferro_page_type_create(this: FerroHandle, out: *mut Fer
             Err(error) => return Err(shim::failed_display(&error)),
         };
             out.set(shim::handle(&result)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::PageType::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_type_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::PageType, _>(this, |receiver| {
+            let result = ::ferroui_controls::PageType::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -50332,6 +50536,18 @@ pub unsafe extern "C" fn ferro_inline_collection_invalidated(this: FerroHandle, 
     })
 }
 
+/// Calls `ferroui_controls::documents::EmbeddedControlRunLengthError::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_embedded_control_run_length_error_to_string(this: *const crate::FerroControlsEmbeddedControlRunLengthError, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_controls::documents::EmbeddedControlRunLengthError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::documents::EmbeddedControlRun::new` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_embedded_control_run_new(control: FerroHandle, properties: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -50792,6 +51008,20 @@ pub extern "C" fn ferro_paragraph_set_list_alignment(object: FerroHandle, value:
     shim::run(|| {
         let receiver = shim::object::<::ferroui_controls::documents::Paragraph>(object)?;
         ::ferroui_controls::documents::Paragraph::set_list_alignment(&receiver, crate::enums::marker_alignment_from(value)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::DocumentError::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_document_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::DocumentError, _>(this, |receiver| {
+            let result = ::ferroui_controls::documents::DocumentError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -51702,6 +51932,18 @@ pub extern "C" fn ferro_text_highlight_merge_clear(this: FerroHandle) -> FerroSt
     })
 }
 
+/// Calls `ferroui_controls::documents::TextHighlightError::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_highlight_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::enums::text_highlight_error_from(this)?;
+        let result = ::ferroui_controls::documents::TextHighlightError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::documents::TextHighlightRange::new` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_highlight_range_new(start_index: i32, length_: i32, out: *mut FerroHandle) -> FerroStatus {
@@ -51776,6 +52018,20 @@ pub unsafe extern "C" fn ferro_text_highlight_range_parse(text: *const c_char, t
             Err(error) => return Err(shim::failed_display(&error)),
         };
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::documents::TextHighlightRange>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::TextHighlightRange::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_highlight_range_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::TextHighlightRange, _>(this, |receiver| {
+            let result = ::ferroui_controls::documents::TextHighlightRange::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -55548,6 +55804,20 @@ pub unsafe extern "C" fn ferro_text_range_unit_document(out: *mut i32) -> FerroS
     })
 }
 
+/// Calls `ferroui_controls::rich_text::TextOperationError::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_operation_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::rich_text::TextOperationError, _>(this, |receiver| {
+            let result = ::ferroui_controls::rich_text::TextOperationError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::rich_text::RichEditTextDocument::new` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_rich_edit_text_document_new(document: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -56955,6 +57225,20 @@ pub extern "C" fn ferro_rich_edit_text_selection_set_gravity_value(this: FerroHa
     })
 }
 
+/// Calls `ferroui_controls::rich_text::TextFieldError::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_field_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::rich_text::TextFieldError, _>(this, |receiver| {
+            let result = ::ferroui_controls::rich_text::TextFieldError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::rich_text::RichEditTextDocument::field_story` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_rich_edit_text_document_field_story(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -57186,6 +57470,20 @@ pub unsafe extern "C" fn ferro_editor_selection_is_empty(this: *const crate::Fer
         let receiver = unsafe { shim::value(this) }?.into_rust()?;
         let result = ::ferroui_controls::rich_text::EditorSelection::is_empty(receiver);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::rich_text::EditError::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_edit_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::rich_text::EditError, _>(this, |receiver| {
+            let result = ::ferroui_controls::rich_text::EditError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -58039,6 +58337,20 @@ pub unsafe extern "C" fn ferro_rich_text_transfer_read_with_format_for_insertion
             Ok(shim::OperationOutcome::value(::ferroui_capi_base::opaque::optional_insert::<::ferroui_controls::documents::DocumentSnapshot>(result) as i64))
         })?;
         operation.set(id);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::rich_text::RtfError::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rtf_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::rich_text::RtfError, _>(this, |receiver| {
+            let result = ::ferroui_controls::rich_text::RtfError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -61771,6 +62083,20 @@ pub unsafe extern "C" fn ferro_index_range_get_count(ranges: *const FerroHandle,
     })
 }
 
+/// Calls `ferroui_controls::selection::IndexRange::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_index_range_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::selection::IndexRange, _>(this, |receiver| {
+            let result = ::ferroui_controls::selection::IndexRange::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::selection::InternalSelectionModel::new` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_internal_selection_model_new(out: *mut FerroHandle) -> FerroStatus {
@@ -63169,6 +63495,18 @@ pub unsafe extern "C" fn ferro_selection_indicator_new(out: *mut FerroHandle) ->
         shim::ui()?;
         let result = ::ferroui_controls::SelectionIndicator::new();
         out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::ContentDialogError::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_content_dialog_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::enums::content_dialog_error_from(this)?;
+        let result = ::ferroui_controls::ContentDialogError::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -67412,6 +67750,20 @@ pub unsafe extern "C" fn ferro_flex_basis_parse(str: *const c_char, str_length: 
     })
 }
 
+/// Calls `ferroui_controls::FlexBasis::to_string` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_flex_basis_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::FlexBasis, _>(this, |receiver| {
+            let result = ::ferroui_controls::FlexBasis::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::FlexPanel::new` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_flex_panel_new(out: *mut FerroHandle) -> FerroStatus {
@@ -67868,6 +68220,18 @@ pub unsafe extern "C" fn ferro_calendar_mode_changed_event_args_new_mode(this: F
             out.set(crate::enums::calendar_mode_to(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::Calendar::to_string` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_calendar_to_string(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = shim::object::<::ferroui_controls::Calendar>(object)?;
+        let result = ::ferroui_controls::Calendar::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }

@@ -601,6 +601,10 @@ FerroStatus ferro_promise_error_name(FerroHandle this, char* buffer, int64_t cap
 // ferro_last_error(). Any thread.
 FerroStatus ferro_promise_error_message(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_browser::interop::completion_helper::PromiseError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_promise_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_browser::rendering::BrowserRenderSurface::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_render_surface_new(FerroHandle shared, FerroHandle* out);

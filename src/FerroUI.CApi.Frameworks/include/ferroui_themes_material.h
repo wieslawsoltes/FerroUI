@@ -312,6 +312,10 @@ FerroStatus ferro_material_color_scheme_resources(FerroHandle this, FerroHandle*
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_color_spec_effective_for(int32_t this, int32_t style, int32_t* out);
 
+// Calls `ferroui_themes_material::MaterialDynamicColorError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_dynamic_color_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Tones exposed as the thirteen Android 12 system accent/neutral resources. Any thread.
 //
 // Calls `ferroui_themes_material::MaterialTonalPalette::ANDROID_SYSTEM_TONES`. Returns FERRO_OK, or a negative status with the message in
@@ -363,6 +367,10 @@ FerroStatus ferro_material_color_scheme_from_seed_with_options(FerroBaseColor se
 // Calls `ferroui_themes_material::MaterialColorScheme::from_seed_with_spec`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_color_scheme_from_seed_with_spec(FerroBaseColor seed, FerroThemesMaterialMaterialDynamicColorOptions options, int32_t source_spec, FerroHandle* out);
+
+// Calls `ferroui_themes_material::MaterialAndroidColorError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_material_android_color_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_themes_material::MaterialTheme::use_android_dynamic_colors`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

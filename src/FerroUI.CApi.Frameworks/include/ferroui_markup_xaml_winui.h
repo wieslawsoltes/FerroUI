@@ -77,6 +77,10 @@ FerroStatus ferro_win_ui_xaml_migration_has_errors(FerroHandle this, bool* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_win_ui_xaml_migration_into_xaml(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_markup_xaml_winui::WinUIXamlMigrationError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win_ui_xaml_migration_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 #ifdef __cplusplus
 }
 #endif

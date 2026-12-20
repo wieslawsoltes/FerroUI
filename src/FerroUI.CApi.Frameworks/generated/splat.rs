@@ -766,6 +766,18 @@ pub unsafe extern "C" fn ferro_log_host_default_logger(out: *mut FerroHandle) ->
     })
 }
 
+/// Calls `ferroui_splat::LogLevel::to_string` (generated; see `include/ferroui_splat.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_log_level_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::splat::enums::log_level_from(this)?;
+        let result = ::ferroui_splat::LogLevel::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_splat::LoggingError::new` (generated; see `include/ferroui_splat.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_logging_error_new(out: *mut FerroHandle) -> FerroStatus {
@@ -797,6 +809,34 @@ pub unsafe extern "C" fn ferro_logging_error_message(this: FerroHandle, buffer: 
         ::ferroui_capi_base::opaque::with::<::ferroui_splat::LoggingError, _>(this, |receiver| {
             let result = ::ferroui_splat::LoggingError::message(receiver);
             buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_splat::LoggingError::to_string` (generated; see `include/ferroui_splat.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_logging_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_splat::LoggingError, _>(this, |receiver| {
+            let result = ::ferroui_splat::LoggingError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_splat::logging::AggregateReleaseError::to_string` (generated; see `include/ferroui_splat.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_aggregate_release_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_splat::logging::AggregateReleaseError, _>(this, |receiver| {
+            let result = ::ferroui_splat::logging::AggregateReleaseError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())

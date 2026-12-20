@@ -1603,6 +1603,20 @@ pub unsafe extern "C" fn ferro_promise_error_message(this: FerroHandle, buffer: 
     })
 }
 
+/// Calls `ferroui_browser::interop::completion_helper::PromiseError::to_string` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_promise_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::interop::completion_helper::PromiseError, _>(this, |receiver| {
+            let result = ::ferroui_browser::interop::completion_helper::PromiseError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_browser::rendering::BrowserRenderSurface::new` (generated; see `include/ferroui_browser.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_browser_render_surface_new(shared: FerroHandle, out: *mut FerroHandle) -> FerroStatus {

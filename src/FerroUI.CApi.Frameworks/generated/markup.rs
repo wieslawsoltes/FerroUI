@@ -98,6 +98,20 @@ pub unsafe extern "C" fn ferro_container_query_grammar_parse(s: *const c_char, s
     })
 }
 
+/// Calls `ferroui_markup::markup::parsers::ContainerQueryParserError::to_string` (generated; see `include/ferroui_markup.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_container_query_parser_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_markup::markup::parsers::ContainerQueryParserError, _>(this, |receiver| {
+            let result = ::ferroui_markup::markup::parsers::ContainerQueryParserError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_markup::markup::parsers::ContainerQueryParser::new` (generated; see `include/ferroui_markup.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_container_query_parser_new(out: *mut FerroHandle) -> FerroStatus {
@@ -138,6 +152,20 @@ pub unsafe extern "C" fn ferro_property_path_grammar_parse(s: *const c_char, s_l
             Err(error) => return Err(shim::failed_display(&error)),
         };
         buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_markup::markup::parsers::SelectorParserError::to_string` (generated; see `include/ferroui_markup.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_selector_parser_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_markup::markup::parsers::SelectorParserError, _>(this, |receiver| {
+            let result = ::ferroui_markup::markup::parsers::SelectorParserError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }

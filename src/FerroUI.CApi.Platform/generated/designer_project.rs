@@ -302,6 +302,20 @@ pub unsafe extern "C" fn ferro_designer_project_rust_source_offset(source: *cons
     })
 }
 
+/// Calls `ferroui_designer_project::ProjectError::to_string` (generated; see `include/ferroui_designer_project.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_project_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_project::ProjectError, _>(this, |receiver| {
+            let result = ::ferroui_designer_project::ProjectError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_designer_project::MarkupCatalog::packaged_assets` (generated; see `include/ferroui_designer_project.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_markup_catalog_packaged_assets(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {

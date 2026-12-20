@@ -55,6 +55,10 @@ FerroStatus ferro_async_svg_image_cancel(FerroHandle this);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_async_svg_image_dispose(FerroHandle this);
 
+// Calls `ferroui_svg::SvgError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_svg_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_svg::SvgDocument::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_svg_document_parse(const uint8_t* bytes, int64_t bytes_count, FerroHandle* out);

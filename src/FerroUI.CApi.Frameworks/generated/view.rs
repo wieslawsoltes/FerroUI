@@ -873,6 +873,20 @@ pub extern "C" fn ferro_component_host_set_parent_owner(object: FerroHandle, par
     })
 }
 
+/// Calls `ferroui_view::Diagnostic::to_string` (generated; see `include/ferroui_view.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_diagnostic_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_view::Diagnostic, _>(this, |receiver| {
+            let result = ::ferroui_view::Diagnostic::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_view::element::ControlElement::new` (generated; see `include/ferroui_view.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_control_element_new(class: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -1331,6 +1345,20 @@ pub unsafe extern "C" fn ferro_route_param_error_value(this: FerroHandle, buffer
         ::ferroui_capi_base::opaque::with::<::ferroui_view::RouteParamError, _>(this, |receiver| {
             let result = ::ferroui_view::RouteParamError::value(receiver);
             buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_view::RouteParamError::to_string` (generated; see `include/ferroui_view.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_route_param_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_view::RouteParamError, _>(this, |receiver| {
+            let result = ::ferroui_view::RouteParamError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())

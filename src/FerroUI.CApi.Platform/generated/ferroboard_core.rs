@@ -1127,6 +1127,20 @@ pub extern "C" fn ferro_clipboard_item_set_is_pinned(this: FerroHandle, value: b
     })
 }
 
+/// Calls `ferroboard_core::clipboard::ClipboardError::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferroboard_core_clipboard_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::clipboard::ClipboardError, _>(this, |receiver| {
+            let result = ::ferroboard_core::clipboard::ClipboardError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroboard_core::clipboard::ClipboardHistory::max_items` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_clipboard_history_max_items(this: FerroHandle, out: *mut i32) -> FerroStatus {
@@ -1281,6 +1295,32 @@ pub unsafe extern "C" fn ferro_clipboard_history_import(this: FerroHandle, json:
             if let Err(error) = ::ferroboard_core::clipboard::ClipboardHistory::import(receiver, json) {
             return Err(shim::failed_display(&error));
         }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::clipboard::TimestampError::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_timestamp_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::ferroboard_core::enums::timestamp_error_from(this)?;
+        let result = ::ferroboard_core::clipboard::TimestampError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::editor::TargetReplaceError::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_target_replace_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::editor::TargetReplaceError, _>(this, |receiver| {
+            let result = ::ferroboard_core::editor::TargetReplaceError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -1893,6 +1933,70 @@ pub unsafe extern "C" fn ferro_input_attributes_supports_nlp(this: FerroHandle, 
     })
 }
 
+/// Calls `ferroboard_core::editor::InputAttributes::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_attributes_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::editor::InputAttributes, _>(this, |receiver| {
+            let result = ::ferroboard_core::editor::InputAttributes::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::editor::InputKind::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_kind_to_string(this: *const crate::ferroboard_core::FerroFerroboardCoreInputKind, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroboard_core::editor::InputKind::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::editor::EnterAction::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_enter_action_to_string(this: *const crate::ferroboard_core::FerroFerroboardCoreEnterAction, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroboard_core::editor::EnterAction::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::editor::CapitalizationMode::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_capitalization_mode_to_string(this: *const crate::ferroboard_core::FerroFerroboardCoreCapitalizationMode, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroboard_core::editor::CapitalizationMode::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::editor::EditorError::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_editor_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::editor::EditorError, _>(this, |receiver| {
+            let result = ::ferroboard_core::editor::EditorError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroboard_core::editor::EditorController::new` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_editor_controller_new(target_: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -2316,6 +2420,20 @@ pub unsafe extern "C" fn ferro_emoji_category_flags(out: *mut crate::ferroboard_
     })
 }
 
+/// Calls `ferroboard_core::emoji::EmojiError::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_emoji_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::emoji::EmojiError, _>(this, |receiver| {
+            let result = ::ferroboard_core::emoji::EmojiError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroboard_core::emoji::EmojiInfo::new` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_emoji_info_new(value: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -2466,6 +2584,20 @@ pub unsafe extern "C" fn ferro_emoji_history_export(this: FerroHandle, buffer: *
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::emoji::EmojiHistory, _>(this, |receiver| {
             let result = ::ferroboard_core::emoji::EmojiHistory::export(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::engine::LanguageModelError::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_language_model_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::engine::LanguageModelError, _>(this, |receiver| {
+            let result = ::ferroboard_core::engine::LanguageModelError::to_string(receiver);
             buffer.set(&result)?;
             Ok(())
         })?;
@@ -2730,6 +2862,20 @@ pub unsafe extern "C" fn ferro_keyboard_engine_find_subtype(this: FerroHandle, i
                 out.set(::ferroui_capi_base::opaque::optional_insert_arc::<::ferroboard_core::layouts::Subtype>(result));
                 Ok(())
             })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::engine::EngineError::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_engine_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::engine::EngineError, _>(this, |receiver| {
+            let result = ::ferroboard_core::engine::EngineError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -3024,6 +3170,20 @@ pub unsafe extern "C" fn ferro_keyboard_engine_clipboard_history(this: FerroHand
     })
 }
 
+/// Calls `ferroboard_core::glide::GlideError::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_glide_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::glide::GlideError, _>(this, |receiver| {
+            let result = ::ferroboard_core::glide::GlideError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroboard_core::glide::GlideTypingClassifier::PRUNING_LENGTH_THRESHOLD` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_glide_typing_classifier_pruning_length_threshold(out: *mut f64) -> FerroStatus {
@@ -3128,6 +3288,20 @@ pub extern "C" fn ferro_glide_typing_classifier_add_point(this: FerroHandle, x: 
     shim::run(|| {
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::glide::GlideTypingClassifier, _>(this, |receiver| {
             ::ferroboard_core::glide::GlideTypingClassifier::add_point(receiver, x, y);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::input::TouchError::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_touch_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::input::TouchError, _>(this, |receiver| {
+            let result = ::ferroboard_core::input::TouchError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -3773,6 +3947,30 @@ pub unsafe extern "C" fn ferro_shift_state_is_uppercase(this: *const crate::ferr
         let receiver = unsafe { shim::value(this) }?.into_rust()?;
         let result = ::ferroboard_core::keys::ShiftState::is_uppercase(receiver);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::keys::ShiftState::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_shift_state_to_string(this: *const crate::ferroboard_core::FerroFerroboardCoreShiftState, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroboard_core::keys::ShiftState::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::keys::KeyboardUiMode::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_keyboard_ui_mode_to_string(this: *const crate::ferroboard_core::FerroFerroboardCoreKeyboardUiMode, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroboard_core::keys::KeyboardUiMode::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -5661,6 +5859,32 @@ pub unsafe extern "C" fn ferro_key_icon_drag_handle(out: *mut crate::ferroboard_
     })
 }
 
+/// Calls `ferroboard_core::keys::KeyIcon::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_key_icon_to_string(this: *const crate::ferroboard_core::FerroFerroboardCoreKeyIcon, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroboard_core::keys::KeyIcon::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::KeyDataError::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_key_data_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::KeyDataError, _>(this, |receiver| {
+            let result = ::ferroboard_core::layouts::KeyDataError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroboard_core::layouts::TextKeyData::from_fields` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_key_data_from_fields(values: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -6084,6 +6308,18 @@ pub unsafe extern "C" fn ferro_auto_text_key_data_to_upper(text: FerroHandle, cu
             out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::ResourceTextListError::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_resource_text_list_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::ferroboard_core::enums::resource_text_list_error_from(this)?;
+        let result = ::ferroboard_core::layouts::ResourceTextListError::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -6952,6 +7188,20 @@ pub extern "C" fn ferro_punctuation_rule_set_symbols_terminating_sentence(this: 
     })
 }
 
+/// Calls `ferroboard_core::layouts::PunctuationRule::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_punctuation_rule_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::PunctuationRule, _>(this, |receiver| {
+            let result = ::ferroboard_core::layouts::PunctuationRule::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroboard_core::layouts::UnsupportedLayoutType::parameter_name` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_unsupported_layout_type_parameter_name(this: *const crate::ferroboard_core::FerroFerroboardCoreUnsupportedLayoutType, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -6960,6 +7210,18 @@ pub unsafe extern "C" fn ferro_unsupported_layout_type_parameter_name(this: *con
         let receiver = unsafe { shim::value(this) }?.into_rust()?;
         let result = ::ferroboard_core::layouts::UnsupportedLayoutType::parameter_name(&receiver);
         buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::UnsupportedLayoutType::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_unsupported_layout_type_to_string(this: *const crate::ferroboard_core::FerroFerroboardCoreUnsupportedLayoutType, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroboard_core::layouts::UnsupportedLayoutType::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -7057,6 +7319,20 @@ pub unsafe extern "C" fn ferro_json_element_int32(this: FerroHandle, out: *mut i
     })
 }
 
+/// Calls `ferroboard_core::layouts::LayoutJsonError::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_layout_json_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::LayoutJsonError, _>(this, |receiver| {
+            let result = ::ferroboard_core::layouts::LayoutJsonError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroboard_core::layouts::LayoutMetadata::new` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_layout_metadata_new(layout_type: crate::ferroboard_core::FerroFerroboardCoreLayoutType, id: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -7065,6 +7341,20 @@ pub unsafe extern "C" fn ferro_layout_metadata_new(layout_type: crate::ferroboar
         let id = ::ferroui_capi_base::opaque::clone_value::<::ferroboard_core::text::Utf16Text>(id)?;
         let result = ::ferroboard_core::layouts::LayoutMetadata::new(layout_type.into_rust()?, id);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::layouts::LayoutMetadata>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::ResourceError::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_resource_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::ResourceError, _>(this, |receiver| {
+            let result = ::ferroboard_core::layouts::ResourceError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -7762,6 +8052,18 @@ pub unsafe extern "C" fn ferro_unsupported_keyboard_mode_parameter_name(this: *c
         let receiver = unsafe { shim::value(this) }?.into_rust()?;
         let result = ::ferroboard_core::layouts::UnsupportedKeyboardMode::parameter_name(&receiver);
         buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::layouts::UnsupportedKeyboardMode::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_unsupported_keyboard_mode_to_string(this: *const crate::ferroboard_core::FerroFerroboardCoreUnsupportedKeyboardMode, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroboard_core::layouts::UnsupportedKeyboardMode::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -8888,6 +9190,20 @@ pub unsafe extern "C" fn ferro_embedded_resources_logical_name(path: *const c_ch
         let path = unsafe { shim::text(path, path_length) }?;
         let result = ::ferroboard_core::resources::EmbeddedResources::logical_name(path);
         buffer.set_optional(result, present)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::serialization::JsonBridgeError::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_json_bridge_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::serialization::JsonBridgeError, _>(this, |receiver| {
+            let result = ::ferroboard_core::serialization::JsonBridgeError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -11510,6 +11826,20 @@ pub unsafe extern "C" fn ferro_utf16_text_ptr_eq(this: FerroHandle, other: Ferro
     })
 }
 
+/// Calls `ferroboard_core::text::UnsupportedCulture::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_unsupported_culture_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::UnsupportedCulture, _>(this, |receiver| {
+            let result = ::ferroboard_core::text::UnsupportedCulture::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroboard_core::text::TextCulture::current` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_culture_current(out: *mut FerroHandle) -> FerroStatus {
@@ -11589,6 +11919,20 @@ pub unsafe extern "C" fn ferro_text_culture_to_lower_invariant(text: FerroHandle
         ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::Utf16Text, _>(text, |text| {
             let result = ::ferroboard_core::text::TextCulture::to_lower_invariant(text);
             out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::TextCaseError::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_case_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::TextCaseError, _>(this, |receiver| {
+            let result = ::ferroboard_core::text::TextCaseError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -11840,6 +12184,32 @@ pub unsafe extern "C" fn ferro_appender_composer_instance(out: *mut FerroHandle)
     })
 }
 
+/// Calls `ferroboard_core::text::NormalizationError::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_normalization_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::ferroboard_core::enums::normalization_error_from(this)?;
+        let result = ::ferroboard_core::text::NormalizationError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::DictionaryError::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_dictionary_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::DictionaryError, _>(this, |receiver| {
+            let result = ::ferroboard_core::text::DictionaryError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroboard_core::text::WordDictionary::TRANSPOSITION_COST` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_word_dictionary_transposition_cost(out: *mut f64) -> FerroStatus {
@@ -11942,6 +12312,20 @@ pub unsafe extern "C" fn ferro_word_dictionary_normalize(word: FerroHandle, out:
             Err(error) => return Err(shim::failed_display(&error)),
         };
             out.set(::ferroui_capi_base::opaque::insert::<::ferroboard_core::text::Utf16Text>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::UserDictionaryInputError::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_user_dictionary_input_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::UserDictionaryInputError, _>(this, |receiver| {
+            let result = ::ferroboard_core::text::UserDictionaryInputError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -12796,6 +13180,20 @@ pub unsafe extern "C" fn ferro_suggestion_kind_clipboard(out: *mut crate::ferrob
     })
 }
 
+/// Calls `ferroboard_core::text::SuggestionError::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_suggestion_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::SuggestionError, _>(this, |receiver| {
+            let result = ::ferroboard_core::text::SuggestionError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroboard_core::text::DictionarySuggestionProvider::new` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_dictionary_suggestion_provider_new(dictionary: FerroHandle, user_dictionary: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -12993,6 +13391,20 @@ pub unsafe extern "C" fn ferro_locale_text_contains(this: FerroHandle, text: Fer
                 })?;
                 Ok(())
             })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroboard_core::text::locale_text::CollationError::to_string` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_collation_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::text::locale_text::CollationError, _>(this, |receiver| {
+            let result = ::ferroboard_core::text::locale_text::CollationError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())

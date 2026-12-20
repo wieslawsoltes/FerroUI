@@ -82,6 +82,18 @@ impl FerroMediaQrQrFrameGeometry {
     }
 }
 
+/// Calls `ferroui_media_qr::QrError::to_string` (generated; see `include/ferroui_media_qr.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_qr_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::media_qr::enums::qr_error_from(this)?;
+        let result = ::ferroui_media_qr::QrError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_media_qr::QrFrameGeometry::validate` (generated; see `include/ferroui_media_qr.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_qr_frame_geometry_validate(this: *const crate::media_qr::FerroMediaQrQrFrameGeometry) -> FerroStatus {

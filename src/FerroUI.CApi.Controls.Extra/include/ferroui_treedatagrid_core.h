@@ -364,6 +364,10 @@ FerroStatus ferro_treedatagrid_core_grid_length_parse(const char* text, int64_t 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_grid_length_try_parse(const char* text, int64_t text_length, FerroHandle* out);
 
+// Calls `ferroui_treedatagrid_core::GridLength::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_treedatagrid_core_grid_length_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Returns the constant `ferroui_treedatagrid_core::RowMoveEffects::NONE` (generated; see `include/ferroui_treedatagrid_core.h`). Any thread.
 //
 // Calls `ferroui_treedatagrid_core::RowMoveEffects::NONE`. Returns FERRO_OK, or a negative status with the message in
@@ -454,6 +458,10 @@ FerroStatus ferro_index_path_to_vec(FerroHandle this, int32_t* buffer, int64_t c
 // ferro_last_error(). Any thread.
 FerroStatus ferro_index_path_to_vec_view(FerroHandle this, FerroSlice* out);
 
+// Calls `ferroui_treedatagrid_core::IndexPath::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_index_path_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_treedatagrid_core::models::NotifyingBase::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_notifying_base_new(FerroHandle* out);
@@ -513,6 +521,10 @@ FerroStatus ferro_treedatagrid_core_index_range_get_at(const FerroHandle* ranges
 // Calls `ferroui_treedatagrid_core::selection::IndexRange::get_count`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_treedatagrid_core_index_range_get_count(const FerroHandle* ranges, int64_t ranges_count, int32_t* out);
+
+// Calls `ferroui_treedatagrid_core::selection::IndexRange::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_treedatagrid_core_index_range_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_treedatagrid_core::selection::IndexRanges::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

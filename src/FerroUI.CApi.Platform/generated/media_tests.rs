@@ -20,6 +20,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_media_allocate_source_id(std::ptr::null_mut()) } < 0, "ferro_media_allocate_source_id");
     assert!(unsafe { ferro_media_error_new(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_media_error_new");
     assert!(unsafe { ferro_media_error_cancelled(std::ptr::null_mut()) } < 0, "ferro_media_error_cancelled");
+    assert!(unsafe { ferro_media_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_media_error_to_string");
     assert!(unsafe { ferro_texture_renderer_host_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_texture_renderer_host_new");
     assert!(unsafe { ferro_texture_renderer_host_output(0, std::ptr::null_mut()) } < 0, "ferro_texture_renderer_host_output");
     assert!(ferro_texture_renderer_host_set_active(0, false) < 0, "ferro_texture_renderer_host_set_active");

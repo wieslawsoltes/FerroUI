@@ -194,3 +194,5 @@
 193	method ferroui_view::mount_arena::MountArena::trim_to_resting
 194	constructor ferroui_view::mount_arena::MountArenaScope::enter
 195	static_method ferroui_view::mount_arena::MountArenaScope::depth
+196	method ferroui_view::Diagnostic::to_string
+197	method ferroui_view::RouteParamError::to_string

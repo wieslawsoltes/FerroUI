@@ -55,3 +55,5 @@
 54	method ferroui_dependency_injection::ServiceType::name
 55	assoc_const ferroui_dependency_injection::ServiceKey::ANY
 56	method ferroui_dependency_injection::ServiceKey::is_any
+57	method ferroui_dependency_injection::ServiceDescriptor::to_string
+58	method ferroui_dependency_injection::ServiceError::to_string

@@ -218,6 +218,20 @@ pub unsafe extern "C" fn ferro_managed_file_chooser_filter_view_model_is_match(t
     })
 }
 
+/// Calls `ferroui_dialogs::internal::ManagedFileChooserFilterViewModel::to_string` (generated; see `include/ferroui_dialogs.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_managed_file_chooser_filter_view_model_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dialogs::internal::ManagedFileChooserFilterViewModel, _>(this, |receiver| {
+            let result = ::ferroui_dialogs::internal::ManagedFileChooserFilterViewModel::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_dialogs::internal::ManagedFileChooserItemViewModel::new` (generated; see `include/ferroui_dialogs.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_managed_file_chooser_item_view_model_new(out: *mut FerroHandle) -> FerroStatus {

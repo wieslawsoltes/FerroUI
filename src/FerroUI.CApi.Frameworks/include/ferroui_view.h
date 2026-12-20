@@ -302,6 +302,10 @@ FerroStatus ferro_component_host_set_component(FerroHandle object, bool has_name
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_component_host_set_parent_owner(FerroHandle object, FerroHandle parent);
 
+// Calls `ferroui_view::Diagnostic::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_diagnostic_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_view::element::ControlElement::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_control_element_new(FerroHandle class, FerroHandle* out);
@@ -445,6 +449,10 @@ FerroStatus ferro_route_param_error_name(FerroHandle this, char* buffer, int64_t
 // Calls `ferroui_view::RouteParamError::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_route_param_error_value(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_view::RouteParamError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_route_param_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_view::Router::navigate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

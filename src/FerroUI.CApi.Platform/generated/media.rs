@@ -112,6 +112,20 @@ pub unsafe extern "C" fn ferro_media_error_cancelled(out: *mut FerroHandle) -> F
     })
 }
 
+/// Calls `ferroui_media::MediaError::to_string` (generated; see `include/ferroui_media.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_media_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media::MediaError, _>(this, |receiver| {
+            let result = ::ferroui_media::MediaError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_media::TextureRendererHost::new` (generated; see `include/ferroui_media.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_texture_renderer_host_new(renderer: FerroHandle, source: u64, out: *mut FerroHandle) -> FerroStatus {

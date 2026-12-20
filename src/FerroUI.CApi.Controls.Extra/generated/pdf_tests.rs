@@ -23,6 +23,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_pdf_max_zoom_factor(std::ptr::null_mut()) } < 0, "ferro_pdf_max_zoom_factor");
     assert!(ferro_pdf_register_types() < 0, "ferro_pdf_register_types");
     assert!(ferro_pdf_register_classes() < 0, "ferro_pdf_register_classes");
+    assert!(unsafe { ferro_pdf_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_pdf_error_to_string");
     assert!(unsafe { ferro_pdf_document_page_count(0, std::ptr::null_mut()) } < 0, "ferro_pdf_document_page_count");
     assert!(unsafe { ferro_pdf_document_page_size(0, 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_pdf_document_page_size");
     assert!(unsafe { ferro_pdf_page_index(0, std::ptr::null_mut()) } < 0, "ferro_pdf_page_index");

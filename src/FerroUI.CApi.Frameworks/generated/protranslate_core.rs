@@ -436,6 +436,20 @@ pub unsafe extern "C" fn ferro_culture_region_code(this: FerroHandle, buffer: *m
     })
 }
 
+/// Calls `ferroui_protranslate_core::Culture::to_string` (generated; see `include/ferroui_protranslate_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_culture_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::Culture, _>(this, |receiver| {
+            let result = ::ferroui_protranslate_core::Culture::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_protranslate_core::CultureService::new` (generated; see `include/ferroui_protranslate_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_culture_service_new(culture: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -611,6 +625,20 @@ pub unsafe extern "C" fn ferro_localized_naive_date_time_format(this: FerroHandl
                 buffer.set(&result)?;
                 Ok(())
             })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_protranslate_core::TranslationError::to_string` (generated; see `include/ferroui_protranslate_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_translation_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::TranslationError, _>(this, |receiver| {
+            let result = ::ferroui_protranslate_core::TranslationError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -941,6 +969,20 @@ pub unsafe extern "C" fn ferro_localized_string_missing(key: *const c_char, key_
         let provider_name = unsafe { shim::text(provider_name, provider_name_length) }?;
         let result = ::ferroui_protranslate_core::LocalizedString::missing(key, culture, provider_name);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::LocalizedString>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_protranslate_core::LocalizedString::to_string` (generated; see `include/ferroui_protranslate_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_localized_string_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::LocalizedString, _>(this, |receiver| {
+            let result = ::ferroui_protranslate_core::LocalizedString::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }

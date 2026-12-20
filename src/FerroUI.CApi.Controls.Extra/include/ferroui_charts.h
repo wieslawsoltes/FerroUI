@@ -353,6 +353,10 @@ FerroStatus ferro_chart_layout_snapshot(FerroHandle object, FerroBaseSize size, 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_chart_automation_peer_new(FerroHandle chart, FerroHandle* out);
 
+// Calls `ferroui_controls_charts::ChartError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_chart_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls_charts::DataLabelOverride::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_data_label_override_new(const char* text, int64_t text_length, FerroHandle brush, FerroHandle* out);

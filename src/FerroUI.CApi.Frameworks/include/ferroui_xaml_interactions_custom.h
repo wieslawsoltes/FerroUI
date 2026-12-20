@@ -2494,6 +2494,10 @@ FerroStatus ferro_static_render_target_bitmap_behavior_render(FerroHandle object
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_static_render_target_bitmap_behavior_as_render_target_bitmap_render_host(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_xaml_interactions_custom::ChangeSize::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_change_size_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_xaml_interactions_custom::HorizontalScrollViewerBehavior::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_horizontal_scroll_viewer_behavior_new(FerroHandle* out);
@@ -2926,6 +2930,10 @@ FerroStatus ferro_show_window_action_window(FerroHandle object, FerroHandle* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_show_window_action_set_window(FerroHandle object, FerroHandle value);
 
+// Calls `ferroui_xaml_interactions_custom::WindowActionType::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_window_action_type_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_xaml_interactions_custom::WindowAction::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_action_new(FerroHandle* out);
@@ -3254,6 +3262,10 @@ FerroStatus ferro_tilt_effect_behavior_set_tilt_strength(FerroHandle object, dou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_break_action_new(FerroHandle* out);
 
+// Calls `ferroui_xaml_interactions_custom::LogActionLevel::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_log_action_level_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_xaml_interactions_custom::LogAction::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_log_action_new(FerroHandle* out);
@@ -3442,6 +3454,10 @@ FerroStatus ferro_lose_focus_on_enter_behavior_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_select_all_on_focus_behavior_new(FerroHandle* out);
 
+// Calls `ferroui_xaml_interactions_custom::FluidMoveScope::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_fluid_move_scope_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_xaml_interactions_custom::FluidMoveBehavior::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_fluid_move_behavior_new(FerroHandle* out);
@@ -3538,6 +3554,10 @@ FerroStatus ferro_screens_ref_new(FerroHandle value, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_screens_ref_get(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_xaml_interactions_custom::SortDirection::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sort_direction_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_xaml_interactions_custom::SelectingItemsControlSearchBehavior::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_items_control_search_behavior_new(FerroHandle* out);
@@ -3621,6 +3641,10 @@ FerroStatus ferro_clipboard_monitor_behavior_has_data(FerroHandle object, bool* 
 // Calls `ferroui_xaml_interactions_custom::ClipboardMonitorBehavior::content_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_clipboard_monitor_behavior_content_changed(FerroHandle object, void (*handler)(void*), void* handler_data, FerroReleaseFn handler_release, FerroHandle* out);
+
+// Calls `ferroui_xaml_interactions_custom::NetworkStatus::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_network_status_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_xaml_interactions_custom::NetworkStatusTrigger::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

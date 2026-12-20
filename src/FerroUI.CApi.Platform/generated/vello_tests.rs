@@ -66,6 +66,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_summary_phase(0, 0, std::ptr::null_mut()) } < 0, "ferro_summary_phase");
     assert!(unsafe { ferro_summary_report(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_summary_report");
     assert!(ferro_scope_set_bytes(0, 0) < 0, "ferro_scope_set_bytes");
+    assert!(unsafe { ferro_vello_rendering_mode_unavailable_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vello_rendering_mode_unavailable_to_string");
     assert!(unsafe { ferro_vello_scene_pixel_rect_intersect(std::ptr::null(), zeroed(), std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_vello_scene_pixel_rect_intersect");
     assert!(unsafe { ferro_vello_cpu_scene_sink_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_vello_cpu_scene_sink_new");
     assert!(unsafe { ferro_vello_cpu_scene_sink_single_threaded(0, 0, std::ptr::null_mut()) } < 0, "ferro_vello_cpu_scene_sink_single_threaded");
@@ -80,11 +81,11 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_vello_ellipse_geometry_impl_new(zeroed(), std::ptr::null_mut()) } < 0, "ferro_vello_ellipse_geometry_impl_new");
     assert!(unsafe { ferro_vello_font_manager_impl_new(std::ptr::null_mut()) } < 0, "ferro_vello_font_manager_impl_new");
     assert!(unsafe { ferro_font_manager_impl_try_match_family_style(0, std::ptr::null(), 1, 0, zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_font_manager_impl_try_match_family_style");
-    assert!(unsafe { ferro_font_manager_impl_legacy_make_typeface(0, false, std::ptr::null(), 0, 0, zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_font_manager_impl_legacy_make_typeface");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_font_manager_impl_legacy_make_typeface(0, false, std::ptr::null(), 0, 0, zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_font_manager_impl_legacy_make_typeface");
     assert!(unsafe { ferro_vello_framebuffer_render_target_new(0, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_vello_framebuffer_render_target_new");
     assert!(unsafe { ferro_vello_framebuffer_render_target_from_render_target(0, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_vello_framebuffer_render_target_from_render_target");
     assert!(unsafe { ferro_vello_path_id(0, std::ptr::null_mut()) } < 0, "ferro_vello_path_id");

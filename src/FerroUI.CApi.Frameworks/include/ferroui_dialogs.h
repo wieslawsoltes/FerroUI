@@ -86,6 +86,10 @@ FerroStatus ferro_managed_file_chooser_filter_view_model_index(FerroHandle this,
 // ferro_last_error(). Any thread.
 FerroStatus ferro_managed_file_chooser_filter_view_model_is_match(FerroHandle this, const char* filename, int64_t filename_length, bool* out);
 
+// Calls `ferroui_dialogs::internal::ManagedFileChooserFilterViewModel::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_managed_file_chooser_filter_view_model_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_dialogs::internal::ManagedFileChooserItemViewModel::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_managed_file_chooser_item_view_model_new(FerroHandle* out);

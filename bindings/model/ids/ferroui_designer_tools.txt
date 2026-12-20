@@ -215,3 +215,4 @@
 214	method ferroui_designer_tools::theme_variants::HighContrastProvider::theme_class
 215	method ferroui_designer_tools::theme_variants::HighContrastProvider::assembly
 216	constructor ferroui_designer_tools::ComponentResourceContext::for_authored_theme
+217	method ferroui_designer_tools::ToolError::to_string

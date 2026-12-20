@@ -7312,6 +7312,18 @@ pub unsafe extern "C" fn ferro_static_render_target_bitmap_behavior_as_render_ta
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::ChangeSize::to_string` (generated; see `include/ferroui_xaml_interactions_custom.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_change_size_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::xaml_interactions_custom::enums::change_size_from(this)?;
+        let result = ::ferroui_xaml_interactions_custom::ChangeSize::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::HorizontalScrollViewerBehavior::new` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_horizontal_scroll_viewer_behavior_new(out: *mut FerroHandle) -> FerroStatus {
@@ -8566,6 +8578,18 @@ pub extern "C" fn ferro_show_window_action_set_window(object: FerroHandle, value
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::WindowActionType::to_string` (generated; see `include/ferroui_xaml_interactions_custom.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_window_action_type_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::xaml_interactions_custom::enums::window_action_type_from(this)?;
+        let result = ::ferroui_xaml_interactions_custom::WindowActionType::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::WindowAction::new` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_window_action_new(out: *mut FerroHandle) -> FerroStatus {
@@ -9517,6 +9541,18 @@ pub unsafe extern "C" fn ferro_break_action_new(out: *mut FerroHandle) -> FerroS
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::LogActionLevel::to_string` (generated; see `include/ferroui_xaml_interactions_custom.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_log_action_level_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::xaml_interactions_custom::enums::log_action_level_from(this)?;
+        let result = ::ferroui_xaml_interactions_custom::LogActionLevel::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::LogAction::new` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_log_action_new(out: *mut FerroHandle) -> FerroStatus {
@@ -10068,6 +10104,18 @@ pub unsafe extern "C" fn ferro_select_all_on_focus_behavior_new(out: *mut FerroH
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::FluidMoveScope::to_string` (generated; see `include/ferroui_xaml_interactions_custom.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_fluid_move_scope_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::xaml_interactions_custom::enums::fluid_move_scope_from(this)?;
+        let result = ::ferroui_xaml_interactions_custom::FluidMoveScope::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::FluidMoveBehavior::new` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_fluid_move_behavior_new(out: *mut FerroHandle) -> FerroStatus {
@@ -10353,6 +10401,18 @@ pub unsafe extern "C" fn ferro_screens_ref_get(this: FerroHandle, out: *mut Ferr
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::SortDirection::to_string` (generated; see `include/ferroui_xaml_interactions_custom.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_sort_direction_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::xaml_interactions_custom::enums::sort_direction_from(this)?;
+        let result = ::ferroui_xaml_interactions_custom::SortDirection::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::SelectingItemsControlSearchBehavior::new` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_selecting_items_control_search_behavior_new(out: *mut FerroHandle) -> FerroStatus {
@@ -10600,6 +10660,18 @@ pub unsafe extern "C" fn ferro_clipboard_monitor_behavior_content_changed(object
         };
         let result = ::ferroui_xaml_interactions_custom::ClipboardMonitorBehavior::content_changed(&receiver, handler);
         out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::NetworkStatus::to_string` (generated; see `include/ferroui_xaml_interactions_custom.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_network_status_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::xaml_interactions_custom::enums::network_status_from(this)?;
+        let result = ::ferroui_xaml_interactions_custom::NetworkStatus::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }

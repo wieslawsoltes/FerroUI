@@ -5193,6 +5193,18 @@ pub extern "C" fn ferro_tree_data_grid_row_update_selection(object: FerroHandle,
     })
 }
 
+/// Calls `ferroui_controls_treedatagrid::primitives::TreeDataGridRowUnrealizeReason::to_string` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_tree_data_grid_row_unrealize_reason_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::treedatagrid::enums::tree_data_grid_row_unrealize_reason_from(this)?;
+        let result = ::ferroui_controls_treedatagrid::primitives::TreeDataGridRowUnrealizeReason::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_treedatagrid::primitives::TreeDataGridRowsPresenter::new` (generated; see `include/ferroui_treedatagrid.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_tree_data_grid_rows_presenter_new(out: *mut FerroHandle) -> FerroStatus {
@@ -7503,6 +7515,18 @@ pub unsafe extern "C" fn ferro_tree_data_grid_selection_mode_parse(text: *const 
         let text = unsafe { shim::text(text, text_length) }?;
         let result = ::ferroui_controls_treedatagrid::TreeDataGridSelectionMode::parse(text);
         match result { Some(result) => { present.set(true); out.set(crate::treedatagrid::FerroTreedatagridTreeDataGridSelectionMode::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_treedatagrid::TreeDataGridSelectionMode::to_string` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_tree_data_grid_selection_mode_to_string(this: *const crate::treedatagrid::FerroTreedatagridTreeDataGridSelectionMode, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_controls_treedatagrid::TreeDataGridSelectionMode::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }

@@ -48,6 +48,10 @@ FerroStatus ferro_pdf_register_types(void);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pdf_register_classes(void);
 
+// Calls `ferroui_controls_pdf::PdfError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pdf_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls_pdf::PdfDocument::page_count`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pdf_document_page_count(FerroHandle this, int64_t* out);

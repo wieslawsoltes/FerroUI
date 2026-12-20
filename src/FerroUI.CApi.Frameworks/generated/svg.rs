@@ -125,6 +125,20 @@ pub extern "C" fn ferro_async_svg_image_dispose(this: FerroHandle) -> FerroStatu
     })
 }
 
+/// Calls `ferroui_svg::SvgError::to_string` (generated; see `include/ferroui_svg.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_svg_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_svg::SvgError, _>(this, |receiver| {
+            let result = ::ferroui_svg::SvgError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_svg::SvgDocument::parse` (generated; see `include/ferroui_svg.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_svg_document_parse(bytes: *const u8, bytes_count: i64, out: *mut FerroHandle) -> FerroStatus {

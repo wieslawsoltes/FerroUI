@@ -267,6 +267,10 @@ FerroStatus ferro_page_request_page(FerroHandle this, int64_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_page_request_size(FerroHandle this, int64_t* out);
 
+// Calls `ferroui_dynamic_data::cache::PageRequest::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_page_request_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_dynamic_data::cache::PageResponse::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_page_response_new(int64_t page_size, int64_t total_size, int64_t page, int64_t pages, FerroHandle* out);
@@ -286,6 +290,10 @@ FerroStatus ferro_page_response_page_size(FerroHandle this, int64_t* out);
 // Calls `ferroui_dynamic_data::cache::PageResponse::total_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_page_response_total_size(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_dynamic_data::cache::PageResponse::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_page_response_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // No optimisation (`None`). Any thread.
 //
@@ -334,6 +342,10 @@ FerroStatus ferro_virtual_request_size(FerroHandle this, int64_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_virtual_request_start_index(FerroHandle this, int64_t* out);
 
+// Calls `ferroui_dynamic_data::cache::VirtualRequest::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_virtual_request_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_dynamic_data::cache::VirtualResponse::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_virtual_response_new(int64_t size, int64_t start_index, int64_t total_size, FerroHandle* out);
@@ -349,6 +361,10 @@ FerroStatus ferro_virtual_response_start_index(FerroHandle this, int64_t* out);
 // Calls `ferroui_dynamic_data::cache::VirtualResponse::total_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_virtual_response_total_size(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_dynamic_data::cache::VirtualResponse::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_virtual_response_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // No limit of concurrency, and a refresh is forwarded without a new transform (`Default`). Any thread.
 //
@@ -387,6 +403,10 @@ FerroStatus ferro_sort_error_new(const char* message, int64_t message_length, Fe
 // Calls `ferroui_dynamic_data::list::SortError::message`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_sort_error_message(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_dynamic_data::list::SortError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sort_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_dynamic_data::DynamicDataOptions::binding`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

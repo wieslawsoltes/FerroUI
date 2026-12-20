@@ -197,16 +197,19 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_ribbon_item_size_small(std::ptr::null_mut()) } < 0, "ferro_ribbon_item_size_small");
     assert!(unsafe { ferro_ribbon_item_size_from_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_item_size_from_raw");
     assert!(unsafe { ferro_ribbon_item_size_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_item_size_raw");
+    assert!(unsafe { ferro_ribbon_item_size_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_item_size_to_string");
     assert!(unsafe { ferro_ribbon_group_state_large(std::ptr::null_mut()) } < 0, "ferro_ribbon_group_state_large");
     assert!(unsafe { ferro_ribbon_group_state_medium(std::ptr::null_mut()) } < 0, "ferro_ribbon_group_state_medium");
     assert!(unsafe { ferro_ribbon_group_state_small(std::ptr::null_mut()) } < 0, "ferro_ribbon_group_state_small");
     assert!(unsafe { ferro_ribbon_group_state_collapsed(std::ptr::null_mut()) } < 0, "ferro_ribbon_group_state_collapsed");
     assert!(unsafe { ferro_ribbon_group_state_from_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_group_state_from_raw");
     assert!(unsafe { ferro_ribbon_group_state_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_group_state_raw");
+    assert!(unsafe { ferro_ribbon_group_state_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_group_state_to_string");
     assert!(unsafe { ferro_ribbon_display_mode_classic(std::ptr::null_mut()) } < 0, "ferro_ribbon_display_mode_classic");
     assert!(unsafe { ferro_ribbon_display_mode_simplified(std::ptr::null_mut()) } < 0, "ferro_ribbon_display_mode_simplified");
     assert!(unsafe { ferro_ribbon_display_mode_from_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_display_mode_from_raw");
     assert!(unsafe { ferro_ribbon_display_mode_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_display_mode_raw");
+    assert!(unsafe { ferro_ribbon_display_mode_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_display_mode_to_string");
     assert!(unsafe { ferro_ribbon_visibility_mode_always_show(std::ptr::null_mut()) } < 0, "ferro_ribbon_visibility_mode_always_show");
     assert!(unsafe { ferro_ribbon_visibility_mode_tabs_only(std::ptr::null_mut()) } < 0, "ferro_ribbon_visibility_mode_tabs_only");
     assert!(unsafe { ferro_ribbon_visibility_mode_full_screen(std::ptr::null_mut()) } < 0, "ferro_ribbon_visibility_mode_full_screen");
@@ -214,53 +217,63 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_ribbon_visibility_mode_panel_titles(std::ptr::null_mut()) } < 0, "ferro_ribbon_visibility_mode_panel_titles");
     assert!(unsafe { ferro_ribbon_visibility_mode_from_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_visibility_mode_from_raw");
     assert!(unsafe { ferro_ribbon_visibility_mode_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_visibility_mode_raw");
-    assert!(unsafe { ferro_ribbon_minimize_behavior_tabs(std::ptr::null_mut()) } < 0, "ferro_ribbon_minimize_behavior_tabs");
-    assert!(unsafe { ferro_ribbon_minimize_behavior_panel_titles(std::ptr::null_mut()) } < 0, "ferro_ribbon_minimize_behavior_panel_titles");
-    assert!(unsafe { ferro_ribbon_minimize_behavior_panel_buttons(std::ptr::null_mut()) } < 0, "ferro_ribbon_minimize_behavior_panel_buttons");
 }
 
 #[test]
 fn generated_functions_3() {
+    assert!(unsafe { ferro_ribbon_visibility_mode_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_visibility_mode_to_string");
+    assert!(unsafe { ferro_ribbon_minimize_behavior_tabs(std::ptr::null_mut()) } < 0, "ferro_ribbon_minimize_behavior_tabs");
+    assert!(unsafe { ferro_ribbon_minimize_behavior_panel_titles(std::ptr::null_mut()) } < 0, "ferro_ribbon_minimize_behavior_panel_titles");
+    assert!(unsafe { ferro_ribbon_minimize_behavior_panel_buttons(std::ptr::null_mut()) } < 0, "ferro_ribbon_minimize_behavior_panel_buttons");
     assert!(unsafe { ferro_ribbon_minimize_behavior_cycle_all(std::ptr::null_mut()) } < 0, "ferro_ribbon_minimize_behavior_cycle_all");
     assert!(unsafe { ferro_ribbon_minimize_behavior_from_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_minimize_behavior_from_raw");
     assert!(unsafe { ferro_ribbon_minimize_behavior_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_minimize_behavior_raw");
+    assert!(unsafe { ferro_ribbon_minimize_behavior_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_minimize_behavior_to_string");
     assert!(unsafe { ferro_ribbon_quick_access_position_above_ribbon(std::ptr::null_mut()) } < 0, "ferro_ribbon_quick_access_position_above_ribbon");
     assert!(unsafe { ferro_ribbon_quick_access_position_below_ribbon(std::ptr::null_mut()) } < 0, "ferro_ribbon_quick_access_position_below_ribbon");
     assert!(unsafe { ferro_ribbon_quick_access_position_from_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_quick_access_position_from_raw");
     assert!(unsafe { ferro_ribbon_quick_access_position_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_quick_access_position_raw");
+    assert!(unsafe { ferro_ribbon_quick_access_position_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_quick_access_position_to_string");
     assert!(unsafe { ferro_ribbon_density_comfortable(std::ptr::null_mut()) } < 0, "ferro_ribbon_density_comfortable");
     assert!(unsafe { ferro_ribbon_density_compact(std::ptr::null_mut()) } < 0, "ferro_ribbon_density_compact");
     assert!(unsafe { ferro_ribbon_density_touch(std::ptr::null_mut()) } < 0, "ferro_ribbon_density_touch");
     assert!(unsafe { ferro_ribbon_density_from_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_density_from_raw");
     assert!(unsafe { ferro_ribbon_density_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_density_raw");
+    assert!(unsafe { ferro_ribbon_density_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_density_to_string");
     assert!(unsafe { ferro_ribbon_simplified_visibility_auto(std::ptr::null_mut()) } < 0, "ferro_ribbon_simplified_visibility_auto");
     assert!(unsafe { ferro_ribbon_simplified_visibility_pinned(std::ptr::null_mut()) } < 0, "ferro_ribbon_simplified_visibility_pinned");
     assert!(unsafe { ferro_ribbon_simplified_visibility_overflow(std::ptr::null_mut()) } < 0, "ferro_ribbon_simplified_visibility_overflow");
     assert!(unsafe { ferro_ribbon_simplified_visibility_hidden(std::ptr::null_mut()) } < 0, "ferro_ribbon_simplified_visibility_hidden");
     assert!(unsafe { ferro_ribbon_simplified_visibility_from_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_simplified_visibility_from_raw");
     assert!(unsafe { ferro_ribbon_simplified_visibility_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_simplified_visibility_raw");
+    assert!(unsafe { ferro_ribbon_simplified_visibility_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_simplified_visibility_to_string");
     assert!(unsafe { ferro_ribbon_group_items_layout_columns(std::ptr::null_mut()) } < 0, "ferro_ribbon_group_items_layout_columns");
     assert!(unsafe { ferro_ribbon_group_items_layout_rows(std::ptr::null_mut()) } < 0, "ferro_ribbon_group_items_layout_rows");
     assert!(unsafe { ferro_ribbon_group_items_layout_from_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_group_items_layout_from_raw");
     assert!(unsafe { ferro_ribbon_group_items_layout_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_group_items_layout_raw");
+    assert!(unsafe { ferro_ribbon_group_items_layout_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_group_items_layout_to_string");
     assert!(unsafe { ferro_ribbon_contextual_activation_none(std::ptr::null_mut()) } < 0, "ferro_ribbon_contextual_activation_none");
     assert!(unsafe { ferro_ribbon_contextual_activation_select_on_show(std::ptr::null_mut()) } < 0, "ferro_ribbon_contextual_activation_select_on_show");
     assert!(unsafe { ferro_ribbon_contextual_activation_from_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_contextual_activation_from_raw");
     assert!(unsafe { ferro_ribbon_contextual_activation_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_contextual_activation_raw");
+    assert!(unsafe { ferro_ribbon_contextual_activation_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_contextual_activation_to_string");
     assert!(unsafe { ferro_ribbon_merge_action_merge(std::ptr::null_mut()) } < 0, "ferro_ribbon_merge_action_merge");
     assert!(unsafe { ferro_ribbon_merge_action_replace(std::ptr::null_mut()) } < 0, "ferro_ribbon_merge_action_replace");
     assert!(unsafe { ferro_ribbon_merge_action_remove(std::ptr::null_mut()) } < 0, "ferro_ribbon_merge_action_remove");
     assert!(unsafe { ferro_ribbon_merge_action_add(std::ptr::null_mut()) } < 0, "ferro_ribbon_merge_action_add");
     assert!(unsafe { ferro_ribbon_merge_action_from_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_merge_action_from_raw");
     assert!(unsafe { ferro_ribbon_merge_action_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_merge_action_raw");
+    assert!(unsafe { ferro_ribbon_merge_action_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_merge_action_to_string");
     assert!(unsafe { ferro_ribbon_backstage_placement_top(std::ptr::null_mut()) } < 0, "ferro_ribbon_backstage_placement_top");
     assert!(unsafe { ferro_ribbon_backstage_placement_bottom(std::ptr::null_mut()) } < 0, "ferro_ribbon_backstage_placement_bottom");
     assert!(unsafe { ferro_ribbon_backstage_placement_from_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_backstage_placement_from_raw");
     assert!(unsafe { ferro_ribbon_backstage_placement_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_backstage_placement_raw");
+    assert!(unsafe { ferro_ribbon_backstage_placement_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_backstage_placement_to_string");
     assert!(unsafe { ferro_ribbon_tool_bar_orientation_horizontal(std::ptr::null_mut()) } < 0, "ferro_ribbon_tool_bar_orientation_horizontal");
     assert!(unsafe { ferro_ribbon_tool_bar_orientation_vertical(std::ptr::null_mut()) } < 0, "ferro_ribbon_tool_bar_orientation_vertical");
     assert!(unsafe { ferro_ribbon_tool_bar_orientation_from_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_tool_bar_orientation_from_raw");
     assert!(unsafe { ferro_ribbon_tool_bar_orientation_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_tool_bar_orientation_raw");
+    assert!(unsafe { ferro_ribbon_tool_bar_orientation_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_tool_bar_orientation_to_string");
     assert!(unsafe { ferro_ribbon_relay_command_new(None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_ribbon_relay_command_new");
     assert!(ferro_ribbon_relay_command_notify_can_execute_changed(0) < 0, "ferro_ribbon_relay_command_notify_can_execute_changed");
     assert!(unsafe { ferro_ribbon_relay_command_can_execute_changed(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_ribbon_relay_command_can_execute_changed");
@@ -272,12 +285,17 @@ fn generated_functions_3() {
     assert!(unsafe { ferro_ribbon_command_descriptor_id(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_command_descriptor_id");
     assert!(unsafe { ferro_ribbon_command_state_changed_event_args_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_command_state_changed_event_args_new");
     assert!(unsafe { ferro_ribbon_command_state_changed_event_args_id(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_command_state_changed_event_args_id");
+}
+
+#[test]
+fn generated_functions_4() {
     assert!(unsafe { ferro_ribbon_command_state_changed_event_args_property_name(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_command_state_changed_event_args_property_name");
     assert!(unsafe { ferro_ribbon_command_executed_event_args_id(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_command_executed_event_args_id");
     assert!(unsafe { ferro_ribbon_command_catalog_new(std::ptr::null_mut()) } < 0, "ferro_ribbon_command_catalog_new");
     assert!(unsafe { ferro_ribbon_command_catalog_find(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_command_catalog_find");
     assert!(ferro_ribbon_command_catalog_set_enabled(0, 0, false) < 0, "ferro_ribbon_command_catalog_set_enabled");
     assert!(ferro_ribbon_command_catalog_set_checked(0, 0, false, false) < 0, "ferro_ribbon_command_catalog_set_checked");
+    assert!(unsafe { ferro_ribbon_key_gesture_format_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_key_gesture_format_error_to_string");
     assert!(unsafe { ferro_ribbon_key_gesture_treat_meta_as_control(std::ptr::null_mut()) } < 0, "ferro_ribbon_key_gesture_treat_meta_as_control");
     let status: FerroStatus = ferro_ribbon_key_gesture_set_treat_meta_as_control(false);
     assert!(status <= 0, "ferro_ribbon_key_gesture_set_treat_meta_as_control");
@@ -286,15 +304,12 @@ fn generated_functions_3() {
     assert!(unsafe { ferro_ribbon_key_gesture_to_ribbon_string(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_key_gesture_to_ribbon_string");
     assert!(unsafe { ferro_ribbon_key_gesture_to_display_string(0, false, std::ptr::null_mut()) } < 0, "ferro_ribbon_key_gesture_to_display_string");
     assert!(unsafe { ferro_ribbon_group_layout_info_new(std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_group_layout_info_new");
-}
-
-#[test]
-fn generated_functions_4() {
     assert!(unsafe { ferro_ribbon_group_layout_info_get_width(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_group_layout_info_get_width");
     assert!(unsafe { ferro_ribbon_reduction_strategy_stepwise(std::ptr::null_mut()) } < 0, "ferro_ribbon_reduction_strategy_stepwise");
     assert!(unsafe { ferro_ribbon_reduction_strategy_group_by_group(std::ptr::null_mut()) } < 0, "ferro_ribbon_reduction_strategy_group_by_group");
     assert!(unsafe { ferro_ribbon_reduction_strategy_from_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_reduction_strategy_from_raw");
     assert!(unsafe { ferro_ribbon_reduction_strategy_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_reduction_strategy_raw");
+    assert!(unsafe { ferro_ribbon_reduction_strategy_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_reduction_strategy_to_string");
     assert!(unsafe { ferro_ribbon_adaptive_layout_compute(std::ptr::null(), 0, 0.0, std::ptr::null_mut()) } < 0, "ferro_ribbon_adaptive_layout_compute");
     assert!(unsafe { ferro_ribbon_adaptive_layout_compute_with_spacing(std::ptr::null(), 0, 0.0, 0.0, std::ptr::null_mut()) } < 0, "ferro_ribbon_adaptive_layout_compute_with_spacing");
     assert!(unsafe { ferro_ribbon_adaptive_layout_compute_with_strategy(std::ptr::null(), 0, 0.0, 0.0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_adaptive_layout_compute_with_strategy");
@@ -314,12 +329,16 @@ fn generated_functions_4() {
     assert!(unsafe { ferro_ribbon_size_definition_get_size(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_size_definition_get_size");
     assert!(unsafe { ferro_ribbon_size_definition_parse(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_ribbon_size_definition_parse");
     assert!(unsafe { ferro_ribbon_size_definition_try_parse(false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_size_definition_try_parse");
+    assert!(unsafe { ferro_ribbon_size_definition_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_size_definition_to_string");
+    assert!(unsafe { ferro_size_definition_parse_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_size_definition_parse_error_to_string");
     assert!(unsafe { ferro_ribbon_icon_kind_glyph(std::ptr::null_mut()) } < 0, "ferro_ribbon_icon_kind_glyph");
     assert!(unsafe { ferro_ribbon_icon_kind_path(std::ptr::null_mut()) } < 0, "ferro_ribbon_icon_kind_path");
     assert!(unsafe { ferro_ribbon_icon_kind_image(std::ptr::null_mut()) } < 0, "ferro_ribbon_icon_kind_image");
     assert!(unsafe { ferro_ribbon_icon_kind_text(std::ptr::null_mut()) } < 0, "ferro_ribbon_icon_kind_text");
     assert!(unsafe { ferro_ribbon_icon_kind_from_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_icon_kind_from_raw");
     assert!(unsafe { ferro_ribbon_icon_kind_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_icon_kind_raw");
+    assert!(unsafe { ferro_ribbon_icon_kind_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icon_kind_to_string");
+    assert!(unsafe { ferro_ribbon_icon_error_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icon_error_to_string");
     assert!(unsafe { ferro_ribbon_icon_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_icon_new");
     assert!(unsafe { ferro_ribbon_icon_glyph(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_icon_glyph");
     assert!(unsafe { ferro_ribbon_icon_path(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_icon_path");
@@ -335,6 +354,10 @@ fn generated_functions_4() {
     assert!(unsafe { ferro_ribbon_icon_layer_new(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_icon_layer_new");
     assert!(unsafe { ferro_ribbon_icon_layer_with_options(0, 0.0, 0, 0.0, std::ptr::null_mut()) } < 0, "ferro_ribbon_icon_layer_with_options");
     assert!(unsafe { ferro_ribbon_icon_layer_data(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_icon_layer_data");
+}
+
+#[test]
+fn generated_functions_5() {
     assert!(unsafe { ferro_ribbon_icon_layer_stroke_thickness(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_icon_layer_stroke_thickness");
     assert!(unsafe { ferro_ribbon_icon_layer_color(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_icon_layer_color");
     assert!(unsafe { ferro_ribbon_icon_layer_opacity(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_icon_layer_opacity");
@@ -354,10 +377,6 @@ fn generated_functions_4() {
     assert!(unsafe { ferro_ribbon_icons_new(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_new");
     assert!(unsafe { ferro_ribbon_icons_new_document(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_new_document");
     assert!(unsafe { ferro_ribbon_icons_open(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_open");
-}
-
-#[test]
-fn generated_functions_5() {
     assert!(unsafe { ferro_ribbon_icons_save(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_save");
     assert!(unsafe { ferro_ribbon_icons_save_as(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_save_as");
     assert!(unsafe { ferro_ribbon_icons_print(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_print");
@@ -403,6 +422,10 @@ fn generated_functions_5() {
     assert!(unsafe { ferro_ribbon_icons_align_justify(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_align_justify");
     assert!(unsafe { ferro_ribbon_icons_bullets(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_bullets");
     assert!(unsafe { ferro_ribbon_icons_numbering(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_numbering");
+}
+
+#[test]
+fn generated_functions_6() {
     assert!(unsafe { ferro_ribbon_icons_indent_increase(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_indent_increase");
     assert!(unsafe { ferro_ribbon_icons_indent_decrease(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_indent_decrease");
     assert!(unsafe { ferro_ribbon_icons_line_spacing(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_line_spacing");
@@ -422,10 +445,6 @@ fn generated_functions_5() {
     assert!(unsafe { ferro_ribbon_icons_header(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_header");
     assert!(unsafe { ferro_ribbon_icons_text_box(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_text_box");
     assert!(unsafe { ferro_ribbon_icons_symbol(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_symbol");
-}
-
-#[test]
-fn generated_functions_6() {
     assert!(unsafe { ferro_ribbon_icons_equation(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_equation");
     assert!(unsafe { ferro_ribbon_icons_video(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_video");
     assert!(unsafe { ferro_ribbon_icons_audio(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_audio");
@@ -471,6 +490,10 @@ fn generated_functions_6() {
     assert!(unsafe { ferro_ribbon_icons_eraser(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_eraser");
     assert!(unsafe { ferro_ribbon_icons_select(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_select");
     assert!(unsafe { ferro_ribbon_icons_pointer(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_pointer");
+}
+
+#[test]
+fn generated_functions_7() {
     assert!(unsafe { ferro_ribbon_icons_move(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_move");
     assert!(unsafe { ferro_ribbon_icons_rotate(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_rotate");
     assert!(unsafe { ferro_ribbon_icons_crop(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_crop");
@@ -490,10 +513,6 @@ fn generated_functions_6() {
     assert!(unsafe { ferro_ribbon_icons_pause(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_pause");
     assert!(unsafe { ferro_ribbon_icons_stop(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_stop");
     assert!(unsafe { ferro_ribbon_icons_record(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_record");
-}
-
-#[test]
-fn generated_functions_7() {
     assert!(unsafe { ferro_ribbon_icons_present(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_present");
     assert!(unsafe { ferro_ribbon_icons_slide(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_slide");
     assert!(unsafe { ferro_ribbon_icons_previous(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_previous");
@@ -539,6 +558,10 @@ fn generated_functions_7() {
     assert!(unsafe { ferro_ribbon_icons_world(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_world");
     assert!(unsafe { ferro_ribbon_icons_light(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_light");
     assert!(unsafe { ferro_ribbon_icons_dark(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_dark");
+}
+
+#[test]
+fn generated_functions_8() {
     assert!(unsafe { ferro_ribbon_icons_palette(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_palette");
     assert!(unsafe { ferro_ribbon_icons_measure(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_measure");
     assert!(unsafe { ferro_ribbon_icons_line(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_icons_line");
@@ -558,10 +581,6 @@ fn generated_functions_7() {
     assert!(unsafe { ferro_ribbon_screen_tip_model_new(std::ptr::null_mut()) } < 0, "ferro_ribbon_screen_tip_model_new");
     assert!(unsafe { ferro_ribbon_screen_tip_model_with_text(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_screen_tip_model_with_text");
     assert!(unsafe { ferro_ribbon_screen_tip_model_format_title(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_screen_tip_model_format_title");
-}
-
-#[test]
-fn generated_functions_8() {
     assert!(unsafe { ferro_ribbon_object_ptr_eq(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_object_ptr_eq");
     assert!(unsafe { ferro_ribbon_node_model_construct(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_node_model_construct");
     assert!(unsafe { ferro_ribbon_item_model_construct(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_item_model_construct");
@@ -607,7 +626,12 @@ fn generated_functions_8() {
     assert!(unsafe { ferro_ribbon_row_model_construct(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_row_model_construct");
     assert!(unsafe { ferro_ribbon_row_model_new(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_row_model_new");
     assert!(unsafe { ferro_ribbon_grid_size_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_grid_size_new");
+}
+
+#[test]
+fn generated_functions_9() {
     assert!(unsafe { ferro_ribbon_grid_size_to_ribbon_string(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_ribbon_grid_size_to_ribbon_string");
+    assert!(unsafe { ferro_ribbon_grid_size_to_string(std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_grid_size_to_string");
     assert!(unsafe { ferro_ribbon_segment_model_construct(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_segment_model_construct");
     assert!(unsafe { ferro_ribbon_segment_model_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_segment_model_new");
     assert!(unsafe { ferro_ribbon_segment_model_with_options(0, 0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_segment_model_with_options");
@@ -626,16 +650,14 @@ fn generated_functions_8() {
     assert!(unsafe { ferro_ribbon_backstage_model_construct(std::ptr::null_mut()) } < 0, "ferro_ribbon_backstage_model_construct");
     assert!(unsafe { ferro_ribbon_backstage_model_new(std::ptr::null_mut()) } < 0, "ferro_ribbon_backstage_model_new");
     assert!(unsafe { ferro_ribbon_gallery_item_model_construct(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_gallery_item_model_construct");
-}
-
-#[test]
-fn generated_functions_9() {
     assert!(unsafe { ferro_ribbon_gallery_item_model_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_gallery_item_model_new");
     assert!(unsafe { ferro_ribbon_gallery_item_model_with_options(0, 0, 0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_gallery_item_model_with_options");
     assert!(unsafe { ferro_ribbon_gallery_model_construct(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_gallery_model_construct");
     assert!(unsafe { ferro_ribbon_gallery_model_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_gallery_model_new");
     assert!(unsafe { ferro_ribbon_color_picker_model_construct(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_color_picker_model_construct");
     assert!(unsafe { ferro_ribbon_color_picker_model_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_color_picker_model_new");
+    assert!(unsafe { ferro_model_cast_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_model_cast_error_to_string");
+    assert!(unsafe { ferro_model_registration_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_model_registration_error_to_string");
     assert!(unsafe { ferro_ribbon_model_construct(std::ptr::null_mut()) } < 0, "ferro_ribbon_model_construct");
     assert!(unsafe { ferro_ribbon_model_new(std::ptr::null_mut()) } < 0, "ferro_ribbon_model_new");
     assert!(unsafe { ferro_ribbon_model_merger_new(std::ptr::null_mut()) } < 0, "ferro_ribbon_model_merger_new");
@@ -665,12 +687,17 @@ fn generated_functions_9() {
     assert!(unsafe { ferro_ribbon_color_from_hsl(0.0, 0.0, 0.0, std::ptr::null_mut()) } < 0, "ferro_ribbon_color_from_hsl");
     assert!(unsafe { ferro_ribbon_color_from_hsl_with_alpha(0.0, 0.0, 0.0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_color_from_hsl_with_alpha");
     assert!(unsafe { ferro_ribbon_color_to_hex(std::ptr::null(), false, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_color_to_hex");
+    assert!(unsafe { ferro_ribbon_color_to_string(std::ptr::null(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_color_to_string");
     assert!(unsafe { ferro_ribbon_color_swatch_new(zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_color_swatch_new");
     assert!(unsafe { ferro_ribbon_theme_palette_new(0, zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_ribbon_theme_palette_new");
     assert!(unsafe { ferro_ribbon_theme_palette_word(std::ptr::null_mut()) } < 0, "ferro_ribbon_theme_palette_word");
     assert!(unsafe { ferro_ribbon_theme_palette_excel(std::ptr::null_mut()) } < 0, "ferro_ribbon_theme_palette_excel");
     assert!(unsafe { ferro_ribbon_theme_palette_power_point(std::ptr::null_mut()) } < 0, "ferro_ribbon_theme_palette_power_point");
     assert!(unsafe { ferro_ribbon_theme_palette_outlook(std::ptr::null_mut()) } < 0, "ferro_ribbon_theme_palette_outlook");
+}
+
+#[test]
+fn generated_functions_10() {
     assert!(unsafe { ferro_ribbon_theme_palette_one_note(std::ptr::null_mut()) } < 0, "ferro_ribbon_theme_palette_one_note");
     assert!(unsafe { ferro_ribbon_theme_palette_access(std::ptr::null_mut()) } < 0, "ferro_ribbon_theme_palette_access");
     assert!(unsafe { ferro_ribbon_theme_palette_visio(std::ptr::null_mut()) } < 0, "ferro_ribbon_theme_palette_visio");
@@ -694,10 +721,7 @@ fn generated_functions_9() {
     assert!(unsafe { ferro_ribbon_key_tip_match_complete(std::ptr::null_mut()) } < 0, "ferro_ribbon_key_tip_match_complete");
     assert!(unsafe { ferro_ribbon_key_tip_match_from_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_key_tip_match_from_raw");
     assert!(unsafe { ferro_ribbon_key_tip_match_raw(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_key_tip_match_raw");
-}
-
-#[test]
-fn generated_functions_10() {
+    assert!(unsafe { ferro_ribbon_key_tip_match_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_key_tip_match_to_string");
     assert!(unsafe { ferro_ribbon_search_entry_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_search_entry_new");
     assert!(unsafe { ferro_ribbon_search_entry_with_options(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_search_entry_with_options");
     assert!(unsafe { ferro_ribbon_search_entry_id(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_search_entry_id");
@@ -719,6 +743,7 @@ fn generated_functions_10() {
     assert!(ferro_ribbon_search_engine_add(0, 0) < 0, "ferro_ribbon_search_engine_add");
     assert!(ferro_ribbon_search_engine_mark_used(0, 0) < 0, "ferro_ribbon_search_engine_mark_used");
     assert!(unsafe { ferro_ribbon_search_engine_normalize(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_search_engine_normalize");
+    assert!(unsafe { ferro_ribbon_state_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_state_error_to_string");
     assert!(unsafe { ferro_ribbon_strings_changed_remove(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_changed_remove");
     assert!(unsafe { ferro_ribbon_strings_changed_handler_count(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_changed_handler_count");
     assert!(unsafe { ferro_ribbon_strings_changed_has_handlers(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_changed_has_handlers");
@@ -737,6 +762,10 @@ fn generated_functions_10() {
     assert!(unsafe { ferro_ribbon_strings_cycle_through_all(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_cycle_through_all");
     assert!(unsafe { ferro_ribbon_strings_minimize_ribbon(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_minimize_ribbon");
     assert!(unsafe { ferro_ribbon_strings_show_full_ribbon(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_show_full_ribbon");
+}
+
+#[test]
+fn generated_functions_11() {
     assert!(unsafe { ferro_ribbon_strings_show_tabs(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_show_tabs");
     assert!(unsafe { ferro_ribbon_strings_show_panels(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_show_panels");
     assert!(unsafe { ferro_ribbon_strings_show_group_titles(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_show_group_titles");
@@ -762,10 +791,6 @@ fn generated_functions_10() {
     assert!(unsafe { ferro_ribbon_strings_customize_ribbon(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_customize_ribbon");
     assert!(unsafe { ferro_ribbon_strings_more_options(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_more_options");
     assert!(unsafe { ferro_ribbon_strings_split_button_options(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_split_button_options");
-}
-
-#[test]
-fn generated_functions_11() {
     assert!(unsafe { ferro_ribbon_strings_zoom_in(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_zoom_in");
     assert!(unsafe { ferro_ribbon_strings_zoom_out(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_zoom_out");
     assert!(unsafe { ferro_ribbon_strings_zoom(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_zoom");
@@ -805,6 +830,10 @@ fn generated_functions_11() {
     assert!(unsafe { ferro_ribbon_strings_choose_commands(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_choose_commands");
     assert!(unsafe { ferro_ribbon_strings_main_tabs(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_main_tabs");
     assert!(unsafe { ferro_ribbon_strings_quick_access_toolbar(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_quick_access_toolbar");
+}
+
+#[test]
+fn generated_functions_12() {
     assert!(unsafe { ferro_ribbon_strings_custom_group_suffix(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_custom_group_suffix");
     assert!(unsafe { ferro_ribbon_strings_key_tips_hint(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_key_tips_hint");
     assert!(unsafe { ferro_ribbon_strings_close(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_close");
@@ -812,6 +841,7 @@ fn generated_functions_11() {
     assert!(unsafe { ferro_ribbon_strings_options(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_options");
     assert!(unsafe { ferro_ribbon_strings_command_palette(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_command_palette");
     assert!(unsafe { ferro_ribbon_localization_keys_count(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_localization_keys_count");
+    assert!(unsafe { ferro_ribbon_localization_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_localization_error_to_string");
     assert!(unsafe { ferro_ribbon_culture_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_culture_new");
     assert!(unsafe { ferro_ribbon_culture_invariant(std::ptr::null_mut()) } < 0, "ferro_ribbon_culture_invariant");
     assert!(unsafe { ferro_ribbon_strings_current(std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_current");
@@ -824,6 +854,7 @@ fn generated_functions_11() {
     assert!(unsafe { ferro_ribbon_strings_for_culture(0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_for_culture");
     assert!(unsafe { ferro_ribbon_strings_get(0, 0, std::ptr::null_mut()) } < 0, "ferro_ribbon_strings_get");
     assert!(unsafe { ferro_ribbon_customization_row_kind_level(-1, std::ptr::null_mut()) } < 0, "ferro_ribbon_customization_row_kind_level");
+    assert!(unsafe { ferro_ribbon_customization_edit_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_customization_edit_error_to_string");
     assert!(unsafe { ferro_ribbon_customization_editor_set_tabs(0, std::ptr::null(), 0) } < 0, "ferro_ribbon_customization_editor_set_tabs");
     assert!(ferro_ribbon_customization_editor_set_custom_suffix(0, 0) < 0, "ferro_ribbon_customization_editor_set_custom_suffix");
     assert!(unsafe { ferro_ribbon_customization_editor_commands(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ribbon_customization_editor_commands");

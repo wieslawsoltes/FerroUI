@@ -97,8 +97,12 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_single_assignment_disposable_disposable(0, std::ptr::null_mut()) } < 0, "ferro_single_assignment_disposable_disposable");
     assert!(ferro_single_assignment_disposable_set_disposable(0, 0) < 0, "ferro_single_assignment_disposable_set_disposable");
     assert!(unsafe { ferro_stable_composite_disposable_create(0, 0, std::ptr::null_mut()) } < 0, "ferro_stable_composite_disposable_create");
+    assert!(unsafe { ferro_timeout_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_timeout_error_to_string");
     assert!(unsafe { ferro_argument_out_of_range_error_param_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_argument_out_of_range_error_param_name");
+    assert!(unsafe { ferro_argument_out_of_range_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_argument_out_of_range_error_to_string");
     assert!(unsafe { ferro_sequence_error_is_invalid_operation(-1, std::ptr::null_mut()) } < 0, "ferro_sequence_error_is_invalid_operation");
+    assert!(unsafe { ferro_sequence_error_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_sequence_error_to_string");
     assert!(unsafe { ferro_invalid_cast_error_target_type(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_invalid_cast_error_target_type");
+    assert!(unsafe { ferro_invalid_cast_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_invalid_cast_error_to_string");
 }
 

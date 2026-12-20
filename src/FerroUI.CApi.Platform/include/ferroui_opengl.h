@@ -1518,6 +1518,10 @@ FerroStatus ferro_egl_context_ensure_locked(FerroHandle this, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_egl_context_is_current(FerroHandle this, bool* out);
 
+// Calls `ferroui_opengl::egl::MakeCurrentError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_make_current_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_opengl::egl::EglDisplay::new_default`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_egl_display_new_default(FerroHandle* out);
@@ -1565,6 +1569,10 @@ FerroStatus ferro_egl_display_is_lost(FerroHandle this, bool* out);
 // Calls `ferroui_opengl::egl::EglDisplay::lock`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_egl_display_lock(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_opengl::egl::BeginImageDrawError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_begin_image_draw_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_opengl::egl::EglPlatformImageSurfaceRenderTargetBase::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1869,6 +1877,10 @@ FerroStatus ferro_open_gl_error_get_formatted_egl_exception(const char* func_nam
 // Calls `ferroui_opengl::OpenGlError::get_formatted_exception_for_code`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_open_gl_error_get_formatted_exception_for_code(const char* func_name, int64_t func_name_length, int32_t error_code, FerroHandle* out);
+
+// Calls `ferroui_opengl::OpenGlError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_open_gl_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_opengl::SharedGlTextureRetirementQueue::poll_native`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

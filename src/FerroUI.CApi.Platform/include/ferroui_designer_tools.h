@@ -404,6 +404,10 @@ FerroStatus ferro_designer_tools_high_contrast_key(char* buffer, int64_t capacit
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_designer_tools_known_theme_key(const char* value, int64_t value_length_, bool* out);
 
+// Calls `ferroui_designer_tools::ToolError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_tool_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_designer_tools::CanvasSnapPreferences::enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_canvas_snap_preferences_enabled(const FerroDesignerToolsCanvasSnapPreferences* this, bool* out);

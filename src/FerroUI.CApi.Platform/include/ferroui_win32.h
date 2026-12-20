@@ -1065,6 +1065,10 @@ FerroStatus ferro_var_enum_has_flag(const FerroWin32VarEnum* this, FerroWin32Var
 // ferro_last_error(). Any thread.
 FerroStatus ferro_variant_value_from_any(FerroHandle value, FerroHandle* out);
 
+// Calls `ferroui_win32::automation::marshalling::VariantError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_variant_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_win32::automation::marshalling::ComVariant::create`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_com_variant_create(FerroHandle value, FerroHandle* out);
@@ -1080,6 +1084,10 @@ FerroStatus ferro_com_variant_var_type(FerroHandle this, FerroWin32VarEnum* out)
 // Calls `ferroui_win32::automation::marshalling::ComVariantMarshaller::convert_to_unmanaged`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_com_variant_marshaller_convert_to_unmanaged(FerroHandle managed, FerroHandle* out);
+
+// Calls `ferroui_win32::automation::marshalling::SafeArrayLockError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_safe_array_lock_error_to_string(const FerroWin32SafeArrayLockError* this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_win32::automation::marshalling::SafeArrayRef::null`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1772,6 +1780,10 @@ FerroStatus ferro_handle_invalid_value(FerroWin32HANDLE* out);
 // Calls `ferroui_win32::direct_x::HANDLE::NULL`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_handle_null(FerroWin32HANDLE* out);
+
+// Calls `ferroui_win32::direct_x::HANDLE::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_handle_to_string(const FerroWin32HANDLE* this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_win32::input::KeyInterop::virtual_key_from_key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -7016,6 +7028,10 @@ FerroStatus ferro_win32_version_new(uint32_t major, uint32_t minor, FerroWin32Ve
 // Calls `ferroui_win32::Version::with_build`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_version_with_build(uint32_t major, uint32_t minor, uint32_t build, FerroWin32Version* out);
+
+// Calls `ferroui_win32::Version::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_win32_version_to_string(const FerroWin32Version* this, char* buffer, int64_t capacity, int64_t* length);
 
 // The handle descriptor of a window handle. Any thread.
 //

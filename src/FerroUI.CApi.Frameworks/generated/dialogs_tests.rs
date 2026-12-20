@@ -32,6 +32,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_managed_file_chooser_filter_view_model_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_managed_file_chooser_filter_view_model_name");
     assert!(unsafe { ferro_managed_file_chooser_filter_view_model_index(0, std::ptr::null_mut()) } < 0, "ferro_managed_file_chooser_filter_view_model_index");
     assert!(unsafe { ferro_managed_file_chooser_filter_view_model_is_match(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_managed_file_chooser_filter_view_model_is_match");
+    assert!(unsafe { ferro_managed_file_chooser_filter_view_model_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_managed_file_chooser_filter_view_model_to_string");
     assert!(unsafe { ferro_managed_file_chooser_item_view_model_new(std::ptr::null_mut()) } < 0, "ferro_managed_file_chooser_item_view_model_new");
     assert!(unsafe { ferro_managed_file_chooser_item_view_model_from_navigation_item(0, std::ptr::null_mut()) } < 0, "ferro_managed_file_chooser_item_view_model_from_navigation_item");
     assert!(unsafe { ferro_managed_file_chooser_item_view_model_display_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_managed_file_chooser_item_view_model_display_name");
@@ -80,11 +81,11 @@ fn generated_functions_0() {
     assert!(ferro_managed_file_chooser_view_model_ok(0) < 0, "ferro_managed_file_chooser_view_model_ok");
     assert!(ferro_managed_file_chooser_view_model_select_single_file(0, 0) < 0, "ferro_managed_file_chooser_view_model_select_single_file");
     assert!(unsafe { ferro_managed_storage_fallback_new(std::ptr::null_mut()) } < 0, "ferro_managed_storage_fallback_new");
-    assert!(unsafe { ferro_resource_selector_converter_new(std::ptr::null_mut()) } < 0, "ferro_resource_selector_converter_new");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_resource_selector_converter_new(std::ptr::null_mut()) } < 0, "ferro_resource_selector_converter_new");
     assert!(unsafe { ferro_resource_selector_converter_as_value_converter(0, std::ptr::null_mut()) } < 0, "ferro_resource_selector_converter_as_value_converter");
     assert!(unsafe { ferro_resource_selector_converter_convert(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_resource_selector_converter_convert");
     assert!(unsafe { ferro_resource_selector_converter_convert_back(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_resource_selector_converter_convert_back");

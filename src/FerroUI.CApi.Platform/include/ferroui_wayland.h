@@ -631,6 +631,10 @@ FerroStatus ferro_ferro_wayland_error_inner(FerroHandle this, char* buffer, int6
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ferro_wayland_error_is_network(FerroHandle this, bool* out);
 
+// Calls `ferroui_wayland::FerroWaylandError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_wayland_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_wayland::WaylandPlatformOptions::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_wayland_platform_options_new(FerroHandle* out);

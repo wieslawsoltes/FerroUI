@@ -135,6 +135,10 @@ FerroStatus ferro_service_descriptor_is_keyed_service(FerroHandle this, bool* ou
 // ferro_last_error(). Any thread.
 FerroStatus ferro_service_descriptor_dependencies(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
+// Calls `ferroui_dependency_injection::ServiceDescriptor::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_service_descriptor_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_dependency_injection::AsyncServiceScope::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_async_service_scope_new(FerroHandle scope, FerroHandle* out);
@@ -168,6 +172,10 @@ FerroStatus ferro_service_key_any(FerroHandle* out);
 // Calls `ferroui_dependency_injection::ServiceKey::is_any`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_service_key_is_any(FerroHandle this, bool* out);
+
+// Calls `ferroui_dependency_injection::ServiceError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_service_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 #ifdef __cplusplus
 }

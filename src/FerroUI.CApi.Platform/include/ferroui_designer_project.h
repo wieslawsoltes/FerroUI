@@ -105,6 +105,10 @@ FerroStatus ferro_designer_project_rust_string_like(const char* token, int64_t t
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_designer_project_rust_source_offset(const char* source, int64_t source_length, uint32_t line, uint32_t column, int64_t* out, bool* present);
 
+// Calls `ferroui_designer_project::ProjectError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_project_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_designer_project::MarkupCatalog::packaged_assets`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_markup_catalog_packaged_assets(FerroHandle this, FerroHandle* out);

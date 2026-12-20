@@ -657,6 +657,20 @@ pub unsafe extern "C" fn ferro_help_topic_primary_anchor(this: FerroHandle, buff
     })
 }
 
+/// Calls `ferroui_controls_context_help::HelpCatalogError::to_string` (generated; see `include/ferroui_context_help.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_help_catalog_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_context_help::HelpCatalogError, _>(this, |receiver| {
+            let result = ::ferroui_controls_context_help::HelpCatalogError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_context_help::HelpCatalog::new` (generated; see `include/ferroui_context_help.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_help_catalog_new(topics: *const FerroHandle, topics_count: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -1163,6 +1177,20 @@ pub unsafe extern "C" fn ferro_help_overlay_callout_layout(object: FerroHandle, 
         let receiver = shim::object::<::ferroui_controls_context_help::HelpOverlay>(object)?;
         let result = ::ferroui_controls_context_help::HelpOverlay::callout_layout(&receiver);
         out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_controls_context_help::HelpCalloutLayout>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_context_help::HelpSessionError::to_string` (generated; see `include/ferroui_context_help.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_help_session_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_context_help::HelpSessionError, _>(this, |receiver| {
+            let result = ::ferroui_controls_context_help::HelpSessionError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }

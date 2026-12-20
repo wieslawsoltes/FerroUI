@@ -993,6 +993,20 @@ pub unsafe extern "C" fn ferro_chart_automation_peer_new(chart: FerroHandle, out
     })
 }
 
+/// Calls `ferroui_controls_charts::ChartError::to_string` (generated; see `include/ferroui_charts.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_charts::ChartError, _>(this, |receiver| {
+            let result = ::ferroui_controls_charts::ChartError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_charts::DataLabelOverride::new` (generated; see `include/ferroui_charts.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_data_label_override_new(text: *const c_char, text_length: i64, brush: FerroHandle, out: *mut FerroHandle) -> FerroStatus {

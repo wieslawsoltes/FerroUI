@@ -115,6 +115,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_wizard_action_ticket_key(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_wizard_action_ticket_key");
     assert!(unsafe { ferro_wizard_action_ticket_step_id(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_wizard_action_ticket_step_id");
     assert!(unsafe { ferro_wizard_action_ticket_scope(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_wizard_action_ticket_scope");
+    assert!(unsafe { ferro_wizard_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_wizard_error_to_string");
     assert!(unsafe { ferro_wizard_session_start(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_wizard_session_start");
     assert!(unsafe { ferro_wizard_session_definition(0, std::ptr::null_mut()) } < 0, "ferro_wizard_session_definition");
     assert!(unsafe { ferro_wizard_session_current_step(0, std::ptr::null_mut()) } < 0, "ferro_wizard_session_current_step");

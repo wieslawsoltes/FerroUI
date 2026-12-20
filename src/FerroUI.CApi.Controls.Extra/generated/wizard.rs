@@ -1154,6 +1154,20 @@ pub unsafe extern "C" fn ferro_wizard_action_ticket_scope(this: FerroHandle, buf
     })
 }
 
+/// Calls `ferroui_controls_wizard::WizardError::to_string` (generated; see `include/ferroui_wizard.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wizard_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_wizard::WizardError, _>(this, |receiver| {
+            let result = ::ferroui_controls_wizard::WizardError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_wizard::WizardSession::start` (generated; see `include/ferroui_wizard.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_wizard_session_start(definition: FerroHandle, scope: *const c_char, scope_length: i64, out: *mut FerroHandle) -> FerroStatus {

@@ -1274,6 +1274,20 @@ pub unsafe extern "C" fn ferro_grid_length_try_parse(text: *const c_char, text_l
     })
 }
 
+/// Calls `ferroui_treedatagrid_core::GridLength::to_string` (generated; see `include/ferroui_treedatagrid_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_treedatagrid_core_grid_length_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_treedatagrid_core::GridLength, _>(this, |receiver| {
+            let result = ::ferroui_treedatagrid_core::GridLength::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_treedatagrid_core::RowMoveEffects::NONE` (generated; see `include/ferroui_treedatagrid_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_row_move_effects_none(out: *mut crate::treedatagrid_core::FerroTreedatagridCoreRowMoveEffects) -> FerroStatus {
@@ -1538,6 +1552,20 @@ pub unsafe extern "C" fn ferro_index_path_to_vec_view(this: FerroHandle, out: *m
     })
 }
 
+/// Calls `ferroui_treedatagrid_core::IndexPath::to_string` (generated; see `include/ferroui_treedatagrid_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_index_path_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_treedatagrid_core::IndexPath, _>(this, |receiver| {
+            let result = ::ferroui_treedatagrid_core::IndexPath::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_treedatagrid_core::models::NotifyingBase::new` (generated; see `include/ferroui_treedatagrid_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_notifying_base_new(out: *mut FerroHandle) -> FerroStatus {
@@ -1733,6 +1761,20 @@ pub unsafe extern "C" fn ferro_treedatagrid_core_index_range_get_count(ranges: *
         let ranges = unsafe { shim::slice(ranges, ranges_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_treedatagrid_core::selection::IndexRange>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_treedatagrid_core::selection::IndexRange::get_count(&ranges);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_treedatagrid_core::selection::IndexRange::to_string` (generated; see `include/ferroui_treedatagrid_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_treedatagrid_core_index_range_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_treedatagrid_core::selection::IndexRange, _>(this, |receiver| {
+            let result = ::ferroui_treedatagrid_core::selection::IndexRange::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }

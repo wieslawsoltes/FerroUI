@@ -119,6 +119,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_text_rendering_override_from_env(std::ptr::null_mut()) } < 0, "ferro_text_rendering_override_from_env");
     assert!(unsafe { ferro_text_rendering_override_set(0, std::ptr::null(), 1, std::ptr::null(), 1) } < 0, "ferro_text_rendering_override_set");
     assert!(unsafe { ferro_text_rendering_override_apply(0, 0, std::ptr::null_mut()) } < 0, "ferro_text_rendering_override_apply");
+    assert!(unsafe { ferro_text_rendering_override_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_text_rendering_override_to_string");
     assert!(unsafe { ferro_text_rendering_settings_for_scene(0, 0.0, 0, std::ptr::null_mut()) } < 0, "ferro_text_rendering_settings_for_scene");
     assert!(unsafe { ferro_text_rendering_source_parameters(0, std::ptr::null_mut()) } < 0, "ferro_text_rendering_source_parameters");
     assert!(unsafe { ferro_text_rendering_source_settings(0, 0.0, 0, std::ptr::null_mut()) } < 0, "ferro_text_rendering_source_settings");

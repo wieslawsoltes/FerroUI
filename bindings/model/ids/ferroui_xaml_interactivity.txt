@@ -203,3 +203,5 @@
 202	method ferroui_xaml_interactivity::EventTriggerBase::set_source_object
 203	method ferroui_xaml_interactivity::EventTriggerBase::resolved_source
 204	method ferroui_xaml_interactivity::InteractiveTriggerBase::execute
+205	method ferroui_xaml_interactivity::ComparisonConditionType::to_string
+206	method ferroui_xaml_interactivity::helpers::ConversionError::to_string

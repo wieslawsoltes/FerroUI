@@ -12163,6 +12163,10 @@ FerroStatus ferro_animation_uses_custom_animators(FerroHandle object, bool* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_animation_can_animate_property(FerroHandle property, bool* out);
 
+// Calls `ferroui_base::animation::AnimationError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animation_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::animation::AnimationTask::completed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_animation_task_completed(FerroHandle* out);
@@ -12214,6 +12218,10 @@ FerroStatus ferro_animator_key_frame_set_value(FerroHandle object, FerroHandle v
 // Calls `ferroui_base::animation::AnimatorKeyFrame::bind_setter`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_animator_key_frame_bind_setter(FerroHandle object, FerroHandle setter, FerroHandle target_control, FerroHandle* out);
+
+// Calls `ferroui_base::animation::AnimatorKeyFrame::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_animator_key_frame_to_string(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::animation::Clock::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -12336,6 +12344,10 @@ FerroStatus ferro_iteration_count_value(FerroHandle this, uint64_t* out);
 // Calls `ferroui_base::animation::IterationCount::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_iteration_count_parse(const char* s, int64_t s_length, FerroHandle* out);
+
+// Calls `ferroui_base::animation::IterationCount::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_iteration_count_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::animation::KeyFrame::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -12709,6 +12721,30 @@ FerroStatus ferro_signed_duration_try_to_string_format(FerroHandle this, const c
 // ferro_last_error(). Any thread.
 FerroStatus ferro_negative_duration_error_time_span(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_base::animation::NegativeDurationError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_negative_duration_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::animation::SignedDuration::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_signed_duration_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::animation::SignedDuration::operator_add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_signed_duration_operator_add(FerroHandle this, FerroHandle rhs, FerroHandle* out);
+
+// Calls `ferroui_base::animation::SignedDuration::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_signed_duration_operator_sub(FerroHandle this, FerroHandle rhs, FerroHandle* out);
+
+// Calls `ferroui_base::animation::SignedDuration::operator_neg`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_signed_duration_operator_neg(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::animation::SignedDuration::operator_mul_f64`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_signed_duration_operator_mul_f64(FerroHandle this, double rhs, FerroHandle* out);
+
 // Calls `ferroui_base::animation::TransitionBase::duration`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_transition_base_duration(FerroHandle object, FerroHandle* out);
@@ -12849,6 +12885,18 @@ FerroStatus ferro_classes_remove_listener(FerroHandle this, uint64_t token, bool
 // ferro_last_error(). Any thread.
 FerroStatus ferro_classes_listener_count(FerroHandle this, int64_t* out);
 
+// Calls `ferroui_base::controls::DeferredContentFailed::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_deferred_content_failed_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::controls::NameScopeError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_name_scope_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::controls::NameScopeValueError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_name_scope_value_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::controls::ResourceHostRef::downgrade`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_resource_host_ref_downgrade(FerroHandle this, FerroHandle* out);
@@ -12957,6 +13005,10 @@ FerroStatus ferro_resource_dictionary_contains_deferred_key(FerroHandle object, 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_resource_key_as_str(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_base::controls::ResourceKey::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_resource_key_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::controls::ResourceProvider::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_resource_provider_owner(FerroHandle object, FerroHandle* out);
@@ -12992,6 +13044,10 @@ FerroStatus ferro_resources_changed_event_args_last_sequence_number(int32_t* out
 // Calls `ferroui_base::controls::ResourcesChangedEventArgs::is_newer_than`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_resources_changed_event_args_is_newer_than(const FerroBaseResourcesChangedEventArgs* this, int32_t sequence_number, bool* out);
+
+// Calls `ferroui_base::data::converters::composite_format::FormatError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_format_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::data::converters::BoolConverters::and`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -13461,6 +13517,10 @@ FerroStatus ferro_value_type_is_object(FerroHandle this, bool* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_value_type_is_string(FerroHandle this, bool* out);
 
+// Calls `ferroui_base::data::core::ValueType::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_value_type_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Whether the tables of types are kept: the feature `full-reflection` of this crate (and its
 // own unit tests), decided where this crate is built, whatever crate asks. Any thread.
 //
@@ -13600,6 +13660,10 @@ FerroStatus ferro_binding_chain_error_set_expression_error_point(FerroHandle thi
 // ferro_last_error(). Any thread.
 FerroStatus ferro_binding_chain_error_message(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_base::data::BindingChainError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_binding_chain_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::data::AggregateError::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_aggregate_error_new(const FerroHandle* inner_errors, int64_t inner_errors_count, FerroHandle* out);
@@ -13607,6 +13671,10 @@ FerroStatus ferro_aggregate_error_new(const FerroHandle* inner_errors, int64_t i
 // Calls `ferroui_base::data::AggregateError::inner_errors`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_aggregate_error_inner_errors(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::data::AggregateError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_aggregate_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::data::BindingNotification::null`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -13676,6 +13744,10 @@ FerroStatus ferro_binding_notification_clear_value(FerroHandle this);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_binding_notification_set_value(FerroHandle this, FerroHandle value);
 
+// Calls `ferroui_base::data::BindingNotification::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_binding_notification_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::data::BindingOperations::do_nothing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_binding_operations_do_nothing(FerroHandle* out);
@@ -13691,6 +13763,10 @@ FerroStatus ferro_binding_operations_is_unset(FerroHandle value, bool* out);
 // Calls `ferroui_base::data::BindingError::message`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_binding_error_message(const char* message, int64_t message_length, FerroHandle* out);
+
+// Calls `ferroui_base::data::BindingError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_binding_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::data::CompiledBindingPath::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -13711,6 +13787,10 @@ FerroStatus ferro_compiled_binding_path_event_handler(FerroHandle this, FerroHan
 // Calls `ferroui_base::data::CompiledBindingPath::read_once`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_compiled_binding_path_read_once(FerroHandle this, FerroHandle root, FerroHandle* out);
+
+// Calls `ferroui_base::data::CompiledBindingPath::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_compiled_binding_path_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::data::CompiledBindingPathBuilder::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -13788,6 +13868,10 @@ FerroStatus ferro_data_validation_error_new(FerroHandle error_data, FerroHandle*
 // ferro_last_error(). Any thread.
 FerroStatus ferro_data_validation_error_error_data(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_base::data::DataValidationError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_validation_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::data::AggregateException::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_aggregate_exception_new(const FerroHandle* inner, int64_t inner_count, FerroHandle* out);
@@ -13795,6 +13879,10 @@ FerroStatus ferro_aggregate_exception_new(const FerroHandle* inner, int64_t inne
 // Calls `ferroui_base::data::AggregateException::inner_exceptions`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_aggregate_exception_inner_exceptions(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::data::AggregateException::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_aggregate_exception_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::data::IndexerBinding::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -14126,6 +14214,10 @@ FerroStatus ferro_memory_counter_key(FerroHandle this, char* buffer, int64_t cap
 // ferro_last_error(). Any thread.
 FerroStatus ferro_memory_counter_display_value(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_base::diagnostics::MemoryCounter::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_memory_counter_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Whether memory counter tracking is compiled in (`ferroui-base/memory-diagnostics`).
 // 
 // Backends guard their registration and per-flush reporting with `if MemoryDiagnostics::ENABLED`
@@ -14171,6 +14263,10 @@ FerroStatus ferro_perf_counters_snapshot_report(FerroHandle this, char* buffer, 
 // Calls `ferroui_base::diagnostics::perf_counters::PerfCountersSnapshot::report_per`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_perf_counters_snapshot_report_per(FerroHandle this, uint64_t divisor, const char* unit, int64_t unit_length, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::diagnostics::perf_counters::PerfCountersSnapshot::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_perf_counters_snapshot_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::diagnostics::PropertyValueTrace::read`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -14445,6 +14541,10 @@ FerroStatus ferro_clipboard_error_message(FerroHandle this, char* buffer, int64_
 // ferro_last_error(). Any thread.
 FerroStatus ferro_clipboard_error_code(FerroHandle this, int32_t* out, bool* present);
 
+// Calls `ferroui_base::input::platform::ClipboardError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_clipboard_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::input::platform::ClipboardHistoryItemsResult::empty`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_clipboard_history_items_result_empty(int32_t status, FerroHandle* out);
@@ -14708,6 +14808,10 @@ FerroStatus ferro_text_selection_new(int32_t start, int32_t end, FerroBaseTextSe
 // Calls `ferroui_base::input::text_input::TextInputMethodClientEvents::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_method_client_events_new(FerroHandle* out);
+
+// Calls `ferroui_base::input::text_input::TextInputMethodError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_input_method_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::input::text_input::TextInputMethodConnection::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -15049,6 +15153,14 @@ FerroStatus ferro_standard_cursor_type_name(int32_t this, char* buffer, int64_t 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_standard_cursor_type_parse(const char* s, int64_t s_length, int32_t* out, bool* present);
 
+// Calls `ferroui_base::input::StandardCursorType::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_standard_cursor_type_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::input::ParseCursorError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_parse_cursor_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::input::Cursor::default_cursor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_cursor_default_cursor(FerroHandle* out);
@@ -15073,6 +15185,10 @@ FerroStatus ferro_cursor_dispose(FerroHandle this);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_cursor_parse(const char* s, int64_t s_length, FerroHandle* out);
 
+// Calls `ferroui_base::input::Cursor::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_cursor_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::input::DataFormat::identifier`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_data_format_identifier(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
@@ -15081,9 +15197,17 @@ FerroStatus ferro_data_format_identifier(FerroHandle this, char* buffer, int64_t
 // ferro_last_error(). Any thread.
 FerroStatus ferro_data_format_to_system_name(FerroHandle this, const char* application_prefix, int64_t application_prefix_length, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_base::input::DataFormat::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_format_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::input::DataFormatKind::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_data_format_kind_name(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::input::DataFormatKind::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_format_kind_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::input::DataTransfer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -15256,6 +15380,10 @@ FerroStatus ferro_event_holding_routed_event_args_pointer_type(int32_t* out);
 // Calls `ferroui_base::input::HoldingRoutedEventArgs::pointer_event_args`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_holding_routed_event_args_pointer_event_args(FerroHandle* out);
+
+// Calls `ferroui_base::input::ParseKeyModifiersError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_parse_key_modifiers_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::input::InputElement::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -15483,6 +15611,10 @@ FerroStatus ferro_input_scope_name_value_parse(const char* value, int64_t value_
 // ferro_last_error(). Any thread.
 FerroStatus ferro_input_scope_name_value_content_type(int32_t this, int32_t* out);
 
+// Calls `ferroui_base::input::ParseKeyError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_parse_key_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // The Enter key. Any thread.
 //
 // Calls `ferroui_base::input::Key::Enter`. Returns FERRO_OK, or a negative status with the message in
@@ -15673,6 +15805,10 @@ FerroStatus ferro_key_name(int32_t this, char* buffer, int64_t capacity, int64_t
 // ferro_last_error(). Any thread.
 FerroStatus ferro_key_parse(const char* s, int64_t s_length, int32_t* out);
 
+// Calls `ferroui_base::input::Key::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_key_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::input::KeyBinding::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_binding_new(FerroHandle* out);
@@ -15736,6 +15872,10 @@ FerroStatus ferro_key_gesture_to_string_format(FerroHandle this, bool has_format
 // Calls `ferroui_base::input::KeyGesture::format_with`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_key_gesture_format_with(FerroHandle this, FerroHandle format_info, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::input::KeyGesture::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_key_gesture_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::input::KeySymbolHelper::is_allowed_ascii_key_symbol`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -15849,6 +15989,10 @@ FerroStatus ferro_pen_device_new(bool release_pointer_on_pen_up, FerroHandle* ou
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pen_device_dispose(FerroHandle this);
 
+// Calls `ferroui_base::input::ParsePhysicalKeyError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_parse_physical_key_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::input::PhysicalKey::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_physical_key_value(int32_t this, int32_t* out);
@@ -15864,6 +16008,10 @@ FerroStatus ferro_physical_key_name(int32_t this, char* buffer, int64_t capacity
 // Calls `ferroui_base::input::PhysicalKey::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_physical_key_parse(const char* s, int64_t s_length, int32_t* out);
+
+// Calls `ferroui_base::input::PhysicalKey::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_physical_key_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::input::PhysicalKey::to_qwerty_key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -16934,6 +17082,10 @@ FerroStatus ferro_color_rgb_to_hsv(uint8_t red, uint8_t green, uint8_t blue, uin
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_normalized_rgb_to_hsv(double r, double g, double b, double a, FerroBaseHsvColor* out);
 
+// Calls `ferroui_base::media::Color::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_to_string(const FerroBaseColor* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Gets a color with an ARGB value of #fff0f8ff. Any thread.
 //
 // Calls `ferroui_base::media::Colors::ALICE_BLUE`. Returns FERRO_OK, or a negative status with the message in
@@ -17980,6 +18132,10 @@ FerroStatus ferro_hsl_color_hsl_to_rgb(double hue, double saturation, double lig
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsl_color_hsl_to_hsv(double hue, double saturation, double lightness, double alpha, FerroBaseHsvColor* out);
 
+// Calls `ferroui_base::media::HslColor::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_hsl_color_to_string(const FerroBaseHslColor* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::media::HsvColor::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsv_color_new(double alpha, double hue, double saturation, double value, FerroBaseHsvColor* out);
@@ -18031,6 +18187,10 @@ FerroStatus ferro_hsv_color_hsv_to_rgb(double hue, double saturation, double val
 // Calls `ferroui_base::media::HsvColor::hsv_to_hsl`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsv_color_hsv_to_hsl(double hue, double saturation, double value, double alpha, FerroBaseHslColor* out);
+
+// Calls `ferroui_base::media::HsvColor::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_hsv_color_to_string(const FerroBaseHsvColor* this, char* buffer, int64_t capacity, int64_t* length);
 
 // Returns the constant `ferroui_base::media::KnownColor::NONE` (generated; see `include/ferroui_base.h`). Any thread.
 //
@@ -19036,6 +19196,10 @@ FerroStatus ferro_effect_parameter_value_interpolate(FerroHandle this, FerroHand
 // ferro_last_error(). Any thread.
 FerroStatus ferro_effect_parameter_value_parse_like(FerroHandle this, const char* text, int64_t text_length, FerroHandle* out);
 
+// Calls `ferroui_base::media::EffectParameterValue::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_parameter_value_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::media::ImmutableCustomEffect::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_immutable_custom_effect_name(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
@@ -19079,6 +19243,14 @@ FerroStatus ferro_immutable_custom_effect_has_shader(FerroHandle this, bool* out
 // Calls `ferroui_base::media::ImmutableCustomEffect::check_shader_children`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_immutable_custom_effect_check_shader_children(FerroHandle this);
+
+// Calls `ferroui_base::media::ImmutableCustomEffect::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_immutable_custom_effect_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::media::CustomEffectRegistrationError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_custom_effect_registration_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::media::CustomEffectRegistry::is_registered`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -19939,6 +20111,10 @@ FerroStatus ferro_immutable_solid_color_brush_color(FerroHandle this, FerroBaseC
 // ferro_last_error(). Any thread.
 FerroStatus ferro_immutable_solid_color_brush_opacity(FerroHandle this, double* out);
 
+// Calls `ferroui_base::media::immutable::ImmutableSolidColorBrush::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_immutable_solid_color_brush_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::media::immutable::ImmutableTextDecoration::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_immutable_text_decoration_new(int32_t location, FerroHandle pen, int32_t pen_thickness_unit, double pen_offset, int32_t pen_offset_unit, FerroHandle* out);
@@ -20247,6 +20423,10 @@ FerroStatus ferro_box_shadow_parse(const char* s, int64_t s_length, FerroBaseBox
 // ferro_last_error(). Any thread.
 FerroStatus ferro_box_shadow_transform_bounds(const FerroBaseBoxShadow* this, FerroBaseRect rect, FerroBaseRect* out);
 
+// Calls `ferroui_base::media::BoxShadow::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_box_shadow_to_string(const FerroBaseBoxShadow* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::media::BoxShadows::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_box_shadows_new(FerroBaseBoxShadow shadow, FerroHandle* out);
@@ -20274,6 +20454,10 @@ FerroStatus ferro_box_shadows_transform_bounds(FerroHandle this, FerroBaseRect r
 // Calls `ferroui_base::media::BoxShadows::has_inset_shadows`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_box_shadows_has_inset_shadows(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::media::BoxShadows::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_box_shadows_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::media::Brush::opacity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -21159,6 +21343,10 @@ FerroStatus ferro_theme_shadow_mask(FerroHandle object, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_theme_shadow_set_mask(FerroHandle object, FerroHandle value);
 
+// Calls `ferroui_base::media::ThemeShadowError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_theme_shadow_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::media::UIElementWeakCollection::size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ui_element_weak_collection_size(FerroHandle this, int64_t* out);
@@ -21367,6 +21555,10 @@ FerroStatus ferro_path_figure_start_point(FerroHandle object, FerroBasePoint* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_figure_set_start_point(FerroHandle object, FerroBasePoint value);
 
+// Calls `ferroui_base::media::PathFigure::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_path_figure_to_string(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::media::PathGeometry::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_geometry_new(FerroHandle* out);
@@ -21382,6 +21574,10 @@ FerroStatus ferro_path_geometry_fill_rule(FerroHandle object, int32_t* out);
 // Calls `ferroui_base::media::PathGeometry::set_fill_rule`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_geometry_set_fill_rule(FerroHandle object, int32_t value);
+
+// Calls `ferroui_base::media::PathGeometry::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_path_geometry_to_string(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::media::PathCommand::record`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -21751,6 +21947,10 @@ FerroStatus ferro_solid_color_brush_parse(const char* s, int64_t s_length, Ferro
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_solid_color_brush_to_immutable(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_base::media::SolidColorBrush::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_solid_color_brush_to_string(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::media::StreamGeometry::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_stream_geometry_new(FerroHandle* out);
@@ -21804,6 +22004,10 @@ FerroStatus ferro_transform_raise_changed(FerroHandle object);
 // Calls `ferroui_base::media::Transform::to_immutable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_transform_to_immutable(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_base::media::Transform::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_transform_to_string(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::media::TransformExtensions::to_immutable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -22441,6 +22645,10 @@ FerroStatus ferro_family_name_collection_count(FerroHandle this, int64_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_family_name_collection_get(FerroHandle this, int64_t index, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_base::media::fonts::FamilyNameCollection::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_family_name_collection_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::media::fonts::GlyphTypefaceCache::contains_key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_glyph_typeface_cache_contains_key(FerroHandle this, const char* family_name, int64_t family_name_length, bool* out);
@@ -22513,6 +22721,10 @@ FerroStatus ferro_font_family_key_new(FerroHandle source, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_family_key_source(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_base::media::fonts::FontFamilyKey::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_font_family_key_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::media::fonts::FontFamilyLoader::is_font_file`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_family_loader_is_font_file(const char* file_path, int64_t file_path_length, bool* out);
@@ -22537,6 +22749,10 @@ FerroStatus ferro_open_type_tag_parse(const char* tag, int64_t tag_length, Ferro
 // ferro_last_error(). Any thread.
 FerroStatus ferro_open_type_tag_value(FerroHandle this, uint32_t* out);
 
+// Calls `ferroui_base::media::fonts::OpenTypeTag::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_open_type_tag_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::media::fonts::SystemFontCollection::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_system_font_collection_new(FerroHandle platform_impl, FerroHandle* out);
@@ -22549,6 +22765,10 @@ FerroStatus ferro_font_table_error_is_invalid_operation(FerroHandle this, bool* 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_table_error_is_argument_out_of_range(FerroHandle this, bool* out);
 
+// Calls `ferroui_base::media::fonts::tables::FontTableError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_font_table_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::media::fonts::tables::DecyclerException::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_decycler_exception_new(int32_t error_, const char* message, int64_t message_length, FerroHandle* out);
@@ -22560,6 +22780,10 @@ FerroStatus ferro_decycler_exception_error(FerroHandle this, int32_t* out);
 // Calls `ferroui_base::media::fonts::tables::DecyclerException::message`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_decycler_exception_message(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::media::fonts::tables::DecyclerException::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_decycler_exception_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::media::fonts::tables::Encoding::get_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -22642,6 +22866,10 @@ FerroStatus ferro_font_version_to_float(const FerroBaseFontVersion* this, float*
 // Calls `ferroui_base::media::fonts::tables::FontVersion::to_uint32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_version_to_uint32(const FerroBaseFontVersion* this, uint32_t* out);
+
+// Calls `ferroui_base::media::fonts::tables::FontVersion::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_font_version_to_string(const FerroBaseFontVersion* this, char* buffer, int64_t capacity, int64_t* length);
 
 // Returns the constant `ferroui_base::media::fonts::tables::HeadTable::TABLE_NAME` (generated; see `include/ferroui_base.h`). Any thread.
 //
@@ -22756,6 +22984,10 @@ FerroStatus ferro_invalid_font_table_error_message(FerroHandle this, char* buffe
 // Calls `ferroui_base::media::fonts::tables::InvalidFontTableError::table`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_invalid_font_table_error_table(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::media::fonts::tables::InvalidFontTableError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_invalid_font_table_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // The copyright notice. Any thread.
 //
@@ -22928,6 +23160,10 @@ FerroStatus ferro_missing_font_table_error_message(FerroHandle this, char* buffe
 // Calls `ferroui_base::media::fonts::tables::MissingFontTableError::table`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_missing_font_table_error_table(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::media::fonts::tables::MissingFontTableError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_missing_font_table_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Returns the constant `ferroui_base::media::fonts::tables::OS2Table::TABLE_NAME` (generated; see `include/ferroui_base.h`). Any thread.
 //
@@ -24137,6 +24373,10 @@ FerroStatus ferro_glyph_descriptor_is_simple_glyph(FerroHandle this, bool* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_horizontal_glyph_metric_new(uint16_t advance_width, int16_t left_side_bearing, FerroBaseHorizontalGlyphMetric* out);
 
+// Calls `ferroui_base::media::fonts::tables::metrics::HorizontalGlyphMetric::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_horizontal_glyph_metric_to_string(const FerroBaseHorizontalGlyphMetric* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Returns the constant `ferroui_base::media::fonts::tables::metrics::HorizontalMetricsTable::TAG_NAME` (generated; see `include/ferroui_base.h`). Any thread.
 //
 // Calls `ferroui_base::media::fonts::tables::metrics::HorizontalMetricsTable::TAG_NAME`. Returns FERRO_OK, or a negative status with the message in
@@ -25145,6 +25385,10 @@ FerroStatus ferro_text_tab_stop_new(double position, int32_t alignment, int32_t 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_tab_error_message(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_base::media::text_formatting::TextTabError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_tab_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Returns the constant `ferroui_base::media::text_formatting::TextTabStops::MAX_COUNT` (generated; see `include/ferroui_base.h`). Any thread.
 //
 // Calls `ferroui_base::media::text_formatting::TextTabStops::MAX_COUNT`. Returns FERRO_OK, or a negative status with the message in
@@ -25282,9 +25526,17 @@ FerroStatus ferro_font_family_ptr_eq(FerroHandle this, FerroHandle other, bool* 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_family_parse(const char* s, int64_t s_length, FerroHandle* out);
 
+// Calls `ferroui_base::media::FontFamily::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_font_family_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::media::FontFeature::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_feature_parse(const char* s, int64_t s_length, FerroHandle* out);
+
+// Calls `ferroui_base::media::FontFeature::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_font_feature_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Returns the constant `ferroui_base::media::FontManager::FONT_COLLECTION_SCHEME` (generated; see `include/ferroui_base.h`). Any thread.
 //
@@ -25356,9 +25608,17 @@ FerroStatus ferro_font_stretch_from_i32(int32_t value, int32_t* out, bool* prese
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_stretch_try_parse_ignore_case(const char* s, int64_t s_length, int32_t* out, bool* present);
 
+// Calls `ferroui_base::media::FontStretch::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_font_stretch_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::media::FontStyle::try_parse_ignore_case`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_style_try_parse_ignore_case(const char* s, int64_t s_length, int32_t* out, bool* present);
+
+// Calls `ferroui_base::media::FontStyle::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_font_style_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::media::FontVariationAxis::clamp`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -25380,6 +25640,10 @@ FerroStatus ferro_font_variation_design_clamp(FerroHandle this, FerroHandle sett
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_variation_new(FerroHandle tag, double value, FerroHandle* out);
 
+// Calls `ferroui_base::media::FontVariation::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_font_variation_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::media::FontVariationSettings::empty`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_variation_settings_empty(FerroHandle* out);
@@ -25399,6 +25663,10 @@ FerroStatus ferro_font_variation_settings_try_get_value(FerroHandle this, FerroH
 // Calls `ferroui_base::media::FontVariationSettings::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_variation_settings_parse(const char* s, int64_t s_length, FerroHandle* out);
+
+// Calls `ferroui_base::media::FontVariationSettings::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_font_variation_settings_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Specifies a "thin" font weight. Any thread.
 //
@@ -25515,6 +25783,10 @@ FerroStatus ferro_font_weight_value(const FerroBaseFontWeight* this, int32_t* ou
 // Calls `ferroui_base::media::FontWeight::try_parse_ignore_case`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_weight_try_parse_ignore_case(const char* s, int64_t s_length, FerroBaseFontWeight* out, bool* present);
+
+// Calls `ferroui_base::media::FontWeight::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_font_weight_to_string(const FerroBaseFontWeight* this, char* buffer, int64_t capacity, int64_t* length);
 
 // The instance representing "use the font's defaults". Any thread.
 //
@@ -25982,6 +26254,10 @@ FerroStatus ferro_text_collapsing_create_info_new(double width, FerroHandle text
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_leading_prefix_trimming_new(const char* ellipsis, int64_t ellipsis_length, int32_t prefix_length, FerroHandle* out);
 
+// Calls `ferroui_base::media::TextLeadingPrefixTrimming::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_leading_prefix_trimming_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::media::TextPathSegmentEllipsis::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_path_segment_ellipsis_new(const char* ellipsis, int64_t ellipsis_length, double width, FerroHandle text_run_properties, int32_t flow_direction, FerroHandle* out);
@@ -25990,9 +26266,17 @@ FerroStatus ferro_text_path_segment_ellipsis_new(const char* ellipsis, int64_t e
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_path_segment_trimming_new(const char* ellipsis, int64_t ellipsis_length, FerroHandle* out);
 
+// Calls `ferroui_base::media::TextPathSegmentTrimming::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_path_segment_trimming_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::media::TextTrailingTrimming::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_trailing_trimming_new(const char* ellipsis, int64_t ellipsis_length, bool is_word_based, FerroHandle* out);
+
+// Calls `ferroui_base::media::TextTrailingTrimming::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_trailing_trimming_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Returns the constant `ferroui_base::media::FormattedText::DEFAULT_REAL_TO_IDEAL` (generated; see `include/ferroui_base.h`). Any thread.
 //
@@ -26242,6 +26526,10 @@ FerroStatus ferro_markup_assembly_find(const char* name, int64_t name_length, Fe
 // ferro_last_error(). Any thread.
 FerroStatus ferro_markup_assembly_of_module(const char* module_path, int64_t module_path_length, FerroHandle* out);
 
+// Calls `ferroui_base::metadata::MarkupInvokeError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_markup_invoke_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::metadata::MarkupDelegate::action`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_markup_delegate_action(void (*f)(void*), void* f_data, FerroReleaseFn f_release, FerroHandle* out);
@@ -26285,6 +26573,10 @@ FerroStatus ferro_markup_delegate_method(FerroHandle this, FerroHandle* out);
 // Calls `ferroui_base::metadata::MarkupDelegate::declaring_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_markup_delegate_declaring_type(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::metadata::MarkupDelegate::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_markup_delegate_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::metadata::MarkupAttribute::property`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -26456,6 +26748,30 @@ FerroStatus ferro_matrix3x2_invert_or_nan(FerroBaseMatrix3x2 matrix, FerroBaseMa
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix3x2_lerp(FerroBaseMatrix3x2 matrix1, FerroBaseMatrix3x2 matrix2, float amount, FerroBaseMatrix3x2* out);
 
+// Calls `ferroui_base::numerics::Matrix3x2::operator_add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_matrix3x2_operator_add(const FerroBaseMatrix3x2* this, FerroBaseMatrix3x2 rhs, FerroBaseMatrix3x2* out);
+
+// Calls `ferroui_base::numerics::Matrix3x2::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_matrix3x2_operator_sub(const FerroBaseMatrix3x2* this, FerroBaseMatrix3x2 rhs, FerroBaseMatrix3x2* out);
+
+// Calls `ferroui_base::numerics::Matrix3x2::operator_neg`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_matrix3x2_operator_neg(const FerroBaseMatrix3x2* this, FerroBaseMatrix3x2* out);
+
+// Calls `ferroui_base::numerics::Matrix3x2::operator_mul`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_matrix3x2_operator_mul(const FerroBaseMatrix3x2* this, FerroBaseMatrix3x2 rhs, FerroBaseMatrix3x2* out);
+
+// Calls `ferroui_base::numerics::Matrix3x2::operator_mul_f32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_matrix3x2_operator_mul_f32(const FerroBaseMatrix3x2* this, float rhs, FerroBaseMatrix3x2* out);
+
+// Calls `ferroui_base::numerics::Matrix3x2::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_matrix3x2_to_string(const FerroBaseMatrix3x2* this, char* buffer, int64_t capacity, int64_t* length);
+
 // The multiplicative identity matrix. Any thread.
 //
 // Calls `ferroui_base::numerics::Matrix4x4::IDENTITY`. Returns FERRO_OK, or a negative status with the message in
@@ -26570,6 +26886,30 @@ FerroStatus ferro_matrix4x4_lerp(FerroBaseMatrix4x4 matrix1, FerroBaseMatrix4x4 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_transpose(FerroBaseMatrix4x4 matrix, FerroBaseMatrix4x4* out);
 
+// Calls `ferroui_base::numerics::Matrix4x4::operator_add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_matrix4x4_operator_add(const FerroBaseMatrix4x4* this, FerroBaseMatrix4x4 rhs, FerroBaseMatrix4x4* out);
+
+// Calls `ferroui_base::numerics::Matrix4x4::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_matrix4x4_operator_sub(const FerroBaseMatrix4x4* this, FerroBaseMatrix4x4 rhs, FerroBaseMatrix4x4* out);
+
+// Calls `ferroui_base::numerics::Matrix4x4::operator_neg`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_matrix4x4_operator_neg(const FerroBaseMatrix4x4* this, FerroBaseMatrix4x4* out);
+
+// Calls `ferroui_base::numerics::Matrix4x4::operator_mul`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_matrix4x4_operator_mul(const FerroBaseMatrix4x4* this, FerroBaseMatrix4x4 rhs, FerroBaseMatrix4x4* out);
+
+// Calls `ferroui_base::numerics::Matrix4x4::operator_mul_f32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_matrix4x4_operator_mul_f32(const FerroBaseMatrix4x4* this, float rhs, FerroBaseMatrix4x4* out);
+
+// Calls `ferroui_base::numerics::Matrix4x4::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_matrix4x4_to_string(const FerroBaseMatrix4x4* this, char* buffer, int64_t capacity, int64_t* length);
+
 // A quaternion that represents no rotation. Any thread.
 //
 // Calls `ferroui_base::numerics::Quaternion::IDENTITY`. Returns FERRO_OK, or a negative status with the message in
@@ -26641,6 +26981,38 @@ FerroStatus ferro_quaternion_normalize(FerroBaseQuaternion value, FerroBaseQuate
 // Calls `ferroui_base::numerics::Quaternion::slerp`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_quaternion_slerp(FerroBaseQuaternion quaternion1, FerroBaseQuaternion quaternion2, float amount, FerroBaseQuaternion* out);
+
+// Calls `ferroui_base::numerics::Quaternion::operator_add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_quaternion_operator_add(const FerroBaseQuaternion* this, FerroBaseQuaternion rhs, FerroBaseQuaternion* out);
+
+// Calls `ferroui_base::numerics::Quaternion::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_quaternion_operator_sub(const FerroBaseQuaternion* this, FerroBaseQuaternion rhs, FerroBaseQuaternion* out);
+
+// Calls `ferroui_base::numerics::Quaternion::operator_neg`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_quaternion_operator_neg(const FerroBaseQuaternion* this, FerroBaseQuaternion* out);
+
+// Calls `ferroui_base::numerics::Quaternion::operator_mul`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_quaternion_operator_mul(const FerroBaseQuaternion* this, FerroBaseQuaternion rhs, FerroBaseQuaternion* out);
+
+// Calls `ferroui_base::numerics::Quaternion::operator_mul_f32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_quaternion_operator_mul_f32(const FerroBaseQuaternion* this, float rhs, FerroBaseQuaternion* out);
+
+// Calls `ferroui_base::numerics::Quaternion::operator_div`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_quaternion_operator_div(const FerroBaseQuaternion* this, FerroBaseQuaternion rhs, FerroBaseQuaternion* out);
+
+// Calls `ferroui_base::numerics::Quaternion::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_quaternion_to_string(const FerroBaseQuaternion* this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::numerics::InvariantF32::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_invariant_f32_to_string(const FerroBaseInvariantF32* this, char* buffer, int64_t capacity, int64_t* length);
 
 // The vector `(0, 0)`. Any thread.
 //
@@ -26737,6 +27109,38 @@ FerroStatus ferro_vector2_transform_quaternion(FerroBaseVector2 value, FerroBase
 // Calls `ferroui_base::numerics::Vector2::transform_normal`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector2_transform_normal(FerroBaseVector2 normal, FerroBaseMatrix3x2 matrix, FerroBaseVector2* out);
+
+// Calls `ferroui_base::numerics::Vector2::operator_add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector2_operator_add(const FerroBaseVector2* this, FerroBaseVector2 rhs, FerroBaseVector2* out);
+
+// Calls `ferroui_base::numerics::Vector2::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector2_operator_sub(const FerroBaseVector2* this, FerroBaseVector2 rhs, FerroBaseVector2* out);
+
+// Calls `ferroui_base::numerics::Vector2::operator_mul`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector2_operator_mul(const FerroBaseVector2* this, FerroBaseVector2 rhs, FerroBaseVector2* out);
+
+// Calls `ferroui_base::numerics::Vector2::operator_mul_f32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector2_operator_mul_f32(const FerroBaseVector2* this, float rhs, FerroBaseVector2* out);
+
+// Calls `ferroui_base::numerics::Vector2::operator_div`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector2_operator_div(const FerroBaseVector2* this, FerroBaseVector2 rhs, FerroBaseVector2* out);
+
+// Calls `ferroui_base::numerics::Vector2::operator_div_f32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector2_operator_div_f32(const FerroBaseVector2* this, float rhs, FerroBaseVector2* out);
+
+// Calls `ferroui_base::numerics::Vector2::operator_neg`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector2_operator_neg(const FerroBaseVector2* this, FerroBaseVector2* out);
+
+// Calls `ferroui_base::numerics::Vector2::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector2_to_string(const FerroBaseVector2* this, char* buffer, int64_t capacity, int64_t* length);
 
 // The vector `(0, 0, 0)`. Any thread.
 //
@@ -26843,6 +27247,38 @@ FerroStatus ferro_vector3_transform_quaternion(FerroBaseVector3 value, FerroBase
 // Calls `ferroui_base::numerics::Vector3::transform_normal`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_transform_normal(FerroBaseVector3 normal, FerroBaseMatrix4x4 matrix, FerroBaseVector3* out);
+
+// Calls `ferroui_base::numerics::Vector3::operator_add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector3_operator_add(const FerroBaseVector3* this, FerroBaseVector3 rhs, FerroBaseVector3* out);
+
+// Calls `ferroui_base::numerics::Vector3::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector3_operator_sub(const FerroBaseVector3* this, FerroBaseVector3 rhs, FerroBaseVector3* out);
+
+// Calls `ferroui_base::numerics::Vector3::operator_mul`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector3_operator_mul(const FerroBaseVector3* this, FerroBaseVector3 rhs, FerroBaseVector3* out);
+
+// Calls `ferroui_base::numerics::Vector3::operator_mul_f32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector3_operator_mul_f32(const FerroBaseVector3* this, float rhs, FerroBaseVector3* out);
+
+// Calls `ferroui_base::numerics::Vector3::operator_div`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector3_operator_div(const FerroBaseVector3* this, FerroBaseVector3 rhs, FerroBaseVector3* out);
+
+// Calls `ferroui_base::numerics::Vector3::operator_div_f32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector3_operator_div_f32(const FerroBaseVector3* this, float rhs, FerroBaseVector3* out);
+
+// Calls `ferroui_base::numerics::Vector3::operator_neg`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector3_operator_neg(const FerroBaseVector3* this, FerroBaseVector3* out);
+
+// Calls `ferroui_base::numerics::Vector3::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector3_to_string(const FerroBaseVector3* this, char* buffer, int64_t capacity, int64_t* length);
 
 // The vector `(0, 0, 0, 0)`. Any thread.
 //
@@ -26955,6 +27391,46 @@ FerroStatus ferro_vector4_transform_vector3(FerroBaseVector3 position, FerroBase
 // Calls `ferroui_base::numerics::Vector4::transform_vector2`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_transform_vector2(FerroBaseVector2 position, FerroBaseMatrix4x4 matrix, FerroBaseVector4* out);
+
+// Calls `ferroui_base::numerics::Vector4::operator_add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector4_operator_add(const FerroBaseVector4* this, FerroBaseVector4 rhs, FerroBaseVector4* out);
+
+// Calls `ferroui_base::numerics::Vector4::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector4_operator_sub(const FerroBaseVector4* this, FerroBaseVector4 rhs, FerroBaseVector4* out);
+
+// Calls `ferroui_base::numerics::Vector4::operator_mul`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector4_operator_mul(const FerroBaseVector4* this, FerroBaseVector4 rhs, FerroBaseVector4* out);
+
+// Calls `ferroui_base::numerics::Vector4::operator_mul_f32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector4_operator_mul_f32(const FerroBaseVector4* this, float rhs, FerroBaseVector4* out);
+
+// Calls `ferroui_base::numerics::Vector4::operator_div`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector4_operator_div(const FerroBaseVector4* this, FerroBaseVector4 rhs, FerroBaseVector4* out);
+
+// Calls `ferroui_base::numerics::Vector4::operator_div_f32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector4_operator_div_f32(const FerroBaseVector4* this, float rhs, FerroBaseVector4* out);
+
+// Calls `ferroui_base::numerics::Vector4::operator_neg`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector4_operator_neg(const FerroBaseVector4* this, FerroBaseVector4* out);
+
+// Calls `ferroui_base::numerics::Vector4::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector4_to_string(const FerroBaseVector4* this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::PlatformGraphicsContextLostError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_graphics_context_lost_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::RenderTargetError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_render_target_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Returns the constant `ferroui_base::platform::PlatformRenderTargetState::READY` (generated; see `include/ferroui_base.h`). Any thread.
 //
@@ -27088,6 +27564,10 @@ FerroStatus ferro_ltrb_rect_union(const FerroBaseLtrbRect* this, FerroBaseLtrbRe
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ltrb_rect_contains_rect(const FerroBaseLtrbRect* this, FerroBaseLtrbRect rect, bool* out);
 
+// Calls `ferroui_base::platform::LtrbRect::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ltrb_rect_to_string(const FerroBaseLtrbRect* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::platform::LtrbPixelRect::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ltrb_pixel_rect_new(int32_t left, int32_t top, int32_t right, int32_t bottom, FerroBaseLtrbPixelRect* out);
@@ -27167,6 +27647,10 @@ FerroStatus ferro_pixel_format_bits_per_pixel(FerroHandle this, uint32_t* out);
 // Calls `ferroui_base::platform::PixelFormat::has_alpha`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_format_has_alpha(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::PixelFormat::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_format_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Returns the constant `ferroui_base::platform::PixelFormats::RGB565` (generated; see `include/ferroui_base.h`). Any thread.
 //
@@ -27603,6 +28087,10 @@ FerroStatus ferro_platform_color_values_is_high_contrast(FerroHandle this, bool*
 // ferro_last_error(). Any thread.
 FerroStatus ferro_platform_handle_new(int64_t handle, bool has_descriptor, const char* descriptor, int64_t descriptor_length, FerroHandle* out);
 
+// Calls `ferroui_base::platform::PlatformHandle::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_handle_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::platform::AssetLoader::set_default_assembly`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_asset_loader_set_default_assembly(FerroHandle assembly);
@@ -27622,6 +28110,10 @@ FerroStatus ferro_asset_assembly_new(const char* name, int64_t name_length, Ferr
 // Calls `ferroui_base::platform::AssetAssembly::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_asset_assembly_name(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::AssetAssembly::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_asset_assembly_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::platform::EffectRasterRegion::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -27942,6 +28434,10 @@ FerroStatus ferro_app_notification_builder_set_group(FerroHandle this, const cha
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_builder_build_notification(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_base::platform::notifications::AppNotificationError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_app_notification_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::platform::notifications::AppNotificationActivatedEventArgs::argument`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_activated_event_args_argument(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
@@ -28062,6 +28558,10 @@ FerroStatus ferro_jump_list_item_set_group_name(FerroHandle this, const char* gr
 // ferro_last_error(). Any thread.
 FerroStatus ferro_jump_list_item_with_group_name(FerroHandle this, const char* group_name, int64_t group_name_length, FerroHandle* out);
 
+// Calls `ferroui_base::platform::jump_list::JumpListError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_jump_list_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::platform::jump_list::JumpListItemInvokedEventArgs::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_jump_list_item_invoked_event_args_new(const char* arguments, int64_t arguments_length, FerroHandle* out);
@@ -28125,6 +28625,10 @@ FerroStatus ferro_file_picker_file_type_new(bool has_name, const char* name, int
 // Calls `ferroui_base::platform::storage::FilePickerFileType::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_file_picker_file_type_name(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::platform::storage::FilePickerFileType::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_file_picker_file_type_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::platform::storage::FilePickerFileTypes::all`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -28494,6 +28998,10 @@ FerroStatus ferro_web_resource_payload_is_cacheable(FerroHandle this, bool* out)
 // ferro_last_error(). Any thread.
 FerroStatus ferro_web_resource_payload_to_stream(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_base::platform::WebResourceError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_resource_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::reactive::CompositeDisposable::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_composite_disposable_new(FerroHandle* out);
@@ -28633,6 +29141,10 @@ FerroStatus ferro_frame_mailbox_latest(FerroHandle this, FerroHandle* out);
 // Calls `ferroui_base::rendering::composition::frames::FrameMailbox::clear`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_frame_mailbox_clear(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::frames::FrameError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_frame_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::rendering::composition::frames::FrameMetadata::validate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -30159,6 +30671,10 @@ FerroStatus ferro_server_composition_simple_pen_set_miter_limit(FerroHandle this
 // ferro_last_error(). Any thread.
 FerroStatus ferro_server_composition_simple_pen_set_thickness(FerroHandle this, double value);
 
+// Calls `ferroui_base::rendering::composition::CompositionEffectFactoryError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_effect_factory_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::rendering::composition::CompositionEffectFactory::compositor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_composition_effect_factory_compositor(FerroHandle this, FerroHandle* out);
@@ -30383,6 +30899,10 @@ FerroStatus ferro_expression_parse(const char* expression, int64_t expression_le
 // ferro_last_error(). Any thread.
 FerroStatus ferro_expression_operator_name(int32_t t, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_base::rendering::composition::expressions::Expression::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_expression_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Returns the constant `ferroui_base::rendering::composition::expressions::ExpressionKeywords::STARTING_VALUE` (generated; see `include/ferroui_base.h`). Any thread.
 //
 // Calls `ferroui_base::rendering::composition::expressions::ExpressionKeywords::STARTING_VALUE`. Returns FERRO_OK, or a negative status with the message in
@@ -30429,29 +30949,61 @@ FerroStatus ferro_expression_keywords_target(char* buffer, int64_t capacity, int
 // ferro_last_error(). Any thread.
 FerroStatus ferro_conditional_expression_new(FerroHandle condition, FerroHandle true_part, FerroHandle false_part, FerroHandle* out);
 
+// Calls `ferroui_base::rendering::composition::expressions::ConditionalExpression::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_conditional_expression_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::rendering::composition::expressions::ConstantExpression::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_constant_expression_new(float constant, FerroBaseConstantExpression* out);
+
+// Calls `ferroui_base::rendering::composition::expressions::ConstantExpression::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_constant_expression_to_string(const FerroBaseConstantExpression* this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::rendering::composition::expressions::FunctionCallExpression::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_function_call_expression_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::rendering::composition::expressions::MemberAccessExpression::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_member_access_expression_new(FerroHandle target_, const char* member, int64_t member_length, FerroHandle* out);
 
+// Calls `ferroui_base::rendering::composition::expressions::MemberAccessExpression::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_member_access_expression_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::rendering::composition::expressions::ParameterExpression::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_parameter_expression_new(const char* name, int64_t name_length, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::expressions::ParameterExpression::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_parameter_expression_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::rendering::composition::expressions::KeywordExpression::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_keyword_expression_new(int32_t keyword, FerroBaseKeywordExpression* out);
 
+// Calls `ferroui_base::rendering::composition::expressions::KeywordExpression::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_keyword_expression_to_string(const FerroBaseKeywordExpression* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::rendering::composition::expressions::UnaryExpression::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_unary_expression_new(FerroHandle parameter, int32_t expression_type, FerroHandle* out);
 
+// Calls `ferroui_base::rendering::composition::expressions::UnaryExpression::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_unary_expression_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::rendering::composition::expressions::BinaryExpression::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_binary_expression_new(FerroHandle left, FerroHandle right, int32_t expression_type, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::expressions::BinaryExpression::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_binary_expression_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::rendering::composition::expressions::ExpressionParseError::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -30464,6 +31016,10 @@ FerroStatus ferro_expression_parse_error_message(FerroHandle this, char* buffer,
 // Calls `ferroui_base::rendering::composition::expressions::ExpressionParseError::position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_expression_parse_error_position(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::rendering::composition::expressions::ExpressionParseError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_expression_parse_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::rendering::composition::expressions::ExpressionParser::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -30528,6 +31084,34 @@ FerroStatus ferro_expression_variant_and(FerroHandle this, FerroHandle right, Fe
 // Calls `ferroui_base::rendering::composition::expressions::ExpressionVariant::or`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_expression_variant_or(FerroHandle this, FerroHandle right, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::expressions::ExpressionVariant::operator_add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_expression_variant_operator_add(FerroHandle this, FerroHandle rhs, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::expressions::ExpressionVariant::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_expression_variant_operator_sub(FerroHandle this, FerroHandle rhs, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::expressions::ExpressionVariant::operator_neg`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_expression_variant_operator_neg(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::expressions::ExpressionVariant::operator_mul`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_expression_variant_operator_mul(FerroHandle this, FerroHandle rhs, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::expressions::ExpressionVariant::operator_div`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_expression_variant_operator_div(FerroHandle this, FerroHandle rhs, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::expressions::ExpressionVariant::operator_rem`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_expression_variant_operator_rem(FerroHandle this, FerroHandle rhs, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::expressions::ExpressionVariant::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_expression_variant_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::rendering::composition::generated::AmbientLightProps::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -35681,6 +36265,10 @@ FerroStatus ferro_server_composition_draw_list_visual_new(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_server_composition_draw_list_visual_render_commands(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_base::rendering::composition::server::DrawingSurfaceUpdateError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drawing_surface_update_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::rendering::composition::server::ServerCompositionDrawingSurface::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_server_composition_drawing_surface_new(FerroHandle compositor, FerroHandle* out);
@@ -38884,6 +39472,10 @@ FerroStatus ferro_compositor_unit_test_is_registered_for_serialization(FerroHand
 // ferro_last_error(). Any thread.
 FerroStatus ferro_compositor_try_get_default_compositor(FerroHandle* out);
 
+// Calls `ferroui_base::rendering::composition::CompositionVisualSnapshotError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_visual_snapshot_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::rendering::composition::CompositionBitmapInterpolationMode::to_bitmap_interpolation_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_composition_bitmap_interpolation_mode_to_bitmap_interpolation_mode(int32_t this, int32_t* out);
@@ -39398,6 +39990,10 @@ FerroStatus ferro_selector_match(FerroHandle this, FerroHandle control, FerroHan
 // ferro_last_error(). Any thread.
 FerroStatus ferro_selector_to_string_with_owner(FerroHandle this, FerroHandle owner, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_base::styling::Selector::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_selector_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // A selector match with the result of [`SelectorMatchResult::NeverThisType`]. Any thread.
 //
 // Calls `ferroui_base::styling::SelectorMatch::NEVER_THIS_TYPE`. Returns FERRO_OK, or a negative status with the message in
@@ -39437,6 +40033,10 @@ FerroStatus ferro_selector_match_result(FerroHandle this, int32_t* out);
 // Calls `ferroui_base::styling::SelectorMatch::and`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_selector_match_and(FerroHandle this, FerroHandle other, FerroHandle* out);
+
+// Calls `ferroui_base::styling::SelectorMatch::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_selector_match_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::styling::Selectors::child`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -39602,6 +40202,10 @@ FerroStatus ferro_setter_set_value(FerroHandle this, FerroHandle value);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_setter_set_setter_value(FerroHandle this, FerroHandle value, FerroHandle boxed);
 
+// Calls `ferroui_base::styling::Setter::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_setter_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::styling::TargetPropertyPath::empty`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_target_property_path_empty(FerroHandle* out);
@@ -39730,6 +40334,10 @@ FerroStatus ferro_style_children_remove_at(FerroHandle this, int64_t index);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_style_children_clear(FerroHandle this);
 
+// Calls `ferroui_base::styling::DuplicateSetterError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_duplicate_setter_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::styling::StyleQueries::width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_style_queries_width(FerroHandle previous, int32_t operator, double value, FerroHandle* out);
@@ -39753,6 +40361,10 @@ FerroStatus ferro_style_query_match(FerroHandle this, FerroHandle control, Ferro
 // Calls `ferroui_base::styling::StyleQuery::to_string_with_owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_style_query_to_string_with_owner(FerroHandle this, FerroHandle owner, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::styling::StyleQuery::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_style_query_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::styling::Styles::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -39874,6 +40486,14 @@ FerroStatus ferro_theme_variant_register_theme_variant_root_type(FerroHandle typ
 // ferro_last_error(). Any thread.
 FerroStatus ferro_theme_variant_to_platform_theme_variant(FerroHandle theme_variant, int32_t* out, bool* present);
 
+// Calls `ferroui_base::styling::ThemeVariant::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_theme_variant_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::styling::ThemeVariantParseError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_theme_variant_parse_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::threading::Dispatcher::supports_run_loops`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dispatcher_supports_run_loops(FerroHandle this, bool* out);
@@ -39909,6 +40529,10 @@ FerroStatus ferro_dispatcher_frame_continue(FerroHandle this, bool* out);
 // Calls `ferroui_base::threading::DispatcherFrame::set_continue`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dispatcher_frame_set_continue(FerroHandle this, bool value);
+
+// Calls `ferroui_base::threading::DispatcherInvokeError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dispatcher_invoke_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::threading::Dispatcher::post_local`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -40072,6 +40696,14 @@ FerroStatus ferro_dispatcher_priority_from_value(int32_t value, FerroHandle* out
 // Calls `ferroui_base::threading::DispatcherPriority::validate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dispatcher_priority_validate(FerroHandle priority, const char* parameter_name, int64_t parameter_name_length);
+
+// Calls `ferroui_base::threading::DispatcherPriorityOutOfRangeError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dispatcher_priority_out_of_range_error_to_string(const FerroBaseDispatcherPriorityOutOfRangeError* this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::threading::DispatcherPriority::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dispatcher_priority_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::threading::Dispatcher::foreground_executor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -40365,6 +40997,10 @@ FerroStatus ferro_spring_solver_from_natural_frequency(double wn, double zeta, d
 // ferro_last_error(). Any thread.
 FerroStatus ferro_spring_solver_solve(FerroHandle this, double t, double* out);
 
+// Calls `ferroui_base::utilities::UriFormatError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_uri_format_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::utilities::Uri::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_uri_new(const char* uri_string, int64_t uri_string_length, int32_t kind, FerroHandle* out);
@@ -40413,6 +41049,14 @@ FerroStatus ferro_uri_local_path(FerroHandle this, char* buffer, int64_t capacit
 // ferro_last_error(). Any thread.
 FerroStatus ferro_uri_ensure_absolute(FerroHandle this, FerroHandle base_uri, FerroHandle* out);
 
+// Calls `ferroui_base::utilities::Uri::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_uri_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::utilities::UriToUrlError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_uri_to_url_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::utilities::UriRef::is_relative`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_uri_ref_is_relative(FerroHandle this, bool* out);
@@ -40420,6 +41064,10 @@ FerroStatus ferro_uri_ref_is_relative(FerroHandle this, bool* out);
 // Calls `ferroui_base::utilities::UriRef::without_fragment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_uri_ref_without_fragment(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::utilities::UriRef::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_uri_ref_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::utilities::DisposableLock::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -40518,6 +41166,10 @@ FerroStatus ferro_culture_info_text_info(FerroHandle this, FerroHandle* out);
 // Calls `ferroui_base::utilities::CultureInfo::number_format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_culture_info_number_format(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::utilities::CultureInfo::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_culture_info_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::utilities::CultureInfo::current_formatting`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -40756,6 +41408,26 @@ FerroStatus ferro_date_time_to_local_time(FerroHandle this, FerroHandle* out);
 // Calls `ferroui_base::utilities::DateTime::to_string_with`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_date_time_to_string_with(FerroHandle this, const char* format, int64_t format_length, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::utilities::DateTime::operator_add_signed_duration`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_date_time_operator_add_signed_duration(FerroHandle this, FerroHandle rhs, FerroHandle* out);
+
+// Calls `ferroui_base::utilities::DateTime::operator_sub_signed_duration`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_date_time_operator_sub_signed_duration(FerroHandle this, FerroHandle rhs, FerroHandle* out);
+
+// Calls `ferroui_base::utilities::DateTime::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_date_time_operator_sub(FerroHandle this, FerroHandle rhs, FerroHandle* out);
+
+// Calls `ferroui_base::utilities::DateTime::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_date_time_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::utilities::SystemTimeRangeError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_system_time_range_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::utilities::DateTimeFormatInfo::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -41083,11 +41755,21 @@ FerroStatus ferro_date_time_offset_equals_exact(FerroHandle this, FerroHandle ot
 // ferro_last_error(). Any thread.
 FerroStatus ferro_date_time_offset_to_string_with(FerroHandle this, const char* format, int64_t format_length, char* buffer, int64_t capacity, int64_t* length);
 
-// The seven days, starting with Sunday. Any thread.
-//
-// Calls `ferroui_base::utilities::DayOfWeek::ALL`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_base::utilities::DateTimeOffset::operator_add_signed_duration`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_day_of_week_all(int32_t* buffer, int64_t capacity, int64_t* count);
+FerroStatus ferro_date_time_offset_operator_add_signed_duration(FerroHandle this, FerroHandle rhs, FerroHandle* out);
+
+// Calls `ferroui_base::utilities::DateTimeOffset::operator_sub_signed_duration`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_date_time_offset_operator_sub_signed_duration(FerroHandle this, FerroHandle rhs, FerroHandle* out);
+
+// Calls `ferroui_base::utilities::DateTimeOffset::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_date_time_offset_operator_sub(FerroHandle this, FerroHandle rhs, FerroHandle* out);
+
+// Calls `ferroui_base::utilities::DateTimeOffset::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_date_time_offset_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::utilities::DayOfWeek::from_i32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -41100,6 +41782,10 @@ FerroStatus ferro_day_of_week_to_i32(int32_t this, int32_t* out);
 // Calls `ferroui_base::utilities::DayOfWeek::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_day_of_week_name(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::utilities::DayOfWeek::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_day_of_week_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::utilities::GregorianCalendar::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -41291,6 +41977,18 @@ FerroStatus ferro_decimal_to_string_with(FerroHandle this, const char* format, i
 // ferro_last_error(). Any thread.
 FerroStatus ferro_decimal_to_string_provider(FerroHandle this, FerroHandle provider, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_base::utilities::Decimal::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_decimal_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::utilities::Decimal::operator_neg`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_decimal_operator_neg(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::utilities::NumberParseError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_number_parse_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::utilities::NumberFormatInfo::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_number_format_info_new(FerroHandle* out);
@@ -41310,6 +42008,10 @@ FerroStatus ferro_transformed_bounds_new(FerroBaseRect bounds, FerroBaseRect cli
 // Calls `ferroui_base::visual_tree::TransformedBounds::contains`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_transformed_bounds_contains(const FerroBaseTransformedBounds* this, FerroBasePoint point, bool* out);
+
+// Calls `ferroui_base::visual_tree::TransformedBounds::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_transformed_bounds_to_string(const FerroBaseTransformedBounds* this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::Visual::calculate_distance_from_ancestor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -41455,6 +42157,10 @@ FerroStatus ferro_ferro_internal_error_new(const char* message, int64_t message_
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ferro_internal_error_message(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_base::FerroInternalError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_internal_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::FerroLocator::current`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ferro_locator_current(FerroHandle* out);
@@ -41561,6 +42267,14 @@ FerroStatus ferro_ferro_object_remove_property_changed_handler(FerroHandle this,
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ferro_object_property_changed_subscriber_count(FerroHandle this, int64_t* out);
 
+// Calls `ferroui_base::UnsetValueType::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_unset_value_type_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::DoNothingType::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_do_nothing_type_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::PropertyChangedObservable::has_observers`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_property_changed_observable_has_observers(FerroHandle this, bool* out);
@@ -41632,6 +42346,10 @@ FerroStatus ferro_ferro_property_unregister(FerroHandle this, FerroHandle type_)
 // Calls `ferroui_base::FerroProperty::unset_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ferro_property_unset_value(FerroHandle* out);
+
+// Calls `ferroui_base::FerroProperty::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_property_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::OwnedFerroPropertyChangedEventArgs::sender`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -41708,6 +42426,10 @@ FerroStatus ferro_ferro_property_registry_is_registered(FerroHandle this, FerroH
 // Calls `ferroui_base::FerroPropertyRegistry::is_registered_for`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ferro_property_registry_is_registered_for(FerroHandle this, FerroHandle o, FerroHandle property, bool* out);
+
+// Calls `ferroui_base::InitializationError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_initialization_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::media::Rotate3DTransform::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -42013,6 +42735,10 @@ FerroStatus ferro_type_info_is_assignable_from(FerroHandle this, FerroHandle oth
 // ferro_last_error(). Any thread.
 FerroStatus ferro_type_info_is_subclass_of(FerroHandle this, FerroHandle other, bool* out);
 
+// Calls `ferroui_base::TypeInfo::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_type_info_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::TypeNotFound::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_type_not_found_new(const char* name, int64_t name_length, FerroHandle* out);
@@ -42020,6 +42746,10 @@ FerroStatus ferro_type_not_found_new(const char* name, int64_t name_length, Ferr
 // Calls `ferroui_base::TypeNotFound::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_type_not_found_name(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::TypeNotFound::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_type_not_found_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::Visual::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -42487,6 +43217,10 @@ FerroStatus ferro_corner_radius_equals(const FerroBaseCornerRadius* this, FerroB
 // ferro_last_error(). Any thread.
 FerroStatus ferro_corner_radius_parse(const char* s, int64_t s_length, FerroBaseCornerRadius* out);
 
+// Calls `ferroui_base::CornerRadius::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_corner_radius_to_string(const FerroBaseCornerRadius* this, char* buffer, int64_t capacity, int64_t* length);
+
 // A multiplicative identity matrix. Any thread.
 //
 // Calls `ferroui_base::Matrix::IDENTITY`. Returns FERRO_OK, or a negative status with the message in
@@ -42581,6 +43315,18 @@ FerroStatus ferro_matrix_parse(const char* s, int64_t s_length, FerroBaseMatrix*
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_try_decompose_transform(FerroBaseMatrix matrix, FerroBaseMatrixDecomposed* out, bool* present);
 
+// Calls `ferroui_base::Matrix::operator_mul`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_matrix_operator_mul(const FerroBaseMatrix* this, FerroBaseMatrix rhs, FerroBaseMatrix* out);
+
+// Calls `ferroui_base::Matrix::operator_neg`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_matrix_operator_neg(const FerroBaseMatrix* this, FerroBaseMatrix* out);
+
+// Calls `ferroui_base::Matrix::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_matrix_to_string(const FerroBaseMatrix* this, char* buffer, int64_t capacity, int64_t* length);
+
 // A point representing 0,0. Any thread.
 //
 // Calls `ferroui_base::PixelPoint::ORIGIN`. Returns FERRO_OK, or a negative status with the message in
@@ -42638,6 +43384,26 @@ FerroStatus ferro_pixel_point_from_point_with_dpi(FerroBasePoint point, double d
 // Calls `ferroui_base::PixelPoint::from_point_with_dpi_vector`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_point_from_point_with_dpi_vector(FerroBasePoint point, FerroBaseVector dpi, FerroBasePixelPoint* out);
+
+// Calls `ferroui_base::PixelPoint::operator_add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_point_operator_add(const FerroBasePixelPoint* this, FerroBasePixelPoint rhs, FerroBasePixelPoint* out);
+
+// Calls `ferroui_base::PixelPoint::operator_add_pixel_vector`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_point_operator_add_pixel_vector(const FerroBasePixelPoint* this, FerroBasePixelVector rhs, FerroBasePixelPoint* out);
+
+// Calls `ferroui_base::PixelPoint::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_point_operator_sub(const FerroBasePixelPoint* this, FerroBasePixelPoint rhs, FerroBasePixelPoint* out);
+
+// Calls `ferroui_base::PixelPoint::operator_sub_pixel_vector`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_point_operator_sub_pixel_vector(const FerroBasePixelPoint* this, FerroBasePixelVector rhs, FerroBasePixelPoint* out);
+
+// Calls `ferroui_base::PixelPoint::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_point_to_string(const FerroBasePixelPoint* this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::PixelRect::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -42779,6 +43545,10 @@ FerroStatus ferro_pixel_rect_from_rect_with_dpi_vector(FerroBaseRect rect, Ferro
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_parse(const char* s, int64_t s_length, FerroBasePixelRect* out);
 
+// Calls `ferroui_base::PixelRect::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_rect_to_string(const FerroBasePixelRect* this, char* buffer, int64_t capacity, int64_t* length);
+
 // A size representing zero. Any thread.
 //
 // Calls `ferroui_base::PixelSize::EMPTY`. Returns FERRO_OK, or a negative status with the message in
@@ -42849,6 +43619,10 @@ FerroStatus ferro_pixel_size_from_size_with_dpi(FerroBaseSize size, double dpi, 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_size_from_size_with_dpi_vector(FerroBaseSize size, FerroBaseVector dpi, FerroBasePixelSize* out);
 
+// Calls `ferroui_base::PixelSize::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_size_to_string(const FerroBasePixelSize* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::PixelVector::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_vector_new(int32_t x, int32_t y, FerroBasePixelVector* out);
@@ -42872,6 +43646,34 @@ FerroStatus ferro_pixel_vector_with_x(const FerroBasePixelVector* this, int32_t 
 // Calls `ferroui_base::PixelVector::with_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_vector_with_y(const FerroBasePixelVector* this, int32_t y, FerroBasePixelVector* out);
+
+// Calls `ferroui_base::PixelVector::operator_mul`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_vector_operator_mul(const FerroBasePixelVector* this, FerroBasePixelVector rhs, int32_t* out);
+
+// Calls `ferroui_base::PixelVector::operator_mul_i32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_vector_operator_mul_i32(const FerroBasePixelVector* this, int32_t rhs, FerroBasePixelVector* out);
+
+// Calls `ferroui_base::PixelVector::operator_div_i32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_vector_operator_div_i32(const FerroBasePixelVector* this, int32_t rhs, FerroBasePixelVector* out);
+
+// Calls `ferroui_base::PixelVector::operator_neg`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_vector_operator_neg(const FerroBasePixelVector* this, FerroBasePixelVector* out);
+
+// Calls `ferroui_base::PixelVector::operator_add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_vector_operator_add(const FerroBasePixelVector* this, FerroBasePixelVector rhs, FerroBasePixelVector* out);
+
+// Calls `ferroui_base::PixelVector::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_vector_operator_sub(const FerroBasePixelVector* this, FerroBasePixelVector rhs, FerroBasePixelVector* out);
+
+// Calls `ferroui_base::PixelVector::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pixel_vector_to_string(const FerroBasePixelVector* this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::Point::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -42908,6 +43710,42 @@ FerroStatus ferro_point_with_y(const FerroBasePoint* this, double y, FerroBasePo
 // Calls `ferroui_base::Point::deconstruct`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_point_deconstruct(const FerroBasePoint* this, double* out, double* out_);
+
+// Calls `ferroui_base::Point::operator_neg`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_point_operator_neg(const FerroBasePoint* this, FerroBasePoint* out);
+
+// Calls `ferroui_base::Point::operator_add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_point_operator_add(const FerroBasePoint* this, FerroBasePoint rhs, FerroBasePoint* out);
+
+// Calls `ferroui_base::Point::operator_add_vector`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_point_operator_add_vector(const FerroBasePoint* this, FerroBaseVector rhs, FerroBasePoint* out);
+
+// Calls `ferroui_base::Point::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_point_operator_sub(const FerroBasePoint* this, FerroBasePoint rhs, FerroBasePoint* out);
+
+// Calls `ferroui_base::Point::operator_sub_vector`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_point_operator_sub_vector(const FerroBasePoint* this, FerroBaseVector rhs, FerroBasePoint* out);
+
+// Calls `ferroui_base::Point::operator_mul_f64`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_point_operator_mul_f64(const FerroBasePoint* this, double rhs, FerroBasePoint* out);
+
+// Calls `ferroui_base::Point::operator_div_f64`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_point_operator_div_f64(const FerroBasePoint* this, double rhs, FerroBasePoint* out);
+
+// Calls `ferroui_base::Point::operator_mul_matrix`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_point_operator_mul_matrix(const FerroBasePoint* this, FerroBaseMatrix rhs, FerroBasePoint* out);
+
+// Calls `ferroui_base::Point::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_point_to_string(const FerroBasePoint* this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::Rect::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -43057,6 +43895,22 @@ FerroStatus ferro_rect_parse(const char* s, int64_t s_length, FerroBaseRect* out
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_is_empty(const FerroBaseRect* this, bool* out);
 
+// Calls `ferroui_base::Rect::operator_mul_vector`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_rect_operator_mul_vector(const FerroBaseRect* this, FerroBaseVector rhs, FerroBaseRect* out);
+
+// Calls `ferroui_base::Rect::operator_mul_f64`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_rect_operator_mul_f64(const FerroBaseRect* this, double rhs, FerroBaseRect* out);
+
+// Calls `ferroui_base::Rect::operator_div_vector`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_rect_operator_div_vector(const FerroBaseRect* this, FerroBaseVector rhs, FerroBaseRect* out);
+
+// Calls `ferroui_base::Rect::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_rect_to_string(const FerroBaseRect* this, char* buffer, int64_t capacity, int64_t* length);
+
 // A point at the top left of the containing element. Any thread.
 //
 // Calls `ferroui_base::RelativePoint::TOP_LEFT`. Returns FERRO_OK, or a negative status with the message in
@@ -43098,6 +43952,10 @@ FerroStatus ferro_relative_point_to_pixels_rect(const FerroBaseRelativePoint* th
 // Calls `ferroui_base::RelativePoint::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_point_parse(const char* s, int64_t s_length, FerroBaseRelativePoint* out);
+
+// Calls `ferroui_base::RelativePoint::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_relative_point_to_string(const FerroBaseRelativePoint* this, char* buffer, int64_t capacity, int64_t* length);
 
 // A rectangle that represents 100% of an area. Any thread.
 //
@@ -43175,6 +44033,10 @@ FerroStatus ferro_relative_scalar_to_value(const FerroBaseRelativeScalar* this, 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_scalar_parse(const char* s, int64_t s_length, FerroBaseRelativeScalar* out);
 
+// Calls `ferroui_base::RelativeScalar::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_relative_scalar_to_string(const FerroBaseRelativeScalar* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::RenderTargetCorruptedError::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_target_corrupted_error_new(FerroHandle* out);
@@ -43187,6 +44049,10 @@ FerroStatus ferro_render_target_corrupted_error_new_with_message(const char* mes
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_target_corrupted_error_message(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_base::RenderTargetCorruptedError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_render_target_corrupted_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::RenderTargetNotReadyError::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_target_not_ready_error_new(FerroHandle* out);
@@ -43198,6 +44064,10 @@ FerroStatus ferro_render_target_not_ready_error_new_with_message(const char* mes
 // Calls `ferroui_base::RenderTargetNotReadyError::message`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_target_not_ready_error_message(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::RenderTargetNotReadyError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_render_target_not_ready_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::RoundedRect::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -43305,6 +44175,38 @@ FerroStatus ferro_size_with_height(const FerroBaseSize* this, double height, Fer
 // ferro_last_error(). Any thread.
 FerroStatus ferro_size_deconstruct(const FerroBaseSize* this, double* out, double* out_);
 
+// Calls `ferroui_base::Size::operator_mul_vector`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_size_operator_mul_vector(const FerroBaseSize* this, FerroBaseVector rhs, FerroBaseSize* out);
+
+// Calls `ferroui_base::Size::operator_div_vector`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_size_operator_div_vector(const FerroBaseSize* this, FerroBaseVector rhs, FerroBaseSize* out);
+
+// Calls `ferroui_base::Size::operator_div`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_size_operator_div(const FerroBaseSize* this, FerroBaseSize rhs, FerroBaseVector* out);
+
+// Calls `ferroui_base::Size::operator_mul_f64`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_size_operator_mul_f64(const FerroBaseSize* this, double rhs, FerroBaseSize* out);
+
+// Calls `ferroui_base::Size::operator_div_f64`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_size_operator_div_f64(const FerroBaseSize* this, double rhs, FerroBaseSize* out);
+
+// Calls `ferroui_base::Size::operator_add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_size_operator_add(const FerroBaseSize* this, FerroBaseSize rhs, FerroBaseSize* out);
+
+// Calls `ferroui_base::Size::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_size_operator_sub(const FerroBaseSize* this, FerroBaseSize rhs, FerroBaseSize* out);
+
+// Calls `ferroui_base::Size::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_size_to_string(const FerroBaseSize* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::Thickness::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_thickness_new(double left, double top, double right, double bottom, FerroBaseThickness* out);
@@ -43332,6 +44234,30 @@ FerroStatus ferro_thickness_equals(const FerroBaseThickness* this, FerroBaseThic
 // Calls `ferroui_base::Thickness::deconstruct`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_thickness_deconstruct(const FerroBaseThickness* this, double* out, double* out_, double* out__, double* out___);
+
+// Calls `ferroui_base::Thickness::operator_add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_thickness_operator_add(const FerroBaseThickness* this, FerroBaseThickness rhs, FerroBaseThickness* out);
+
+// Calls `ferroui_base::Thickness::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_thickness_operator_sub(const FerroBaseThickness* this, FerroBaseThickness rhs, FerroBaseThickness* out);
+
+// Calls `ferroui_base::Thickness::operator_mul_f64`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_thickness_operator_mul_f64(const FerroBaseThickness* this, double rhs, FerroBaseThickness* out);
+
+// Calls `ferroui_base::Size::operator_add_thickness`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_size_operator_add_thickness(const FerroBaseSize* this, FerroBaseThickness rhs, FerroBaseSize* out);
+
+// Calls `ferroui_base::Size::operator_sub_thickness`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_size_operator_sub_thickness(const FerroBaseSize* this, FerroBaseThickness rhs, FerroBaseSize* out);
+
+// Calls `ferroui_base::Thickness::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_thickness_to_string(const FerroBaseThickness* this, char* buffer, int64_t capacity, int64_t* length);
 
 // Smallest value such that `1.0 + DOUBLE_EPSILON != 1.0`. Any thread.
 //
@@ -43557,6 +44483,14 @@ FerroStatus ferro_number_parse_flags_contains(FerroHandle this, FerroHandle othe
 // ferro_last_error(). Any thread.
 FerroStatus ferro_number_parse_flags_union(FerroHandle this, FerroHandle other, FerroHandle* out);
 
+// Calls `ferroui_base::utilities::span_string_tokenizer::span_helpers::InvariantF64::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_invariant_f64_to_string(const FerroBaseInvariantF64* this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::utilities::span_string_tokenizer::span_helpers::FixedF2::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_fixed_f2_to_string(const FerroBaseFixedF2* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::utilities::FormatError::from_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_format_error_from_string(const char* message, int64_t message_length, FerroHandle* out);
@@ -43568,6 +44502,10 @@ FerroStatus ferro_format_error_invalid_input(const char* input, int64_t input_le
 // Calls `ferroui_base::utilities::FormatError::message`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_format_error_message(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_base::utilities::FormatError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_format_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // The zero vector. Any thread.
 //
@@ -43701,6 +44639,34 @@ FerroStatus ferro_vector_distance(FerroBaseVector value1, FerroBaseVector value2
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_distance_squared(FerroBaseVector value1, FerroBaseVector value2, double* out);
 
+// Calls `ferroui_base::Vector::operator_mul`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector_operator_mul(const FerroBaseVector* this, FerroBaseVector rhs, double* out);
+
+// Calls `ferroui_base::Vector::operator_mul_f64`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector_operator_mul_f64(const FerroBaseVector* this, double rhs, FerroBaseVector* out);
+
+// Calls `ferroui_base::Vector::operator_div_f64`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector_operator_div_f64(const FerroBaseVector* this, double rhs, FerroBaseVector* out);
+
+// Calls `ferroui_base::Vector::operator_neg`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector_operator_neg(const FerroBaseVector* this, FerroBaseVector* out);
+
+// Calls `ferroui_base::Vector::operator_add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector_operator_add(const FerroBaseVector* this, FerroBaseVector rhs, FerroBaseVector* out);
+
+// Calls `ferroui_base::Vector::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector_operator_sub(const FerroBaseVector* this, FerroBaseVector rhs, FerroBaseVector* out);
+
+// Calls `ferroui_base::Vector::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector_to_string(const FerroBaseVector* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::Vector3D::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_new(double x, double y, double z, FerroBaseVector3D* out);
@@ -43792,6 +44758,30 @@ FerroStatus ferro_vector3_d_distance(FerroBaseVector3D value1, FerroBaseVector3D
 // Calls `ferroui_base::Vector3D::deconstruct`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_deconstruct(const FerroBaseVector3D* this, double* out, double* out_, double* out__);
+
+// Calls `ferroui_base::Vector3D::operator_add`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector3_d_operator_add(const FerroBaseVector3D* this, FerroBaseVector3D rhs, FerroBaseVector3D* out);
+
+// Calls `ferroui_base::Vector3D::operator_sub`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector3_d_operator_sub(const FerroBaseVector3D* this, FerroBaseVector3D rhs, FerroBaseVector3D* out);
+
+// Calls `ferroui_base::Vector3D::operator_neg`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector3_d_operator_neg(const FerroBaseVector3D* this, FerroBaseVector3D* out);
+
+// Calls `ferroui_base::Vector3D::operator_mul_f64`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector3_d_operator_mul_f64(const FerroBaseVector3D* this, double rhs, FerroBaseVector3D* out);
+
+// Calls `ferroui_base::Vector3D::operator_div_f64`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector3_d_operator_div_f64(const FerroBaseVector3D* this, double rhs, FerroBaseVector3D* out);
+
+// Calls `ferroui_base::Vector3D::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vector3_d_to_string(const FerroBaseVector3D* this, char* buffer, int64_t capacity, int64_t* length);
 
 // Subscribes `function` to the routed event `GotFocus` of a `InputElement` (event ID 27, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
 //

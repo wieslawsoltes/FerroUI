@@ -423,6 +423,14 @@ FerroStatus ferro_ferro_xaml_il_data_context_type_metadata_node_is_uninferrable(
 // ferro_last_error(). Any thread.
 FerroStatus ferro_x_bind_path_is_function(FerroHandle this, bool* out);
 
+// Calls `ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindPath::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_x_bind_path_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindArgument::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_x_bind_argument_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_markup_xaml_loader::compiler_extensions::visitors::NameScopeRegistrationVisitor::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_name_scope_registration_visitor_new(int32_t initial_metadata_scope_level, int32_t target_metadata_scope_level, FerroHandle* out);

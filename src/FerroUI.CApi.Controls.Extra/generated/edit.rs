@@ -1345,6 +1345,18 @@ pub unsafe extern "C" fn ferro_text_editor_automation_peer_owner(object: FerroHa
     })
 }
 
+/// Calls `ferroui_edit::BackgroundGeometryError::to_string` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_background_geometry_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::edit::enums::background_geometry_error_from(this)?;
+        let result = ::ferroui_edit::BackgroundGeometryError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_edit::BackgroundGeometryBuilder::new` (generated; see `include/ferroui_edit.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_background_geometry_builder_new(out: *mut FerroHandle) -> FerroStatus {
@@ -2740,6 +2752,32 @@ pub extern "C" fn ferro_dotted_line_margin_set_stroke(object: FerroHandle, brush
     })
 }
 
+/// Calls `ferroui_edit::EditorAdornmentError::to_string` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_editor_adornment_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::edit::enums::editor_adornment_error_from(this)?;
+        let result = ::ferroui_edit::EditorAdornmentError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit::EditorClipboardError::to_string` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_editor_clipboard_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit::EditorClipboardError, _>(this, |receiver| {
+            let result = ::ferroui_edit::EditorClipboardError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_edit::EditorClipboard::html_format` (generated; see `include/ferroui_edit.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_editor_clipboard_html_format(out: *mut FerroHandle) -> FerroStatus {
@@ -3118,6 +3156,20 @@ pub unsafe extern "C" fn ferro_formatted_text_run_content(this: FerroHandle, out
     })
 }
 
+/// Calls `ferroui_edit::HighlightingBrushError::to_string` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_highlighting_brush_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit::HighlightingBrushError, _>(this, |receiver| {
+            let result = ::ferroui_edit::HighlightingBrushError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_edit::SimpleHighlightingBrush::new` (generated; see `include/ferroui_edit.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_simple_highlighting_brush_new(color: ::ferroui_capi_base::FerroBaseColor, out: *mut FerroHandle) -> FerroStatus {
@@ -3151,6 +3203,20 @@ pub unsafe extern "C" fn ferro_simple_highlighting_brush_color(this: FerroHandle
         ::ferroui_capi_base::opaque::with::<::ferroui_edit::SimpleHighlightingBrush, _>(this, |receiver| {
             let result = ::ferroui_edit::SimpleHighlightingBrush::color(receiver);
             out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit::SimpleHighlightingBrush::to_string` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simple_highlighting_brush_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit::SimpleHighlightingBrush, _>(this, |receiver| {
+            let result = ::ferroui_edit::SimpleHighlightingBrush::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -3711,6 +3777,20 @@ pub unsafe extern "C" fn ferro_preedit_element_generator_new(start: i64, end: i6
             Err(error) => return Err(shim::failed_display(&error)),
         };
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_edit::PreeditElementGenerator>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit::RichTextDisplayError::to_string` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_text_display_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit::RichTextDisplayError, _>(this, |receiver| {
+            let result = ::ferroui_edit::RichTextDisplayError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -4354,6 +4434,20 @@ pub unsafe extern "C" fn ferro_syntax_highlighting_from_name(name: *const c_char
     })
 }
 
+/// Calls `ferroui_edit::SyntaxHighlighting::to_string` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_syntax_highlighting_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit::SyntaxHighlighting, _>(this, |receiver| {
+            let result = ::ferroui_edit::SyntaxHighlighting::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_edit::TextArea::new` (generated; see `include/ferroui_edit.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_area_new(out: *mut FerroHandle) -> FerroStatus {
@@ -4959,6 +5053,18 @@ pub unsafe extern "C" fn ferro_editor_input_layer_pop(this: FerroHandle, out: *m
             out.set(result);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit::EditorInputHandlerError::to_string` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_editor_input_handler_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::edit::enums::editor_input_handler_error_from(this)?;
+        let result = ::ferroui_edit::EditorInputHandlerError::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -7291,6 +7397,20 @@ pub unsafe extern "C" fn ferro_visual_line_element_text_run_properties_snapshot(
         ::ferroui_capi_base::opaque::with::<::ferroui_edit::VisualLineElementTextRunProperties, _>(this, |receiver| {
             let result = ::ferroui_edit::VisualLineElementTextRunProperties::snapshot(receiver);
             out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::media::text_formatting::TextRunProperties>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit::VisualLineError::to_string` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_visual_line_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit::VisualLineError, _>(this, |receiver| {
+            let result = ::ferroui_edit::VisualLineError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())

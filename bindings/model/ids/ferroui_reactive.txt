@@ -115,3 +115,7 @@
 114	method ferroui_reactive::linq::ArgumentOutOfRangeError::param_name
 115	method ferroui_reactive::linq::SequenceError::is_invalid_operation
 116	method ferroui_reactive::linq::InvalidCastError::target_type
+117	method ferroui_reactive::linq::TimeoutError::to_string
+118	method ferroui_reactive::linq::ArgumentOutOfRangeError::to_string
+119	method ferroui_reactive::linq::SequenceError::to_string
+120	method ferroui_reactive::linq::InvalidCastError::to_string
