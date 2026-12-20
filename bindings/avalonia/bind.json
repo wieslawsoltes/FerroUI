@@ -210,7 +210,7 @@
     ],
     "Avalonia.Controls": [
       "ferro_access_text_remove_access_key_marker",
-      "ferro_popup_child", "ferro_selecting_items_control_selected_index",
+      "ferro_popup_child", "ferro_visual_layer_manager_set_enable_popup_overlay_layer", "ferro_selecting_items_control_selected_index",
       "ferro_selecting_items_control_set_selected_index",
       "ferro_managed_popup_positioner_place_by_value",
       "ferro_control_automation_peer_create_peer_for_element"

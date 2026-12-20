@@ -391,9 +391,15 @@ namespace Avalonia.Controls
         public event global::System.EventHandler<global::Avalonia.Controls.SelectionChangedEventArgs> SelectionChanged { add => AddHandler(SelectionChangedEvent, value); remove => RemoveHandler(SelectionChangedEvent, value); }
         public event global::System.EventHandler<global::Avalonia.Controls.TextChangedEventArgs> TextChanged { add => AddHandler(TextChangedEvent, value); remove => RemoveHandler(TextChangedEvent, value); }
         protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.AutoCompleteBoxAutomationPeer(this);
+        protected virtual void OnDropDownClosed(global::System.EventArgs e) => DropDownClosed?.Invoke(this, e);
+        protected virtual void OnDropDownClosing(global::System.ComponentModel.CancelEventArgs e) => DropDownClosing?.Invoke(this, e);
+        protected virtual void OnDropDownOpened(global::System.EventArgs e) => DropDownOpened?.Invoke(this, e);
+        protected virtual void OnDropDownOpening(global::System.ComponentModel.CancelEventArgs e) => DropDownOpening?.Invoke(this, e);
         protected override void OnGotFocus(global::Avalonia.Input.FocusChangedEventArgs e) { base.OnGotFocus(e); }
         protected override void OnKeyDown(global::Avalonia.Input.KeyEventArgs e) { base.OnKeyDown(e); }
         protected override void OnLostFocus(global::Avalonia.Input.FocusChangedEventArgs e) { base.OnLostFocus(e); }
+        protected virtual void OnPopulated(global::Avalonia.Controls.PopulatedEventArgs e) => Populated?.Invoke(this, e);
+        protected virtual void OnPopulating(global::Avalonia.Controls.PopulatingEventArgs e) => Populating?.Invoke(this, e);
         protected virtual void OnTextChanged(global::Avalonia.Controls.TextChangedEventArgs e) { }
     }
     public enum AutoCompleteFilterMode : int
@@ -610,7 +616,7 @@ namespace Avalonia.Controls
         public event global::System.EventHandler<global::Avalonia.Controls.SelectionChangedEventArgs> SelectedDateChanged;
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.CalendarDatePickerAutomationPeer(this);
-        protected virtual void OnDateValidationError(global::Avalonia.Controls.CalendarDatePickerDateValidationErrorEventArgs e) { }
+        protected virtual void OnDateValidationError(global::Avalonia.Controls.CalendarDatePickerDateValidationErrorEventArgs e) => DateValidationError?.Invoke(this, e);
         protected override void OnGotFocus(global::Avalonia.Input.FocusChangedEventArgs e) { base.OnGotFocus(e); }
         protected override void OnKeyUp(global::Avalonia.Input.KeyEventArgs e) { base.OnKeyUp(e); }
         protected override void OnLostFocus(global::Avalonia.Input.FocusChangedEventArgs e) { base.OnLostFocus(e); }
@@ -781,7 +787,6 @@ namespace Avalonia.Controls
         public event global::System.EventHandler DropDownClosed;
         public event global::System.EventHandler DropDownOpened;
         protected internal override global::Avalonia.Controls.Control CreateContainerForItemOverride(object item, int index, object recycleKey) { return base.CreateContainerForItemOverride(item, index, recycleKey); }
-        protected internal override void InvalidateMirrorTransform() { base.InvalidateMirrorTransform(); }
         protected internal override bool NeedsContainerOverride(object item, int index, out object recycleKey) { return base.NeedsContainerOverride(item, index, out recycleKey); }
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.ComboBoxAutomationPeer(this);
@@ -3297,6 +3302,8 @@ namespace Avalonia.Controls
         public static global::Avalonia.Media.SolidColorBrush GetSystemBarColor(global::Avalonia.Controls.Control control) => control.GetValue(SystemBarColorProperty);
         protected internal override void InvalidateMirrorTransform() { base.InvalidateMirrorTransform(); }
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
+        protected virtual void OnClosed(global::System.EventArgs e) => Closed?.Invoke(this, e);
+        protected virtual void OnOpened(global::System.EventArgs e) => Opened?.Invoke(this, e);
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         public static void SetAutoSafeAreaPadding(global::Avalonia.Controls.Control control, bool value) => control.SetValue(AutoSafeAreaPaddingProperty, value);
         public static void SetSystemBarColor(global::Avalonia.Controls.Control control, global::Avalonia.Media.SolidColorBrush color) => control.SetValue(SystemBarColorProperty, color);
@@ -3586,6 +3593,7 @@ namespace Avalonia.Controls
         protected override void IsVisibleChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs e) { base.IsVisibleChanged(e); }
         protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) { return base.MeasureOverride(availableSize); }
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
+        protected virtual void OnClosing(global::Avalonia.Controls.WindowClosingEventArgs e) => Closing?.Invoke(this, e);
         protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.WindowAutomationPeer(this);
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         public static void SortWindowsByZOrder(global::System.Span<global::Avalonia.Controls.Window> windows) { }
@@ -3614,7 +3622,7 @@ namespace Avalonia.Controls
         protected override void OnClosed(global::System.EventArgs e) { base.OnClosed(e); }
         protected override void OnOpened(global::System.EventArgs e) { base.OnOpened(e); }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
-        protected virtual void OnResized(global::Avalonia.Controls.WindowResizedEventArgs e) { }
+        protected virtual void OnResized(global::Avalonia.Controls.WindowResizedEventArgs e) => Resized?.Invoke(this, e);
         public virtual void Show() { }
     }
     public enum WindowClosingBehavior : int

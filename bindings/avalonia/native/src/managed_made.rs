@@ -85,6 +85,13 @@ pub unsafe extern "C" fn ferro_avalonia_visual_children(visual: FerroHandle, han
     children.len() as i32
 }
 
+/// The .NET object of the control an element is in the template of, 0 where it has none. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_template_owner(element: FerroHandle) -> isize {
+    let owner = object_of(element).and_then(|object| object.downcast_ref::<StyledElement>()?.templated_parent());
+    owner.and_then(|owner| peer_data(&owner)).map_or(0, |data| data as isize)
+}
+
 /// Has FerroUI tell .NET when an element shows others (`made`, 5). Once for an element; UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_watch_visuals(visual: FerroHandle) -> FerroStatus {

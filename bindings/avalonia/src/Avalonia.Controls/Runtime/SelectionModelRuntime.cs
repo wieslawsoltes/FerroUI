@@ -338,6 +338,8 @@ namespace Avalonia.Controls.Primitives
             set
             {
                 bool isGiven = value != null;
+                // What it is to select, until there are items.
+                var wanted = value?.SelectedItem;
                 // Without a model, as when a binding has lost its source, the control has an empty one of its own.
                 value ??= new SelectionModel<object?> { SingleSelect = !SelectionMode.HasFlag(SelectionMode.Multiple) };
                 var before = Selection;
@@ -353,7 +355,7 @@ namespace Avalonia.Controls.Primitives
                 HaveSelectedItems(null);
                 _isModelGiven = isGiven;
                 RaisePropertyChanged(SelectedItemsProperty, items!, null!);
-                if (value.SelectedItem is { } item) Follow(() => SetCurrentValue(SelectedItemProperty, item));
+                if ((value.SelectedItem ?? wanted) is { } item) Follow(() => SetCurrentValue(SelectedItemProperty, item));
             }
         }
 
@@ -368,6 +370,7 @@ namespace Avalonia.Controls.Primitives
         }
 
         private int _toldIndex = -1;
+        private bool _isIndexSet;
 
         /// <summary>The index FerroUI has, also while it waits for the end of the initialization.</summary>
         public unsafe int SelectedIndex
@@ -382,6 +385,7 @@ namespace Avalonia.Controls.Primitives
             }
             set
             {
+                _isIndexSet = value >= 0;
                 TellItems();
                 FerroElementBridge.Call(() => FerroAbi.ferro_selecting_items_control_set_selected_index(FerroHandle, value));
             }
@@ -494,7 +498,7 @@ namespace Avalonia.Controls.Primitives
             _last = _remembered.Count == 0 ? -1 : isBehind ? indexes.Length > 0 ? indexes[^1] : _last : Selection.SelectedIndexes[^1];
         }
 
-        private protected override unsafe void TellChange(IList? leaving, bool isAll, Action tell)
+        private protected override void TellChange(IList? leaving, bool isAll, Action tell)
         {
             // Their indexes are others now.
             if (_remembered.Count > 0) _last = int.MaxValue;
@@ -504,8 +508,7 @@ namespace Avalonia.Controls.Primitives
                 return;
             }
             var before = _remembered.ToArray();
-            var places = Array.ConvertAll(before, ItemsView.IndexOf);
-            fixed (int* first = places) FerroImports.ItemsKeep(first, places.Length);
+            FerroImports.ItemsKeep(Array.ConvertAll(before, ItemsView.IndexOf));
             base.TellChange(before, isAll, tell);
         }
 
@@ -520,9 +523,14 @@ namespace Avalonia.Controls.Primitives
         {
             base.ResetItems(handle);
             // What was wanted before there were items.
-            if (_updates == 0 && HasItems && SelectedIndex < 0 && (SelectedItem ?? SelectedValue) != null) Follow(() => Select(SelectedItem, SelectedValue));
+            if (_updates > 0 || !HasItems) return;
+            // Reading the index makes FerroUI select, which waits until somebody asks: only who waits for items does.
+            if ((SelectedItem ?? SelectedValue) != null)
+            {
+                if (SelectedIndex < 0) Follow(() => Select(SelectedItem, SelectedValue));
+            }
             // An index that waited for the items has one now.
-            else if (_updates == 0 && HasItems && SelectedIndex >= 0) Follow(ShowSelectedItem);
+            else if (_isIndexSet) Follow(ShowSelectedItem);
         }
 
         private void Select(object? item, object? value)

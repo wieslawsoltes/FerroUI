@@ -251,10 +251,9 @@ namespace Avalonia.UnitTests
                 // tests, and the root clips, so that the viewport is that of the root.
                 var canvas = FerroNative.Create(FerroIds.Types.Canvas);
                 // The layers are those of the template of a window, which is there with a theme only.
-                var layers = FerroNative.Create(FerroIds.Types.VisualLayerManager);
-                FerroNative.SetHandle(layers, FerroIds.Properties.Child, canvas);
-                FerroNative.SetHandle(_host, FerroIds.Properties.Content, layers);
-                FerroHandleRegistry.ScheduleRelease(layers);
+                _layers = new Avalonia.Controls.Primitives.VisualLayerManager { EnableOverlayLayer = true, EnableAdornerLayer = true, EnableTextSelectorLayer = true, EnablePopupOverlayLayer = true };
+                FerroNative.SetHandle(_layers.FerroHandle, FerroIds.Properties.Child, canvas);
+                FerroNative.SetHandle(_host, FerroIds.Properties.Content, _layers.FerroHandle);
                 FerroNative.SetF64(_host, FerroIds.Properties.Width, 4000);
                 FerroNative.SetF64(_host, FerroIds.Properties.Height, 4000);
                 FerroElementBridge.ShowWindow(_host);
@@ -275,6 +274,7 @@ namespace Avalonia.UnitTests
 
         /// <summary>FerroUI lays out what is in a window: the root is in a headless one.</summary>
         private readonly ulong _host;
+        private readonly Avalonia.Controls.Primitives.VisualLayerManager? _layers;
         private double _layoutScaling = 1.0;
 
         /// <summary>The layout manager of the window the root is in. As in Avalonia's, the root has the size it wants.</summary>
