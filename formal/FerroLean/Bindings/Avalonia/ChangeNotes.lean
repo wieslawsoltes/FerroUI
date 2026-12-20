@@ -194,4 +194,36 @@ theorem a_pass_without_a_last_look_ends_too_early :
 theorem a_last_look_misses_nothing (calls : List Callback) : (takeAll (calls.foldl called start)).list = [] :=
   take_all_empties _
 
+/-- A round of `inner_layout_pass`: what waits to be measured and arranged before it, what its handlers wrote, and whether
+    the pass asks both lists before it ends. While a pass runs nobody asks for another one. -/
+structure Waiting where
+  measure : Nat
+  arrange : Nat
+  deriving DecidableEq, Repr
+
+/-- The rounds of a pass, one for each entry of what handlers wrote: what waits when it ends. -/
+def pass (asksBoth : Bool) : Waiting → List Waiting → Waiting
+  | before, [] => before
+  | _, wrote :: rest =>
+    if wrote.measure = 0 ∧ (asksBoth = false ∨ wrote.arrange = 0) then wrote else pass asksBoth wrote rest
+
+/-- A handler that writes a value with an effect on the arrangement alone leaves it to nobody: the pass ends, and no other
+    one is asked for. -/
+theorem a_pass_that_asks_for_measure_alone_forgets_an_arrange :
+    pass false ⟨1, 0⟩ [⟨0, 1⟩, ⟨0, 0⟩] = ⟨0, 1⟩ ∧ pass true ⟨1, 0⟩ [⟨0, 1⟩, ⟨0, 0⟩] = ⟨0, 0⟩ := by decide
+
+/-- A pass that asks both lists ends with nothing, once its handlers write no more. -/
+theorem a_pass_that_asks_both_ends_with_nothing (wrote : List Waiting) (before : Waiting) :
+    pass true before (wrote ++ [⟨0, 0⟩]) = ⟨0, 0⟩ := by
+  induction wrote generalizing before with
+  | nil => simp [pass]
+  | cons one rest ih =>
+    simp only [List.cons_append, pass]
+    split
+    · rename_i ends
+      obtain ⟨m, a⟩ := one
+      simp only [Bool.true_eq_false, false_or] at ends
+      simp [ends]
+    · exact ih one
+
 end FerroLean.Bindings.Avalonia.ChangeNotes
