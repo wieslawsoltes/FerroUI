@@ -245,7 +245,7 @@ namespace Avalonia
         public BindingBase this[IndexerDescriptor binding]
         {
             get => binding?.Property is { } property
-                ? new CompiledBinding(new CompiledBindingPathBuilder().Property(property, PropertyAccessor.Of).Build()) { Source = this, Mode = binding.Mode, Priority = binding.Priority }
+                ? new CompiledBinding(property.Path) { Source = this, Mode = binding.Mode, Priority = binding.Priority }
                 : throw new ArgumentException("The IndexerDescriptor has no property.");
             set
             {
@@ -532,7 +532,7 @@ namespace Avalonia
         internal unsafe void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective)
         {
             if (!StyledProperty<T>.HasObjects && _record != 0 && (((FerroRecord*)_record)->Watch & 1UL << (int)(property.Slot.Id & 63)) == 0)
-                property.ComesUnheard(this, ((FerroRecord*)_record)->Class);
+                property.ComesUnheard(this, _address, ((FerroRecord*)_record)->Class);
             // FerroUI itself may hear the value, as for a binding between two elements: in .NET nobody does.
             if (!StyledProperty<T>.HasObjects && isEffective && _record != 0 && _propertyChanged == null && _inpcHandler == null
                 && property.AnswerFor(this, _address, ((FerroRecord*)_record)->Class) >= 0) return;
