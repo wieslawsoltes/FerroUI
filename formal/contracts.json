@@ -60843,6 +60843,12 @@
       "file": "src/FerroUI.Controls/data_transfer_manager.rs",
       "law": "FerroLean.Src.FerroUIControls.DataTransferManager.data_transfer_deferral_balanced",
       "pattern": "pub struct DataTransferManager"
+    },
+    {
+      "id": "src.ferro_ui_ios.ios_share_items",
+      "file": "src/iOS/FerroUI.iOS/ios_share.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Share.ios_share_items_nonempty_iff_any_source",
+      "pattern": "pub fn share_items\\(package: &DataPackage\\) -> Vec<ShareItem>"
     }
   ]
 }

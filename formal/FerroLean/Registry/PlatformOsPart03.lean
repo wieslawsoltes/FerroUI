@@ -298,7 +298,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUINative.MacOsHaptics.mac_haptic_patterns" "Native/Haptics" "src/FerroUI.Native/mac_os_platform_feedback.rs" "L12-L24" "The patterns have the AppKit values 0..2; only a snap (Alignment, 1) and a level change (LevelChange, 2) play one, for Haptic or Auto, never the generic one.",
   LawEntry.mk "FerroLean.Src.FerroUINative.MacOsHaptics.mac_perform_answers_native" "Native/Haptics" "src/FerroUI.Native/mac_os_platform_feedback.rs" "L49-L53" "A feedback with a pattern answers what the native top level answers; one without answers false.",
   LawEntry.mk "FerroLean.Native.FerroUINative.OSXHaptics.native_haptic_pattern_switch" "Native/OSX" "native/FerroUI.Native/src/OSX/TopLevelImpl.mm" "L398-L425" "PerformHapticFeedback plays the AppKit pattern of the same value for 0, 1 and 2, one to one, and refuses any other value with E_INVALIDARG.",
-  LawEntry.mk "FerroLean.Src.Android.FerroUIAndroid.Share.android_share_send_multiple_iff_gt_one" "platformOs" "src/Android/FerroUI.Android/platform/android_share.rs" "L18-L35" "Android Sharesheet selects ACTION_SEND_MULTIPLE iff total bitmap + file attachments exceed one."
+  LawEntry.mk "FerroLean.Src.Android.FerroUIAndroid.Share.android_share_send_multiple_iff_gt_one" "platformOs" "src/Android/FerroUI.Android/platform/android_share.rs" "L18-L35" "Android Sharesheet selects ACTION_SEND_MULTIPLE iff total bitmap + file attachments exceed one.",
+  LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.Share.ios_share_items_nonempty_iff_any_source" "platformOs" "src/iOS/FerroUI.iOS/ios_share.rs" "L18-L35" "iOS UIActivityViewController item list is non-empty iff at least one supported DataPackage item is present."
 ]
 
 end FerroLean.Registry.PlatformOsPart03
