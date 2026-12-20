@@ -44,6 +44,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_rx_binding_builder_mixins_create_reactive_ui_binding_builder(0, std::ptr::null_mut()) } < 0, "ferro_rx_binding_builder_mixins_create_reactive_ui_binding_builder");
     assert!(unsafe { ferro_creates_observable_for_property_mixins_get_affinity_for_object_after_change(0, 0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_creates_observable_for_property_mixins_get_affinity_for_object_after_change");
     assert!(unsafe { ferro_i_creates_observable_for_property_get_affinity_for_object(0, 0, std::ptr::null(), 1, false, std::ptr::null_mut()) } < 0, "ferro_i_creates_observable_for_property_get_affinity_for_object");
+    assert!(unsafe { ferro_reactiveui_observers_for_property(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_reactiveui_observers_for_property");
     assert!(unsafe { ferro_i_thread_affine_sequencer_check_access(0, std::ptr::null_mut()) } < 0, "ferro_i_thread_affine_sequencer_check_access");
     assert!(unsafe { ferro_reactiveui_i_command_can_execute_changed(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_reactiveui_i_command_can_execute_changed");
     assert!(unsafe { ferro_i_activation_for_view_fetcher_get_affinity_for_view(0, 0, std::ptr::null_mut()) } < 0, "ferro_i_activation_for_view_fetcher_get_affinity_for_view");
@@ -82,11 +83,11 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_unhandled_error_new(std::ptr::null_mut()) } < 0, "ferro_unhandled_error_new");
     assert!(unsafe { ferro_unhandled_error_with_message(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_unhandled_error_with_message");
     assert!(unsafe { ferro_unhandled_error_message(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_unhandled_error_message");
-    assert!(unsafe { ferro_unhandled_error_inner_exception(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_unhandled_error_inner_exception");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_unhandled_error_inner_exception(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_unhandled_error_inner_exception");
     assert!(unsafe { ferro_unhandled_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_unhandled_error_to_string");
     assert!(unsafe { ferro_binding_affinity_fallback(std::ptr::null_mut()) } < 0, "ferro_binding_affinity_fallback");
     assert!(unsafe { ferro_binding_affinity_default_internal_type_converter(std::ptr::null_mut()) } < 0, "ferro_binding_affinity_default_internal_type_converter");
@@ -116,9 +117,11 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_binding_fallback_converter_registry_new(std::ptr::null_mut()) } < 0, "ferro_binding_fallback_converter_registry_new");
     assert!(ferro_binding_fallback_converter_registry_register(0, 0) < 0, "ferro_binding_fallback_converter_registry_register");
     assert!(unsafe { ferro_binding_fallback_converter_registry_try_get_converter(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_binding_fallback_converter_registry_try_get_converter");
+    assert!(unsafe { ferro_binding_fallback_converter_registry_get_all_converters(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_binding_fallback_converter_registry_get_all_converters");
     assert!(unsafe { ferro_binding_type_converter_registry_new(std::ptr::null_mut()) } < 0, "ferro_binding_type_converter_registry_new");
     assert!(ferro_binding_type_converter_registry_register(0, 0) < 0, "ferro_binding_type_converter_registry_register");
     assert!(unsafe { ferro_binding_type_converter_registry_try_get_converter(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_binding_type_converter_registry_try_get_converter");
+    assert!(unsafe { ferro_binding_type_converter_registry_get_all_converters(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_binding_type_converter_registry_get_all_converters");
     assert!(unsafe { ferro_converter_migration_helper_extract_converters(0, std::ptr::null_mut()) } < 0, "ferro_converter_migration_helper_extract_converters");
     assert!(unsafe { ferro_resolved_converter_as_typed(0, std::ptr::null_mut()) } < 0, "ferro_resolved_converter_as_typed");
     assert!(unsafe { ferro_resolved_converter_as_fallback(0, std::ptr::null_mut()) } < 0, "ferro_resolved_converter_as_fallback");
@@ -130,6 +133,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_set_method_binding_converter_registry_new(std::ptr::null_mut()) } < 0, "ferro_set_method_binding_converter_registry_new");
     assert!(ferro_set_method_binding_converter_registry_register(0, 0) < 0, "ferro_set_method_binding_converter_registry_register");
     assert!(unsafe { ferro_set_method_binding_converter_registry_try_get_converter(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_set_method_binding_converter_registry_try_get_converter");
+    assert!(unsafe { ferro_set_method_binding_converter_registry_get_all_converters(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_set_method_binding_converter_registry_get_all_converters");
     assert!(unsafe { ferro_converter_type_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_converter_type_name");
     assert!(unsafe { ferro_converter_type_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_converter_type_to_string");
     assert!(unsafe { ferro_reactive_ui_binding_builder_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_reactive_ui_binding_builder_new");
@@ -154,14 +158,14 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_applied_change_observable_has_observers(0, std::ptr::null_mut()) } < 0, "ferro_applied_change_observable_has_observers");
     assert!(ferro_applied_change_observable_on_next(0, 0) < 0, "ferro_applied_change_observable_on_next");
     assert!(unsafe { ferro_default_view_locator_new(std::ptr::null_mut()) } < 0, "ferro_default_view_locator_new");
-    assert!(unsafe { ferro_view_contract_new(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_view_contract_new");
-    assert!(unsafe { ferro_view_contract_contract(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_view_contract_contract");
-    assert!(unsafe { ferro_view_locator_current(std::ptr::null_mut()) } < 0, "ferro_view_locator_current");
-    assert!(unsafe { ferro_view_locator_not_found_error_new(std::ptr::null_mut()) } < 0, "ferro_view_locator_not_found_error_new");
 }
 
 #[test]
 fn generated_functions_2() {
+    assert!(unsafe { ferro_view_contract_new(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_view_contract_new");
+    assert!(unsafe { ferro_view_contract_contract(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_view_contract_contract");
+    assert!(unsafe { ferro_view_locator_current(std::ptr::null_mut()) } < 0, "ferro_view_locator_current");
+    assert!(unsafe { ferro_view_locator_not_found_error_new(std::ptr::null_mut()) } < 0, "ferro_view_locator_not_found_error_new");
     assert!(unsafe { ferro_view_locator_not_found_error_with_message(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_view_locator_not_found_error_with_message");
     assert!(unsafe { ferro_view_locator_not_found_error_message(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_view_locator_not_found_error_message");
     assert!(unsafe { ferro_view_locator_not_found_error_inner_exception(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_view_locator_not_found_error_inner_exception");

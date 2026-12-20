@@ -97,7 +97,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (table.Net.TryGetValue(KeyOf(owner, p.Name, []), out var net)) return net;
         var (form, type) = FormOf(owner);
         if (form is Form.Value or Form.Inline && p.GetIndexParameters().Length == 0 && !p.GetMethod!.IsStatic && Field(owner, snake) is { } held) return held.Type == format(p.PropertyType) ? $"=> {held.Name};" : $"=> ({format(p.PropertyType)}){held.Name};";
-        if (p.GetIndexParameters() is { Length: > 0 } index) return AtIndex(owner, Bind(owner, ["get", "item"], false, index.Select(static i => (i.Name!, i.ParameterType, false)).ToArray(), p.PropertyType, []), index);
+        if (p.GetIndexParameters() is { Length: > 0 } index) return AtIndex(owner, Bind(owner, [table.Members.GetValueOrDefault(KeyOf(owner, p.Name, index)) ?? "get", "item"], false, index.Select(static i => (i.Name!, i.ParameterType, false)).ToArray(), p.PropertyType, []), index);
         return Bind(owner, [table.Members.GetValueOrDefault(KeyOf(owner, p.Name, [])) ?? snake, "is_" + snake, "get_" + snake, snake + "_value"], p.GetMethod!.IsStatic, [], p.PropertyType, []);
     }
 
@@ -106,7 +106,16 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         => body != null && index is [{ ParameterType.FullName: "System.Int32", Name: { } at }] && owner.GetProperty("Count") != null ? $"{{ if ((uint){Escape(at)} >= (uint)Count) throw new global::System.IndexOutOfRangeException();{body[1..]}" : body;
 
     public string? Setter(Type owner, PropertyInfo p)
-        => Field(owner, AbiModel.Snake(p.Name)) is { } field && !p.SetMethod!.IsStatic ? $"=> {field.Name} = {(field.Type == format(p.PropertyType) ? "" : $"({field.Type})")}value;" : Bind(owner, ["set_" + AbiModel.Snake(p.Name)], p.SetMethod!.IsStatic, [("value", p.PropertyType, false)], null, []);
+    {
+        var body = SetterOf(owner, p);
+        // A value that crosses as its text has no way back: the object keeps what was set.
+        return body != null && IsOwned(owner) && table.Texts.ContainsKey(p.PropertyType.FullName ?? "") ? $"{body[..^2]} _ferro.Keep({Set}, value); }}" : body;
+    }
+
+    private const int Set = 7;
+
+    private string? SetterOf(Type owner, PropertyInfo p)
+        => Field(owner, AbiModel.Snake(p.Name)) is { } field && !p.SetMethod!.IsStatic ? $"=> {field.Name} = {(field.Type == format(p.PropertyType) ? "" : $"({field.Type})")}value;" : Bind(owner, ["set_" + (table.Members.GetValueOrDefault(KeyOf(owner, p.Name, [])) ?? AbiModel.Snake(p.Name)), "set_" + AbiModel.Snake(p.Name)], p.SetMethod!.IsStatic, [("value", p.PropertyType, false)], null, []);
 
     /// <summary>The fields of a struct with the C layout, in its order, with the types they have in C#.</summary>
     public IEnumerable<(string Name, string Type, string Snake)> Fields(Type owner)
@@ -492,6 +501,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (p.Type == "const char*")
         {
             if (t.FullName == "System.Uri") { t = typeof(string); e = shape.Contains("option<", StringComparison.Ordinal) ? e + "?.OriginalString" : $"FerroBound.NotNull({e}).OriginalString"; }
+            // A culture is its language.
+            else if (t.FullName == "System.Globalization.CultureInfo" && shape.Contains("Locale", StringComparison.Ordinal)) { t = typeof(string); e = shape.Contains("option<", StringComparison.Ordinal) ? e + "?.Name" : $"FerroBound.NotNull({e}).Name"; }
             bool span = t.FullName?.StartsWith("System.ReadOnlySpan`1[[System.Char", StringComparison.Ordinal) == true;
             if (t.FullName != "System.String" && !span) return Fail($"text from {t.Name}");
             c.Dequeue();
@@ -549,6 +560,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             return true;
         }
         if (table.Handles.TryGetValue((Nullable(t) ?? t).FullName ?? "", out var found)) { w.Arguments.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, found, e)); return true; }
+        if (Temporary(w, Nullable(t) ?? t, e, Nullable(t) != null || optional)) return true;
         if (t.FullName is "System.IFormatProvider" or "System.Globalization.CultureInfo" && shape.Contains("CultureInfo", StringComparison.Ordinal))
         {
             w.Arguments.Add($"FerroBound.Culture({e})");

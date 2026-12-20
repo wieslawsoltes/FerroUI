@@ -2324,6 +2324,20 @@ pub unsafe extern "C" fn ferro_render_target_browser_surface_scaling_changed(thi
     })
 }
 
+/// Calls `ferroui_browser::rendering::RenderTargetBrowserSurface::get_render_surfaces` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_render_target_browser_surface_get_render_surfaces(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::rendering::RenderTargetBrowserSurface, _>(this, |receiver| {
+            let result = ::ferroui_browser::rendering::RenderTargetBrowserSurface::get_render_surfaces(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_arc_dyn::<dyn ::ferroui_base::platform::surfaces::IPlatformRenderSurface>(item.clone())))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_browser::rendering::RenderTargetBrowserSurface::shared` (generated; see `include/ferroui_browser.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_render_target_browser_surface_shared(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {

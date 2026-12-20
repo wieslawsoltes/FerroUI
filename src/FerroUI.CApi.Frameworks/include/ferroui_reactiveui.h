@@ -154,6 +154,10 @@ FerroStatus ferro_creates_observable_for_property_mixins_get_affinity_for_object
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_creates_observable_for_property_get_affinity_for_object(FerroHandle this, FerroHandle owner, const char* property_name, int64_t property_name_length, bool before_changed, int32_t* out);
 
+// Calls `ferroui_reactiveui::observers_for_property`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_reactiveui_observers_for_property(FerroHandle* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_reactiveui::IThreadAffineSequencer::check_access`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_thread_affine_sequencer_check_access(FerroHandle this, bool* out);
@@ -424,6 +428,10 @@ FerroStatus ferro_binding_fallback_converter_registry_register(FerroHandle this,
 // ferro_last_error(). Any thread.
 FerroStatus ferro_binding_fallback_converter_registry_try_get_converter(FerroHandle this, FerroHandle from_type, FerroHandle to_type, FerroHandle* out);
 
+// Calls `ferroui_reactiveui::BindingFallbackConverterRegistry::get_all_converters`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_binding_fallback_converter_registry_get_all_converters(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_reactiveui::BindingTypeConverterRegistry::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_binding_type_converter_registry_new(FerroHandle* out);
@@ -435,6 +443,10 @@ FerroStatus ferro_binding_type_converter_registry_register(FerroHandle this, Fer
 // Calls `ferroui_reactiveui::BindingTypeConverterRegistry::try_get_converter`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_binding_type_converter_registry_try_get_converter(FerroHandle this, FerroHandle from_type, FerroHandle to_type, FerroHandle* out);
+
+// Calls `ferroui_reactiveui::BindingTypeConverterRegistry::get_all_converters`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_binding_type_converter_registry_get_all_converters(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_reactiveui::ConverterMigrationHelper::extract_converters`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -479,6 +491,10 @@ FerroStatus ferro_set_method_binding_converter_registry_register(FerroHandle thi
 // Calls `ferroui_reactiveui::SetMethodBindingConverterRegistry::try_get_converter`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_set_method_binding_converter_registry_try_get_converter(FerroHandle this, FerroHandle from_type, FerroHandle to_type, FerroHandle* out);
+
+// Calls `ferroui_reactiveui::SetMethodBindingConverterRegistry::get_all_converters`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_set_method_binding_converter_registry_get_all_converters(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_reactiveui::ConverterType::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

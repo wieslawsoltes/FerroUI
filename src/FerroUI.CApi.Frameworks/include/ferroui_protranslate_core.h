@@ -308,6 +308,10 @@ FerroStatus ferro_in_memory_translation_provider_clear(FerroHandle this);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_composite_translation_provider_with_failure_behavior(FerroHandle this, int32_t behavior, FerroHandle* out);
 
+// Calls `ferroui_protranslate_core::CompositeTranslationProvider::providers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composite_translation_provider_providers(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_protranslate_core::RegionProfile::for_culture`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_region_profile_for_culture(FerroHandle culture, FerroHandle* out);

@@ -3,20 +3,13 @@ import FerroLean.Bindings.Avalonia.BoundaryMap
 /-!
   # FerroLean.Bindings.Avalonia.BoundaryPlan
 
-  The second version of the map: records that both sides write, sets of changed records, birth blocks, islands, and
-  one engine for styles. What is not named here stays as `today` has it.
+  The second version of the map: birth blocks, columns, islands, and one engine for styles. What is not named here stays as `today` has it.
 -/
 
 namespace FerroLean.Bindings.Avalonia.BoundaryPlan
 open FerroLean.Bindings.Avalonia.BoundaryMap
 
 def changed : List Boundary := [
-  { area := .values, state := "Values of properties: numbers, states, structs", owners := [.rust], writers := [.rust, .net],
-    form := "the same slots; a word of bits says which values somebody must hear at once",
-    ways := [.readInPlace, .writeInPlace, .call, .callBack], reason := .applicationCode, alive := .owner },
-  { area := .changes, state := "Records that changed, by the kind of effect", owners := [.rust], writers := [.rust, .net],
-    form := "bitmaps over the numbers of the records, taken before layout, drawing and input", ways := [.changeSet],
-    reason := .batch, alive := .process },
   { area := .objectValues, state := "Values that are objects of .NET", owners := [.rust], writers := [.rust, .net],
     form := "a counted pointer to a number; freed numbers come back in a list", ways := [.readInPlace, .call, .changeSet],
     reason := .applicationCode, alive := .weakHandle },
@@ -48,7 +41,7 @@ def changed : List Boundary := [
 
 def planned : List Boundary := changed ++ today.filter (fun b => changed.all (fun c => c.area != b.area))
 
-/-- The plan has an entry for each area of today, and one for the sets of changes. -/
+/-- The plan has an entry for each area of today. -/
 theorem plan_leaves_no_boundary_out :
     (today.map (·.area)).all (fun a => (planned.map (·.area)).contains a) = true ∧
     (planned.map (·.area)).Nodup ∧ (today.map (·.area)).Nodup := by decide

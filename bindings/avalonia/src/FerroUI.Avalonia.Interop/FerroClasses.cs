@@ -48,6 +48,9 @@ public static unsafe partial class FerroClasses
         fixed (byte* text = name) return Class(text, name.Length, above);
     }
 
+    /// <summary>An element has all its first values.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_initialized")] public static partial int Initialized(nint target);
+
     /// <summary>Whether a class is one of this package.</summary>
     public static Func<Type, bool>? IsOwn { get; set; }
 

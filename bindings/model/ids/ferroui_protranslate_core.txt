@@ -131,3 +131,4 @@
 130	method ferroui_protranslate_core::Culture::value_equals
 131	method ferroui_protranslate_core::Culture::value_hash
 132	constructor ferroui_protranslate_core::Culture::value_default
+133	method ferroui_protranslate_core::CompositeTranslationProvider::providers

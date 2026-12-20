@@ -51,6 +51,14 @@ crate::ferro_thread_local! {
     };
 }
 
+/// The text trimming of a name, as [`TextTrimming`] has them: `None`, `WordEllipsis` and so on.
+pub fn text_trimming_named(name: &str) -> Result<Rc<dyn TextTrimming>, FormatError> {
+    if name.eq_ignore_ascii_case("LeadingCharacterEllipsis") {
+        return Ok(<dyn TextTrimming>::leading_character_ellipsis());
+    }
+    <dyn TextTrimming>::parse(name)
+}
+
 impl dyn TextTrimming {
     /// Text is not trimmed.
     pub fn none() -> Rc<dyn TextTrimming> {
