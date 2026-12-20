@@ -934,6 +934,11 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool IsUsed(void* @object);
 
+    /// <summary>Holds the styles of an element back that comes into the tree while it is initialized, or
+    /// gives them. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hold_styles")]
+    public static partial int HoldStyles(void* element, [MarshalAs(UnmanagedType.U1)] bool on);
+
     /// <summary>Attaches the completion callback of <c>operation</c>: <c>function(token, operation,
     /// status)</c> is called once on the UI thread when the operation ends, with the status it ended with
     /// (see <c>ferro_operation_status</c>). On an operation that has ended it is called from the next round
