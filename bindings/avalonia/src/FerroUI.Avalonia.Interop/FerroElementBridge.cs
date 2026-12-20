@@ -646,10 +646,10 @@ public static unsafe partial class FerroElementBridge
         finally { Leave(); }
     }
 
-    public static void HideFlyout(ulong flyout)
+    public static void HideFlyout(ulong flyout, bool canCancel = true)
     {
         Enter();
-        try { FerroNative.Api->FlyoutHide(flyout); }
+        try { FerroNative.Api->FlyoutHide(flyout, canCancel ? (byte)1 : (byte)0); }
         finally { Leave(); }
     }
 

@@ -283,7 +283,7 @@ pub struct FerroAvaloniaApiTable {
     pub report_value: extern "C" fn(FerroHandle, i64, i32) -> FerroStatus,
     pub watch_classes: extern "C" fn(FerroHandle) -> FerroStatus,
     pub flyout_show: extern "C" fn(FerroHandle, FerroHandle, bool) -> FerroStatus,
-    pub flyout_hide: extern "C" fn(FerroHandle) -> FerroStatus,
+    pub flyout_hide: extern "C" fn(FerroHandle, bool) -> FerroStatus,
     pub watch_attachment: extern "C" fn(FerroHandle) -> FerroStatus,
     pub report: extern "C" fn(FerroHandle, i64, i32, bool) -> FerroStatus,
     pub headless_wheel: extern "C" fn(FerroHandle, f64, f64, f64, f64, u32) -> FerroStatus,

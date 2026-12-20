@@ -26,11 +26,11 @@ use ferroui_capi::{
     FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
 use ferroui_controls::generators::RecycleKey;
-use ferroui_controls::shapes::Shape;
+use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, ScrollContentPresenter};
-use ferroui_controls::primitives::{AdornerLayer, CalendarItem, TemplateAppliedEventArgs, TemplatedControl};
+use ferroui_controls::primitives::{AdornerLayer, CalendarItem, PopupFlyoutBase, RangeBase, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
-use ferroui_controls::{Control, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TopLevel, TreeViewItem, Window, WindowBaseImpl};
+use ferroui_controls::{Control, Flyout, ItemsControl, ItemsSource, Panel, ProgressBar, ScrollViewer, TabControl, TopLevel, TreeViewItem, Window, WindowBaseImpl};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
@@ -528,6 +528,20 @@ pub extern "C" fn ferro_avalonia_type(id: i64) -> *const TypeInfo {
     ferroui_capi::type_of(id).map_or(std::ptr::null(), |type_info| type_info as *const TypeInfo)
 }
 
+/// The class an object of `class` is made as: for one that can not be made and that applications derive from, the simplest that can.
+fn stand_in(class: &'static TypeInfo) -> &'static TypeInfo {
+    let is = |abstract_class: &'static TypeInfo| std::ptr::eq(class, abstract_class);
+    if is(RangeBase::TYPE) {
+        ProgressBar::TYPE
+    } else if is(Shape::TYPE) {
+        Path::TYPE
+    } else if is(PopupFlyoutBase::TYPE) {
+        Flyout::TYPE
+    } else {
+        class
+    }
+}
+
 /// Makes the class `name` of .NET a type of FerroUI that derives from `parent`. UI thread only.
 ///
 /// # Safety
@@ -545,8 +559,10 @@ pub unsafe extern "C" fn ferro_avalonia_class(name: *const u8, length: i32, pare
             // The class reacts to a change through the hooks, not through a handler of its type.
             .with_change_handler_layer(ChangeHandlerLayer::Absent),
     ));
-    let made_as = CLASSES.with(|classes| classes.borrow().get(&(parent as *const TypeInfo as usize)).map_or(parent, |class| class.made_as));
-    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(made_as) }));
+    let above = CLASSES.with(|classes| classes.borrow().get(&(parent as *const TypeInfo as usize)).copied());
+    let made_as = above.map_or_else(|| stand_in(parent), |class| class.made_as);
+    let style_key = if std::ptr::eq(made_as, stand_in(parent)) { parent } else { made_as };
+    let class: &'static ManagedClass = Box::leak(Box::new(ManagedClass { type_info, made_as, style_key: Cell::new(style_key) }));
     CLASSES.with(|classes| classes.borrow_mut().insert(type_info as *const TypeInfo as usize, class));
     type_info
 }

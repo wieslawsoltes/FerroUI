@@ -329,7 +329,7 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<ulong, long, int, int> ReportValue;
     public delegate* unmanaged[Cdecl]<ulong, int> WatchClasses;
     public delegate* unmanaged[Cdecl]<ulong, ulong, byte, int> FlyoutShow;
-    public delegate* unmanaged[Cdecl]<ulong, int> FlyoutHide;
+    public delegate* unmanaged[Cdecl]<ulong, byte, int> FlyoutHide;
     public delegate* unmanaged[Cdecl]<ulong, int> WatchAttachment;
     public delegate* unmanaged[Cdecl]<ulong, long, int, byte, int> Report;
     public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, uint, int> HeadlessWheel;

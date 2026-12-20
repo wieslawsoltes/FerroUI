@@ -46,8 +46,6 @@ namespace Avalonia.Controls.Shapes
     /// <summary>FerroUI has the geometry of its shapes, and draws them. One an application defines is drawn as a path of its geometry.</summary>
     public abstract partial class Shape
     {
-        protected override long FerroTypeId => FerroIds.Types.Path;
-
         private bool IsOwnShape => OwnAssemblies.Contains(GetType()) || this is Path or Rectangle or Ellipse or Line or Polyline or Polygon;
 
         protected static void AffectsGeometry<TShape>(params AvaloniaProperty[] properties) where TShape : Shape
