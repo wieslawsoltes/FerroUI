@@ -159,6 +159,29 @@ internal static class Lives
             foreach (var child in panel.Children) child.Classes.Clear();
             window.Close();
         }),
+        ("a binding between direct properties, whose source goes", static gone =>
+        {
+            // The targets live on: a binding does not keep its source, and the target has its default when it is asked again after it went.
+            var targets = new List<(ListBox Target, BindingExpressionBase Binding, WeakReference Source)>();
+            for (int i = 0; i < 20; i++) targets.Add(Bind(gone));
+            for (int i = 0; i < 4; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); Jobs(); }
+            foreach (var (target, binding, source) in targets)
+            {
+                if (binding.GetType().Name != "DirectBindingExpression") throw new InvalidOperationException($"The binding is a {binding.GetType().Name}");
+                if (target.SelectedIndex != 1) throw new InvalidOperationException($"The target has {target.SelectedIndex} before it is asked again");
+                binding.UpdateTarget();
+                if (!source.IsAlive && target.SelectedIndex != -1) throw new InvalidOperationException($"The target has {target.SelectedIndex} after its source went");
+            }
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            static (ListBox, BindingExpressionBase, WeakReference) Bind(List<WeakReference> gone)
+            {
+                var (target, source) = (new ListBox { ItemsSource = s_items }, new ListBox { ItemsSource = s_items, SelectedIndex = 1 });
+                gone.Add(new(source));
+                target[!SelectingItemsControl.SelectedIndexProperty] = source[!SelectingItemsControl.SelectedIndexProperty];
+                return (target, BindingOperations.GetBindingExpressionBase(target, SelectingItemsControl.SelectedIndexProperty)!, gone[^1]);
+            }
+        }),
         ("bindings of a template to a source that lives on", static gone =>
         {
             // Rows come and go, bound to a list that stays and tells no change: nothing of theirs is left, and their listeners do not pile up.
@@ -311,6 +334,7 @@ internal static class Lives
 
     private static Border? s_leaf;
     private static readonly ListBox s_source = new();
+    private static readonly string[] s_items = ["a", "b", "c"];
 
     public static int Check(string? only)
     {

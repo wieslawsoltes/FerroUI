@@ -351,6 +351,8 @@ namespace Avalonia
         ref FerroHeld IFerroHolder.Held => ref _held;
         private nint Holder => GCHandle.ToIntPtr(_weak);
         internal nint WeakHandle => Holder;
+        /// <summary>The handle in FerroUI, 0 before there is one: it does not change after.</summary>
+        internal ulong KnownFerroHandle => _ferroHandle;
         internal nint NativeAddress => Address;
 
         void IFerroElement.ElementValueChanged(int property, int priority, int flags, nint values) => AvaloniaProperty.OfNumber(property).ValueChanged(this, (BindingPriority)priority, flags, values);

@@ -12,7 +12,13 @@ namespace Avalonia.Data
     /// <see cref="FerroBindingExpression"/> does under these conditions (<c>DirectBindings.lean</c>), without an expression of FerroUI.</summary>
     internal sealed class DirectBindingExpression : UntypedBindingExpressionBase
     {
-        private readonly AvaloniaObject _target, _source;
+        private readonly AvaloniaObject _target;
+        /// <summary>The source, which the binding does not keep: its weak handle, and its handle in FerroUI (made now where it is not yet), which no
+        /// other object has after it.
+        /// One that FerroUI does not know is kept.</summary>
+        private readonly nint _sourceHandle;
+        private readonly ulong _sourceId;
+        private readonly AvaloniaObject? _kept;
         private readonly AvaloniaProperty _property;
         private readonly Listener _listener;
         private readonly bool _isTwoWay;
@@ -37,7 +43,9 @@ namespace Avalonia.Data
 
         private DirectBindingExpression(AvaloniaObject target, AvaloniaProperty property, AvaloniaObject source, AvaloniaProperty from, BindingPriority priority, bool isTwoWay)
         {
-            (_target, _targetProperty, _source, _property, _priority, _isTwoWay) = (target, property, source, from, priority, isTwoWay);
+            (_target, _targetProperty, _property, _priority, _isTwoWay) = (target, property, from, priority, isTwoWay);
+            (_sourceHandle, _sourceId) = (source.WeakHandle, source.FerroHandle);
+            if (_sourceId == 0) _kept = source;
             if (isTwoWay) target.AddPropertyListener(OnTargetChanged, property);
             _listener = new Listener(target.WeakHandle, property, from) { Unattached = this };
             source.AddPropertyListener(_listener.OnChanged, from, Listener.IsLeft);
@@ -48,6 +56,8 @@ namespace Avalonia.Data
         /// <summary>The target has the binding: the listener finds it there.</summary>
         internal void OnAttached() => _listener.Unattached = null;
 
+        private AvaloniaObject? Source => _kept ?? (GCHandle.FromIntPtr(_sourceHandle).Target is AvaloniaObject known && known.KnownFerroHandle == _sourceId ? known : null);
+
         public override string Description => _property.Name;
         public override void UpdateTarget() => Publish(isForced: true);
 
@@ -55,12 +65,14 @@ namespace Avalonia.Data
         private void Publish(bool isForced)
         {
             if (_isEnded) return;
-            var value = _property.RouteGetValue(_source);
+            // A source that is gone has no value: the target has its default then.
+            var source = Source;
+            var value = source is not null ? _property.RouteGetValue(source) : AvaloniaProperty.UnsetValue;
             if (!isForced && TypeUtilities.IdentityEquals(value, _value, _targetProperty!.PropertyType)) return;
             _value = value;
             bool outer = _isPublishing;
             _isPublishing = true;
-            try { _targetProperty!.RouteSetValue(_target, value, _priority); }
+            try { _targetProperty!.RouteSetValue(_target, source is null ? _targetProperty.GetDefaultValueUntyped(_target.GetType()) : value, _priority); }
             finally { _isPublishing = outer; }
         }
 
@@ -75,14 +87,14 @@ namespace Avalonia.Data
 
         public override void UpdateSource()
         {
-            if (!_isTwoWay || _isEnded || _property.IsReadOnly) return;
+            if (!_isTwoWay || _isEnded || _property.IsReadOnly || Source is not { } source) return;
             bool outer = _isWriting;
             _isWriting = true;
             try
             {
                 var value = _targetProperty!.RouteGetValue(_target);
                 // A value that is there already is not written: what it changes may come back here.
-                if (!TypeUtilities.IdentityEquals(_property.RouteGetValue(_source), value, _property.PropertyType)) _source.SetCurrentValue(_property, value);
+                if (!TypeUtilities.IdentityEquals(_property.RouteGetValue(source), value, _property.PropertyType)) source.SetCurrentValue(_property, value);
             }
             catch (Exception) { }
             finally { _isWriting = outer; }
@@ -96,7 +108,7 @@ namespace Avalonia.Data
             if (_isEnded) return;
             _isEnded = true;
             if (_isTwoWay) _target.RemovePropertyListener(OnTargetChanged);
-            _source.RemovePropertyListener(_listener.OnChanged);
+            Source?.RemovePropertyListener(_listener.OnChanged);
         }
 
         /// <summary>What the source tells its changes. It knows the target by its weak handle, for a source that lives on does not keep the target,
