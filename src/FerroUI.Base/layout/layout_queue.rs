@@ -3,6 +3,7 @@ use super::Layoutable;
 use crate::utilities::ReleaseAtRest;
 use crate::Ref;
 use std::any::Any;
+use std::cell::Cell;
 use rustc_hash::FxHashMap;
 use std::collections::VecDeque;
 use std::fmt;
@@ -52,6 +53,16 @@ struct LoopQueueInfo<T> {
     index: FxHashMap<T, usize>,
 }
 
+crate::ferro_thread_local! {
+    /// How many entries the last loop of this thread had: the next one takes the room for them at once. The storage of a loop over many
+    /// elements is given back after it, and the queue of a new window has none, so each would grow step by step and hash all entries again
+    /// at every step.
+    static LAST_ENTRIES: Cell<usize> = const { Cell::new(0) };
+}
+
+/// The most entries room is taken for before they are there.
+const MAX_EXPECTED_ENTRIES: usize = 4096;
+
 impl<T: Clone + Eq + Hash> LoopQueueInfo<T> {
     fn new() -> Self {
         Self { entries: Vec::new(), index: FxHashMap::default() }
@@ -65,6 +76,11 @@ impl<T: Clone + Eq + Hash> LoopQueueInfo<T> {
         match self.index.get(&item) {
             Some(&i) => self.entries[i].1 = info,
             None => {
+                if self.entries.is_empty() {
+                    let expected = LAST_ENTRIES.with(Cell::get);
+                    self.entries.reserve(expected);
+                    self.index.reserve(expected);
+                }
                 self.index.insert(item.clone(), self.entries.len());
                 self.entries.push((item, info));
             }
@@ -74,6 +90,7 @@ impl<T: Clone + Eq + Hash> LoopQueueInfo<T> {
     /// Empties the entries, and tells whether a pass over a large tree filled them (their storage
     /// beyond what an emptied buffer keeps was given back).
     fn clear(&mut self) -> bool {
+        LAST_ENTRIES.with(|last| last.set(self.entries.len().min(MAX_EXPECTED_ENTRIES)));
         self.entries.clear();
         self.index.clear();
         // A pass over a large tree (its first layout, or the layout that follows its removal)
