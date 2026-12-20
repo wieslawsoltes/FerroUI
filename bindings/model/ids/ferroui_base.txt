@@ -12340,3 +12340,4 @@
 12339	method ferroui_base::media::GlyphRun::glyph_list
 12340	method ferroui_base::media::GlyphRun::set_glyph_list
 12341	method ferroui_base::media::text_formatting::TextLayout::size
+12342	trait_method ferroui_base::media::text_formatting::TextLine::measures

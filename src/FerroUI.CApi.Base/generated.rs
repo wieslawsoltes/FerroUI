@@ -18306,6 +18306,21 @@ pub unsafe extern "C" fn ferro_text_line_width_including_trailing_whitespace(thi
     })
 }
 
+/// Calls `ferroui_base::media::text_formatting::TextLine::measures` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_line_measures(this: FerroHandle, out: *mut crate::FerroBaseTextLineMetrics) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::media::text_formatting::TextLine, _>(this, |receiver| {
+            let result = ::ferroui_base::media::text_formatting::TextLine::measures(receiver);
+            out.set(crate::FerroBaseTextLineMetrics::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::text_formatting::TextLine::draw` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_text_line_draw(this: FerroHandle, drawing_context: FerroHandle, line_origin: crate::FerroBasePoint) -> FerroStatus {

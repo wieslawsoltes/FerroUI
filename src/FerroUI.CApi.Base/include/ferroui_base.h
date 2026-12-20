@@ -6226,6 +6226,10 @@ FerroStatus ferro_text_line_width(FerroHandle this, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_line_width_including_trailing_whitespace(FerroHandle this, double* out);
 
+// Calls `ferroui_base::media::text_formatting::TextLine::measures`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_line_measures(FerroHandle this, FerroBaseTextLineMetrics* out);
+
 // Calls `ferroui_base::media::text_formatting::TextLine::draw`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_line_draw(FerroHandle this, FerroHandle drawing_context, FerroBasePoint line_origin);

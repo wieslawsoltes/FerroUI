@@ -141,6 +141,14 @@ internal sealed partial class AbiBinder
         return true;
     }
 
+    /// <summary>Reads the measures of an object into the field that has them.</summary>
+    public string Measure(Type owner, string measures)
+    {
+        var item = model.Members[FormOf(owner).Type!.Path].First(static i => i.Name == "measures");
+        Used.Add(item.Function!);
+        return $"{{ fixed ({measures}* measures = &_measures) FerroAbi.Check(FerroAbi.{item.Function}(FerroHandle, measures)); global::System.GC.KeepAlive(_ferro); _isMeasured = true; }}";
+    }
+
     private static (Type Item, bool IsSpan)? ListOf(Type t)
     {
         if (t.IsArray) return (t.GetElementType()!, true);

@@ -228,7 +228,11 @@ namespace Avalonia.Media.TextFormatting
             return description.Send(text, t => FerroImports.TextCollapse(FerroHandle, t)) is not 0 and var made ? new NativeTextLine(made, _drawn, _source, _paragraph) : this;
         }
 
-        public override void Justify(JustificationProperties justificationProperties) => FerroNative.Check(FerroImports.TextJustify(FerroHandle, justificationProperties.Width));
+        public override void Justify(JustificationProperties justificationProperties)
+        {
+            FerroNative.Check(FerroImports.TextJustify(FerroHandle, justificationProperties.Width));
+            _isMeasured = false;
+        }
         public override void Dispose() { }
     }
 

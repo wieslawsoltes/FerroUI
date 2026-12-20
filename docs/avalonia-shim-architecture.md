@@ -311,6 +311,7 @@ To guarantee both **100.00% API surface coverage** AND **100% real execution** (
 | Inline | A class with such a struct in it | `KeyGesture` |
 | Owned | An object or a struct with a `FerroOwned`, the small object that has the handle and the finalizer. A struct nobody made has the default of FerroUI. What an unchanging value gives is made once | `FontFamily`, `BoxShadows`, `TransformOperations` |
 | Backed | An abstract class, and a class of the shim behind it that owns the object of FerroUI and has the members the abstract class leaves open | `TextLine` |
+| Measured | An object whose measures cross at once, as a struct it keeps | the lines of a text |
 | Temporary | A value of .NET that FerroUI gets an object of for one call: from a constructor, from its text, or from the items of a list | `Typeface`, `TextTrimming`, `TextDecorationCollection` |
 | Object | An object of the property system, which has its handle | `Visual`, `Geometry` |
 

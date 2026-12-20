@@ -7,7 +7,7 @@ namespace FerroUI.Abi.Avalonia_Controls
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        private static readonly nint* s_table = FerroBound.Table(7990218416062965516UL);
+        private static readonly nint* s_table = FerroBound.Table(7351925282235145434UL);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
         internal static void CheckFormat(int status) { if (status != 0) FerroBound.ThrowFormat(status); }
         internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }
@@ -127,36 +127,36 @@ namespace FerroUI.Abi.Avalonia_Controls
         internal static int ferro_text_block_text_layout(ulong @object, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[617])(@object, @out);
         internal static int ferro_text_box_get_line_count(ulong @object, int* @out) => ((delegate* unmanaged[Cdecl]<ulong, int*, int>)s_table[618])(@object, @out);
         internal static int ferro_text_box_scroll_to_line(ulong @object, int line_index) => ((delegate* unmanaged[Cdecl]<ulong, int, int>)s_table[619])(@object, line_index);
-        internal static int ferro_text_presenter_cursor_rectangle(ulong @object, void* @out) => ((delegate* unmanaged[Cdecl]<ulong, void*, int>)s_table[668])(@object, @out);
-        internal static int ferro_text_presenter_get_next_character_hit_by_value(ulong @object, int direction, void* @out) => ((delegate* unmanaged[Cdecl]<ulong, int, void*, int>)s_table[669])(@object, direction, @out);
-        internal static int ferro_text_presenter_move_caret_horizontal(ulong @object, int direction) => ((delegate* unmanaged[Cdecl]<ulong, int, int>)s_table[670])(@object, direction);
-        internal static int ferro_text_presenter_move_caret_to_point(ulong @object, global::Avalonia.Point point) => ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.Point, int>)s_table[671])(@object, point);
-        internal static int ferro_text_presenter_move_caret_to_text_position(ulong @object, int text_position, byte trailing_edge) => ((delegate* unmanaged[Cdecl]<ulong, int, byte, int>)s_table[672])(@object, text_position, trailing_edge);
-        internal static int ferro_text_presenter_move_caret_vertical(ulong @object, int direction) => ((delegate* unmanaged[Cdecl]<ulong, int, int>)s_table[673])(@object, direction);
-        internal static int ferro_text_presenter_text_layout(ulong @object, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[674])(@object, @out);
-        internal static int ferro_text_selector_layer_available_size(ulong @object, void* @out) => ((delegate* unmanaged[Cdecl]<ulong, void*, int>)s_table[675])(@object, @out);
-        internal static int ferro_toggle_split_button_toggle(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[684])(@object);
-        internal static int ferro_toggle_switch_off_content_presenter(ulong @object, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[685])(@object, @out);
-        internal static int ferro_toggle_switch_on_content_presenter(ulong @object, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[686])(@object, @out);
-        internal static int ferro_tray_icon_dispose(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[710])(@object);
-        internal static int ferro_tree_view_collapse_sub_tree(ulong @object, ulong item) => ((delegate* unmanaged[Cdecl]<ulong, ulong, int>)s_table[711])(@object, item);
-        internal static int ferro_tree_view_expand_sub_tree(ulong @object, ulong item) => ((delegate* unmanaged[Cdecl]<ulong, ulong, int>)s_table[712])(@object, item);
-        internal static int ferro_tree_view_get_realized_tree_containers(ulong @object, ulong* buffer, long capacity, long* count) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, long, long*, int>)s_table[713])(@object, buffer, capacity, count);
-        internal static int ferro_tree_view_item_automation_peer_is_selected(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[714])(@object, @out);
-        internal static int ferro_tree_view_item_automation_peer_select(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[715])(@object);
-        internal static int ferro_tree_view_select_all(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[716])(@object);
-        internal static int ferro_tree_view_unselect_all(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[717])(@object);
-        internal static int ferro_tree_view_update_selection_from_container(ulong @object, ulong container, byte select, byte range_modifier, byte toggle_modifier, byte right_button) => ((delegate* unmanaged[Cdecl]<ulong, ulong, byte, byte, byte, byte, int>)s_table[718])(@object, container, select, range_modifier, toggle_modifier, right_button);
-        internal static int ferro_virtualizing_stack_panel_get_irregular_snap_points(ulong @object, int orientation, int snap_points_alignment, double* buffer, long capacity, long* count) => ((delegate* unmanaged[Cdecl]<ulong, int, int, double*, long, long*, int>)s_table[787])(@object, orientation, snap_points_alignment, buffer, capacity, count);
-        internal static int ferro_visual_point_to_client(ulong @object, global::Avalonia.PixelPoint point, void* @out) => ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.PixelPoint, void*, int>)s_table[788])(@object, point, @out);
-        internal static int ferro_visual_point_to_screen(ulong @object, global::Avalonia.Point point, void* @out) => ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.Point, void*, int>)s_table[789])(@object, point, @out);
-        internal static int ferro_window_base_automation_peer_start_tracking_focus(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[790])(@object);
-        internal static int ferro_window_base_automation_peer_stop_tracking_focus(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[791])(@object);
-        internal static int ferro_window_base_desktop_scaling(ulong @object, double* @out) => ((delegate* unmanaged[Cdecl]<ulong, double*, int>)s_table[792])(@object, @out);
-        internal static int ferro_window_base_ensure_initialized(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[793])(@object);
-        internal static int ferro_window_base_ignore_visibility_changes(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[794])(@object, @out);
-        internal static int ferro_window_drawn_decorations_content(ulong @object, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[795])(@object, @out);
-        internal static int ferro_window_is_dialog(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[796])(@object, @out);
-        internal static int ferro_window_owned_windows(ulong @object, ulong* buffer, long capacity, long* count) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, long, long*, int>)s_table[797])(@object, buffer, capacity, count);
+        internal static int ferro_text_presenter_cursor_rectangle(ulong @object, void* @out) => ((delegate* unmanaged[Cdecl]<ulong, void*, int>)s_table[657])(@object, @out);
+        internal static int ferro_text_presenter_get_next_character_hit_by_value(ulong @object, int direction, void* @out) => ((delegate* unmanaged[Cdecl]<ulong, int, void*, int>)s_table[658])(@object, direction, @out);
+        internal static int ferro_text_presenter_move_caret_horizontal(ulong @object, int direction) => ((delegate* unmanaged[Cdecl]<ulong, int, int>)s_table[659])(@object, direction);
+        internal static int ferro_text_presenter_move_caret_to_point(ulong @object, global::Avalonia.Point point) => ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.Point, int>)s_table[660])(@object, point);
+        internal static int ferro_text_presenter_move_caret_to_text_position(ulong @object, int text_position, byte trailing_edge) => ((delegate* unmanaged[Cdecl]<ulong, int, byte, int>)s_table[661])(@object, text_position, trailing_edge);
+        internal static int ferro_text_presenter_move_caret_vertical(ulong @object, int direction) => ((delegate* unmanaged[Cdecl]<ulong, int, int>)s_table[662])(@object, direction);
+        internal static int ferro_text_presenter_text_layout(ulong @object, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[663])(@object, @out);
+        internal static int ferro_text_selector_layer_available_size(ulong @object, void* @out) => ((delegate* unmanaged[Cdecl]<ulong, void*, int>)s_table[664])(@object, @out);
+        internal static int ferro_toggle_split_button_toggle(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[673])(@object);
+        internal static int ferro_toggle_switch_off_content_presenter(ulong @object, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[674])(@object, @out);
+        internal static int ferro_toggle_switch_on_content_presenter(ulong @object, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[675])(@object, @out);
+        internal static int ferro_tray_icon_dispose(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[699])(@object);
+        internal static int ferro_tree_view_collapse_sub_tree(ulong @object, ulong item) => ((delegate* unmanaged[Cdecl]<ulong, ulong, int>)s_table[700])(@object, item);
+        internal static int ferro_tree_view_expand_sub_tree(ulong @object, ulong item) => ((delegate* unmanaged[Cdecl]<ulong, ulong, int>)s_table[701])(@object, item);
+        internal static int ferro_tree_view_get_realized_tree_containers(ulong @object, ulong* buffer, long capacity, long* count) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, long, long*, int>)s_table[702])(@object, buffer, capacity, count);
+        internal static int ferro_tree_view_item_automation_peer_is_selected(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[703])(@object, @out);
+        internal static int ferro_tree_view_item_automation_peer_select(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[704])(@object);
+        internal static int ferro_tree_view_select_all(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[705])(@object);
+        internal static int ferro_tree_view_unselect_all(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[706])(@object);
+        internal static int ferro_tree_view_update_selection_from_container(ulong @object, ulong container, byte select, byte range_modifier, byte toggle_modifier, byte right_button) => ((delegate* unmanaged[Cdecl]<ulong, ulong, byte, byte, byte, byte, int>)s_table[707])(@object, container, select, range_modifier, toggle_modifier, right_button);
+        internal static int ferro_virtualizing_stack_panel_get_irregular_snap_points(ulong @object, int orientation, int snap_points_alignment, double* buffer, long capacity, long* count) => ((delegate* unmanaged[Cdecl]<ulong, int, int, double*, long, long*, int>)s_table[776])(@object, orientation, snap_points_alignment, buffer, capacity, count);
+        internal static int ferro_visual_point_to_client(ulong @object, global::Avalonia.PixelPoint point, void* @out) => ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.PixelPoint, void*, int>)s_table[777])(@object, point, @out);
+        internal static int ferro_visual_point_to_screen(ulong @object, global::Avalonia.Point point, void* @out) => ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.Point, void*, int>)s_table[778])(@object, point, @out);
+        internal static int ferro_window_base_automation_peer_start_tracking_focus(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[779])(@object);
+        internal static int ferro_window_base_automation_peer_stop_tracking_focus(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[780])(@object);
+        internal static int ferro_window_base_desktop_scaling(ulong @object, double* @out) => ((delegate* unmanaged[Cdecl]<ulong, double*, int>)s_table[781])(@object, @out);
+        internal static int ferro_window_base_ensure_initialized(ulong @object) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[782])(@object);
+        internal static int ferro_window_base_ignore_visibility_changes(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[783])(@object, @out);
+        internal static int ferro_window_drawn_decorations_content(ulong @object, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[784])(@object, @out);
+        internal static int ferro_window_is_dialog(ulong @object, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[785])(@object, @out);
+        internal static int ferro_window_owned_windows(ulong @object, ulong* buffer, long capacity, long* count) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, long, long*, int>)s_table[786])(@object, buffer, capacity, count);
     }
 }
