@@ -483,8 +483,9 @@ namespace Avalonia.Controls
                 return;
             }
             // Each one is where the list had it, as those before it are gone already.
-            foreach (Control child in e.OldItems ?? Array.Empty<Control>())
+            for (int i = 0; i < e.OldItems?.Count; i++)
             {
+                var child = (Control)e.OldItems[i]!;
                 ReleaseLogicalChild(child, e.OldStartingIndex);
                 DetachVisualChild(child, e.OldStartingIndex);
                 NativeDetachChild(handle, child, ring, ring != null);

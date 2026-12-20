@@ -260,12 +260,15 @@ namespace Avalonia
         /// <summary>A change came that nobody who listens to the object hears: FerroUI keeps those of the class to itself when nobody else does.</summary>
         internal void ComesUnheard(AvaloniaObject target, nint address, int type)
         {
-            if (AnswerFor(target, address, type) == ByClass) return;
+            if (IsHeardByClass(target, address, type)) return;
             _isUnheard = true;
             FerroChanges.Unheard(_slot.Address, (uint)type);
             System.Threading.Interlocked.MemoryBarrier();
             if (_isHeard) FerroChanges.Heard(_slot.Address);
         }
+
+        /// <summary>Whether somebody hears a change of the property on the objects of a class, whichever object it is.</summary>
+        internal bool IsHeardByClass(AvaloniaObject target, nint address, int type) => AnswerFor(target, address, type) == ByClass;
 
         /// <summary>What a change has an effect on when nobody hears it, negative when somebody does.</summary>
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
@@ -277,8 +280,7 @@ namespace Avalonia
 
         private long Ask(AvaloniaObject target, nint address, int type)
         {
-            ref readonly var slot = ref Slot;
-            long answer = _isHeard || NeedsSync || IsHeardBy(target) ? ByClass : FerroChanges.Quiet(address, slot.Address, slot.Kind) is >= 0 and var quiet ? quiet : InFerro;
+            long answer = _isHeard || NeedsSync || IsHeardBy(target) ? ByClass : !IsDirect && FerroChanges.Quiet(address, Slot.Address, Slot.Kind) is >= 0 and var quiet ? quiet : InFerro;
             // What FerroUI refuses, a property of .NET refuses before: one that does not leaves it to FerroUI.
             if (answer >= 0) answer = (answer & Validated) != 0 && !IsValidated ? InFerro : answer | Known;
             var answers = _answers;

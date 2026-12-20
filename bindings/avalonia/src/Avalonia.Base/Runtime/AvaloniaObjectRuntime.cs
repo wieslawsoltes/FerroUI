@@ -669,6 +669,10 @@ namespace Avalonia
                         if (frame.Entries.Exists(one => ReferenceEquals(one.Property, entry.Property))) entry.Activate(this, later.Priority);
         }
 
+        /// <summary>Whether somebody hears a change of a property: where nobody does, nothing has to be made to tell it.</summary>
+        private protected unsafe bool IsHeard(AvaloniaProperty property)
+            => _propertyChanged != null || _inpcHandler != null || _record == 0 || property.IsHeardByClass(this, _address, ((FerroRecord*)_record)->Class);
+
         protected void RaisePropertyChanged<T>(DirectPropertyBase<T> property, T oldValue, T newValue)
         {
             var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(oldValue), new BindingValue<T>(newValue), BindingPriority.LocalValue);

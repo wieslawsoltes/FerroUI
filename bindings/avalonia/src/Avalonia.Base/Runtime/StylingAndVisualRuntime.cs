@@ -196,8 +196,9 @@ namespace Avalonia
         {
             if (e.OldItems != null)
             {
-                foreach (var item in e.OldItems)
+                for (int i = 0; i < e.OldItems.Count; i++)
                 {
+                    var item = e.OldItems[i];
                     if (item is StyledElement oldSe)
                     {
                         if (ReferenceEquals(oldSe._parent, this))
@@ -214,8 +215,9 @@ namespace Avalonia
             if (e.NewItems != null)
             {
                 var myRoot = GetLogicalRoot();
-                foreach (var item in e.NewItems)
+                for (int i = 0; i < e.NewItems.Count; i++)
                 {
+                    var item = e.NewItems[i];
                     if (item is StyledElement newSe)
                     {
                         if (newSe._parent == null)
@@ -367,7 +369,7 @@ namespace Avalonia
                     ((ILogical)this).NotifyDetachedFromLogicalTree(args);
                 }
 
-                RaisePropertyChanged(ParentProperty, oldParent!, null!);
+                if (IsHeard(ParentProperty)) RaisePropertyChanged(ParentProperty, oldParent!, null!);
 
                 if (!hasOwnDc && !Equals(oldDc, DataContext))
                     RaiseDataContext3Phase();
@@ -391,7 +393,7 @@ namespace Avalonia
                 ((ILogical)this).NotifyAttachedToLogicalTree(args);
             }
 
-            RaisePropertyChanged(ParentProperty, oldParent!, parent);
+            if (IsHeard(ParentProperty)) RaisePropertyChanged(ParentProperty, oldParent!, parent);
 
             bool hasAnyListenerOrChild = _extra?.ResourcesChanged != null
                 || (_logicalChildren != null && _logicalChildren.Count > 0)
@@ -1134,8 +1136,9 @@ namespace Avalonia
             if (!IsAdopting) SyncVisualChildren(e);
             if (e.OldItems != null)
             {
-                foreach (var item in e.OldItems)
+                for (int i = 0; i < e.OldItems.Count; i++)
                 {
+                    var item = e.OldItems[i];
                     if (item is Visual child)
                     {
                         if (ReferenceEquals(child._visualParent, this))
@@ -1150,8 +1153,9 @@ namespace Avalonia
             }
             if (e.NewItems != null)
             {
-                foreach (var item in e.NewItems)
+                for (int i = 0; i < e.NewItems.Count; i++)
                 {
+                    var item = e.NewItems[i];
                     if (item is Visual child)
                     {
                         var oldParent = child._visualParent;
@@ -1193,8 +1197,9 @@ namespace Avalonia
             }
             if (e.NewItems == null) return;
             int index = e.NewStartingIndex;
-            foreach (var item in e.NewItems)
+            for (int i = 0; i < e.NewItems.Count; i++)
             {
+                var item = e.NewItems[i];
                 if (item is Visual { FerroHandle: not 0 } child) FerroElementBridge.InsertVisualChild(parent, child.FerroHandle, index);
                 if (index >= 0) index++;
             }
