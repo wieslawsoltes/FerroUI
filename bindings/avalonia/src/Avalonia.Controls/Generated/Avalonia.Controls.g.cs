@@ -783,6 +783,14 @@ namespace Avalonia.Controls
         Short = unchecked((int)1),
         Custom = unchecked((int)2),
     }
+    public sealed partial class CalendarDateRange
+    {
+        public CalendarDateRange(global::System.DateTime day) { }
+        public CalendarDateRange(global::System.DateTime start, global::System.DateTime end) { Start = start; End = end; }
+        protected internal CalendarDateRange() { }
+        public global::System.DateTime End { get; }
+        public global::System.DateTime Start { get; }
+    }
     public enum CalendarMode : int
     {
         Month = unchecked((int)0),
@@ -5558,6 +5566,22 @@ namespace Avalonia.Controls.Utils
          event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Commit;
          event global::System.EventHandler<global::Avalonia.Controls.SelectionChangedEventArgs> SelectionChanged;
          void HandleKeyDown(global::Avalonia.Input.KeyEventArgs e);
+    }
+    public partial class SelectingItemsControlSelectionAdapter : global::Avalonia.Controls.Utils.ISelectionAdapter
+    {
+        public SelectingItemsControlSelectionAdapter() { }
+        public SelectingItemsControlSelectionAdapter(global::Avalonia.Controls.Primitives.SelectingItemsControl selector) { SelectorControl = selector; }
+        public global::System.Collections.IEnumerable ItemsSource { get; set; }
+        public object SelectedItem { get; set; }
+        public global::Avalonia.Controls.Primitives.SelectingItemsControl SelectorControl { get; set; }
+        public event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Cancel;
+        public event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Commit;
+        public event global::System.EventHandler<global::Avalonia.Controls.SelectionChangedEventArgs> SelectionChanged;
+        public void HandleKeyDown(global::Avalonia.Input.KeyEventArgs e) { }
+        protected virtual void OnCancel() { }
+        protected virtual void OnCommit() { }
+        protected void SelectedIndexDecrement() { }
+        protected void SelectedIndexIncrement() { }
     }
 }
 

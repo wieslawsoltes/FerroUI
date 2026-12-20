@@ -225,7 +225,6 @@
     <Linked Include="Avalonia.Controls/Automation/SelectionPatternIdentifiers.cs" />
     <Linked Include="Avalonia.Controls/Automation/TogglePatternIdentifiers.cs" />
     <Linked Include="Avalonia.Controls/Automation/ValuePatternIdentifiers.cs" />
-    <Linked Include="Avalonia.Controls/Calendar/CalendarDateRange.cs" />
     <Linked Include="Avalonia.Controls/ContainerClearingEventArgs.cs" />
     <Linked Include="Avalonia.Controls/ContainerIndexChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/ContainerPreparedEventArgs.cs" />
@@ -288,7 +287,6 @@
     <Linked Include="Avalonia.Controls/TransitionCompletedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/UrlOpenedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Utils/AncestorFinder.cs" />
-    <Linked Include="Avalonia.Controls/Utils/SelectingItemsControlSelectionAdapter.cs" />
     <Linked Include="Avalonia.Controls/WindowClosingEventArgs.cs" />
     <Linked Include="Avalonia.Controls/WindowResizedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/WindowTransparencyLevel.cs" />

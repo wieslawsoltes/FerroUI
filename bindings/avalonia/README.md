@@ -74,18 +74,21 @@ handle.SetString("Content", "Native FerroUI Crate Object");
 # 1. Build native shared-memory C ABI bridge (Release)
 cargo build --release -p ferroui-avalonia-native
 
-# 2. Build all 36 .NET 11 shim & tooling projects
+# 2. Get the source of Avalonia that the projects link (bindings/avalonia/links.props)
+git submodule update --init --checkout --depth 1 third_party/Avalonia
+
+# 3. Build all 36 .NET 11 shim & tooling projects
 dotnet build bindings/avalonia/FerroUI.Avalonia.slnx -c Release
 
-# 3. Pack all 11 bait-and-switch NuGet packages
+# 4. Pack all 11 bait-and-switch NuGet packages
 ./scripts/pack_avalonia_shim.sh bindings/avalonia/artifacts/nuget
 
-# 4. Run 15-category runtime & shared-memory test suite
+# 5. Run 15-category runtime & shared-memory test suite
 dotnet run --project bindings/avalonia/tests/FerroUI.Avalonia.Tests/FerroUI.Avalonia.Tests.csproj -c Release
 
-# 5. Run Avalonia ControlCatalog headless validation (consuming packed NuGet packages)
+# 6. Run Avalonia ControlCatalog headless validation (consuming packed NuGet packages)
 dotnet run --project bindings/avalonia/samples/ControlCatalog/ControlCatalog.csproj -c Release -- --validate-headless
 
-# 6. Run .NET 11 shared-memory & shim benchmarks (FerroUI CAPI gate protocol)
+# 7. Run .NET 11 shared-memory & shim benchmarks (FerroUI CAPI gate protocol)
 dotnet run --project bindings/avalonia/benchmarks/FerroUI.Avalonia.Benchmarks/FerroUI.Avalonia.Benchmarks.csproj -c Release
 ```

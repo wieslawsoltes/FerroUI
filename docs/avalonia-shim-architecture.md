@@ -292,6 +292,22 @@ To guarantee both **100.00% API surface coverage** AND **100% real execution** (
 
 Metadata does not say what a default value is, which values a property refuses, whether it is inherited or how an event is routed. The generator runs the official assemblies once (`--facts`) and records this in `bindings/avalonia/model/avalonia-properties.json`, which the generated code is written from. Prefer a new fact or a new rule of the generator to handwritten code: a class needs a file in `Runtime/` only for behaviour that is of .NET.
 
+### 4.5 Linked Upstream Source
+
+What exists in .NET only (rule 8) is not generated and not written again: the projects compile the upstream file as it is, from the submodule `third_party/Avalonia`, which is the release the packages replace. These are collections of .NET objects, observables, weak events, logging, converters, data and file transfer, attributes, options and arguments of events, the remote protocol, and the interfaces of OpenGL and Vulkan.
+
+- `bindings/avalonia/links.props` is the one list: a group for each project, a `Linked` item for each file, with its path below `third_party/Avalonia/src`. A `LinkedResource` is embedded under its `LogicalName`.
+- `Directory.Build.targets` adds the files to the compilation of the project. When the submodule is not there, the build stops and says the command: `git submodule update --init --checkout third_party/Avalonia`.
+- The generator (`LinkedSource.cs`) reads the same list. A type that a linked file declares counts as a whole, and nothing is generated for it. A type that is in a linked file and in `Runtime/` is an error.
+- Files that need a source generator of Avalonia (`GetProcAddress`) get it from `tools/FerroUI.Avalonia.SourceGenerators`, which compiles that generator from the submodule too. It is not part of a package.
+
+To link a file: add its line to the group of the project, delete the handwritten declarations of its types, run the generator, and build. If the compiler misses an internal helper, link the file of the helper too. If it misses an internal member of a type that FerroUI implements (`Dispatcher`, `Compositor`, `TopLevel`), do not link the file and do not add the member for it. The files are never edited, and these are not linked:
+
+- What FerroUI does in Rust: properties, styles, layout, input, rendering, text, animation and the behaviour of controls. A file that registers an `AvaloniaProperty` belongs here.
+- Files under another license than MIT or BSD. The notices of the others are in `NOTICE.md`, which every package with managed assemblies carries as `THIRD-PARTY-NOTICES.txt`.
+
+An interface with members that have a body has to be linked: the metadata gives the generator the member, not its body.
+
 ---
 
 ## 5. Bait-and-Switch NuGet Packaging Strategy (`FerroUI.Avalonia.*`)
