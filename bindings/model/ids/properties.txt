@@ -1158,5 +1158,5 @@
 1157	HapticFeedback.IsEnabled
 1158	ScrollViewer.OverscrollEffect
 1159	ScrollViewer.ScrollPhysics
-1160	TextMenu.UseSystemMenu
-1161	TopLevel.AutoInputPanePadding
+1160	IsTitleBarAutoPaddingEnabled
+1161	ShoulderNavigationEnabled

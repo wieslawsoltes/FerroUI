@@ -5,7 +5,7 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = 3365203769622610616;
+pub(crate) const API_FINGERPRINT: i64 = -7130281976017107715;
 
 /// The classes, by type ID.
 pub(crate) static TYPE_NAMES: [&str; 543] = [
@@ -1715,8 +1715,8 @@ pub(crate) static PROPERTY_NAMES: [&str; 1161] = [
     "HapticFeedback.IsEnabled",
     "ScrollViewer.OverscrollEffect",
     "ScrollViewer.ScrollPhysics",
-    "TextMenu.UseSystemMenu",
-    "TopLevel.AutoInputPanePadding",
+    "IsTitleBarAutoPaddingEnabled",
+    "ShoulderNavigationEnabled",
 ];
 
 /// The number of routed events in the API model.

@@ -289,8 +289,8 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = 3365203769622610616;
-const selection_fingerprint: i64 = 6983747569902770777;
+const api_fingerprint: i64 = -7130281976017107715;
+const selection_fingerprint: i64 = 8285071186314461271;
 
 const builtin = @import("builtin");
 
@@ -854,11 +854,6 @@ pub const props = struct {
     pub const window_state = Property(WindowState, .enumeration, 1138, &.{"Window"}, false, false);
     /// ZIndex. Defines the `ZIndex` property.
     pub const z_index = Property(i64, .integer, 1151, &.{"Visual"}, false, false);
-    /// TopLevel.AutoInputPanePadding. Defines the AutoInputPanePadding attached property: whether
-    /// the main view of the top-level gets bottom padding for the part of it the input pane (the
-    /// soft keyboard) covers, so that the focused element can be scrolled above it (#1810). Not in
-    /// the original.
-    pub const top_level_auto_input_pane_padding = Property(bool, .boolean, 1161, &.{"TopLevel"}, true, false);
 };
 
 /// The events of the selection, by name.
