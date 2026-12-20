@@ -8142,6 +8142,18 @@
     ]
   },
   {
+    "name": "DataTransferManager",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::DataTransferManager",
+    "base": null,
+    "constructible": false,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
     "name": "DataTrigger",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_xaml_interactions::DataTrigger",
