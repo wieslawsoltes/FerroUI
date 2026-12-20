@@ -92,7 +92,10 @@ ferroui_base::ferro_thread_local! {
 /// The record of an object, none for one .NET has no object for.
 #[inline]
 pub(crate) fn record_of(object: &FerroObject) -> Option<&'static Record> {
-    numbered(object.record_number())
+    let record = numbered(object.record_number());
+    // The record goes with the last handle (`on_last_release`), so the number of an object finds no other's.
+    debug_assert!(record.is_none_or(|record| std::ptr::eq(record.object.get(), object)));
+    record
 }
 
 /// The record with the number of an object of this thread, none for one .NET has no object for.
@@ -123,6 +126,7 @@ pub(crate) fn give_record(object: &FerroObject) -> &'static Record {
         while records.blocks.len() <= number / BLOCK {
             // Before the first object has one: what hears of the objects writes to their records.
             crate::changes::listen();
+            ferroui_capi::on_last_release(take_record);
             records.blocks.push(Vec::leak((0..BLOCK).map(|_| Record::new()).collect()));
             BLOCKS.with(|blocks| blocks.set((records.blocks.as_ptr(), records.blocks.len())));
         }
@@ -134,7 +138,7 @@ pub(crate) fn give_record(object: &FerroObject) -> &'static Record {
     record
 }
 
-/// Takes the record of an object back: .NET released it.
+/// Takes the record of an object back: .NET released it, or it has no handle any more.
 pub(crate) fn take_record(object: &FerroObject) {
     let Some(record) = record_of(object) else { return };
     record.object.set(std::ptr::null());
@@ -181,5 +185,27 @@ mod tests {
         other.set_record_number(8);
         assert!(give_record(&other).data.get().is_null());
         assert_eq!(alive(), objects.len());
+    }
+
+    #[test]
+    fn a_record_goes_with_the_last_handle() {
+        use ferroui_capi::{ferro_init, ferro_release, ferro_retain, handle_of, object_of, FERRO_OK};
+        assert_eq!(ferro_init(), FERRO_OK);
+        let object = FerroObject::new();
+        let handle = handle_of(object.clone()).unwrap();
+        give_record(&object).data.set(8 as *mut c_void);
+        let before = alive();
+        assert_eq!((ferro_retain(handle), ferro_release(handle)), (FERRO_OK, FERRO_OK));
+        assert!(record_of(&object).is_some(), "it has a handle still");
+        // Nobody told that the object of .NET is gone.
+        assert_eq!(ferro_release(handle), FERRO_OK);
+        assert_eq!((alive(), object.record_number()), (before - 1, 0));
+        // The next object gets the number, and a record with nothing in it.
+        let next = handle_of(FerroObject::new()).unwrap();
+        let next_object = object_of(next).unwrap();
+        assert_eq!(next_object.record_number(), handle as u32);
+        assert!(record_of(&next_object).is_none());
+        assert!(give_record(&next_object).data.get().is_null());
+        assert_eq!(ferro_release(next), FERRO_OK);
     }
 }

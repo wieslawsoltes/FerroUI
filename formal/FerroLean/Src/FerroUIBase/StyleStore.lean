@@ -20,6 +20,10 @@ structure Live where
   serial : Nat
   /-- Whether it was on when it was asked last (`StyleInstance::is_active`). -/
   seen : Bool := false
+  /-- The parents of all elements when it was attached: an activator goes on listening to who was around then. -/
+  parents : List (Option Nat) := []
+  /-- The same for what is shown, where a query looks for its container. -/
+  shown : List (Option Nat) := []
   deriving Repr
 
 /-- What gives a value: the setter of a style, or for a binding or a template what was made of it for this frame. -/
@@ -155,15 +159,17 @@ def lookAll (changed : Option Entry) (s : Store) : Store :=
 def Store.see (s : Store) (l : Live) : Store :=
   { s with frames := s.frames.map (fun (x : Live) => if x.serial == l.serial then { x with seen := x.frame.on } else x) }
 
+/-- A frame that is weaker than what the property has: a look at one property stops there. -/
+def isWeaker (p : Nat) (l : Live) (s : Store) : Bool := match s.find p with
+  | some v => decide (v.priority < priorityOf l.frame.rank ∧ v.basePriority < priorityOf l.frame.rank)
+  | none => false
+
 /-- The frames one value is looked for in, the strongest first: one that was turned since it was asked last and has more than
     this value has all of them looked at (`none`). -/
 def askOne (p : Nat) (changed : Option Entry) : List Live → Store → Option Store × Store
   | [], s => (some s, s)
   | l :: rest, s =>
-    let weaker := match s.find p with
-      | some v => decide (v.priority < priorityOf l.frame.rank ∧ v.basePriority < priorityOf l.frame.rank)
-      | none => false
-    if weaker then (some s, s) else
+    if isWeaker p l s then (some s, s) else
       match l.frame.setters.find? (·.1 == p) with
       | none => askOne p changed rest s
       | some setter =>
@@ -214,8 +220,8 @@ def Store.isCurrent (s : Store) (p : Nat) : Bool := ((s.find p).map (·.current)
 /-- A current value stays while its own frame is turned off and on, and goes when a weaker frame of its priority is looked at. -/
 theorem current_values_have_a_history :
     let defaults := fun _ => 0
-    let strong : Live := ⟨⟨1, 9, 0, true, [(0, .plain 5)]⟩, 1, true⟩
-    let weak : Live := ⟨⟨2, 9, 0, true, [(0, .plain 4)]⟩, 2, true⟩
+    let strong : Live := ⟨⟨1, 9, 0, true, [(0, .plain 5)]⟩, 1, true, [], []⟩
+    let weak : Live := ⟨⟨2, 9, 0, true, [(0, .plain 4)]⟩, 2, true, [], []⟩
     let start (frames : List Live) : Store := setCurrent defaults 0 7 (lookAll defaults (fun _ => none) none { frames })
     ((lookAll defaults (fun _ => none) none (start [strong])).valueOf defaults 0,
       (lookAll defaults (fun _ => none) none (start [weak, strong])).valueOf defaults 0,

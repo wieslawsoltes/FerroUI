@@ -95,7 +95,7 @@
       "match": {
         "has_cfg": true
       },
-      "max_items": 2175,
+      "max_items": 2176,
       "reason": "Conditionally compiled behind item- or module-level #[cfg(...)] predicates (test helpers, target-specific FFI hooks, or internal feature flags) not unconditionally reachable from the unified C header."
     },
     {
@@ -771,11 +771,6 @@
       "path": "ferroui_ios::ios_platform_feedback::IosPlatformFeedback::prepare",
       "kind": "method",
       "reason": "iOS-only `#[cfg(target_os = \"ios\")]` UIFeedbackGenerator pre-warm hook (#1837); not part of the cross-platform C header."
-    },
-    {
-      "path": "ferroui_ios::ios_platform_feedback::ImpactStyle::ALL",
-      "kind": "assoc_const",
-      "reason": "Rust fixed-array enumeration table `[ImpactStyle; 5]` for iterating iOS impact generator styles (#1837); individual `ImpactStyle` enum constants are exposed in the C header."
     }
   ]
 }

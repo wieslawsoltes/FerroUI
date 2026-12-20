@@ -583,7 +583,7 @@
     {
       "id": "src.ferro_ui_c_api.handle_pack",
       "file": "src/FerroUI.CApi/handles.rs",
-      "pattern": "\\(u64::from\\(slot\\.generation\\) << 32\\) \\| \\(index as u64 \\+ 1\\)",
+      "pattern": "\\(u64::from\\(generation\\) << 32\\) \\| \\(index as u64 \\+ 1\\)",
       "law": "FerroLean.Src.FerroUICApi.Root.capi_handle_nonzero_and_roundtrip"
     },
     {
@@ -60918,7 +60918,7 @@
     {
       "id": "avalonia.object_of_an_element.found_by_number",
       "file": "bindings/avalonia/native/src/records.rs",
-      "pattern": "Some\\(unsafe \\{ &\\(&\\*blocks\\.add\\(block\\)\\)\\[number as usize % BLOCK\\] \\}\\)",
+      "pattern": "let record: &'static Record = unsafe \\{ &\\(&\\*blocks\\.add\\(block\\)\\)\\[number as usize % BLOCK\\] \\};\\s*\\(!record\\.object\\.get\\(\\)\\.is_null\\(\\)\\)\\.then_some\\(record\\)",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {

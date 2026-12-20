@@ -67,7 +67,7 @@ theorem a_set_is_what_the_element_gets (w : World) (f : Facts) (at_ : Side → N
 
 /-- Two elements with one key differ when one of them is the host: a style without a selector. The key has to say it. -/
 theorem the_key_has_to_say_who_is_the_host :
-    let w : World := ⟨[none], [{ key := 0, kids := [1] }, { key := 0, parent := some 0 }], fun _ _ => 0⟩
+    let w : World := { base := [none], elements := [{ key := 0, kids := [1] }, { key := 0, parent := some 0 }], prop := fun _ _ => 0 }
     let own : Doc := .style 1 none [(0, .plain 5)] .done .done
     ((hits w (some 0) 0 outside own).length, (hits w (some 0) 1 outside own).length) = (1, 0) := by decide
 
