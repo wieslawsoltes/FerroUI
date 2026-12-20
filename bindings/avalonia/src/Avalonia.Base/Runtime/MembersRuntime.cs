@@ -43,13 +43,6 @@ namespace Avalonia.Media
             public override Uri Key { get; } = new(SystemFontScheme + ":SystemFonts", UriKind.Absolute);
         }
     }
-
-    /// <summary>How an element draws, where it says so.</summary>
-    internal sealed class VisualOptions
-    {
-        internal RenderOptions Render;
-        internal TextOptions Text;
-    }
 }
 
 namespace Avalonia.Media.Fonts
@@ -106,26 +99,6 @@ namespace Avalonia.Media
 {
     public readonly partial struct RenderOptions
     {
-        internal static RenderOptions Of(Visual visual) => visual.Options?.Render ?? default;
-
-        private static void Set(Visual visual, RenderOptions options)
-        {
-            (visual.Options ??= new VisualOptions()).Render = options;
-            FerroImports.VisualRenderOptions(visual.FerroHandle, (int)options.TextRenderingMode, (int)options.BitmapInterpolationMode, (int)options.EdgeMode, (int)options.BitmapBlendingMode,
-                options.RequiresFullOpacityHandling is { } full ? full ? 1 : 0 : -1);
-        }
-
-        public static BitmapBlendingMode GetBitmapBlendingMode(Visual visual) => Of(visual).BitmapBlendingMode;
-        public static void SetBitmapBlendingMode(Visual visual, BitmapBlendingMode value) => Set(visual, Of(visual) with { BitmapBlendingMode = value });
-        public static BitmapInterpolationMode GetBitmapInterpolationMode(Visual visual) => Of(visual).BitmapInterpolationMode;
-        public static void SetBitmapInterpolationMode(Visual visual, BitmapInterpolationMode value) => Set(visual, Of(visual) with { BitmapInterpolationMode = value });
-        public static EdgeMode GetEdgeMode(Visual visual) => Of(visual).EdgeMode;
-        public static void SetEdgeMode(Visual visual, EdgeMode value) => Set(visual, Of(visual) with { EdgeMode = value });
-        public static bool? GetRequiresFullOpacityHandling(Visual visual) => Of(visual).RequiresFullOpacityHandling;
-        public static void SetRequiresFullOpacityHandling(Visual visual, bool? value) => Set(visual, Of(visual) with { RequiresFullOpacityHandling = value });
-        public static TextRenderingMode GetTextRenderingMode(Visual visual) => TextOptions.GetTextRenderingMode(visual);
-        public static void SetTextRenderingMode(Visual visual, TextRenderingMode value) => TextOptions.SetTextRenderingMode(visual, value);
-
         public RenderOptions MergeWith(RenderOptions other) => new()
         {
             BitmapInterpolationMode = BitmapInterpolationMode == BitmapInterpolationMode.Unspecified ? other.BitmapInterpolationMode : BitmapInterpolationMode,

@@ -101,6 +101,15 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     private static string? AtIndex(Type owner, string? body, ParameterInfo[] index)
         => body != null && index is [{ ParameterType.FullName: "System.Int32", Name: { } at }] && owner.GetProperty("Count") != null ? $"{{ if ((uint){Escape(at)} >= (uint)Count) throw new global::System.IndexOutOfRangeException();{body[1..]}" : body;
 
+    /// <summary>The function that subscribes to an event without arguments.</summary>
+    public string? Event(Type owner, EventInfo e)
+    {
+        if (FormOf(owner).Type is not { } type || model.Members.GetValueOrDefault(type.Path)?.FirstOrDefault(i => i.Name == AbiModel.Snake(e.Name) && i.Function != null) is not { } item) return null;
+        if (model.Functions[item.Function!] is not [{ Type: "FerroHandle" }, { Type: "callback" }, { Type: "void*" }, { }, { Type: "FerroHandle*" }]) return null;
+        Used.Add(item.Function!);
+        return item.Function;
+    }
+
     public string? Setter(Type owner, PropertyInfo p)
     {
         var body = SetterOf(owner, p);
@@ -190,7 +199,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     {
         bool pointer = c.EndsWith('*');
         var bare = c.Replace("const ", "").TrimEnd('*');
-        var type = bare switch { "FerroHandle" => "ulong", "char" or "bool" => "byte", _ => Plain.GetValueOrDefault(bare) };
+        var type = bare switch { "FerroHandle" => "ulong", "char" or "bool" => "byte", "callback" or "FerroReleaseFn" => "void*", _ => Plain.GetValueOrDefault(bare) };
         if (type != null) return pointer ? type + "*" : type;
         return pointer ? "void*" : _structs.TryGetValue(bare, out var known) ? LayoutOf(known) : OneNumber(bare) ?? throw new InvalidOperationException($"{c} has no type in C#");
     }
@@ -245,6 +254,13 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             return $"=> {Escape(ps[0].Item1)}.{m.Name}({string.Join(", ", ps.Skip(1).Select(static p => Escape(p.Item1)))});";
         return No(why);
     }
+
+    /// <summary>A method for an object, as one of its class.</summary>
+    public string? Extension(MethodInfo m)
+        => m.IsGenericMethod || !m.IsStatic || m.GetParameters() is not [{ } self, .. var rest] || !table.Extends.TryGetValue(m.DeclaringType!.FullName!, out var of) || self.ParameterType.FullName != of ? No("no method for an object")
+            : Bind(self.ParameterType, [AbiModel.Snake(m.Name)], false, rest.Select(static p => (p.Name!, Passed(p), p.IsOut)).ToArray(), m.ReturnType, ["_"], self: Escape(self.Name!)) is not { } body ? null
+            // Nothing is found for no object.
+            : rest.FirstOrDefault(p => p.ParameterType.FullName == of) is { } other && (!m.ReturnType.IsValueType || Nullable(m.ReturnType) != null) ? $"{{ if ({Escape(self.Name!)} is null || {Escape(other.Name!)} is null) return null;{body[1..]}" : body;
 
     public string? Constructor(Type owner, ConstructorInfo c)
     {

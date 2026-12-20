@@ -6,7 +6,8 @@ namespace FerroUI.Avalonia.Interop;
 
 /// <summary>The weak handles FerroUI knows objects of .NET by. They are never given back to the runtime, which promises nothing for one that
 /// was freed: they wait here for the next object. So a number FerroUI still has stands for nothing, or for another object, whose serials
-/// are other ones (<see cref="FerroHeld"/>). It saves making a handle for each element, too.</summary>
+/// are other ones (<see cref="FerroHeld"/>). It saves making a handle for each element, too.
+/// They stand for their object until its memory is gone, also while finalizers run: one of them may bring the object back.</summary>
 public static class FerroWeak
 {
     private static readonly Stack<nint> s_unused = new();
@@ -15,7 +16,7 @@ public static class FerroWeak
     {
         nint handle;
         lock (s_unused)
-            if (!s_unused.TryPop(out handle)) return GCHandle.Alloc(target, GCHandleType.Weak);
+            if (!s_unused.TryPop(out handle)) return GCHandle.Alloc(target, GCHandleType.WeakTrackResurrection);
         var weak = GCHandle.FromIntPtr(handle);
         weak.Target = target;
         return weak;
@@ -34,5 +35,22 @@ public static class FerroWeak
     {
         var weak = GCHandle.FromIntPtr(handle);
         weak.Target = null;
+    }
+}
+
+/// <summary>Owns what FerroUI keeps for an object of .NET. It is an object of its own because a finalizer keeps everything its object refers to for one
+/// more collection, and because a finalizer that ran before may know the object and give it to somebody: what is owned stays as long as it is there.</summary>
+public abstract class FerroOwner
+{
+    /// <summary>The weak handle of the object it is owned for.</summary>
+    public nint Weak;
+
+    /// <summary>Gives it back, on the thread of the finalizers.</summary>
+    protected abstract void Release();
+
+    ~FerroOwner()
+    {
+        if (Weak != 0 && GCHandle.FromIntPtr(Weak).Target is not null) GC.ReRegisterForFinalize(this);
+        else Release();
     }
 }

@@ -9,6 +9,7 @@ use ferroui_base::{FerroObject, Ref};
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::mem::{offset_of, size_of};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// The records of a block.
 const BLOCK: usize = 1024;
@@ -20,7 +21,8 @@ pub struct Record {
     /// The weak `GCHandle` of the object of .NET.
     pub(crate) data: Cell<*mut c_void>,
     /// The properties whose changes must be heard at once, by their numbers modulo 64: by somebody in FerroUI or in .NET.
-    pub(crate) watch: Cell<u64>,
+    /// .NET adds to them from any thread.
+    pub(crate) watch: AtomicU64,
     /// What the values .NET wrote since the last look have an effect on.
     pub(crate) dirty: Cell<u32>,
     /// The members the class of .NET overrides.
@@ -35,7 +37,7 @@ pub struct Record {
     /// The number .NET gives the class of its object.
     class: Cell<u32>,
     /// Those of `watch` that somebody in .NET listens to: .NET writes them.
-    pub(crate) heard: Cell<u64>,
+    pub(crate) heard: AtomicU64,
 }
 
 const _: () = {
@@ -60,7 +62,7 @@ impl Record {
         Self {
             object: Cell::new(std::ptr::null()),
             data: Cell::new(std::ptr::null_mut()),
-            watch: Cell::new(0),
+            watch: AtomicU64::new(0),
             dirty: Cell::new(0),
             hooks: Cell::new(0),
             interest: Cell::new(0),
@@ -68,7 +70,7 @@ impl Record {
             template_child: Cell::new(0),
             is_known: Cell::new(false),
             class: Cell::new(0),
-            heard: Cell::new(0),
+            heard: AtomicU64::new(0),
         }
     }
 }
@@ -132,7 +134,7 @@ pub(crate) fn give_record(object: &FerroObject) -> &'static Record {
     object.set_record_number(number);
     let record = numbered(number).expect("a block holds the number");
     record.object.set(object);
-    record.watch.set(watched_by(object));
+    record.watch.fetch_or(watched_by(object), Ordering::Relaxed);
     record
 }
 
@@ -143,14 +145,14 @@ pub(crate) fn take_record(object: &FerroObject) {
     let number = record.number.get();
     record.object.set(std::ptr::null());
     record.data.set(std::ptr::null_mut());
-    record.watch.set(0);
+    record.watch.store(0, Ordering::Relaxed);
     record.dirty.set(0);
     record.hooks.set(0);
     record.interest.set(0);
     record.template_child.set(0);
     record.is_known.set(false);
     record.class.set(0);
-    record.heard.set(0);
+    record.heard.store(0, Ordering::Relaxed);
     RECORDS.with(|records| records.borrow_mut().free.push(number));
 }
 

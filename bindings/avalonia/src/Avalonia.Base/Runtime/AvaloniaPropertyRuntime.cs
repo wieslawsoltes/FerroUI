@@ -63,27 +63,6 @@ namespace Avalonia
         }
     }
 
-    internal enum FerroFastSyncKind : byte
-    {
-        Generic = 0,
-        Brush = 1,
-        Thickness = 2,
-        CornerRadius = 3,
-        BoxShadow = 4,
-        RenderTransform = 5,
-        TextTrimming = 6,
-        GridRow = 7,
-        GridColumn = 8,
-        GridRowSpan = 9,
-        GridColumnSpan = 10,
-        CanvasLeft = 11,
-        CanvasTop = 12,
-        ImageSource = 13,
-        ScrollOffset = 14,
-        PathData = 15,
-        StrokeLineCap = 16,
-    }
-
     /// <summary>The assemblies of this package: what they declare is a member of FerroUI.</summary>
     internal static class OwnAssemblies
     {
@@ -115,7 +94,7 @@ namespace Avalonia
             SendDefaults(element, type.BaseType!);
             if (!s_defaults.TryGetValue(type, out var properties)) return;
             foreach (var property in properties)
-                if (property.Slot.Kind is 0 or 1 && !element.IsSet(property)) element.SendDefault(property, property.GetDefaultValueUntyped(type));
+                if ((property.Slot.Kind is 0 or 1 || property.NeedsSync) && !element.IsSet(property)) element.SendDefault(property, property.GetDefaultValueUntyped(type));
         }
 
         internal long FerroPropertyId { get; private set; }
@@ -184,14 +163,12 @@ namespace Avalonia
         private protected object? Taken(object? value)
         {
             if (IsValidValue(value)) return value;
-            if (AvaloniaObject.TryConvertForSetValue(value, _propertyType, out var converted)) return converted;
+            if (Utilities.TypeUtilities.TryConvertImplicit(_propertyType, value, out var converted)) return converted;
             throw new ArgumentException($"Invalid value for Property '{Name}': '{value}' ({value?.GetType().FullName ?? "(null)"})");
         }
 
         /// <summary>Whether a value can be an element of the tree.</summary>
         internal bool HoldsElement { get; private set; }
-        internal FerroFastSyncKind FastSyncKind { get; private set; }
-        internal int FastSlot { get; private set; }
 
         /// <summary>Whether it says if an element has a style class (<c>Classes.name</c> of markup).</summary>
         internal bool IsClass { get; private set; }
@@ -218,9 +195,6 @@ namespace Avalonia
             _isAttached = isAttached;
             _isDirect = isDirect;
             _isReadOnly = isReadOnly;
-
-            // Precompute fast native sync route once per static property registration (zero per-SetValue string checks)
-            if (OwnAssemblies.Contains(ownerType)) (FastSyncKind, FastSlot) = ResolveFastSync(ownerType.Name, name, propertyType);
 
             // The property of FerroUI behind it, if any. One an application or a library registers has none: that a
             // property of FerroUI has the same name means nothing.
@@ -249,36 +223,6 @@ namespace Avalonia
         /// <summary>The metadata of a class with another default.</summary>
         private protected virtual AvaloniaPropertyMetadata? CreateDefaultMetadata(Type type, object? defaultValue) => null;
 
-        private static (FerroFastSyncKind Kind, int Slot) ResolveFastSync(string ownerName, string name, Type propType)
-        {
-            return name switch
-            {
-                "Background" => (FerroFastSyncKind.Brush, FerroNative.BrushBackground),
-                "Foreground" => (FerroFastSyncKind.Brush, FerroNative.BrushForeground),
-                "BorderBrush" => (FerroFastSyncKind.Brush, FerroNative.BrushBorder),
-                "Stroke" => (FerroFastSyncKind.Brush, FerroNative.BrushStroke),
-                "Fill" => (FerroFastSyncKind.Brush, FerroNative.BrushFill),
-                "Margin" => (FerroFastSyncKind.Thickness, FerroNative.ThicknessMargin),
-                "Padding" => (FerroFastSyncKind.Thickness, FerroNative.ThicknessPadding),
-                "BorderThickness" => (FerroFastSyncKind.Thickness, FerroNative.ThicknessBorder),
-                "CornerRadius" => (FerroFastSyncKind.CornerRadius, 0),
-                "BoxShadow" => (FerroFastSyncKind.BoxShadow, 0),
-                "RenderTransform" => (FerroFastSyncKind.RenderTransform, 0),
-                "TextTrimming" => (FerroFastSyncKind.TextTrimming, 0),
-                "Row" when ownerName == "Grid" => (FerroFastSyncKind.GridRow, 0),
-                "Column" when ownerName == "Grid" => (FerroFastSyncKind.GridColumn, 0),
-                "RowSpan" when ownerName == "Grid" => (FerroFastSyncKind.GridRowSpan, 0),
-                "ColumnSpan" when ownerName == "Grid" => (FerroFastSyncKind.GridColumnSpan, 0),
-                "Left" when ownerName == "Canvas" => (FerroFastSyncKind.CanvasLeft, 0),
-                "Top" when ownerName == "Canvas" => (FerroFastSyncKind.CanvasTop, 0),
-                "Source" when ownerName == "Image" => (FerroFastSyncKind.ImageSource, 0),
-                "Offset" when ownerName == "ScrollViewer" => (FerroFastSyncKind.ScrollOffset, 0),
-                "Data" when ownerName == "Path" => (FerroFastSyncKind.PathData, 0),
-                "StrokeLineCap" => (FerroFastSyncKind.StrokeLineCap, 0),
-                _ => (FerroFastSyncKind.Generic, 0),
-            };
-        }
-
         public string Name => _name;
         public Type OwnerType => _ownerType;
         public Type PropertyType => _propertyType;
@@ -292,26 +236,32 @@ namespace Avalonia
         /// was not asked, and the version the answers are of.</summary>
         private protected long[] _answers = [];
         private protected uint _version;
-        private bool _isHeard;
+        private volatile bool _isHeard;
         private const long Known = 1L << 33, Validated = 1L << 34;
 
         /// <summary>Somebody who asks for the changes of the property on all objects listens to them, as far as this property knows.</summary>
         private protected void Heard()
         {
             if (_isHeard) return;
-            (_isHeard, _answers) = (true, []);
+            // Any thread: the one of the interface may ask, or tell FerroUI, at the same time. It looks at the mark after it wrote, this one
+            // after the mark.
+            _isHeard = true;
+            System.Threading.Interlocked.MemoryBarrier();
+            _answers = [];
             if (_isUnheard) FerroChanges.Heard(_slot.Address);
         }
 
         /// <summary>FerroUI was told that some classes do not hear the property.</summary>
-        private bool _isUnheard;
+        private volatile bool _isUnheard;
 
         /// <summary>A change came that nobody who listens to the object hears: FerroUI keeps those of the class to itself when nobody else does.</summary>
         internal void ComesUnheard(AvaloniaObject target, int type)
         {
-            if (_isHeard || NeedsSync || IsHeardBy(target.GetType())) return;
+            if (_isHeard || NeedsSync || IsHeardBy(target)) return;
             _isUnheard = true;
             FerroChanges.Unheard(_slot.Address, (uint)type);
+            System.Threading.Interlocked.MemoryBarrier();
+            if (_isHeard) FerroChanges.Heard(_slot.Address);
         }
 
         /// <summary>What a change has an effect on when nobody hears it, negative when somebody does.</summary>
@@ -325,27 +275,30 @@ namespace Avalonia
         private long Ask(AvaloniaObject target, nint address, int type)
         {
             ref readonly var slot = ref Slot;
-            long answer = _isHeard || NeedsSync || IsHeardBy(target.GetType()) ? -1 : FerroChanges.Quiet(address, slot.Address, slot.Kind);
+            long answer = _isHeard || NeedsSync || IsHeardBy(target) ? -1 : FerroChanges.Quiet(address, slot.Address, slot.Kind);
             // What FerroUI refuses, a property of .NET refuses before: one that does not leaves it to FerroUI.
             if (answer >= 0) answer = (answer & Validated) != 0 && !IsValidated ? -1 : answer | Known;
-            if (_version != FerroChanges.Version) (_version, _answers) = (FerroChanges.Version, []);
-            if (_answers.Length <= type) Array.Resize(ref _answers, type + 16);
-            return _answers[type] = answer;
+            var answers = _answers;
+            if (_version != FerroChanges.Version) (_version, answers) = (FerroChanges.Version, []);
+            if (answers.Length <= type) Array.Resize(ref answers, type + 16);
+            answers[type] = answer;
+            _answers = answers;
+            System.Threading.Interlocked.MemoryBarrier();
+            if (!_isHeard) return answer;
+            _answers = [];
+            return -1;
         }
 
         private protected virtual bool IsValidated => false;
 
-        /// <summary>Whether a class reacts to a change itself: one of an application does when it overrides the member for that.</summary>
-        private bool IsHeardBy(Type type)
+        /// <summary>Whether the class of an object reacts to a change itself: one of an application does when it overrides the member for that.</summary>
+        private bool IsHeardBy(AvaloniaObject target)
         {
-            const System.Reflection.BindingFlags Declared = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
-            for (var t = type; t != null && t != typeof(AvaloniaObject); t = t.BaseType)
-                if (OwnAssemblies.Contains(t))
-                {
-                    foreach (var own in t.GetCustomAttributes(typeof(FerroHearsAttribute), false))
+            if (target.HearsInApplication) return true;
+            for (var type = target.GetType(); type != null && type != typeof(AvaloniaObject); type = type.BaseType)
+                if (OwnAssemblies.Contains(type))
+                    foreach (var own in type.GetCustomAttributes(typeof(FerroHearsAttribute), false))
                         if (((FerroHearsAttribute)own).Hears(_name)) return true;
-                }
-                else if (t.GetMethod("OnPropertyChanged", Declared) != null || t.GetMethod("OnPropertyChangedCore", Declared) != null) return true;
             return false;
         }
 
@@ -404,7 +357,7 @@ namespace Avalonia
         }
 
         /// <summary>FerroUI is not given this property: what it is about, only .NET knows.</summary>
-        internal void KeepManaged() => (FerroPropertyId, FastSyncKind) = (0, FerroFastSyncKind.Generic);
+        internal void KeepManaged() => FerroPropertyId = 0;
 
         /// <summary>Gives FerroUI a value that changed without being replaced.</summary>
         internal void SyncTo(AvaloniaObject target, object? value) => target.SyncPropertyToFerro(this, null, value);
@@ -862,18 +815,8 @@ namespace Avalonia
         private readonly ConcurrentDictionary<Type, List<AvaloniaProperty>> _attached = new();
         private readonly ConcurrentDictionary<string, AvaloniaProperty> _byOwnerAndName = new(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, AvaloniaProperty> _byName = new(StringComparer.Ordinal);
-        private readonly ConcurrentDictionary<int, AvaloniaProperty> _allInherited = new();
-        private volatile AvaloniaProperty[] _allInheritedSnapshot = Array.Empty<AvaloniaProperty>();
 
         public static AvaloniaPropertyRegistry Instance => s_instance;
-
-        internal AvaloniaProperty[] GetAllInheritedProperties() => _allInheritedSnapshot;
-
-        private void TrackInherited(AvaloniaProperty property)
-        {
-            if (property.Inherits && _allInherited.TryAdd(property.Id, property))
-                _allInheritedSnapshot = _allInherited.Values.ToArray();
-        }
 
         public void Register(Type type, AvaloniaProperty property)
         {
@@ -884,7 +827,6 @@ namespace Avalonia
             }
             _byOwnerAndName[$"{type.FullName}.{property.Name}"] = property;
             _byName.TryAdd(property.Name, property);
-            TrackInherited(property);
         }
 
         public void RegisterAttached(Type type, AvaloniaProperty property)
@@ -896,7 +838,6 @@ namespace Avalonia
             }
             _byOwnerAndName[$"{property.OwnerType.FullName}.{property.Name}"] = property;
             _byName.TryAdd($"{property.OwnerType.Name}.{property.Name}", property);
-            TrackInherited(property);
         }
 
         public AvaloniaProperty? FindRegistered(AvaloniaObject o, string name) => FindRegistered(o.GetType(), name);

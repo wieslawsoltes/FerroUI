@@ -33,17 +33,6 @@ public unsafe struct FerroStroke
     public double Thickness;
 }
 
-/// <summary>A shadow of a box.</summary>
-public unsafe struct FerroShadow
-{
-    public double OffsetX;
-    public double OffsetY;
-    public double Blur;
-    public double Spread;
-    public uint Argb;
-    public int IsInset;
-}
-
 /// <summary>The look of characters. Texts are UTF-16.</summary>
 public unsafe struct FerroTextStyle
 {
@@ -160,6 +149,22 @@ public unsafe struct FerroScreenRow
     public double Scaling;
     public int Orientation;
     public int IsPrimary;
+}
+
+/// <summary>What happens to a page of .NET. <c>what</c>: 0 it is shown, 1 it is about to be left (the answer
+/// tells whether it stays), 2 it was left, 3 its navigation is another (<c>kind</c> 1) or none, 11
+/// <c>page</c> is its current one, 12 the element <c>page</c> is a logical child now, 13 not any more; for a
+/// page that navigates: 4 pushed, 5 popped, 6 popped to the root, 7 inserted, 8 removed, 9 pushed over all,
+/// 10 popped from there. <c>page</c> and <c>before</c> are the .NET objects of other pages.</summary>
+public unsafe struct FerroPageEvent
+{
+    public int What;
+    public int Kind;
+    public void* Page;
+    public void* Before;
+    public long Question;
+    public ulong ParameterNumber;
+    public ulong ParameterSerial;
 }
 
 /// <summary>A value: <c>kind</c> is the <c>TypeCode</c> of .NET for a number, with the value in <c>bits</c>,
@@ -285,15 +290,26 @@ public unsafe struct FerroBuffer
 /// <summary>What .NET calls of FerroUI beside the table of functions.</summary>
 public static unsafe partial class FerroImports
 {
+    /// <summary>A cursor with the picture of a bitmap, whose point <c>x, y</c> points. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_cursor_of")]
+    public static partial ulong CursorOf(ulong bitmap, int x, int y);
+
+    /// <summary>The icon of a window with the picture of a bitmap. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_icon_of")]
+    public static partial ulong IconOf(ulong bitmap);
+
+    /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, or points, which are two
+    /// numbers each. With <c>is_change</c> the list it has gets other numbers, as what follows it has to
+    /// know. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_numbers")]
+    public static partial int SetNumbers(ulong @object, long property, double* numbers, long count, [MarshalAs(UnmanagedType.U1)] bool isChange);
+
     /// <summary>Puts parts into the collection of an object in the place of <c>removed</c> others from
     /// <c>index</c>, of all for a negative number: the stops of a gradient, the parts of a group, the
     /// figures of a path.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_parts")]
     public static partial int SetParts(ulong owner, long index, long removed, ulong* parts, long count);
-
-    /// <summary>Gives the dashes of a dash style or a shape; a negative count is none.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_dashes")]
-    public static partial int SetDashes(ulong owner, double* dashes, long count);
 
     /// <summary>Decodes an image, to a width or a height when one is given. The handle, or
     /// <c>0</c>.</summary>
@@ -348,33 +364,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_drawing_end")]
     public static partial int DrawingEnd(long token);
 
-    /// <summary>Gives a property of the type of a window icon (of a window, a tray icon) a bitmap, <c>0</c>
-    /// none.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_icon")]
-    public static partial int SetIcon(ulong owner, long property, ulong bitmap);
-
-    /// <summary>Gives an element a cursor with the picture of a bitmap, whose point <c>x, y</c>
-    /// points.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_cursor")]
-    public static partial int SetCursor(ulong element, ulong bitmap, int x, int y);
-
     /// <summary>The value of a curve at a progress from <c>0</c> to <c>1</c>: one by its name, by the four
     /// numbers of a spline or by those of a spring (<c>spring:mass,stiffness,damping,velocity</c>). The
     /// progress itself for a curve that is not known.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_ease")]
     public static partial double Ease(byte* name, long length, double progress);
-
-    /// <summary>Gives a property its transition between pages: one on each line of <c>text</c> (UTF-8),
-    /// several run together, none clear it. A line is the kind (<c>fade</c>, <c>slide</c>), the
-    /// milliseconds, <c>1</c> for a vertical one, and the curves that come in and go out, with spaces
-    /// between.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_transition")]
-    public static partial int SetTransition(ulong owner, long property, byte* text, long length);
-
-    /// <summary>Gives a geometry of a stream the figures of <c>path</c>, the text of markup
-    /// (UTF-8).</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_geometry_set_path")]
-    public static partial int GeometrySetPath(ulong geometry, byte* path, long length);
 
     /// <summary>Gives a geometry of a stream its figures as numbers: a command and what it takes, with flags
     /// as <c>0</c> and <c>1</c>. <c>0</c> begins a figure (<c>x, y, filled</c>), <c>1</c> is a line (<c>x,
@@ -398,87 +392,15 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_drawing_bounds")]
     public static partial int DrawingBounds(ulong drawing, double* bounds);
 
-    /// <summary>Writes the bounds (<c>x, y, width, height</c>) of a geometry, with a pen those of its
-    /// stroke.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_geometry_bounds")]
-    public static partial int GeometryBounds(ulong geometry, FerroStroke* pen, double* bounds);
-
     /// <summary>Whether a point is in the fill of a geometry, with a pen on its stroke.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_geometry_contains")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool GeometryContains(ulong geometry, FerroStroke* pen, double x, double y);
 
-    /// <summary>The outline of the stroke of a geometry. The handle, or <c>0</c>.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_geometry_widen")]
-    public static partial ulong GeometryWiden(ulong geometry, FerroStroke* pen);
-
-    /// <summary>The length of the outline of a geometry.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_geometry_length")]
-    public static partial double GeometryLength(ulong geometry);
-
     /// <summary>Writes the point of the outline at a distance and its tangent (<c>x, y, x, y</c>).</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_geometry_point")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool GeometryPoint(ulong geometry, double distance, double* point);
-
-    /// <summary>The part of the outline between two distances. The handle, or <c>0</c>.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_geometry_segment")]
-    public static partial ulong GeometrySegment(ulong geometry, double start, double stop, [MarshalAs(UnmanagedType.U1)] bool beginFigure);
-
-    /// <summary>Draws a rectangle with the radii of its corners and its shadows.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_draw_rectangle")]
-    public static partial int DrawRectangle(long token, double* rect, FerroPaint* fill, FerroStroke* stroke, FerroShadow* shadows, int count);
-
-    /// <summary>Draws the ellipse in a rectangle.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_draw_ellipse")]
-    public static partial int DrawEllipse(long token, double x, double y, double width, double height, FerroPaint* fill, FerroStroke* stroke);
-
-    /// <summary>Draws a line.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_draw_line")]
-    public static partial int DrawLine(long token, double x1, double y1, double x2, double y2, FerroStroke* stroke);
-
-    /// <summary>Draws a geometry.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_draw_geometry")]
-    public static partial int DrawGeometry(long token, ulong geometry, FerroPaint* fill, FerroStroke* stroke);
-
-    /// <summary>Draws a part of an image into a rectangle; both are <c>x, y, width, height</c>.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_draw_image")]
-    public static partial int DrawImage(long token, ulong image, double* rects);
-
-    /// <summary>Clips what follows to a rectangle with round corners.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_push_rounded_clip")]
-    public static partial int PushRoundedClip(long token, double* rect);
-
-    /// <summary>Clips what follows to a geometry.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_push_geometry_clip")]
-    public static partial int PushGeometryClip(long token, ulong geometry);
-
-    /// <summary>Gives what follows the opacity of a brush over a rectangle.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_push_opacity_mask")]
-    public static partial int PushOpacityMask(long token, FerroPaint* mask, double x, double y, double width, double height);
-
-    /// <summary>Gives what follows in a rectangle an effect.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_push_effect")]
-    public static partial int PushEffect(long token, ulong effect, double x, double y, double width, double height);
-
-    /// <summary>Draws what follows with these options, by the numbers of their values; <c>full_opacity</c>
-    /// is negative when it is not set.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_push_render_options")]
-    public static partial int PushRenderOptions(long token, int textRendering, int interpolation, int edges, int blending, int fullOpacity);
-
-    /// <summary>The options an element and what is in it draw with, as
-    /// <c>ferro_avalonia_push_render_options</c> takes them.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_visual_render_options")]
-    public static partial int VisualRenderOptions(ulong visual, int textRendering, int interpolation, int edges, int blending, int fullOpacity);
-
-    /// <summary>The options an element and what is in it draw text with, as
-    /// <c>ferro_avalonia_push_text_options</c> takes them.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_visual_text_options")]
-    public static partial int VisualTextOptions(ulong visual, int rendering, int hinting, int alignment);
-
-    /// <summary>Draws text that follows with these options, by the numbers of their values.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_push_text_options")]
-    public static partial int PushTextOptions(long token, int rendering, int hinting, int alignment);
 
     /// <summary>Gives the names of the fonts of the system to <c>write</c>, one in a line.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_system_fonts")]
@@ -711,6 +633,38 @@ public static unsafe partial class FerroImports
     /// one of FerroUI: its handle, or <c>0</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_part")]
     public static partial ulong Part(ulong control, byte* name, long length);
+
+    /// <summary>Sets what runs the transitions applications write: <c>start</c> gets the weak handle of one,
+    /// the .NET objects of the elements that go and come, 1 for forwards, and the number .NET answers with
+    /// (<c>ferro_avalonia_page_answer</c>) where it returns 2; <c>cancel</c> gets that number. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transitions")]
+    public static partial void Transitions(delegate* unmanaged[Cdecl]<void*, void*, void*, int, long, int> start, delegate* unmanaged[Cdecl]<long, void> cancel);
+
+    /// <summary>Tells .NET what happens to a page: <c>event</c> gets <c>data</c> and answers 1 for a page
+    /// that stays, and 2 for one that answers later. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_watch")]
+    public static partial int PageWatch(ulong page, void* data, delegate* unmanaged[Cdecl]<void*, FerroPageEvent*, int> @event);
+
+    /// <summary>Answers a question of <c>FerroPageEvent</c>: whether the page stays. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_answer")]
+    public static partial void PageAnswer(long question, [MarshalAs(UnmanagedType.U1)] bool stays);
+
+    /// <summary>Navigates. <c>what</c>: 0 pushes <c>page</c>, 1 pops, 2 pops to the root, 3 pops to
+    /// <c>page</c>, 4 pushes <c>page</c> over all, 5 pops the top one from there, 6 pops all from there, 7
+    /// replaces the top by <c>page</c>, 8 inserts <c>page</c> before <c>before</c>, 9 removes <c>page</c>.
+    /// With <c>animates</c> the transition is the one of <c>text</c> (the lines of
+    /// <c>ferro_avalonia_set_transition</c>), none for an empty one; else it is that of the owner.
+    /// <c>done</c> gets <c>state</c>, the .NET object of the page that was popped, what failed (0 nothing, 1
+    /// the navigation, 2 an argument), and the text of that. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_go")]
+    public static partial int PageGo(ulong owner, int what, ulong page, ulong before, [MarshalAs(UnmanagedType.U1)] bool animates, byte* text, long length, ulong parameterNumber, ulong parameterSerial, void* state, delegate* unmanaged[Cdecl]<void*, void*, int, byte*, long, void> done);
+
+    /// <summary>Writes the .NET objects of the pages of a stack, with <c>over</c> of those over all: how
+    /// many there are; without room for them nothing is written. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_stack")]
+    public static partial int PageStack(ulong owner, [MarshalAs(UnmanagedType.U1)] bool over, void** pages, int capacity);
 
     /// <summary>Gives FerroUI what .NET answers while a document is loaded. Once, before the first load; any
     /// thread.</summary>

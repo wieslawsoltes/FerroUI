@@ -16,6 +16,8 @@ public struct FerroRecord
     [FieldOffset(16)] public ulong Watch;
     /// <summary>The effects of what was written and not taken yet.</summary>
     [FieldOffset(24)] public uint Dirty;
+    /// <summary>FerroUI tells the object what happens to it: it was made after its class was told (<see cref="FerroClasses.SetHooks"/>).</summary>
+    [FieldOffset(48)] public bool IsKnown;
     /// <summary>The number of the class in .NET (<see cref="FerroClasses"/>).</summary>
     [FieldOffset(52)] public int Class;
     /// <summary>Those of <see cref="Watch"/> somebody in .NET listens to: FerroUI tells .NET no others.</summary>
@@ -72,16 +74,19 @@ public static unsafe partial class FerroChanges
     private static void Note(FerroRecord* record, uint effects)
     {
         uint before = record->Dirty;
-        if ((before | effects) == before) return;
-        record->Dirty = before | effects;
-        if (before == 0) Add(record);
+        if (before == 0 && effects != 0) Add(record, effects);
+        else record->Dirty = before | effects;
     }
 
-    private static void Add(FerroRecord* record)
+    private static void Add(FerroRecord* record, uint effects)
     {
         var list = s_list;
         if (list == null) s_list = list = Changes();
+        // Room first: a record that is marked is in the list. Who hears of the changes taken here may note this one too.
         if (list->Count == list->Capacity) FerroNative.Check(TakeAll());
+        uint before = record->Dirty;
+        record->Dirty = before | effects;
+        if (before != 0) return;
         (&list->First)[list->Count++] = record;
         if (list->Count == 1) FerroNative.Check(Wait());
     }

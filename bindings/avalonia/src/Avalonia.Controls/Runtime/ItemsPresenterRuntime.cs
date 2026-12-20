@@ -33,6 +33,7 @@ namespace Avalonia.Controls.Presenters
             {
                 if (VisualChildren.Count > 0) VisualChildren.Clear();
                 if (Panel is not { } panel) return;
+                if (panel is VirtualizingPanel virtualizing && TemplatedParent is ItemsControl owner) virtualizing.Attach(owner);
                 panel.TemplatedParent = TemplatedParent;
                 VisualChildren.Add(panel);
             }
@@ -66,6 +67,20 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class SelectingItemsControl
     {
+        public static new SelectingItemsControl? ItemsControlFromItemContainer(Control container) => ItemsControl.ItemsControlFromItemContainer(container) as SelectingItemsControl;
+
+        protected void UpdateSelection(Control container, bool select = true, bool rangeModifier = false, bool toggleModifier = false, bool rightButton = false, bool fromFocus = false)
+        {
+            if (IndexFromContainer(container) is >= 0 and var index) UpdateSelection(index, select, rangeModifier, toggleModifier, rightButton, fromFocus);
+        }
+
+        protected bool UpdateSelectionFromEventSource(object? eventSource, bool select = true, bool rangeModifier = false, bool toggleModifier = false, bool rightButton = false, bool fromFocus = false)
+        {
+            if (GetContainerFromEventSource(eventSource) is not { } container) return false;
+            UpdateSelection(container, select, rangeModifier, toggleModifier, rightButton, fromFocus);
+            return true;
+        }
+
         protected Control? GetContainerFromEventSource(object? eventSource)
             => (eventSource as Visual)?.GetSelfAndVisualAncestors().TakeWhile(visual => visual != this).OfType<Control>().FirstOrDefault(control => IndexFromContainer(control) >= 0);
 
@@ -86,5 +101,18 @@ namespace Avalonia.Controls.Primitives
                 eventArgs is PointerEventArgs { Properties.IsRightButtonPressed: true }, eventArgs is FocusChangedEventArgs);
             return eventArgs.Handled = true;
         }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class ListBoxItem
+    {
+        protected bool UpdateSelectionFromEvent(RoutedEventArgs e) => SelectingItemsControl.ItemsControlFromItemContainer(this)?.UpdateSelectionFromEvent(this, e) ?? false;
+    }
+
+    public partial class TabItem
+    {
+        protected bool UpdateSelectionFromEvent(RoutedEventArgs e) => SelectingItemsControl.ItemsControlFromItemContainer(this)?.UpdateSelectionFromEvent(this, e) ?? false;
     }
 }

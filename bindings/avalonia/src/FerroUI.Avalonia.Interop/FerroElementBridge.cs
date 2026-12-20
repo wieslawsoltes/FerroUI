@@ -25,7 +25,6 @@ public struct FerroLayoutInfo
 
     public readonly bool IsMeasureValid => (Flags & 1) != 0;
     public readonly bool IsArrangeValid => (Flags & 2) != 0;
-    public readonly bool IsInTree => (Flags & 4) != 0;
 }
 
 /// <summary>The members whose receivers are written by hand; the others are generated (<c>bridge.json</c>).</summary>
@@ -109,7 +108,7 @@ public static unsafe partial class FerroElementBridge
 
     private static IFerroElement? OfHandle(ulong handle) => Of(FerroNative.Api->ManagedData(handle));
 
-    internal static void Failed(Exception e)
+    public static void Failed(Exception e)
     {
         if (s_calls > 0)
         {
@@ -238,8 +237,10 @@ public static unsafe partial class FerroElementBridge
         catch (Exception e) { Failed(e); }
     }
 
-    private static void Register()
+    /// <summary>Gives FerroUI what it calls of .NET, once: before the first object, so that each one tells its changes.</summary>
+    internal static void Register()
     {
+        if (s_registered) return;
         s_registered = true;
         var calls = Callbacks;
         FerroNative.Check(FerroNative.Api->ManagedCallbacks(&calls));
@@ -257,7 +258,6 @@ public static unsafe partial class FerroElementBridge
     /// <summary>Adds <paramref name="hooks"/> to those of an object that is attached.</summary>
     public static void Attach(ulong handle, GCHandle weak, FerroHooks hooks)
     {
-        if (!s_registered) Register();
         FerroSharedRing.FlushIfPending();
         FerroNative.Check(FerroNative.Api->ManagedAttach(handle, (void*)GCHandle.ToIntPtr(weak), (uint)hooks));
     }

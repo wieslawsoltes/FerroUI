@@ -13,6 +13,7 @@ use ferroui_base::{FerroObject, FerroProperty};
 use ferroui_capi::{call, FerroStatus};
 use std::cell::Cell;
 use std::mem::offset_of;
+use std::sync::atomic::Ordering;
 
 /// The records a list holds before .NET has it taken.
 const CAPACITY: usize = 1020;
@@ -64,7 +65,7 @@ pub(crate) fn listen() {
 /// An object hears more than it did.
 fn watch(object: &FerroObject, properties: u64) {
     if let Some(record) = record_of(object) {
-        record.watch.set(record.watch.get() | properties);
+        record.watch.fetch_or(properties, Ordering::Relaxed);
     }
 }
 

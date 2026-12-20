@@ -108,20 +108,22 @@ namespace Avalonia.Media
 
 namespace Avalonia.Input
 {
-    public partial class Cursor
+    public partial class Cursor : IFerroOwned
     {
         private readonly StandardCursorType _type;
-        /// <summary>The picture of a cursor of its own, and the point of it that points.</summary>
-        internal Media.Imaging.Bitmap? Picture { get; }
-        internal PixelPoint HotSpot { get; }
+        private readonly Func<ulong>? _picture;
+        private FerroOwned? _made;
 
         public static readonly Cursor Default = new(StandardCursorType.Arrow);
 
         public Cursor(StandardCursorType cursorType) => _type = cursorType;
-        public Cursor(Media.Imaging.Bitmap cursor, PixelPoint hotSpot) => (Picture, HotSpot) = (cursor, hotSpot);
+        public Cursor(Media.Imaging.Bitmap cursor, PixelPoint hotSpot) => _picture = () => FerroImports.CursorOf(cursor.FerroHandle, hotSpot.X, hotSpot.Y);
+
+        /// <summary>The cursor of FerroUI for a picture; a standard one goes by its name.</summary>
+        ulong IFerroOwned.FerroHandle => _picture is null ? 0 : (_made ??= new(_picture())).Handle;
 
         public void Dispose() { }
         public static Cursor Parse(string s) => Enum.TryParse<StandardCursorType>(s, true, out var type) ? new Cursor(type) : throw new ArgumentException($"Unrecognized cursor type '{s}'.");
-        public override string ToString() => Picture != null ? "BitmapCursor" : _type.ToString();
+        public override string ToString() => _picture != null ? "BitmapCursor" : _type.ToString();
     }
 }

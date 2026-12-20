@@ -23,7 +23,6 @@ namespace Avalonia
         public EventHandler<ResourcesChangedEventArgs>? ResourcesChanged;
         public EventHandler<VisualTreeAttachmentEventArgs>? AttachedToVisualTree, DetachedFromVisualTree;
         public EventHandler<EffectiveViewportChangedEventArgs>? EffectiveViewportChanged;
-        public VisualOptions? Options;
         public Visual? PopupHost;
         public List<Visual.DrawnValue>? DrawnWith;
         public GestureRecognizerCollection? GestureRecognizers;

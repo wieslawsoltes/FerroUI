@@ -26,9 +26,12 @@ namespace Avalonia.Controls
 
         private CommandLink? _command { get => OfControl?.Command; set => MakeOfControl().Command = value; }
 
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (IsOfApplication((Action<SizeChangedEventArgs>)OnSizeChanged) ? FerroHooks.Bounds : 0);
+
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
+            if (change.Property == BoundsProperty) OnBoundsChanged(change);
             if (_command != null || change.Property.PropertyType == typeof(ICommand)) OnCommandChanged(change);
             if (change.Property == ToolTip.TipProperty) WatchToolTip();
             if (change.Property == FocusAdornerProperty) SetPartTemplate(3, FocusAdorner, 1);
@@ -176,15 +179,15 @@ namespace Avalonia.Controls.Primitives
 
 namespace Avalonia.Controls
 {
-    public partial class WindowIcon : Media.INativeIcon
+    public partial class WindowIcon : IFerroOwned
     {
         private readonly Media.Imaging.Bitmap _bitmap;
+        private FerroOwned? _made;
 
         public WindowIcon(Media.Imaging.Bitmap bitmap) => _bitmap = bitmap;
+        ulong IFerroOwned.FerroHandle => (_made ??= new(FerroImports.IconOf(_bitmap.FerroHandle))).Handle;
         public WindowIcon(string fileName) : this(new Media.Imaging.Bitmap(fileName)) { }
         public WindowIcon(System.IO.Stream stream) : this(new Media.Imaging.Bitmap(stream)) { }
-
-        Media.Imaging.Bitmap Media.INativeIcon.Bitmap => _bitmap;
         public void Save(System.IO.Stream stream) => _bitmap.Save(stream);
     }
 }

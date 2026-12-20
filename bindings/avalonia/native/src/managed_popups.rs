@@ -22,6 +22,9 @@ fn tell(object: &FerroObject, event: i32) -> bool {
 
 /// Connects the events of an object that opens, when it gets its .NET object.
 pub(crate) fn connect(object: &Ref<FerroObject>) {
+    if !object.is::<FlyoutBase>() && !object.is::<ContextMenu>() {
+        return;
+    }
     let weak = object.downgrade();
     let plain = move |event: i32| {
         let weak = weak.clone();

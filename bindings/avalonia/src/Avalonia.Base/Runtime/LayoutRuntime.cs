@@ -44,21 +44,6 @@ namespace Avalonia.Layout
             => new(
                 Math.Max(minMax.MinWidth, Math.Min(minMax.MaxWidth, constraints.Width)),
                 Math.Max(minMax.MinHeight, Math.Min(minMax.MaxHeight, constraints.Height)));
-
-        private static bool IsParentLayoutRounded(Layoutable? child, out double scale)
-        {
-            var layoutableParent = child?.VisualParent as Layoutable;
-            if (layoutableParent == null || !layoutableParent.UseLayoutRounding)
-            {
-                scale = 1.0;
-                return false;
-            }
-            scale = GetLayoutScale(layoutableParent);
-            return true;
-        }
-
-        private static double RoundTo8Digits(double value)
-            => Math.Round(value, 8, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>
@@ -79,15 +64,6 @@ namespace Avalonia.Layout
             {
                 var h = FerroHandle;
                 return h != 0 && FerroNative.IsAvailable ? FerroElementBridge.LayoutInfo(h) : default;
-            }
-        }
-
-        internal Size? PreviousMeasure
-        {
-            get
-            {
-                var info = Info;
-                return double.IsNaN(info.PreviousMeasureWidth) ? null : new Size(info.PreviousMeasureWidth, info.PreviousMeasureHeight);
             }
         }
 
@@ -196,6 +172,10 @@ namespace Avalonia.Layout
         }
 
         protected virtual void OnMeasureInvalidated() { }
+
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
+            | (IsOfApplication((Func<Size, Size>)MeasureOverride) ? FerroHooks.Measure : 0) | (IsOfApplication((Func<Size, Size>)ArrangeOverride) ? FerroHooks.Arrange : 0)
+            | (IsOfApplication((Action)OnMeasureInvalidated) ? FerroHooks.MeasureInvalidated : 0);
 
         private protected override void OnElementMeasureInvalidated() => OnMeasureInvalidated();
 
