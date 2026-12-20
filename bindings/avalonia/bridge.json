@@ -229,6 +229,7 @@
     "bindings/avalonia/native/src/managed_gestures.rs": [],
     "bindings/avalonia/native/src/managed_media.rs": [],
     "bindings/avalonia/native/src/managed_text.rs": [],
+    "bindings/avalonia/native/src/managed_typefaces.rs": [],
     "bindings/avalonia/native/src/managed_platform.rs": [],
     "bindings/avalonia/native/src/managed_transfer.rs": [],
     "bindings/avalonia/native/src/managed_grid.rs": [],

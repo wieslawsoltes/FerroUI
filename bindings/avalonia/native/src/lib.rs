@@ -43,6 +43,7 @@ pub mod managed_styles;
 #[cfg(feature = "themes-fluent")]
 mod managed_theme;
 mod managed_transfer;
+mod managed_typefaces;
 mod markup_nodes;
 mod markup_types;
 pub mod managed_popups;

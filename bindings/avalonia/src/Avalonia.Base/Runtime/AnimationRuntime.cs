@@ -60,6 +60,8 @@ namespace Avalonia.Animation
             return cancellationToken.IsCancellationRequested ? Task.CompletedTask : NativeAnimations.Run(Prepare(control), control, cancellationToken);
         }
 
+        internal Task RunAsync(Animatable control, IClock? clock, CancellationToken cancellationToken) => RunAsync(control, cancellationToken);
+
         /// <summary>Gives FerroUI what the animation is now, for an object it starts on: the handle of the animation.</summary>
         internal unsafe ulong Prepare(AvaloniaObject target)
         {
@@ -204,5 +206,8 @@ namespace Avalonia.Animation
     }
 }
 
-/// <summary>The animators are those of FerroUI. Linked source names the namespace.</summary>
-namespace Avalonia.Animation.Animators { }
+/// <summary>The animators are those of FerroUI, which are there from the start. Linked source names them.</summary>
+namespace Avalonia.Animation.Animators
+{
+    internal static class EffectAnimator { internal static void EnsureRegistered() { } }
+}

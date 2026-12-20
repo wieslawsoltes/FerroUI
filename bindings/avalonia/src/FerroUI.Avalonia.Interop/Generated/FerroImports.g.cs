@@ -614,6 +614,36 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_places")]
     public static partial void TextPlaces(double* places, int count);
 
+    /// <summary>Writes the parts of a text as numbers. <c>kind</c> is 0 for graphemes (the first code point,
+    /// the place and the length of each), 1 for words (the place and the length in units, then in code
+    /// points), 2 for sentences (the place and the length) and 3 for the places a line may break (where it
+    /// is measured to, where the next one begins, and 1 where it must break). Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_breaks")]
+    public static partial int TextBreaks(char* text, long length, int kind, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
+
+    /// <summary>Writes the first and the last code point of each range a font has glyphs for, by the handle
+    /// of its map.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_glyph_ranges")]
+    public static partial int GlyphRanges(ulong map, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
+
+    /// <summary>Writes what a font says of itself, a line for each item: with 0 for <c>what</c> the
+    /// languages it is designed for, with 1 those it supports; with 2 its axes (the tag, the name, the
+    /// least, the usual and the greatest value, and 1 for a hidden one, with tabs between); with 3 its named
+    /// instances (the name, a tab, and <c>tag=value</c> for each axis with commas between).</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_typeface_text")]
+    public static partial int TypefaceText(ulong typeface, int what, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
+
+    /// <summary>The typeface with other values of its axes: those of the named instance <c>instance</c> (-1
+    /// for none) and over them those of <c>settings</c> (0 for none). <c>0</c> where it stays the one it
+    /// is.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_typeface_varied")]
+    public static partial ulong TypefaceVaried(ulong typeface, ulong settings, int instance);
+
+    /// <summary>Writes the measures of glyphs to <c>metrics</c>: whether the font has them all.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_glyph_metrics")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool GlyphMetrics(ulong typeface, char* glyphs, long count, void* metrics);
+
     /// <summary>Writes the settings of the platform, and gives its language and its key gestures to
     /// <c>write</c>: a line <c>name=gesture,gesture</c> for each, the language first. UI thread
     /// only.</summary>

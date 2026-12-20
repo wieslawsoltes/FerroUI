@@ -725,6 +725,75 @@ internal static partial class Program
         Assert(IsSet(5, 25) && !IsSet(15, 25) && !IsSet(5, 35), "A clip ends with its scope and cuts a geometry");
     }
 
+    private sealed class StepAnimator : InterpolatingAnimator<double>
+    {
+        public static int Steps;
+        public override double Interpolate(double progress, double oldValue, double newValue) { Steps++; return progress < 1 ? -1 : newValue; }
+    }
+
+    private sealed class LateEasing : global::Avalonia.Animation.Easings.Easing
+    {
+        public int Steps;
+        public override double Ease(double progress) { Steps++; return progress < 1 ? 0 : 1; }
+    }
+
+    /// <summary>An object with a number FerroUI has no property of.</summary>
+    private sealed class Gauge : Control
+    {
+        public static readonly StyledProperty<float> LevelProperty = AvaloniaProperty.Register<Gauge, float>(nameof(Level));
+        public float Level { get => GetValue(LevelProperty); set => SetValue(LevelProperty, value); }
+    }
+
+    private static void TestAnimations()
+    {
+        var target = new Border { Width = 10, Height = 10, Opacity = 0.25, Background = Brushes.Red };
+        var gauge = new Gauge();
+        var window = new Window { Width = 100, Height = 100, Content = new StackPanel { Children = { target, gauge } } };
+        window.Show();
+        Animation Of(AvaloniaProperty property, object? from, object? to, FillMode fill = FillMode.Forward) => new()
+        {
+            Duration = TimeSpan.FromMilliseconds(60), FillMode = fill,
+            Children = { new KeyFrame { Cue = new Cue(0), Setters = { new Setter(property, from) } }, new KeyFrame { KeyTime = TimeSpan.FromMilliseconds(60), Setters = { new Setter(property, to) } } },
+        };
+        var seen = new List<double>();
+        target.PropertyChanged += (_, e) => { if (e.Property == Layoutable.WidthProperty) seen.Add((double)e.NewValue!); };
+        var run = Of(Layoutable.WidthProperty, 20.0, 80.0).RunAsync(target);
+        Assert(!run.IsCompleted, "An animation takes its time");
+        Wait(run);
+        Assert(target.Width == 80 && seen.Count > 0 && seen.TrueForAll(width => width is >= 20 and <= 80), $"The width grows to the last key frame: {string.Join(", ", seen)}");
+        Wait(Of(Visual.OpacityProperty, 1.0, 0.5, FillMode.None).RunAsync(target));
+        Assert(target.Opacity == 0.25, $"An animation that fills nothing leaves the value as it was: {target.Opacity}");
+        Wait(Of(Border.BackgroundProperty, Brushes.Red, new SolidColorBrush(Colors.Blue)).RunAsync(target));
+        Wait(Of(Gauge.LevelProperty, 1f, 3f).RunAsync(gauge));
+        Assert(gauge.Level == 3f, $"A property of an application is animated: {gauge.Level}");
+
+        var custom = Of(Layoutable.HeightProperty, 1.0, 50.0);
+        foreach (var frame in custom.Children) Animation.SetAnimator(frame.Setters[0], new StepAnimator());
+        var late = new LateEasing();
+        custom.Easing = late;
+        Wait(custom.RunAsync(target));
+        Assert(target.Height == 50 && StepAnimator.Steps > 0 && late.Steps > 0, $"The animator and the easing of the application are asked: {target.Height}, {StepAnimator.Steps}, {late.Steps}");
+
+        var long_ = Of(Layoutable.WidthProperty, 1.0, 2.0);
+        long_.Duration = TimeSpan.FromMinutes(1);
+        using var stop = new CancellationTokenSource();
+        run = long_.RunAsync(target, stop.Token);
+        stop.Cancel();
+        Wait(run);
+        Assert(run.IsCompletedSuccessfully, "An animation that is cancelled has ended");
+        long_.IterationCount = IterationCount.Infinite;
+        Assert(long_.RunAsync(target).Exception?.InnerException is InvalidOperationException, "An animation without an end is not run");
+        try { Of(Control.TagProperty, "a", "b").RunAsync(target); Assert(false, "An object has no values between two"); } catch (InvalidOperationException) { }
+
+        target.Classes.Add("wide");
+        var styled = Of(Layoutable.MinWidthProperty, new Binding("Width") { Source = new Border { Width = 5 } }, 40.0);
+        target.Styles.Add(new Style(x => x.OfType<Border>().Class("wide")) { Animations = { styled } });
+        Assert(SpinWait.SpinUntil(() => { Dispatcher.UIThread.RunJobs(); return target.MinWidth == 40; }, TimeSpan.FromSeconds(10)), $"The animation of a style runs: {target.MinWidth}");
+        target.Classes.Remove("wide");
+        Assert(target.MinWidth == 0, $"It ends with the style: {target.MinWidth}");
+        window.Close();
+    }
+
     /// <summary>A recognizer of an application: it captures a pointer that moves.</summary>
     private sealed class DragRecognizer : GestureRecognizer
     {
