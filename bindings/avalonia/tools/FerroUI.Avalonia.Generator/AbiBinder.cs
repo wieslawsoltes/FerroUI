@@ -62,6 +62,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         bool element = IsElement(t);
         var type = all.OrderByDescending(a => element && (a.Kind == "class" || a.Name == "FerroObject")).ThenByDescending(a => a.Path.Contains("::" + space + "::", StringComparison.Ordinal) && space.Length > 0).ThenBy(a => a.Path.Length).First();
         if (t.IsEnum) return type.Variants.Length > 0 ? (Form.Enum, type) : (Form.None, type);
+        // A class of functions only.
+        if (IsStatic(t) && table.Owned.Contains(t.FullName ?? "")) return (Form.Owned, type);
         if (t.IsInterface) return type.Kind == "trait" ? (Form.Interface, type) : (Form.None, type);
         if (type.Struct != null) return t.IsValueType ? (Form.Value, type) : (Form.None, type);
         if (type.ValueStruct != null && t.IsValueType) return (Form.Value, type with { Struct = type.ValueStruct });
@@ -79,6 +81,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         return false;
     }
 
+    public static bool IsStatic(Type t) => t is { IsAbstract: true, IsSealed: true };
+
     private static bool IsElement(Type t)
     {
         for (var b = t; b != null; b = b.BaseType) if (b.FullName == "Avalonia.AvaloniaObject") return true;
@@ -87,8 +91,24 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
 
     // ---- Members -----------------------------------------------------------------------------------------------------------
 
+    /// <summary>The type of FerroUI whose members are looked at for a class, and the handle of its object.</summary>
+    private (AbiType Type, string Handle)? _view;
+
+    private string? InViews(Type owner, Func<string?> bind)
+    {
+        foreach (var view in table.Views[owner.FullName!].Split('|'))
+        {
+            var (name, handle) = (view[..view.IndexOf(':')], view[(view.IndexOf(':') + 1)..]);
+            _view = (model.TypesByName[name].OrderBy(static t => t.Path.Length).First(), handle);
+            try { if (bind() is { } body) return body; }
+            finally { _view = null; }
+        }
+        return null;
+    }
+
     public string? Getter(Type owner, PropertyInfo p)
     {
+        if (_view is null && table.Views.ContainsKey(owner.FullName ?? "")) return InViews(owner, () => Getter(owner, p));
         var snake = AbiModel.Snake(p.Name);
         if (table.Net.TryGetValue(KeyOf(owner, p.Name, []), out var net)) return net;
         var (form, type) = FormOf(owner);
@@ -238,9 +258,10 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
 
     public string? Method(Type owner, MethodInfo m)
     {
-        if (m.IsGenericMethod) return No("generic method");
+        if (_view is null && table.Views.ContainsKey(owner.FullName ?? "")) return InViews(owner, () => Method(owner, m));
         var key = KeyOf(owner, m.Name, m.GetParameters());
         if (table.Net.TryGetValue(key, out var net)) return net;
+        if (m.IsGenericMethod) return No("generic method");
         var snake = table.Members.GetValueOrDefault(key) ?? AbiModel.Snake(m.Name);
         if (m.Name == "Deconstruct" && m.GetParameters() is { Length: > 1 } parts && parts.All(p => p.IsOut && owner.GetProperties().Any(o => o.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase))))
             return "{ " + string.Join(" ", parts.Select(p => $"{Escape(p.Name!)} = this.{owner.GetProperties().First(o => o.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase)).Name};")) + " }";
@@ -256,9 +277,12 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     }
 
     /// <summary>A method for an object, as one of its class.</summary>
+    /// <summary>What <c>net</c> says of a method.</summary>
+    public string? Net(Type owner, MethodInfo m) => table.Net.GetValueOrDefault(KeyOf(owner, m.Name, m.GetParameters()));
+
     public string? Extension(MethodInfo m)
         => m.IsGenericMethod || !m.IsStatic || m.GetParameters() is not [{ } self, .. var rest] || !table.Extends.TryGetValue(m.DeclaringType!.FullName!, out var of) || self.ParameterType.FullName != of ? No("no method for an object")
-            : Bind(self.ParameterType, [AbiModel.Snake(m.Name)], false, rest.Select(static p => (p.Name!, Passed(p), p.IsOut)).ToArray(), m.ReturnType, ["_"], self: Escape(self.Name!)) is not { } body ? null
+            : Bind(self.ParameterType, [AbiModel.Snake(m.Name)], false, rest.Select(static p => (p.Name!, Passed(p), p.IsOut)).ToArray(), m.ReturnType.FullName == "System.Void" ? null : m.ReturnType, ["_"], self: Escape(self.Name!)) is not { } body ? null
             // Nothing is found for no object.
             : rest.FirstOrDefault(p => p.ParameterType.FullName == of) is { } other && (!m.ReturnType.IsValueType || Nullable(m.ReturnType) != null) ? $"{{ if ({Escape(self.Name!)} is null || {Escape(other.Name!)} is null) return null;{body[1..]}" : body;
 
@@ -338,9 +362,11 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
 
     private string? Bind(Type owner, string[] names, bool isStatic, (string Name, Type Type, bool IsOut)[] parameters, Type? returns, string[] prefixes, bool isConstructor = false, string? self = null)
     {
-        var (form, type) = FormOf(owner);
+        var (form, type) = _view is { } view ? (Form.Owned, view.Type) : FormOf(owner);
         if (form == Form.None) return No(type == null ? "no such type" : $"type is a {type.Kind}");
         var items = model.Members.GetValueOrDefault(type!.Path) ?? [];
+        // A type whose functions take the object as `this` has its methods there: the object is one of an interface.
+        if (_view != null && !isStatic && items.Select(static i => i.Receiver == null && i.Parameters is [{ Name: "this" }, .. var rest] ? i with { Receiver = "&self", Parameters = rest } : null).OfType<AbiItem>().ToList() is { Count: > 0 } methods) items = methods;
         var all = items.Where(i => i.Function != null && (i.Receiver == null) == isStatic).ToList();
         // The form that fits best: the name with the parameters of the same names first.
         var exact = names.SelectMany(n => all.Where(i => i.Name == n)).ToList();
@@ -390,9 +416,10 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             }
             else if (self.Type == "FerroHandle")
             {
-                var handle = instance != null ? $"FerroBound.NotNull({instance}).FerroHandle" : "FerroHandle";
+                var handle = instance != null ? $"FerroBound.NotNull({instance}).FerroHandle" : _view?.Handle ?? "FerroHandle";
+                if (_view != null && handle.EndsWith(')')) { w.Before.Add($"using var __view = {handle};"); handle = "__view.Handle"; }
                 w.Arguments.Add(form == Form.Element ? Sent(w, handle) : handle);
-                if (form == Form.Owned) w.After.Insert(0, instance != null ? $"global::System.GC.KeepAlive({instance}{(owner.IsValueType ? "._ferro" : "")});" : "global::System.GC.KeepAlive(_ferro);");
+                if (form == Form.Owned) w.After.Insert(0, instance != null ? $"global::System.GC.KeepAlive({instance}{(owner.IsValueType ? "._ferro" : "")});" : _view != null ? "global::System.GC.KeepAlive(this);" : "global::System.GC.KeepAlive(_ferro);");
             }
             else return No("receiver " + self.Type);
         }
@@ -445,7 +472,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             {
                 // A text that is not there is none that can be read.
                 w.Before.RemoveAll(static s => s.Contains("ThrowIfNull", StringComparison.Ordinal));
-                foreach (var p in taken.Where(static p => p.Type.FullName == "System.String")) w.Before.Insert(0, $"if ({Escape(p.Name)} == null) {{ {string.Concat(results.Select(static o => $"{Escape(o.Name)} = default; "))}return false; }}");
+                foreach (var (p, _) in taken.Zip(item.Parameters).Where(static pair => pair.First.Type.FullName == "System.String" && !pair.Second.Shape.Contains("option<", StringComparison.Ordinal))) w.Before.Insert(0, $"if ({Escape(p.Name)} == null) {{ {string.Concat(results.Select(static o => $"{Escape(o.Name)} = default; "))}return false; }}");
                 if (c.Count > 0 && c.Peek().Name == "present") { c.Dequeue(); if (!w.Before.Contains("byte __present = 1;")) w.Before.Add("byte __present = 1;"); w.Arguments.Add("&__present"); first = "__present != 0"; }
                 else first ??= "__result != 0";
             }

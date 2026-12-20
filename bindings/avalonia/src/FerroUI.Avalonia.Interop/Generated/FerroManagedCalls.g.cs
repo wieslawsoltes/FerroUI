@@ -33,6 +33,8 @@ public enum FerroHooks : uint
     Members = 1 << 9,
     /// <summary>FerroUI raises events of the class that have no arguments (<c>signal</c> in <c>members</c>).</summary>
     Signals = 1 << 10,
+    /// <summary>The class overrides a member of a gesture recognizer.</summary>
+    Gestures = 1 << 11,
 }
 
 /// <summary>The .NET object of an element: what FerroUI calls where the class of the object overrides a member.</summary>

@@ -1865,3 +1865,103 @@ fn styling_parent_is_the_inheritance_parent_when_it_is_a_styled_element() {
     target.set_inheritance_parent(None);
     assert!(target.styling_parent().is_none());
 }
+
+// --- What the instances of a style have in common -------------------------------
+
+fn entries_of(target: &Class1) -> Vec<Rc<dyn crate::property_store::IValueEntry>> {
+    style_instances(target).iter().flat_map(|frame| (0..frame.base().entry_count()).map(|at| frame.base().get_entry(at))).collect()
+}
+
+#[test]
+fn instances_with_an_activator_share_plain_setters_but_not_whether_they_are_active() {
+    let root = TestRoot::new();
+    root.styles().add(foo_style(Selectors::of_type::<Class1>().class("on"), "Foo"));
+    let (one, two) = (Class1::new(), Class1::new());
+    let panel = TestPanel::new();
+    set_child(&root, &panel);
+    panel.add_child(&one);
+    panel.add_child(&two);
+
+    one.classes().add("on");
+    assert_eq!((one.foo().as_str(), two.foo().as_str()), ("Foo", "foodefault"));
+    assert!(Rc::ptr_eq(&entries_of(&one)[0], &entries_of(&two)[0]));
+    assert!(!Rc::ptr_eq(&style_instances(&one)[0], &style_instances(&two)[0]));
+
+    two.classes().add("on");
+    one.classes().remove("on");
+    assert_eq!((one.foo().as_str(), two.foo().as_str()), ("foodefault", "Foo"));
+}
+
+#[test]
+fn a_style_with_a_binding_shares_the_plain_setters_beside_it() {
+    let (bound, subscriptions) = source("Bound");
+    let style = Style::with_selector(Selectors::of_type::<Class1>());
+    style.add_setter(Setter::new_binding(Class1::foo_property(), bound));
+    style.add_setter(Setter::new(Class1::double_property(), 5.0));
+    let (one, two) = (Class1::new(), Class1::new());
+    for target in [&one, &two] {
+        style.try_attach(target, None, FrameType::Style);
+        assert_eq!((target.foo().as_str(), target.double()), ("Bound", 5.0));
+    }
+    let shared = |target: &Class1| entries_of(target).into_iter().find(|entry| entry.property() == Class1::double_property().as_property()).unwrap();
+    assert!(Rc::ptr_eq(&shared(&one), &shared(&two)));
+    assert_eq!(subscriptions.get(), 2);
+}
+
+#[test]
+fn a_setter_that_becomes_a_binding_is_instanced_for_each_element() {
+    let setter = foo_setter("Plain");
+    let style = Style::with_setters(Selectors::of_type::<Class1>().class("on"), [setter.clone()]);
+    let attach = || {
+        let target = Class1::new();
+        target.classes().add("on");
+        style.try_attach(&target, None, FrameType::Style);
+        target
+    };
+    assert_eq!(attach().foo(), "Plain");
+    let (bound, subscriptions) = source("Bound");
+    setter.set_value(Some(SetterValue::Binding(bound)));
+    let target = attach();
+    assert_eq!((target.foo().as_str(), subscriptions.get()), ("Bound", 1));
+}
+
+#[test]
+fn setters_are_made_when_the_style_first_matches() {
+    let made = Rc::new(Cell::new(0));
+    let style = Style::with_selector(Selectors::of_type::<Class1>());
+    let count = made.clone();
+    style.set_setters_source(Rc::new(move |style| {
+        count.set(count.get() + 1);
+        style.add_setter(foo_setter("Late"));
+    }));
+    style.try_attach(&Class2::new(), None, FrameType::Style);
+    assert_eq!(made.get(), 0);
+    let target = Class1::new();
+    style.try_attach(&target, None, FrameType::Style);
+    style.try_attach(&Class1::new(), None, FrameType::Style);
+    assert_eq!((target.foo().as_str(), made.get(), style.setters().count()), ("Late", 1, 1));
+}
+
+#[test]
+fn a_property_test_runs_again_when_the_property_changes() {
+    struct Long;
+    impl PropertyTest for Long {
+        fn is_match(&self, element: &StyledElement) -> bool {
+            element.get_value(Class1::foo_property()).len() > 12
+        }
+        fn value_text(&self) -> String {
+            "long".to_string()
+        }
+    }
+    let selector = Selectors::property_test(Some(Selectors::of_type::<Class1>()), Class1::foo_property(), Rc::new(Long));
+    assert_eq!(selector.to_string(), "Class1[Foo=long]");
+    let style = Style::with_setters(selector, [Setter::new(Class1::double_property(), 7.0)]);
+    let target = Class1::new();
+    let before = target.double();
+    style.try_attach(&target, None, FrameType::Style);
+    assert_eq!(target.double(), before);
+    target.set_foo("a text of more than twelve");
+    assert_eq!(target.double(), 7.0);
+    target.set_foo("short");
+    assert_eq!(target.double(), before);
+}

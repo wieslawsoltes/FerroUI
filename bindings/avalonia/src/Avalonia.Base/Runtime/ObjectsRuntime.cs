@@ -87,15 +87,4 @@ namespace Avalonia.Media
             using (Adopting(MatrixProperty)) SetCurrentValue(MatrixProperty, matrix);
         }
     }
-
-    public partial class PolylineGeometry
-    {
-        private protected override unsafe void OnTaken()
-        {
-            base.OnTaken();
-            int rule;
-            FerroAbi.Check(FerroAbi.ferro_polyline_geometry_fill_rule(FerroHandle, &rule));
-            FillRule = (FillRule)rule;
-        }
-    }
 }

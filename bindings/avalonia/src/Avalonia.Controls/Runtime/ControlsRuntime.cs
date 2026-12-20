@@ -941,8 +941,6 @@ namespace Avalonia.Controls
             }
             if (item is not Control) container.DataContext = item;
             PrepareContainerForItemOverride(container, item, index);
-            // Its styles may say that it is selected, which FerroUI asks next.
-            container.EnsureStylingUpToDate();
         }
 
         internal override void ElementContainerPrepared(Visual? element, int index)
@@ -1430,7 +1428,6 @@ namespace Avalonia.Controls.Primitives
 
         public sealed override void ApplyTemplate()
         {
-            EnsureStylingUpToDate();
             var h = FerroHandle;
             if (h != 0 && FerroNative.IsAvailable) FerroElementBridge.ApplyTemplate(h);
         }
@@ -1485,7 +1482,6 @@ namespace Avalonia.Controls.Primitives
                 ((ISetLogicalParent)child).SetParent(this);
                 VisualChildren.Add(child);
             }
-            StyleTemplateSubtreeRecursive(child);
             foreach (var (name, element) in NameScope.NamesOf(result.NameScope))
                 if (element is AvaloniaObject { FerroHandle: not 0 } named) FerroElementBridge.RegisterName(scope, name, named.FerroHandle);
             return child.FerroHandle;
@@ -1545,24 +1541,6 @@ namespace Avalonia.Controls.Primitives
             if (element is not Visual { HasVisualChildren: true } visual) return;
             var visuals = visual.KnownVisuals;
             for (int i = 0; i < visuals.Count; i++) AssignTemplatedParentRecursive(visuals[i], owner);
-        }
-
-        private static void StyleTemplateSubtreeRecursive(StyledElement element)
-        {
-            element.EnsureStylingUpToDate();
-            var lc = ((ILogical)element).LogicalChildren;
-            for (int i = 0; i < lc.Count; i++)
-            {
-                // A child that is a visual child too is visited once, below: twice would double the work at every level.
-                if (lc[i] is StyledElement child && !(child is Visual cv && ReferenceEquals(cv.VisualParent, element)))
-                    StyleTemplateSubtreeRecursive(child);
-            }
-            if (element is Visual { HasVisualChildren: true } v)
-            {
-                var vc = v.KnownVisuals;
-                for (int i = 0; i < vc.Count; i++)
-                    StyleTemplateSubtreeRecursive(vc[i]);
-            }
         }
 
         /// <summary>A presenter in the template, which may have no name in its scope.</summary>

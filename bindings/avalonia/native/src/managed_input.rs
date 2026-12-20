@@ -10,7 +10,10 @@ use crate::managed::{address_of, callbacks, interest_of, peer_data, set_interest
 use crate::managed_calls::ManagedCallbacks;
 use crate::managed_events::{self as events, InputEvent};
 use crate::managed_transfer::data_of_drag;
+use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::input::{
+    PinchEndedEventArgs, PinchEventArgs, PullDirection, PullGestureEndedEventArgs, PullGestureEventArgs, ScrollGestureEndedEventArgs, ScrollGestureEventArgs,
+    ScrollGestureInertiaStartingEventArgs,
     ContextRequestedEventArgs, DragDropEffects, DragEventArgs, FocusChangedEventArgs, FocusChangingEventArgs, FocusManager, HoldingRoutedEventArgs, ICommand, IPointer,
     InputElement, Key, KeyDeviceType, KeyEventArgs, KeyModifiers, KeyboardDevice, MouseButton, NavigationDirection,
     NavigationMethod, PhysicalKey, Pointer, PointerCaptureLostEventArgs, PointerEventArgs, PointerPointProperties,
@@ -111,6 +114,12 @@ fn data_of_element(element: Option<&Ref<InputElement>>) -> *mut c_void {
 
 // ---- the arguments ------------------------------------------------------------------------------
 
+/// An event without anything in it.
+pub(crate) fn empty_event() -> InputEvent {
+    // SAFETY: the event is numbers and pointers, for which zero is a value.
+    unsafe { std::mem::zeroed() }
+}
+
 fn remember_pointer(pointer: &Rc<dyn IPointer>) -> i32 {
     let id = pointer.id();
     POINTERS.with(|pointers| {
@@ -123,7 +132,7 @@ fn remember_pointer(pointer: &Rc<dyn IPointer>) -> i32 {
     id
 }
 
-fn pointer_with(id: i32) -> Option<Rc<dyn IPointer>> {
+pub(crate) fn pointer_with(id: i32) -> Option<Rc<dyn IPointer>> {
     POINTERS.with(|pointers| pointers.borrow().iter().find(|(known, _)| *known == id).and_then(|(_, weak)| weak.upgrade()))
 }
 
@@ -140,7 +149,7 @@ fn buttons_of(properties: &PointerPointProperties) -> i32 {
     buttons.bits()
 }
 
-fn read_pointer(event: &mut InputEvent, pointer: &Rc<dyn IPointer>) {
+pub(crate) fn read_pointer(event: &mut InputEvent, pointer: &Rc<dyn IPointer>) {
     event.pointer = remember_pointer(pointer);
     event.pointer_type = pointer.type_() as i32;
     event.is_primary = i32::from(pointer.is_primary());
@@ -172,10 +181,7 @@ fn read_text(event: &mut InputEvent, text: Option<&String>) {
 
 /// What the arguments of an event carry.
 fn read(args: &dyn IRoutedEventArgs, kind: i32, sequence: i64) -> InputEvent {
-    // SAFETY: the event is numbers and pointers, for which zero is a value.
-    let mut event: InputEvent = unsafe { std::mem::zeroed() };
-    event.kind = kind;
-    event.sequence = sequence;
+    let mut event = InputEvent { kind, sequence, ..empty_event() };
     if let Some(source) = args.as_routed_event_args().source() {
         event.source = data_of(&source);
         if let Some(root) = source.downcast_ref::<Visual>().and_then(Visual::visual_root) {
@@ -230,9 +236,24 @@ fn read(args: &dyn IRoutedEventArgs, kind: i32, sequence: i64) -> InputEvent {
     } else if let Some(swipe) = args.downcast_ref::<SwipeGestureEndedEventArgs>() {
         event.count = swipe.id();
         (event.x, event.y) = (swipe.velocity().x, swipe.velocity().y);
+    } else if let Some(pinch) = args.downcast_ref::<PinchEventArgs>() {
+        (event.x, event.y) = (pinch.scale_origin().x, pinch.scale_origin().y);
+        event.contact = [pinch.scale(), pinch.angle(), pinch.angle_delta(), 0.0];
+    } else if let Some(pull) = args.downcast_ref::<PullGestureEventArgs>() {
+        (event.count, event.button) = (pull.id(), pull.pull_direction() as i32);
+        (event.delta_x, event.delta_y) = (pull.delta().x, pull.delta().y);
+    } else if let Some(pull) = args.downcast_ref::<PullGestureEndedEventArgs>() {
+        (event.count, event.button) = (pull.id(), pull.pull_direction() as i32);
+    } else if let Some(scroll) = args.downcast_ref::<ScrollGestureEventArgs>() {
+        event.count = scroll.id();
+        (event.delta_x, event.delta_y) = (scroll.delta().x, scroll.delta().y);
+    } else if let Some(scroll) = args.downcast_ref::<ScrollGestureEndedEventArgs>() {
+        event.count = scroll.id();
+    } else if let Some(scroll) = args.downcast_ref::<ScrollGestureInertiaStartingEventArgs>() {
+        event.count = scroll.id();
+        (event.delta_x, event.delta_y) = (scroll.inertia().x, scroll.inertia().y);
     } else if let Some(request) = args.downcast_ref::<RequestBringIntoViewEventArgs>() {
-        let target = request.target_rect();
-        (event.x, event.y, event.delta_x, event.delta_y) = (target.x, target.y, target.width, target.height);
+        event.new_focus = request.target_object.as_ref().map_or(std::ptr::null_mut(), |target| data_of((**target).upcast()));
     } else if let Some(spin) = args.downcast_ref::<SpinEventArgs>() {
         event.count = i32::from(spin.direction() == SpinDirection::Decrease);
         event.button = i32::from(spin.using_mouse_wheel());
@@ -293,6 +314,26 @@ fn address_of_args_raw(args: *const dyn IRoutedEventArgs) -> usize {
     args as *const () as usize
 }
 
+/// Gives the arguments of the event `sequence` to `body`, while it is handled.
+pub(crate) fn active_args(sequence: i64, body: impl FnOnce(&dyn IRoutedEventArgs)) {
+    let args = ACTIVE.with(|all| all.borrow().iter().rev().find(|active| active.event.sequence == sequence).map(|active| active.args));
+    if let Some(args) = args {
+        // SAFETY: the arguments of an event in the list live (`activate`).
+        body(unsafe { &*args });
+    }
+}
+
+/// Calls .NET for an event outside its route: for a recognizer, which gets those of a pointer it captured without one.
+pub(crate) fn deliver(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IRoutedEventArgs, kind: i32) {
+    let address = address_of_args(args);
+    let count = ACTIVE.with(|all| all.borrow().len());
+    let is_routed = ACTIVE.with(|all| all.borrow().iter().any(|active| active.address == address && active.event.kind == kind));
+    call(data, calls, args, kind, if is_routed { 0 } else { 3 });
+    if !is_routed {
+        ACTIVE.with(|all| all.borrow_mut().truncate(count));
+    }
+}
+
 // ---- the route ----------------------------------------------------------------------------------
 
 fn call(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IRoutedEventArgs, kind: i32, phase: i32) {
@@ -305,10 +346,17 @@ fn call(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IRoutedEventArgs
     if let Some(drag) = drag {
         event.count = drag.drag_effects().bits();
     }
+    let request = args.downcast_ref::<RequestBringIntoViewEventArgs>();
+    if let Some(request) = request {
+        event.contact = values_of(request.target_rect());
+    }
     // SAFETY: .NET gave the function and the data; the event lives through the call.
     unsafe { (calls.input)(data, &mut event) };
     if let Some(drag) = drag {
         drag.set_drag_effects(DragDropEffects::from_bits_truncate(event.count));
+    }
+    if let Some(request) = request {
+        request.set_target_rect(rect_of(&event));
     }
     if (event.handled & 1 != 0) != routed.handled() {
         routed.set_handled(event.handled & 1 != 0);
@@ -318,10 +366,21 @@ fn call(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IRoutedEventArgs
             focus.try_cancel();
         } else if let Some(event) = args.downcast_ref::<CancelRoutedEventArgs>() {
             event.set_cancel(true);
+        } else if let Some(scroll) = args.downcast_ref::<ScrollGestureEventArgs>() {
+            scroll.set_should_end_scroll_gesture(true);
         } else if let Some(closing) = args.downcast_ref::<DrawerClosingEventArgs>() {
             closing.set_cancel(true);
         }
     }
+}
+
+fn values_of(rect: Rect) -> [f64; 4] {
+    [rect.x, rect.y, rect.width, rect.height]
+}
+
+fn rect_of(event: &InputEvent) -> Rect {
+    let [x, y, width, height] = event.contact;
+    Rect::new(x, y, width, height)
 }
 
 /// An element of the route of an event .NET listens to.
@@ -681,7 +740,7 @@ fn navigation_method(value: i32) -> NavigationMethod {
 }
 
 /// The pointer of an event .NET raises: the one with its number, or a new one.
-fn pointer_for(event: &InputEvent) -> Rc<dyn IPointer> {
+pub(crate) fn pointer_for(event: &InputEvent) -> Rc<dyn IPointer> {
     pointer_with(event.pointer).unwrap_or_else(|| {
         let pointer: Rc<dyn IPointer> = Pointer::new(event.pointer, pointer_type(event.pointer_type), event.is_primary != 0);
         remember_pointer(&pointer);
@@ -694,6 +753,15 @@ unsafe fn text_for(event: &InputEvent) -> Option<String> {
     let length = usize::try_from(event.text_length).ok().filter(|_| !event.text.is_null())?;
     // SAFETY: the caller's: `text` has `text_length` bytes.
     Some(String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(event.text, length) }).into_owned())
+}
+
+fn pull_direction(value: i32) -> PullDirection {
+    match value {
+        1 => PullDirection::BottomToTop,
+        2 => PullDirection::LeftToRight,
+        3 => PullDirection::RightToLeft,
+        _ => PullDirection::TopToBottom,
+    }
 }
 
 /// The arguments of an event of .NET.
@@ -715,7 +783,7 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
         event.pressure as f32,
         event.tilt_x as f32,
         event.tilt_y as f32,
-        Rect::new(event.contact[0], event.contact[1], event.contact[2], event.contact[3]),
+        rect_of(event),
     );
     let pointer_args = |routed: Option<&RoutedEvent<PointerEventArgs>>| {
         PointerEventArgs::new(routed, source(), pointer_for(event), Some(&*observer), position, event.timestamp, properties, modifiers)
@@ -790,11 +858,25 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
                 Box::new(SwipeGestureEventArgs::new(event.count, delta, velocity))
             } else if known.event_args_is::<SwipeGestureEndedEventArgs>() {
                 Box::new(SwipeGestureEndedEventArgs::new(event.count, velocity))
+            } else if known.event_args_is::<PinchEventArgs>() {
+                Box::new(PinchEventArgs::with_angle(event.contact[0], Point::new(event.x, event.y), event.contact[1], event.contact[2]))
+            } else if known.event_args_is::<PinchEndedEventArgs>() {
+                Box::new(PinchEndedEventArgs::new())
+            } else if known.event_args_is::<PullGestureEventArgs>() {
+                Box::new(PullGestureEventArgs::new(event.count, delta, pull_direction(event.button)))
+            } else if known.event_args_is::<PullGestureEndedEventArgs>() {
+                Box::new(PullGestureEndedEventArgs::new(event.count, pull_direction(event.button)))
+            } else if known.event_args_is::<ScrollGestureEventArgs>() {
+                Box::new(ScrollGestureEventArgs::new(event.count, delta))
+            } else if known.event_args_is::<ScrollGestureEndedEventArgs>() {
+                Box::new(ScrollGestureEndedEventArgs::new(event.count))
+            } else if known.event_args_is::<ScrollGestureInertiaStartingEventArgs>() {
+                Box::new(ScrollGestureInertiaStartingEventArgs::new(event.count, delta))
             } else if known.event_args_is::<RequestBringIntoViewEventArgs>() {
-                let mut args = RequestBringIntoViewEventArgs::with_event(&known);
-                args.target_object = Some(element.clone().upcast());
-                args.set_target_rect(Rect::new(event.x, event.y, event.delta_x, event.delta_y));
-                Box::new(args)
+                let mut request = RequestBringIntoViewEventArgs::with_event(&known);
+                request.target_object = root.cloned();
+                request.set_target_rect(rect_of(event));
+                Box::new(request)
             } else if known.event_args_is::<CancelRoutedEventArgs>() {
                 Box::new(CancelRoutedEventArgs::with_event(&known))
             } else {
@@ -837,7 +919,10 @@ pub unsafe extern "C" fn ferro_avalonia_input_raise(element: FerroHandle, event:
     let Some(object) = object_of(element) else {
         return FERRO_BAD_HANDLE;
     };
-    let Some(target) = object.cast::<Interactive>() else {
+    // A recognizer gets the events of the pointer it captured, which are those of its element.
+    let recognizer = object.downcast_ref::<GestureRecognizer>();
+    let element = recognizer.map_or_else(|| object.cast::<Interactive>(), |recognizer| recognizer.target().map(|target| target.upcast()));
+    let Some(target) = element else {
         return FERRO_TYPE_MISMATCH;
     };
     let root = object_of(root).and_then(|object| object.cast::<Visual>());
@@ -849,10 +934,20 @@ pub unsafe extern "C" fn ferro_avalonia_input_raise(element: FerroHandle, event:
         args.as_routed_event_args().set_handled(true);
     }
     activate(&*args, InputEvent { source: data_of(&object), ..*event });
-    let status = status_of(|| target.raise_event(&*args));
+    let mut is_known = true;
+    let status = status_of(|| match recognizer {
+        Some(recognizer) => is_known = crate::managed_gestures::give(recognizer, &*args),
+        None => target.raise_event(&*args),
+    });
     event.handled = i32::from(args.as_routed_event_args().handled());
     if args.downcast_ref::<CancelRoutedEventArgs>().is_some_and(CancelRoutedEventArgs::cancel) {
         event.handled |= 2;
+    }
+    if args.downcast_ref::<ScrollGestureEventArgs>().is_some_and(ScrollGestureEventArgs::should_end_scroll_gesture) {
+        event.handled |= 2;
+    }
+    if let Some(request) = args.downcast_ref::<RequestBringIntoViewEventArgs>() {
+        event.contact = values_of(request.target_rect());
     }
     let address = address_of_args(&*args);
     ACTIVE.with(|all| {
@@ -861,7 +956,7 @@ pub unsafe extern "C" fn ferro_avalonia_input_raise(element: FerroHandle, event:
             all.truncate(position);
         }
     });
-    status
+    if is_known { status } else { FERRO_NOT_SUPPORTED }
 }
 
 // ---- pointers and focus -------------------------------------------------------------------------
@@ -869,10 +964,7 @@ pub unsafe extern "C" fn ferro_avalonia_input_raise(element: FerroHandle, event:
 /// Captures a pointer to an element; 0: releases it. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_pointer_capture(pointer: i32, kind: i32, is_primary: bool, element: FerroHandle) -> FerroStatus {
-    // SAFETY: the event is numbers and pointers, for which zero is a value.
-    let mut event: InputEvent = unsafe { std::mem::zeroed() };
-    (event.pointer, event.pointer_type, event.is_primary) = (pointer, kind, i32::from(is_primary));
-    let pointer = pointer_for(&event);
+    let pointer = pointer_for(&InputEvent { pointer, pointer_type: kind, is_primary: i32::from(is_primary), ..empty_event() });
     let element = object_of(element).and_then(|object| object.cast::<InputElement>());
     status_of(|| pointer.capture(element.as_ref()))
 }

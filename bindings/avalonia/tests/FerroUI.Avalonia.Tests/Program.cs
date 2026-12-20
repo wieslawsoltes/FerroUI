@@ -91,6 +91,9 @@ internal static partial class Program
         Run("43. Selecting One of Many Items Costs No More Than One of Few", TestSelectingOfMany);
         Run("44. Transforms, Geometries, Drawings & Events Are FerroUI's Too", TestMediaInFerro);
         Run("45. What Is at a Place: Points, Shapes, Filters & the Source of a Window", TestWhatIsAtAPlace);
+        Run("46. Styles: Order, Shared Values, Classes, Current Values & Objects", TestStyles);
+        Run("47. Styles That Fail, Change or Are Made Anew", TestStylesThatChange);
+        Run("48. Gestures, Requests to Show an Element, Fonts & Parts of FerroUI's Objects", TestGesturesAndFonts);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -113,6 +116,7 @@ internal static partial class Program
         {
             _failed++;
             Console.WriteLine($"  [FAIL] {name}: {ex.GetType().Name}: {ex.Message}");
+            if (Environment.GetEnvironmentVariable("STACK") is not null) Console.WriteLine(ex.StackTrace);
         }
     }
 
@@ -669,6 +673,8 @@ internal static partial class Program
 
     private sealed class VirtualTestItems : ItemsControl
     {
+        // As in Avalonia: a class has the theme of its base class only when it says so.
+        protected override Type StyleKeyOverride => typeof(ItemsControl);
         public int CreatedCount { get; private set; }
         public int PreparedCount { get; private set; }
 

@@ -27,6 +27,8 @@ pub const HOOK_INPUT: u32 = 1 << 8;
 pub const HOOK_MEMBERS: u32 = 1 << 9;
 /// FerroUI raises events of the class that have no arguments (`signal` in `members`).
 pub const HOOK_SIGNALS: u32 = 1 << 10;
+/// The class overrides a member of a gesture recognizer.
+pub const HOOK_GESTURES: u32 = 1 << 11;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.
 #[repr(C)]

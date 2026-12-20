@@ -606,10 +606,10 @@ public static unsafe partial class FerroNative
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void AddChild(ulong parent, ulong child) => Api->AddChild(parent, child);
+    public static void AddChild(ulong parent, ulong child) => FerroElementBridge.ChangeChildren(parent, child, isAdded: true);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void RemoveChild(ulong parent, ulong child) => Api->RemoveChild(parent, child);
+    public static void RemoveChild(ulong parent, ulong child) => FerroElementBridge.ChangeChildren(parent, child, isAdded: false);
 
     private static int StyleClassAddCore(byte* ptr, int len, ulong handle) => Api->StyleClassAdd(handle, ptr, len);
     private static int StyleClassRemoveCore(byte* ptr, int len, ulong handle) => Api->StyleClassRemove(handle, ptr, len);
