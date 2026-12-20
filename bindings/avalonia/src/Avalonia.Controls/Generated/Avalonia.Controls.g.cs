@@ -4080,7 +4080,6 @@ namespace Avalonia.Controls.Documents
     public partial class InlineCollection : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Controls.Documents.Inline>
     {
         public event global::System.EventHandler Invalidated;
-        public override void Add(global::Avalonia.Controls.Documents.Inline inline) { base.Add(inline); }
         protected void Invalidate() { }
     }
     public partial class InlineUIContainer : global::Avalonia.Controls.Documents.Inline
