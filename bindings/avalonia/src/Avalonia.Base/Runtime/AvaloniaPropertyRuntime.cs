@@ -227,7 +227,7 @@ namespace Avalonia
         public Type OwnerType => _ownerType;
         public Type PropertyType => _propertyType;
         public bool Inherits => _inherits;
-        public bool IsAttached => _isAttached;
+        public bool IsAttached { get => _isAttached; private protected set => _isAttached = value; }
         public bool IsDirect => _isDirect;
         public bool IsReadOnly => _isReadOnly;
         public IObservable<AvaloniaPropertyChangedEventArgs> Changed { get { Heard(); return _changed; } }
@@ -391,8 +391,7 @@ namespace Avalonia
             where TOwner : AvaloniaObject
         {
             var meta = new StyledPropertyMetadata<TValue>(new Optional<TValue>(defaultValue), defaultBindingMode, coerce, enableDataValidation);
-            var prop = new StyledProperty<TValue>();
-            prop.InitStyled(name, typeof(TOwner), meta, inherits, isAttached: false, validate);
+            var prop = new StyledProperty<TValue>(name, typeof(TOwner), typeof(TOwner), meta, inherits, validate);
             AvaloniaPropertyRegistry.Instance.Register(typeof(TOwner), prop);
             return prop;
         }
@@ -420,8 +419,8 @@ namespace Avalonia
             where THost : AvaloniaObject
         {
             var meta = new StyledPropertyMetadata<TValue>(new Optional<TValue>(defaultValue), defaultBindingMode, coerce, false);
-            var prop = new AttachedProperty<TValue>();
-            prop.InitStyled(name, ownerType, meta, inherits, isAttached: true, validate);
+            var prop = new AttachedProperty<TValue>(name, ownerType, typeof(THost), meta, inherits, validate);
+            AvaloniaPropertyRegistry.Instance.Register(ownerType, prop);
             AvaloniaPropertyRegistry.Instance.RegisterAttached(typeof(THost), prop);
             return prop;
         }
@@ -477,109 +476,14 @@ namespace Avalonia
         }
     }
 
-    public partial class AvaloniaPropertyMetadata
-    {
-        private BindingMode _defaultBindingMode;
-        private bool? _enableDataValidation;
-        public AvaloniaPropertyMetadata(BindingMode defaultBindingMode = BindingMode.Default, bool? enableDataValidation = null)
-        {
-            _defaultBindingMode = defaultBindingMode;
-            _enableDataValidation = enableDataValidation;
-        }
-        public BindingMode DefaultBindingMode => _defaultBindingMode;
-        public bool? EnableDataValidation => _enableDataValidation;
-
-        public virtual void Merge(AvaloniaPropertyMetadata baseMetadata, AvaloniaProperty property)
-        {
-            if (_defaultBindingMode == BindingMode.Default)
-                _defaultBindingMode = baseMetadata._defaultBindingMode;
-            if (_enableDataValidation is null)
-                _enableDataValidation = baseMetadata._enableDataValidation;
-        }
-    }
-
-    public partial class StyledPropertyMetadata<TValue>
-    {
-        private Optional<TValue> _defaultValue;
-        private Func<AvaloniaObject, TValue, TValue>? _coerce;
-
-        public StyledPropertyMetadata(
-            Optional<TValue> defaultValue = default,
-            BindingMode defaultBindingMode = BindingMode.Default,
-            Func<AvaloniaObject, TValue, TValue>? coerce = null,
-            bool? enableDataValidation = null) : base(defaultBindingMode, enableDataValidation)
-        {
-            _defaultValue = defaultValue;
-            _coerce = coerce;
-        }
-
-        public StyledPropertyMetadata(
-            Optional<TValue> defaultValue,
-            BindingMode defaultBindingMode,
-            Func<AvaloniaObject, TValue, TValue>? coerce,
-            bool enableDataValidation) : base(defaultBindingMode, enableDataValidation)
-        {
-            _defaultValue = defaultValue;
-            _coerce = coerce;
-        }
-
-        internal bool HasDefaultValue => _defaultValue.HasValue;
-        public TValue DefaultValue => _defaultValue.GetValueOrDefault();
-        public Func<AvaloniaObject, TValue, TValue>? CoerceValue => _coerce;
-        object? IStyledPropertyMetadata.DefaultValue => DefaultValue;
-
-        public override void Merge(AvaloniaPropertyMetadata baseMetadata, AvaloniaProperty property)
-        {
-            base.Merge(baseMetadata, property);
-            if (baseMetadata is StyledPropertyMetadata<TValue> bm)
-            {
-                if (!_defaultValue.HasValue)
-                    _defaultValue = bm._defaultValue;
-                if (_coerce is null)
-                    _coerce = bm._coerce;
-            }
-        }
-    }
-
-    public partial class DirectPropertyMetadata<TValue>
-    {
-        private TValue _unsetValue;
-        private readonly bool _hasUnsetValue;
-
-        public DirectPropertyMetadata(TValue unsetValue = default!, BindingMode defaultBindingMode = BindingMode.Default, bool? enableDataValidation = null)
-            : base(defaultBindingMode, enableDataValidation)
-        {
-            _unsetValue = unsetValue;
-            _hasUnsetValue = !EqualityComparer<TValue>.Default.Equals(unsetValue, default!);
-        }
-
-        protected internal DirectPropertyMetadata() : base(BindingMode.Default, null)
-        {
-            _unsetValue = default!;
-        }
-
-        public TValue UnsetValue => _unsetValue;
-        object? IDirectPropertyMetadata.UnsetValue => _unsetValue;
-
-        public override AvaloniaPropertyMetadata GenerateTypeSafeMetadata()
-            => new DirectPropertyMetadata<TValue>(_unsetValue, DefaultBindingMode, EnableDataValidation);
-
-        public override void Merge(AvaloniaPropertyMetadata baseMetadata, AvaloniaProperty property)
-        {
-            base.Merge(baseMetadata, property);
-            if (baseMetadata is DirectPropertyMetadata<TValue> bm && !_hasUnsetValue)
-                _unsetValue = bm._unsetValue;
-        }
-    }
-
     public partial class StyledProperty<TValue>
     {
         private Func<TValue, bool>? _validate;
 
-        internal void InitStyled(string name, Type ownerType, StyledPropertyMetadata<TValue> meta, bool inherits, bool isAttached, Func<TValue, bool>? validate)
+        internal StyledProperty(string name, Type ownerType, Type hostType, StyledPropertyMetadata<TValue> metadata, bool inherits = false, Func<TValue, bool>? validate = null)
         {
             _validate = validate;
-            InitCore(name, ownerType, typeof(TValue), meta, inherits, isAttached, isDirect: false, isReadOnly: false);
+            InitCore(name, ownerType, typeof(TValue), metadata, inherits, isAttached: false, isDirect: false, isReadOnly: false);
         }
 
         public Func<TValue, bool>? ValidateValue => _validate;
@@ -687,12 +591,13 @@ namespace Avalonia
         public void OverrideMetadata<T>(StyledPropertyMetadata<TValue> metadata) where T : AvaloniaObject => OverrideMetadata(typeof(T), metadata);
         public void OverrideMetadata(Type type, StyledPropertyMetadata<TValue> metadata)
         {
-            if (metadata.HasDefaultValue && !OwnAssemblies.Contains(type)) s_defaults.GetOrAdd(type, static _ => new()).Add(this);
             var baseMeta = GetMetadata(type.BaseType ?? typeof(AvaloniaObject));
             metadata.Merge(baseMeta, this);
+            bool hasDefault = !OwnAssemblies.Contains(type) && !EqualityComparer<TValue>.Default.Equals(metadata.DefaultValue, baseMeta.DefaultValue);
+            if (hasDefault) s_defaults.GetOrAdd(type, static _ => new()).Add(this);
             SetMetadata(type, metadata);
             if (_slot.Address == 0) return;
-            if (metadata.HasDefaultValue && !OwnAssemblies.Contains(type)) SendDefault(type);
+            if (hasDefault) SendDefault(type);
             SendCoercion(type);
         }
         public StyledProperty<TValue> AddOwner<TOwner>(StyledPropertyMetadata<TValue>? metadata = null) where TOwner : AvaloniaObject
@@ -705,16 +610,7 @@ namespace Avalonia
 
         private protected override AvaloniaPropertyMetadata? CreateDefaultMetadata(Type type, object? defaultValue)
             => new StyledPropertyMetadata<TValue>(new Optional<TValue>((TValue)defaultValue!));
-        public override string ToString() => $"{OwnerType.Name}.{Name}";
-    }
-
-    public sealed partial class AttachedProperty<TValue>
-    {
-        public new AttachedProperty<TValue> AddOwner<TOwner>(StyledPropertyMetadata<TValue>? metadata = null) where TOwner : AvaloniaObject
-        {
-            base.AddOwner<TOwner>(metadata);
-            return this;
-        }
+        public override string ToString() => Name;
     }
 
     public abstract partial class DirectPropertyBase<TValue>
@@ -806,147 +702,5 @@ namespace Avalonia
             var dp = RegisterDirect(Name, getter, setter, unsetValue, defaultBindingMode, enableDataValidation);
             return dp;
         }
-    }
-
-    public partial class AvaloniaPropertyRegistry
-    {
-        private static readonly AvaloniaPropertyRegistry s_instance = new();
-        private readonly ConcurrentDictionary<Type, List<AvaloniaProperty>> _registered = new();
-        private readonly ConcurrentDictionary<Type, List<AvaloniaProperty>> _attached = new();
-        private readonly ConcurrentDictionary<string, AvaloniaProperty> _byOwnerAndName = new(StringComparer.Ordinal);
-        private readonly ConcurrentDictionary<string, AvaloniaProperty> _byName = new(StringComparer.Ordinal);
-
-        public static AvaloniaPropertyRegistry Instance => s_instance;
-
-        public void Register(Type type, AvaloniaProperty property)
-        {
-            var list = _registered.GetOrAdd(type, _ => new List<AvaloniaProperty>());
-            lock (list)
-            {
-                if (!list.Contains(property)) list.Add(property);
-            }
-            _byOwnerAndName[$"{type.FullName}.{property.Name}"] = property;
-            _byName.TryAdd(property.Name, property);
-        }
-
-        public void RegisterAttached(Type type, AvaloniaProperty property)
-        {
-            var list = _attached.GetOrAdd(type, _ => new List<AvaloniaProperty>());
-            lock (list)
-            {
-                if (!list.Contains(property)) list.Add(property);
-            }
-            _byOwnerAndName[$"{property.OwnerType.FullName}.{property.Name}"] = property;
-            _byName.TryAdd($"{property.OwnerType.Name}.{property.Name}", property);
-        }
-
-        public AvaloniaProperty? FindRegistered(AvaloniaObject o, string name) => FindRegistered(o.GetType(), name);
-        public AvaloniaProperty? FindRegistered(Type type, string name)
-        {
-            if (type is null || string.IsNullOrEmpty(name)) return null;
-            for (var t = type; t != null; t = t.BaseType)
-            {
-                if (_byOwnerAndName.TryGetValue($"{t.FullName}.{name}", out var p))
-                    return p;
-                System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(t.TypeHandle);
-                if (_byOwnerAndName.TryGetValue($"{t.FullName}.{name}", out p))
-                    return p;
-            }
-            // Check qualified attached property name (e.g. "Grid.Row") if caller passed one
-            if (name.IndexOf('.') >= 0 && _byName.TryGetValue(name, out var qualified))
-                return qualified;
-            return null;
-        }
-
-        public IReadOnlyList<AvaloniaProperty> GetRegistered(AvaloniaObject o) => GetRegistered(o.GetType());
-        public IReadOnlyList<AvaloniaProperty> GetRegistered(Type type)
-        {
-            var result = new List<AvaloniaProperty>();
-            var seen = new HashSet<int>();
-            for (var t = type; t != null; t = t.BaseType)
-            {
-                System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(t.TypeHandle);
-                if (_registered.TryGetValue(t, out var list))
-                {
-                    lock (list)
-                    {
-                        for (int i = 0; i < list.Count; i++)
-                        {
-                            if (seen.Add(list[i].Id))
-                                result.Add(list[i]);
-                        }
-                    }
-                }
-            }
-            return result;
-        }
-
-        public IReadOnlyList<AvaloniaProperty> GetRegisteredAttached(Type type)
-        {
-            var result = new List<AvaloniaProperty>();
-            var seen = new HashSet<int>();
-            for (var t = type; t != null; t = t.BaseType)
-            {
-                System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(t.TypeHandle);
-                if (_attached.TryGetValue(t, out var list))
-                {
-                    lock (list)
-                    {
-                        for (int i = 0; i < list.Count; i++)
-                        {
-                            if (seen.Add(list[i].Id))
-                                result.Add(list[i]);
-                        }
-                    }
-                }
-            }
-            return result;
-        }
-
-        public IReadOnlyList<AvaloniaProperty> GetRegisteredDirect(Type type) => GetRegistered(type).Where(p => p.IsDirect).ToList();
-        public IReadOnlyList<AvaloniaProperty> GetRegisteredInherited(Type type) => GetRegistered(type).Where(p => p.Inherits).ToList();
-        public bool IsRegistered(object o, AvaloniaProperty property) => IsRegistered(o.GetType(), property);
-        public bool IsRegistered(Type type, AvaloniaProperty property) => GetRegistered(type).Contains(property) || GetRegisteredAttached(type).Contains(property);
-    }
-
-    public abstract partial class AvaloniaPropertyChangedEventArgs
-    {
-        private readonly AvaloniaObject _sender;
-        private readonly BindingPriority _priority;
-
-        public AvaloniaPropertyChangedEventArgs(AvaloniaObject sender, BindingPriority priority)
-        {
-            _sender = sender;
-            _priority = priority;
-        }
-
-        internal bool IsEffectiveValueChange { get; init; } = true;
-        public AvaloniaObject Sender => _sender;
-        public BindingPriority Priority => _priority;
-        public AvaloniaProperty Property => GetProperty();
-        public object? OldValue => GetOldValue();
-        public object? NewValue => GetNewValue();
-    }
-
-    public partial class AvaloniaPropertyChangedEventArgs<T>
-    {
-        private readonly AvaloniaProperty<T> _property;
-        private readonly Optional<T> _oldValue;
-        private readonly BindingValue<T> _newValue;
-
-        public AvaloniaPropertyChangedEventArgs(AvaloniaObject sender, AvaloniaProperty<T> property, Optional<T> oldValue, BindingValue<T> newValue, BindingPriority priority)
-            : base(sender, priority)
-        {
-            _property = property;
-            _oldValue = oldValue;
-            _newValue = newValue;
-        }
-
-        public new AvaloniaProperty<T> Property => _property;
-        public new Optional<T> OldValue => _oldValue;
-        public new BindingValue<T> NewValue => _newValue;
-        protected override AvaloniaProperty GetProperty() => _property;
-        protected override object? GetOldValue() => _oldValue.HasValue ? _oldValue.Value : AvaloniaProperty.UnsetValue;
-        protected override object? GetNewValue() => _newValue.ToUntyped();
     }
 }

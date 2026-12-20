@@ -338,6 +338,9 @@ def build_one(
     env = os.environ.copy()
     if plat["os"] == "android" and not dry_run:
         env = configure_android_env(plat, env)
+    if crate_key == "avalonia":
+        # Of the generated functions of the C ABI, the library compiles those its sources name.
+        env["FERROUI_CAPI_FUNCTIONS"] = str(REPO_ROOT / "bindings" / "avalonia" / "native" / "src")
     if crate_key == "avalonia" and not primary_is_static and plat["os"] in ("macos", "linux", "android"):
         # The library exports what the C# of the packages calls; the linker drops what nobody reaches.
         platform_linker = env.get(f"CARGO_TARGET_{rust_target.upper().replace('-', '_')}_LINKER")

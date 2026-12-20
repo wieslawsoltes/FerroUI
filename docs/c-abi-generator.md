@@ -220,6 +220,13 @@ they use), exports exactly the core of the selection plus those functions, and t
 fingerprint covers them. A manifest without `functions` builds `ferroui-capi` as before: the
 libraries of the samples are the same bytes.
 
+**Functions that are not compiled.** The area crates have some 13,000 functions. A library that calls
+a few of them compiles those only when `FERROUI_CAPI_FUNCTIONS` names the files or folders (as `PATH`
+does) its calls are in: the build script of the area (`src/FerroUI.CApi/selected_functions.rs`) keeps a
+function when its name is there, and always keeps the C structs and the conversions of enumerations.
+Without the variable an area has all its functions. The library of `bindings/avalonia` is built this
+way (`scripts/native_build.py`).
+
 **No roots.** Nothing names every generated function: no table, no `#[used]`, no link section, no
 registration. A static program links the functions it calls; a library exports the functions of
 its selection.
