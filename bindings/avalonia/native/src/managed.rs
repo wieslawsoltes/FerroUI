@@ -32,7 +32,7 @@ use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, ScrollContentPresenter};
 use ferroui_controls::primitives::{AdornerLayer, CalendarItem, PopupFlyoutBase, RangeBase, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
-use ferroui_controls::{Control, Flyout, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TopLevel, TreeViewItem, Window, WindowBaseImpl};
+use ferroui_controls::{AutoCompleteBox, Control, Flyout, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TopLevel, TreeViewItem, Window, WindowBaseImpl};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
@@ -721,6 +721,7 @@ pub(crate) fn forget(object: &FerroObject, data: *mut c_void) {
     take_record(object);
     OWNERS.with(|owners| owners.borrow_mut().remove(&address));
     crate::managed_scroll::forget(address);
+    crate::managed_search::forget(address);
     // Dropped outside the borrow: ending a subscription calls the element.
     let held = (
         SUBSCRIPTIONS.with(|all| all.borrow_mut().remove(&address)),
@@ -1281,12 +1282,21 @@ impl ManagedItem {
         numbered(number).map(Peer::of)
     }
 
-    /// The .NET object of the items control, and the index of the item in it now.
+    /// The .NET object of the items control, and the index of the item in it now, -1 where it is not among the items.
     fn place(&self) -> Option<(Peer, ManagedCallbacks, i32)> {
-        let peer = self.owner_peer()?;
+        Some((self.owner_peer()?, callbacks()?, self.index().unwrap_or(-1)))
+    }
+
+    /// The index of the item now. Items are asked for one after another, so it is looked for beside the last one first.
+    pub(crate) fn index(&self) -> Option<i32> {
         let items = items_of(self.owner)?;
-        let index = items.snapshot().iter().position(|item| item.id == self.id)?;
-        Some((peer, callbacks()?, i32::try_from(index).ok()?))
+        let items = items.snapshot();
+        let last = LAST_PLACE.with(Cell::get);
+        let near = items.get(last).and_then(|known| usize::try_from(last as i64 + self.id - known.id).ok());
+        let is_here = |at: &usize| items.get(*at).is_some_and(|item| item.id == self.id);
+        let index = near.filter(is_here).or_else(|| items.iter().position(|item| item.id == self.id))?;
+        LAST_PLACE.with(|place| place.set(index));
+        i32::try_from(index).ok()
     }
 }
 
@@ -1312,7 +1322,7 @@ struct ManagedItemTemplate;
 
 impl ITemplateWithParam<Option<BoxedValue>, Option<Ref<Control>>> for ManagedItemTemplate {
     fn build(&self, data: &Option<BoxedValue>) -> Option<Ref<Control>> {
-        let (peer, calls, index) = data.as_ref()?.downcast_ref::<ManagedItem>()?.place()?;
+        let (peer, calls, index) = data.as_ref()?.downcast_ref::<ManagedItem>()?.place().filter(|place| place.2 >= 0)?;
         // SAFETY: .NET gave the function and the data.
         control_of(unsafe { (calls.build_item)(peer.data, index) })
     }
@@ -1327,10 +1337,17 @@ impl IDataTemplate for ManagedItemTemplate {
 /// Whether the items of an items control have a template of .NET. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_items_templated(handle: FerroHandle, templated: bool) -> FerroStatus {
-    let Some(control) = object_of(handle).and_then(|object| object.cast::<ItemsControl>()) else {
-        return FERRO_TYPE_MISMATCH;
+    let template = templated.then(|| Rc::new(ManagedItemTemplate) as Rc<dyn IDataTemplate>);
+    let Some(object) = object_of(handle) else {
+        return FERRO_BAD_HANDLE;
     };
-    status_of(|| control.set_item_template(templated.then(|| Rc::new(ManagedItemTemplate) as Rc<dyn IDataTemplate>)))
+    if let Some(control) = object.downcast_ref::<ItemsControl>() {
+        status_of(|| control.set_item_template(template))
+    } else if let Some(control) = object.downcast_ref::<AutoCompleteBox>() {
+        status_of(|| control.set_item_template(template))
+    } else {
+        FERRO_TYPE_MISMATCH
+    }
 }
 
 ferroui_base::ferro_thread_local! {
@@ -1340,6 +1357,8 @@ ferroui_base::ferro_thread_local! {
     /// The items that leave with the change .NET tells now, by their owner.
     static LEAVING: RefCell<Addresses<Vec<ManagedItem>>> = RefCell::new(Addresses::default());
     static NEXT_ITEM: Cell<i64> = const { Cell::new(0) };
+    /// Where the item was that was looked for last.
+    static LAST_PLACE: Cell<usize> = const { Cell::new(0) };
 }
 
 /// The key of the items of a control or of a selection model: its address.
@@ -1393,7 +1412,7 @@ pub(crate) fn new_items(owner: usize, count: usize) -> Vec<ManagedItem> {
     (0..count as i64).map(|offset| ManagedItem { id: first + offset, owner }).collect()
 }
 
-/// Tells an items control how the items of .NET changed. `change` is 0 (added at `index`), 1 (removed
+/// Tells an items control, or a box that completes what is typed, how the items of .NET changed. `change` is 0 (added at `index`), 1 (removed
 /// from `index`), 2 (replaced at `index`), 3 (moved from `index` to `target`) or 4 (all new). UI thread
 /// only.
 #[no_mangle]
@@ -1404,10 +1423,10 @@ pub extern "C" fn ferro_avalonia_items_changed(
     count: i32,
     target: i32,
 ) -> FerroStatus {
-    let Some(control) = object_of(handle).and_then(|object| object.cast::<ItemsControl>()) else {
+    let Some(object) = object_of(handle).filter(|object| object.is::<ItemsControl>() || object.is::<AutoCompleteBox>()) else {
         return FERRO_TYPE_MISMATCH;
     };
-    let key = owner_of(root(&control));
+    let key = owner_of(&object);
     if change != 4 && items_of(key).is_some() {
         return apply_change(key, change, index, count, target);
     }
@@ -1416,7 +1435,14 @@ pub extern "C" fn ferro_avalonia_items_changed(
     };
     status_of(|| {
         let items = Rc::new(FerroList::from_items(new_items(key, count)));
-        change_items(key, Some(items.clone()), items_of(key), || control.set_items_source(Some(ItemsSource::from(items))));
+        change_items(key, Some(items.clone()), items_of(key), || {
+            let source = Some(ItemsSource::from(items));
+            if let Some(control) = object.downcast_ref::<ItemsControl>() {
+                control.set_items_source(source);
+            } else if let Some(control) = object.downcast_ref::<AutoCompleteBox>() {
+                control.set_items_source(source);
+            }
+        });
     })
 }
 

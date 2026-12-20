@@ -254,6 +254,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int*, int, int, void> SelectionChanged;
     public delegate* unmanaged[Cdecl]<void*, void*, int*, int, int, void> TreeSelectionChanged;
     public delegate* unmanaged[Cdecl]<void*, byte*, int, byte, void> ClassChanged;
+    public delegate* unmanaged[Cdecl]<void*, int, byte*, int, int*, int, byte*, int, int> Search;
     public delegate* unmanaged[Cdecl]<void*, int, void> Made;
     public delegate* unmanaged[Cdecl]<void*, ulong*, int, void> FindElement;
 }
@@ -294,6 +295,7 @@ public static unsafe partial class FerroElementBridge
         SelectionChanged = &OnSelectionChanged,
         TreeSelectionChanged = &OnTreeSelectionChanged,
         ClassChanged = &OnClassChanged,
+        Search = &OnSearch,
         Made = &OnMade,
         FindElement = &OnFindElement,
     };
@@ -560,9 +562,9 @@ public static unsafe partial class FerroElementBridge
         finally { Leave(); }
     }
 
-    /// <summary>Tells an items control how the items of .NET changed. <c>change</c> is 0 (added at
-    /// <c>index</c>), 1 (removed from <c>index</c>), 2 (replaced at <c>index</c>), 3 (moved from
-    /// <c>index</c> to <c>target</c>) or 4 (all new). UI thread only.</summary>
+    /// <summary>Tells an items control, or a box that completes what is typed, how the items of .NET
+    /// changed. <c>change</c> is 0 (added at <c>index</c>), 1 (removed from <c>index</c>), 2 (replaced at
+    /// <c>index</c>), 3 (moved from <c>index</c> to <c>target</c>) or 4 (all new). UI thread only.</summary>
     public static void ItemsChanged(ulong handle, int change, int index, int count, int target)
     {
         Enter();

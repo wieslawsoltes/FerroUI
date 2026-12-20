@@ -354,7 +354,6 @@ namespace Avalonia.Controls
         public static readonly global::Avalonia.StyledProperty<object> SelectedItemProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.AutoCompleteBox, object>("SelectedItem", defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay, enableDataValidation: true);
         public static readonly global::Avalonia.Interactivity.RoutedEvent<global::Avalonia.Controls.SelectionChangedEventArgs> SelectionChangedEvent = global::Avalonia.Interactivity.RoutedEvent.Register<global::Avalonia.Controls.AutoCompleteBox, global::Avalonia.Controls.SelectionChangedEventArgs>("SelectionChanged", global::Avalonia.Interactivity.RoutingStrategies.Bubble);
         public static readonly global::Avalonia.Interactivity.RoutedEvent<global::Avalonia.Controls.TextChangedEventArgs> TextChangedEvent = global::Avalonia.Interactivity.RoutedEvent.Register<global::Avalonia.Controls.AutoCompleteBox, global::Avalonia.Controls.TextChangedEventArgs>("TextChanged", global::Avalonia.Interactivity.RoutingStrategies.Bubble);
-        public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.AutoCompleteFilterPredicate<string>> TextFilterProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.AutoCompleteBox, global::Avalonia.Controls.AutoCompleteFilterPredicate<string>>("TextFilter");
         public static readonly global::Avalonia.StyledProperty<string> TextProperty = global::Avalonia.Controls.TextBlock.TextProperty.AddOwner<global::Avalonia.Controls.AutoCompleteBox>(new global::Avalonia.StyledPropertyMetadata<string>(new global::Avalonia.Data.Optional<string>(""), defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay, enableDataValidation: true));
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Controls.AutoCompleteSelector<string>> TextSelectorProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.AutoCompleteBox, global::Avalonia.Controls.AutoCompleteSelector<string>>("TextSelector");
         public static readonly global::Avalonia.StyledProperty<bool> UseFloatingPlaceholderProperty = global::Avalonia.Controls.TextBox.UseFloatingPlaceholderProperty.AddOwner<global::Avalonia.Controls.AutoCompleteBox>();
@@ -382,7 +381,6 @@ namespace Avalonia.Controls
         public string PlaceholderText { get => GetValue(PlaceholderTextProperty); set => SetValue(PlaceholderTextProperty, value); }
         public string SearchText { get => GetValue(SearchTextProperty); }
         public object SelectedItem { get => GetValue(SelectedItemProperty); set => SetValue(SelectedItemProperty, value); }
-        protected global::Avalonia.Controls.Utils.ISelectionAdapter SelectionAdapter { get; set; }
         public string Text { get => GetValue(TextProperty); set => SetValue(TextProperty, value); }
         public global::Avalonia.Controls.AutoCompleteFilterPredicate<string> TextFilter { get => GetValue(TextFilterProperty); set => SetValue(TextFilterProperty, value); }
         public global::Avalonia.Controls.AutoCompleteSelector<string> TextSelector { get => GetValue(TextSelectorProperty); set => SetValue(TextSelectorProperty, value); }
@@ -400,22 +398,10 @@ namespace Avalonia.Controls
         public event global::System.EventHandler<global::Avalonia.Controls.PopulatingEventArgs> Populating;
         public event global::System.EventHandler<global::Avalonia.Controls.SelectionChangedEventArgs> SelectionChanged { add => AddHandler(SelectionChangedEvent, value); remove => RemoveHandler(SelectionChangedEvent, value); }
         public event global::System.EventHandler<global::Avalonia.Controls.TextChangedEventArgs> TextChanged { add => AddHandler(TextChangedEvent, value); remove => RemoveHandler(TextChangedEvent, value); }
-        protected virtual string FormatValue(object value) { return default!; }
-        protected virtual global::Avalonia.Controls.Utils.ISelectionAdapter GetSelectionAdapterPart(global::Avalonia.Controls.INameScope nameScope) { return default!; }
-        protected bool HasFocus() { return default!; }
-        protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new global::Avalonia.Automation.Peers.AutoCompleteBoxAutomationPeer(this);
-        protected virtual void OnDropDownClosed(global::System.EventArgs e) { }
-        protected virtual void OnDropDownClosing(global::System.ComponentModel.CancelEventArgs e) { }
-        protected virtual void OnDropDownOpened(global::System.EventArgs e) { }
-        protected virtual void OnDropDownOpening(global::System.ComponentModel.CancelEventArgs e) { }
         protected override void OnGotFocus(global::Avalonia.Input.FocusChangedEventArgs e) { base.OnGotFocus(e); }
         protected override void OnKeyDown(global::Avalonia.Input.KeyEventArgs e) { base.OnKeyDown(e); }
         protected override void OnLostFocus(global::Avalonia.Input.FocusChangedEventArgs e) { base.OnLostFocus(e); }
-        protected virtual void OnPopulated(global::Avalonia.Controls.PopulatedEventArgs e) { }
-        protected virtual void OnPopulating(global::Avalonia.Controls.PopulatingEventArgs e) { }
-        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
-        protected virtual void OnSelectionChanged(global::Avalonia.Controls.SelectionChangedEventArgs e) { }
         protected virtual void OnTextChanged(global::Avalonia.Controls.TextChangedEventArgs e) { }
     }
     public enum AutoCompleteFilterMode : int
@@ -5539,31 +5525,6 @@ namespace Avalonia.Controls.Templates
 
 namespace Avalonia.Controls.Utils
 {
-    public partial interface ISelectionAdapter
-    {
-         global::System.Collections.IEnumerable ItemsSource { get; set; }
-         object SelectedItem { get; set; }
-         event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Cancel;
-         event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Commit;
-         event global::System.EventHandler<global::Avalonia.Controls.SelectionChangedEventArgs> SelectionChanged;
-         void HandleKeyDown(global::Avalonia.Input.KeyEventArgs e);
-    }
-    public partial class SelectingItemsControlSelectionAdapter : global::Avalonia.Controls.Utils.ISelectionAdapter
-    {
-        public SelectingItemsControlSelectionAdapter() { }
-        public SelectingItemsControlSelectionAdapter(global::Avalonia.Controls.Primitives.SelectingItemsControl selector) { this.SelectorControl = selector; }
-        public global::System.Collections.IEnumerable ItemsSource { get; set; }
-        public object SelectedItem { get; set; }
-        public global::Avalonia.Controls.Primitives.SelectingItemsControl SelectorControl { get; set; }
-        public event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Cancel;
-        public event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Commit;
-        public event global::System.EventHandler<global::Avalonia.Controls.SelectionChangedEventArgs> SelectionChanged;
-        public void HandleKeyDown(global::Avalonia.Input.KeyEventArgs e) { }
-        protected virtual void OnCancel() { }
-        protected virtual void OnCommit() { }
-        protected void SelectedIndexDecrement() { }
-        protected void SelectedIndexIncrement() { }
-    }
 }
 
 namespace Avalonia.Platform

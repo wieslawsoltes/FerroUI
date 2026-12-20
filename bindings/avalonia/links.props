@@ -430,6 +430,8 @@
     <Linked Include="Avalonia.Controls/Utils/AncestorFinder.cs" />
     <Linked Include="Avalonia.Controls/Utils/BindingEvaluator.cs" />
     <Linked Include="Avalonia.Controls/Utils/CollectionChangedEventManager.cs" />
+    <Linked Include="Avalonia.Controls/Utils/ISelectionAdapter.cs" />
+    <Linked Include="Avalonia.Controls/Utils/SelectingItemsControlSelectionAdapter.cs" />
     <Linked Include="Avalonia.Controls/WindowClosingEventArgs.cs" />
     <Linked Include="Avalonia.Controls/WindowResizedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/WindowTransparencyLevel.cs" />

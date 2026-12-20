@@ -587,8 +587,8 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selecting_update")]
     public static partial int SelectingUpdate(ulong control, [MarshalAs(UnmanagedType.U1)] bool begins);
 
-    /// <summary>Selects the item at <c>index</c> as the one a control was told, or none for -1. UI thread
-    /// only.</summary>
+    /// <summary>Selects the item at <c>index</c> as the one a control was told, or none for -1. In a box
+    /// that completes what is typed, -2 is an item that is not among those it has. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_select_item")]
     public static partial int SelectItem(ulong control, int index);
 
@@ -621,6 +621,35 @@ public static unsafe partial class FerroImports
     /// anchor. Nothing happens where it has them. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_set")]
     public static partial int ModelSet(ulong model, int* ranges, int count, int selectedIndex, int anchor);
+
+    /// <summary>Tells .NET the events of a box. Once for each; UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_connect")]
+    public static partial int SearchConnect(ulong control);
+
+    /// <summary>Has a box use a function of .NET, by its number in <c>search</c> (0 to 4), or no longer. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_function")]
+    public static partial int SearchFunction(ulong control, int function, [MarshalAs(UnmanagedType.U1)] bool has);
+
+    /// <summary>The <c>AsyncPopulator</c> of a box has found what it looked for, or failed. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_populated")]
+    public static partial int SearchPopulated(ulong control);
+
+    /// <summary>Whether a text matches what is searched for, as a filter of FerroUI (<c>mode</c>) compares
+    /// them.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_matches")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool SearchMatches(int mode, byte* search, int searchLength, byte* text, int textLength);
+
+    /// <summary>Gives a box the list of a template of .NET, or takes it away. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_list")]
+    public static partial int SearchList(ulong control, [MarshalAs(UnmanagedType.U1)] bool has);
+
+    /// <summary>Tells a box what happened in its list of .NET: 0, another item is selected; 1, it is taken;
+    /// 2, the selection is given up. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_list_event")]
+    public static partial int SearchListEvent(ulong control, int @event);
 
     /// <summary>Has FerroUI write and read numbers and dates as a culture of .NET does, and take the
     /// language of another: <c>text</c> (UTF-8) has the names of the two, the conventions for numbers and,

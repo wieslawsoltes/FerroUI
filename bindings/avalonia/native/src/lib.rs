@@ -43,6 +43,7 @@ mod markup_nodes;
 mod markup_types;
 pub mod managed_popups;
 pub mod managed_reports;
+pub mod managed_search;
 pub mod managed_selection;
 pub mod managed_scroll;
 mod records;

@@ -102,6 +102,9 @@ pub struct ManagedCallbacks {
     pub tree_selection_changed: unsafe extern "C" fn(*mut c_void, owners: *const c_void, places: *const i32, added: i32, removed: i32),
     /// A pseudo class of an element whose classes are watched.
     pub class_changed: unsafe extern "C" fn(*mut c_void, name: *const u8, length: i32, has: bool),
+    /// What a box that completes the text asks or tells (`managed_search`), with a text (-1 bytes for none)
+    /// and numbers; a text it asks for is written as `item_text` does.
+    pub search: unsafe extern "C" fn(*mut c_void, what: i32, text: *const u8, length: i32, numbers: *const i32, count: i32, reply: *mut u8, capacity: i32) -> i32,
     /// FerroUI changed the children of a panel it fills itself (0) the values a template reads of the
     /// control (1) or a list it fills of elements that are no children (4).
     pub made: unsafe extern "C" fn(*mut c_void, what: i32),
@@ -173,6 +176,9 @@ impl ManagedCallbacks {
         unsafe extern "C" fn selection_changed(_: *mut c_void, _: *const i32, _: i32, _: i32) {}
         unsafe extern "C" fn tree_selection_changed(_: *mut c_void, _: *const c_void, _: *const i32, _: i32, _: i32) {}
         unsafe extern "C" fn class_changed(_: *mut c_void, _: *const u8, _: i32, _: bool) {}
+        unsafe extern "C" fn search(_: *mut c_void, _: i32, _: *const u8, _: i32, _: *const i32, _: i32, _: *mut u8, _: i32) -> i32 {
+            0
+        }
         unsafe extern "C" fn made(_: *mut c_void, _: i32) {}
         unsafe extern "C" fn find_element(_: *mut c_void, _: *const FerroHandle, _: i32) {}
         Self {
@@ -208,6 +214,7 @@ impl ManagedCallbacks {
             selection_changed,
             tree_selection_changed,
             class_changed,
+            search,
             made,
             find_element,
         }
