@@ -237,8 +237,10 @@ public static unsafe partial class FerroElementBridge
         catch (Exception e) { Failed(e); }
     }
 
-    private static void Register()
+    /// <summary>Gives FerroUI what it calls of .NET, once: before the first object, so that each one tells its changes.</summary>
+    internal static void Register()
     {
+        if (s_registered) return;
         s_registered = true;
         var calls = Callbacks;
         FerroNative.Check(FerroNative.Api->ManagedCallbacks(&calls));
@@ -256,7 +258,6 @@ public static unsafe partial class FerroElementBridge
     /// <summary>Adds <paramref name="hooks"/> to those of an object that is attached.</summary>
     public static void Attach(ulong handle, GCHandle weak, FerroHooks hooks)
     {
-        if (!s_registered) Register();
         FerroSharedRing.FlushIfPending();
         FerroNative.Check(FerroNative.Api->ManagedAttach(handle, (void*)GCHandle.ToIntPtr(weak), (uint)hooks));
     }

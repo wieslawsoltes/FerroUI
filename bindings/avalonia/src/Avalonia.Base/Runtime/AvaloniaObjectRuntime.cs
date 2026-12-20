@@ -703,7 +703,7 @@ namespace Avalonia
                     // A family of a collection of .NET has its name there.
                     case FontFamily { Key: not null } family: FerroNative.SetStr16(handle, id, family.NativeName); break;
                     case { } other when Media.NativeMedia.HandleOf(other) is not 0 and var known: FerroNative.SetHandle(handle, id, known, other); break;
-                    case { } other when TextOf(other, prop.FerroKind is FerroPropKind.String or FerroPropKind.Parsed) is { } text: FerroNative.SetStr16(handle, id, text); break;
+                    case { } other when TextOf(other, prop.FerroKind is FerroPropKind.String or FerroPropKind.Parsed or FerroPropKind.Enum) is { } text: FerroNative.SetStr16(handle, id, text); break;
                 }
         }
 

@@ -874,7 +874,6 @@ namespace Avalonia
         private bool _isElementKnown;
         private FerroHooks _hooks;
         internal ulong NativePanelParentHandle;
-        internal Avalonia.Media.VisualOptions? Options { get => _extra?.Options; set => Extra.Options = value; }
         private bool _isInPopup;
 
         private static readonly ConcurrentDictionary<Type, FerroHooks> s_hooks = new();
@@ -1422,26 +1421,6 @@ namespace Avalonia
                         _visualChildren[i].InvalidateMirrorTransform();
                 }
             }
-        }
-
-        internal Matrix GetVisualTransformOnlyMatrix()
-        {
-            var rt = RenderTransform;
-            if (rt == null) return Matrix.Identity;
-            var value = rt.Value;
-            if (value.IsIdentity) return Matrix.Identity;
-            var origin = RenderTransformOrigin.ToPixels(Bounds.Size);
-            if (origin == default) return value;
-            return Matrix.CreateTranslation(-origin) * value * Matrix.CreateTranslation(origin);
-        }
-
-        internal Matrix GetVisualMatrixToParent()
-        {
-            var b = Bounds;
-            var m = GetVisualTransformOnlyMatrix();
-            if (b.X != 0 || b.Y != 0)
-                m = m * Matrix.CreateTranslation(b.X, b.Y);
-            return m;
         }
     }
 }

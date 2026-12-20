@@ -433,6 +433,7 @@ public static unsafe partial class FerroNative
             Check(api->Init());
         }
         t_isUiThread = 1;
+        FerroElementBridge.Register();
         Start();
     }
 

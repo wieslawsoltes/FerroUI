@@ -1213,6 +1213,12 @@ internal sealed partial class ShimEmitter
             }
         }
 
+        if (Binder?.Extension(m) is { } ofObject)
+        {
+            sb.AppendLine($"{indent}{sig} {ofObject}");
+            return;
+        }
+
         if (IsCalled(owner) && Binder!.Method(owner, m) is { } asked)
         {
             sb.AppendLine($"{indent}{sig} {asked}");

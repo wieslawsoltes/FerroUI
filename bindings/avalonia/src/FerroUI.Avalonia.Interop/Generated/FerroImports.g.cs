@@ -274,9 +274,10 @@ public static unsafe partial class FerroImports
     public static partial ulong IconOf(ulong bitmap);
 
     /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, or points, which are two
-    /// numbers each. UI thread only.</summary>
+    /// numbers each. With <c>is_change</c> the list it has gets other numbers, as what follows it has to
+    /// know. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_numbers")]
-    public static partial int SetNumbers(ulong @object, long property, double* numbers, long count);
+    public static partial int SetNumbers(ulong @object, long property, double* numbers, long count, [MarshalAs(UnmanagedType.U1)] bool isChange);
 
     /// <summary>Puts parts into the collection of an object in the place of <c>removed</c> others from
     /// <c>index</c>, of all for a negative number: the stops of a gradient, the parts of a group, the

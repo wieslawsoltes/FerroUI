@@ -120,7 +120,7 @@ namespace Avalonia.Media
             if (parts is INotifyCollectionChanged changing) changing.CollectionChanged += own.OnChanged;
             if (old is GeometryCollection { Parent: { } parent } left && parent == owner) left.Parent = null;
             if (parts is GeometryCollection geometries) geometries.Parent = owner as GeometryGroup;
-            own.Send(owner, 0, -1, parts);
+            own.Send(owner, 0, -1, parts, isChange: false);
             return true;
         }
 
@@ -129,18 +129,18 @@ namespace Avalonia.Media
         private void OnChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             if (!_owner.TryGetTarget(out var owner)) return;
-            if (sender is IEnumerable<double> or IEnumerable<Point> || e.Action is NotifyCollectionChangedAction.Reset or NotifyCollectionChangedAction.Move) Send(owner, 0, -1, (IEnumerable)sender!);
-            else Send(owner, e.Action == NotifyCollectionChangedAction.Remove ? e.OldStartingIndex : e.NewStartingIndex, e.OldItems?.Count ?? 0, e.NewItems);
+            if (sender is IEnumerable<double> or IEnumerable<Point> || e.Action is NotifyCollectionChangedAction.Reset or NotifyCollectionChangedAction.Move) Send(owner, 0, -1, (IEnumerable)sender!, isChange: true);
+            else Send(owner, e.Action == NotifyCollectionChangedAction.Remove ? e.OldStartingIndex : e.NewStartingIndex, e.OldItems?.Count ?? 0, e.NewItems, isChange: true);
         }
 
         /// <summary>Puts parts in the place of <paramref name="removed"/> others, of all for a negative number.</summary>
-        private unsafe void Send(AvaloniaObject owner, int index, int removed, IEnumerable? parts)
+        private unsafe void Send(AvaloniaObject owner, int index, int removed, IEnumerable? parts, bool isChange)
         {
             FerroSharedRing.FlushIfPending();
             if (parts is IEnumerable<double> or IEnumerable<Point>)
             {
                 var numbers = parts is IEnumerable<Point> points ? MemoryMarshal.Cast<Point, double>(points.ToArray()) : ((IEnumerable<double>)parts).ToArray();
-                fixed (double* first = numbers) FerroImports.SetNumbers(owner.FerroHandle, Property.FerroPropertyId, first, numbers.Length);
+                fixed (double* first = numbers) FerroImports.SetNumbers(owner.FerroHandle, Property.FerroPropertyId, first, numbers.Length, isChange);
                 return;
             }
             var handles = parts?.Cast<object>().Select(NativeMedia.HandleOf).ToArray() ?? [];

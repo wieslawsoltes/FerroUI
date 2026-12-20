@@ -53,7 +53,6 @@
   },
   "parts": {
     "Avalonia.Media.GradientBrush": "GradientStops",
-    "Avalonia.Media.DashStyle": "Dashes",
     "Avalonia.Media.TransformGroup": "Children",
     "Avalonia.Media.DrawingGroup": "Children",
     "Avalonia.Media.GeometryGroup": "Children",
@@ -111,7 +110,8 @@
     "Avalonia.Media.DropShadowEffect",
     "Avalonia.Media.DropShadowDirectionEffect",
     "Avalonia.Media.TextDecoration",
-    "Avalonia.Media.Imaging.CroppedBitmap"
+    "Avalonia.Media.Imaging.CroppedBitmap",
+    "Avalonia.Media.RenderOptions"
   ],
   "handles": {
     "Avalonia.Media.IPen": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
@@ -119,6 +119,7 @@
     "Avalonia.Media.ITransform": "global::Avalonia.Media.NativeMedia.HandleOf({0})"
   },
   "made": {
+    "Avalonia.Visual": "global::Avalonia.FerroObjects.Take<global::Avalonia.Visual>({0})!",
     "Avalonia.Media.Geometry": "global::Avalonia.Media.StreamGeometry.Of({0})",
     "Avalonia.Media.StreamGeometry": "global::Avalonia.Media.StreamGeometry.Of({0})"
   },
@@ -146,14 +147,16 @@
       "ferro_drawing_image_raise_invalidated"
     ],
     "Avalonia.Controls": [
-      "ferro_visual_point_to_client",
-      "ferro_visual_point_to_screen",
       "ferro_managed_popup_positioner_place_by_value",
       "ferro_control_automation_peer_create_peer_for_element"
     ]
   },
   "through": {
     "Avalonia.Controls.Selection.SelectionModel`1": "Avalonia.Controls.Selection.ISelectionModel"
+  },
+  "extends": {
+    "Avalonia.VisualExtensions": "Avalonia.Visual",
+    "Avalonia.VisualTree.VisualExtensions": "Avalonia.Visual"
   },
   "idle": [
     "Avalonia.Controls.TextBox.CopyGesture",

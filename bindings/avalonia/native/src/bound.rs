@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 794] = [
+static TABLE: [Bound; 813] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_base_line_break_new_by_value as *const ()),
@@ -79,6 +79,7 @@ static TABLE: [Bound; 794] = [
     Bound(ferroui_capi_base::ferro_corner_radius_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_corner_radius_top_bottom as *const ()),
     Bound(ferroui_capi_base::ferro_corner_radius_uniform as *const ()),
+    Bound(ferroui_capi_base::ferro_cropped_bitmap_invalidated as *const ()),
     Bound(ferroui_capi_base::ferro_cropped_bitmap_size as *const ()),
     Bound(ferroui_capi_base::ferro_culture_info_current_formatting as *const ()),
     Bound(ferroui_capi_base::ferro_culture_info_get_culture_info as *const ()),
@@ -562,6 +563,16 @@ static TABLE: [Bound; 794] = [
     Bound(ferroui_capi_base::ferro_relative_scalar_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_relative_scalar_to_value as *const ()),
     Bound(ferroui_capi::ferro_release_any as *const ()),
+    Bound(ferroui_capi_base::ferro_render_options_get_bitmap_blending_mode as *const ()),
+    Bound(ferroui_capi_base::ferro_render_options_get_bitmap_interpolation_mode as *const ()),
+    Bound(ferroui_capi_base::ferro_render_options_get_edge_mode as *const ()),
+    Bound(ferroui_capi_base::ferro_render_options_get_requires_full_opacity_handling as *const ()),
+    Bound(ferroui_capi_base::ferro_render_options_get_text_rendering_mode as *const ()),
+    Bound(ferroui_capi_base::ferro_render_options_set_bitmap_blending_mode as *const ()),
+    Bound(ferroui_capi_base::ferro_render_options_set_bitmap_interpolation_mode as *const ()),
+    Bound(ferroui_capi_base::ferro_render_options_set_edge_mode as *const ()),
+    Bound(ferroui_capi_base::ferro_render_options_set_requires_full_opacity_handling as *const ()),
+    Bound(ferroui_capi_base::ferro_render_options_set_text_rendering_mode as *const ()),
     Bound(ferroui_capi_base::ferro_rounded_rect_contains_exclusive as *const ()),
     Bound(ferroui_capi_base::ferro_rounded_rect_deflate as *const ()),
     Bound(ferroui_capi_base::ferro_rounded_rect_from_corner_radius as *const ()),
@@ -793,8 +804,16 @@ static TABLE: [Bound; 794] = [
     Bound(ferroui_capi_base::ferro_vector_with_y as *const ()),
     Bound(ferroui_capi_base::ferro_vector_zero as *const ()),
     Bound(ferroui_capi_controls::ferro_virtualizing_stack_panel_get_irregular_snap_points as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_calculate_distance_from_ancestor as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_calculate_distance_from_root as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_find_common_visual_ancestor as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_get_transformed_bounds as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_get_visual_at as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_get_visuals_at as *const ()),
     Bound(ferroui_capi_base::ferro_visual_point_to_client as *const ()),
     Bound(ferroui_capi_base::ferro_visual_point_to_screen as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_transform_to_visual as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_translate_point as *const ()),
     Bound(ferroui_capi_controls::ferro_window_base_automation_peer_start_tracking_focus as *const ()),
     Bound(ferroui_capi_controls::ferro_window_base_automation_peer_stop_tracking_focus as *const ()),
     Bound(ferroui_capi_controls::ferro_window_base_desktop_scaling as *const ()),
@@ -808,7 +827,7 @@ static TABLE: [Bound; 794] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 16375631830108675876 {
+    if fingerprint == 16429241781522991973 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

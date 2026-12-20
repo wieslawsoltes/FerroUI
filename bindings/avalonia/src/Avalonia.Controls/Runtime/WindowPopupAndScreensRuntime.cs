@@ -92,23 +92,9 @@ namespace Avalonia.Controls
         }
     }
 
-    public unsafe partial class WindowBase
+    public partial class WindowBase
     {
         public new Screens Screens => base.Screens;
-
-        internal override PixelPoint PointToScreenCore(Point point)
-        {
-            PixelPoint place;
-            FerroAbi.Check(FerroAbi.ferro_visual_point_to_screen(FerroHandle, point, &place));
-            return place;
-        }
-
-        internal override Point PointToClientCore(PixelPoint point)
-        {
-            Point place;
-            FerroAbi.Check(FerroAbi.ferro_visual_point_to_client(FerroHandle, point, &place));
-            return place;
-        }
     }
 }
 

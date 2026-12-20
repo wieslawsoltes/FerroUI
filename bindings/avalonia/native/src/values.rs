@@ -109,22 +109,46 @@ pub extern "C" fn ferro_avalonia_icon_of(bitmap: FerroHandle) -> FerroHandle {
     bitmap_of(bitmap).map_or(0, |bitmap| guarded(0, || opaque::insert_rc(WindowIcon::from_bitmap(&bitmap))))
 }
 
-/// Gives a property a list of numbers: lengths of dashes, ticks, or points, which are two numbers each. UI thread only.
+/// Gives a property a list of numbers: lengths of dashes, ticks, or points, which are two numbers each. With `is_change` the list
+/// it has gets other numbers, as what follows it has to know. UI thread only.
 ///
 /// # Safety
 /// `numbers` has `count` numbers.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_set_numbers(object: FerroHandle, property: i64, numbers: *const f64, count: i64) -> FerroStatus {
-    if object_of(object).is_none() {
+pub unsafe extern "C" fn ferro_avalonia_set_numbers(object: FerroHandle, property: i64, numbers: *const f64, count: i64, is_change: bool) -> FerroStatus {
+    let Some(owner) = object_of(object) else {
         return FERRO_BAD_HANDLE;
-    }
+    };
     // SAFETY: as the caller says.
     let numbers = unsafe { slice(numbers, count) };
+    let points = || numbers.chunks_exact(2).map(|at| Point::new(at[0], at[1]));
+    if is_change {
+        let Some(property) = property_of(&owner, property) else {
+            return FERRO_INVALID_ARGUMENT;
+        };
+        let known = owner.get_value_untyped(property);
+        let known = (*known).as_any();
+        let is_there = guarded(true, || {
+            if let Some(Some(list)) = known.downcast_ref::<Option<MediaCollection<f64>>>() {
+                list.replace_all(numbers.iter().copied());
+            } else if let Some(Some(list)) = known.downcast_ref::<Option<Points>>() {
+                list.replace_all(points());
+            } else if let Some(Some(list)) = known.downcast_ref::<Option<TickList>>() {
+                list.replace_all(numbers.iter().copied());
+            } else {
+                return false;
+            }
+            true
+        });
+        if is_there {
+            return FERRO_OK;
+        }
+    }
     let made = set_made(object, property, |of| {
         if of == TypeId::of::<Option<MediaCollection<f64>>>() {
             boxed(Some(MediaCollection::from_items(numbers.iter().copied())))
         } else if of == TypeId::of::<Option<Points>>() {
-            boxed(Some(Points::from_items(numbers.chunks_exact(2).map(|at| Point::new(at[0], at[1])))))
+            boxed(Some(Points::from_items(points())))
         } else if of == TypeId::of::<Option<TickList>>() {
             boxed(Some(TickList::from_items(numbers.iter().copied())))
         } else {
