@@ -479,12 +479,13 @@ fn easing_of(name: &str) -> Option<Easing> {
     })
 }
 
-/// A transition between pages from one line of [`ferro_avalonia_set_transition`]. `own` and a number is one an application wrote.
+/// A transition between pages from one line of [`ferro_avalonia_set_transition`]. `own` and a number is one an
+/// application wrote, `progress` and a number one that follows a drag too.
 fn transition_of(line: &str) -> Option<Rc<dyn IPageTransition>> {
     let mut values = line.split(' ');
     let kind = values.next()?;
-    if kind == "own" {
-        return Some(Rc::new(ManagedTransition(values.next()?.parse().ok()?)));
+    if kind == "own" || kind == "progress" {
+        return Some(Rc::new(ManagedTransition { transition: values.next()?.parse().ok()?, has_progress: kind == "progress" }));
     }
     let duration = SignedDuration::from_milliseconds(values.next()?.parse().ok()?);
     let is_vertical = values.next()? == "1";

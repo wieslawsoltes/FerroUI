@@ -178,6 +178,27 @@ public unsafe struct FerroPageEvent
     public ulong ParameterSerial;
 }
 
+/// <summary>How far a transition is that follows a drag. With a <c>count</c> of -1 the element <c>from</c>
+/// is given back as it was.</summary>
+public unsafe struct FerroPageProgress
+{
+    public double Progress;
+    public double PageLength;
+    public void* From;
+    public void* To;
+    public int Forward;
+    public int Count;
+    public FerroPageItem* Items;
+}
+
+/// <summary>A page in view: its .NET object, its index and how many pages it is from the middle.</summary>
+public unsafe struct FerroPageItem
+{
+    public void* Page;
+    public double Offset;
+    public long Index;
+}
+
 /// <summary>A value: <c>kind</c> is the <c>TypeCode</c> of .NET for a number, with the value in <c>bits</c>,
 /// and for a text, with its address in <c>bits</c>; 1 is an object, 100 a type, 101 a member of the
 /// enumeration <c>type_id</c>, 102 a member of a type. In a binding 103 is an object by its place
@@ -730,10 +751,10 @@ public static unsafe partial class FerroImports
 
     /// <summary>Sets what runs the transitions applications write: <c>start</c> gets the weak handle of one,
     /// the .NET objects of the elements that go and come, 1 for forwards, and the number .NET answers with
-    /// (<c>ferro_avalonia_page_answer</c>) where it returns 2; <c>cancel</c> gets that number. UI thread
-    /// only.</summary>
+    /// (<c>ferro_avalonia_page_answer</c>) where it returns 2; <c>cancel</c> gets that number; <c>update</c>
+    /// gets the progress of one that follows a drag. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transitions")]
-    public static partial void Transitions(delegate* unmanaged[Cdecl]<void*, void*, void*, int, long, int> start, delegate* unmanaged[Cdecl]<long, void> cancel);
+    public static partial void Transitions(delegate* unmanaged[Cdecl]<void*, void*, void*, int, long, int> start, delegate* unmanaged[Cdecl]<long, void> cancel, delegate* unmanaged[Cdecl]<void*, FerroPageProgress*, void> update);
 
     /// <summary>Tells .NET what happens to a page: <c>event</c> gets <c>data</c> and answers 1 for a page
     /// that stays, and 2 for one that answers later. UI thread only.</summary>

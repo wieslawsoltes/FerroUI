@@ -3,7 +3,7 @@
 use crate::managed::{peer_data, status_of};
 use crate::managed_media::transition_from;
 use crate::managed_object::{Form, ManagedObject};
-use ferroui_base::animation::IPageTransition;
+use ferroui_base::animation::{IPageTransition, IProgressPageTransition, PageTransitionItem};
 use ferroui_base::threading::{CancellationToken, Dispatcher, JoinHandle};
 use ferroui_base::{BoxedValue, FerroObject, Ref, Upcast, Visual};
 use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE};
@@ -39,7 +39,7 @@ struct Answer {
 
 ferroui_base::ferro_thread_local! {
     static QUESTIONS: RefCell<HashMap<i64, Rc<Answer>>> = RefCell::new(HashMap::new());
-    static TRANSITIONS: Cell<Option<(StartTransition, CancelTransition)>> = const { Cell::new(None) };
+    static TRANSITIONS: Cell<Option<(StartTransition, CancelTransition, UpdateTransition)>> = const { Cell::new(None) };
     static LAST: Cell<i64> = const { Cell::new(0) };
 }
 
@@ -85,35 +85,97 @@ async fn asked(ask: impl FnOnce(i64) -> i32) -> bool {
 
 type StartTransition = unsafe extern "C" fn(*mut c_void, *mut c_void, *mut c_void, i32, i64) -> i32;
 type CancelTransition = unsafe extern "C" fn(i64);
+type UpdateTransition = unsafe extern "C" fn(*mut c_void, *const FerroPageProgress);
+
+/// How far a transition is that follows a drag. With a `count` of -1 the element `from` is given back as it was.
+#[repr(C)]
+pub struct FerroPageProgress {
+    pub progress: f64,
+    pub page_length: f64,
+    /// The .NET objects of the elements that go and come.
+    pub from: *mut c_void,
+    pub to: *mut c_void,
+    pub forward: i32,
+    pub count: i32,
+    /// The pages in view.
+    pub items: *const FerroPageItem,
+}
+
+/// A page in view: its .NET object, its index and how many pages it is from the middle.
+#[repr(C)]
+pub struct FerroPageItem {
+    pub page: *mut c_void,
+    pub offset: f64,
+    pub index: i64,
+}
 
 /// Sets what runs the transitions applications write: `start` gets the weak handle of one, the .NET objects of the elements that go and
-/// come, 1 for forwards, and the number .NET answers with ([`ferro_avalonia_page_answer`]) where it returns 2; `cancel` gets that number.
+/// come, 1 for forwards, and the number .NET answers with ([`ferro_avalonia_page_answer`]) where it returns 2; `cancel` gets that number; `update` gets the
+/// progress of one that follows a drag.
 /// UI thread only.
 ///
 /// # Safety
-/// Both can be called as long as the process lives.
+/// They can be called as long as the process lives.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_transitions(
     start: unsafe extern "C" fn(*mut c_void, *mut c_void, *mut c_void, i32, i64) -> i32,
     cancel: unsafe extern "C" fn(i64),
+    update: unsafe extern "C" fn(*mut c_void, *const FerroPageProgress),
 ) {
-    TRANSITIONS.with(|all| all.set(Some((start, cancel))));
+    TRANSITIONS.with(|all| all.set(Some((start, cancel, update))));
 }
 
 /// A transition an application wrote, by its weak handle: who has it keeps it there.
-pub(crate) struct ManagedTransition(pub usize);
+pub(crate) struct ManagedTransition {
+    pub transition: usize,
+    /// Whether it follows a drag.
+    pub has_progress: bool,
+}
+
+fn data_of_visual(element: Option<&Ref<Visual>>) -> *mut c_void {
+    element.map_or(std::ptr::null_mut(), |element| {
+        let object: &FerroObject = (**element).upcast();
+        peer_data(object).unwrap_or(std::ptr::null_mut())
+    })
+}
+
+impl ManagedTransition {
+    fn tell(&self, progress: &FerroPageProgress) {
+        if let Some((_, _, update)) = TRANSITIONS.with(Cell::get) {
+            // SAFETY: as `ferro_avalonia_transitions` says; the progress lives through the call.
+            unsafe { update(self.transition as *mut c_void, progress) };
+        }
+    }
+}
+
+impl IProgressPageTransition for ManagedTransition {
+    fn update(&self, progress: f64, from: Option<&Ref<Visual>>, to: Option<&Ref<Visual>>, forward: bool, page_length: f64, visible_items: &[PageTransitionItem]) {
+        let items: Vec<FerroPageItem> = visible_items
+            .iter()
+            .map(|item| FerroPageItem { page: data_of_visual(Some(&item.visual)), offset: item.viewport_center_offset, index: i64::from(item.index) })
+            .collect();
+        self.tell(&FerroPageProgress {
+            progress,
+            page_length,
+            from: data_of_visual(from),
+            to: data_of_visual(to),
+            forward: i32::from(forward),
+            count: items.len() as i32,
+            items: items.as_ptr(),
+        });
+    }
+
+    fn reset(&self, visual: &Ref<Visual>) {
+        let (from, to) = (data_of_visual(Some(visual)), std::ptr::null_mut());
+        self.tell(&FerroPageProgress { progress: 0.0, page_length: 0.0, from, to, forward: 0, count: -1, items: std::ptr::null() });
+    }
+}
 
 impl IPageTransition for ManagedTransition {
     fn start(&self, from: Option<&Ref<Visual>>, to: Option<&Ref<Visual>>, forward: bool, cancellation_token: CancellationToken) -> JoinHandle<()> {
-        let data = |element: Option<&Ref<Visual>>| {
-            element.map_or(std::ptr::null_mut(), |element| {
-                let object: &FerroObject = (**element).upcast();
-                peer_data(object).unwrap_or(std::ptr::null_mut())
-            })
-        };
-        let (transition, from, to) = (self.0 as *mut c_void, data(from), data(to));
+        let (transition, from, to) = (self.transition as *mut c_void, data_of_visual(from), data_of_visual(to));
         Dispatcher::current_dispatcher().start_local(async move {
-            let Some((start, cancel)) = TRANSITIONS.with(Cell::get) else { return };
+            let Some((start, cancel, _)) = TRANSITIONS.with(Cell::get) else { return };
             let mut guard = None;
             asked(|question| {
                 // SAFETY: as `ferro_avalonia_transitions` says.
@@ -126,6 +188,10 @@ impl IPageTransition for ManagedTransition {
             .await;
             drop(guard);
         })
+    }
+
+    fn as_progress_page_transition(&self) -> Option<&dyn IProgressPageTransition> {
+        self.has_progress.then_some(self)
     }
 }
 
