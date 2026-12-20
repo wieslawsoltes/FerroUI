@@ -1,0 +1,127 @@
+//! Values .NET wrote into the slots of objects itself, and what they have an effect on.
+//!
+//! Most changes of a size or an offset are heard by nobody: they only make a layout or a drawing invalid, which is looked at later.
+//! For those .NET writes the slot, notes the effect in the record of the object and the record in a list ([`Changes`]). FerroUI
+//! takes the list as a whole ([`take`]) before anything looks: a layout pass, a call of .NET, or its next job. The values themselves
+//! are never late, for they are written where every side reads them.
+
+use crate::records::{record_of, Record};
+use crate::slots::quiet;
+use ferroui_base::language_binding::{apply_effects, set_hooks, Hooks};
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_base::{FerroObject, FerroProperty};
+use ferroui_capi::{call, FerroStatus};
+use std::cell::Cell;
+use std::mem::offset_of;
+
+/// The records a list holds before .NET has it taken.
+const CAPACITY: usize = 1020;
+
+/// The records of the objects with an effect that is not taken yet. .NET declares the same struct (`FerroChanges`).
+#[repr(C)]
+pub struct Changes {
+    count: Cell<u32>,
+    capacity: u32,
+    records: [Cell<*const Record>; CAPACITY],
+}
+
+const _: () = assert!(offset_of!(Changes, records) == 8);
+
+ferroui_base::ferro_thread_local! {
+    static CHANGES: Cell<Option<&'static Changes>> = const { Cell::new(None) };
+    /// A job that takes the list waits for its turn.
+    static IS_POSTED: Cell<bool> = const { Cell::new(false) };
+}
+
+/// The list of this thread, for the life of the process. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_changes() -> *const Changes {
+    CHANGES.with(|slot| {
+        let changes = slot.get().unwrap_or_else(|| {
+            listen();
+            Box::leak(Box::new(Changes {
+                count: Cell::new(0),
+                capacity: CAPACITY as u32,
+                records: [const { Cell::new(std::ptr::null()) }; CAPACITY],
+            }))
+        });
+        slot.set(Some(changes));
+        std::ptr::from_ref(changes)
+    })
+}
+
+/// The address of the number that changes whenever an answer of [`ferro_avalonia_quiet`] may. Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_hearing_version() -> *const u32 {
+    ferroui_base::language_binding::hearing_version().as_ptr()
+}
+
+/// Has FerroUI tell this thread of listeners and before it looks at a layout.
+pub(crate) fn listen() {
+    set_hooks(Hooks { watch, look: take });
+}
+
+/// An object hears more than it did.
+fn watch(object: &FerroObject, properties: u64) {
+    if let Some(record) = record_of(object) {
+        record.watch.set(record.watch.get() | properties);
+    }
+}
+
+/// Whether .NET may write a property of the objects of the class of `object` itself: -1 where a change has to be heard at once, else
+/// its effects in the lowest byte, and from bit 16 the meta word of a new slot, with bit 32 set where .NET may make one. Bit 34: FerroUI refuses
+/// some values. UI thread only.
+///
+/// # Safety
+/// The addresses are those of an object and a property of FerroUI.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_quiet(object: *const FerroObject, property: *const FerroProperty, kind: u32) -> i64 {
+    // SAFETY: the caller's; a property lives as long as the program.
+    let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
+    let mut answer = -1;
+    call(|| {
+        if let Some((effects, meta, is_validated)) = quiet(object, property, kind) {
+            answer = i64::from(effects) | meta.map_or(0, |meta| i64::from(meta) << 16 | 1 << 32) | i64::from(is_validated) << 34;
+        }
+    });
+    answer
+}
+
+/// The list is not empty any more: FerroUI takes it with its next job at the latest. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_changes_wait() -> FerroStatus {
+    call(|| {
+        if !IS_POSTED.with(|posted| posted.replace(true)) {
+            Dispatcher::ui_thread().post(
+                || {
+                    IS_POSTED.with(|posted| posted.set(false));
+                    take();
+                },
+                DispatcherPriority::SEND,
+            );
+        }
+    })
+}
+
+/// Takes the list now. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_changes_take() -> FerroStatus {
+    call(take)
+}
+
+/// Gives the effects of everything in the list. What they call may write more, which is taken too.
+pub(crate) fn take() {
+    let Some(changes) = CHANGES.with(Cell::get) else { return };
+    // What hears of an invalid layout may write more, behind the place this one is at.
+    while let Some(place) = changes.count.get().checked_sub(1) {
+        changes.count.set(place);
+        // SAFETY: a record lives as long as the process, and .NET writes no other address.
+        let record = unsafe { &*changes.records[place as usize % CAPACITY].get() };
+        let effects = record.dirty.replace(0);
+        if effects != 0 {
+            if let Some(object) = record.object() {
+                apply_effects(&object, effects as u8);
+            }
+        }
+    }
+}

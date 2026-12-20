@@ -1,0 +1,15 @@
+# Counts, Lives and Times of FerroUI.Avalonia
+
+One program, three questions. `run.sh` builds it and gives it the library of FerroUI to use.
+
+| Command | Question | Fails when |
+| --- | --- | --- |
+| `run.sh <library> budgets` | How often does an operation cross between .NET and FerroUI, and how much memory of .NET does it take, for each thing it is done to? | It is more than `budgets.json` allows. Less is printed, and the budget is lowered with `--write`. |
+| `run.sh <library> lives` | Is everything given back after the histories that went wrong once, and what does an element do that is used too late, by a finalizer or by another thread? | An object lives, or a count of what is alive is higher after one more round. |
+| `run.sh <library> micro` | How long does an operation take? | Never: times are for judging. `--write` keeps them in `micro.json`, and the next run says for each line whether the difference is more than the noise. |
+
+- `--only <text>` takes the operations or histories with the text in their names. `budgets --detail` names the functions that were called.
+- The counts are exact and the same in every run: `tools/counting` builds a library that has the same functions as that of FerroUI, adds one to a counter and jumps on.
+  A normal library has no counter and pays nothing. Functions of .NET that FerroUI gets as an argument of a call (a job, a timer) are not counted yet.
+- Crossings and bytes are counted after warm rounds: what is done once for a class or for the process is no part of them.
+- An operation is declared once, in `Operations.cs`, for the counts and for the times.

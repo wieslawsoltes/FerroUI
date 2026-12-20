@@ -169,3 +169,8 @@ pub extern "C" fn ferro_avalonia_scroll_invalidated(handle: FerroHandle) -> Ferr
     let handlers: Vec<_> = scrollable.handlers.borrow().iter().map(|(_, handler)| handler.clone()).collect();
     ferroui_capi::call(|| handlers.iter().for_each(|handler| handler()))
 }
+
+/// The controls that scroll themselves.
+pub(crate) fn alive() -> usize {
+    SCROLLABLES.with(|all| all.borrow().len())
+}

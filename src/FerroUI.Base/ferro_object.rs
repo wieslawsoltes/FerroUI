@@ -187,6 +187,11 @@ pub struct FerroObject {
     dispatcher: OnceCell<Arc<Dispatcher>>,
 }
 
+// Every element of every application is as large as this: a field more is paid by all of them. (Of the build that ships: a
+// development build adds `DEVELOPMENT_OBJECT_BYTES`, the tracing of leak tests a word to each weak reference.)
+#[cfg(all(target_pointer_width = "64", not(feature = "tagged-weak-references")))]
+const _: () = assert!(std::mem::size_of::<FerroObject>() - DEVELOPMENT_OBJECT_BYTES == 208);
+
 /// The identity of the root class, which type checks compare (#612).
 static FERRO_OBJECT_IDENTITY: TypeIdentity = TypeIdentity::new("FerroObject");
 
@@ -825,6 +830,20 @@ impl FerroObject {
         crate::property_store::StoreLayout::at(std::mem::offset_of!(FerroObject, values))
     }
 
+    /// The number a language binding gave the object, 0 for none: what it keeps of the object is found by it.
+    #[doc(hidden)]
+    #[inline]
+    pub fn record_number(&self) -> u32 {
+        self.values.record_number()
+    }
+
+    /// Gives the object its number for a language binding.
+    #[doc(hidden)]
+    #[inline]
+    pub fn set_record_number(&self, number: u32) {
+        self.values.set_record_number(number);
+    }
+
     /// The priority of the value a styled property has, for a language binding.
     #[doc(hidden)]
     pub fn value_priority(&self, property: &'static FerroProperty) -> BindingPriority {
@@ -1232,6 +1251,23 @@ impl FerroObject {
 
     // --- change notification ----------------------------------------------
 
+    #[inline]
+    fn add_listener(&self, property_id: u32, handler: Rc<PropertyChangedHandler>) -> u64 {
+        let token = self.property_changed.add(property_id, handler);
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::listener_added(self);
+        token
+    }
+
+    /// The properties the listeners of the object were added for, by their IDs modulo 64.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn listened_properties(&self) -> u64 {
+        self.property_changed.with(|state| {
+            let entries = state.iter().flat_map(|state| state.entries.iter());
+            entries.fold(0, |bits, (_, id, _)| bits | if *id == WILDCARD_PROPERTY_ID { u64::MAX } else { 1 << (id & 63) })
+        })
+    }
+
     /// Subscribes to property changes on this object. Dropping the returned
     /// guard unsubscribes (#1911); [`Subscription::detach`](crate::reactive::Subscription::detach)
     /// keeps the handler for the life of the object and gives a handle that
@@ -1240,7 +1276,7 @@ impl FerroObject {
         &self,
         handler: impl Fn(&FerroPropertyChangedEventArgs<'_>) + 'static,
     ) -> crate::reactive::Subscription {
-        let token = self.property_changed.add(WILDCARD_PROPERTY_ID, Rc::new(handler));
+        let token = self.add_listener(WILDCARD_PROPERTY_ID, Rc::new(handler));
         let weak = self.to_weak();
         crate::reactive::Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
@@ -1258,7 +1294,7 @@ impl FerroObject {
         property_id: u32,
         handler: impl Fn(&FerroPropertyChangedEventArgs<'_>) + 'static,
     ) -> crate::reactive::Subscription {
-        let token = self.property_changed.add(property_id, Rc::new(handler));
+        let token = self.add_listener(property_id, Rc::new(handler));
         let weak = self.to_weak();
         crate::reactive::Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
@@ -1272,7 +1308,7 @@ impl FerroObject {
     /// takes: [`property_changed`](Self::property_changed) for a subscriber
     /// that keeps the object and the token itself, so that no handle is made.
     pub fn add_property_changed_handler(&self, handler: Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)>) -> u64 {
-        self.property_changed.add(WILDCARD_PROPERTY_ID, handler)
+        self.add_listener(WILDCARD_PROPERTY_ID, handler)
     }
 
     /// Subscribes `handler` to effective changes of the single property `property_id` and returns
@@ -1284,7 +1320,7 @@ impl FerroObject {
         property_id: u32,
         handler: Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)>,
     ) -> u64 {
-        self.property_changed.add(property_id, handler)
+        self.add_listener(property_id, handler)
     }
 
     /// Ends a subscription of [`add_property_changed_handler`](Self::add_property_changed_handler).

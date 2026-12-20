@@ -131,7 +131,8 @@ crate::ferro_overrides! { impl FerroObjectImpl for Layoutable {
     // The handler leaves where the property is not one it named (`reacts_to`).
     inherited_reactions: crate::InheritedReactions::to(|property| {
         property.has_change_handler(PropertyChangeHandler::Layoutable).into()
-    });
+    })
+    .for_every_property();
 
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -1221,7 +1222,7 @@ impl Layoutable {
         for property in properties {
             property
                 .changed()
-                .add_class_handler::<T>(|sender, _| {
+                .add_class_effect::<T>(1, |sender, _| {
                     let layoutable: &Layoutable = sender.upcast();
                     layoutable.invalidate_measure();
                 })
@@ -1236,7 +1237,7 @@ impl Layoutable {
         for property in properties {
             property
                 .changed()
-                .add_class_handler::<T>(|sender, _| {
+                .add_class_effect::<T>(2, |sender, _| {
                     let layoutable: &Layoutable = sender.upcast();
                     layoutable.invalidate_arrange();
                 })

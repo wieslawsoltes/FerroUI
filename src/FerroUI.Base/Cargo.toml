@@ -32,6 +32,10 @@ ui-profiling = []
 # backend GPU usage. Off by default so applications without DevTools link none of the counter
 # storage or backend reporters; enabled by `ferroui-diagnostics` and `ferroui-devtools`.
 memory-diagnostics = []
+# What a binding of another language needs to write property values into the memory of the objects itself
+# (`language_binding`): what the changes of a property have an effect on. Off by default, so that an application
+# without such a binding keeps nothing for it; `bindings/avalonia/native` turns it on.
+language-binding = []
 # The JSON of Chromium's custom clipboard format map, which exchanges application formats with a
 # browser. Off by default: an application that does not enable it neither publishes nor reads the
 # map and links no JSON library. Enabled by `ferroui-edit`.

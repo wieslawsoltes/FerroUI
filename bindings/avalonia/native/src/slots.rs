@@ -154,6 +154,21 @@ macro_rules! kinds {
             }
         }
 
+        /// What a change of the property has an effect on, where that is all that happens on an object of the class of
+        /// `object`, and the meta word of a slot for it, where .NET may make one, and whether FerroUI refuses some values.
+        pub(crate) fn quiet(object: &FerroObject, property: &'static FerroProperty, kind: u32) -> Option<(u8, Option<u16>, bool)> {
+            use ferroui_base::language_binding::{effects_on, is_validated, slot_meta};
+            match kind {
+                // The place of an object of .NET is counted by its holder: each change is a call.
+                13 => None,
+                $($number => {
+                    let property = property.as_styled::<$type>()?;
+                    Some((effects_on(object, property, crate::managed::is_managed)?, slot_meta(property), is_validated(property)))
+                })*
+                _ => None,
+            }
+        }
+
         /// Gives a property a value at a priority: what holds it there.
         ///
         /// # Safety
