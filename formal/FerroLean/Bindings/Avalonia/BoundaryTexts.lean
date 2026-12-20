@@ -62,6 +62,7 @@ def stillOpen : Area → String
   | .sources => "A source of an enumeration whose object is gone waits for the sweep of a full table."
   | .bindings => "Dispose reuses the weak handle at once, while a call of the expression may still run: what that call does next reaches the next binding (law reuse_under_a_running_call_goes_astray). A value that waits for its delay is taken over only when the delay ends; one that is replaced before that stays in .NET."
   | .selection => "Each change numbers all items of the list anew to find the indexes of those that changed, so selecting one costs as much as the list is long."
+  | .styles => "A style that is added to a collection later comes last at elements that have their styles, wherever it stands in the collection (law order_of_time_is_not_the_order_of_the_document). One engine in FerroUI has its laws before its code."
   | .commandRing => "The bytes are copied before they run, so that a handler can add new ones."
   | .drawing => "Each operation is a call; records in a buffer are not measured."
   | .layoutOverrides => "A second measure with the same size still calls .NET; the size may be compared first."

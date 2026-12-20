@@ -61142,6 +61142,30 @@
       "file": "src/FerroUI.Base/property_store/value_store.rs",
       "pattern": "let mut slot = self\\.take_inline_slot_at\\(idx\\);\\s*let vtable = vtable_for\\(slot\\.vtable_idx\\)\\.expect\\(\"inline slot has a valid vtable\"\\);\\s*let effective = unsafe \\{ \\(vtable\\.promote\\)\\(&mut slot, owner, property\\) \\};\\s*self\\.insert_rare_effective_value\\(owner, property, effective\\.clone\\(\\), false\\);",
       "law": "FerroLean.Bindings.Avalonia.SlotReading.promotion_has_a_gap"
+    },
+    {
+      "id": "avalonia.styles.equal_frames_in_order",
+      "file": "src/FerroUI.Base/property_store/value_store.rs",
+      "pattern": "rare\\.frames\\.borrow\\(\\)\\.partition_point\\(\\|f\\| priority <= f\\.base\\(\\)\\.frame_priority\\(\\)\\)",
+      "law": "FerroLean.Bindings.Avalonia.StyleFrames.last_of_equals_wins"
+    },
+    {
+      "id": "avalonia.styles.current_value_yields",
+      "file": "src/FerroUI.Base/property_store/value_store.rs",
+      "pattern": "if entry_priority == current\\.priority\\(\\)\\s*&& current\\.is_overriden_current_value\\(\\)\\s*&& Self::overrides_current_value\\(entry, current, changed_value_entry\\)",
+      "law": "FerroLean.Bindings.Avalonia.StyleSharing.weaker_frame_of_the_same_priority_takes_over"
+    },
+    {
+      "id": "avalonia.styles.shared_without_an_activator",
+      "file": "src/FerroUI.Base/styling/style_base.rs",
+      "pattern": "can_share_instance &= activator\\.is_none\\(\\);",
+      "law": "FerroLean.Bindings.Avalonia.StyleSharing.shared_bit_reaches_other_elements"
+    },
+    {
+      "id": "avalonia.styles.appended_when_added",
+      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/StylingAndVisualRuntime.cs",
+      "pattern": "if \\(_stylesApplied\\)\\s*AttachAdditionalStyles\\(styles\\);",
+      "law": "FerroLean.Bindings.Avalonia.StyleSharing.order_of_time_is_not_the_order_of_the_document"
     }
   ]
 }

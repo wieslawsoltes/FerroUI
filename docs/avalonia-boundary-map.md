@@ -361,11 +361,11 @@ The styles and themes that .NET loads are matched in .NET, and each value they g
 - **Cost:**
   - Attach 1,000 elements, a style with 2 values for each: 6,000 crossings, 696,000 bytes of .NET; planned 1 crossings, 0 bytes of .NET
   - Change a class that turns 3 values of a style on: 7 crossings, 600 bytes of .NET; planned 1 crossings, 0 bytes of .NET
-- **Laws:** [`attach_crossings`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean), [`attach_memory`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean).
-- **Code:** [`TryAttach`](../bindings/avalonia/src/Avalonia.Base/Runtime/StylingEngineRuntime.cs), [`StyleAttachment`](../bindings/avalonia/src/Avalonia.Base/Runtime/StylingEngineRuntime.cs), [`StyleValueFrame`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs).
+- **Laws:** [`winner_is_the_strongest`](../formal/FerroLean/Bindings/Avalonia/StyleFrames.lean), [`last_of_equals_wins`](../formal/FerroLean/Bindings/Avalonia/StyleFrames.lean), [`turning_changes_only_its_properties`](../formal/FerroLean/Bindings/Avalonia/StyleFrames.lean), [`frame_may_be_split`](../formal/FerroLean/Bindings/Avalonia/StyleFrames.lean), [`shared_bit_reaches_other_elements`](../formal/FerroLean/Bindings/Avalonia/StyleSharing.lean), [`one_rank_for_all_elements_is_wrong`](../formal/FerroLean/Bindings/Avalonia/StyleSharing.lean), [`order_of_time_is_not_the_order_of_the_document`](../formal/FerroLean/Bindings/Avalonia/StyleSharing.lean), [`current_value_outlives_its_frame`](../formal/FerroLean/Bindings/Avalonia/StyleSharing.lean), [`attach_crossings`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean), [`attach_memory`](../formal/FerroLean/Bindings/Avalonia/OperationLaws.lean).
+- **Code:** [`TryAttach`](../bindings/avalonia/src/Avalonia.Base/Runtime/StylingEngineRuntime.cs), [`StyleAttachment`](../bindings/avalonia/src/Avalonia.Base/Runtime/StylingEngineRuntime.cs), [`StyleValueFrame`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs), [`try_attach_instance`](../src/FerroUI.Base/styling/style_base.rs), [`insert_frame`](../src/FerroUI.Base/property_store/value_store.rs).
 - **Tests:** [`TestResourcesAndThemes`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestConverters`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/ServiceTests.cs).
-- **Source contracts:** `avalonia.styles.made_for_each_element`, `avalonia.styles.values_are_sources` in [contracts.json](../formal/contracts.json).
-- **Open:** one store, light, a reason to cross.
+- **Source contracts:** `avalonia.styles.made_for_each_element`, `avalonia.styles.values_are_sources`, `avalonia.styles.equal_frames_in_order`, `avalonia.styles.current_value_yields`, `avalonia.styles.shared_without_an_activator`, `avalonia.styles.appended_when_added` in [contracts.json](../formal/contracts.json).
+- **Open:** one store, light, a reason to cross. A style that is added to a collection later comes last at elements that have their styles, wherever it stands in the collection (law order_of_time_is_not_the_order_of_the_document). One engine in FerroUI has its laws before its code.
 
 ### Classes
 

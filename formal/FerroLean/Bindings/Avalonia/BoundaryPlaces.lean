@@ -3,6 +3,7 @@ import FerroLean.Bindings.Avalonia.BareHandles
 import FerroLean.Bindings.Avalonia.ObjectPlaceResults
 import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable
+import FerroLean.Bindings.Avalonia.StyleSharing
 import FerroLean.Bindings.Avalonia.OperationLaws
 
 /-!
@@ -72,10 +73,14 @@ def placesOf : Area → Places
       laws := [``BareHandles.careful_reuse_never_goes_astray, ``BareHandles.reuse_under_a_running_call_goes_astray]
       contracts := ["changes_are_calls", "handle_is_reused_at_dispose"] }
   | .styles => {
-      code := [base "StylingEngine" "TryAttach", base "StylingEngine" "StyleAttachment", base "AvaloniaObject" "StyleValueFrame"]
+      code := [base "StylingEngine" "TryAttach", base "StylingEngine" "StyleAttachment", base "AvaloniaObject" "StyleValueFrame",
+        ⟨"src/FerroUI.Base/styling/style_base.rs", "try_attach_instance"⟩, ⟨"src/FerroUI.Base/property_store/value_store.rs", "insert_frame"⟩]
       tests := ["TestResourcesAndThemes", "TestConverters"]
+      laws := [``StyleFrames.winner_is_the_strongest, ``StyleFrames.last_of_equals_wins, ``StyleFrames.turning_changes_only_its_properties,
+        ``StyleFrames.frame_may_be_split, ``StyleSharing.shared_bit_reaches_other_elements, ``StyleSharing.one_rank_for_all_elements_is_wrong,
+        ``StyleSharing.order_of_time_is_not_the_order_of_the_document, ``StyleSharing.current_value_outlives_its_frame]
       costs := [``OperationLaws.attach_crossings, ``OperationLaws.attach_memory]
-      contracts := ["made_for_each_element", "values_are_sources"] }
+      contracts := ["made_for_each_element", "values_are_sources", "equal_frames_in_order", "current_value_yields", "shared_without_an_activator", "appended_when_added"] }
   | .classes => {
       code := [base "CollectionsAndData" "SyncNative", native "managed_reports" "tell_class"]
       tests := ["TestControlsAndLayout"], contracts := ["sent_as_text"] }

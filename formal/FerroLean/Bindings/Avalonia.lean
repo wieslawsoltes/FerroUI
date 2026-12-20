@@ -20,3 +20,5 @@ import FerroLean.Bindings.Avalonia.OperationLaws
 import FerroLean.Bindings.Avalonia.Operations
 import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable
+import FerroLean.Bindings.Avalonia.StyleFrames
+import FerroLean.Bindings.Avalonia.StyleSharing
