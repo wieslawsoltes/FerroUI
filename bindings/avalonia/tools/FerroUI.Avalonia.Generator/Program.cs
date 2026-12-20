@@ -184,7 +184,7 @@ internal static class Program
         var resolver = new PathAssemblyResolver(coreDlls.Concat(upstreamDlls.Values).Distinct(StringComparer.OrdinalIgnoreCase));
         using var mlc = new MetadataLoadContext(resolver, "System.Private.CoreLib");
 
-        if (fullModel != null) return BindReport.Run(AbiModel.Load(fullModel, repoRoot, BindReport.Crates), TargetAssemblies.Where(upstreamDlls.ContainsKey).Select(n => mlc.LoadFromAssemblyPath(upstreamDlls[n])));
+        if (fullModel != null) return BindReport.Run(AbiModel.Load(fullModel, repoRoot, BindReport.Crates), TargetAssemblies.Where(upstreamDlls.ContainsKey).Select(n => mlc.LoadFromAssemblyPath(upstreamDlls[n])).ToList());
 
         int totalTypes = 0, totalMembers = 0, totalAssemblies = 0;
 

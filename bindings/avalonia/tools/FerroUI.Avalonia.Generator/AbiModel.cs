@@ -64,11 +64,19 @@ internal sealed partial class AbiModel
                     var member = new AbiItem(kind, name, owner, full, Text(item, "c_function"), Text(signature, "receiver"),
                         signature.TryGetProperty("params", out var ps) ? ps.EnumerateArray().Select(p => new AbiValue(Text(p, "name") ?? "", ShapeOf(p))).ToArray() : [],
                         signature.TryGetProperty("output", out var output) ? ShapeOf(output) : "unit");
-                    if (!Members.TryGetValue(owner, out var members)) Members[owner] = members = [];
-                    members.Add(member);
+                    Add(member);
+                    break;
+                case "assoc_const" when Text(item, "c_function") != null:
+                    Add(new AbiItem(kind, Snake(name), full[..full.LastIndexOf("::", StringComparison.Ordinal)], full, Text(item, "c_function"), null, [], ShapeOf(item)));
                     break;
             }
         }
+    }
+
+    private void Add(AbiItem item)
+    {
+        if (!Members.TryGetValue(item.Owner, out var members)) Members[item.Owner] = members = [];
+        members.Add(item);
     }
 
     private static string ShapeOf(JsonElement value) => Text(value, "shape") ?? Text(value, "type") ?? "";
@@ -112,6 +120,8 @@ internal sealed partial class AbiModel
 
     public static string Snake(string name)
     {
+        if (name.Contains('_') || name.Length > 1 && name.All(static c => char.IsUpper(c) || char.IsDigit(c))) return name.ToLowerInvariant();
+        name = name.Replace("UInt", "Uint", StringComparison.Ordinal);
         var sb = new StringBuilder(name.Length + 8);
         for (int i = 0; i < name.Length; i++)
         {

@@ -50,11 +50,13 @@ internal sealed class AbiBinder(AbiModel model, Func<Type, string> format)
         var name = Renamed.GetValueOrDefault(t.IsConstructedGenericType ? t.GetGenericTypeDefinition().FullName! : t.FullName ?? t.Name) ?? t.Name.Split('`')[0];
         if (!model.TypesByName.TryGetValue(name, out var all)) return (Form.None, null);
         string space = string.Join("::", (t.Namespace ?? "").Split('.').Skip(1).Select(AbiModel.Snake));
-        var type = all.OrderByDescending(a => a.Path.Contains("::" + space + "::", StringComparison.Ordinal) && space.Length > 0).ThenBy(a => a.Path.Length).First();
+        bool element = IsElement(t);
+        var type = all.OrderByDescending(a => element && (a.Kind == "class" || a.Name == "FerroObject")).ThenByDescending(a => a.Path.Contains("::" + space + "::", StringComparison.Ordinal) && space.Length > 0).ThenBy(a => a.Path.Length).First();
         if (t.IsEnum) return type.Variants.Length > 0 ? (Form.Enum, type) : (Form.None, type);
         if (t.IsInterface) return type.Kind == "trait" ? (Form.Interface, type) : (Form.None, type);
         if (type.Struct != null) return t.IsValueType ? (Form.Value, type) : (Form.None, type);
-        if (type.Kind == "class" || IsElement(t)) return type.Kind == "class" && IsElement(t) ? (Form.Element, type) : (Form.None, type);
+        if (element) return type.Kind == "class" || type.Name == "FerroObject" ? (Form.Element, type) : (Form.None, type);
+        if (type.Kind == "class") return (Form.Owned, type);
         return type.Kind is "struct" or "trait" && type.Handle != null || type.Kind == "enum" ? (Form.Owned, type) : (Form.None, type);
     }
 
@@ -75,18 +77,52 @@ internal sealed class AbiBinder(AbiModel model, Func<Type, string> format)
     }
 
     public string? Setter(Type owner, PropertyInfo p)
-        => Bind(owner, ["set_" + AbiModel.Snake(p.Name)], p.SetMethod!.IsStatic, [("value", p.PropertyType, false)], null, []);
+        => Field(owner, AbiModel.Snake(p.Name)) is { } field && !p.SetMethod!.IsStatic ? $"=> {field.Name} = value;" : Bind(owner, ["set_" + AbiModel.Snake(p.Name)], p.SetMethod!.IsStatic, [("value", p.PropertyType, false)], null, []);
+
+    /// <summary>The fields of a struct with the C layout, in its order, with the types they have in C#.</summary>
+    public IEnumerable<(string Name, string Type, string Snake)> Fields(Type owner)
+    {
+        if (FormOf(owner) is not (Form.Value, { } type)) yield break;
+        foreach (var (c, snake) in model.Structs[type.Struct!])
+        {
+            var property = owner.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).FirstOrDefault(p => AbiModel.Snake(p.Name) == snake);
+            var cs = c == "bool" ? "bool" : property is { PropertyType: { IsEnum: true } e } ? format(e) : Plain.TryGetValue(c, out var number) ? number
+                : model.TypesByName.Values.SelectMany(static a => a).FirstOrDefault(a => a.Struct == c) is { } inner && property != null && FormOf(property.PropertyType).Type == inner ? format(property.PropertyType) : null;
+            yield return (FieldName(snake), cs ?? "", snake);
+        }
+    }
+
+    private (string Name, string Type, string Snake)? Field(Type owner, string snake)
+        => Fields(owner).FirstOrDefault(f => f.Snake == snake) is { Name: not null } field ? field : null;
+
+    /// <summary>Whether a struct can be declared with the C layout: each of its fields has a type in C#.</summary>
+    public bool HasLayout(Type owner) => FormOf(owner).Form == Form.Value && Fields(owner).ToArray() is { Length: > 0 } fields && fields.All(static f => f.Type.Length > 0);
 
     public string? Method(Type owner, MethodInfo m)
     {
         if (m.IsGenericMethod) return No("generic method");
         var snake = AbiModel.Snake(m.Name);
+        if (m.Name == "Deconstruct" && m.GetParameters() is { Length: > 1 } parts && parts.All(p => p.IsOut && owner.GetProperties().Any(o => o.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase))))
+            return "{ " + string.Join(" ", parts.Select(p => $"{Escape(p.Name!)} = this.{owner.GetProperties().First(o => o.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase)).Name};")) + " }";
         var ps = m.GetParameters().Select(static p => (p.Name!, p.ParameterType, p.IsOut)).ToArray();
-        return Bind(owner, [snake], m.IsStatic, ps, m.ReturnType.FullName == "System.Void" ? null : m.ReturnType, ["_"]);
+        var returns = m.ReturnType.FullName == "System.Void" ? null : m.ReturnType;
+        if (Bind(owner, [snake], m.IsStatic, ps, returns, ["_"]) is { } body) return body;
+        // A static method that takes the instance: the original has both forms of some.
+        var why = Why;
+        if (m.IsStatic && ps.Length > 0 && ps[0].ParameterType == owner && !ps[0].IsOut
+            && owner.GetMethods().FirstOrDefault(o => !o.IsStatic && !o.IsGenericMethod && o.Name == m.Name && o.GetParameters().Select(static p => p.ParameterType).SequenceEqual(ps.Skip(1).Select(static p => p.ParameterType))) is { })
+            return $"=> {Escape(ps[0].Item1)}.{m.Name}({string.Join(", ", ps.Skip(1).Select(static p => Escape(p.Item1)))});";
+        return No(why);
     }
 
     public string? Constructor(Type owner, ConstructorInfo c)
-        => Bind(owner, ["new"], true, c.GetParameters().Select(static p => (p.Name!, p.ParameterType, p.IsOut)).ToArray(), owner, ["new_", "with_", "from_"], isConstructor: true);
+    {
+        var ps = c.GetParameters();
+        // What only sets the fields is no call.
+        if (HasLayout(owner) && Fields(owner).ToArray() is var fields && ps.Length == fields.Length && ps.All(p => fields.Any(f => f.Snake == AbiModel.Snake(p.Name!) && f.Type == format(p.ParameterType))))
+            return "{ " + string.Join(" ", ps.Select(p => $"{FieldName(AbiModel.Snake(p.Name!))} = {Escape(p.Name!)};")) + " }";
+        return Bind(owner, ["new"], true, c.GetParameters().Select(static p => (p.Name!, p.ParameterType, p.IsOut)).ToArray(), owner, [""], isConstructor: true);
+    }
 
     public static string FieldName(string snake) => "_" + snake;
 
@@ -100,7 +136,7 @@ internal sealed class AbiBinder(AbiModel model, Func<Type, string> format)
         var all = items.Where(i => i.Function != null && (i.Receiver == null) == isStatic).ToList();
         var exact = names.SelectMany(n => all.Where(i => i.Name == n)).ToList();
         // Another name of the same method says what it takes: its parameters have the same names.
-        var near = all.Where(i => !exact.Contains(i) && prefixes.Any(p => p == "_" ? i.Name.StartsWith(names[0] + "_", StringComparison.Ordinal) : i.Name.StartsWith(p, StringComparison.Ordinal))
+        var near = all.Where(i => !exact.Contains(i) && (!isConstructor || i.Kind == "constructor") && prefixes.Any(p => p == "_" ? i.Name.StartsWith(names[0] + "_", StringComparison.Ordinal) : i.Name.StartsWith(p, StringComparison.Ordinal))
             && i.Parameters.Length == parameters.Count(static p => !p.IsOut) && i.Parameters.Select(static p => p.Name).SequenceEqual(parameters.Where(static p => !p.IsOut).Select(static p => AbiModel.Snake(p.Name)))).ToList();
         if (exact.Count + near.Count == 0)
             return No(items.Any(i => names.Contains(i.Name)) ? items.Any(i => names.Contains(i.Name) && i.Function != null) ? "static or not" : "no C function" : "no such member");
@@ -205,7 +241,8 @@ internal sealed class AbiBinder(AbiModel model, Func<Type, string> format)
         else if (Nullable(t) != null && p.Type != "FerroHandle") return Fail("nullable in " + p.Type);
         if (p.Type == "const char*")
         {
-            if (t.FullName != "System.String") return Fail($"text from {t.Name}");
+            bool span = t.FullName?.StartsWith("System.ReadOnlySpan`1[[System.Char", StringComparison.Ordinal) == true;
+            if (t.FullName != "System.String" && !span) return Fail($"text from {t.Name}");
             c.Dequeue();
             var text = w.Name(e);
             w.Fixed.Add($"fixed (byte* {text} = FerroText.Utf8({e}, stackalloc byte[256], out long {text}_length))");
