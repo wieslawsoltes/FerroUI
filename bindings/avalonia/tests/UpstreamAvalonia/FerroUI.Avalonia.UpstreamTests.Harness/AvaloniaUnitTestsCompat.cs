@@ -57,8 +57,16 @@ namespace Avalonia.UnitTests
                 SynchronizationContext.SetSynchronizationContext(null);
                 return;
             }
-            if (FerroNative.IsAvailable)
-                FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.Simple);
+            if (!FerroNative.IsAvailable) return;
+            FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.None);
+            UseTheme(false);
+        }
+
+        /// <summary>A test has a theme where it asks for one, as in Avalonia.</summary>
+        internal static void UseTheme(bool has)
+        {
+            var theme = has ? FerroThemeKind.Simple : FerroThemeKind.None;
+            if (FerroBackendHost.ActiveTheme != theme) FerroBackendHost.SetTheme(theme);
         }
 
         public virtual void Dispose()
@@ -194,6 +202,7 @@ namespace Avalonia.UnitTests
             if (FerroNative.IsAvailable)
                 FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.Simple);
 
+            if (FerroNative.IsAvailable) ScopedTestBase.UseTheme(_services.Theme != null);
             var theme = _services.Theme?.Invoke();
             if (theme != null)
                 Styles.Add(theme);
@@ -233,7 +242,9 @@ namespace Avalonia.UnitTests
             IsVisible = true;
             if (FerroNative.IsAvailable)
             {
-                FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.Simple);
+                FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.None);
+                // A root has the styles of the application where it is told to.
+                ScopedTestBase.UseTheme(false);
                 _host = FerroNative.Create(FerroIds.Types.Window);
                 // In a canvas, which gives the root the size it wants. The window is larger than any root of the
                 // tests, and the root clips, so that the viewport is that of the root.
@@ -280,7 +291,10 @@ namespace Avalonia.UnitTests
         public TestRoot(bool useGlobalStyles, Control? child) : this()
         {
             if (useGlobalStyles)
+            {
                 StylingParent = UnitTestApplication.Current;
+                if (FerroNative.IsAvailable) ScopedTestBase.UseTheme(UnitTestApplication.Current.Services.Theme != null);
+            }
             Child = child;
         }
 

@@ -719,6 +719,7 @@ namespace Avalonia.Controls
         protected override void OnNativeHandleCreated(ulong handle)
         {
             base.OnNativeHandleCreated(handle);
+            if (FerroObjects.IsTaking) return;
             FerroElementBridge.SetPartTemplate(handle, 1, ItemsPanelProperty.GetDefaultValue(GetType()));
             ShowItems(handle);
         }
@@ -1258,6 +1259,12 @@ namespace Avalonia.Controls
     public partial class TextBlock
     {
         private InlineCollection? _inlines;
+
+        private protected override void OnTaken()
+        {
+            base.OnTaken();
+            using (Adopting(TextProperty)) SetCurrentValue(TextProperty, FerroNative.GetString(FerroHandle, FerroIds.Properties.Text));
+        }
 
         [global::Avalonia.Metadata.Content]
         public InlineCollection? Inlines

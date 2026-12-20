@@ -892,6 +892,8 @@ namespace Avalonia
             }
             AvaloniaProperty.SendDefaults(this, type);
             if (IsMadeKnown) (_hooks, _isElementKnown) = (hooks, true);
+            // One of FerroUI goes on as it was: .NET only hears of it.
+            if (FerroObjects.IsTaking) hooks &= FerroHooks.Signals;
             if (BoundsProperty is { HasChangedObservers: true }) hooks |= FerroHooks.Bounds;
             if (hooks != FerroHooks.None || reports) RequestHooks(handle, hooks);
         }
@@ -944,7 +946,7 @@ namespace Avalonia
             using (new AdoptionScope())
             {
                 host.KnownVisuals.Remove(this);
-                if (host._visualParent is { } above && host.KnownVisuals.Count == 0) above.KnownVisuals.Remove(host);
+                if (host._visualParent is { } above && host.KnownVisuals.All(static left => left._isFound)) above.KnownVisuals.Remove(host);
             }
         }
 

@@ -55,7 +55,7 @@ namespace Avalonia.Controls
         protected override void OnNativeHandleCreated(ulong handle)
         {
             base.OnNativeHandleCreated(handle);
-            if (handle == 0 || !FerroNative.IsAvailable) return;
+            if (handle == 0 || !FerroNative.IsAvailable || FerroObjects.IsTaking) return;
             FerroImports.SearchConnect(handle);
             ShowItems();
         }
