@@ -17,10 +17,6 @@
 #include "ferroui_media_camera_controls.h"
 #include "ferroui_media_video_controls.h"
 
-/* The members of `ferroui_themes_material::DensityStyle`. */
-#define FERRO_THEMES_MATERIAL_DENSITY_STYLE_NORMAL 0
-#define FERRO_THEMES_MATERIAL_DENSITY_STYLE_COMPACT 1
-
 /* The members of `ferroui_themes_material::MaterialAndroidColorSource`. */
 #define FERRO_THEMES_MATERIAL_MATERIAL_ANDROID_COLOR_SOURCE_ANDROID31_TONAL_PALETTE 0
 #define FERRO_THEMES_MATERIAL_MATERIAL_ANDROID_COLOR_SOURCE_ANDROID34_COLOR_ROLES 1
@@ -207,6 +203,10 @@
 #define FERRO_THEMES_MATERIAL_CORNER_RADIUS_TO_THICKNESS_CONVERTER_KIND_FILTER_BOTTOM_FROM_BOTTOM_LEFT 9
 #define FERRO_THEMES_MATERIAL_CORNER_RADIUS_TO_THICKNESS_CONVERTER_KIND_FILTER_LEFT_FROM_BOTTOM_LEFT 10
 #define FERRO_THEMES_MATERIAL_CORNER_RADIUS_TO_THICKNESS_CONVERTER_KIND_FILTER_LEFT_FROM_TOP_LEFT 11
+
+/* ABI-1 compatibility aliases for `ferroui_controls::DensityStyle` (#1330). */
+#define FERRO_THEMES_MATERIAL_DENSITY_STYLE_NORMAL 0
+#define FERRO_THEMES_MATERIAL_DENSITY_STYLE_COMPACT 1
 
 /* `ferroui_themes_material::MaterialDynamicColorOptions` as a C struct. */
 typedef struct FerroThemesMaterialMaterialDynamicColorOptions {
