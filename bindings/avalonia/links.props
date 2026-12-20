@@ -3,12 +3,14 @@
        Directory.Build.targets adds them to the compilation, and the generator writes nothing for the types they declare
        (docs/avalonia-shim-architecture.md, section 4.5). -->
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Base'">
+    <Linked Include="Avalonia.Base/Animation/Cue.cs" />
     <Linked Include="Avalonia.Base/Animation/Easings/EasingTypeConverter.cs" />
     <Linked Include="Avalonia.Base/Animation/IterationCountTypeConverter.cs" />
     <Linked Include="Avalonia.Base/Animation/KeySplineTypeConverter.cs" />
     <Linked Include="Avalonia.Base/AvaloniaInternalException.cs" />
     <Linked Include="Avalonia.Base/AvaloniaLocator.cs" />
     <Linked Include="Avalonia.Base/AvaloniaPropertyChangedExtensions.cs" />
+    <Linked Include="Avalonia.Base/ClassBindingManager.cs" />
     <Linked Include="Avalonia.Base/Collections/AvaloniaDictionary.cs" />
     <Linked Include="Avalonia.Base/Collections/AvaloniaDictionaryExtensions.cs" />
     <Linked Include="Avalonia.Base/Collections/AvaloniaList.cs" />
@@ -106,6 +108,7 @@
     <Linked Include="Avalonia.Base/Input/Raw/RawSizeEventArgs.cs" />
     <Linked Include="Avalonia.Base/Input/Raw/RawTextInputEventArgs.cs" />
     <Linked Include="Avalonia.Base/Input/Raw/RawTouchEventArgs.cs" />
+    <Linked Include="Avalonia.Base/Input/SwipeGestureEventArgs.cs" />
     <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/TextInput/TextInputMethodClient.cs" />
@@ -124,6 +127,17 @@
     <Linked Include="Avalonia.Base/Media/FontFeatureCollection.cs" />
     <Linked Include="Avalonia.Base/Media/FontVariationInstance.cs" />
     <Linked Include="Avalonia.Base/Media/GradientStops.cs" />
+    <Linked Include="Avalonia.Base/Media/Immutable/ImmutableConicGradientBrush.cs" />
+    <Linked Include="Avalonia.Base/Media/Immutable/ImmutableDashStyle.cs" />
+    <Linked Include="Avalonia.Base/Media/Immutable/ImmutableGradientBrush.cs" />
+    <Linked Include="Avalonia.Base/Media/Immutable/ImmutableGradientStop.cs" />
+    <Linked Include="Avalonia.Base/Media/Immutable/ImmutableImageBrush.cs" />
+    <Linked Include="Avalonia.Base/Media/Immutable/ImmutableLinearGradientBrush.cs" />
+    <Linked Include="Avalonia.Base/Media/Immutable/ImmutablePen.cs" />
+    <Linked Include="Avalonia.Base/Media/Immutable/ImmutableRadialGradientBrush.cs" />
+    <Linked Include="Avalonia.Base/Media/Immutable/ImmutableSolidColorBrush.cs" />
+    <Linked Include="Avalonia.Base/Media/Immutable/ImmutableTileBrush.cs" />
+    <Linked Include="Avalonia.Base/Media/Immutable/ImmutableTransform.cs" />
     <Linked Include="Avalonia.Base/Media/MaterialExtensions.cs" />
     <Linked Include="Avalonia.Base/Media/PathGeometryCollections.cs" />
     <Linked Include="Avalonia.Base/Media/TextDecorationCollection.cs" />
@@ -135,6 +149,7 @@
     <Linked Include="Avalonia.Base/Media/TextFormatting/TextRunProperties.cs" />
     <Linked Include="Avalonia.Base/Media/TransformConverter.cs" />
     <Linked Include="Avalonia.Base/Media/TransformExtensions.cs" />
+    <Linked Include="Avalonia.Base/Media/Typeface.cs" />
     <Linked Include="Avalonia.Base/Metadata/MarkupExtensionOption.cs" />
     <Linked Include="Avalonia.Base/Platform/AssetLoader.cs" />
     <Linked Include="Avalonia.Base/Platform/IExternalObjectsRenderInterfaceContextFeature.cs" />
@@ -150,6 +165,7 @@
     <Linked Include="Avalonia.Base/Platform/Interop/Utf8Buffer.cs" />
     <Linked Include="Avalonia.Base/Platform/LockedFramebuffer.cs" />
     <Linked Include="Avalonia.Base/Platform/ManagedDispatcherImpl.cs" />
+    <Linked Include="Avalonia.Base/Platform/PathGeometryContext.cs" />
     <Linked Include="Avalonia.Base/Platform/PlatformHandle.cs" />
     <Linked Include="Avalonia.Base/Platform/StandardAssetLoader.cs" />
     <Linked Include="Avalonia.Base/Platform/StandardRuntimePlatform.cs" />
@@ -192,6 +208,7 @@
     <Linked Include="Avalonia.Base/Rendering/SleepLoopRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/ThreadProxyRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/UiThreadRenderTimer.cs" />
+    <Linked Include="Avalonia.Base/StyledElementExtensions.cs" />
     <Linked Include="Avalonia.Base/Styling/ThemeVariantTypeConverter.cs" />
     <Linked Include="Avalonia.Base/Threading/AvaloniaSynchronizationContext.cs" />
     <Linked Include="Avalonia.Base/Threading/CulturePreservingExecutionContext.cs" />

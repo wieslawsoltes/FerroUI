@@ -13,38 +13,6 @@ using Avalonia.Styling;
 
 namespace Avalonia.Animation
 {
-    public readonly partial struct Cue
-    {
-        public Cue(double value)
-        {
-            if (value < 0.0 || value > 1.0)
-                throw new ArgumentOutOfRangeException(nameof(value), "Cue value must be between 0.0 and 1.0.");
-            CueValue = value;
-        }
-
-        public double CueValue { get; }
-
-        public static Cue Parse(string value, CultureInfo culture)
-        {
-            if (string.IsNullOrWhiteSpace(value))
-                throw new FormatException("Empty Cue value.");
-            var s = value.Trim();
-            if (s.EndsWith('%'))
-            {
-                var pct = double.Parse(s[..^1], NumberStyles.Float, culture ?? CultureInfo.InvariantCulture);
-                return new Cue(pct / 100.0);
-            }
-            return new Cue(double.Parse(s, NumberStyles.Float, culture ?? CultureInfo.InvariantCulture));
-        }
-
-        public bool Equals(double other) => CueValue.Equals(other);
-        public bool Equals(Cue other) => CueValue.Equals(other.CueValue);
-        public override bool Equals(object? obj) => obj is Cue c && Equals(c);
-        public override int GetHashCode() => CueValue.GetHashCode();
-        public override string ToString() => $"{CueValue * 100.0:0.##}%";
-        public static bool operator ==(Cue left, Cue right) => left.Equals(right);
-        public static bool operator !=(Cue left, Cue right) => !left.Equals(right);
-    }
 
     public sealed partial class KeyFrame
     {

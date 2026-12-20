@@ -19,38 +19,6 @@ namespace Avalonia.Input
             => _gestureRecognizers ??= new GestureRecognizers.GestureRecognizerCollection(this);
     }
 
-    public partial class SwipeGestureEventArgs
-    {
-        private static int s_nextId;
-
-        internal static int GetNextFreeId() => Interlocked.Increment(ref s_nextId);
-
-        public SwipeGestureEventArgs(int id, Vector delta, Vector velocity)
-            : base(InputElement.SwipeGestureEvent)
-        {
-            Id = id;
-            Delta = delta;
-            Velocity = velocity;
-            SwipeDirection = ComputeDirection(delta);
-        }
-
-        protected internal SwipeGestureEventArgs()
-            : base(InputElement.SwipeGestureEvent) { }
-
-        private static SwipeDirection ComputeDirection(Vector delta)
-        {
-            if (Math.Abs(delta.X) >= Math.Abs(delta.Y))
-                return delta.X >= 0 ? SwipeDirection.Left : SwipeDirection.Right;
-            return delta.Y >= 0 ? SwipeDirection.Up : SwipeDirection.Down;
-        }
-    }
-
-    public partial class SwipeGestureEndedEventArgs
-    {
-        protected internal SwipeGestureEndedEventArgs()
-            : base(InputElement.SwipeGestureEndedEvent) { }
-
-    }
 }
 
 namespace Avalonia.Input.GestureRecognizers

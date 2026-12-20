@@ -523,9 +523,6 @@ namespace Avalonia
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.StyledElement, global::Avalonia.AvaloniaObject> TemplatedParentProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.StyledElement, global::Avalonia.AvaloniaObject>("TemplatedParent", static o => o.TemplatedParent, null);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Styling.ControlTheme> ThemeProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.StyledElement, global::Avalonia.Styling.ControlTheme>("Theme");
     }
-    public static unsafe partial class StyledElementExtensions
-    {
-    }
     public partial class StyledPropertyMetadata<TValue> : global::Avalonia.AvaloniaPropertyMetadata, global::Avalonia.IStyledPropertyMetadata
     {
         public override global::Avalonia.AvaloniaPropertyMetadata GenerateTypeSafeMetadata() { return default!; }
@@ -770,16 +767,6 @@ namespace Avalonia.Animation
         public global::System.Threading.Tasks.Task Start(global::Avalonia.Visual from, global::Avalonia.Visual to, global::System.Threading.CancellationToken cancellationToken) { return default!; }
         public void Update(double progress, global::Avalonia.Visual from, global::Avalonia.Visual to, bool forward, double pageLength, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Animation.PageTransitionItem> visibleItems) { }
         global::System.Threading.Tasks.Task global::Avalonia.Animation.IPageTransition.Start(global::Avalonia.Visual from, global::Avalonia.Visual to, bool forward, global::System.Threading.CancellationToken cancellationToken) { return default!; }
-    }
-    [global::System.ComponentModel.TypeConverterAttribute(typeof(global::Avalonia.Animation.CueTypeConverter))]
-    public readonly partial struct Cue : global::System.IEquatable<global::Avalonia.Animation.Cue>, global::System.IEquatable<double>
-    {
-    }
-    public partial class CueTypeConverter : global::System.ComponentModel.TypeConverter
-    {
-        public CueTypeConverter() { }
-        public override bool CanConvertFrom(global::System.ComponentModel.ITypeDescriptorContext context, global::System.Type sourceType) => sourceType == typeof(string);
-        public override object ConvertFrom(global::System.ComponentModel.ITypeDescriptorContext context, global::System.Globalization.CultureInfo culture, object value) => value is string text ? global::Avalonia.Animation.Cue.Parse(text, global::System.Globalization.CultureInfo.InvariantCulture) : null;
     }
     public partial class DoubleTransition : global::Avalonia.Animation.Transition<double>
     {
@@ -2589,19 +2576,6 @@ namespace Avalonia.Input
         Right = unchecked((int)1),
         Up = unchecked((int)2),
         Down = unchecked((int)3),
-    }
-    public partial class SwipeGestureEndedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
-    {
-        public SwipeGestureEndedEventArgs(int id, global::Avalonia.Vector velocity) : base(global::Avalonia.Input.InputElement.SwipeGestureEndedEvent) { this.Id = id; this.Velocity = velocity; }
-        public int Id { get; }
-        public global::Avalonia.Vector Velocity { get; }
-    }
-    public partial class SwipeGestureEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
-    {
-        public global::Avalonia.Vector Delta { get; }
-        public int Id { get; }
-        public global::Avalonia.Input.SwipeDirection SwipeDirection { get; }
-        public global::Avalonia.Vector Velocity { get; }
     }
     public partial class TappedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs, global::Avalonia.Input.IKeyModifiersEventArgs
     {
@@ -5214,14 +5188,6 @@ namespace Avalonia.Media
         public double Y { get => GetValue(YProperty); set => SetValue(YProperty, value); }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
     }
-    public readonly partial struct Typeface : global::System.IEquatable<global::Avalonia.Media.Typeface>
-    {
-        public global::Avalonia.Media.FontFamily FontFamily { get; }
-        public global::Avalonia.Media.FontVariationSettings FontVariations { get; }
-        public global::Avalonia.Media.FontStretch Stretch { get; }
-        public global::Avalonia.Media.FontStyle Style { get; }
-        public global::Avalonia.Media.FontWeight Weight { get; }
-    }
     public readonly unsafe partial struct UnicodeRange : global::System.IEquatable<global::Avalonia.Media.UnicodeRange>
     {
         internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
@@ -5541,86 +5507,6 @@ namespace Avalonia.Media.Imaging
 
 namespace Avalonia.Media.Immutable
 {
-    public partial class ImmutableConicGradientBrush : global::Avalonia.Media.Immutable.ImmutableGradientBrush, global::Avalonia.Media.IConicGradientBrush
-    {
-        public ImmutableConicGradientBrush(global::Avalonia.Media.ConicGradientBrush source) : base(source) { this.Center = source.Center; this.Angle = source.Angle; }
-        public ImmutableConicGradientBrush(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.Immutable.ImmutableGradientStop> gradientStops, double opacity = 1d, global::Avalonia.Media.Immutable.ImmutableTransform transform = null, global::System.Nullable<global::Avalonia.RelativePoint> transformOrigin = default, global::Avalonia.Media.GradientSpreadMethod spreadMethod = (global::Avalonia.Media.GradientSpreadMethod)0, global::System.Nullable<global::Avalonia.RelativePoint> center = default, double angle = 0d) : this(gradientStops, opacity, transform, transformOrigin, spreadMethod, center, angle, null) { }
-        public ImmutableConicGradientBrush(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.Immutable.ImmutableGradientStop> gradientStops, double opacity, global::Avalonia.Media.Immutable.ImmutableTransform transform, global::System.Nullable<global::Avalonia.RelativePoint> transformOrigin, global::Avalonia.Media.GradientSpreadMethod spreadMethod, global::System.Nullable<global::Avalonia.RelativePoint> center, double angle, global::Avalonia.Media.Immutable.ImmutableTransform relativeTransform) : base(gradientStops, opacity, transform, transformOrigin, spreadMethod, relativeTransform) { this.Center = (center ?? global::Avalonia.RelativePoint.Center); this.Angle = angle; }
-        protected internal ImmutableConicGradientBrush() : base((global::Avalonia.Media.GradientBrush)default!) { }
-        public double Angle { get; }
-        public global::Avalonia.RelativePoint Center { get; }
-    }
-    public partial class ImmutableDashStyle : global::Avalonia.Media.IDashStyle, global::System.IEquatable<global::Avalonia.Media.IDashStyle>
-    {
-        public ImmutableDashStyle(global::System.Collections.Generic.IEnumerable<double> dashes, double offset) { Dashes = global::System.Linq.Enumerable.ToArray(dashes ?? []); Offset = offset; }
-        public global::System.Collections.Generic.IReadOnlyList<double> Dashes { get; }
-        public double Offset { get; }
-        public override bool Equals(object obj) => ReferenceEquals(this, obj);
-        public override int GetHashCode() => global::System.HashCode.Combine(Dashes, Offset);
-    }
-    public abstract partial class ImmutableGradientBrush : global::Avalonia.Media.IGradientBrush, global::Avalonia.Media.IBrush, global::Avalonia.Media.IImmutableBrush
-    {
-        protected ImmutableGradientBrush(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.Immutable.ImmutableGradientStop> gradientStops, double opacity, global::Avalonia.Media.Immutable.ImmutableTransform transform, global::System.Nullable<global::Avalonia.RelativePoint> transformOrigin, global::Avalonia.Media.GradientSpreadMethod spreadMethod) : this(gradientStops, opacity, transform, transformOrigin, spreadMethod, null) { }
-        protected ImmutableGradientBrush(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.Immutable.ImmutableGradientStop> gradientStops, double opacity, global::Avalonia.Media.Immutable.ImmutableTransform transform, global::System.Nullable<global::Avalonia.RelativePoint> transformOrigin, global::Avalonia.Media.GradientSpreadMethod spreadMethod, global::Avalonia.Media.Immutable.ImmutableTransform relativeTransform) { GradientStops = gradientStops; Opacity = opacity; Transform = transform; SpreadMethod = spreadMethod; RelativeTransform = relativeTransform; }
-        public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.IGradientStop> GradientStops { get; }
-        public double Opacity { get; }
-        public global::Avalonia.Media.ITransform RelativeTransform { get; }
-        public global::Avalonia.Media.GradientSpreadMethod SpreadMethod { get; }
-        public global::Avalonia.Media.ITransform Transform { get; }
-        public global::Avalonia.RelativePoint TransformOrigin { get; }
-    }
-    public partial class ImmutableGradientStop : global::Avalonia.Media.IGradientStop
-    {
-        public ImmutableGradientStop(double offset, global::Avalonia.Media.Color color) { Offset = offset; Color = color; }
-        protected internal ImmutableGradientStop() { }
-        public global::Avalonia.Media.Color Color { get; }
-        public double Offset { get; }
-    }
-    public partial class ImmutableLinearGradientBrush : global::Avalonia.Media.Immutable.ImmutableGradientBrush, global::Avalonia.Media.ILinearGradientBrush
-    {
-        public ImmutableLinearGradientBrush(global::Avalonia.Media.LinearGradientBrush source) : base(source) { this.StartPoint = source.StartPoint; this.EndPoint = source.EndPoint; }
-        public ImmutableLinearGradientBrush(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.Immutable.ImmutableGradientStop> gradientStops, double opacity = 1d, global::Avalonia.Media.Immutable.ImmutableTransform transform = null, global::System.Nullable<global::Avalonia.RelativePoint> transformOrigin = default, global::Avalonia.Media.GradientSpreadMethod spreadMethod = (global::Avalonia.Media.GradientSpreadMethod)0, global::System.Nullable<global::Avalonia.RelativePoint> startPoint = default, global::System.Nullable<global::Avalonia.RelativePoint> endPoint = default) : this(gradientStops, opacity, transform, transformOrigin, spreadMethod, startPoint, endPoint, null) { }
-        public ImmutableLinearGradientBrush(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.Immutable.ImmutableGradientStop> gradientStops, double opacity, global::Avalonia.Media.Immutable.ImmutableTransform transform, global::System.Nullable<global::Avalonia.RelativePoint> transformOrigin, global::Avalonia.Media.GradientSpreadMethod spreadMethod, global::System.Nullable<global::Avalonia.RelativePoint> startPoint, global::System.Nullable<global::Avalonia.RelativePoint> endPoint, global::Avalonia.Media.Immutable.ImmutableTransform relativeTransform) : base(gradientStops, opacity, transform, transformOrigin, spreadMethod, relativeTransform) { this.StartPoint = (startPoint ?? global::Avalonia.RelativePoint.TopLeft); this.EndPoint = (endPoint ?? global::Avalonia.RelativePoint.BottomRight); }
-        protected internal ImmutableLinearGradientBrush() : base((global::Avalonia.Media.GradientBrush)default!) { }
-        public global::Avalonia.RelativePoint EndPoint { get; }
-        public global::Avalonia.RelativePoint StartPoint { get; }
-    }
-    public partial class ImmutablePen : global::Avalonia.Media.IPen, global::System.IEquatable<global::Avalonia.Media.IPen>
-    {
-        public ImmutablePen(uint color, double thickness = 1d, global::Avalonia.Media.Immutable.ImmutableDashStyle dashStyle = null, global::Avalonia.Media.PenLineCap lineCap = (global::Avalonia.Media.PenLineCap)0, global::Avalonia.Media.PenLineJoin lineJoin = (global::Avalonia.Media.PenLineJoin)1, double miterLimit = 10d) : this(new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(color), thickness, dashStyle, lineCap, lineJoin, miterLimit) { }
-        public ImmutablePen(global::Avalonia.Media.IImmutableBrush brush, double thickness = 1d, global::Avalonia.Media.Immutable.ImmutableDashStyle dashStyle = null, global::Avalonia.Media.PenLineCap lineCap = (global::Avalonia.Media.PenLineCap)0, global::Avalonia.Media.PenLineJoin lineJoin = (global::Avalonia.Media.PenLineJoin)1, double miterLimit = 10d) { this.Brush = brush; this.Thickness = thickness; this.LineCap = lineCap; this.LineJoin = lineJoin; this.MiterLimit = miterLimit; this.DashStyle = dashStyle; }
-        public global::Avalonia.Media.IBrush Brush { get; }
-        public global::Avalonia.Media.IDashStyle DashStyle { get; }
-        public global::Avalonia.Media.PenLineCap LineCap { get; }
-        public global::Avalonia.Media.PenLineJoin LineJoin { get; }
-        public double MiterLimit { get; }
-        public double Thickness { get; }
-        public override bool Equals(object obj) => ReferenceEquals(this, obj);
-        public override int GetHashCode() => global::System.HashCode.Combine(Brush, Thickness, DashStyle, LineCap, LineJoin, MiterLimit);
-    }
-    public partial class ImmutableRadialGradientBrush : global::Avalonia.Media.Immutable.ImmutableGradientBrush, global::Avalonia.Media.IRadialGradientBrush
-    {
-        public ImmutableRadialGradientBrush(global::Avalonia.Media.RadialGradientBrush source) : base(source) { this.Center = source.Center; this.GradientOrigin = source.GradientOrigin; this.RadiusX = source.RadiusX; this.RadiusY = source.RadiusY; }
-        public ImmutableRadialGradientBrush(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.Immutable.ImmutableGradientStop> gradientStops, double opacity = 1d, global::Avalonia.Media.Immutable.ImmutableTransform transform = null, global::System.Nullable<global::Avalonia.RelativePoint> transformOrigin = default, global::Avalonia.Media.GradientSpreadMethod spreadMethod = (global::Avalonia.Media.GradientSpreadMethod)0, global::System.Nullable<global::Avalonia.RelativePoint> center = default, global::System.Nullable<global::Avalonia.RelativePoint> gradientOrigin = default, global::System.Nullable<global::Avalonia.RelativeScalar> radiusX = default, global::System.Nullable<global::Avalonia.RelativeScalar> radiusY = default) : this(gradientStops, opacity, transform, transformOrigin, spreadMethod, center, gradientOrigin, radiusX, radiusY, null) { }
-        public ImmutableRadialGradientBrush(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Media.Immutable.ImmutableGradientStop> gradientStops, double opacity, global::Avalonia.Media.Immutable.ImmutableTransform transform, global::System.Nullable<global::Avalonia.RelativePoint> transformOrigin, global::Avalonia.Media.GradientSpreadMethod spreadMethod, global::System.Nullable<global::Avalonia.RelativePoint> center, global::System.Nullable<global::Avalonia.RelativePoint> gradientOrigin, global::System.Nullable<global::Avalonia.RelativeScalar> radiusX, global::System.Nullable<global::Avalonia.RelativeScalar> radiusY, global::Avalonia.Media.Immutable.ImmutableTransform relativeTransform) : base(gradientStops, opacity, transform, transformOrigin, spreadMethod, relativeTransform) { this.Center = (center ?? global::Avalonia.RelativePoint.Center); this.GradientOrigin = (gradientOrigin ?? global::Avalonia.RelativePoint.Center); this.RadiusX = (radiusX ?? global::Avalonia.RelativeScalar.Middle); this.RadiusY = (radiusY ?? global::Avalonia.RelativeScalar.Middle); }
-        public global::Avalonia.RelativePoint Center { get; }
-        public global::Avalonia.RelativePoint GradientOrigin { get; }
-        public global::Avalonia.RelativeScalar RadiusX { get; }
-        public global::Avalonia.RelativeScalar RadiusY { get; }
-    }
-    public partial class ImmutableSolidColorBrush : global::Avalonia.Media.IImmutableSolidColorBrush, global::Avalonia.Media.ISolidColorBrush, global::Avalonia.Media.IBrush, global::Avalonia.Media.IImmutableBrush, global::System.IEquatable<global::Avalonia.Media.Immutable.ImmutableSolidColorBrush>
-    {
-        public ImmutableSolidColorBrush(uint color) : this(global::Avalonia.Media.Color.FromUInt32(color), 1d, null) { }
-        public ImmutableSolidColorBrush(global::Avalonia.Media.Color color, double opacity, global::Avalonia.Media.Immutable.ImmutableTransform transform, global::Avalonia.Media.Immutable.ImmutableTransform relativeTransform) { Transform = transform; RelativeTransform = relativeTransform; }
-        public global::Avalonia.Media.ITransform RelativeTransform { get; }
-        public global::Avalonia.Media.ITransform Transform { get; }
-        public global::Avalonia.RelativePoint TransformOrigin { get; }
-        public bool Equals(global::Avalonia.Media.Immutable.ImmutableSolidColorBrush other) => other is not null && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.ITransform>.Default.Equals(Transform, other.Transform) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.ITransform>.Default.Equals(RelativeTransform, other.RelativeTransform);
-        public override bool Equals(object obj) => obj is global::Avalonia.Media.Immutable.ImmutableSolidColorBrush known && Equals(known);
-        public override int GetHashCode() => global::System.HashCode.Combine(Transform, RelativeTransform);
-        public static bool operator ==(global::Avalonia.Media.Immutable.ImmutableSolidColorBrush left, global::Avalonia.Media.Immutable.ImmutableSolidColorBrush right) => object.Equals(left, right);
-        public static bool operator !=(global::Avalonia.Media.Immutable.ImmutableSolidColorBrush left, global::Avalonia.Media.Immutable.ImmutableSolidColorBrush right) => !object.Equals(left, right);
-    }
     public partial class ImmutableTextDecoration
     {
         public ImmutableTextDecoration(global::Avalonia.Media.TextDecorationLocation location, global::Avalonia.Media.Immutable.ImmutablePen pen, global::Avalonia.Media.TextDecorationUnit penThicknessUnit, double penOffset, global::Avalonia.Media.TextDecorationUnit penOffsetUnit) { this.Location = location; this.Pen = pen; this.PenThicknessUnit = penThicknessUnit; this.PenOffset = penOffset; this.PenOffsetUnit = penOffsetUnit; }
@@ -5630,27 +5516,6 @@ namespace Avalonia.Media.Immutable
         public double PenOffset { get; }
         public global::Avalonia.Media.TextDecorationUnit PenOffsetUnit { get; }
         public global::Avalonia.Media.TextDecorationUnit PenThicknessUnit { get; }
-    }
-    public abstract partial class ImmutableTileBrush : global::Avalonia.Media.ITileBrush, global::Avalonia.Media.IBrush, global::Avalonia.Media.IImmutableBrush
-    {
-        protected ImmutableTileBrush(global::Avalonia.Media.ITileBrush source) { AlignmentX = source.AlignmentX; AlignmentY = source.AlignmentY; DestinationRect = source.DestinationRect; Opacity = source.Opacity; Transform = source.Transform; TransformOrigin = source.TransformOrigin; SourceRect = source.SourceRect; Stretch = source.Stretch; TileMode = source.TileMode; RelativeTransform = source.RelativeTransform; }
-        protected internal ImmutableTileBrush() { }
-        public global::Avalonia.Media.AlignmentX AlignmentX { get; }
-        public global::Avalonia.Media.AlignmentY AlignmentY { get; }
-        public global::Avalonia.RelativeRect DestinationRect { get; }
-        public double Opacity { get; }
-        public global::Avalonia.Media.ITransform RelativeTransform { get; }
-        public global::Avalonia.RelativeRect SourceRect { get; }
-        public global::Avalonia.Media.Stretch Stretch { get; }
-        public global::Avalonia.Media.TileMode TileMode { get; }
-        public global::Avalonia.Media.ITransform Transform { get; }
-        public global::Avalonia.RelativePoint TransformOrigin { get; }
-    }
-    public partial class ImmutableTransform : global::Avalonia.Media.ITransform
-    {
-        public ImmutableTransform(global::Avalonia.Matrix matrix) { this.Value = matrix; }
-        protected internal ImmutableTransform() { }
-        public global::Avalonia.Matrix Value { get; }
     }
 }
 
@@ -8046,8 +7911,5 @@ namespace Avalonia.VisualTree
 
 namespace Avalonia.Visuals.Platform
 {
-    public partial class PathGeometryContext : global::Avalonia.Platform.IGeometryContext, global::System.IDisposable
-    {
-    }
 }
 

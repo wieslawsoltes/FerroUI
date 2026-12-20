@@ -63,22 +63,6 @@ namespace Avalonia.Media
 
 namespace Avalonia.Media.Immutable
 {
-    public partial class ImmutableSolidColorBrush
-    {
-        private readonly Color _color;
-        private readonly double _opacity;
-
-        public ImmutableSolidColorBrush(Color color, double opacity = 1.0, ImmutableTransform? transform = null)
-        {
-            _color = color;
-            _opacity = opacity;
-        }
-        public ImmutableSolidColorBrush(ISolidColorBrush source) : this(source.Color, source.Opacity) { }
-
-        public Color Color => _color;
-        public double Opacity => _opacity;
-        public override string ToString() => _color.ToString();
-    }
 }
 
 namespace Avalonia

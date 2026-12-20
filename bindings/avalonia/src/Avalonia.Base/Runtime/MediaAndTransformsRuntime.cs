@@ -136,25 +136,6 @@ namespace Avalonia.Media.Fonts
 
 namespace Avalonia.Media.Immutable
 {
-    public abstract partial class ImmutableGradientBrush
-    {
-        protected ImmutableGradientBrush(GradientBrush? source)
-            : this(source?.GradientStops?.ToImmutable() ?? [], source?.Opacity ?? 1.0, source?.Transform is Transform t ? t.ToImmutable() : null, source?.TransformOrigin, source?.SpreadMethod ?? GradientSpreadMethod.Pad,
-                   source?.RelativeTransform is Transform rt ? rt.ToImmutable() : null) { }
-    }
-
-    public partial class ImmutableDashStyle
-    {
-        public bool Equals(IDashStyle? other)
-            => other != null && (ReferenceEquals(this, other) || Offset == other.Offset && (Dashes ?? []).SequenceEqual(other.Dashes ?? []));
-
-    }
-
-    public partial class ImmutablePen
-    {
-        public bool Equals(IPen? other) => other != null && Equals(Brush, other.Brush) && Thickness == other.Thickness && Equals(DashStyle, other.DashStyle)
-            && LineCap == other.LineCap && LineJoin == other.LineJoin && MiterLimit == other.MiterLimit;
-    }
 
 }
 
