@@ -2682,6 +2682,20 @@ pub unsafe extern "C" fn ferro_column_list_base_is_empty(this: FerroHandle, out:
     })
 }
 
+/// Calls `ferroui_controls_treedatagrid::models::ColumnListBase::to_vec` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_column_list_base_to_vec(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::models::ColumnListBase, _>(this, |receiver| {
+            let result = ::ferroui_controls_treedatagrid::models::ColumnListBase::to_vec(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_controls_treedatagrid::models::IColumn>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_treedatagrid::models::ColumnListBase::remove_collection_changed` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_column_list_base_remove_collection_changed(this: FerroHandle, token: u64, out: *mut bool) -> FerroStatus {
@@ -3393,6 +3407,20 @@ pub unsafe extern "C" fn ferro_cell_model_pool_new(out: *mut FerroHandle) -> Fer
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls_treedatagrid::presentation::CellModelPool::new();
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_treedatagrid::presentation::CellModelPool>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_treedatagrid::presentation::CellModelPool::clear` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_cell_model_pool_clear(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_controls_treedatagrid::presentation::CellModelPool, _>(this, |receiver| {
+            let result = ::ferroui_controls_treedatagrid::presentation::CellModelPool::clear(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_controls_treedatagrid::models::ICell>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
         Ok(())
     })
 }

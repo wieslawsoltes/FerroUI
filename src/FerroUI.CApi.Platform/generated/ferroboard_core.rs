@@ -7409,6 +7409,20 @@ pub unsafe extern "C" fn ferro_keyboard_resources_find_subtype_preset(this: Ferr
     })
 }
 
+/// Calls `ferroboard_core::layouts::KeyboardResources::composers` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_keyboard_resources_composers(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroboard_core::layouts::KeyboardResources, _>(this, |receiver| {
+            let result = ::ferroboard_core::layouts::KeyboardResources::composers(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroboard_core::text::IComposer>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroboard_core::layouts::KeyboardResources::popup_mapping_names` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_keyboard_resources_popup_mapping_names(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {

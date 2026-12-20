@@ -2161,7 +2161,8 @@ namespace Avalonia.Media
         public virtual void DrawText(FormattedText text, Point origin)
         {
             ArgumentNullException.ThrowIfNull(text);
-            text.Draw(this, origin);
+            unsafe { DrawNativeText((long)text.FerroHandle, origin, null); }
+            GC.KeepAlive(text);
         }
 
         public partial struct PushedState
@@ -2294,7 +2295,12 @@ namespace Avalonia.Media
             FerroImports.DrawImage(_ctx, image, rects);
         }
 
-        public override void DrawGlyphRun(IBrush? foreground, GlyphRun glyphRun) => glyphRun.Native.Draw(this, default, foreground);
+        public override void DrawGlyphRun(IBrush? foreground, GlyphRun glyphRun)
+        {
+            var paint = NativeMedia.Paint(foreground);
+            DrawNativeText((long)glyphRun.FerroHandle, default, &paint);
+            GC.KeepAlive(glyphRun);
+        }
 
         internal override int DrawNativeText(long text, Point origin, FerroPaint* foreground)
         {

@@ -538,6 +538,10 @@ FerroStatus ferro_interaction_get_behaviors(FerroHandle obj, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_interaction_set_behaviors(FerroHandle obj, FerroHandle value);
 
+// Calls `ferroui_xaml_interactivity::Interaction::execute_actions`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_interaction_execute_actions(FerroHandle sender, FerroHandle actions, FerroHandle parameter, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_xaml_interactivity::StyledElementAction::is_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_action_is_enabled(FerroHandle object, bool* out);

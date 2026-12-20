@@ -1648,6 +1648,22 @@ pub extern "C" fn ferro_interaction_set_behaviors(obj: FerroHandle, value: Ferro
     })
 }
 
+/// Calls `ferroui_xaml_interactivity::Interaction::execute_actions` (generated; see `include/ferroui_xaml_interactivity.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_interaction_execute_actions(sender: FerroHandle, actions: FerroHandle, parameter: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let sender = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::AnyValue>(sender)?;
+        let parameter = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::AnyValue>(parameter)?;
+        ::ferroui_capi_base::opaque::optional_with::<::ferroui_xaml_interactivity::ActionCollection, _>(actions, |actions| {
+            let result = ::ferroui_xaml_interactivity::Interaction::execute_actions(sender.as_ref(), actions, parameter.as_ref());
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::AnyValue>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactivity::StyledElementAction::is_enabled` (generated; see `include/ferroui_xaml_interactivity.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_styled_element_action_is_enabled(object: FerroHandle, out: *mut bool) -> FerroStatus {

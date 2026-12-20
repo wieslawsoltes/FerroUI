@@ -823,6 +823,19 @@ pub extern "C" fn ferro_avalonia_text_justify(text: i64, width: f64) -> FerroSta
 
 // ---- drawing ------------------------------------------------------------------------------------
 
+/// Draws a formatted text or a run of glyphs that .NET owns the handle of.
+fn draw_owned(token: i64, text: FerroHandle, origin: Point, brush: Option<Rc<dyn IBrush>>) -> FerroStatus {
+    if let Ok(run) = opaque::get_rc::<GlyphRun>(text) {
+        return with_context(token, |context| context.draw_glyph_run(brush.as_ref(), &run));
+    }
+    let mut status = FERRO_BAD_HANDLE;
+    let _ = opaque::with::<FormattedText, _>(text, |text| {
+        status = with_context(token, |context| text.draw(context, origin));
+        Ok(())
+    });
+    status
+}
+
 /// Draws a text at a point; a glyph run with a brush. Returns how many runs .NET has to draw itself
 /// (`ferro_avalonia_text_places`), or a negative status. UI thread only.
 ///
@@ -830,6 +843,14 @@ pub extern "C" fn ferro_avalonia_text_justify(text: i64, width: f64) -> FerroSta
 /// `foreground` is a brush or null.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_text_draw(token: i64, text: i64, x: f64, y: f64, foreground: *const FerroPaint) -> i32 {
+    if opaque::is_opaque(text as FerroHandle) {
+        PLACES.with(|places| places.borrow_mut().clear());
+        return guarded(FERRO_INVALID_VALUE, || {
+            // SAFETY: as the caller says.
+            let brush: Option<Rc<dyn IBrush>> = unsafe { brush_of(foreground) };
+            draw_owned(token, text as FerroHandle, Point::new(x, y), brush)
+        });
+    }
     let Some(known) = text_of(text) else {
         return FERRO_BAD_HANDLE;
     };

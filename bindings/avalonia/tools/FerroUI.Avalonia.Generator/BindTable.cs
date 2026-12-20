@@ -25,6 +25,12 @@ internal sealed class BindTable
     /// <summary>How the object of a handle is made, by its type: <c>Of({0})</c>.</summary>
     public Dictionary<string, string> Made { get; private init; } = new(StringComparer.Ordinal);
 
+    /// <summary>The call that makes the object of FerroUI a value of .NET stands for, for as long as a call takes: {0} is the value
+    /// and {1} the place of the handle. After a bar the object that has to stay alive.</summary>
+    public Dictionary<string, string> Temporary { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Types that cross as their text: the function that reads it, and after a bar the text.</summary>
+    public Dictionary<string, string> Texts { get; private init; } = new(StringComparer.Ordinal);
+
     /// <summary>What a converter from text makes, where its name does not say it.</summary>
     public Dictionary<string, string> Converters { get; private init; } = new(StringComparer.Ordinal);
 
@@ -39,6 +45,6 @@ internal sealed class BindTable
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
         Dictionary<string, string> Read(string name) => doc.RootElement.GetProperty(name).EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.GetString()!, StringComparer.Ordinal);
         string[] Names(string name) => doc.RootElement.GetProperty(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
-        return new() { Members = Read("members"), Net = Read("net"), Handles = Read("handles"), Made = Read("made"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Kernel = Names("kernel") };
+        return new() { Members = Read("members"), Net = Read("net"), Handles = Read("handles"), Made = Read("made"), Temporary = Read("temporary"), Texts = Read("texts"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Kernel = Names("kernel") };
     }
 }

@@ -153,6 +153,7 @@ fn generated_functions_1() {
 
 #[test]
 fn generated_functions_2() {
+    assert!(unsafe { ferro_interaction_execute_actions(0, 0, 0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_interaction_execute_actions");
     assert!(unsafe { ferro_styled_element_action_is_enabled(0, std::ptr::null_mut()) } < 0, "ferro_styled_element_action_is_enabled");
     assert!(ferro_styled_element_action_set_is_enabled(0, false) < 0, "ferro_styled_element_action_set_is_enabled");
     assert!(unsafe { ferro_styled_element_behavior_associated_object(0, std::ptr::null_mut()) } < 0, "ferro_styled_element_behavior_associated_object");

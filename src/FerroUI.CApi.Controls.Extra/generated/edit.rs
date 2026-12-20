@@ -577,6 +577,24 @@ pub unsafe extern "C" fn ferro_i_text_run_construction_context_text_view(this: F
     })
 }
 
+/// Calls `ferroui_edit::ITextRunConstructionContext::get_text` (generated; see `include/ferroui_edit.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_text_run_construction_context_get_text(this: FerroHandle, offset: i64, length_: i64, buffer: *mut u16, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_edit::ITextRunConstructionContext, _>(this, |receiver| {
+            let result = match ::ferroui_edit::ITextRunConstructionContext::get_text(receiver, shim::index(offset)?, shim::index(length_)?) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            buffer.copy(result.span())?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_edit::ITextViewConnect::add_to_text_view` (generated; see `include/ferroui_edit.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_text_view_connect_add_to_text_view(this: FerroHandle, text_view: FerroHandle) -> FerroStatus {
@@ -784,6 +802,21 @@ pub extern "C" fn ferro_i_builtin_element_generator_fetch_options(this: FerroHan
                 ::ferroui_edit::IBuiltinElementGenerator::fetch_options(receiver, options);
                 Ok(())
             })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit::EditorInputHandler::child_handlers` (generated; see `include/ferroui_edit.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_editor_input_handler_child_handlers(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_edit::EditorInputHandler, _>(this, |receiver| {
+            let result = ::ferroui_edit::EditorInputHandler::child_handlers(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_edit::EditorInputHandler>(std::rc::Rc::clone(item))))?;
             Ok(())
         })?;
         Ok(())
@@ -1032,6 +1065,27 @@ pub unsafe extern "C" fn ferro_visual_line_element_create_text_run(this: FerroHa
             Err(error) => return Err(shim::failed_display(&error)),
         };
                 out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::media::text_formatting::TextRun>(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit::VisualLineElement::get_preceding_text` (generated; see `include/ferroui_edit.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_visual_line_element_get_preceding_text(this: FerroHandle, visual_column_limit: i64, context: FerroHandle, buffer: *mut u16, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_edit::VisualLineElement, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_edit::ITextRunConstructionContext, _>(context, |context| {
+                let result = match ::ferroui_edit::VisualLineElement::get_preceding_text(receiver, shim::index(visual_column_limit)?, context) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+                buffer.copy(result.span())?;
                 Ok(())
             })?;
             Ok(())
@@ -2012,6 +2066,18 @@ pub unsafe extern "C" fn ferro_completion_list_set_completion_accept_keys(object
         let receiver = shim::object::<::ferroui_edit::CompletionList>(object)?;
         let value = unsafe { shim::slice(value, value_count) }?.iter().map(|&v| ::ferroui_capi_base::enums::key_from(v)).collect::<shim::Outcome<Vec<_>>>()?;
         ::ferroui_edit::CompletionList::set_completion_accept_keys(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit::CompletionList::current_list` (generated; see `include/ferroui_edit.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_completion_list_current_list(object: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = shim::object::<::ferroui_edit::CompletionList>(object)?;
+        let result = ::ferroui_edit::CompletionList::current_list(&receiver);
+        buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_edit::ICompletionData>(std::rc::Rc::clone(item))))?;
         Ok(())
     })
 }
@@ -5136,6 +5202,18 @@ pub extern "C" fn ferro_text_area_set_active_input_mode(object: FerroHandle, mod
     })
 }
 
+/// Calls `ferroui_edit::TextArea::stacked_input_handlers` (generated; see `include/ferroui_edit.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_area_stacked_input_handlers(object: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = shim::object::<::ferroui_edit::TextArea>(object)?;
+        let result = ::ferroui_edit::TextArea::stacked_input_handlers(&receiver);
+        buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_edit::EditorInputHandler>(std::rc::Rc::clone(item))))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_edit::TextArea::push_stacked_input_handler` (generated; see `include/ferroui_edit.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_area_push_stacked_input_handler(object: FerroHandle, handler: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -6794,6 +6872,20 @@ pub unsafe extern "C" fn ferro_visual_line_builder_last_document_line(this: Ferr
     })
 }
 
+/// Calls `ferroui_edit::VisualLineBuilder::elements` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_visual_line_builder_elements(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit::VisualLineBuilder, _>(this, |receiver| {
+            let result = ::ferroui_edit::VisualLineBuilder::elements(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_edit::VisualLineElement>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_edit::VisualLineBuilder::visual_length` (generated; see `include/ferroui_edit.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_visual_line_builder_visual_length(this: FerroHandle, out: *mut i64) -> FerroStatus {
@@ -6953,6 +7045,20 @@ pub unsafe extern "C" fn ferro_visual_line_last_document_line(this: FerroHandle,
         ::ferroui_capi_base::opaque::with::<::ferroui_edit::VisualLine, _>(this, |receiver| {
             let result = ::ferroui_edit::VisualLine::last_document_line(receiver);
             out.set(crate::edit_core::FerroEditCoreDocumentLine::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit::VisualLine::elements` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_visual_line_elements(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit::VisualLine, _>(this, |receiver| {
+            let result = ::ferroui_edit::VisualLine::elements(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_edit::VisualLineElement>(std::rc::Rc::clone(item))))?;
             Ok(())
         })?;
         Ok(())
@@ -7157,6 +7263,23 @@ pub unsafe extern "C" fn ferro_visual_line_text_source_error(this: FerroHandle, 
         ::ferroui_capi_base::opaque::with::<::ferroui_edit::VisualLineTextSource, _>(this, |receiver| {
             let result = ::ferroui_edit::VisualLineTextSource::error(receiver);
             out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_edit::VisualLineError>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit::VisualLineTextSource::get_preceding_text` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_visual_line_text_source_get_preceding_text(this: FerroHandle, limit: i64, buffer: *mut u16, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_edit::VisualLineTextSource, _>(this, |receiver| {
+            let result = match ::ferroui_edit::VisualLineTextSource::get_preceding_text(receiver, shim::index(limit)?) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            buffer.copy(result.span())?;
             Ok(())
         })?;
         Ok(())
@@ -7425,6 +7548,45 @@ pub extern "C" fn ferro_visual_line_element_text_run_properties_set_baseline_ali
     shim::run(|| {
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_edit::VisualLineElementTextRunProperties, _>(this, |receiver| {
             ::ferroui_edit::VisualLineElementTextRunProperties::set_baseline_alignment(receiver, ::ferroui_capi_base::enums::baseline_alignment_from(value)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit::VisualLineElementTextRunProperties::set_culture_info` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_visual_line_element_text_run_properties_set_culture_info(this: FerroHandle, has_value: bool, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let value = if has_value { Some(shim::parsed(shim::tag(unsafe { shim::text(value, value_length_) }?))?) } else { None };
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_edit::VisualLineElementTextRunProperties, _>(this, |receiver| {
+            ::ferroui_edit::VisualLineElementTextRunProperties::set_culture_info(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit::VisualLineElementTextRunProperties::set_font_features` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_visual_line_element_text_run_properties_set_font_features(this: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::media::FontFeatureCollection>(value)?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_edit::VisualLineElementTextRunProperties, _>(this, |receiver| {
+            ::ferroui_edit::VisualLineElementTextRunProperties::set_font_features(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_edit::VisualLineElementTextRunProperties::set_text_decorations` (generated; see `include/ferroui_edit.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_visual_line_element_text_run_properties_set_text_decorations(this: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::media::TextDecorationCollection>(value)?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_edit::VisualLineElementTextRunProperties, _>(this, |receiver| {
+            ::ferroui_edit::VisualLineElementTextRunProperties::set_text_decorations(receiver, value);
             Ok(())
         })?;
         Ok(())

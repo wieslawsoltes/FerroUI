@@ -9,6 +9,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Utilities;
 using FerroUI.Avalonia.Interop;
+using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia.Media.TextFormatting
 {
@@ -400,195 +401,28 @@ namespace Avalonia.Media.TextFormatting
 
 namespace Avalonia.Media
 {
-    public unsafe partial class FormattedText
-    {
-        private readonly string _characters = "";
-        private readonly GenericTextRunProperties _look = null!;
-        private readonly List<(int Start, int Length, TextRunProperties Look)> _parts = new();
-        private NativeText? _text;
-        private FerroTextMetrics _metrics;
-        private double[]? _widths;
-
-        public FormattedText(string textToFormat, CultureInfo culture, FlowDirection flowDirection, Typeface typeface, double emSize, IBrush? foreground)
-        {
-            ArgumentNullException.ThrowIfNull(textToFormat);
-            if (!(emSize > 0) || double.IsInfinity(emSize)) throw new ArgumentOutOfRangeException(nameof(emSize));
-            (_characters, _flow) = (textToFormat, flowDirection);
-            _look = new GenericTextRunProperties(typeface, emSize, null, foreground, null, BaselineAlignment.Baseline, culture);
-            if (textToFormat.Length > 0) _parts.Add((0, textToFormat.Length, _look));
-        }
-
-        private FlowDirection _flow;
-        private TextAlignment _alignment;
-        private TextTrimming _trimming = TextTrimming.WordEllipsis;
-        private double _lineHeight, _maxWidth, _maxHeight = double.MaxValue;
-        private int _maxLines = int.MaxValue;
-
-        private void Set<T>(ref T field, T value) => (field, _text) = (value, null);
-        public FlowDirection FlowDirection { get => _flow; set => Set(ref _flow, value); }
-        public TextAlignment TextAlignment { get => _alignment; set => Set(ref _alignment, value); }
-        public TextTrimming Trimming { get => _trimming; set => Set(ref _trimming, value ?? throw new ArgumentNullException(nameof(value))); }
-        public double LineHeight { get => _lineHeight; set => Set(ref _lineHeight, value >= 0 ? value : throw new ArgumentOutOfRangeException(nameof(value))); }
-        public double MaxTextWidth { get => _maxWidth; set => Set(ref _maxWidth, value >= 0 ? value : throw new ArgumentOutOfRangeException(nameof(value))); }
-        public double MaxTextHeight { get => _maxHeight; set => Set(ref _maxHeight, value > 0 ? value : throw new ArgumentOutOfRangeException(nameof(value))); }
-        public int MaxLineCount { get => _maxLines; set => Set(ref _maxLines, value > 0 ? value : throw new ArgumentOutOfRangeException(nameof(value))); }
-        public void SetMaxTextWidths(double[] maxTextWidths) => Set(ref _widths, maxTextWidths is { Length: > 0 } ? (double[])maxTextWidths.Clone() : throw new ArgumentNullException(nameof(maxTextWidths)));
-        public double[]? GetMaxTextWidths() => (double[]?)_widths?.Clone();
-
-        private NativeText Text
-        {
-            get
-            {
-                if (_text != null) return _text;
-                using var description = new TextDescription();
-                var text = new FerroText
-                {
-                    Style = description.StyleOf(_look), Flow = (int)_flow, Alignment = (int)_alignment, Trimming = _trimming.FerroMode, LineHeight = _lineHeight,
-                    MaxWidth = _maxWidth > 0 ? _maxWidth : double.PositiveInfinity, MaxHeight = _maxHeight == double.MaxValue ? double.PositiveInfinity : _maxHeight, MaxLines = _maxLines == int.MaxValue ? 0 : _maxLines,
-                };
-                foreach (var (start, length, look) in _parts) description.Add(_characters.AsSpan(start, length), look);
-                _text = description.Create(2, text);
-                _metrics = _text.Metrics;
-                return _text;
-            }
-        }
-
-        private ref readonly FerroTextMetrics Metrics
-        {
-            get
-            {
-                _ = Text;
-                return ref _metrics;
-            }
-        }
-
-        public double Baseline => Metrics.Baseline;
-        public double Extent => Metrics.Extent;
-        public double Height => Metrics.Height;
-        public double OverhangAfter => Metrics.OverhangAfter;
-        public double OverhangLeading => Metrics.OverhangLeading;
-        public double OverhangTrailing => Metrics.OverhangTrailing;
-        public double Width => Metrics.Width;
-        public double WidthIncludingTrailingWhitespace => Metrics.WidthWithWhitespace;
-
-        internal void Draw(DrawingContext context, Point origin) => Text.Draw(context, origin);
-        public Geometry? BuildGeometry(Point origin) => Text.Outline(origin);
-        public Geometry? BuildHighlightGeometry(Point origin) => BuildHighlightGeometry(origin, 0, _characters.Length);
-        public Geometry? BuildHighlightGeometry(Point origin, int startIndex, int count) => count > 0 ? Text.Outline(origin, startIndex, count) : null;
-
-        /// <summary>Gives the characters of a range another look each.</summary>
-        private void Change(int start, int count, Func<TextRunProperties, TextRunProperties> change)
-        {
-            if (start < 0 || start > _characters.Length) throw new ArgumentOutOfRangeException(nameof(start));
-            int end = count == -1 ? _characters.Length : count < 0 || start + count > _characters.Length ? throw new ArgumentOutOfRangeException(nameof(count)) : start + count;
-            if (end <= start) return;
-            var before = _parts.ToArray();
-            _parts.Clear();
-            void Keep(int from, int to, TextRunProperties look) { if (to > from) _parts.Add((from, to - from, look)); }
-            foreach (var (at, length, look) in before)
-            {
-                int stop = at + length, from = Math.Clamp(start, at, stop), to = Math.Clamp(end, at, stop);
-                Keep(at, from, look);
-                if (to > from) Keep(from, to, change(look));
-                Keep(to, stop, look);
-            }
-            _text = null;
-        }
-
-        private static TextRunProperties With(TextRunProperties look, Typeface? typeface = null, double? size = null, (TextDecorationCollection?, bool) decorations = default, (IBrush?, bool) foreground = default,
-            CultureInfo? culture = null, (FontFeatureCollection?, bool) features = default)
-            => new GenericTextRunProperties(typeface ?? look.Typeface, size ?? look.FontRenderingEmSize, decorations.Item2 ? decorations.Item1 : look.TextDecorations, foreground.Item2 ? foreground.Item1 : look.ForegroundBrush,
-                look.BackgroundBrush, look.BaselineAlignment, culture ?? look.CultureInfo, features.Item2 ? features.Item1 : look.FontFeatures);
-
-        private void ChangeTypeface(int start, int count, Func<Typeface, Typeface> change) => Change(start, count, look => With(look, change(look.Typeface)));
-
-        public void SetForegroundBrush(IBrush foregroundBrush) => SetForegroundBrush(foregroundBrush, 0, _characters.Length);
-        public void SetForegroundBrush(IBrush? foregroundBrush, int startIndex, int count) => Change(startIndex, count, look => With(look, foreground: (foregroundBrush, true)));
-        public void SetFontFeatures(FontFeatureCollection? fontFeatures) => SetFontFeatures(fontFeatures, 0, _characters.Length);
-        public void SetFontFeatures(FontFeatureCollection? fontFeatures, int startIndex, int count) => Change(startIndex, count, look => With(look, features: (fontFeatures, true)));
-        public void SetFontFamily(string fontFamily) => SetFontFamily(new FontFamily(fontFamily));
-        public void SetFontFamily(string fontFamily, int startIndex, int count) => SetFontFamily(new FontFamily(fontFamily), startIndex, count);
-        public void SetFontFamily(FontFamily fontFamily) => SetFontFamily(fontFamily, 0, _characters.Length);
-        public void SetFontFamily(FontFamily fontFamily, int startIndex, int count) => ChangeTypeface(startIndex, count, face => new Typeface(fontFamily ?? throw new ArgumentNullException(nameof(fontFamily)), face.Style, face.Weight, face.Stretch));
-        public void SetFontSize(double emSize) => SetFontSize(emSize, 0, _characters.Length);
-        public void SetFontSize(double emSize, int startIndex, int count) => Change(startIndex, count, look => With(look, size: emSize > 0 ? emSize : throw new ArgumentOutOfRangeException(nameof(emSize))));
-        public void SetCulture(CultureInfo culture) => SetCulture(culture, 0, _characters.Length);
-        public void SetCulture(CultureInfo culture, int startIndex, int count) => Change(startIndex, count, look => With(look, culture: culture ?? throw new ArgumentNullException(nameof(culture))));
-        public void SetFontWeight(FontWeight weight) => SetFontWeight(weight, 0, _characters.Length);
-        public void SetFontWeight(FontWeight weight, int startIndex, int count) => ChangeTypeface(startIndex, count, face => new Typeface(face.FontFamily, face.Style, weight, face.Stretch));
-        public void SetFontStyle(FontStyle style) => SetFontStyle(style, 0, _characters.Length);
-        public void SetFontStyle(FontStyle style, int startIndex, int count) => ChangeTypeface(startIndex, count, face => new Typeface(face.FontFamily, style, face.Weight, face.Stretch));
-        public void SetFontTypeface(Typeface typeface) => SetFontTypeface(typeface, 0, _characters.Length);
-        public void SetFontTypeface(Typeface typeface, int startIndex, int count) => ChangeTypeface(startIndex, count, _ => typeface);
-        public void SetTextDecorations(TextDecorationCollection textDecorations) => SetTextDecorations(textDecorations, 0, _characters.Length);
-        public void SetTextDecorations(TextDecorationCollection textDecorations, int startIndex, int count) => Change(startIndex, count, look => With(look, decorations: (textDecorations, true)));
-    }
-
-    public sealed unsafe partial class GlyphTypeface
-    {
-        internal NativeText Native { get; } = null!;
-        private readonly FerroTypeface _info;
-
-        internal GlyphTypeface(NativeText native)
-        {
-            Native = native;
-            var info = new FerroTypeface[1];
-            fixed (FerroTypeface* into = info)
-            {
-                nint at = (nint)into;
-                FamilyName = System.Text.Encoding.UTF8.GetString(NativeBytes.Of((write, state) => FerroImports.TypefaceInfo(native.Id, (FerroTypeface*)at, write, state)).ToArray());
-            }
-            _info = info[0];
-            FontSimulations = (FontSimulations)_info.Simulations;
-        }
-
-        public string TypographicFamilyName => FamilyName;
-        public int GlyphCount => _info.GlyphCount;
-        public FontWeight Weight => (FontWeight)_info.Weight;
-        public FontStyle Style => (FontStyle)_info.Style;
-        public FontStretch Stretch => (FontStretch)_info.Stretch;
-        public Fonts.Tables.Cmap.CharacterToGlyphMap CharacterToGlyphMap => new(this);
-
-        public FontMetrics Metrics => new()
-        {
-            DesignEmHeight = (ushort)_info.EmHeight, Ascent = _info.Ascent, Descent = _info.Descent, LineGap = _info.LineGap, IsFixedPitch = _info.IsFixedPitch != 0,
-            UnderlinePosition = _info.UnderlinePosition, UnderlineThickness = _info.UnderlineThickness, StrikethroughPosition = _info.StrikethroughPosition, StrikethroughThickness = _info.StrikethroughThickness,
-        };
-
-        internal void GlyphsOf(ReadOnlySpan<int> characters, Span<ushort> glyphs)
-        {
-            fixed (int* first = characters)
-            fixed (ushort* into = glyphs) FerroImports.TypefaceGlyphs(Native.Id, first, (char*)into, null, characters.Length);
-        }
-
-        public bool TryGetHorizontalGlyphAdvances(ReadOnlySpan<ushort> glyphIndices, Span<ushort> advances)
-        {
-            if (advances.Length < glyphIndices.Length) return false;
-            fixed (ushort* glyphs = glyphIndices)
-            fixed (ushort* into = advances) return FerroImports.TypefaceGlyphs(Native.Id, null, (char*)glyphs, (char*)into, glyphIndices.Length) >= 0;
-        }
-
-        public bool TryGetHorizontalGlyphAdvance(ushort glyphIndex, out ushort advance)
-        {
-            advance = 0;
-            return TryGetHorizontalGlyphAdvances(new ReadOnlySpan<ushort>(in glyphIndex), new Span<ushort>(ref advance));
-        }
-
-        public void Dispose() { }
-    }
 
     public sealed unsafe partial class FontManager
     {
         private readonly Dictionary<Typeface, GlyphTypeface?> _typefaces = new();
 
+        private static FerroBound.Temporary Native()
+        {
+            ulong manager;
+            FerroAbi.Check(FerroAbi.ferro_font_manager_current(&manager));
+            return new(manager, null);
+        }
+
         public bool TryGetGlyphTypeface(Typeface typeface, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out GlyphTypeface? glyphTypeface)
         {
             if (!_typefaces.TryGetValue(typeface, out glyphTypeface))
             {
-                using var description = new TextDescription();
-                var style = description.Describe(typeface);
-                long id = FerroNative.IsAvailable ? FerroImports.Typeface(&style) : 0;
-                _typefaces[typeface] = glyphTypeface = id == 0 ? null : new GlyphTypeface(new NativeText(id));
+                ulong wanted, found;
+                FerroAbi.Check(FerroAbi.ferro_typeface_with_style((typeface.FontFamily ?? FontFamily.Default).FerroHandle, (int)typeface.Style, (int)typeface.Weight, (int)typeface.Stretch, &wanted));
+                using var manager = Native();
+                using var known = new FerroBound.Temporary(wanted, typeface.FontFamily);
+                FerroAbi.Check(FerroAbi.ferro_font_manager_try_get_glyph_typeface(manager.Handle, wanted, &found));
+                _typefaces[typeface] = glyphTypeface = found == 0 ? null : new GlyphTypeface(found);
             }
             return glyphTypeface != null;
         }
@@ -596,137 +430,23 @@ namespace Avalonia.Media
         public bool TryMatchCharacter(int codepoint, FontStyle fontStyle, FontWeight fontWeight, FontStretch fontStretch, FontFamily? fontFamily, CultureInfo? culture, out Typeface typeface)
         {
             typeface = default;
-            using var description = new TextDescription();
-            var style = description.Describe(new Typeface(fontFamily ?? FontFamily.Default, fontStyle, fontWeight, fontStretch), culture);
-            long id = FerroNative.IsAvailable ? FerroImports.TypefaceFor(codepoint, &style) : 0;
-            if (id == 0) return false;
-            var found = new GlyphTypeface(new NativeText(id));
-            typeface = new Typeface(new FontFamily(found.FamilyName), fontStyle, fontWeight, fontStretch);
-            _typefaces.TryAdd(typeface, found);
+            ulong found, family;
+            using var manager = Native();
+            fixed (byte* name = FerroBound.Utf8(culture?.Name, stackalloc byte[64], out long length))
+                FerroAbi.Check(FerroAbi.ferro_font_manager_try_match_character(manager.Handle, codepoint, (int)fontStyle, (int)fontWeight, (int)fontStretch, fontFamily?.FerroHandle ?? 0, (byte)(culture is null ? 0 : 1), name, length, &found));
+            GC.KeepAlive(fontFamily);
+            if (found == 0) return false;
+            using var match = new FerroBound.Temporary(found, null);
+            FerroAbi.Check(FerroAbi.ferro_typeface_font_family(found, &family));
+            typeface = new Typeface(new FontFamily(family), fontStyle, fontWeight, fontStretch);
             return true;
         }
     }
 
-    public sealed unsafe partial class GlyphRun
-    {
-        private NativeText? _run;
-        private Point? _origin;
-        private double _size;
-        private ReadOnlyMemory<char> _text;
-        private IReadOnlyList<GlyphInfo> _glyphs = Array.Empty<GlyphInfo>();
-        private readonly bool _advances;
-        private int _level;
-
-        public GlyphRun(GlyphTypeface glyphTypeface, double fontRenderingEmSize, ReadOnlyMemory<char> characters, IReadOnlyList<GlyphInfo> glyphInfos, Point? baselineOrigin = null, int biDiLevel = 0)
-            => (GlyphTypeface, _size, _text, _glyphs, _origin, _level) = (glyphTypeface, fontRenderingEmSize, characters, glyphInfos, baselineOrigin, biDiLevel);
-
-        public GlyphRun(GlyphTypeface glyphTypeface, double fontRenderingEmSize, ReadOnlyMemory<char> characters, IReadOnlyList<ushort> glyphIndices, Point? baselineOrigin = null, int biDiLevel = 0)
-            : this(glyphTypeface, fontRenderingEmSize, characters, InfosOf(glyphTypeface, fontRenderingEmSize, glyphIndices), baselineOrigin, biDiLevel) { }
-
-        /// <summary>Glyphs that go on as far as the typeface says, each of a character.</summary>
-        private static GlyphInfo[] InfosOf(GlyphTypeface typeface, double size, IReadOnlyList<ushort> glyphs)
-        {
-            var indices = glyphs as ushort[] ?? glyphs.ToArray();
-            var advances = new ushort[indices.Length];
-            typeface.TryGetHorizontalGlyphAdvances(indices, advances);
-            double scale = size / typeface.Metrics.DesignEmHeight;
-            return indices.Select((glyph, i) => new GlyphInfo(glyph, i, advances[i] * scale)).ToArray();
-        }
-
-        private void Set<T>(ref T field, T value) => (field, _run) = (value, null);
-        public double FontRenderingEmSize { get => _size; set => Set(ref _size, value); }
-        public ReadOnlyMemory<char> Characters { get => _text; set => Set(ref _text, value); }
-        public IReadOnlyList<GlyphInfo> GlyphInfos { get => _glyphs; set => Set(ref _glyphs, value); }
-        public int BiDiLevel { get => _level; set => Set(ref _level, value); }
-        public bool IsLeftToRight => (_level & 1) == 0;
-        public Point BaselineOrigin { get => _origin ?? new Point(0, Metrics.Baseline); set => Set(ref _origin, value); }
-
-        internal NativeText Native
-        {
-            get
-            {
-                if (_run != null) return _run;
-                NativeText.ReleaseForgotten();
-                var glyphs = new FerroGlyph[_glyphs.Count];
-                for (int i = 0; i < glyphs.Length; i++)
-                {
-                    var info = _glyphs[i];
-                    glyphs[i] = new FerroGlyph { Index = info.GlyphIndex, Cluster = info.GlyphCluster, Advance = info.GlyphAdvance, OffsetX = info.GlyphOffset.X, OffsetY = info.GlyphOffset.Y };
-                }
-                fixed (char* characters = _text.Span)
-                fixed (FerroGlyph* first = glyphs)
-                    return _run = new NativeText(FerroImports.GlyphRun(GlyphTypeface.Native.Id, _size, characters, _text.Length, first, glyphs.Length, _origin?.X ?? double.NaN, _origin?.Y ?? double.NaN, _level));
-            }
-        }
-
-        public GlyphRunMetrics Metrics
-        {
-            get
-            {
-                var m = Native.Metrics;
-                return new GlyphRunMetrics
-                {
-                    Baseline = m.Baseline, Width = m.Width, WidthIncludingTrailingWhitespace = m.WidthWithWhitespace, Height = m.Height, TrailingWhitespaceLength = m.TrailingWhitespaceLength,
-                    NewLineLength = m.NewLineLength, FirstCluster = m.First, LastCluster = m.Length,
-                };
-            }
-        }
-
-        public Rect Bounds => new(0, 0, Metrics.WidthIncludingTrailingWhitespace, Metrics.Height);
-
-        public Rect InkBounds
-        {
-            get
-            {
-                var m = Native.Metrics;
-                return new Rect(m.OverhangLeading, m.OverhangAfter, m.OverhangTrailing, m.Extent);
-            }
-        }
-
-        public Geometry BuildGeometry() => Native.Outline(default) ?? new StreamGeometry();
-        public int FindGlyphIndex(int characterIndex) => Native.Hit(8, characterIndex).Index;
-
-        public CharacterHit FindNearestCharacterHit(int index, out double width)
-        {
-            var hit = Native.Hit(9, index);
-            width = hit.Width;
-            return new CharacterHit(hit.Index, hit.Trailing);
-        }
-
-        public CharacterHit GetCharacterHitFromDistance(double distance, out bool isInside)
-        {
-            var hit = Native.Hit(0, x: distance);
-            isInside = hit.IsInside != 0;
-            return new CharacterHit(hit.Index, hit.Trailing);
-        }
-
-        public double GetDistanceFromCharacterHit(CharacterHit characterHit) => Native.Hit(1, characterHit.FirstCharacterIndex, characterHit.TrailingLength).X;
-        public CharacterHit GetNextCaretCharacterHit(CharacterHit characterHit) => Native.HitOf(2, characterHit);
-        public CharacterHit GetPreviousCaretCharacterHit(CharacterHit characterHit) => Native.HitOf(3, characterHit);
-        public void Dispose() => _run = null;
-    }
 }
 
 namespace Avalonia.Media.Fonts.Tables.Cmap
 {
-    public readonly partial struct CharacterToGlyphMap
-    {
-        private readonly GlyphTypeface _typeface;
-        internal CharacterToGlyphMap(GlyphTypeface typeface) => _typeface = typeface;
-
-        public ushort this[int codePoint] => GetGlyph(codePoint);
-        public bool ContainsGlyph(int codePoint) => GetGlyph(codePoint) != 0;
-        public void GetGlyphs(ReadOnlySpan<int> codePoints, Span<ushort> glyphIds) => _typeface.GlyphsOf(codePoints, glyphIds);
-
-        public ushort GetGlyph(int codePoint)
-        {
-            ushort glyph = 0;
-            _typeface.GlyphsOf(new ReadOnlySpan<int>(in codePoint), new Span<ushort>(ref glyph));
-            return glyph;
-        }
-
-        public bool TryGetGlyph(int codePoint, out ushort glyphId) => (glyphId = GetGlyph(codePoint)) != 0;
-    }
 }
 
 namespace Avalonia.Media.TextFormatting

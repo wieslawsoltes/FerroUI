@@ -2894,6 +2894,10 @@ FerroStatus ferro_keyboard_resources_create_empty(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_keyboard_resources_find_subtype_preset(FerroHandle this, FerroHandle language_tag, FerroHandle* out);
 
+// Calls `ferroboard_core::layouts::KeyboardResources::composers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_keyboard_resources_composers(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroboard_core::layouts::KeyboardResources::popup_mapping_names`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_keyboard_resources_popup_mapping_names(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);

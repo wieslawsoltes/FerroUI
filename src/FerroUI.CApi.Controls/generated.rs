@@ -5971,6 +5971,21 @@ pub unsafe extern "C" fn ferro_i_popup_host_provider_popup_host(this: FerroHandl
     })
 }
 
+/// Calls `ferroui_controls::embedding::offscreen::OffscreenTopLevelImplOverrides::surfaces` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_offscreen_top_level_impl_overrides_surfaces(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::embedding::offscreen::OffscreenTopLevelImplOverrides, _>(this, |receiver| {
+            let result = ::ferroui_controls::embedding::offscreen::OffscreenTopLevelImplOverrides::surfaces(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::surfaces::IPlatformRenderSurface>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::embedding::offscreen::OffscreenTopLevelImplOverrides::mouse_device` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_offscreen_top_level_impl_overrides_mouse_device(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -7297,6 +7312,21 @@ pub unsafe extern "C" fn ferro_i_top_level_impl_render_scaling(this: FerroHandle
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::ITopLevelImpl, _>(this, |receiver| {
             let result = ::ferroui_controls::platform::ITopLevelImpl::render_scaling(receiver);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::platform::ITopLevelImpl::surfaces` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_top_level_impl_surfaces(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::platform::ITopLevelImpl, _>(this, |receiver| {
+            let result = ::ferroui_controls::platform::ITopLevelImpl::surfaces(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::surfaces::IPlatformRenderSurface>(std::rc::Rc::clone(item))))?;
             Ok(())
         })?;
         Ok(())
@@ -14358,6 +14388,20 @@ pub unsafe extern "C" fn ferro_file_activated_event_args_kind(this: FerroHandle,
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::application_lifetimes::FileActivatedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_controls::application_lifetimes::FileActivatedEventArgs::kind(receiver);
             out.set(crate::enums::activation_kind_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::application_lifetimes::FileActivatedEventArgs::files` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_file_activated_event_args_files(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::application_lifetimes::FileActivatedEventArgs, _>(this, |receiver| {
+            let result = ::ferroui_controls::application_lifetimes::FileActivatedEventArgs::files(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::storage::IStorageItem>(std::rc::Rc::clone(item))))?;
             Ok(())
         })?;
         Ok(())
@@ -24211,6 +24255,29 @@ pub extern "C" fn ferro_text_presenter_set_font_family(object: FerroHandle, valu
     })
 }
 
+/// Calls `ferroui_controls::presenters::TextPresenter::font_features` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_presenter_font_features(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::presenters::TextPresenter>(object)?;
+        let result = ::ferroui_controls::presenters::TextPresenter::font_features(&receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::media::FontFeatureCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::presenters::TextPresenter::set_font_features` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_text_presenter_set_font_features(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::presenters::TextPresenter>(object)?;
+        let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::media::FontFeatureCollection>(value)?;
+        ::ferroui_controls::presenters::TextPresenter::set_font_features(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::presenters::TextPresenter::font_size` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_presenter_font_size(object: FerroHandle, out: *mut f64) -> FerroStatus {
@@ -26671,6 +26738,29 @@ pub extern "C" fn ferro_templated_control_set_font_family(object: FerroHandle, v
         let receiver = shim::object::<::ferroui_controls::primitives::TemplatedControl>(object)?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::media::FontFamily>(value)?;
         ::ferroui_controls::primitives::TemplatedControl::set_font_family(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::primitives::TemplatedControl::font_features` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_templated_control_font_features(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::primitives::TemplatedControl>(object)?;
+        let result = ::ferroui_controls::primitives::TemplatedControl::font_features(&receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::media::FontFeatureCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::primitives::TemplatedControl::set_font_features` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_templated_control_set_font_features(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::primitives::TemplatedControl>(object)?;
+        let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::media::FontFeatureCollection>(value)?;
+        ::ferroui_controls::primitives::TemplatedControl::set_font_features(&receiver, value);
         Ok(())
     })
 }
@@ -29863,6 +29953,20 @@ pub unsafe extern "C" fn ferro_remote_server_top_level_impl_keyboard_device(this
     })
 }
 
+/// Calls `ferroui_controls::remote::server::RemoteServerTopLevelImpl::surfaces` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_remote_server_top_level_impl_surfaces(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::remote::server::RemoteServerTopLevelImpl, _>(this, |receiver| {
+            let result = ::ferroui_controls::remote::server::RemoteServerTopLevelImpl::surfaces(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::surfaces::IPlatformRenderSurface>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::remote::server::RemoteServerTopLevelImpl::request_frame` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_remote_server_top_level_impl_request_frame(this: FerroHandle, out: *mut i64) -> FerroStatus {
@@ -30049,6 +30153,29 @@ pub unsafe extern "C" fn ferro_polygon_new(out: *mut FerroHandle) -> FerroStatus
     })
 }
 
+/// Calls `ferroui_controls::shapes::Polygon::points` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_polygon_points(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::shapes::Polygon>(object)?;
+        let result = ::ferroui_controls::shapes::Polygon::points(&receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::media::Points>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::shapes::Polygon::set_points` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_polygon_set_points(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::shapes::Polygon>(object)?;
+        let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::media::Points>(value)?;
+        ::ferroui_controls::shapes::Polygon::set_points(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::shapes::Polygon::fill_rule` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_polygon_fill_rule(object: FerroHandle, out: *mut i32) -> FerroStatus {
@@ -30079,6 +30206,29 @@ pub unsafe extern "C" fn ferro_polyline_new(out: *mut FerroHandle) -> FerroStatu
         shim::ui()?;
         let result = ::ferroui_controls::shapes::Polyline::new();
         out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::shapes::Polyline::points` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_polyline_points(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::shapes::Polyline>(object)?;
+        let result = ::ferroui_controls::shapes::Polyline::points(&receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::media::Points>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::shapes::Polyline::set_points` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_polyline_set_points(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::shapes::Polyline>(object)?;
+        let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::media::Points>(value)?;
+        ::ferroui_controls::shapes::Polyline::set_points(&receiver, value);
         Ok(())
     })
 }
@@ -52644,6 +52794,29 @@ pub unsafe extern "C" fn ferro_hyperlink_is_link_navigation_key(key: i32, out: *
     })
 }
 
+/// Calls `ferroui_controls::documents::Inline::text_decorations` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_inline_text_decorations(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::documents::Inline>(object)?;
+        let result = ::ferroui_controls::documents::Inline::text_decorations(&receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::media::TextDecorationCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::Inline::set_text_decorations` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_inline_set_text_decorations(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::documents::Inline>(object)?;
+        let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::media::TextDecorationCollection>(value)?;
+        ::ferroui_controls::documents::Inline::set_text_decorations(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::documents::Inline::baseline_alignment` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_inline_baseline_alignment(object: FerroHandle, out: *mut i32) -> FerroStatus {
@@ -52662,6 +52835,31 @@ pub extern "C" fn ferro_inline_set_baseline_alignment(object: FerroHandle, value
     shim::run(|| {
         let receiver = shim::object::<::ferroui_controls::documents::Inline>(object)?;
         ::ferroui_controls::documents::Inline::set_baseline_alignment(&receiver, ::ferroui_capi_base::enums::baseline_alignment_from(value)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::Inline::get_text_decorations` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_inline_get_text_decorations(control: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        let result = ::ferroui_controls::documents::Inline::get_text_decorations(&control);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::media::TextDecorationCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::Inline::set_text_decorations_on` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_inline_set_text_decorations_on(control: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::media::TextDecorationCollection>(value)?;
+        ::ferroui_controls::documents::Inline::set_text_decorations_on(&control, value);
         Ok(())
     })
 }
@@ -53668,6 +53866,41 @@ pub unsafe extern "C" fn ferro_text_element_find_name(object: FerroHandle, name:
     })
 }
 
+/// Calls `ferroui_controls::documents::TextElement::language` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_element_language(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = shim::object::<::ferroui_controls::documents::TextElement>(object)?;
+        let result = ::ferroui_controls::documents::TextElement::language(&receiver);
+        buffer.set(&result.to_string())?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::TextElement::set_language` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_element_set_language(object: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::documents::TextElement>(object)?;
+        let value = shim::parsed(shim::tag(unsafe { shim::text(value, value_length_) }?))?;
+        ::ferroui_controls::documents::TextElement::set_language(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::TextElement::resolved_language` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_element_resolved_language(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = shim::object::<::ferroui_controls::documents::TextElement>(object)?;
+        let result = ::ferroui_controls::documents::TextElement::resolved_language(&receiver);
+        buffer.set(&result.to_string())?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::documents::TextElement::has_language` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_element_has_language(object: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -53676,6 +53909,19 @@ pub unsafe extern "C" fn ferro_text_element_has_language(object: FerroHandle, ou
         let receiver = shim::object::<::ferroui_controls::documents::TextElement>(object)?;
         let result = ::ferroui_controls::documents::TextElement::has_language(&receiver);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::TextElement::run_culture` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_element_run_culture(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        let receiver = shim::object::<::ferroui_controls::documents::TextElement>(object)?;
+        let result = ::ferroui_controls::documents::TextElement::run_culture(&receiver);
+        buffer.set_optional(result.as_ref().map(|locale| locale.to_string()).as_deref(), present)?;
         Ok(())
     })
 }
@@ -53722,6 +53968,29 @@ pub extern "C" fn ferro_text_element_set_font_family(object: FerroHandle, value:
         let receiver = shim::object::<::ferroui_controls::documents::TextElement>(object)?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::media::FontFamily>(value)?;
         ::ferroui_controls::documents::TextElement::set_font_family(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::TextElement::font_features` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_element_font_features(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::documents::TextElement>(object)?;
+        let result = ::ferroui_controls::documents::TextElement::font_features(&receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::media::FontFeatureCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::TextElement::set_font_features` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_text_element_set_font_features(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::documents::TextElement>(object)?;
+        let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::media::FontFeatureCollection>(value)?;
+        ::ferroui_controls::documents::TextElement::set_font_features(&receiver, value);
         Ok(())
     })
 }
@@ -53902,6 +54171,31 @@ pub extern "C" fn ferro_text_element_set_font_family_on(control: FerroHandle, va
         let control = shim::object::<::ferroui_controls::Control>(control)?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::media::FontFamily>(value)?;
         ::ferroui_controls::documents::TextElement::set_font_family_on(&control, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::TextElement::get_font_features` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_element_get_font_features(control: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        let result = ::ferroui_controls::documents::TextElement::get_font_features(&control);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::media::FontFeatureCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::TextElement::set_font_features_on` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_text_element_set_font_features_on(control: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::media::FontFeatureCollection>(value)?;
+        ::ferroui_controls::documents::TextElement::set_font_features_on(&control, value);
         Ok(())
     })
 }
@@ -55975,6 +56269,18 @@ pub extern "C" fn ferro_typography_set_variants(element: FerroHandle, value: i32
     })
 }
 
+/// Calls `ferroui_controls::documents::Typography::effective_font_features` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_typography_effective_font_features(element: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let element = shim::object::<::ferroui_base::FerroObject>(element)?;
+        let result = ::ferroui_controls::documents::Typography::effective_font_features(&element);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::media::FontFeatureCollection>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::documents::TypographyFormat::from_object` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_typography_format_from_object(element: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -56051,6 +56357,20 @@ pub extern "C" fn ferro_typography_format_apply_to(this: FerroHandle, element: F
         let element = shim::object::<::ferroui_base::FerroObject>(element)?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::TypographyFormat, _>(this, |receiver| {
             ::ferroui_controls::documents::TypographyFormat::apply_to(receiver, &element);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::documents::TypographyFormat::to_font_features` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_typography_format_to_font_features(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::documents::TypographyFormat, _>(this, |receiver| {
+            let result = ::ferroui_controls::documents::TypographyFormat::to_font_features(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::FontFeatureCollection>(result));
             Ok(())
         })?;
         Ok(())
@@ -56689,6 +57009,52 @@ pub extern "C" fn ferro_text_block_set_text_alignment(object: FerroHandle, value
     })
 }
 
+/// Calls `ferroui_controls::TextBlock::text_decorations` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_block_text_decorations(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::TextBlock>(object)?;
+        let result = ::ferroui_controls::TextBlock::text_decorations(&receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::media::TextDecorationCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TextBlock::set_text_decorations` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_text_block_set_text_decorations(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::TextBlock>(object)?;
+        let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::media::TextDecorationCollection>(value)?;
+        ::ferroui_controls::TextBlock::set_text_decorations(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TextBlock::font_features` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_block_font_features(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::TextBlock>(object)?;
+        let result = ::ferroui_controls::TextBlock::font_features(&receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::media::FontFeatureCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::TextBlock::set_font_features` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_text_block_set_font_features(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::TextBlock>(object)?;
+        let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::media::FontFeatureCollection>(value)?;
+        ::ferroui_controls::TextBlock::set_font_features(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::TextBlock::inlines` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_block_inlines(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -57059,6 +57425,19 @@ pub extern "C" fn ferro_text_block_ensure_text_runs(object: FerroHandle) -> Ferr
     shim::run(|| {
         let receiver = shim::object::<::ferroui_controls::TextBlock>(object)?;
         ::ferroui_controls::TextBlock::ensure_text_runs(&receiver);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::SimpleTextSource::new` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_simple_text_source_new(text: *const u16, text_count: i64, default_properties: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let text = unsafe { shim::slice(text, text_count) }?;
+        let default_properties = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::media::text_formatting::TextRunProperties>(default_properties)?;
+        let result = ::ferroui_controls::SimpleTextSource::new(::ferroui_base::utilities::ReadOnlyMemory::from_slice(text), default_properties);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::SimpleTextSource>(result));
         Ok(())
     })
 }
@@ -57795,6 +58174,52 @@ pub extern "C" fn ferro_rich_text_block_set_font_stretch(object: FerroHandle, va
     })
 }
 
+/// Calls `ferroui_controls::RichTextBlock::font_features` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_text_block_font_features(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::RichTextBlock>(object)?;
+        let result = ::ferroui_controls::RichTextBlock::font_features(&receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::media::FontFeatureCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::RichTextBlock::language` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_text_block_language(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = shim::object::<::ferroui_controls::RichTextBlock>(object)?;
+        let result = ::ferroui_controls::RichTextBlock::language(&receiver);
+        buffer.set(&result.to_string())?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::RichTextBlock::set_language` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_text_block_set_language(object: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::RichTextBlock>(object)?;
+        let value = shim::parsed(shim::tag(unsafe { shim::text(value, value_length_) }?))?;
+        ::ferroui_controls::RichTextBlock::set_language(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::RichTextBlock::set_font_features` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_rich_text_block_set_font_features(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::RichTextBlock>(object)?;
+        let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::media::FontFeatureCollection>(value)?;
+        ::ferroui_controls::RichTextBlock::set_font_features(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::RichTextBlock::foreground` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_rich_text_block_foreground(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -57968,6 +58393,29 @@ pub extern "C" fn ferro_rich_text_block_set_text_line_bounds(object: FerroHandle
     shim::run(|| {
         let receiver = shim::object::<::ferroui_controls::RichTextBlock>(object)?;
         ::ferroui_controls::RichTextBlock::set_text_line_bounds(&receiver, ::ferroui_capi_base::enums::text_line_bounds_from(value)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::RichTextBlock::text_decorations` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_text_block_text_decorations(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::RichTextBlock>(object)?;
+        let result = ::ferroui_controls::RichTextBlock::text_decorations(&receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::media::TextDecorationCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::RichTextBlock::set_text_decorations` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_rich_text_block_set_text_decorations(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::RichTextBlock>(object)?;
+        let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::media::TextDecorationCollection>(value)?;
+        ::ferroui_controls::RichTextBlock::set_text_decorations(&receiver, value);
         Ok(())
     })
 }
@@ -61377,6 +61825,29 @@ pub unsafe extern "C" fn ferro_rich_edit_box_letter_spacing(object: FerroHandle,
     })
 }
 
+/// Calls `ferroui_controls::RichEditBox::language` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_edit_box_language(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = shim::object::<::ferroui_controls::RichEditBox>(object)?;
+        let result = ::ferroui_controls::RichEditBox::language(&receiver);
+        buffer.set(&result.to_string())?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::RichEditBox::set_language` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_edit_box_set_language(object: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::RichEditBox>(object)?;
+        let value = shim::parsed(shim::tag(unsafe { shim::text(value, value_length_) }?))?;
+        ::ferroui_controls::RichEditBox::set_language(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::RichEditBox::set_letter_spacing` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_rich_edit_box_set_letter_spacing(object: FerroHandle, value: f64) -> FerroStatus {
@@ -61493,6 +61964,29 @@ pub extern "C" fn ferro_rich_edit_box_set_line_stacking_strategy(object: FerroHa
     shim::run(|| {
         let receiver = shim::object::<::ferroui_controls::RichEditBox>(object)?;
         ::ferroui_controls::RichEditBox::set_line_stacking_strategy(&receiver, crate::enums::line_stacking_strategy_from(value)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::RichEditBox::text_decorations` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_edit_box_text_decorations(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::RichEditBox>(object)?;
+        let result = ::ferroui_controls::RichEditBox::text_decorations(&receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::media::TextDecorationCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::RichEditBox::set_text_decorations` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_rich_edit_box_set_text_decorations(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::RichEditBox>(object)?;
+        let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::media::TextDecorationCollection>(value)?;
+        ::ferroui_controls::RichEditBox::set_text_decorations(&receiver, value);
         Ok(())
     })
 }
@@ -69093,6 +69587,20 @@ pub unsafe extern "C" fn ferro_command_bar_element_collection_get(this: FerroHan
     })
 }
 
+/// Calls `ferroui_controls::CommandBarElementCollection::to_vec` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_command_bar_element_collection_to_vec(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls::CommandBarElementCollection, _>(this, |receiver| {
+            let result = ::ferroui_controls::CommandBarElementCollection::to_vec(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_controls::ICommandBarElement>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::CommandBarElementCollection::contains` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_command_bar_element_collection_contains(this: FerroHandle, element: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -71431,6 +71939,29 @@ pub unsafe extern "C" fn ferro_calendar_set_calendar_identifier(object: FerroHan
         let receiver = shim::object::<::ferroui_controls::Calendar>(object)?;
         let value = unsafe { shim::text(value, value_length_) }?;
         ::ferroui_controls::Calendar::set_calendar_identifier(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::Calendar::language` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_calendar_language(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = shim::object::<::ferroui_controls::Calendar>(object)?;
+        let result = ::ferroui_controls::Calendar::language(&receiver);
+        buffer.set(&result.to_string())?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::Calendar::set_language` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_calendar_set_language(object: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls::Calendar>(object)?;
+        let value = shim::parsed(shim::tag(unsafe { shim::text(value, value_length_) }?))?;
+        ::ferroui_controls::Calendar::set_language(&receiver, value);
         Ok(())
     })
 }

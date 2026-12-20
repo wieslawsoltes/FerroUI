@@ -13146,6 +13146,22 @@ pub unsafe extern "C" fn ferro_i_notify_data_error_info_has_errors(this: FerroHa
     })
 }
 
+/// Calls `ferroui_base::data::model::INotifyDataErrorInfo::get_errors` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_notify_data_error_info_get_errors(this: FerroHandle, has_property_name: bool, property_name: *const c_char, property_name_length: i64, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        let property_name = if has_property_name { Some(unsafe { shim::text(property_name, property_name_length) }?) } else { None };
+        crate::opaque::with_dyn::<dyn ::ferroui_base::data::model::INotifyDataErrorInfo, _>(this, |receiver| {
+            let result = ::ferroui_base::data::model::INotifyDataErrorInfo::get_errors(receiver, property_name);
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::AnyValue>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::diagnostics::FerroObjectDiagnosticExtensions::get_diagnostic` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ferro_object_diagnostic_extensions_get_diagnostic(this: FerroHandle, property: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -13405,6 +13421,24 @@ pub unsafe extern "C" fn ferro_platform_async_data_transfer_impl_provide_formats
             Err(error) => return Err(shim::failed_display(&error)),
         };
             buffer.set(result.into_iter().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::platform::PlatformAsyncDataTransferImpl::provide_items` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_async_data_transfer_impl_provide_items(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::input::platform::PlatformAsyncDataTransferImpl, _>(this, |receiver| {
+            let result = match ::ferroui_base::input::platform::PlatformAsyncDataTransferImpl::provide_items(receiver) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IAsyncDataTransferItem>(std::rc::Rc::clone(item))))?;
             Ok(())
         })?;
         Ok(())
@@ -14295,6 +14329,21 @@ pub unsafe extern "C" fn ferro_i_async_data_transfer_formats(this: FerroHandle, 
     })
 }
 
+/// Calls `ferroui_base::input::IAsyncDataTransfer::items` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_async_data_transfer_items(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::input::IAsyncDataTransfer, _>(this, |receiver| {
+            let result = ::ferroui_base::input::IAsyncDataTransfer::items(receiver);
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IAsyncDataTransferItem>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::input::IAsyncDataTransfer::try_formats` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_async_data_transfer_try_formats(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
@@ -14307,6 +14356,24 @@ pub unsafe extern "C" fn ferro_i_async_data_transfer_try_formats(this: FerroHand
             Err(error) => return Err(shim::failed_display(&error)),
         };
             buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::IAsyncDataTransfer::try_items` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_async_data_transfer_try_items(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::input::IAsyncDataTransfer, _>(this, |receiver| {
+            let result = match ::ferroui_base::input::IAsyncDataTransfer::try_items(receiver) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IAsyncDataTransferItem>(std::rc::Rc::clone(item))))?;
             Ok(())
         })?;
         Ok(())
@@ -14530,6 +14597,21 @@ pub unsafe extern "C" fn ferro_i_data_transfer_formats(this: FerroHandle, buffer
         crate::opaque::with_dyn::<dyn ::ferroui_base::input::IDataTransfer, _>(this, |receiver| {
             let result = ::ferroui_base::input::IDataTransfer::formats(receiver);
             buffer.set(result.iter().cloned().map(crate::opaque::insert::<::ferroui_base::input::DataFormat>))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::IDataTransfer::items` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_data_transfer_items(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::input::IDataTransfer, _>(this, |receiver| {
+            let result = ::ferroui_base::input::IDataTransfer::items(receiver);
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IDataTransferItem>(std::rc::Rc::clone(item))))?;
             Ok(())
         })?;
         Ok(())
@@ -16713,6 +16795,21 @@ pub unsafe extern "C" fn ferro_i_dash_style_equals(this: FerroHandle, other: Fer
     })
 }
 
+/// Calls `ferroui_base::media::IGradientBrush::gradient_stops` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_gradient_brush_gradient_stops(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::media::IGradientBrush, _>(this, |receiver| {
+            let result = ::ferroui_base::media::IGradientBrush::gradient_stops(receiver);
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::media::IGradientStop>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::IGradientBrush::spread_method` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_gradient_brush_spread_method(this: FerroHandle, out: *mut i32) -> FerroStatus {
@@ -17552,6 +17649,23 @@ pub unsafe extern "C" fn ferro_i_tile_brush_tile_mode(this: FerroHandle, out: *m
     })
 }
 
+/// Calls `ferroui_base::media::fonts::IFontCollectionBase::try_match_character_from_platform` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_font_collection_base_try_match_character_from_platform(this: FerroHandle, codepoint: i32, key: crate::FerroBaseFontCollectionKey, has_family_name: bool, family_name: *const c_char, family_name_length: i64, has_culture: bool, culture: *const c_char, culture_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let family_name = if has_family_name { Some(unsafe { shim::text(family_name, family_name_length) }?) } else { None };
+        let culture = if has_culture { Some(shim::parsed(shim::tag(unsafe { shim::text(culture, culture_length) }?))?) } else { None };
+        crate::opaque::with_dyn::<dyn ::ferroui_base::media::fonts::IFontCollectionBase, _>(this, |receiver| {
+            let result = ::ferroui_base::media::fonts::IFontCollectionBase::try_match_character_from_platform(receiver, codepoint, key.into_rust()?, family_name, culture.as_ref());
+            out.set(crate::opaque::optional_insert_rc::<::ferroui_base::media::GlyphTypeface>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::fonts::IFontCollection::key` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_font_collection_key(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -17622,6 +17736,23 @@ pub unsafe extern "C" fn ferro_i_font_collection_try_get_glyph_typeface(this: Fe
         crate::opaque::with_dyn::<dyn ::ferroui_base::media::fonts::IFontCollection, _>(this, |receiver| {
             let result = ::ferroui_base::media::fonts::IFontCollection::try_get_glyph_typeface(receiver, family_name, crate::enums::font_style_from(style)?, weight.into_rust()?, crate::enums::font_stretch_from(stretch)?);
             out.set(crate::opaque::optional_insert_rc::<::ferroui_base::media::GlyphTypeface>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::fonts::IFontCollection::try_match_character` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_font_collection_try_match_character(this: FerroHandle, codepoint: i32, font_style: i32, font_weight: crate::FerroBaseFontWeight, font_stretch: i32, has_family_name: bool, family_name: *const c_char, family_name_length: i64, has_culture: bool, culture: *const c_char, culture_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let family_name = if has_family_name { Some(unsafe { shim::text(family_name, family_name_length) }?) } else { None };
+        let culture = if has_culture { Some(shim::parsed(shim::tag(unsafe { shim::text(culture, culture_length) }?))?) } else { None };
+        crate::opaque::with_dyn::<dyn ::ferroui_base::media::fonts::IFontCollection, _>(this, |receiver| {
+            let result = ::ferroui_base::media::fonts::IFontCollection::try_match_character(receiver, codepoint, crate::enums::font_style_from(font_style)?, font_weight.into_rust()?, crate::enums::font_stretch_from(font_stretch)?, family_name, culture.as_ref());
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::media::Typeface>(result));
             Ok(())
         })?;
         Ok(())
@@ -18555,6 +18686,21 @@ pub unsafe extern "C" fn ferro_text_paragraph_properties_default_text_run_proper
     })
 }
 
+/// Calls `ferroui_base::media::text_formatting::TextParagraphProperties::text_decorations` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_paragraph_properties_text_decorations(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::media::text_formatting::TextParagraphProperties, _>(this, |receiver| {
+            let result = ::ferroui_base::media::text_formatting::TextParagraphProperties::text_decorations(receiver);
+            out.set(crate::opaque::optional_insert_cloned::<::ferroui_base::media::TextDecorationCollection>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::text_formatting::TextParagraphProperties::text_wrapping` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_paragraph_properties_text_wrapping(this: FerroHandle, out: *mut i32) -> FerroStatus {
@@ -18665,6 +18811,21 @@ pub unsafe extern "C" fn ferro_text_run_length(this: FerroHandle, out: *mut i32)
         crate::opaque::with_dyn::<dyn ::ferroui_base::media::text_formatting::TextRun, _>(this, |receiver| {
             let result = ::ferroui_base::media::text_formatting::TextRun::length(receiver);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::text_formatting::TextRun::text` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_run_text(this: FerroHandle, buffer: *mut u16, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::media::text_formatting::TextRun, _>(this, |receiver| {
+            let result = ::ferroui_base::media::text_formatting::TextRun::text(receiver);
+            buffer.copy(result.span())?;
             Ok(())
         })?;
         Ok(())
@@ -18791,6 +18952,21 @@ pub unsafe extern "C" fn ferro_text_run_properties_effective_font_rendering_em_s
     })
 }
 
+/// Calls `ferroui_base::media::text_formatting::TextRunProperties::text_decorations` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_run_properties_text_decorations(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::media::text_formatting::TextRunProperties, _>(this, |receiver| {
+            let result = ::ferroui_base::media::text_formatting::TextRunProperties::text_decorations(receiver);
+            out.set(crate::opaque::optional_insert_cloned::<::ferroui_base::media::TextDecorationCollection>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::text_formatting::TextRunProperties::foreground_brush` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_run_properties_foreground_brush(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -18815,6 +18991,37 @@ pub unsafe extern "C" fn ferro_text_run_properties_background_brush(this: FerroH
         crate::opaque::with_dyn::<dyn ::ferroui_base::media::text_formatting::TextRunProperties, _>(this, |receiver| {
             let result = ::ferroui_base::media::text_formatting::TextRunProperties::background_brush(receiver);
             out.set(crate::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::media::IBrush>(result.cloned()));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::text_formatting::TextRunProperties::culture_info` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_run_properties_culture_info(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::media::text_formatting::TextRunProperties, _>(this, |receiver| {
+            let result = ::ferroui_base::media::text_formatting::TextRunProperties::culture_info(receiver);
+            buffer.set_optional(result.as_ref().map(|locale| locale.to_string()).as_deref(), present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::text_formatting::TextRunProperties::font_features` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_run_properties_font_features(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::media::text_formatting::TextRunProperties, _>(this, |receiver| {
+            let result = ::ferroui_base::media::text_formatting::TextRunProperties::font_features(receiver);
+            out.set(crate::opaque::optional_insert_cloned::<::ferroui_base::media::FontFeatureCollection>(result));
             Ok(())
         })?;
         Ok(())
@@ -19098,6 +19305,22 @@ pub unsafe extern "C" fn ferro_base_default_ellipsis_char(buffer: *mut c_char, c
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let result = ::ferroui_base::media::DEFAULT_ELLIPSIS_CHAR;
         buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::text_trimming_named` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_text_trimming_named(name: *const c_char, name_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let name = unsafe { shim::text(name, name_length) }?;
+        let result = match ::ferroui_base::media::text_trimming_named(name) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::media::TextTrimming>(result));
         Ok(())
     })
 }
@@ -23059,6 +23282,26 @@ pub unsafe extern "C" fn ferro_i_runtime_platform_get_runtime_info(this: FerroHa
     })
 }
 
+/// Calls `ferroui_base::platform::IFontFallbackMapper::try_map_characters` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_font_fallback_mapper_try_map_characters(this: FerroHandle, text: *const u16, text_count: i64, typeface: FerroHandle, has_culture: bool, culture: *const c_char, culture_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let text = unsafe { shim::slice(text, text_count) }?;
+        let culture = if has_culture { Some(shim::parsed(shim::tag(unsafe { shim::text(culture, culture_length) }?))?) } else { None };
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IFontFallbackMapper, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::media::Typeface, _>(typeface, |typeface| {
+                let result = ::ferroui_base::platform::IFontFallbackMapper::try_map_characters(receiver, text, typeface, culture.as_ref());
+                out.set(crate::opaque::optional_insert::<::ferroui_base::media::FontFallbackMapping>(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::IFontManagerImpl::get_default_font_family_name` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_font_manager_impl_get_default_font_family_name(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -23068,6 +23311,23 @@ pub unsafe extern "C" fn ferro_i_font_manager_impl_get_default_font_family_name(
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IFontManagerImpl, _>(this, |receiver| {
             let result = ::ferroui_base::platform::IFontManagerImpl::get_default_font_family_name(receiver);
             buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IFontManagerImpl::try_match_character` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_font_manager_impl_try_match_character(this: FerroHandle, codepoint: i32, font_style: i32, font_weight: crate::FerroBaseFontWeight, font_stretch: i32, has_family_name: bool, family_name: *const c_char, family_name_length: i64, has_culture: bool, culture: *const c_char, culture_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let family_name = if has_family_name { Some(unsafe { shim::text(family_name, family_name_length) }?) } else { None };
+        let culture = if has_culture { Some(shim::parsed(shim::tag(unsafe { shim::text(culture, culture_length) }?))?) } else { None };
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IFontManagerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IFontManagerImpl::try_match_character(receiver, codepoint, crate::enums::font_style_from(font_style)?, font_weight.into_rust()?, crate::enums::font_stretch_from(font_stretch)?, family_name, culture.as_ref());
+            out.set(crate::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::media::IPlatformTypeface>(result));
             Ok(())
         })?;
         Ok(())
@@ -23114,6 +23374,25 @@ pub extern "C" fn ferro_i_font_manager_impl_dispose(this: FerroHandle) -> FerroS
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IFontManagerImpl, _>(this, |receiver| {
             ::ferroui_base::platform::IFontManagerImpl::dispose(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::ITextShaperImpl::shape_text` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_text_shaper_impl_shape_text(this: FerroHandle, text: *const u16, text_count: i64, options: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let text = unsafe { shim::slice(text, text_count) }?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::ITextShaperImpl, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::media::text_formatting::TextShaperOptions, _>(options, |options| {
+                let result = ::ferroui_base::platform::ITextShaperImpl::shape_text(receiver, &::ferroui_base::utilities::ReadOnlyMemory::from_slice(text), options);
+                out.set(crate::opaque::insert_rc::<::ferroui_base::media::text_formatting::ShapedBuffer>(result));
+                Ok(())
+            })?;
             Ok(())
         })?;
         Ok(())
@@ -40258,6 +40537,52 @@ pub extern "C" fn ferro_base_release_free_pages() -> FerroStatus {
     })
 }
 
+/// Calls `ferroui_base::utilities::current_locale` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_current_locale(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        shim::ui()?;
+        let result = ::ferroui_base::utilities::current_locale();
+        buffer.set(&result.to_string())?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::utilities::set_current_locale` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_set_current_locale(locale: *const c_char, locale_length: i64) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let locale = shim::parsed(shim::tag(unsafe { shim::text(locale, locale_length) }?))?;
+        ::ferroui_base::utilities::set_current_locale(locale);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::utilities::current_ui_locale` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_current_ui_locale(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        shim::ui()?;
+        let result = ::ferroui_base::utilities::current_ui_locale();
+        buffer.set(&result.to_string())?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::utilities::set_current_ui_locale` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_set_current_ui_locale(locale: *const c_char, locale_length: i64) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let locale = shim::parsed(shim::tag(unsafe { shim::text(locale, locale_length) }?))?;
+        ::ferroui_base::utilities::set_current_ui_locale(locale);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::utilities::ICompareRules::is_prefix` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_compare_rules_is_prefix(this: FerroHandle, source: *const c_char, source_length: i64, prefix: *const c_char, prefix_length: i64, options: i32, out: *mut bool) -> FerroStatus {
@@ -40286,6 +40611,70 @@ pub unsafe extern "C" fn ferro_i_compare_rules_index_of(this: FerroHandle, sourc
         crate::opaque::with_dyn::<dyn ::ferroui_base::utilities::ICompareRules, _>(this, |receiver| {
             let result = ::ferroui_base::utilities::ICompareRules::index_of(receiver, source, value, crate::enums::compare_options_from(options)?);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::utilities::ICultureDataProvider::get_date_time_format_by_locale` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_culture_data_provider_get_date_time_format_by_locale(this: FerroHandle, locale: *const c_char, locale_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let locale = shim::parsed(shim::tag(unsafe { shim::text(locale, locale_length) }?))?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::utilities::ICultureDataProvider, _>(this, |receiver| {
+            let result = ::ferroui_base::utilities::ICultureDataProvider::get_date_time_format_by_locale(receiver, &locale);
+            out.set(crate::opaque::optional_insert_rc::<::ferroui_base::utilities::DateTimeFormatInfo>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::utilities::ICultureDataProvider::get_number_format_by_locale` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_culture_data_provider_get_number_format_by_locale(this: FerroHandle, locale: *const c_char, locale_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let locale = shim::parsed(shim::tag(unsafe { shim::text(locale, locale_length) }?))?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::utilities::ICultureDataProvider, _>(this, |receiver| {
+            let result = ::ferroui_base::utilities::ICultureDataProvider::get_number_format_by_locale(receiver, &locale);
+            out.set(crate::opaque::optional_insert_rc::<::ferroui_base::utilities::NumberFormatInfo>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::utilities::ICultureDataProvider::get_compare_rules_by_locale` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_culture_data_provider_get_compare_rules_by_locale(this: FerroHandle, locale: *const c_char, locale_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let locale = shim::parsed(shim::tag(unsafe { shim::text(locale, locale_length) }?))?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::utilities::ICultureDataProvider, _>(this, |receiver| {
+            let result = ::ferroui_base::utilities::ICultureDataProvider::get_compare_rules_by_locale(receiver, &locale);
+            out.set(crate::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::utilities::ICompareRules>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::utilities::ICultureDataProvider::get_text_info_by_locale` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_culture_data_provider_get_text_info_by_locale(this: FerroHandle, locale: *const c_char, locale_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let locale = shim::parsed(shim::tag(unsafe { shim::text(locale, locale_length) }?))?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::utilities::ICultureDataProvider, _>(this, |receiver| {
+            let result = ::ferroui_base::utilities::ICultureDataProvider::get_text_info_by_locale(receiver, &locale);
+            out.set(crate::opaque::optional_insert_rc::<::ferroui_base::utilities::TextInfo>(result));
             Ok(())
         })?;
         Ok(())
@@ -41998,6 +42387,24 @@ pub unsafe extern "C" fn ferro_animation_children(object: FerroHandle, out: *mut
     })
 }
 
+/// Calls `ferroui_base::animation::Animation::sample_track_for_preview` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_animation_sample_track_for_preview(object: FerroHandle, control: FerroHandle, property: FerroHandle, positions: *const f64, positions_count: i64, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = shim::object::<::ferroui_base::animation::Animation>(object)?;
+        let control = shim::object::<::ferroui_base::animation::Animatable>(control)?;
+        let property = crate::opaque::get_static::<::ferroui_base::FerroProperty>(property)?;
+        let positions = unsafe { shim::slice(positions, positions_count) }?;
+        let result = match ::ferroui_base::animation::Animation::sample_track_for_preview(&receiver, &control, property, positions) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::AnyValue>(std::rc::Rc::clone(item))))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::animation::Animation::run_async` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_animation_run_async(object: FerroHandle, control: FerroHandle, cancellation_token: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -42364,6 +42771,20 @@ pub unsafe extern "C" fn ferro_composite_page_transition_new(out: *mut FerroHand
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::animation::CompositePageTransition::new();
         out.set(crate::opaque::insert::<::ferroui_base::animation::CompositePageTransition>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::animation::CompositePageTransition::page_transitions` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_composite_page_transition_page_transitions(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::animation::CompositePageTransition, _>(this, |receiver| {
+            let result = ::ferroui_base::animation::CompositePageTransition::page_transitions(receiver);
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::animation::IPageTransition>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -46308,6 +46729,39 @@ pub unsafe extern "C" fn ferro_expression_node_factory_create_data_context(targe
     })
 }
 
+/// Calls `ferroui_base::data::core::plugins::BindingPlugins::property_accessors` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_binding_plugins_property_accessors(buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_base::data::core::plugins::BindingPlugins::property_accessors();
+        buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::data::core::plugins::IPropertyAccessorPlugin>(std::rc::Rc::clone(item))))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::data::core::plugins::BindingPlugins::data_validators` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_binding_plugins_data_validators(buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_base::data::core::plugins::BindingPlugins::data_validators();
+        buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::data::core::plugins::IDataValidationPlugin>(std::rc::Rc::clone(item))))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::data::core::plugins::BindingPlugins::stream_handlers` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_binding_plugins_stream_handlers(buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_base::data::core::plugins::BindingPlugins::stream_handlers();
+        buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::data::core::plugins::IStreamPlugin>(std::rc::Rc::clone(item))))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::data::core::plugins::DataValidationBase::new` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_data_validation_base_new(inner: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -46700,6 +47154,20 @@ pub unsafe extern "C" fn ferro_binding_expression_leaf_node(this: FerroHandle, o
         crate::opaque::with::<::ferroui_base::data::core::BindingExpression, _>(this, |receiver| {
             let result = ::ferroui_base::data::core::BindingExpression::leaf_node(receiver);
             out.set(crate::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::data::core::expression_nodes::ExpressionNode>(result.cloned()));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::data::core::BindingExpression::nodes` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_binding_expression_nodes(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::data::core::BindingExpression, _>(this, |receiver| {
+            let result = ::ferroui_base::data::core::BindingExpression::nodes(receiver);
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::data::core::expression_nodes::ExpressionNode>(std::rc::Rc::clone(item))))?;
             Ok(())
         })?;
         Ok(())
@@ -47405,6 +47873,20 @@ pub unsafe extern "C" fn ferro_model_type_value_type(this: FerroHandle, out: *mu
         crate::opaque::with::<::ferroui_base::data::model::ModelType, _>(this, |receiver| {
             let result = ::ferroui_base::data::model::ModelType::value_type(receiver);
             out.set(crate::opaque::insert::<::ferroui_base::data::core::ValueType>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::data::model::ModelType::properties` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_model_type_properties(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::data::model::ModelType, _>(this, |receiver| {
+            let result = ::ferroui_base::data::model::ModelType::properties(receiver);
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::data::core::IPropertyInfo>(std::rc::Rc::clone(item))))?;
             Ok(())
         })?;
         Ok(())
@@ -48246,6 +48728,21 @@ pub unsafe extern "C" fn ferro_culture_info_ietf_language_tag_converter_convert_
     })
 }
 
+/// Calls `ferroui_base::data::CultureInfoIetfLanguageTagConverter::convert_to_locale` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_culture_info_ietf_language_tag_converter_convert_to_locale(culture_name: *const c_char, culture_name_length: i64, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let culture_name = unsafe { shim::text(culture_name, culture_name_length) }?;
+        let result = match ::ferroui_base::data::CultureInfoIetfLanguageTagConverter::convert_to_locale(culture_name) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        buffer.set(&result.to_string())?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::data::DataValidationError::new` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_data_validation_error_new(error_data: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -48607,6 +49104,18 @@ pub unsafe extern "C" fn ferro_template_binding_expression_new(property: FerroHa
     })
 }
 
+/// Calls `ferroui_base::diagnostics::DesignTextEnvironment::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_design_text_environment_new(has_locale: bool, locale: *const c_char, locale_length: i64, scale: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let locale = if has_locale { Some(shim::parsed(shim::tag(unsafe { shim::text(locale, locale_length) }?))?) } else { None };
+        let result = ::ferroui_base::diagnostics::DesignTextEnvironment::new(locale, scale);
+        out.set(crate::opaque::optional_insert::<::ferroui_base::diagnostics::DesignTextEnvironment>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::diagnostics::DesignTextEnvironment::install` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_design_text_environment_install(this: FerroHandle, root: FerroHandle) -> FerroStatus {
@@ -48628,6 +49137,21 @@ pub unsafe extern "C" fn ferro_design_text_environment_get(target_: FerroHandle,
         let target_ = shim::object::<::ferroui_base::FerroObject>(target_)?;
         let result = ::ferroui_base::diagnostics::DesignTextEnvironment::get(&target_);
         out.set(crate::opaque::optional_insert::<::ferroui_base::diagnostics::DesignTextEnvironment>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::diagnostics::DesignTextEnvironment::locale` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_design_text_environment_locale(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::diagnostics::DesignTextEnvironment, _>(this, |receiver| {
+            let result = ::ferroui_base::diagnostics::DesignTextEnvironment::locale(receiver);
+            buffer.set_optional(result.as_ref().map(|locale| locale.to_string()).as_deref(), present)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -49339,6 +49863,20 @@ pub unsafe extern "C" fn ferro_rsx_source_info_source_uri(this: FerroHandle, buf
         crate::opaque::with::<::ferroui_base::diagnostics::RsxSourceInfo, _>(this, |receiver| {
             let result = ::ferroui_base::diagnostics::RsxSourceInfo::source_uri(receiver);
             buffer.set_optional(result.as_ref().map(|url| url.as_str()), present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::diagnostics::ValueStoreDiagnostic::applied_frames` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_value_store_diagnostic_applied_frames(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::diagnostics::ValueStoreDiagnostic, _>(this, |receiver| {
+            let result = ::ferroui_base::diagnostics::ValueStoreDiagnostic::applied_frames(receiver);
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::diagnostics::IValueFrameDiagnostic>(std::rc::Rc::clone(item))))?;
             Ok(())
         })?;
         Ok(())
@@ -50250,6 +50788,37 @@ pub unsafe extern "C" fn ferro_platform_async_data_transfer_are_formats_initiali
         crate::opaque::with::<::ferroui_base::input::platform::PlatformAsyncDataTransfer, _>(this, |receiver| {
             let result = ::ferroui_base::input::platform::PlatformAsyncDataTransfer::are_formats_initialized(receiver);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::platform::PlatformAsyncDataTransfer::items` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_async_data_transfer_items(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::input::platform::PlatformAsyncDataTransfer, _>(this, |receiver| {
+            let result = ::ferroui_base::input::platform::PlatformAsyncDataTransfer::items(receiver);
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IAsyncDataTransferItem>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::platform::PlatformAsyncDataTransfer::try_items` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_async_data_transfer_try_items(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::input::platform::PlatformAsyncDataTransfer, _>(this, |receiver| {
+            let result = match ::ferroui_base::input::platform::PlatformAsyncDataTransfer::try_items(receiver) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IAsyncDataTransferItem>(std::rc::Rc::clone(item))))?;
             Ok(())
         })?;
         Ok(())
@@ -53350,6 +53919,18 @@ pub unsafe extern "C" fn ferro_input_element_capture_pointer(object: FerroHandle
         let pointer = crate::opaque::get_rc_dyn::<dyn ::ferroui_base::input::IPointer>(pointer)?;
         let result = ::ferroui_base::input::InputElement::capture_pointer(&receiver, &pointer);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::pointer_captures` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_pointer_captures(object: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = shim::object::<::ferroui_base::input::InputElement>(object)?;
+        let result = ::ferroui_base::input::InputElement::pointer_captures(&receiver);
+        buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::input::IPointer>(std::rc::Rc::clone(item))))?;
         Ok(())
     })
 }
@@ -65565,6 +66146,20 @@ pub unsafe extern "C" fn ferro_immutable_gradient_brush_from_brush(source: Ferro
     })
 }
 
+/// Calls `ferroui_base::media::immutable::ImmutableGradientBrush::gradient_stops` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_immutable_gradient_brush_gradient_stops(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::media::immutable::ImmutableGradientBrush, _>(this, |receiver| {
+            let result = ::ferroui_base::media::immutable::ImmutableGradientBrush::gradient_stops(receiver);
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::media::IGradientStop>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::immutable::ImmutableGradientBrush::opacity` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_immutable_gradient_brush_opacity(this: FerroHandle, out: *mut f64) -> FerroStatus {
@@ -69954,6 +70549,29 @@ pub extern "C" fn ferro_gradient_brush_set_spread_method(object: FerroHandle, va
     })
 }
 
+/// Calls `ferroui_base::media::GradientBrush::gradient_stops` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gradient_brush_gradient_stops(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::media::GradientBrush>(object)?;
+        let result = ::ferroui_base::media::GradientBrush::gradient_stops(&receiver);
+        out.set(crate::opaque::insert::<::ferroui_base::media::GradientStops>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::GradientBrush::set_gradient_stops` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_gradient_brush_set_gradient_stops(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_base::media::GradientBrush>(object)?;
+        let value = crate::opaque::clone_value::<::ferroui_base::media::GradientStops>(value)?;
+        ::ferroui_base::media::GradientBrush::set_gradient_stops(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::GradientStop::new` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_gradient_stop_new(out: *mut FerroHandle) -> FerroStatus {
@@ -70351,6 +70969,57 @@ pub unsafe extern "C" fn ferro_drop_shadow_recipe_box_shadows_view(this: *const 
     })
 }
 
+/// Calls `ferroui_base::media::GradientStops::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gradient_stops_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::GradientStops::new();
+        out.set(crate::opaque::insert::<::ferroui_base::media::GradientStops>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::GradientStops::from_items` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gradient_stops_from_items(items: *const FerroHandle, items_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let items = unsafe { shim::slice(items, items_count) }?.iter().map(|&h| shim::object::<::ferroui_base::media::GradientStop>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_base::media::GradientStops::from_items(items);
+        out.set(crate::opaque::insert::<::ferroui_base::media::GradientStops>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::GradientStops::to_immutable` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gradient_stops_to_immutable(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::media::GradientStops, _>(this, |receiver| {
+            let result = ::ferroui_base::media::GradientStops::to_immutable(receiver);
+            buffer.set(result.into_iter().map(crate::opaque::insert_value::<::ferroui_base::media::immutable::ImmutableGradientStop>))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::GradientStops::to_immutable` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gradient_stops_to_immutable_by_value(this: FerroHandle, buffer: *mut crate::FerroBaseImmutableGradientStop, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::media::GradientStops, _>(this, |receiver| {
+            let result = ::ferroui_base::media::GradientStops::to_immutable(receiver);
+            buffer.set(result.iter().map(crate::FerroBaseImmutableGradientStop::from_rust))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::SharedBrush::from_brush` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_shared_brush_from_brush(brush: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -70720,6 +71389,29 @@ pub extern "C" fn ferro_path_figure_set_is_filled(object: FerroHandle, value: bo
     })
 }
 
+/// Calls `ferroui_base::media::PathFigure::segments` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_path_figure_segments(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::media::PathFigure>(object)?;
+        let result = ::ferroui_base::media::PathFigure::segments(&receiver);
+        out.set(crate::opaque::optional_insert::<::ferroui_base::media::PathSegments>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::PathFigure::set_segments` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_path_figure_set_segments(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_base::media::PathFigure>(object)?;
+        let value = crate::opaque::optional_clone_value::<::ferroui_base::media::PathSegments>(value)?;
+        ::ferroui_base::media::PathFigure::set_segments(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::PathFigure::start_point` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_path_figure_start_point(object: FerroHandle, out: *mut crate::FerroBasePoint) -> FerroStatus {
@@ -70782,6 +71474,29 @@ pub unsafe extern "C" fn ferro_path_geometry_parse(path_data: *const c_char, pat
     })
 }
 
+/// Calls `ferroui_base::media::PathGeometry::figures` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_path_geometry_figures(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::media::PathGeometry>(object)?;
+        let result = ::ferroui_base::media::PathGeometry::figures(&receiver);
+        out.set(crate::opaque::optional_insert::<::ferroui_base::media::PathFigures>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::PathGeometry::set_figures` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_path_geometry_set_figures(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_base::media::PathGeometry>(object)?;
+        let value = crate::opaque::optional_clone_value::<::ferroui_base::media::PathFigures>(value)?;
+        ::ferroui_base::media::PathGeometry::set_figures(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::PathGeometry::fill_rule` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_path_geometry_fill_rule(object: FerroHandle, out: *mut i32) -> FerroStatus {
@@ -70812,6 +71527,78 @@ pub unsafe extern "C" fn ferro_path_geometry_to_string(object: FerroHandle, buff
         let receiver = shim::object::<::ferroui_base::media::PathGeometry>(object)?;
         let result = ::ferroui_base::media::PathGeometry::to_string(&receiver);
         buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::PathFigures::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_path_figures_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::PathFigures::new();
+        out.set(crate::opaque::insert::<::ferroui_base::media::PathFigures>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::PathFigures::from_items` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_path_figures_from_items(items: *const FerroHandle, items_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let items = unsafe { shim::slice(items, items_count) }?.iter().map(|&h| shim::object::<::ferroui_base::media::PathFigure>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_base::media::PathFigures::from_items(items);
+        out.set(crate::opaque::insert::<::ferroui_base::media::PathFigures>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::PathFigures::parse` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_path_figures_parse(path_data: *const c_char, path_data_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let path_data = unsafe { shim::text(path_data, path_data_length) }?;
+        let result = match ::ferroui_base::media::PathFigures::parse(path_data) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(crate::opaque::insert::<::ferroui_base::media::PathFigures>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::PathSegments::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_path_segments_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::PathSegments::new();
+        out.set(crate::opaque::insert::<::ferroui_base::media::PathSegments>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::PathSegments::from_items` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_path_segments_from_items(items: *const FerroHandle, items_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let items = unsafe { shim::slice(items, items_count) }?.iter().map(|&h| shim::object::<::ferroui_base::media::PathSegment>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_base::media::PathSegments::from_items(items);
+        out.set(crate::opaque::insert::<::ferroui_base::media::PathSegments>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::PathSegments::with_capacity` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_path_segments_with_capacity(capacity_: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::PathSegments::with_capacity(shim::index(capacity_)?);
+        out.set(crate::opaque::insert::<::ferroui_base::media::PathSegments>(result));
         Ok(())
     })
 }
@@ -71124,6 +71911,29 @@ pub unsafe extern "C" fn ferro_platform_geometry_new(geometry_impl: FerroHandle,
     })
 }
 
+/// Calls `ferroui_base::media::Points::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_points_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::Points::new();
+        out.set(crate::opaque::insert::<::ferroui_base::media::Points>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::Points::from_items` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_points_from_items(points: *const crate::FerroBasePoint, points_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let points = unsafe { shim::slice(points, points_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_base::media::Points::from_items(points);
+        out.set(crate::opaque::insert::<::ferroui_base::media::Points>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::PolyBezierSegment::new` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_poly_bezier_segment_new(out: *mut FerroHandle) -> FerroStatus {
@@ -71149,6 +71959,29 @@ pub unsafe extern "C" fn ferro_poly_bezier_segment_with_points(points: *const cr
     })
 }
 
+/// Calls `ferroui_base::media::PolyBezierSegment::points` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_poly_bezier_segment_points(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::media::PolyBezierSegment>(object)?;
+        let result = ::ferroui_base::media::PolyBezierSegment::points(&receiver);
+        out.set(crate::opaque::optional_insert::<::ferroui_base::media::Points>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::PolyBezierSegment::set_points` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_poly_bezier_segment_set_points(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_base::media::PolyBezierSegment>(object)?;
+        let value = crate::opaque::optional_clone_value::<::ferroui_base::media::Points>(value)?;
+        ::ferroui_base::media::PolyBezierSegment::set_points(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::PolyLineSegment::new` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_poly_line_segment_new(out: *mut FerroHandle) -> FerroStatus {
@@ -71170,6 +72003,29 @@ pub unsafe extern "C" fn ferro_poly_line_segment_with_points(points: *const crat
         let points = unsafe { shim::slice(points, points_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_base::media::PolyLineSegment::with_points(points);
         out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::PolyLineSegment::points` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_poly_line_segment_points(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::media::PolyLineSegment>(object)?;
+        let result = ::ferroui_base::media::PolyLineSegment::points(&receiver);
+        out.set(crate::opaque::insert::<::ferroui_base::media::Points>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::PolyLineSegment::set_points` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_poly_line_segment_set_points(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_base::media::PolyLineSegment>(object)?;
+        let value = crate::opaque::clone_value::<::ferroui_base::media::Points>(value)?;
+        ::ferroui_base::media::PolyLineSegment::set_points(&receiver, value);
         Ok(())
     })
 }
@@ -71208,6 +72064,42 @@ pub unsafe extern "C" fn ferro_polyline_geometry_with_points_and_fill_rule(point
         let points = unsafe { shim::slice(points, points_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_base::media::PolylineGeometry::with_points_and_fill_rule(points, is_filled, crate::enums::fill_rule_from(fill_rule)?);
         out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::PolylineGeometry::of_points` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_polyline_geometry_of_points(points: FerroHandle, is_filled: bool, fill_rule: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let points = crate::opaque::clone_value::<::ferroui_base::media::Points>(points)?;
+        let result = ::ferroui_base::media::PolylineGeometry::of_points(points, is_filled, crate::enums::fill_rule_from(fill_rule)?);
+        out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::PolylineGeometry::points` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_polyline_geometry_points(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::media::PolylineGeometry>(object)?;
+        let result = ::ferroui_base::media::PolylineGeometry::points(&receiver);
+        out.set(crate::opaque::insert::<::ferroui_base::media::Points>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::PolylineGeometry::set_points` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_polyline_geometry_set_points(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_base::media::PolylineGeometry>(object)?;
+        let value = crate::opaque::clone_value::<::ferroui_base::media::Points>(value)?;
+        ::ferroui_base::media::PolylineGeometry::set_points(&receiver, value);
         Ok(())
     })
 }
@@ -72182,6 +73074,29 @@ pub unsafe extern "C" fn ferro_transform_extensions_to_immutable_by_value(transf
     })
 }
 
+/// Calls `ferroui_base::media::Transforms::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transforms_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::Transforms::new();
+        out.set(crate::opaque::insert::<::ferroui_base::media::Transforms>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::Transforms::from_items` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transforms_from_items(items: *const FerroHandle, items_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let items = unsafe { shim::slice(items, items_count) }?.iter().map(|&h| shim::object::<::ferroui_base::media::Transform>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_base::media::Transforms::from_items(items);
+        out.set(crate::opaque::insert::<::ferroui_base::media::Transforms>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::TransformGroup::new` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_transform_group_new(out: *mut FerroHandle) -> FerroStatus {
@@ -72190,6 +73105,29 @@ pub unsafe extern "C" fn ferro_transform_group_new(out: *mut FerroHandle) -> Fer
         shim::ui()?;
         let result = ::ferroui_base::media::TransformGroup::new();
         out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::TransformGroup::children` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_group_children(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::media::TransformGroup>(object)?;
+        let result = ::ferroui_base::media::TransformGroup::children(&receiver);
+        out.set(crate::opaque::insert::<::ferroui_base::media::Transforms>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::TransformGroup::set_children` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_transform_group_set_children(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_base::media::TransformGroup>(object)?;
+        let value = crate::opaque::clone_value::<::ferroui_base::media::Transforms>(value)?;
+        ::ferroui_base::media::TransformGroup::set_children(&receiver, value);
         Ok(())
     })
 }
@@ -72761,6 +73699,29 @@ pub unsafe extern "C" fn ferro_drawing_brush_create_content(object: FerroHandle,
     })
 }
 
+/// Calls `ferroui_base::media::DrawingCollection::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drawing_collection_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::DrawingCollection::new();
+        out.set(crate::opaque::insert::<::ferroui_base::media::DrawingCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::DrawingCollection::from_items` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drawing_collection_from_items(items: *const FerroHandle, items_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let items = unsafe { shim::slice(items, items_count) }?.iter().map(|&h| shim::object::<::ferroui_base::media::Drawing>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_base::media::DrawingCollection::from_items(items);
+        out.set(crate::opaque::insert::<::ferroui_base::media::DrawingCollection>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::DrawingGroup::new` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_drawing_group_new(out: *mut FerroHandle) -> FerroStatus {
@@ -72861,6 +73822,29 @@ pub extern "C" fn ferro_drawing_group_set_effect(object: FerroHandle, value: Fer
         let receiver = shim::object::<::ferroui_base::media::DrawingGroup>(object)?;
         let value = crate::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::media::IEffect>(value)?;
         ::ferroui_base::media::DrawingGroup::set_effect(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::DrawingGroup::children` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drawing_group_children(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::media::DrawingGroup>(object)?;
+        let result = ::ferroui_base::media::DrawingGroup::children(&receiver);
+        out.set(crate::opaque::insert::<::ferroui_base::media::DrawingCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::DrawingGroup::set_children` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_drawing_group_set_children(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_base::media::DrawingGroup>(object)?;
+        let value = crate::opaque::clone_value::<::ferroui_base::media::DrawingCollection>(value)?;
+        ::ferroui_base::media::DrawingGroup::set_children(&receiver, value);
         Ok(())
     })
 }
@@ -74141,6 +75125,22 @@ pub unsafe extern "C" fn ferro_font_collection_base_font_families(this: FerroHan
         crate::opaque::with::<::ferroui_base::media::fonts::FontCollectionBase, _>(this, |receiver| {
             let result = ::ferroui_base::media::fonts::FontCollectionBase::font_families(receiver);
             buffer.set(result.into_iter().map(crate::opaque::insert_value::<::ferroui_base::media::FontFamily>))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::fonts::FontCollectionBase::try_match_character` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_font_collection_base_try_match_character(this_: FerroHandle, codepoint: i32, style: i32, weight: crate::FerroBaseFontWeight, stretch: i32, has_family_name: bool, family_name: *const c_char, family_name_length: i64, has_culture: bool, culture: *const c_char, culture_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let family_name = if has_family_name { Some(unsafe { shim::text(family_name, family_name_length) }?) } else { None };
+        let culture = if has_culture { Some(shim::parsed(shim::tag(unsafe { shim::text(culture, culture_length) }?))?) } else { None };
+        crate::opaque::with_dyn::<dyn ::ferroui_base::media::fonts::IFontCollectionBase, _>(this_, |this_| {
+            let result = ::ferroui_base::media::fonts::FontCollectionBase::try_match_character(this_, codepoint, crate::enums::font_style_from(style)?, weight.into_rust()?, crate::enums::font_stretch_from(stretch)?, family_name, culture.as_ref());
+            out.set(crate::opaque::optional_insert_value::<::ferroui_base::media::Typeface>(result));
             Ok(())
         })?;
         Ok(())
@@ -80320,6 +81320,23 @@ pub unsafe extern "C" fn ferro_generic_text_run_properties_with_font_size(typefa
     })
 }
 
+/// Calls `ferroui_base::media::text_formatting::GenericTextRunProperties::with_all` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_generic_text_run_properties_with_all(typeface: FerroHandle, font_rendering_em_size: f64, text_decorations: FerroHandle, foreground_brush: FerroHandle, background_brush: FerroHandle, baseline_alignment: i32, has_culture_info: bool, culture_info: *const c_char, culture_info_length: i64, font_features: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let typeface = crate::opaque::clone_value::<::ferroui_base::media::Typeface>(typeface)?;
+        let text_decorations = crate::opaque::optional_clone_value::<::ferroui_base::media::TextDecorationCollection>(text_decorations)?;
+        let foreground_brush = crate::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::media::IBrush>(foreground_brush)?;
+        let background_brush = crate::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::media::IBrush>(background_brush)?;
+        let culture_info = if has_culture_info { Some(shim::parsed(shim::tag(unsafe { shim::text(culture_info, culture_info_length) }?))?) } else { None };
+        let font_features = crate::opaque::optional_clone_value::<::ferroui_base::media::FontFeatureCollection>(font_features)?;
+        let result = ::ferroui_base::media::text_formatting::GenericTextRunProperties::with_all(typeface, font_rendering_em_size, text_decorations, foreground_brush, background_brush, crate::enums::baseline_alignment_from(baseline_alignment)?, culture_info, font_features);
+        out.set(crate::opaque::insert::<::ferroui_base::media::text_formatting::GenericTextRunProperties>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::text_formatting::GlyphInfo::new` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_glyph_info_new(glyph_index: u16, glyph_cluster: i32, glyph_advance: f64, out: *mut crate::FerroBaseGlyphInfo) -> FerroStatus {
@@ -80349,6 +81366,19 @@ pub unsafe extern "C" fn ferro_inter_word_justification_new(width: f64, out: *mu
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::text_formatting::InterWordJustification::new(width);
         out.set(crate::opaque::insert::<::ferroui_base::media::text_formatting::InterWordJustification>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::text_formatting::ShapedBuffer::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_shaped_buffer_new(text: *const u16, text_count: i64, buffer_length: i64, glyph_typeface: FerroHandle, font_rendering_em_size: f64, bidi_level: i8, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let text = unsafe { shim::slice(text, text_count) }?;
+        let glyph_typeface = crate::opaque::get_rc::<::ferroui_base::media::GlyphTypeface>(glyph_typeface)?;
+        let result = ::ferroui_base::media::text_formatting::ShapedBuffer::new(::ferroui_base::utilities::ReadOnlyMemory::from_slice(text), shim::index(buffer_length)?, glyph_typeface, font_rendering_em_size, bidi_level);
+        out.set(crate::opaque::insert_rc::<::ferroui_base::media::text_formatting::ShapedBuffer>(result));
         Ok(())
     })
 }
@@ -80439,6 +81469,20 @@ pub unsafe extern "C" fn ferro_shaped_buffer_is_left_to_right(this: FerroHandle,
         crate::opaque::with::<::ferroui_base::media::text_formatting::ShapedBuffer, _>(this, |receiver| {
             let result = ::ferroui_base::media::text_formatting::ShapedBuffer::is_left_to_right(receiver);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::text_formatting::ShapedBuffer::text` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_shaped_buffer_text(this: FerroHandle, buffer: *mut u16, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::media::text_formatting::ShapedBuffer, _>(this, |receiver| {
+            let result = ::ferroui_base::media::text_formatting::ShapedBuffer::text(receiver);
+            buffer.copy(result.span())?;
             Ok(())
         })?;
         Ok(())
@@ -80711,6 +81755,19 @@ pub unsafe extern "C" fn ferro_text_characters_from_str(text: *const c_char, tex
     })
 }
 
+/// Calls `ferroui_base::media::text_formatting::TextCharacters::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_characters_new(text: *const u16, text_count: i64, text_run_properties: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let text = unsafe { shim::slice(text, text_count) }?;
+        let text_run_properties = crate::opaque::get_rc_dyn::<dyn ::ferroui_base::media::text_formatting::TextRunProperties>(text_run_properties)?;
+        let result = ::ferroui_base::media::text_formatting::TextCharacters::new(::ferroui_base::utilities::ReadOnlyMemory::from_slice(text), text_run_properties);
+        out.set(crate::opaque::insert::<::ferroui_base::media::text_formatting::TextCharacters>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::text_formatting::TextCharacters::run_properties` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_characters_run_properties(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -80948,6 +82005,20 @@ pub unsafe extern "C" fn ferro_text_layout_new(text: *const c_char, text_length:
     })
 }
 
+/// Calls `ferroui_base::media::text_formatting::TextLayout::from_utf16` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_layout_from_utf16(text: *const u16, text_count: i64, typeface: FerroHandle, options: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let text = unsafe { shim::slice(text, text_count) }?;
+        let typeface = crate::opaque::clone_value::<::ferroui_base::media::Typeface>(typeface)?;
+        let options = crate::opaque::clone_value::<::ferroui_base::media::text_formatting::TextLayoutOptions>(options)?;
+        let result = ::ferroui_base::media::text_formatting::TextLayout::from_utf16(::ferroui_base::utilities::ReadOnlyMemory::from_slice(text), typeface, options);
+        out.set(crate::opaque::insert::<::ferroui_base::media::text_formatting::TextLayout>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::text_formatting::TextLayout::from_text_source` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_layout_from_text_source(text_source: FerroHandle, paragraph_properties: FerroHandle, text_trimming: FerroHandle, max_width: f64, max_height: f64, max_lines: i32, text_run_cache: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -81041,6 +82112,20 @@ pub unsafe extern "C" fn ferro_text_layout_letter_spacing(this: FerroHandle, out
         crate::opaque::with::<::ferroui_base::media::text_formatting::TextLayout, _>(this, |receiver| {
             let result = ::ferroui_base::media::text_formatting::TextLayout::letter_spacing(receiver);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::text_formatting::TextLayout::text_lines` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_layout_text_lines(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::media::text_formatting::TextLayout, _>(this, |receiver| {
+            let result = ::ferroui_base::media::text_formatting::TextLayout::text_lines(receiver);
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::media::text_formatting::TextLine>(std::rc::Rc::clone(item))))?;
             Ok(())
         })?;
         Ok(())
@@ -81570,6 +82655,24 @@ pub extern "C" fn ferro_text_run_cache_restyle_later(this: FerroHandle) -> Ferro
     })
 }
 
+/// Calls `ferroui_base::media::text_formatting::TextRunCache::restyle` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_run_cache_restyle(this: FerroHandle, foreground: FerroHandle, decorations: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let foreground = crate::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::media::IBrush>(foreground)?;
+        crate::opaque::with::<::ferroui_base::media::text_formatting::TextRunCache, _>(this, |receiver| {
+            crate::opaque::optional_with::<::ferroui_base::media::TextDecorationCollection, _>(decorations, |decorations| {
+                let result = ::ferroui_base::media::text_formatting::TextRunCache::restyle(receiver, foreground.as_ref(), decorations);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::text_formatting::TextRunCache::retire` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_text_run_cache_retire(this: FerroHandle) -> FerroStatus {
@@ -81629,6 +82732,24 @@ pub unsafe extern "C" fn ferro_text_shaper_current(out: *mut FerroHandle) -> Fer
     })
 }
 
+/// Calls `ferroui_base::media::text_formatting::TextShaper::shape_text` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_shaper_shape_text(this: FerroHandle, text: *const u16, text_count: i64, options: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let text = unsafe { shim::slice(text, text_count) }?;
+        crate::opaque::with::<::ferroui_base::media::text_formatting::TextShaper, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::media::text_formatting::TextShaperOptions, _>(options, |options| {
+                let result = ::ferroui_base::media::text_formatting::TextShaper::shape_text(receiver, &::ferroui_base::utilities::ReadOnlyMemory::from_slice(text), options);
+                out.set(crate::opaque::insert_rc::<::ferroui_base::media::text_formatting::ShapedBuffer>(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::text_formatting::TextShaper::shape_str` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_shaper_shape_str(this: FerroHandle, text: *const c_char, text_length: i64, options: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -81639,6 +82760,27 @@ pub unsafe extern "C" fn ferro_text_shaper_shape_str(this: FerroHandle, text: *c
             crate::opaque::with::<::ferroui_base::media::text_formatting::TextShaperOptions, _>(options, |options| {
                 let result = ::ferroui_base::media::text_formatting::TextShaper::shape_str(receiver, text, options);
                 out.set(crate::opaque::insert_rc::<::ferroui_base::media::text_formatting::ShapedBuffer>(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::text_formatting::TextShaper::shape_edited_text` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_shaper_shape_edited_text(this: FerroHandle, previous: FerroHandle, text: *const u16, text_count: i64, options: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let text = unsafe { shim::slice(text, text_count) }?;
+        crate::opaque::with::<::ferroui_base::media::text_formatting::TextShaper, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::media::text_formatting::ShapedBuffer, _>(previous, |previous| {
+                crate::opaque::with::<::ferroui_base::media::text_formatting::TextShaperOptions, _>(options, |options| {
+                    let result = ::ferroui_base::media::text_formatting::TextShaper::shape_edited_text(receiver, previous, &::ferroui_base::utilities::ReadOnlyMemory::from_slice(text), options);
+                    out.set(crate::opaque::optional_insert_rc::<::ferroui_base::media::text_formatting::ShapedBuffer>(result));
+                    Ok(())
+                })?;
                 Ok(())
             })?;
             Ok(())
@@ -81695,6 +82837,21 @@ pub unsafe extern "C" fn ferro_text_shaper_options_bidi_level(this: FerroHandle,
         crate::opaque::with::<::ferroui_base::media::text_formatting::TextShaperOptions, _>(this, |receiver| {
             let result = ::ferroui_base::media::text_formatting::TextShaperOptions::bidi_level(receiver);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::text_formatting::TextShaperOptions::culture` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_shaper_options_culture(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::media::text_formatting::TextShaperOptions, _>(this, |receiver| {
+            let result = ::ferroui_base::media::text_formatting::TextShaperOptions::culture(receiver);
+            buffer.set_optional(result.as_ref().map(|locale| locale.to_string()).as_deref(), present)?;
             Ok(())
         })?;
         Ok(())
@@ -81960,6 +83117,19 @@ pub unsafe extern "C" fn ferro_text_trailing_word_ellipsis_new(ellipsis: *const 
         let text_run_properties = crate::opaque::get_rc_dyn::<dyn ::ferroui_base::media::text_formatting::TextRunProperties>(text_run_properties)?;
         let result = ::ferroui_base::media::text_formatting::TextTrailingWordEllipsis::new(ellipsis, width, text_run_properties, crate::enums::flow_direction_from(flow_direction)?);
         out.set(crate::opaque::insert::<::ferroui_base::media::text_formatting::TextTrailingWordEllipsis>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::text_formatting::UnshapedTextRun::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_unshaped_text_run_new(text: *const u16, text_count: i64, properties: FerroHandle, bidi_level: i8, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let text = unsafe { shim::slice(text, text_count) }?;
+        let properties = crate::opaque::get_rc_dyn::<dyn ::ferroui_base::media::text_formatting::TextRunProperties>(properties)?;
+        let result = ::ferroui_base::media::text_formatting::UnshapedTextRun::new(::ferroui_base::utilities::ReadOnlyMemory::from_slice(text), properties, bidi_level);
+        out.set(crate::opaque::insert::<::ferroui_base::media::text_formatting::UnshapedTextRun>(result));
         Ok(())
     })
 }
@@ -82373,6 +83543,44 @@ pub unsafe extern "C" fn ferro_font_feature_to_string(this: FerroHandle, buffer:
     })
 }
 
+/// Calls `ferroui_base::media::FontFeatureCollection::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_font_feature_collection_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::FontFeatureCollection::new();
+        out.set(crate::opaque::insert::<::ferroui_base::media::FontFeatureCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::FontFeatureCollection::from_items` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_font_feature_collection_from_items(font_features: *const FerroHandle, font_features_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let font_features = unsafe { shim::slice(font_features, font_features_count) }?.iter().map(|&h| crate::opaque::clone_value::<::ferroui_base::media::FontFeature>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_base::media::FontFeatureCollection::from_items(font_features);
+        out.set(crate::opaque::insert::<::ferroui_base::media::FontFeatureCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::FontFeatureCollection::parse` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_font_feature_collection_parse(s: *const c_char, s_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let s = unsafe { shim::text(s, s_length) }?;
+        let result = match ::ferroui_base::media::FontFeatureCollection::parse(s) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(crate::opaque::insert::<::ferroui_base::media::FontFeatureCollection>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::FontManager::FONT_COLLECTION_SCHEME` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_font_manager_font_collection_scheme(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -82531,6 +83739,24 @@ pub unsafe extern "C" fn ferro_font_manager_remove_font_collection(this: FerroHa
         let key = shim::parsed(unsafe { shim::text(key, key_length) }?)?;
         crate::opaque::with::<::ferroui_base::media::FontManager, _>(this, |receiver| {
             ::ferroui_base::media::FontManager::remove_font_collection(receiver, &key);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::FontManager::try_match_character` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_font_manager_try_match_character(this: FerroHandle, codepoint: i32, font_style: i32, font_weight: crate::FerroBaseFontWeight, font_stretch: i32, font_family: FerroHandle, has_culture: bool, culture: *const c_char, culture_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let culture = if has_culture { Some(shim::parsed(shim::tag(unsafe { shim::text(culture, culture_length) }?))?) } else { None };
+        crate::opaque::with::<::ferroui_base::media::FontManager, _>(this, |receiver| {
+            crate::opaque::optional_with::<::ferroui_base::media::FontFamily, _>(font_family, |font_family| {
+                let result = ::ferroui_base::media::FontManager::try_match_character(receiver, codepoint, crate::enums::font_style_from(font_style)?, font_weight.into_rust()?, crate::enums::font_stretch_from(font_stretch)?, font_family, culture.as_ref());
+                out.set(crate::opaque::optional_insert_value::<::ferroui_base::media::Typeface>(result));
+                Ok(())
+            })?;
             Ok(())
         })?;
         Ok(())
@@ -83253,6 +84479,36 @@ pub unsafe extern "C" fn ferro_glyph_info_list_count(this: FerroHandle, out: *mu
     })
 }
 
+/// Calls `ferroui_base::media::GlyphRun::from_glyph_indices` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_glyph_run_from_glyph_indices(glyph_typeface: FerroHandle, font_rendering_em_size: f64, characters: *const u16, characters_count: i64, glyph_indices: *const u16, glyph_indices_count: i64, has_baseline_origin: bool, baseline_origin: crate::FerroBasePoint, bidi_level: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let glyph_typeface = crate::opaque::get_rc::<::ferroui_base::media::GlyphTypeface>(glyph_typeface)?;
+        let characters = unsafe { shim::slice(characters, characters_count) }?;
+        let glyph_indices = unsafe { shim::slice(glyph_indices, glyph_indices_count) }?;
+        let baseline_origin = if has_baseline_origin { Some(baseline_origin.into_rust()?) } else { None };
+        let result = ::ferroui_base::media::GlyphRun::from_glyph_indices(glyph_typeface, font_rendering_em_size, ::ferroui_base::utilities::ReadOnlyMemory::from_slice(characters), glyph_indices, baseline_origin, bidi_level);
+        out.set(crate::opaque::insert_rc::<::ferroui_base::media::GlyphRun>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::GlyphRun::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_glyph_run_new(glyph_typeface: FerroHandle, font_rendering_em_size: f64, characters: *const u16, characters_count: i64, glyph_infos: FerroHandle, has_baseline_origin: bool, baseline_origin: crate::FerroBasePoint, bidi_level: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let glyph_typeface = crate::opaque::get_rc::<::ferroui_base::media::GlyphTypeface>(glyph_typeface)?;
+        let characters = unsafe { shim::slice(characters, characters_count) }?;
+        let glyph_infos = crate::opaque::clone_value::<::ferroui_base::media::GlyphInfoList>(glyph_infos)?;
+        let baseline_origin = if has_baseline_origin { Some(baseline_origin.into_rust()?) } else { None };
+        let result = ::ferroui_base::media::GlyphRun::new(glyph_typeface, font_rendering_em_size, ::ferroui_base::utilities::ReadOnlyMemory::from_slice(characters), glyph_infos, baseline_origin, bidi_level);
+        out.set(crate::opaque::insert_rc::<::ferroui_base::media::GlyphRun>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::GlyphRun::glyph_typeface` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_glyph_run_glyph_typeface(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -83361,6 +84617,33 @@ pub extern "C" fn ferro_glyph_run_set_baseline_origin(this: FerroHandle, value: 
     })
 }
 
+/// Calls `ferroui_base::media::GlyphRun::characters` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_glyph_run_characters(this: FerroHandle, buffer: *mut u16, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::media::GlyphRun, _>(this, |receiver| {
+            let result = ::ferroui_base::media::GlyphRun::characters(receiver);
+            buffer.copy(result.span())?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::GlyphRun::set_characters` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_glyph_run_set_characters(this: FerroHandle, value: *const u16, value_count: i64) -> FerroStatus {
+    shim::run(|| {
+        let value = unsafe { shim::slice(value, value_count) }?;
+        crate::opaque::with::<::ferroui_base::media::GlyphRun, _>(this, |receiver| {
+            ::ferroui_base::media::GlyphRun::set_characters(receiver, ::ferroui_base::utilities::ReadOnlyMemory::from_slice(value));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::GlyphRun::glyph_infos` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_glyph_run_glyph_infos(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -83382,6 +84665,62 @@ pub extern "C" fn ferro_glyph_run_set_glyph_infos(this: FerroHandle, value: Ferr
         let value = crate::opaque::clone_value::<::ferroui_base::media::GlyphInfoList>(value)?;
         crate::opaque::with::<::ferroui_base::media::GlyphRun, _>(this, |receiver| {
             ::ferroui_base::media::GlyphRun::set_glyph_infos(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::GlyphRun::from_glyphs` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_glyph_run_from_glyphs(glyph_typeface: FerroHandle, font_rendering_em_size: f64, characters: *const u16, characters_count: i64, glyph_infos: *const crate::FerroBaseGlyphInfo, glyph_infos_count: i64, has_baseline_origin: bool, baseline_origin: crate::FerroBasePoint, bidi_level: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let glyph_typeface = crate::opaque::get_rc::<::ferroui_base::media::GlyphTypeface>(glyph_typeface)?;
+        let characters = unsafe { shim::slice(characters, characters_count) }?;
+        let glyph_infos = unsafe { shim::slice(glyph_infos, glyph_infos_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let baseline_origin = if has_baseline_origin { Some(baseline_origin.into_rust()?) } else { None };
+        let result = ::ferroui_base::media::GlyphRun::from_glyphs(glyph_typeface, font_rendering_em_size, ::ferroui_base::utilities::ReadOnlyMemory::from_slice(characters), &glyph_infos, baseline_origin, bidi_level);
+        out.set(crate::opaque::insert_rc::<::ferroui_base::media::GlyphRun>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::GlyphRun::glyph_list` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_glyph_run_glyph_list(this: FerroHandle, buffer: *mut crate::FerroBaseGlyphInfo, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::media::GlyphRun, _>(this, |receiver| {
+            let result = ::ferroui_base::media::GlyphRun::glyph_list(receiver);
+            buffer.set(result.iter().map(crate::FerroBaseGlyphInfo::from_rust))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::GlyphRun::glyph_list` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_glyph_run_glyph_list_view(this: FerroHandle, out: *mut crate::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::GlyphRun, _>(this, |receiver| {
+            let result = ::ferroui_base::media::GlyphRun::glyph_list(receiver);
+            crate::memory::view(result.iter().map(crate::FerroBaseGlyphInfo::from_rust).collect::<Vec<_>>(), out)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::GlyphRun::set_glyph_list` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_glyph_run_set_glyph_list(this: FerroHandle, value: *const crate::FerroBaseGlyphInfo, value_count: i64) -> FerroStatus {
+    shim::run(|| {
+        let value = unsafe { shim::slice(value, value_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        crate::opaque::with::<::ferroui_base::media::GlyphRun, _>(this, |receiver| {
+            ::ferroui_base::media::GlyphRun::set_glyph_list(receiver, &value);
             Ok(())
         })?;
         Ok(())
@@ -83888,6 +85227,21 @@ pub unsafe extern "C" fn ferro_glyph_typeface_supported_unicode_range(this: Ferr
     })
 }
 
+/// Calls `ferroui_base::media::GlyphTypeface::declares_language_coverage` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_glyph_typeface_declares_language_coverage(this: FerroHandle, has_culture: bool, culture: *const c_char, culture_length: i64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let culture = if has_culture { Some(shim::parsed(shim::tag(unsafe { shim::text(culture, culture_length) }?))?) } else { None };
+        crate::opaque::with::<::ferroui_base::media::GlyphTypeface, _>(this, |receiver| {
+            let result = ::ferroui_base::media::GlyphTypeface::declares_language_coverage(receiver, culture.as_ref());
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::GlyphTypeface::supports_script` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_glyph_typeface_supports_script(this: FerroHandle, script: i32, out: *mut bool) -> FerroStatus {
@@ -84277,6 +85631,44 @@ pub extern "C" fn ferro_text_decoration_set_stroke_offset_unit(object: FerroHand
     shim::run(|| {
         let receiver = shim::object::<::ferroui_base::media::TextDecoration>(object)?;
         ::ferroui_base::media::TextDecoration::set_stroke_offset_unit(&receiver, crate::enums::text_decoration_unit_from(value)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::TextDecorationCollection::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_decoration_collection_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::TextDecorationCollection::new();
+        out.set(crate::opaque::insert::<::ferroui_base::media::TextDecorationCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::TextDecorationCollection::from_items` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_decoration_collection_from_items(text_decorations: *const FerroHandle, text_decorations_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let text_decorations = unsafe { shim::slice(text_decorations, text_decorations_count) }?.iter().map(|&h| shim::object::<::ferroui_base::media::TextDecoration>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_base::media::TextDecorationCollection::from_items(text_decorations);
+        out.set(crate::opaque::insert::<::ferroui_base::media::TextDecorationCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::TextDecorationCollection::parse` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_decoration_collection_parse(s: *const c_char, s_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let s = unsafe { shim::text(s, s_length) }?;
+        let result = match ::ferroui_base::media::TextDecorationCollection::parse(s) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(crate::opaque::insert::<::ferroui_base::media::TextDecorationCollection>(result));
         Ok(())
     })
 }
@@ -85076,6 +86468,21 @@ pub unsafe extern "C" fn ferro_formatted_text_greatest_multiplier_of_em(out: *mu
     })
 }
 
+/// Calls `ferroui_base::media::FormattedText::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_formatted_text_new(text_to_format: *const c_char, text_to_format_length: i64, culture: *const c_char, culture_length: i64, flow_direction: i32, typeface: FerroHandle, em_size: f64, foreground: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let text_to_format = unsafe { shim::text(text_to_format, text_to_format_length) }?;
+        let culture = shim::parsed(shim::tag(unsafe { shim::text(culture, culture_length) }?))?;
+        let typeface = crate::opaque::clone_value::<::ferroui_base::media::Typeface>(typeface)?;
+        let foreground = crate::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::media::IBrush>(foreground)?;
+        let result = ::ferroui_base::media::FormattedText::new(text_to_format, culture, crate::enums::flow_direction_from(flow_direction)?, typeface, em_size, foreground);
+        out.set(crate::opaque::insert::<::ferroui_base::media::FormattedText>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::FormattedText::set_foreground_brush` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_formatted_text_set_foreground_brush(this: FerroHandle, foreground_brush: FerroHandle) -> FerroStatus {
@@ -85096,6 +86503,32 @@ pub extern "C" fn ferro_formatted_text_set_foreground_brush_range(this: FerroHan
         let foreground_brush = crate::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::media::IBrush>(foreground_brush)?;
         crate::opaque::with::<::ferroui_base::media::FormattedText, _>(this, |receiver| {
             ::ferroui_base::media::FormattedText::set_foreground_brush_range(receiver, foreground_brush, start_index, count);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::FormattedText::set_font_features` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_formatted_text_set_font_features(this: FerroHandle, font_features: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let font_features = crate::opaque::optional_clone_value::<::ferroui_base::media::FontFeatureCollection>(font_features)?;
+        crate::opaque::with::<::ferroui_base::media::FormattedText, _>(this, |receiver| {
+            ::ferroui_base::media::FormattedText::set_font_features(receiver, font_features);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::FormattedText::set_font_features_range` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_formatted_text_set_font_features_range(this: FerroHandle, font_features: FerroHandle, start_index: i32, count: i32) -> FerroStatus {
+    shim::run(|| {
+        let font_features = crate::opaque::optional_clone_value::<::ferroui_base::media::FontFeatureCollection>(font_features)?;
+        crate::opaque::with::<::ferroui_base::media::FormattedText, _>(this, |receiver| {
+            ::ferroui_base::media::FormattedText::set_font_features_range(receiver, font_features, start_index, count);
             Ok(())
         })?;
         Ok(())
@@ -85178,6 +86611,32 @@ pub extern "C" fn ferro_formatted_text_set_font_size_range(this: FerroHandle, em
     })
 }
 
+/// Calls `ferroui_base::media::FormattedText::set_culture` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_formatted_text_set_culture(this: FerroHandle, culture: *const c_char, culture_length: i64) -> FerroStatus {
+    shim::run(|| {
+        let culture = shim::parsed(shim::tag(unsafe { shim::text(culture, culture_length) }?))?;
+        crate::opaque::with::<::ferroui_base::media::FormattedText, _>(this, |receiver| {
+            ::ferroui_base::media::FormattedText::set_culture(receiver, culture);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::FormattedText::set_culture_range` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_formatted_text_set_culture_range(this: FerroHandle, culture: *const c_char, culture_length: i64, start_index: i32, count: i32) -> FerroStatus {
+    shim::run(|| {
+        let culture = shim::parsed(shim::tag(unsafe { shim::text(culture, culture_length) }?))?;
+        crate::opaque::with::<::ferroui_base::media::FormattedText, _>(this, |receiver| {
+            ::ferroui_base::media::FormattedText::set_culture_range(receiver, culture, start_index, count);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::FormattedText::set_font_weight` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_formatted_text_set_font_weight(this: FerroHandle, weight: crate::FerroBaseFontWeight) -> FerroStatus {
@@ -85246,6 +86705,32 @@ pub extern "C" fn ferro_formatted_text_set_font_typeface_range(this: FerroHandle
         let typeface = crate::opaque::clone_value::<::ferroui_base::media::Typeface>(typeface)?;
         crate::opaque::with::<::ferroui_base::media::FormattedText, _>(this, |receiver| {
             ::ferroui_base::media::FormattedText::set_font_typeface_range(receiver, typeface, start_index, count);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::FormattedText::set_text_decorations` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_formatted_text_set_text_decorations(this: FerroHandle, text_decorations: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let text_decorations = crate::opaque::clone_value::<::ferroui_base::media::TextDecorationCollection>(text_decorations)?;
+        crate::opaque::with::<::ferroui_base::media::FormattedText, _>(this, |receiver| {
+            ::ferroui_base::media::FormattedText::set_text_decorations(receiver, text_decorations);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::FormattedText::set_text_decorations_range` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_formatted_text_set_text_decorations_range(this: FerroHandle, text_decorations: FerroHandle, start_index: i32, count: i32) -> FerroStatus {
+    shim::run(|| {
+        let text_decorations = crate::opaque::clone_value::<::ferroui_base::media::TextDecorationCollection>(text_decorations)?;
+        crate::opaque::with::<::ferroui_base::media::FormattedText, _>(this, |receiver| {
+            ::ferroui_base::media::FormattedText::set_text_decorations_range(receiver, text_decorations, start_index, count);
             Ok(())
         })?;
         Ok(())
@@ -96012,6 +97497,20 @@ pub unsafe extern "C" fn ferro_implicit_animation_collection_set(this: FerroHand
     })
 }
 
+/// Calls `ferroui_base::rendering::composition::animations::ImplicitAnimationCollection::values` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_implicit_animation_collection_values(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::animations::ImplicitAnimationCollection, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::animations::ImplicitAnimationCollection::values(receiver);
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::rendering::composition::animations::ICompositionAnimationBase>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::composition::animations::ImplicitAnimationCollection::size` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_implicit_animation_collection_size(this: FerroHandle, out: *mut u32) -> FerroStatus {
@@ -97527,6 +99026,20 @@ pub unsafe extern "C" fn ferro_server_composition_gradient_brush_new(out: *mut F
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::rendering::composition::brushes::ServerCompositionGradientBrush::new();
         out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::brushes::ServerCompositionGradientBrush>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::brushes::ServerCompositionGradientBrush::gradient_stops` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_server_composition_gradient_brush_gradient_stops(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::brushes::ServerCompositionGradientBrush, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::brushes::ServerCompositionGradientBrush::gradient_stops(receiver);
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::media::IGradientStop>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -119859,6 +121372,20 @@ pub unsafe extern "C" fn ferro_server_composition_shape_collection_new(composito
     })
 }
 
+/// Calls `ferroui_base::rendering::composition::server::ServerCompositionShapeCollection::shapes` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_server_composition_shape_collection_shapes(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerCompositionShapeCollection, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::server::ServerCompositionShapeCollection::shapes(receiver);
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::rendering::composition::server::IServerObject>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::composition::server::ServerCompositionShapeCollection::count` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_server_composition_shape_collection_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
@@ -122059,6 +123586,20 @@ pub unsafe extern "C" fn ferro_server_shape_visual_new(out: *mut FerroHandle) ->
     })
 }
 
+/// Calls `ferroui_base::rendering::composition::server::ServerShapeVisual::shapes` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_server_shape_visual_shapes(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerShapeVisual, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::server::ServerShapeVisual::shapes(receiver);
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::rendering::composition::server::IServerObject>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::composition::server::ServerShapeVisual::view_box_mapping` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_server_shape_visual_view_box_mapping(this: FerroHandle, size: crate::FerroBaseVector, out: *mut crate::FerroBaseViewBoxMapping, present: *mut bool) -> FerroStatus {
@@ -122503,6 +124044,20 @@ pub unsafe extern "C" fn ferro_server_composition_simple_gradient_brush_new(out:
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::rendering::composition::server::ServerCompositionSimpleGradientBrush::new();
         out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerCompositionSimpleGradientBrush>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::server::ServerCompositionSimpleGradientBrush::gradient_stops` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_server_composition_simple_gradient_brush_gradient_stops(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerCompositionSimpleGradientBrush, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::server::ServerCompositionSimpleGradientBrush::gradient_stops(receiver);
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::media::IGradientStop>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -122954,6 +124509,20 @@ pub unsafe extern "C" fn ferro_server_list_new(out: *mut FerroHandle) -> FerroSt
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::rendering::composition::server::ServerList::new();
         out.set(crate::opaque::insert::<::ferroui_base::rendering::composition::server::ServerList>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::server::ServerList::list` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_server_list_list(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerList, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::server::ServerList::list(receiver);
+            buffer.set(result.iter().map(|item| crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::rendering::composition::server::IServerObject>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -135859,6 +137428,18 @@ pub unsafe extern "C" fn ferro_culture_info_invariant_culture(out: *mut FerroHan
     })
 }
 
+/// Calls `ferroui_base::utilities::CultureInfo::from_locale` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_culture_info_from_locale(locale: *const c_char, locale_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let locale = shim::parsed(shim::tag(unsafe { shim::text(locale, locale_length) }?))?;
+        let result = ::ferroui_base::utilities::CultureInfo::from_locale(locale);
+        out.set(crate::opaque::insert::<::ferroui_base::utilities::CultureInfo>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::utilities::CultureInfo::get_culture_info` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_culture_info_get_culture_info(name: *const c_char, name_length: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -135901,6 +137482,20 @@ pub unsafe extern "C" fn ferro_culture_info_get_cultures(types: i32, buffer: *mu
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_base::utilities::CultureInfo::get_cultures(crate::enums::culture_types_from(types)?);
         buffer.set(result.into_iter().map(crate::opaque::insert::<::ferroui_base::utilities::CultureInfo>))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::utilities::CultureInfo::locale` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_culture_info_locale(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::utilities::CultureInfo, _>(this, |receiver| {
+            let result = ::ferroui_base::utilities::CultureInfo::locale(receiver);
+            buffer.set(&result.to_string())?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -144899,6 +146494,74 @@ pub unsafe extern "C" fn ferro_geometry_collection_value_default(out: *mut Ferro
     })
 }
 
+/// Calls `ferroui_base::media::GradientStops::value_equals` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gradient_stops_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::GradientStops, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::media::GradientStops, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::PathFigures::value_equals` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_path_figures_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::PathFigures, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::media::PathFigures, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::PathSegments::value_equals` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_path_segments_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::PathSegments, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::media::PathSegments, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::Points::value_equals` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_points_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::Points, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::media::Points, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::RenderOptions::value_equals` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_render_options_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -144937,6 +146600,40 @@ pub unsafe extern "C" fn ferro_render_options_value_default(out: *mut FerroHandl
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
         out.set(crate::opaque::insert_value::<::ferroui_base::media::RenderOptions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::Transforms::value_equals` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transforms_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::Transforms, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::media::Transforms, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::DrawingCollection::value_equals` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drawing_collection_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::DrawingCollection, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::media::DrawingCollection, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -145542,6 +147239,23 @@ pub unsafe extern "C" fn ferro_font_feature_value_default(out: *mut FerroHandle)
     })
 }
 
+/// Calls `ferroui_base::media::FontFeatureCollection::value_equals` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_font_feature_collection_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::FontFeatureCollection, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::media::FontFeatureCollection, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::FontManager::value_equals` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_font_manager_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -145695,6 +147409,23 @@ pub unsafe extern "C" fn ferro_glyph_drawing_options_value_default(out: *mut Fer
         let out = unsafe { shim::out(out) }?;
         let result = ::std::default::Default::default();
         out.set(crate::opaque::insert_value::<::ferroui_base::media::GlyphDrawingOptions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::TextDecorationCollection::value_equals` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_decoration_collection_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::TextDecorationCollection, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::media::TextDecorationCollection, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
         Ok(())
     })
 }

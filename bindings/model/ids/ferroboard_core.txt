@@ -1176,3 +1176,4 @@
 1175	method ferroboard_core::text::SuggestionValues::value_hash
 1176	method ferroboard_core::text::Suggestion::value_equals
 1177	method ferroboard_core::text::Suggestion::value_hash
+1178	method ferroboard_core::layouts::KeyboardResources::composers

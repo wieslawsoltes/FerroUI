@@ -571,6 +571,20 @@ pub unsafe extern "C" fn ferro_reactive_composite_disposable_contains(this: Ferr
     })
 }
 
+/// Calls `ferroui_reactive::disposables::CompositeDisposable::to_vec` (generated; see `include/ferroui_reactive.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_composite_disposable_to_vec(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactive::disposables::CompositeDisposable, _>(this, |receiver| {
+            let result = ::ferroui_reactive::disposables::CompositeDisposable::to_vec(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_reactive::disposables::CompositeDisposable::is_read_only` (generated; see `include/ferroui_reactive.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_reactive_composite_disposable_is_read_only(this: FerroHandle, out: *mut bool) -> FerroStatus {

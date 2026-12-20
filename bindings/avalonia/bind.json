@@ -1,5 +1,5 @@
 {
-  "about": "What the binder of FerroUI.Avalonia cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body. owned: types of which each instance owns a handle of FerroUI. inline: classes whose instances have a small struct of FerroUI in them. asked: classes of the property system whose methods and computed members are calls. handles: how the handle of an object is found that may be one of .NET. made: how the object of a handle is made. converters: what a converter from text makes where its name does not say it. calls: functions the handwritten code of an assembly calls. kernel: functions the runtime itself calls.",
+  "about": "What the binder of FerroUI.Avalonia cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body. owned: types of which each instance owns a handle of FerroUI. inline: classes whose instances have a small struct of FerroUI in them. asked: classes of the property system whose methods and computed members are calls. handles: how the handle of an object is found that may be one of .NET. made: how the object of a handle is made. temporary: the call that makes the object a value stands for, for one call. texts: types that cross as their text. converters: what a converter from text makes where its name does not say it. calls: functions the handwritten code of an assembly calls. kernel: functions the runtime itself calls.",
   "members": {
     "Avalonia.Media.Color.ToHsl(Byte,Byte,Byte,Byte)": "rgb_to_hsl",
     "Avalonia.Media.Color.ToHsv(Byte,Byte,Byte,Byte)": "rgb_to_hsv",
@@ -9,7 +9,9 @@
     "Avalonia.Media.HsvColor.ToRgb(Double,Double,Double,Double)": "hsv_to_rgb",
     "Avalonia.RoundedRect.new(Rect&,CornerRadius&)": "from_corner_radius",
     "Avalonia.Input.KeyGesture.Matches(KeyEventArgs)": "matches_key",
-    "Avalonia.Media.FontFamily.Default()": "default_family"
+    "Avalonia.Media.FontFamily.Default()": "default_family",
+    "Avalonia.Media.GlyphRun.GlyphInfos()": "glyph_list",
+    "Avalonia.Media.Fonts.Tables.Cmap.CharacterToGlyphMap.Item(Int32)": "get_glyph"
   },
   "net": {
     "Avalonia.Size.new(Vector2)": "{ _width = vector2.X; _height = vector2.Y; }",
@@ -21,7 +23,8 @@
     "Avalonia.Styling.ThemeVariant.op_Explicit(PlatformThemeVariant)": "=> themeVariant == global::Avalonia.Platform.PlatformThemeVariant.Dark ? Dark : Light;",
     "Avalonia.Styling.ThemeVariant.op_Explicit(ThemeVariant)": "{ for (; themeVariant is not null; themeVariant = themeVariant.InheritVariant) if (themeVariant == Dark || themeVariant == Light) return themeVariant == Dark ? global::Avalonia.Platform.PlatformThemeVariant.Dark : global::Avalonia.Platform.PlatformThemeVariant.Light; return null; }",
     "Avalonia.Media.FontFamily.FamilyTypefaces()": "=> [];",
-    "Avalonia.Input.PointerPointProperties.new()": ": this(default, default) { }"
+    "Avalonia.Input.PointerPointProperties.new()": ": this(default, default) { }",
+    "Avalonia.Media.FormattedText.Trimming()": "=> _ferro.Kept(7) as global::Avalonia.Media.TextTrimming ?? global::Avalonia.Media.TextTrimming.WordEllipsis;"
   },
   "owned": [
     "Avalonia.Media.BoxShadows",
@@ -31,7 +34,11 @@
     "Avalonia.Media.Transformation.TransformOperations+Builder",
     "Avalonia.Media.FontFamily",
     "Avalonia.Media.Fonts.FamilyNameCollection",
-    "Avalonia.Media.Fonts.FontFamilyKey"
+    "Avalonia.Media.Fonts.FontFamilyKey",
+    "Avalonia.Media.FormattedText",
+    "Avalonia.Media.GlyphRun",
+    "Avalonia.Media.GlyphTypeface",
+    "Avalonia.Media.Fonts.Tables.Cmap.CharacterToGlyphMap"
   ],
   "inline": [
     "Avalonia.Input.KeyGesture",
@@ -98,13 +105,25 @@
     "Avalonia.Media.Geometry": "global::Avalonia.Media.StreamGeometry.Of({0})",
     "Avalonia.Media.StreamGeometry": "global::Avalonia.Media.StreamGeometry.Of({0})"
   },
+  "temporary": {
+    "Avalonia.Media.Typeface": "ferro_typeface_with_style(({0}.FontFamily ?? global::Avalonia.Media.FontFamily.Default).FerroHandle, (int){0}.Style, (int){0}.Weight, (int){0}.Stretch, {1})|{0}.FontFamily"
+  },
+  "texts": {
+    "Avalonia.Media.TextTrimming": "ferro_base_text_trimming_named|{0}.ToString()",
+    "Avalonia.Media.FontFeatureCollection": "ferro_font_feature_collection_parse|string.Join(\",\", {0})"
+  },
   "converters": {
     "Avalonia.Media.TransformConverter": "Avalonia.Media.Transformation.TransformOperations",
     "Avalonia.Markup.Xaml.Converters.FontFamilyTypeConverter": "Avalonia.Media.FontFamily"
   },
   "calls": {
     "Avalonia.Base": [
-      "ferro_path_command_numbers_view"
+      "ferro_path_command_numbers_view",
+      "ferro_font_manager_current",
+      "ferro_font_manager_try_get_glyph_typeface",
+      "ferro_font_manager_try_match_character",
+      "ferro_typeface_font_family",
+      "ferro_typeface_with_style"
     ],
     "Avalonia.Controls": [
       "ferro_managed_popup_positioner_place_by_value",

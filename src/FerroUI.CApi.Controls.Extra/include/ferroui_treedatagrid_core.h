@@ -56,6 +56,10 @@ FerroStatus ferro_i_tree_data_grid_source_column_count(FerroHandle this, int64_t
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_tree_data_grid_source_column(FerroHandle this, int64_t index, FerroHandle* out);
 
+// Calls `ferroui_treedatagrid_core::ITreeDataGridSource::columns_untyped`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_tree_data_grid_source_columns_untyped(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_treedatagrid_core::ITreeDataGridSource::rows`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_tree_data_grid_source_rows(FerroHandle this, FerroHandle* out);
@@ -263,6 +267,10 @@ FerroStatus ferro_i_rows_row_index_to_model_index(FerroHandle this, int32_t row_
 // Calls `ferroui_treedatagrid_core::models::IRows::remove_collection_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_rows_remove_collection_changed(FerroHandle this, uint64_t token);
+
+// Calls `ferroui_treedatagrid_core::models::IRows::to_vec`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_rows_to_vec(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_treedatagrid_core::selection::ITreeDataGridSelection::row_selection_model`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

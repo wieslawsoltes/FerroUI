@@ -516,6 +516,18 @@ pub unsafe extern "C" fn ferro_i_creates_observable_for_property_get_affinity_fo
     })
 }
 
+/// Calls `ferroui_reactiveui::observers_for_property` (generated; see `include/ferroui_reactiveui.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_reactiveui_observers_for_property(buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        let result = ::ferroui_reactiveui::observers_for_property();
+        buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_reactiveui::ICreatesObservableForProperty>(std::rc::Rc::clone(item))))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_reactiveui::IThreadAffineSequencer::check_access` (generated; see `include/ferroui_reactiveui.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_thread_affine_sequencer_check_access(this: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -1299,6 +1311,20 @@ pub unsafe extern "C" fn ferro_binding_fallback_converter_registry_try_get_conve
     })
 }
 
+/// Calls `ferroui_reactiveui::BindingFallbackConverterRegistry::get_all_converters` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_binding_fallback_converter_registry_get_all_converters(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::BindingFallbackConverterRegistry, _>(this, |receiver| {
+            let result = ::ferroui_reactiveui::BindingFallbackConverterRegistry::get_all_converters(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_reactiveui::IBindingFallbackConverter>(std::rc::Rc::clone(item))))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_reactiveui::BindingTypeConverterRegistry::new` (generated; see `include/ferroui_reactiveui.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_binding_type_converter_registry_new(out: *mut FerroHandle) -> FerroStatus {
@@ -1333,6 +1359,20 @@ pub unsafe extern "C" fn ferro_binding_type_converter_registry_try_get_converter
         ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::BindingTypeConverterRegistry, _>(this, |receiver| {
             let result = ::ferroui_reactiveui::BindingTypeConverterRegistry::try_get_converter(receiver, from_type, to_type);
             out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_reactiveui::IBindingTypeConverter>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::BindingTypeConverterRegistry::get_all_converters` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_binding_type_converter_registry_get_all_converters(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::BindingTypeConverterRegistry, _>(this, |receiver| {
+            let result = ::ferroui_reactiveui::BindingTypeConverterRegistry::get_all_converters(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_reactiveui::IBindingTypeConverter>(std::rc::Rc::clone(item))))?;
             Ok(())
         })?;
         Ok(())
@@ -1483,6 +1523,20 @@ pub unsafe extern "C" fn ferro_set_method_binding_converter_registry_try_get_con
         ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::SetMethodBindingConverterRegistry, _>(this, |receiver| {
             let result = ::ferroui_reactiveui::SetMethodBindingConverterRegistry::try_get_converter(receiver, from_type, to_type);
             out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_reactiveui::ISetMethodBindingConverter>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::SetMethodBindingConverterRegistry::get_all_converters` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_set_method_binding_converter_registry_get_all_converters(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::SetMethodBindingConverterRegistry, _>(this, |receiver| {
+            let result = ::ferroui_reactiveui::SetMethodBindingConverterRegistry::get_all_converters(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_reactiveui::ISetMethodBindingConverter>(std::rc::Rc::clone(item))))?;
             Ok(())
         })?;
         Ok(())
