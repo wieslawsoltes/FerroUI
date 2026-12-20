@@ -11,7 +11,13 @@
 // parameters of the framework function it calls.
 #![allow(clippy::missing_safety_doc, clippy::too_many_arguments)]
 
+#[cfg(not(selected_functions))]
 mod generated;
+// Those a library calls (`build.rs`).
+#[cfg(selected_functions)]
+mod generated {
+    include!(concat!(env!("OUT_DIR"), "/generated.rs"));
+}
 pub use generated::*;
 
 #[cfg(test)]
