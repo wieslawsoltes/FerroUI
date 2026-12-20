@@ -16,149 +16,6 @@ using FerroUI.Avalonia.Interop;
 
 namespace Avalonia
 {
-    public readonly partial struct RelativePoint
-    {
-        public static readonly RelativePoint TopLeft = new(0, 0, RelativeUnit.Relative);
-        public static readonly RelativePoint Center = new(0.5, 0.5, RelativeUnit.Relative);
-        public static readonly RelativePoint BottomRight = new(1, 1, RelativeUnit.Relative);
-
-        private readonly Point _point;
-        private readonly RelativeUnit _unit;
-
-        public RelativePoint(Point point, RelativeUnit unit)
-        {
-            _point = point;
-            _unit = unit;
-        }
-
-        public RelativePoint(double x, double y, RelativeUnit unit)
-        {
-            _point = new Point(x, y);
-            _unit = unit;
-        }
-
-        public Point Point => _point;
-        public RelativeUnit Unit => _unit;
-
-        public Point ToPixels(Size size) => _unit == RelativeUnit.Absolute
-            ? _point
-            : new Point(_point.X * size.Width, _point.Y * size.Height);
-
-        public Point ToPixels(Rect rect) => _unit == RelativeUnit.Absolute
-            ? _point
-            : new Point(rect.X + _point.X * rect.Width, rect.Y + _point.Y * rect.Height);
-
-        public static RelativePoint Parse(string s)
-        {
-            var parts = s.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length != 2) throw new FormatException($"Invalid RelativePoint: '{s}'");
-            bool rel = parts[0].EndsWith('%') || parts[1].EndsWith('%');
-            double ParseCoord(string p) => p.EndsWith('%')
-                ? double.Parse(p[..^1], CultureInfo.InvariantCulture) / 100.0
-                : double.Parse(p, CultureInfo.InvariantCulture);
-            return new RelativePoint(ParseCoord(parts[0]), ParseCoord(parts[1]), rel ? RelativeUnit.Relative : RelativeUnit.Absolute);
-        }
-
-        public bool Equals(RelativePoint p) => _point.Equals(p._point) && _unit == p._unit;
-        public override bool Equals(object? obj) => obj is RelativePoint rp && Equals(rp);
-        public override int GetHashCode() => HashCode.Combine(_point, _unit);
-        public override string ToString() => _unit == RelativeUnit.Relative
-            ? string.Format(CultureInfo.InvariantCulture, "{0}%, {1}%", _point.X * 100.0, _point.Y * 100.0)
-            : _point.ToString();
-        public static bool operator ==(RelativePoint left, RelativePoint right) => left.Equals(right);
-        public static bool operator !=(RelativePoint left, RelativePoint right) => !left.Equals(right);
-    }
-
-    public partial struct RoundedRect
-    {
-        private readonly Rect _rect;
-        private readonly Vector _tl, _tr, _br, _bl;
-
-        public RoundedRect(Rect rect) : this(rect, default(Vector), default(Vector), default(Vector), default(Vector)) { }
-        public RoundedRect(Rect rect, Vector radii) : this(rect, radii, radii, radii, radii) { }
-        public RoundedRect(Rect rect, double radius) : this(rect, new Vector(radius, radius)) { }
-        public RoundedRect(in Rect bounds, in CornerRadius radius)
-            : this(bounds, new Vector(radius.TopLeft, radius.TopLeft), new Vector(radius.TopRight, radius.TopRight),
-                   new Vector(radius.BottomRight, radius.BottomRight), new Vector(radius.BottomLeft, radius.BottomLeft)) { }
-        public RoundedRect(Rect rect, double radiusX, double radiusY) : this(rect, new Vector(radiusX, radiusY)) { }
-        public RoundedRect(Rect rect, double radiusTopLeft, double radiusTopRight, double radiusBottomRight, double radiusBottomLeft)
-            : this(rect, new Vector(radiusTopLeft, radiusTopLeft), new Vector(radiusTopRight, radiusTopRight),
-                   new Vector(radiusBottomRight, radiusBottomRight), new Vector(radiusBottomLeft, radiusBottomLeft)) { }
-        public RoundedRect(Rect rect, Vector radiiTopLeft, Vector radiiTopRight, Vector radiiBottomRight, Vector radiiBottomLeft)
-        {
-            _rect = rect;
-            _tl = radiiTopLeft;
-            _tr = radiiTopRight;
-            _br = radiiBottomRight;
-            _bl = radiiBottomLeft;
-        }
-
-        public Rect Rect => _rect;
-        public Vector RadiiTopLeft => _tl;
-        public Vector RadiiTopRight => _tr;
-        public Vector RadiiBottomRight => _br;
-        public Vector RadiiBottomLeft => _bl;
-        public bool IsRounded => _tl != default || _tr != default || _br != default || _bl != default;
-        public bool IsUniform => _tl == _tr && _tl == _br && _tl == _bl;
-
-        private static bool IsOutsideCorner(double dx, double dy, double radius)
-            => dx < 0 && dy < 0 && (dx * dx + dy * dy > radius * radius);
-
-        public bool ContainsExclusive(Point p)
-        {
-            if (!_rect.ContainsExclusive(p))
-                return false;
-
-            double scaleFactor = 1.0;
-            if (_rect.Width > 0)
-            {
-                double radiiWidth = Math.Max(_tl.X + _tr.X, _bl.X + _br.X);
-                if (radiiWidth > _rect.Width)
-                    scaleFactor = Math.Min(scaleFactor, _rect.Width / radiiWidth);
-            }
-            if (_rect.Height > 0)
-            {
-                double radiiHeight = Math.Max(_tl.Y + _bl.Y, _tr.Y + _br.Y);
-                if (radiiHeight > _rect.Height)
-                    scaleFactor = Math.Min(scaleFactor, _rect.Height / radiiHeight);
-            }
-
-            p = new Point(p.X - _rect.X, p.Y - _rect.Y);
-
-            double radius = Math.Min(_tl.X, _tl.Y) * scaleFactor;
-            if (IsOutsideCorner(p.X - radius, p.Y - radius, radius)) return false;
-
-            radius = Math.Min(_tr.X, _tr.Y) * scaleFactor;
-            if (IsOutsideCorner(_rect.Width - radius - p.X, p.Y - radius, radius)) return false;
-
-            radius = Math.Min(_br.X, _br.Y) * scaleFactor;
-            if (IsOutsideCorner(_rect.Width - radius - p.X, _rect.Height - radius - p.Y, radius)) return false;
-
-            radius = Math.Min(_bl.X, _bl.Y) * scaleFactor;
-            if (IsOutsideCorner(p.X - radius, _rect.Height - radius - p.Y, radius)) return false;
-
-            return true;
-        }
-        public RoundedRect Deflate(double dx, double dy) => new(
-            _rect.Deflate(new Thickness(dx, dy)),
-            new Vector(Math.Max(0, _tl.X - dx), Math.Max(0, _tl.Y - dy)),
-            new Vector(Math.Max(0, _tr.X - dx), Math.Max(0, _tr.Y - dy)),
-            new Vector(Math.Max(0, _br.X - dx), Math.Max(0, _br.Y - dy)),
-            new Vector(Math.Max(0, _bl.X - dx), Math.Max(0, _bl.Y - dy)));
-        public RoundedRect Inflate(double dx, double dy) => new(
-            _rect.Inflate(new Thickness(dx, dy)),
-            new Vector(Math.Max(0, _tl.X + dx), Math.Max(0, _tl.Y + dy)),
-            new Vector(Math.Max(0, _tr.X + dx), Math.Max(0, _tr.Y + dy)),
-            new Vector(Math.Max(0, _br.X + dx), Math.Max(0, _br.Y + dy)),
-            new Vector(Math.Max(0, _bl.X + dx), Math.Max(0, _bl.Y + dy)));
-
-        public bool Equals(RoundedRect other) => _rect.Equals(other._rect) && _tl == other._tl && _tr == other._tr && _br == other._br && _bl == other._bl;
-        public override bool Equals(object? obj) => obj is RoundedRect r && Equals(r);
-        public override int GetHashCode() => HashCode.Combine(_rect, _tl, _tr, _br, _bl);
-        public static bool operator ==(RoundedRect left, RoundedRect right) => left.Equals(right);
-        public static bool operator !=(RoundedRect left, RoundedRect right) => !left.Equals(right);
-        public static implicit operator RoundedRect(Rect r) => new(r);
-    }
 
     public partial class VisualTreeAttachmentEventArgs
     {
@@ -266,112 +123,6 @@ namespace Avalonia.Platform
 
 namespace Avalonia.Media
 {
-    public partial struct BoxShadow
-    {
-        public double OffsetX { get; set; }
-        public double OffsetY { get; set; }
-        public double Blur { get; set; }
-        public double Spread { get; set; }
-        public Color Color { get; set; }
-        public bool IsInset { get; set; }
-
-        public bool Equals(in BoxShadow other) =>
-            OffsetX.Equals(other.OffsetX) && OffsetY.Equals(other.OffsetY) &&
-            Blur.Equals(other.Blur) && Spread.Equals(other.Spread) &&
-            Color == other.Color && IsInset == other.IsInset;
-
-        public override bool Equals(object? obj) => obj is BoxShadow bs && Equals(in bs);
-        public override int GetHashCode() => HashCode.Combine(OffsetX, OffsetY, Blur, Spread, Color, IsInset);
-
-        public Rect TransformBounds(in Rect rect)
-        {
-            if (IsInset) return rect;
-            double pad = Blur + Spread;
-            return new Rect(rect.X + OffsetX - pad, rect.Y + OffsetY - pad, rect.Width + pad * 2, rect.Height + pad * 2);
-        }
-
-        public static BoxShadow Parse(string s)
-        {
-            if (string.IsNullOrWhiteSpace(s))
-                throw new FormatException("Invalid BoxShadow string.");
-            var parts = SplitOutsideParens(s, ' ');
-            var bs = new BoxShadow();
-            var nums = new List<double>(4);
-            foreach (var p in parts)
-            {
-                if (p.Equals("inset", StringComparison.OrdinalIgnoreCase)) bs.IsInset = true;
-                else if (double.TryParse(p, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)) nums.Add(d);
-                else if (Color.TryParse(p, out var c)) bs.Color = c;
-                else throw new FormatException($"Invalid BoxShadow token '{p}'.");
-            }
-            if (nums.Count < 2)
-                throw new FormatException($"BoxShadow requires at least OffsetX and OffsetY: '{s}'.");
-            bs.OffsetX = nums[0];
-            bs.OffsetY = nums[1];
-            if (nums.Count > 2) bs.Blur = nums[2];
-            if (nums.Count > 3) bs.Spread = nums[3];
-            return bs;
-        }
-
-        internal static List<string> SplitOutsideParens(string s, char separator)
-        {
-            var result = new List<string>();
-            int depth = 0;
-            int start = -1;
-            for (int i = 0; i < s.Length; i++)
-            {
-                char ch = s[i];
-                if (ch == '(')
-                {
-                    if (start < 0) start = i;
-                    depth++;
-                }
-                else if (ch == ')')
-                {
-                    if (depth > 0) depth--;
-                }
-                else if (depth == 0 && (separator == ' ' ? char.IsWhiteSpace(ch) : ch == separator))
-                {
-                    if (start >= 0)
-                    {
-                        var seg = s.Substring(start, i - start).Trim();
-                        if (seg.Length > 0) result.Add(seg);
-                        start = -1;
-                    }
-                }
-                else if (!char.IsWhiteSpace(ch) || start >= 0)
-                {
-                    if (start < 0) start = i;
-                }
-            }
-            if (start >= 0)
-            {
-                var seg = s.Substring(start).Trim();
-                if (seg.Length > 0) result.Add(seg);
-            }
-            return result;
-        }
-
-        public override string ToString()
-        {
-            if (this == default) return "none";
-            var sb = new StringBuilder();
-            if (IsInset) sb.Append("inset ");
-            sb.AppendFormat(CultureInfo.InvariantCulture, "{0} {1} ", OffsetX, OffsetY);
-            if (Blur != 0.0 || Spread != 0.0)
-                sb.AppendFormat(CultureInfo.InvariantCulture, "{0} ", Blur);
-            if (Spread != 0.0)
-                sb.AppendFormat(CultureInfo.InvariantCulture, "{0} ", Spread);
-            if (Colors.TryGetName(Color, out var colorName))
-                sb.Append(colorName.ToLowerInvariant());
-            else
-                sb.AppendFormat(CultureInfo.InvariantCulture, "#{0:X2}{1:X2}{2:X2}{3:X2}", Color.A, Color.R, Color.G, Color.B);
-            return sb.ToString();
-        }
-
-        public static bool operator ==(BoxShadow left, BoxShadow right) => left.Equals(in right);
-        public static bool operator !=(BoxShadow left, BoxShadow right) => !left.Equals(in right);
-    }
 
     public partial struct BoxShadows
     {
@@ -442,11 +193,50 @@ namespace Avalonia.Media
             return res;
         }
 
+        private static List<string> SplitOutsideParens(string s, char separator)
+        {
+            var result = new List<string>();
+            int depth = 0;
+            int start = -1;
+            for (int i = 0; i < s.Length; i++)
+            {
+                char ch = s[i];
+                if (ch == '(')
+                {
+                    if (start < 0) start = i;
+                    depth++;
+                }
+                else if (ch == ')')
+                {
+                    if (depth > 0) depth--;
+                }
+                else if (depth == 0 && (separator == ' ' ? char.IsWhiteSpace(ch) : ch == separator))
+                {
+                    if (start >= 0)
+                    {
+                        var seg = s.Substring(start, i - start).Trim();
+                        if (seg.Length > 0) result.Add(seg);
+                        start = -1;
+                    }
+                }
+                else if (!char.IsWhiteSpace(ch) || start >= 0)
+                {
+                    if (start < 0) start = i;
+                }
+            }
+            if (start >= 0)
+            {
+                var seg = s.Substring(start).Trim();
+                if (seg.Length > 0) result.Add(seg);
+            }
+            return result;
+        }
+
         public static BoxShadows Parse(string s)
         {
             if (string.IsNullOrWhiteSpace(s) || s.Trim().Equals("none", StringComparison.OrdinalIgnoreCase))
                 return default;
-            var parts = BoxShadow.SplitOutsideParens(s, ',');
+            var parts = SplitOutsideParens(s, ',');
             if (parts.Count == 0) return default;
             if (parts.Count == 1) return new BoxShadows(BoxShadow.Parse(parts[0]));
             var first = BoxShadow.Parse(parts[0]);

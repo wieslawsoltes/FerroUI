@@ -646,36 +646,6 @@ namespace Avalonia.Logging
 
 namespace Avalonia.VisualTree
 {
-    public readonly partial struct TransformedBounds
-    {
-        public TransformedBounds(Rect bounds, Rect clip, Matrix transform)
-        {
-            Bounds = bounds;
-            Clip = clip;
-            Transform = transform;
-        }
-
-        public Rect Bounds { get; }
-        public Rect Clip { get; }
-        public Matrix Transform { get; }
-
-        public bool Contains(Point point)
-        {
-            if (Transform.TryInvert(out var inv))
-            {
-                var p = point * inv;
-                return Bounds.Contains(p) && Clip.Contains(point);
-            }
-            return false;
-        }
-
-        public bool Equals(TransformedBounds other) => Bounds.Equals(other.Bounds) && Clip.Equals(other.Clip) && Transform.Equals(other.Transform);
-        public override bool Equals(object? obj) => obj is TransformedBounds other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(Bounds, Clip, Transform);
-        public override string ToString() => $"Bounds: {Bounds}, Clip: {Clip}, Transform: {Transform}";
-        public static bool operator ==(TransformedBounds left, TransformedBounds right) => left.Equals(right);
-        public static bool operator !=(TransformedBounds left, TransformedBounds right) => !left.Equals(right);
-    }
 }
 
 namespace Avalonia.Utilities

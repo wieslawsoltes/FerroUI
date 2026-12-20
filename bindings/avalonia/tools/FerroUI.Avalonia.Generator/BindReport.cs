@@ -13,7 +13,7 @@ internal static class BindReport
     public static int Run(AbiModel model, IReadOnlyList<Assembly> assemblies)
     {
         Console.WriteLine($"{model.Types.Count} types, {model.Functions.Count} C functions, {model.Structs.Count} C structs");
-        var binder = new AbiBinder(model, static t => "global::" + (t.FullName ?? t.Name).Replace('+', '.'));
+        var binder = new AbiBinder(model, static t => "global::" + (t.FullName ?? t.Name).Replace('+', '.'), new BindTable());
         var reasons = new Dictionary<string, (int Count, string Example)>(StringComparer.Ordinal);
         var samples = new List<string>();
         var missing = new List<(string Why, string Type, string Name)>();

@@ -71,29 +71,6 @@ namespace Avalonia
         }
     }
 
-    public partial struct Vector3D
-    {
-        public double Length => Math.Sqrt(Dot(this, this));
-        public Vector3D Abs() => new(Math.Abs(X), Math.Abs(Y), Math.Abs(Z));
-        public static double Dot(Vector3D vector1, Vector3D vector2) => vector1.X * vector2.X + vector1.Y * vector2.Y + vector1.Z * vector2.Z;
-        public static Vector3D Add(Vector3D left, Vector3D right) => left + right;
-        public static Vector3D Substract(Vector3D left, Vector3D right) => left - right;
-        public static Vector3D Multiply(Vector3D left, Vector3D right) => new(left.X * right.X, left.Y * right.Y, left.Z * right.Z);
-        public static Vector3D Multiply(Vector3D left, double right) => left * right;
-        public static Vector3D Divide(Vector3D left, Vector3D right) => new(left.X / right.X, left.Y / right.Y, left.Z / right.Z);
-        public static Vector3D Divide(Vector3D left, double right) => new(left.X / right, left.Y / right, left.Z / right);
-        public static Vector3D Max(Vector3D left, Vector3D right) => new(Math.Max(left.X, right.X), Math.Max(left.Y, right.Y), Math.Max(left.Z, right.Z));
-        public static Vector3D Min(Vector3D left, Vector3D right) => new(Math.Min(left.X, right.X), Math.Min(left.Y, right.Y), Math.Min(left.Z, right.Z));
-        public static Vector3D Clamp(Vector3D value, Vector3D min, Vector3D max) => Min(Max(value, min), max);
-        public static Vector3D Normalize(Vector3D value) => Divide(value, value.Length);
-        public static double DistanceSquared(Vector3D value1, Vector3D value2) => Dot(value1 - value2, value1 - value2);
-        public static double Distance(Vector3D value1, Vector3D value2) => Math.Sqrt(DistanceSquared(value1, value2));
-        public static implicit operator Vector3D(Vector3 vector) => new(vector.X, vector.Y, vector.Z);
-        public static Vector3D operator +(Vector3D left, Vector3D right) => new(left.X + right.X, left.Y + right.Y, left.Z + right.Z);
-        public static Vector3D operator -(Vector3D left, Vector3D right) => new(left.X - right.X, left.Y - right.Y, left.Z - right.Z);
-        public static Vector3D operator -(Vector3D v) => new(-v.X, -v.Y, -v.Z);
-        public static Vector3D operator *(Vector3D left, double right) => new(left.X * right, left.Y * right, left.Z * right);
-    }
 }
 
 namespace Avalonia.Reactive
@@ -223,31 +200,6 @@ namespace Avalonia.Media
             TextRenderingMode = TextRenderingMode == TextRenderingMode.Unspecified ? other.TextRenderingMode : TextRenderingMode,
             BitmapBlendingMode = BitmapBlendingMode == BitmapBlendingMode.Unspecified ? other.BitmapBlendingMode : BitmapBlendingMode,
             RequiresFullOpacityHandling = RequiresFullOpacityHandling ?? other.RequiresFullOpacityHandling,
-        };
-    }
-
-    public readonly partial struct TextOptions
-    {
-        public static TextOptions GetTextOptions(Visual visual) => visual.Options?.Text ?? default;
-
-        public static void SetTextOptions(Visual visual, TextOptions value)
-        {
-            (visual.Options ??= new VisualOptions()).Text = value;
-            FerroImports.VisualTextOptions(visual.FerroHandle, (int)value.TextRenderingMode, (int)value.TextHintingMode, (int)value.BaselinePixelAlignment);
-        }
-
-        public static BaselinePixelAlignment GetBaselinePixelAlignment(Visual visual) => GetTextOptions(visual).BaselinePixelAlignment;
-        public static void SetBaselinePixelAlignment(Visual visual, BaselinePixelAlignment value) => SetTextOptions(visual, GetTextOptions(visual) with { BaselinePixelAlignment = value });
-        public static TextHintingMode GetTextHintingMode(Visual visual) => GetTextOptions(visual).TextHintingMode;
-        public static void SetTextHintingMode(Visual visual, TextHintingMode value) => SetTextOptions(visual, GetTextOptions(visual) with { TextHintingMode = value });
-        public static TextRenderingMode GetTextRenderingMode(Visual visual) => GetTextOptions(visual).TextRenderingMode;
-        public static void SetTextRenderingMode(Visual visual, TextRenderingMode value) => SetTextOptions(visual, GetTextOptions(visual) with { TextRenderingMode = value });
-
-        public TextOptions MergeWith(TextOptions other) => new()
-        {
-            TextRenderingMode = TextRenderingMode == TextRenderingMode.Unspecified ? other.TextRenderingMode : TextRenderingMode,
-            TextHintingMode = TextHintingMode == TextHintingMode.Unspecified ? other.TextHintingMode : TextHintingMode,
-            BaselinePixelAlignment = BaselinePixelAlignment == BaselinePixelAlignment.Unspecified ? other.BaselinePixelAlignment : BaselinePixelAlignment,
         };
     }
 

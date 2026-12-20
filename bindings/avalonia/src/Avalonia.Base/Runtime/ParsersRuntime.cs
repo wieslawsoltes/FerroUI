@@ -188,8 +188,6 @@ namespace Avalonia.Styling
 
 namespace Avalonia
 {
-    public readonly partial struct PixelSize { public static PixelSize Parse(string s) => TextConverter.Numbers(s, 2, nameof(PixelSize)) is var n ? new((int)n[0], (int)n[1]) : default; }
-    public readonly partial struct Vector3D { public static Vector3D Parse(string s) => TextConverter.Numbers(s, 3, nameof(Vector3D)) is var n ? new(n[0], n[1], n[2]) : default; }
 }
 
 namespace Avalonia.Input

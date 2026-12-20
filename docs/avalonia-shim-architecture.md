@@ -59,10 +59,11 @@ Rules 4 to 7 in detail. A change on a hot path (property access, layout, input, 
 |---|---|---|
 | One table of function addresses, read once into a static field; the library keeps only the functions in it | Every call | In use |
 | No transition of the collector (`SuppressGCTransition`) | Functions of numbers and structs that call nobody and end at once. Never for what can raise an event, run a handler, release an object or wait | In use |
-| A direct form: arguments and result in registers, no status, no result through a pointer | Functions that cannot fail | Next |
 | Structs by value or by address, never converted; no marshalling of `bool`, `string` or delegates | Every parameter | In use |
 | Text as UTF-16 where the ABI takes it, in a buffer on the stack otherwise | Text of controls; parsing | Partly |
 | One call for many changes: the command ring, frames, batches of releases | Building elements, animation, release | In use |
+
+Measured on an Apple M3 Pro with .NET 11: `Rect.Right` takes 0.7 ns in C#, 2.1 ns as a call, 1.4 ns as a call without the transition. A form with the result in a register is no faster for a number and slower for a struct (3.9 against 1.4 ns), so the ABI has one form only. Reading a property from its slot takes 0.9 ns, one that is not set 0.7 ns; a dictionary of boxed values in C# takes 5.6 ns, and the call `ferro_get_f64` 14 ns.
 
 **Being called as rarely as possible**
 

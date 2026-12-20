@@ -14,6 +14,7 @@
 
 pub mod api_table;
 pub mod backend;
+pub mod bound;
 pub mod custom_draw;
 pub mod managed;
 pub mod managed_calls;

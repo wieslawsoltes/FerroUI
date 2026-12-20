@@ -79,6 +79,9 @@ slim-progpu-ios = ["ios", "progpu-rust", "themes-fluent", "themes-simple", "font
 
 [dependencies]
 ferroui-capi = { path = "../../../src/FerroUI.CApi", default-features = false, features = ["type-tables", "areas", "markup"] }
+# The generated functions, of which the library has those its table names (src/bound.rs).
+ferroui-capi-base = { path = "../../../src/FerroUI.CApi.Base" }
+ferroui-capi-controls = { path = "../../../src/FerroUI.CApi.Controls" }
 ferroui-base = { workspace = true, features = ["full-reflection"] }
 ferroui-controls = { workspace = true }
 ferroui-markup-xaml = { workspace = true }

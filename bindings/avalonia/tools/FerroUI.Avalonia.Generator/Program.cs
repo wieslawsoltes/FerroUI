@@ -60,6 +60,7 @@ internal static class Program
         bool factsOnly = false;
         string? attributesOf = null;
         string? fullModel = null;
+        bool reportOnly = false;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -71,7 +72,8 @@ internal static class Program
                 case "--check": checkOnly = true; break;
                 case "--crates-only": cratesOnly = true; break;
                 case "--facts": factsOnly = true; break;
-                case "--bind-report": fullModel = args[++i]; break;
+                case "--full-model": fullModel = args[++i]; break;
+                case "--bind-report": fullModel = args[++i]; reportOnly = true; break;
                 case "--check-attributes": attributesOf = args[++i]; break;
                 case "--check-references": return ReferenceCheck.Run(args[++i], upstreamDir);
                 default:
@@ -184,7 +186,10 @@ internal static class Program
         var resolver = new PathAssemblyResolver(coreDlls.Concat(upstreamDlls.Values).Distinct(StringComparer.OrdinalIgnoreCase));
         using var mlc = new MetadataLoadContext(resolver, "System.Private.CoreLib");
 
-        if (fullModel != null) return BindReport.Run(AbiModel.Load(fullModel, repoRoot, BindReport.Crates), TargetAssemblies.Where(upstreamDlls.ContainsKey).Select(n => mlc.LoadFromAssemblyPath(upstreamDlls[n])).ToList());
+        var abi = fullModel != null ? AbiModel.Load(fullModel, repoRoot, BindReport.Crates) : null;
+        var binders = new List<(string Assembly, string Directory, AbiBinder Binder)>();
+        var bindTable = BindTable.Load(Path.Combine(avaloniaRoot, "bind.json"));
+        if (reportOnly) return BindReport.Run(abi!, TargetAssemblies.Where(upstreamDlls.ContainsKey).Select(n => mlc.LoadFromAssemblyPath(upstreamDlls[n])).ToList());
 
         int totalTypes = 0, totalMembers = 0, totalAssemblies = 0;
 
@@ -203,6 +208,7 @@ internal static class Program
             var asm = mlc.LoadFromAssemblyPath(dllPath);
             var fwds = ReadForwardedTypes(dllPath);
             var emitter = new ShimEmitter(asmName, ferroModel, kernel, facts);
+            if (abi != null) emitter.Binder = new AbiBinder(abi, emitter.FormatType, bindTable);
 
             var attrCode = emitter.EmitAssemblyAttributes(asm, fwds);
             var typesCode = emitter.EmitAssemblyTypes(asm);
@@ -213,10 +219,22 @@ internal static class Program
             if (emitter.EmitDefaultOverrides() is { } overrides)
                 WriteOrCheck(Path.Combine(genDir, "DefaultOverrides.g.cs"), overrides, checkOnly, ref staleCount);
 
+            if (emitter.Binder is { Used.Count: > 0 } binder) binders.Add((asmName, genDir, binder));
             totalAssemblies++;
             totalTypes += emitter.EmittedTypes;
             totalMembers += emitter.EmittedMembers;
             Console.WriteLine($"Generated {asmName,-32} types={emitter.EmittedTypes,4} members={emitter.EmittedMembers,5} fwds={fwds.Count,2}");
+        }
+
+        if (binders.Count > 0)
+        {
+            var table = binders.SelectMany(static b => b.Binder.Used).Distinct().Order(StringComparer.Ordinal).ToArray();
+            var fingerprint = binders[0].Binder.Fingerprint(table);
+            foreach (var (assembly, directory, binder) in binders)
+                WriteOrCheck(Path.Combine(directory, "FerroAbi.g.cs"), binder.EmitFunctions(ShimEmitter.AbiSpace(assembly), binder.Used, table, fingerprint), checkOnly, ref staleCount);
+            WriteOrCheck(Path.Combine(avaloniaRoot, "native", "src", "bound.rs"), binders[0].Binder.EmitTable(table, fingerprint), checkOnly, ref staleCount);
+            foreach (var line in binders.SelectMany(static b => b.Binder.Unbound)) Console.WriteLine($"not bound: {line}");
+            Console.WriteLine($"{table.Length} functions of the C ABI are called.");
         }
 
         Console.WriteLine($"\nSummary: {totalAssemblies} assemblies, {totalTypes} types, {totalMembers} members generated.");

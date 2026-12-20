@@ -1,0 +1,16 @@
+{
+  "about": "What the binder of FerroUI.Avalonia cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body.",
+  "members": {
+    "Avalonia.Media.Color.ToHsl(Byte,Byte,Byte,Byte)": "rgb_to_hsl",
+    "Avalonia.Media.Color.ToHsv(Byte,Byte,Byte,Byte)": "rgb_to_hsv",
+    "Avalonia.Media.HslColor.ToHsv(Double,Double,Double,Double)": "hsl_to_hsv",
+    "Avalonia.Media.HslColor.ToRgb(Double,Double,Double,Double)": "hsl_to_rgb",
+    "Avalonia.Media.HsvColor.ToHsl(Double,Double,Double,Double)": "hsv_to_hsl",
+    "Avalonia.Media.HsvColor.ToRgb(Double,Double,Double,Double)": "hsv_to_rgb",
+    "Avalonia.RoundedRect.new(Rect&,CornerRadius&)": "from_corner_radius"
+  },
+  "net": {
+    "Avalonia.Size.new(Vector2)": "{ _width = vector2.X; _height = vector2.Y; }",
+    "Avalonia.Vector3D.Normalize(Vector3D)": "=> Divide(value, value.Length);"
+  }
+}

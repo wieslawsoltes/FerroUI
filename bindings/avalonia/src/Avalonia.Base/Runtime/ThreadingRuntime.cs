@@ -326,19 +326,4 @@ namespace Avalonia.Threading
 
 namespace Avalonia
 {
-    public readonly partial struct PixelVector
-    {
-        public double Length => Math.Sqrt((double)X * X + (double)Y * Y);
-        public bool NearlyEquals(PixelVector other) => Equals(other);
-        public override string ToString() => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{X}, {Y}");
-        public PixelVector WithX(int x) => new(x, Y);
-        public PixelVector WithY(int y) => new(X, y);
-        public static PixelVector operator +(PixelVector a, PixelVector b) => new(a.X + b.X, a.Y + b.Y);
-        public static PixelVector operator -(PixelVector a, PixelVector b) => new(a.X - b.X, a.Y - b.Y);
-        public static PixelVector operator -(PixelVector a) => new(-a.X, -a.Y);
-        public static PixelVector operator /(PixelVector vector, int scale) => new(vector.X / scale, vector.Y / scale);
-        public static PixelVector operator *(PixelVector vector, int scale) => new(vector.X * scale, vector.Y * scale);
-        public static int operator *(PixelVector a, PixelVector b) => a.X * b.X + a.Y * b.Y;
-        public static explicit operator PixelPoint(PixelVector a) => new(a.X, a.Y);
-    }
 }
