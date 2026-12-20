@@ -21,7 +21,7 @@ namespace Avalonia
     /// - Zero-overhead sync over FerroSharedSignals / FerroSharedRing / direct UTF-16 & scalar C ABI
     /// - Real data binding & observable support
     /// </summary>
-    public partial class AvaloniaObject
+    public partial class AvaloniaObject : IFerroHolder
     {
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, long> s_typeIdCache = new();
 
@@ -530,7 +530,7 @@ namespace Avalonia
             ref readonly var slot = ref property.Slot;
             byte* value = FerroSlots.Find(_address, slot.Id, out bool elsewhere);
             isOwn = value != null;
-            return isOwn ? Unsafe.ReadUnaligned<T>(value) : elsewhere ? ReadElsewhere(property, out isOwn) : property.GetDefaultValue(this);
+            return isOwn ? StyledProperty<T>.HasObjects ? (T)_held.Read(*(ulong*)value, Holder)! : Unsafe.ReadUnaligned<T>(value) : elsewhere ? ReadElsewhere(property, out isOwn) : property.GetDefaultValue(this);
         }
 
         /// <summary>A value that is in no slot: of a style or an animation of FerroUI, or one too many.</summary>
@@ -539,14 +539,33 @@ namespace Avalonia
         {
             ulong* room = stackalloc ulong[4];
             isOwn = FerroSlots.Read(_address, property.Slot.Address, property.Slot.Kind, room) == 2;
-            return isOwn ? Unsafe.ReadUnaligned<T>(room) : property.GetDefaultValue(this);
+            return isOwn ? StyledProperty<T>.HasObjects ? (T)_held.Read(*room, Holder)! : Unsafe.ReadUnaligned<T>(room) : property.GetDefaultValue(this);
+        }
+
+        /// <summary>The objects that are values of this one: FerroUI has their places.</summary>
+        private FerroHeld _held;
+        ref FerroHeld IFerroHolder.Held => ref _held;
+        /// <summary>The weak handle FerroUI knows this object by, 0 before it has one.</summary>
+        private protected virtual nint Holder => 0;
+
+        /// <summary>The place of the object that is the value of a property, 0 for one this object does not keep.</summary>
+        private unsafe int PlaceOf(AvaloniaProperty property)
+        {
+            ref readonly var slot = ref property.Slot;
+            if (slot.Kind != FerroSlots.Object) return 0;
+            byte* value = FerroSlots.Find(_address, slot.Id, out bool elsewhere);
+            if (value != null) return FerroHeld.OwnPlace(*(ulong*)value, Holder);
+            ulong* room = stackalloc ulong[4];
+            return elsewhere && FerroSlots.Read(_address, slot.Address, slot.Kind, room) == 2 ? FerroHeld.OwnPlace(*room, Holder) : 0;
         }
 
         /// <summary>Gives FerroUI a value. What it has afterwards is the value: it may refuse one, or coerce it.</summary>
         internal unsafe void WriteSlot<T>(StyledProperty<T> property, T value, bool current)
         {
-            var old = ReadSlot(property, out _);
+            var old = ReadSlot(property, out bool isOwn);
             ref readonly var slot = ref property.Slot;
+            if (StyledProperty<T>.HasObjects && isOwn && EqualityComparer<T>.Default.Equals(old, value)) return;
+            int unused = PlaceOf(property), place = StyledProperty<T>.HasObjects ? _held.Keep(value) : 0;
             // What waits in a batch may be about the same element.
             if (property.ReportedBy is not null) FerroSharedRing.FlushIfPending();
             var before = s_writing;
@@ -554,9 +573,17 @@ namespace Avalonia
             try
             {
                 ulong* room = stackalloc ulong[4];
-                FerroNative.Check(FerroSlots.Write(_address, slot.Address, slot.Kind, StyledProperty<T>.ToSlot(value, slot.Kind, room), current));
+                *room = FerroHeld.Number(Holder, place);
+                int status = FerroSlots.Write(_address, slot.Address, slot.Kind, place != 0 ? room : StyledProperty<T>.ToSlot(value, slot.Kind, room), current);
+                // It keeps the value it had.
+                if (status != FerroNative.FerroOk) unused = place;
+                FerroNative.Check(status);
             }
-            finally { s_writing = before; }
+            finally
+            {
+                s_writing = before;
+                if (unused != 0) _held.Free(unused);
+            }
             if (ReferenceEquals(s_told, property)) { s_told = null; return; }
             var now = ReadSlot(property, out _);
             if (!EqualityComparer<T>.Default.Equals(old, now)) RaiseTold(property, old, now);
@@ -570,8 +597,10 @@ namespace Avalonia
         {
             var before = s_writing;
             s_writing = (this, property);
+            int place = PlaceOf(property);
             try { FerroNative.Check(FerroSlots.Clear(_address, property.Slot.Address)); }
             finally { s_writing = before; }
+            if (place != 0) _held.Free(place);
         }
 
         /// <summary>Tells a change of a value FerroUI has.</summary>

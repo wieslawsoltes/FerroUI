@@ -22,6 +22,7 @@ pub mod managed_events;
 mod managed_culture;
 mod managed_grid;
 mod managed_made;
+pub mod managed_object;
 pub mod managed_input;
 mod managed_lists;
 pub mod managed_media;

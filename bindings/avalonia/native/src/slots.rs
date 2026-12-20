@@ -5,8 +5,9 @@
 //! through the functions here: they take the addresses of the object and of the property, so nothing is looked up.
 //!
 //! The types of the values are those with the same form on both sides ([`kind_of`]): numbers, states,
-//! enumerations by their number, and structs with the layout of C.
+//! enumerations by their number, structs with the layout of C, and the places of objects of .NET.
 
+use crate::managed_object::ManagedObject;
 use ferroui_base::data::BindingPriority;
 use ferroui_base::media::Color;
 use ferroui_base::property_store::StoreLayout;
@@ -133,6 +134,8 @@ kinds! {
     11 => Color,
     // A number of .NET: an enumeration FerroUI does not know.
     12 => i64,
+    // The place of an object of .NET.
+    13 => ManagedObject,
 }
 
 /// Room for two values of every kind.

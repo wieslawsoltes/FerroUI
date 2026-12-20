@@ -872,6 +872,7 @@ namespace Avalonia
         private Visual? _visualParent;
         private Visual? _visualRoot;
         private System.Runtime.InteropServices.GCHandle _weak;
+        private protected sealed override nint Holder => System.Runtime.InteropServices.GCHandle.ToIntPtr(_weak);
         private FerroHooks _hooks;
         internal ulong NativePanelParentHandle;
         internal Avalonia.Media.VisualOptions? Options;
