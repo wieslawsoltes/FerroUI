@@ -214,6 +214,7 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
                 Int(parameters.Length);
                 foreach (var parameter in parameters) { Int(Number(parameter.ParameterType)); Attributes(parameter.GetCustomAttributesData()); }
                 Types(method.IsGenericMethod ? method.GetGenericArguments() : []);
+                Attributes(method.GetCustomAttributesData());
             }
 
             public void Members(Type type)

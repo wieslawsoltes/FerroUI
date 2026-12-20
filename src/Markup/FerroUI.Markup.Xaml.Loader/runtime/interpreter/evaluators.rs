@@ -394,9 +394,7 @@ fn markup_extension(
     let value = me.value();
     let mut arguments = Vec::with_capacity(2);
     arguments.push(evaluate_as_own_type(&value, context)?);
-    if let Some(parameter) = parameters.first() {
-        arguments.push(context.context_value(&**parameter)?);
-    }
+    // Before the context is asked for: a host may take what it has as it is then.
     if let (true, Some(property)) = (provide_value_target, &property) {
         let evaluator = context.interpreter().provide_value_target_property_evaluator.clone();
         let descriptor = match evaluator {
@@ -411,6 +409,9 @@ fn markup_extension(
             }
         };
         context.runtime_context()?.set_target_property(descriptor);
+    }
+    if let Some(parameter) = parameters.first() {
+        arguments.push(context.context_value(&**parameter)?);
     }
     let result = context.call_method(&me.provide_value, &arguments, &**node)?;
     if provide_value_target {
