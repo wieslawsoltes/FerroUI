@@ -2,7 +2,7 @@
  "format": 2,
  "generated_by": "scripts/generate_api_model.py",
  "abi_version": 1,
- "fingerprint": -7130281976017107715,
+ "fingerprint": -8622759449267189037,
  "naming": "Names are the names of the framework; `words` are their words in lower case, for each backend to apply the casing of its language.",
  "abi": {
   "functions": [
@@ -21841,6 +21841,29 @@
    ],
    "events": [],
    "doc": "A command that carries the user experience of the command with it (WinUI's `XamlUICommand`): a [`label`](Self::label), an [`icon_source`](Self::icon_source), the [`keyboard_accelerators`](Self::keyboard_accelerators), an [`access_key`](Self::access_key) and a [`description`](Self::description), which each command source it is set on takes for the properties it has not set itself. Running the command raises [`execute_requested`](Self::execute_requested) and then runs the wrapped [`command`](Self::command); it can run when no handler of [`can_execute_requested`](Self::can_execute_requested) says no and the wrapped command can. [`notify_can_execute_changed`](Self::notify_can_execute_changed) tells the sources to ask again. A command property holds the command as an `Rc<dyn ICommand>` ([`as_command`](Self::as_command)); markup converts the command object itself (`Command=\"{StaticResource SaveCommand}\"`). The sources that take its properties are `Button` (the label as its content), the command bar buttons (`CommandBarButton` and `CommandBarToggleButton`, WinUI's `AppBarButton` and `AppBarToggleButton`: the label and the icon), `MenuItem` (WinUI's `MenuFlyoutItem`: the header and the icon) and `SwipeItem` (the text and the icon source); the controls also take the first enabled keyboard accelerator as their `HotKey` (and a menu item as its `InputGesture`), the access key as their `AutomationProperties.AccessKey` and the description as their `AutomationProperties.HelpText` and tool tip. None of this code runs in an application that creates no `XamlUICommand`."
+  },
+  {
+   "id": 544,
+   "name": "BitmapImage",
+   "words": [
+    "bitmap",
+    "image"
+   ],
+   "base": null,
+   "rust_path": "ferroui_base::media::imaging::BitmapImage",
+   "entry": "ferro_type_bitmap_image",
+   "creatable": true,
+   "control": false,
+   "children": "none",
+   "properties": [
+    "CreateOptions",
+    "DecodePixelHeight",
+    "DecodePixelType",
+    "DecodePixelWidth",
+    "UriSource"
+   ],
+   "events": [],
+   "doc": "An image loaded from a URI (WinUI's `BitmapImage`): an application asset, a file, or an `http:`/`https:` URL. The load is asynchronous and starts when something asks for the image: an `Image` that shows it, or a handler of [`image_opened`](Self::image_opened), [`image_failed`](Self::image_failed) or [`download_progress`](Self::download_progress). Files are read on a worker thread, URLs are fetched by the [`IImageFetcher`](super::IImageFetcher) an application binds in the locator, else by the platform's ([`set_platform_image_fetcher`](super::set_platform_image_fetcher); the framework crates have no HTTP client), and the bitmap is published on the UI thread. A load is cancelled when the URI or the decode size changes, and when the last subscription goes away (the last `Image` showing the image unloads); a later subscription loads it again. Neither the image nor the load keeps an `Image` alive. Unless [`create_options`](Self::create_options) has [`IGNORE_IMAGE_CACHE`](BitmapCreateOptions::IGNORE_IMAGE_CACHE), the bitmap comes from the shared [`ImageCache`](super::ImageCache): images with the same URI and decode size share one bitmap, and their loads that run at the same time share one download and one decode. [`decode_pixel_width`](Self::decode_pixel_width) and [`decode_pixel_height`](Self::decode_pixel_height) decode the image to a smaller size: with one of them the aspect ratio is kept, with both the image is decoded to exactly that size. With [`DecodePixelType::Logical`] they are device-independent pixels, multiplied by the render scaling of the `Image` that shows the bitmap. In XAML, `<Image Source=\"https://...\"/>` makes a `BitmapImage`, and a binding of text or of a `Uri` to an image source converts it to one."
   }
  ],
  "properties": [
@@ -56536,6 +56559,120 @@
      "doc": "Defines the `ShoulderNavigationEnabled` property: when the shoulder buttons of a gamepad move the selection in the top pane. `WhenSelectionFollowsFocus` by default."
     }
    ]
+  },
+  {
+   "id": 1162,
+   "name": "CreateOptions",
+   "words": [
+    "create",
+    "options"
+   ],
+   "declarations": [
+    {
+     "owner": "BitmapImage",
+     "kind": "styled",
+     "value": {
+      "rust": "BitmapCreateOptions",
+      "nullable": false,
+      "kind": "parsed"
+     },
+     "default": "BitmapCreateOptions::NONE",
+     "read_only": false,
+     "doc": "Defines the `CreateOptions` property."
+    }
+   ]
+  },
+  {
+   "id": 1163,
+   "name": "DecodePixelHeight",
+   "words": [
+    "decode",
+    "pixel",
+    "height"
+   ],
+   "declarations": [
+    {
+     "owner": "BitmapImage",
+     "kind": "styled",
+     "value": {
+      "rust": "i32",
+      "nullable": false,
+      "kind": "integer"
+     },
+     "default": "0",
+     "read_only": false,
+     "doc": "Defines the `DecodePixelHeight` property."
+    }
+   ]
+  },
+  {
+   "id": 1164,
+   "name": "DecodePixelType",
+   "words": [
+    "decode",
+    "pixel",
+    "type"
+   ],
+   "declarations": [
+    {
+     "owner": "BitmapImage",
+     "kind": "styled",
+     "value": {
+      "rust": "DecodePixelType",
+      "nullable": false,
+      "kind": "enum",
+      "enum": "DecodePixelType"
+     },
+     "default": "DecodePixelType::Physical",
+     "read_only": false,
+     "doc": "Defines the `DecodePixelType` property."
+    }
+   ]
+  },
+  {
+   "id": 1165,
+   "name": "DecodePixelWidth",
+   "words": [
+    "decode",
+    "pixel",
+    "width"
+   ],
+   "declarations": [
+    {
+     "owner": "BitmapImage",
+     "kind": "styled",
+     "value": {
+      "rust": "i32",
+      "nullable": false,
+      "kind": "integer"
+     },
+     "default": "0",
+     "read_only": false,
+     "doc": "Defines the `DecodePixelWidth` property."
+    }
+   ]
+  },
+  {
+   "id": 1166,
+   "name": "UriSource",
+   "words": [
+    "uri",
+    "source"
+   ],
+   "declarations": [
+    {
+     "owner": "BitmapImage",
+     "kind": "styled",
+     "value": {
+      "rust": "Option<Uri>",
+      "nullable": true,
+      "kind": "parsed"
+     },
+     "default": "None",
+     "read_only": false,
+     "doc": "Defines the `UriSource` property."
+    }
+   ]
   }
  ],
  "events": [
@@ -60766,6 +60903,34 @@
     }
    ],
    "doc": "A day of the week; the numeric values are the ones of .NET (`Sunday` is 0)."
+  },
+  {
+   "name": "DecodePixelType",
+   "words": [
+    "decode",
+    "pixel",
+    "type"
+   ],
+   "rust_path": "ferroui_base::media::imaging::DecodePixelType",
+   "members": [
+    {
+     "name": "Physical",
+     "words": [
+      "physical"
+     ],
+     "value": 0,
+     "doc": "The values are device pixels."
+    },
+    {
+     "name": "Logical",
+     "words": [
+      "logical"
+     ],
+     "value": 1,
+     "doc": "The values are device-independent pixels: they are multiplied by the render scaling of the `Image` that shows the bitmap."
+    }
+   ],
+   "doc": "How [`BitmapImage::decode_pixel_width`](super::BitmapImage::decode_pixel_width) and [`decode_pixel_height`](super::BitmapImage::decode_pixel_height) are read (WinUI's `DecodePixelType`)."
   },
   {
    "name": "Dock",
@@ -70679,7 +70844,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 4333123141472916707,
+ "model_fingerprint": -3799088351044963736,
  "generated_areas": [
   {
    "name": "base",
@@ -70776,6 +70941,7 @@
     "FerroBaseCodepointRange",
     "FerroBaseHorizontalGlyphMetric",
     "FerroBaseVerticalGlyphMetric",
+    "FerroBaseImageCacheStatistics",
     "FerroBaseJpegBitmapEncoderOptions",
     "FerroBasePngBitmapEncoderOptions",
     "FerroBaseFontFamilyLineMetrics",
@@ -71386,6 +71552,8 @@
     "ferro_i_platform_render_surface_is_ready",
     "ferro_i_platform_render_surface_text_rendering_parameters",
     "ferro_i_platform_render_surface_render_target_state",
+    "ferro_i_async_bitmap_decoder_decode",
+    "ferro_base_set_backend_bitmap_decoder",
     "ferro_i_bitmap_impl_dpi",
     "ferro_i_bitmap_impl_pixel_size",
     "ferro_i_bitmap_impl_version",
@@ -74586,6 +74754,8 @@
     "ferro_async_bitmap_image_reload",
     "ferro_async_bitmap_image_dispose",
     "ferro_bitmap_create_scaled_bitmap",
+    "ferro_bitmap_decode_async",
+    "ferro_bitmap_from_decoded",
     "ferro_bitmap_dispose",
     "ferro_bitmap_dpi",
     "ferro_bitmap_size",
@@ -74594,6 +74764,26 @@
     "ferro_bitmap_alpha_format",
     "ferro_bitmap_copy_pixels",
     "ferro_bitmap_copy_pixels_to_framebuffer",
+    "ferro_download_progress_event_args_progress",
+    "ferro_bitmap_image_new",
+    "ferro_bitmap_image_with_uri_source",
+    "ferro_bitmap_image_from_text",
+    "ferro_bitmap_image_register_value_conversions",
+    "ferro_bitmap_image_uri_source",
+    "ferro_bitmap_image_set_uri_source",
+    "ferro_bitmap_image_decode_pixel_width",
+    "ferro_bitmap_image_set_decode_pixel_width",
+    "ferro_bitmap_image_decode_pixel_height",
+    "ferro_bitmap_image_set_decode_pixel_height",
+    "ferro_bitmap_image_decode_pixel_type",
+    "ferro_bitmap_image_set_decode_pixel_type",
+    "ferro_bitmap_image_pixel_width",
+    "ferro_bitmap_image_pixel_height",
+    "ferro_bitmap_image_bitmap",
+    "ferro_bitmap_image_is_loading",
+    "ferro_bitmap_image_image_opened",
+    "ferro_bitmap_image_invalidated",
+    "ferro_bitmap_image_size",
     "ferro_cropped_bitmap_new",
     "ferro_cropped_bitmap_with_source",
     "ferro_cropped_bitmap_invalidated",
@@ -74602,6 +74792,23 @@
     "ferro_cropped_bitmap_source_rect",
     "ferro_cropped_bitmap_set_source_rect",
     "ferro_cropped_bitmap_size",
+    "ferro_image_cache_key_new",
+    "ferro_image_cache_key_uri",
+    "ferro_image_cache_key_decode_width",
+    "ferro_image_cache_key_decode_height",
+    "ferro_image_cache_is_enabled",
+    "ferro_image_cache_set_enabled",
+    "ferro_image_cache_budget_bytes",
+    "ferro_image_cache_set_budget_bytes",
+    "ferro_image_cache_max_entries",
+    "ferro_image_cache_set_max_entries",
+    "ferro_image_cache_trim",
+    "ferro_image_cache_clear",
+    "ferro_image_cache_statistics",
+    "ferro_image_cache_get",
+    "ferro_image_cache_insert",
+    "ferro_image_fetch_sink_report_progress",
+    "ferro_image_fetch_sink_is_cancelled",
     "ferro_jpeg_bitmap_encoder_options_default",
     "ferro_png_bitmap_encoder_options_default",
     "ferro_render_target_bitmap_new",
@@ -76270,6 +76477,7 @@
     "ferro_vector4_transform",
     "ferro_vector4_transform_vector3",
     "ferro_vector4_transform_vector2",
+    "ferro_decoded_image_new",
     "ferro_platform_render_target_state_ready",
     "ferro_platform_render_target_state_not_ready_try_later",
     "ferro_platform_render_target_state_corrupted",
@@ -108248,6 +108456,10 @@
     "ferro_ferro_application_delegate_create_app_builder",
     "ferro_ferro_application_delegate_customize_app_builder",
     "ferro_ios_user_activity_type_browsing_web",
+    "ferro_ios_outcome_of_response",
+    "ferro_ios_outcome_of_response_view",
+    "ferro_ios_error_of_url_error",
+    "ferro_ios_expected_total",
     "ferro_ios_device_kind",
     "ferro_ios_pointer_event_type",
     "ferro_ios_pressure",
