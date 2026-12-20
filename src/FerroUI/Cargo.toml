@@ -77,6 +77,8 @@ vello-gpu = ["vello", "ferroui-vello/gpu"]
 media3d = ["dep:ferroui-media3d", "ferroui-skia?/media3d", "ferroui-vello?/media3d"]
 # The share UI of the platform for `DataTransferManager` (#1848) on the desktop and in the browser.
 share = ["ferroui-desktop?/share", "ferroui-browser?/share"]
+# The pickers of the platform for the picker controls (#1855) on the desktop and in the browser.
+system-pickers = ["ferroui-desktop?/system-pickers"]
 # Docking (docs/release-components.md, section 2): the dock controls and their model; with
 # `dock-reactiveui`, the ReactiveUI docking models and their metadata; with `dock-serializer`, the
 # JSON serializer of layouts (and the metadata of the ReactiveUI models with `dock-reactiveui`).

@@ -86,6 +86,8 @@ mod mac_os_platform_dialog;
 mod mac_os_platform_feedback;
 #[cfg(all(target_os = "macos", feature = "share"))]
 mod mac_os_share;
+#[cfg(all(target_os = "macos", feature = "system-pickers"))]
+mod mac_os_platform_pickers;
 #[cfg(all(target_os = "macos", feature = "trackpad-scroll"))]
 mod mac_os_scroll_phase;
 #[cfg(target_os = "macos")]

@@ -18,6 +18,8 @@ use crate::mac_os_platform_dialog::MacPlatformDialogs;
 use crate::mac_os_platform_feedback::MacPlatformFeedback;
 #[cfg(feature = "share")]
 use crate::mac_os_share::MacShare;
+#[cfg(feature = "system-pickers")]
+use crate::mac_os_platform_pickers::MacPlatformPickers;
 use crate::frn_automation_peer::FrnAutomationPeer;
 use crate::helpers::*;
 use crate::interop::*;
@@ -190,6 +192,10 @@ pub struct TopLevelImpl {
     /// `share` feature.
     #[cfg(feature = "share")]
     share: RefCell<Option<Rc<MacShare>>>,
+    /// The color and font panels as pickers (#1855), made when a control first asks for them;
+    /// the `system-pickers` feature.
+    #[cfg(feature = "system-pickers")]
+    pickers: RefCell<Option<Rc<MacPlatformPickers>>>,
 
     mouse: Rc<MouseDevice>,
     pen: Rc<PenDevice>,
@@ -239,6 +245,8 @@ impl TopLevelImpl {
             feedback: RefCell::new(None),
             #[cfg(feature = "share")]
             share: RefCell::new(None),
+            #[cfg(feature = "system-pickers")]
+            pickers: RefCell::new(None),
             mouse: MouseDevice::primary(),
             pen: PenDevice::new(false),
             keyboard: locator.get_service::<dyn IKeyboardDevice>(),
@@ -880,6 +888,14 @@ impl TopLevelImpl {
             return Some(Rc::new(share));
         }
 
+        // The panels with the `system-pickers` feature only: this arm names them, so an
+        // application built without the feature links none of them.
+        #[cfg(feature = "system-pickers")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformPickerImpl>() {
+            let pickers: Rc<dyn ferroui_base::platform::IPlatformPickerImpl> = self.pickers()?;
+            return Some(Rc::new(pickers));
+        }
+
         None
     }
 
@@ -920,6 +936,19 @@ impl TopLevelImpl {
         let share = MacShare::for_native(native);
         *self.share.borrow_mut() = Some(share.clone());
         Some(share)
+    }
+
+    /// The color and font panels as the pickers of the controls of the top-level (#1855);
+    /// `None` once it is disposed or for a native library without them.
+    #[cfg(feature = "system-pickers")]
+    fn pickers(&self) -> Option<Rc<MacPlatformPickers>> {
+        if let Some(pickers) = self.pickers.borrow().clone() {
+            return Some(pickers);
+        }
+        let native = self.native()?.cast::<IFrnPickerPanels>().ok()?;
+        let pickers = MacPlatformPickers::for_native(native);
+        *self.pickers.borrow_mut() = Some(pickers.clone());
+        Some(pickers)
     }
 
     /// The screens service, as the top-level feature.
@@ -975,6 +1004,16 @@ impl TopLevelImpl {
         {
             let share = self.share.borrow_mut().take();
             drop(share);
+        }
+
+        // The pickers hold the native top-level; an open panel is dismissed.
+        #[cfg(feature = "system-pickers")]
+        {
+            use ferroui_base::platform::IPlatformPickerImpl as _;
+            let pickers = self.pickers.borrow_mut().take();
+            if let Some(pickers) = pickers {
+                pickers.dismiss();
+            }
         }
     }
 
