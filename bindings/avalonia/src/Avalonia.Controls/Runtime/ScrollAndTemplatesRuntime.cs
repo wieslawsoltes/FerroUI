@@ -77,8 +77,6 @@ namespace Avalonia.Controls
         private protected double Actual => Owner?.ReadDefinition(this).Actual ?? 0;
 
         // It is in the grid, not an object of its own.
-        protected override ulong CreateNativeFerroHandle() => 0;
-
         private protected static FerroGridDefinition Of(GridLength length, double minimum, double maximum)
             => new() { Size = length.Value, Unit = (int)length.GridUnitType, Minimum = minimum, Maximum = maximum };
 
