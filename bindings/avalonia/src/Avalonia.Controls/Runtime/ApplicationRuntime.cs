@@ -10,7 +10,6 @@ namespace Avalonia
 {
     public partial class Application
     {
-        private static Application? s_current;
         private IResourceDictionary? _resources;
         private Styles? _styles;
         private Controls.Templates.DataTemplates? _dataTemplates;
@@ -19,7 +18,6 @@ namespace Avalonia
 
         public Application()
         {
-            s_current = this;
             FerroAppResourceRegistry.GlobalLookup = (key, theme) =>
             {
                 if (TryGetResource(key, theme, out var v)) return (true, v);
@@ -27,7 +25,7 @@ namespace Avalonia
             };
         }
 
-        public static Application? Current => s_current;
+        public static Application? Current => AvaloniaLocator.Current.GetService<Application>();
         public Styles Styles => _styles ??= new Styles(this);
         public Controls.Templates.DataTemplates DataTemplates => _dataTemplates ??= new Controls.Templates.DataTemplates();
         bool Controls.Templates.IDataTemplateHost.IsDataTemplatesInitialized => _dataTemplates != null;
