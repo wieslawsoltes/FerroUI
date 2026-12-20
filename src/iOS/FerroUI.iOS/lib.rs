@@ -24,6 +24,7 @@ pub mod combined_span3;
 pub mod extensions;
 pub mod ferro_app_delegate;
 pub mod input_handler;
+pub mod ios_back_gesture;
 pub mod insets_manager;
 pub mod native_control_host_impl;
 #[cfg(feature = "alerts")]
@@ -31,6 +32,8 @@ pub mod ios_platform_dialog;
 pub mod ios_platform_feedback;
 pub mod ios_pointer_interaction;
 pub mod ios_screens;
+#[cfg(feature = "share")]
+pub mod ios_share;
 pub mod platform;
 pub mod platform_settings;
 pub mod storage;

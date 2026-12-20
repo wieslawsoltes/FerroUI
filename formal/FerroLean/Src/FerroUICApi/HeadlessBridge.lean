@@ -141,4 +141,31 @@ theorem capi_headless_compare_tolerance_and_pointer_actions (tolerance action bu
     · omega
     · split at h <;> simp_all
 
+/-- Resolved headless text settings (`resolve_headless_text_settings`, #2428): deterministic
+    outlines (`true`, contrast `some 0`, gamma `some 10`) remain the default; setting
+    `FERROUI_TEXT_CONTRAST`/`FERROUI_TEXT_GAMMA` without explicit `FERROUI_TEXT_OUTLINES`
+    switches to glyph masks (`false`); an explicit `ferro_headless_set_text` call wins over both. -/
+def resolveHeadlessTextOutlines
+    (explicitOutlines : Option Bool)
+    (envOutlines : Option Bool)
+    (envContrastOrGamma : Bool) : Bool :=
+  match explicitOutlines with
+  | some b => b
+  | none =>
+      match envOutlines with
+      | some b => b
+      | none => !envContrastOrGamma
+
+/-- `src/FerroUI.CApi/headless.rs` (`ferro_headless_set_text`, `resolve_headless_text_settings`,
+    #2428): determinism stays the default when nothing overrides it, env contrast/gamma switches
+    to glyph masks unless outlines is explicitly set, and explicit C ABI config always takes
+    precedence. -/
+theorem capi_headless_text_precedence_and_deterministic_default
+    (b : Bool) (envOutlines : Option Bool) (envContrastOrGamma : Bool) :
+    resolveHeadlessTextOutlines none none false = true ∧
+    resolveHeadlessTextOutlines none none true = false ∧
+    resolveHeadlessTextOutlines none (some b) envContrastOrGamma = b ∧
+    resolveHeadlessTextOutlines (some b) envOutlines envContrastOrGamma = b := by
+  exact ⟨rfl, rfl, rfl, rfl⟩
+
 end FerroLean.Src.FerroUICApi.HeadlessBridge
