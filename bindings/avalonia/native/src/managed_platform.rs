@@ -5,9 +5,9 @@ use ferroui_base::input::PointerType;
 use ferroui_base::platform::IPlatformSettings;
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, Visual};
+use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, Upcast, Visual};
 use ferroui_controls::{TopLevel, Window};
-use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_NOT_SUPPORTED, FERRO_OK};
+use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_NOT_SUPPORTED, FERRO_OK};
 use std::cell::RefCell;
 use std::ffi::c_void;
 use std::fmt::Write;
@@ -190,6 +190,26 @@ pub struct FerroScreenRow {
     pub scaling: f64,
     pub orientation: i32,
     pub is_primary: i32,
+}
+
+/// Has FerroUI tell .NET when the screens a window may be on change (`made`, 6). Once for a window; UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_watch_screens(window: FerroHandle) -> FerroStatus {
+    let Some(top) = object_of(window).and_then(|object| object.cast::<TopLevel>()) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let weak = top.downgrade();
+    crate::managed::status_of(|| {
+        if let Some(screens) = top.screens() {
+            screens
+                .changed(move || {
+                    if let Some(top) = weak.upgrade() {
+                        crate::managed_made::tell((*top).upcast(), crate::managed_made::SCREENS);
+                    }
+                })
+                .detach();
+        }
+    })
 }
 
 /// Writes the screens a window may be on, and the number of the one it is on, or -1: how many there are; without room for them nothing

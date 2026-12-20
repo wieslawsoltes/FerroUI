@@ -53,6 +53,27 @@ namespace Avalonia.Controls
         public Screens(IScreenImpl iScreenImpl) => _impl = iScreenImpl;
         internal Screens(TopLevel owner) => _owner = owner;
 
+        private EventHandler? _changed;
+        private bool _isWatched;
+
+        public event EventHandler? Changed
+        {
+            add
+            {
+                _changed += value;
+                if (_isWatched) return;
+                _isWatched = true;
+                if (_impl != null) _impl.Changed += RaiseChanged;
+                else if (_owner != null) FerroNative.Check(FerroImports.WatchScreens(_owner.EnsureElement()));
+            }
+            remove => _changed -= value;
+        }
+
+        internal void RaiseChanged() => _changed?.Invoke(this, EventArgs.Empty);
+
+        /// <summary>The screens that were read last: one that is as it was is the same object.</summary>
+        private static Screen[] s_known = [];
+
         public IReadOnlyList<Screen> All => _impl?.AllScreens ?? Read(_owner, out _);
         public Screen? Primary => All.FirstOrDefault(static screen => screen.IsPrimary);
         public int ScreenCount => All.Count;
@@ -83,7 +104,12 @@ namespace Avalonia.Controls
             var rows = stackalloc FerroScreenRow[16];
             int at, count = Math.Min(16, FerroImports.Screens(window.FerroHandle, rows, 16, &at));
             var screens = new Screen[count];
-            for (int i = 0; i < count; i++) screens[i] = new FerroScreen(rows[i]);
+            for (int i = 0; i < count; i++)
+            {
+                var screen = new FerroScreen(rows[i]);
+                screens[i] = Array.Find(s_known, screen.Equals) ?? screen;
+            }
+            s_known = screens;
             current = count > 0 ? at : -1;
             return screens;
         }

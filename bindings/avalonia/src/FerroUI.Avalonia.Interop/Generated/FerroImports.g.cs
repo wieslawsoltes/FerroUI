@@ -751,6 +751,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_post_job")]
     public static partial int PostJob(int priority, delegate* unmanaged[Cdecl]<int, void> run);
 
+    /// <summary>Has FerroUI tell .NET when the screens a window may be on change (<c>made</c>, 6). Once for
+    /// a window; UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_screens")]
+    public static partial int WatchScreens(ulong window);
+
     /// <summary>Writes the screens a window may be on, and the number of the one it is on, or -1: how many
     /// there are; without room for them nothing is written. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_screens")]

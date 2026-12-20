@@ -582,7 +582,6 @@ namespace Avalonia
         private Visual? _visualRoot;
         private bool _isElementKnown;
         private FerroHooks _hooks;
-        internal ulong NativePanelParentHandle;
         private bool _isInPopup;
 
         /// <summary>For each class, the members of the layout and of the drawing an application overrides, and whether FerroUI changes properties of it.</summary>

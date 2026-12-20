@@ -2421,7 +2421,6 @@ namespace Avalonia.Controls
     }
     public partial class Screens
     {
-        public event global::System.EventHandler Changed;
     }
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_HorizontalScrollBar", typeof(global::Avalonia.Controls.Primitives.ScrollBar))]
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_VerticalScrollBar", typeof(global::Avalonia.Controls.Primitives.ScrollBar))]
