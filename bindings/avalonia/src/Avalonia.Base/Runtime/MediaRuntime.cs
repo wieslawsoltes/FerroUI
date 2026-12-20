@@ -165,48 +165,19 @@ namespace Avalonia.Media
         IReadOnlyList<IGradientStop> IGradientBrush.GradientStops => GradientStops;
     }
 
-    public sealed partial class LinearGradientBrush { public override IImmutableBrush ToImmutable() => new ImmutableLinearGradientBrush(this); }
-    public sealed partial class RadialGradientBrush { public override IImmutableBrush ToImmutable() => new ImmutableRadialGradientBrush(this); }
-    public sealed partial class ConicGradientBrush { public override IImmutableBrush ToImmutable() => new ImmutableConicGradientBrush(this); }
 
     public partial class DashStyle
     {
         public DashStyle(IEnumerable<double>? dashes, double offset) => (Dashes, Offset) = (new(dashes ?? Array.Empty<double>()), offset);
 
-        public static IDashStyle Dash { get; } = new ImmutableDashStyle(new double[] { 2, 2 }, 1);
-        public static IDashStyle Dot { get; } = new ImmutableDashStyle(new double[] { 0, 2 }, 0);
-        public static IDashStyle DashDot { get; } = new ImmutableDashStyle(new double[] { 2, 2, 0, 2 }, 1);
-        public static IDashStyle DashDotDot { get; } = new ImmutableDashStyle(new double[] { 2, 2, 0, 2, 0, 2 }, 1);
+        public static IDashStyle Dash { get; } = new ImmutableDashStyle([2, 2], 1);
+        public static IDashStyle Dot { get; } = new ImmutableDashStyle([0, 2], 0);
+        public static IDashStyle DashDot { get; } = new ImmutableDashStyle([2, 2, 0, 2], 1);
+        public static IDashStyle DashDotDot { get; } = new ImmutableDashStyle([2, 2, 0, 2, 0, 2], 1);
     }
 
-    public partial class Pen
-    {
-        public ImmutablePen ToImmutable() => new(NativeBrushes.ToImmutable(Brush), Thickness, NativeBrushes.ToImmutable(DashStyle), LineCap, LineJoin, MiterLimit);
-    }
-
-    public partial class ImageBrush
-    {
-        public IImmutableBrush ToImmutable() => new ImmutableImageBrush(this);
-    }
-
-    /// <summary>An image brush that does not change.</summary>
-    internal sealed class ImmutableImageBrush(IImageBrush source) : ImmutableTileBrush(source), IImageBrush
-    {
-        public IImageBrushSource? Source { get; } = source.Source;
-    }
-
-    internal static class NativeBrushes
-    {
-        internal static IImmutableBrush? ToImmutable(IBrush? brush) => brush switch
-        {
-            null => null,
-            IImmutableBrush immutable => immutable,
-            IMutableBrush mutable => mutable.ToImmutable(),
-            _ => throw new NotSupportedException($"A {brush.GetType().Name} has no form that does not change."),
-        };
-
-        internal static ImmutableDashStyle? ToImmutable(IDashStyle? style) => style as ImmutableDashStyle ?? (style as DashStyle)?.ToImmutable();
-    }
+    public partial class Pen { public ImmutablePen ToImmutable() => new(Brush?.ToImmutable(), Thickness, DashStyle?.ToImmutable(), LineCap, LineJoin, MiterLimit); }
+    public partial class ImageBrush { public IImmutableBrush ToImmutable() => new ImmutableImageBrush(this); }
 
     public sealed partial class TransformGroup
     {

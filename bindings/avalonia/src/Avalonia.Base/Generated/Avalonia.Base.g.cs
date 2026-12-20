@@ -3645,6 +3645,7 @@ namespace Avalonia.Media
         public ConicGradientBrush() { }
         public double Angle { get => GetValue(AngleProperty); set => SetValue(AngleProperty, value); }
         public global::Avalonia.RelativePoint Center { get => GetValue(CenterProperty); set => SetValue(CenterProperty, value); }
+        public override global::Avalonia.Media.IImmutableBrush ToImmutable() => new global::Avalonia.Media.Immutable.ImmutableConicGradientBrush(this);
     }
     public sealed unsafe partial class DashStyle : global::Avalonia.Animation.Animatable, global::Avalonia.Media.IDashStyle
     {
@@ -4703,6 +4704,7 @@ namespace Avalonia.Media
         public LinearGradientBrush() { }
         public global::Avalonia.RelativePoint EndPoint { get => GetValue(EndPointProperty); set => SetValue(EndPointProperty, value); }
         public global::Avalonia.RelativePoint StartPoint { get => GetValue(StartPointProperty); set => SetValue(StartPointProperty, value); }
+        public override global::Avalonia.Media.IImmutableBrush ToImmutable() => new global::Avalonia.Media.Immutable.ImmutableLinearGradientBrush(this);
     }
     public sealed unsafe partial class MatrixTransform : global::Avalonia.Media.Transform
     {
@@ -4838,6 +4840,7 @@ namespace Avalonia.Media
         public global::Avalonia.RelativePoint GradientOrigin { get => GetValue(GradientOriginProperty); set => SetValue(GradientOriginProperty, value); }
         public global::Avalonia.RelativeScalar RadiusX { get => GetValue(RadiusXProperty); set => SetValue(RadiusXProperty, value); }
         public global::Avalonia.RelativeScalar RadiusY { get => GetValue(RadiusYProperty); set => SetValue(RadiusYProperty, value); }
+        public override global::Avalonia.Media.IImmutableBrush ToImmutable() => new global::Avalonia.Media.Immutable.ImmutableRadialGradientBrush(this);
     }
     public unsafe partial class RectangleGeometry : global::Avalonia.Media.Geometry
     {
