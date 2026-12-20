@@ -159,7 +159,7 @@ namespace Avalonia.Data
 
         static FerroBindingExpression()
         {
-            var calls = new BindingCalls { Open = &Open, Close = &Close, Write = &Write, Convert = &ConvertValue, Publish = &Publish, Shape = &Shape, Instance = &Instance };
+            var calls = new BindingCalls { Open = &Open, Close = &Close, Write = &Write, Truth = &Truth, Publish = &Publish, Shape = &Shape, Instance = &Instance };
             FerroImports.BindingCalls(&calls);
         }
 
@@ -340,12 +340,12 @@ namespace Avalonia.Data
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static int Write(void* self, int step, ManagedItem* given)
+        private static int Write(void* self, int step)
         {
             if (Of(self) is not { } me || me._accessors[step] is not { } accessor) return 0;
             try
             {
-                var value = given->Kind == 202 ? me.OfTarget() : me.ValueOf(*given);
+                var value = me.OfTarget();
                 if (ReferenceEquals(value, BindingOperations.DoNothing)) return 1;
                 if (accessor.PropertyType is { } type && !TypeUtilities.TryConvert(type, value, me._culture ?? CultureInfo.CurrentCulture, out value)) return 0;
                 // A value that is there already is not written: what it changes may come back here.
@@ -356,26 +356,8 @@ namespace Avalonia.Data
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void ConvertValue(void* self, int what, ManagedItem* given, ManagedItem* made, BindingFailure* failure)
-        {
-            if (Of(self) is not { } me) return;
-            var value = me.ValueOf(*given);
-            try
-            {
-                if (what == 2)
-                {
-                    if (value is string text && bool.TryParse(text, out bool truth)) BindingItems.Write(truth, made);
-                    else made->Kind = 200;
-                    return;
-                }
-                me.Give(what == 0 ? me.ForTarget(value) : me.ForSource(value), made, failure);
-            }
-            catch (Exception)
-            {
-                made->Kind = 200;
-                me.SayNot(value, failure);
-            }
-        }
+        private static int Truth(void* self, ManagedItem* given)
+            => Of(self)?.ValueOf(*given) is string text && bool.TryParse(text, out bool truth) ? truth ? 1 : 0 : -1;
 
         /// <summary>The value of the target as the source takes it.</summary>
         private object? OfTarget()
@@ -405,11 +387,11 @@ namespace Avalonia.Data
                 me._targetProperty!.WriteForm(me._target, made, room);
                 return 2;
             }
-            catch (Exception) { me.SayNot(value, failure); return 0; }
+            catch (Exception) { Say(failure, 1, me.NoConversion(value)); return 0; }
         }
 
-        private void SayNot(object? value, BindingFailure* failure)
-            => Say(failure, 1, $"Could not convert '{value}' ({value?.GetType().ToString() ?? "null"}) to '{_targetProperty!.PropertyType}'{(_converter != null ? $" using '{_converter}'" : null)}.");
+        private string NoConversion(object? value)
+            => $"Could not convert '{value}' ({value?.GetType().ToString() ?? "null"}) to '{_targetProperty!.PropertyType}'{(_converter != null ? $" using '{_converter}'" : null)}.";
 
         /// <summary>Makes the expression of a binding of a setter for one of the elements it is for. The element keeps it as long as its store has it.</summary>
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -443,7 +425,8 @@ namespace Avalonia.Data
         /// <summary>What the converter makes of a value, with the value for null and the format.</summary>
         private object? Formed(object? value)
         {
-            var type = _targetProperty!.PropertyType;
+            // A value for somebody else, as one of several, is no value of the property yet.
+            var type = _sink != null ? typeof(object) : _targetProperty!.PropertyType;
             if (_converter != null) value = _converter.Convert(value, type, _parameter, _culture ?? CultureInfo.CurrentCulture);
             if (value is BindingNotification || ReferenceEquals(value, AvaloniaProperty.UnsetValue) || ReferenceEquals(value, BindingOperations.DoNothing)) return value;
             if (value == null && !ReferenceEquals(_forNull, AvaloniaProperty.UnsetValue)) return _forNull;
@@ -472,15 +455,13 @@ namespace Avalonia.Data
 
         private void Publish(object? value, Exception? error, BindingErrorType type)
         {
-            // A method of an object is a command where one is wanted.
-            if (value is Delegate method && _targetProperty!.PropertyType == typeof(System.Windows.Input.ICommand)) value = new MethodToCommandConverter(method);
             bool isInStore = ReferenceEquals(value, s_ofTarget);
             (_error, _errorType) = (error, type);
-            if (!isInStore) _value = value;
             // Before there is a source nobody misses its values.
             if (type == BindingErrorType.Error && error is BindingChainException chain && (_root ?? (ReadsDataContext ? (Host ?? _target).GetValue(StyledElement.DataContextProperty) : null)) != null)
                 Logging.Logger.TryGet(Logging.LogEventLevel.Warning, Logging.LogArea.Binding)?.Log(_target, "An error occurred binding {Property} to {Expression} at {ExpressionErrorPoint}: {Message}", _targetProperty, chain.Expression, chain.ExpressionErrorPoint, chain.Message);
-            if (isInStore)
+            if (!isInStore) (value, error, type) = (_value, _error, _errorType) = Converted(value, error, type);
+            else
             {
                 if (_validates) _target.Validate(_targetProperty!, type.ToBindingValueType(), error);
                 return;
@@ -494,6 +475,25 @@ namespace Avalonia.Data
                 else _target.ApplyUntypedBindingValueInternal(_targetProperty!, given, _priority);
             }
             finally { _isPublishing = outer; }
+        }
+
+        /// <summary>Makes a value of the source one for a property that has its values in .NET, or the fallback where there is none.</summary>
+        private (object? Value, Exception? Error, BindingErrorType Type) Converted(object? value, Exception? error, BindingErrorType type)
+        {
+            var given = value;
+            try
+            {
+                if (value is Delegate method && _sink == null && _targetProperty!.PropertyType == typeof(System.Windows.Input.ICommand)) value = new MethodToCommandConverter(method);
+                else if (_converts && !ReferenceEquals(value, AvaloniaProperty.UnsetValue)) value = _sink != null ? Formed(value) : ForTarget(value);
+                while (value is BindingNotification told)
+                {
+                    if (told.Error is { } thrown) (error, type) = (thrown, told.ErrorType);
+                    value = told.HasValue ? told.Value : AvaloniaProperty.UnsetValue;
+                }
+            }
+            catch (Exception e) { (value, error, type) = (AvaloniaProperty.UnsetValue, new InvalidCastException(NoConversion(given), e), BindingErrorType.Error); }
+            if (!ReferenceEquals(value, AvaloniaProperty.UnsetValue) || ReferenceEquals(_fallback, AvaloniaProperty.UnsetValue)) return (value, error, type);
+            return (_sink != null ? _fallback : AvaloniaObject.TryConvert(_fallback, _targetProperty!, out value) ? value : AvaloniaProperty.UnsetValue, error, type);
         }
 
         // ---- members of objects of .NET
@@ -644,7 +644,7 @@ namespace Avalonia.Data
         private void Make()
         {
             ManagedItem fallback;
-            Keep(_fallback, &fallback);
+            Keep(_isInStore ? _fallback : AvaloniaProperty.UnsetValue, &fallback);
             _binding = (nint)FerroImports.BindingNew((void*)Self, (void*)_path.Path, (int)_mode, (int)_trigger, (_validates ? 1 : 0) | (_converts || !IsLinked(_targetProperty) ? _isInStore || _converts ? 2 : 0 : 0) | (ReadsDataContext ? 4 : 0), Delay, (void*)(_isInStore ? _targetProperty!.Slot.Address : 0), &fallback);
             GC.KeepAlive(_path);
         }
@@ -708,20 +708,14 @@ namespace Avalonia.Data
 
         public override void UpdateTarget() { if (_binding != 0 && _isStarted && _link == 0) FerroImports.BindingUpdate((void*)_binding); }
         public override void UpdateSource() => UpdateSource(atOnce: true);
-        private void UpdateSource(bool atOnce) { if (WritesSource) Send(_target.GetValue(_targetProperty!), atOnce); }
-        internal override bool WriteValueToSource(object? value) => Send(value, atOnce: true);
 
-        private bool Send(object? value, bool atOnce)
+        /// <summary>Has FerroUI write the value of the target (<see cref="Write"/>), at once or after the delay.</summary>
+        private void UpdateSource(bool atOnce)
         {
-            if (_binding == 0 || !_isStarted || _link != 0) return false;
+            if (!WritesSource || _binding == 0 || !_isStarted || _link != 0) return;
             bool outer = _isWriting;
             _isWriting = true;
-            ManagedItem item;
-            try
-            {
-                Keep(value, &item);
-                return FerroImports.BindingWrite((void*)_binding, &item, atOnce);
-            }
+            try { FerroImports.BindingWrite((void*)_binding, atOnce); }
             finally { _isWriting = outer; }
         }
 

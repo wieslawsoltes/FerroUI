@@ -277,8 +277,8 @@ public unsafe struct BindingCalls
 {
     public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, ManagedItem*, BindingFailure*, void> Open;
     public delegate* unmanaged[Cdecl]<void*, int, void> Close;
-    public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, int> Write;
-    public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, ManagedItem*, BindingFailure*, void> Convert;
+    public delegate* unmanaged[Cdecl]<void*, int, int> Write;
+    public delegate* unmanaged[Cdecl]<void*, ManagedItem*, int> Truth;
     public delegate* unmanaged[Cdecl]<void*, ManagedItem*, BindingFailure*, void> Publish;
     public delegate* unmanaged[Cdecl]<void*, int, ManagedItem*, void*, BindingFailure*, int> Shape;
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, BindingInstance*, bool> Instance;
@@ -778,9 +778,9 @@ public static unsafe partial class FerroImports
 
     /// <summary>Makes an expression over a path, for the one of .NET with the weak handle <c>target</c>.
     /// <c>mode</c> is the <c>BindingMode</c>, <c>trigger</c> the <c>UpdateSourceTrigger</c>; <c>flags</c>
-    /// are 1 for the validation of data, 2 for values .NET converts, 4 for a source that is a data context.
-    /// With a property the expression is for the store, which gives the property its values; without, it
-    /// publishes them to .NET.</summary>
+    /// are 1 for the validation of data, 2 for values of the store only .NET makes, 4 for a source that is a
+    /// data context. With a property the expression is for the store, which gives the property its values;
+    /// without, it publishes them to .NET.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_new")]
     public static partial void* BindingNew(void* target, void* path, int mode, int trigger, int flags, int delay, void* property, ManagedItem* fallback);
 
@@ -802,7 +802,7 @@ public static unsafe partial class FerroImports
     /// Whether it was written.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_write")]
     [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool BindingWrite(void* binding, ManagedItem* given, [MarshalAs(UnmanagedType.U1)] bool atOnce);
+    public static partial bool BindingWrite(void* binding, [MarshalAs(UnmanagedType.U1)] bool atOnce);
 
     /// <summary>Reads the source again and gives the target its value.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_update")]

@@ -253,11 +253,11 @@ macro_rules! kinds {
                     // SAFETY: the caller's.
                     let default = unsafe { taken::<$type>(default) };
                     let mut options = StyledPropertyOptions::new(default).inherits(flags & INHERITS != 0);
-                    let known = Rc::new(OnceCell::new());
+                    let known: Rc<OnceCell<&'static FerroProperty>> = Rc::new(OnceCell::new());
                     if flags & DATA_CONTEXT != 0 {
                         let known = known.clone();
                         options = options.notifying(move |object, started| {
-                            if let Some(property) = known.get() {
+                            if let Some(&property) = known.get() {
                                 ferroui_base::language_binding::notify_data_context(object, property, started);
                             }
                         });
