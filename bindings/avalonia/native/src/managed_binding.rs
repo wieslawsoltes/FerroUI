@@ -74,7 +74,7 @@ pub struct BindingCalls {
     /// Writes a value as the property of the target has it in the store: 0 for none, 1 to leave it as it is, 2 for a value.
     pub shape: unsafe extern "C" fn(*mut c_void, *const ManagedItem, *mut c_void, *mut BindingFailure) -> i32,
     /// Makes the expression of a binding, which is an object of .NET, for the property (by its number) of an object of .NET.
-    pub instance: unsafe extern "C" fn(*const Form, *mut c_void, i32, *mut BindingInstance) -> bool,
+    pub instance: unsafe extern "C" fn(*const Form, *mut c_void, i32, *mut BindingInstance) -> u8,
 }
 
 /// An expression for the store: it, and the object of .NET it goes with, which the target keeps.
@@ -854,7 +854,7 @@ impl BindingBase for ManagedBinding {
         let mut made = BindingInstance { binding: std::ptr::null(), keeper: Form::default() };
         let number = property.map_or(0, number_of);
         // SAFETY: .NET gave the function and the object, and the rest lives through the call.
-        let is_made = number != 0 && managed_of(target).is_some_and(|(data, _)| unsafe { (calls().instance)(&self.0.form(), data, number, &mut made) });
+        let is_made = number != 0 && managed_of(target).is_some_and(|(data, _)| unsafe { (calls().instance)(&self.0.form(), data, number, &mut made) } != 0);
         if is_made {
             // SAFETY: .NET gave back what `ferro_avalonia_binding_new` made.
             let binding = unsafe { held(made.binding) };

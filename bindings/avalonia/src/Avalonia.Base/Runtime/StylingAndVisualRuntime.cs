@@ -367,7 +367,6 @@ namespace Avalonia
             {
                 var h = FerroHandle;
                 var ph = parent?.FerroHandle ?? 0;
-                if (_initCount > 0 && parent != null) HoldStyles(true);
                 if (h != 0 && (ph != 0 || parent == null)) FerroElementBridge.SetLogicalParent(h, ph);
             }
             var oldParent = _parent;
@@ -577,15 +576,10 @@ namespace Avalonia
             return false;
         }
 
-        public virtual void BeginInit() => _initCount++;
-
-        private bool _isHeld;
         /// <summary>FerroUI gives an element that comes into the tree while it is initialized its styles at the end.</summary>
-        private unsafe void HoldStyles(bool on)
+        public virtual unsafe void BeginInit()
         {
-            if (_isHeld == on) return;
-            _isHeld = on;
-            FerroElementBridge.Call(() => FerroImports.HoldStyles((void*)NativeAddress, on));
+            if (_initCount++ == 0) FerroNative.Check(FerroImports.HoldStyles((void*)NativeAddress, true));
         }
 
         public virtual void EndInit()
@@ -595,7 +589,7 @@ namespace Avalonia
             _initCount--;
             if (_initCount == 0)
             {
-                HoldStyles(false);
+                unsafe { FerroElementBridge.Call(() => FerroImports.HoldStyles((void*)NativeAddress, false)); }
                 InitializeIfNeeded();
             }
         }

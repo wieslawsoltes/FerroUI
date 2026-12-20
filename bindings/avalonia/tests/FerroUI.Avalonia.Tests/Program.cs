@@ -111,6 +111,7 @@ internal static partial class Program
         {
             _failed++;
             Console.WriteLine($"  [FAIL] {name}: {ex.GetType().Name}: {ex.Message}");
+            if (Environment.GetEnvironmentVariable("STACK") is not null) Console.WriteLine(ex.StackTrace);
         }
     }
 
