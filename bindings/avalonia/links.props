@@ -349,6 +349,13 @@
     <Linked Include="Markup/Avalonia.Markup.Xaml/Templates/TreeDataTemplate.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/Templates/WindowDrawnDecorationsTemplate.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/IAvaloniaXamlIlXmlNamespaceInfoProviderV1.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/FunctionPointerPropertyInfo.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/IAvaloniaXamlIlControlTemplateProvider.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/IAvaloniaXamlIlParentStackProvider.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/XamlIlParentStackProviderWrapper.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/XamlIlRuntimeHelpers.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/XamlTypes.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/MarkupExtensions/CompiledBindings/PropertyInfoAccessorFactory.cs" />
     <Linked Include="Markup/Avalonia.Markup.Xaml/XamlLoadException.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.MicroCom'">

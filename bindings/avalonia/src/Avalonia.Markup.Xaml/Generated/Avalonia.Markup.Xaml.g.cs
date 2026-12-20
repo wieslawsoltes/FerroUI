@@ -9,24 +9,6 @@ namespace Avalonia.Markup.Xaml
     public static partial class AvaloniaXamlLoader
     {
     }
-    public partial interface IProvideValueTarget
-    {
-         object TargetObject { get; }
-         object TargetProperty { get; }
-    }
-    public partial interface IRootObjectProvider
-    {
-         object IntermediateRootObject { get; }
-         object RootObject { get; }
-    }
-    public partial interface IUriContext
-    {
-         global::System.Uri BaseUri { get; set; }
-    }
-    public partial interface IXamlTypeResolver
-    {
-         global::System.Type Resolve(string qualifiedTypeName);
-    }
     public partial class RuntimeXamlLoaderDocument
     {
     }
@@ -70,9 +52,6 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
 
 namespace Avalonia.Markup.Xaml.MarkupExtensions.CompiledBindings
 {
-    public static partial class PropertyInfoAccessorFactory
-    {
-    }
 }
 
 namespace Avalonia.Markup.Xaml.Styling
@@ -97,20 +76,5 @@ namespace Avalonia.Markup.Xaml.Templates
 
 namespace Avalonia.Markup.Xaml.XamlIl.Runtime
 {
-    public partial interface IAvaloniaXamlIlControlTemplateProvider
-    {
-    }
-    public partial interface IAvaloniaXamlIlEagerParentStackProvider : global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlParentStackProvider
-    {
-         global::System.Collections.Generic.IReadOnlyList<object> DirectParentsStack { get; }
-         global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlEagerParentStackProvider ParentProvider { get; }
-    }
-    public partial interface IAvaloniaXamlIlParentStackProvider
-    {
-         global::System.Collections.Generic.IEnumerable<object> Parents { get; }
-    }
-    public static partial class XamlIlRuntimeHelpers
-    {
-    }
 }
 
