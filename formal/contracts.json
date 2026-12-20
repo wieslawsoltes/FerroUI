@@ -26972,7 +26972,7 @@
       "id": "src.ferro_ui_c_api.capi_headless_env_enables_os_independent_text_outlines",
       "file": "src/FerroUI.CApi/app.rs",
       "law": "FerroLean.Src.FerroUICApi.FrameCapture.capi_headless_env_enables_os_independent_text_outlines",
-      "pattern": "ferroui_skia::set_text_as_outlines\\(true\\);"
+      "pattern": "crate::headless::apply_headless_text_settings\\(\\);"
     },
     {
       "id": "src.ferro_ui_c_api.build_module_exports_contract",
@@ -55032,6 +55032,24 @@
       "law": "FerroLean.Src.FerroUICApi.FrameCapture.capi_compare_frame_bounds_empty_iff_zero_diffs"
     },
     {
+      "id": "src.ferro_ui_c_api.headless_set_text_and_precedence",
+      "file": "src/FerroUI.CApi/headless.rs",
+      "pattern": "pub extern \"C\" fn ferro_headless_set_text\\(contrast: f64, gamma: f64, outlines: i32\\) -> FerroStatus",
+      "law": "FerroLean.Src.FerroUICApi.HeadlessBridge.capi_headless_text_precedence_and_deterministic_default"
+    },
+    {
+      "id": "src.ferro_ui_c_api.headless_set_text_api_table",
+      "file": "src/FerroUI.CApi/api_table.rs",
+      "pattern": "entry!\\(table, headless_set_text, ferro_headless_set_text\\);",
+      "law": "FerroLean.Src.FerroUICApi.HeadlessBridge.capi_headless_text_precedence_and_deterministic_default"
+    },
+    {
+      "id": "src.ferro_ui_c_api.headless_set_text_header",
+      "file": "src/FerroUI.CApi/include/ferroui.h",
+      "pattern": "FerroStatus ferro_headless_set_text\\(double contrast, double gamma, int32_t outlines\\);",
+      "law": "FerroLean.Src.FerroUICApi.HeadlessBridge.capi_headless_text_precedence_and_deterministic_default"
+    },
+    {
       "id": "src.ferro_ui_c_api.images_bitmap_of",
       "file": "src/FerroUI.CApi/images.rs",
       "pattern": "fn bitmap_of\\(",
@@ -56282,6 +56300,12 @@
       "file": "src/Skia/FerroUI.Skia/drawing_context_impl.rs",
       "pattern": "effective_text_options\\.for_device_transform\\(m\\.scale_x\\(\\), m\\.skew_y\\(\\), m\\.skew_x\\(\\), m\\.scale_y\\(\\)\\)",
       "law": "FerroLean.Src.FerroUIBase.MediaFilesPart13.media_text_options_for_device_transform_preserves_explicit_and_unhints_nonupright"
+    },
+    {
+      "id": "src.ferro_ui_skia.drawing_context_shadow_offset_local_space",
+      "file": "src/Skia/FerroUI.Skia/drawing_context_impl.rs",
+      "pattern": "Matrix::create_translation\\(offset_x, offset_y\\) \\* old_transform",
+      "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_shadow_offset_transform_scales_in_local_space"
     },
     {
       "id": "src.skia.ferro_ui_skia.memory_counters_share_drop",

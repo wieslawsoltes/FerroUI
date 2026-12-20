@@ -674,6 +674,112 @@ fn custom_focus_adorner_paints_and_tracks_automation_focus() {
     ok(ferro_close(window), "close");
 }
 
+/// `#2427`: `ferro_draw_shadow` at `scale = 3.0` applies its offset in logical units (30 device px
+/// for `offset_y = 10.0`), not device pixels (10 device px).
+fn scaled_box_shadow_offset_uses_logical_units() {
+    extern "C" fn render_shadow(_data: *mut std::ffi::c_void, _object: FerroHandle, ctx: i64) -> FerroStatus {
+        ferro_draw_shadow(ctx, 50.0, 50.0, 100.0, 100.0, 8.0, 0, 0xFF00_0000, 0.0, 10.0, 4.0, 0.0, false)
+    }
+
+    let name = c"HeadlessScaledShadowControl";
+    // SAFETY: NUL-terminated class name.
+    let class_id = unsafe { ferro_class_register(name.as_ptr(), -1, FERRO_BASE_CONTROL) };
+    assert!(class_id > 0, "register shadow class: {}", last_error());
+    ok(ferro_class_on_render(class_id, Some(render_shadow)), "on_render");
+
+    let control = ferro_create(class_id);
+    assert_ne!(control, 0, "create shadow control: {}", last_error());
+    set_f64(control, "Width", 200.0);
+    set_f64(control, "Height", 200.0);
+
+    let win = create("Window");
+    set_str(win, "Background", "#FFFFFF");
+    ok(ferro_set_handle(win, property("Content"), control), "Content");
+    ok(ferro_show(win), "ferro_show");
+    ok(ferro_headless_resize(win, 200.0, 200.0, 3.0), "resize at 3x");
+    assert!(ferro_headless_render(win) >= 1, "render scaled shadow: {}", last_error());
+
+    let (token, buffer) = lock(win);
+    assert_eq!(buffer.width, 600);
+    assert_eq!(buffer.height, 600);
+    // Box bottom is at logical y = 150 -> device y = 450.
+    // With logical offset_y = 10 at scale 3, the shadow reaches device y = 480 (plus blur).
+    // At device (x = 300, y = 476) — 26 device px below the box — the shadow must still be dark
+    // (if offset were in device pixels, y = 476 would be 16 device px past the shadow edge).
+    // SAFETY: `buffer` is locked for read and (300, 476) is inside 600x600.
+    let pixel = unsafe {
+        let base = (buffer.data as *const u8).add(476 * buffer.stride as usize + 300 * 4);
+        [*base, *base.add(1), *base.add(2), *base.add(3)]
+    };
+    ok(ferro_buffer_release(token), "unlock shadow buffer");
+    assert!(
+        pixel[0] < 128 && pixel[1] < 128 && pixel[2] < 128,
+        "expected dark shadow 26 device px below box at 3x scale, got BGRA {pixel:?}"
+    );
+
+    ferro_release(control);
+    ok(ferro_close(win), "close shadow window");
+}
+
+/// `#2428`: `ferro_headless_set_text` validates arguments and allows switching headless text from
+/// deterministic glyph outlines to Skia's glyph masks with custom or Skia-default contrast/gamma.
+fn headless_set_text_configures_contrast_gamma_and_outlines() {
+    assert_eq!(ferro_headless_set_text(f64::NAN, 1.0, 0), FERRO_INVALID_ARGUMENT);
+    assert_eq!(ferro_headless_set_text(1.5, 1.0, 0), FERRO_INVALID_ARGUMENT);
+    assert_eq!(ferro_headless_set_text(0.5, 4.0, 0), FERRO_INVALID_ARGUMENT);
+    assert_eq!(ferro_headless_set_text(0.5, 1.0, 2), FERRO_INVALID_ARGUMENT);
+
+    let count_ink = |contrast: f64, gamma: f64, outlines: i32| -> u64 {
+        ok(ferro_headless_set_text(contrast, gamma, outlines), "ferro_headless_set_text");
+        let text = create("TextBlock");
+        set_str(text, "Text", "The quick brown fox 12345");
+        set_f64(text, "FontSize", 14.0);
+        set_str(text, "Foreground", "#000000");
+        set_str(text, "Margin", "8");
+        let win = create("Window");
+        set_str(win, "Background", "#FFFFFF");
+        ok(ferro_set_handle(win, property("Content"), text), "Content");
+        ok(ferro_show(win), "ferro_show");
+        ok(ferro_headless_resize(win, 240.0, 48.0, 3.0), "resize 3x");
+        assert!(ferro_headless_render(win) >= 1, "render text: {}", last_error());
+        let (token, buffer) = lock(win);
+        let mut ink = 0u64;
+        // SAFETY: `buffer` is locked for read across height * stride bytes.
+        unsafe {
+            let base = buffer.data as *const u8;
+            for y in 0..buffer.height as usize {
+                let row = base.add(y * buffer.stride as usize);
+                for x in 0..buffer.width as usize {
+                    let r = *row.add(x * 4 + 2) as u64;
+                    ink += 255 - r;
+                }
+            }
+        }
+        ok(ferro_buffer_release(token), "unlock text buffer");
+        ferro_release(text);
+        ok(ferro_close(win), "close text window");
+        ink
+    };
+
+    let outlines_ink = count_ink(0.0, 1.0, 1);
+    let skia_default_ink = count_ink(-1.0, -1.0, 0);
+    let low_contrast_ink = count_ink(0.0, 1.0, 0);
+    let high_contrast_ink = count_ink(1.0, 1.0, 0);
+    // Restore deterministic outlines for any subsequent scenario.
+    ok(ferro_headless_set_text(0.0, 1.0, 1), "restore deterministic outlines");
+
+    assert!(outlines_ink > 0, "outline text drew no ink");
+    assert!(skia_default_ink > 0, "Skia default glyph mask text drew no ink");
+    assert_ne!(
+        skia_default_ink, outlines_ink,
+        "expected Skia default glyph masks ({skia_default_ink}) to differ from deterministic outlines ({outlines_ink})"
+    );
+    assert!(
+        high_contrast_ink > low_contrast_ink,
+        "expected contrast=1.0 glyph masks ({high_contrast_ink}) to carry more ink than contrast=0.0 ({low_contrast_ink})"
+    );
+}
+
 fn main() {
     // The thread of `main` becomes the UI thread.
     the_setup_is_once_and_checked();
@@ -686,5 +792,7 @@ fn main() {
     the_accessibility_tree_is_stable_json();
     custom_focus_adorner_paints_and_tracks_automation_focus();
     window_compare_frame_reports_counts_bounds_and_diff_image();
-    println!("headless: 10 scenarios passed");
+    scaled_box_shadow_offset_uses_logical_units();
+    headless_set_text_configures_contrast_gamma_and_outlines();
+    println!("headless: 12 scenarios passed");
 }

@@ -2292,9 +2292,11 @@ impl IDrawingContextImpl for DrawingContextImpl {
                         });
                     } else {
                         let old_transform = self.transform();
-                        self.set_transform(
-                            old_transform * Matrix::create_translation(box_shadow.offset_x, box_shadow.offset_y),
-                        );
+                        self.set_transform(shadow_offset_transform(
+                            old_transform,
+                            box_shadow.offset_x,
+                            box_shadow.offset_y,
+                        ));
                         self.canvas.for_each_draw(force_all, |c| {
                             c.draw_rrect(shadow_rect, &shadow_paint);
                         });
@@ -2319,9 +2321,11 @@ impl IDrawingContextImpl for DrawingContextImpl {
                         });
                     } else {
                         let old_transform = self.transform();
-                        self.set_transform(
-                            old_transform * Matrix::create_translation(box_shadow.offset_x, box_shadow.offset_y),
-                        );
+                        self.set_transform(shadow_offset_transform(
+                            old_transform,
+                            box_shadow.offset_x,
+                            box_shadow.offset_y,
+                        ));
                         self.canvas.for_each_draw(force_all, |c| {
                             c.draw_rect(shadow_rect, &shadow_paint);
                         });
@@ -2390,9 +2394,11 @@ impl IDrawingContextImpl for DrawingContextImpl {
                     });
                 } else {
                     let old_transform = self.transform();
-                    self.set_transform(
-                        old_transform * Matrix::create_translation(box_shadow.offset_x, box_shadow.offset_y),
-                    );
+                    self.set_transform(shadow_offset_transform(
+                        old_transform,
+                        box_shadow.offset_x,
+                        box_shadow.offset_y,
+                    ));
                     let outer_rrect = sk::RRect::new_rect(outer_rect);
                     self.canvas.for_each_draw(force_all, |c| {
                         c.draw_drrect(outer_rrect, shadow_rect, &shadow_paint);
@@ -4163,5 +4169,37 @@ impl PaintWrapper {
         {
             disposable();
         }
+    }
+}
+
+/// Applies a local-space box-shadow offset before `old_transform` (row-vector convention:
+/// `T * old_transform`), so shadow offsets follow DPI scaling and rotation just like blur and
+/// spread (#2427).
+#[inline]
+pub(crate) fn shadow_offset_transform(old_transform: Matrix, offset_x: f64, offset_y: f64) -> Matrix {
+    Matrix::create_translation(offset_x, offset_y) * old_transform
+}
+
+#[cfg(test)]
+mod shadow_offset_tests {
+    use super::shadow_offset_transform;
+    use ferroui_base::Matrix;
+
+    #[test]
+    fn shadow_offset_scales_with_dpi_transform() {
+        let scale3 = Matrix::create_scale(3.0, 3.0);
+        let shifted = shadow_offset_transform(scale3, 0.0, 10.0);
+        assert_eq!(shifted.m11, 3.0);
+        assert_eq!(shifted.m22, 3.0);
+        assert_eq!(shifted.m31, 0.0);
+        assert_eq!(shifted.m32, 30.0);
+    }
+
+    #[test]
+    fn shadow_offset_applies_in_local_space_before_rotation_and_translation() {
+        let base = Matrix::create_scale(2.0, 2.0) * Matrix::create_translation(15.0, 25.0);
+        let shifted = shadow_offset_transform(base, 4.0, 10.0);
+        assert_eq!(shifted.m31, 23.0);
+        assert_eq!(shifted.m32, 45.0);
     }
 }
