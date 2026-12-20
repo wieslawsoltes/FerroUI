@@ -13,10 +13,12 @@ internal static partial class ElementBinder
     private const BindingFlags Own = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
     private const string Flush = "global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); ";
 
-    public static string Fill(string code, Assembly assembly, AbiBinder binder, AbiModel model, Func<Type, string> format, IReadOnlySet<string> idle)
+    public static string Fill(string code, Assembly assembly, AbiBinder binder, AbiModel model, Func<Type, string> format, BindTable table)
     {
         var lines = code.Split('\n');
         var types = assembly.GetTypes().Where(t => !t.IsNested && t.IsPublic && !t.IsGenericType && binder.FormOf(t).Form == Form.Element).ToDictionary(static t => t.FullName!, StringComparer.Ordinal);
+        // A class whose members are those of an interface FerroUI has.
+        foreach (var (name, through) in table.Through) types[name.Split('`')[0]] = assembly.GetType(name)!;
         string space = "";
         Type? type = null;
         for (int i = 0; i < lines.Length; i++)
@@ -26,7 +28,7 @@ internal static partial class ElementBinder
             else if (ClassPattern().Match(line) is { Success: true } found) type = types.GetValueOrDefault($"{space}.{found.Groups[1].Value}");
             else if (line is "    }") type = null;
             else if (type != null && Idle().Match(line) is { Success: true } body && !line.Contains(" virtual ", StringComparison.Ordinal) && !line.Contains(" override ", StringComparison.Ordinal) && !line.Contains(" abstract ", StringComparison.Ordinal))
-                lines[i] = Body(type, line, body, binder, model, format, idle) ?? line;
+                lines[i] = Body(type, table.Through.TryGetValue(type.FullName!, out var through) ? assembly.GetType(through)! : type, line, body, binder, model, format, table.Idle) ?? line;
         }
         code = string.Join('\n', lines);
         // The structs the functions take by value have their names from the binder.
@@ -57,7 +59,7 @@ internal static partial class ElementBinder
             """;
     }
 
-    private static string? Body(Type type, string line, Match idleBody, AbiBinder binder, AbiModel model, Func<Type, string> format, IReadOnlySet<string> idle)
+    private static string? Body(Type type, Type owner, string line, Match idleBody, AbiBinder binder, AbiModel model, Func<Type, string> format, IReadOnlySet<string> idle)
     {
         var head = line[..idleBody.Index];
         var start = head.Replace("        ", "        unsafe ");
@@ -65,13 +67,15 @@ internal static partial class ElementBinder
         {
             var method = type.GetMethods(Own).FirstOrDefault(m => !m.IsGenericMethod && head.Contains($" {m.Name}(", StringComparison.Ordinal) && Takes(head, m, format));
             if (method is null || idle.Contains(AbiBinder.KeyOf(type, method.Name, method.GetParameters()))) return null;
-            var called = binder.Method(type, method) ?? (method.GetParameters().Length == 0 ? List(type, method.Name, method.ReturnType, binder, model, format) : null);
+            var called = binder.Method(owner, method) ?? (method.GetParameters().Length == 0 ? List(type, method.Name, method.ReturnType, binder, model, format) : null);
             return called is null ? null : $"{start} {Flushed(called)}";
         }
         var property = type.GetProperties(Own).FirstOrDefault(p => head.EndsWith(" " + p.Name, StringComparison.Ordinal));
-        if (property?.GetMethod is null || property.SetMethod is { } set && !set.IsAssembly && !set.IsPrivate || idle.Contains($"{type.FullName}.{property.Name}")) return null;
-        var read = binder.Getter(type, property) ?? List(type, property.Name, property.PropertyType, binder, model, format);
-        return read is null ? null : $"{start} {{ get {Flushed(read)} }}";
+        bool isSet = property?.SetMethod is { } set && !set.IsAssembly && !set.IsPrivate;
+        if (property?.GetMethod is null || isSet && owner == type || idle.Contains($"{type.FullName}.{property.Name}")) return null;
+        var read = binder.Getter(owner, property) ?? List(type, property.Name, property.PropertyType, binder, model, format);
+        var write = isSet ? binder.Setter(owner, property) : "";
+        return read is null || write is null ? null : $"{start} {{ get {Flushed(read)} {(isSet ? "set " + Flushed(write) + " " : "")}}}";
     }
 
     /// <summary>What .NET has sent before arrives before the call.</summary>
@@ -118,5 +122,5 @@ var rest = head[from..];
     }
 
     [GeneratedRegex(@"^    public (?:abstract |sealed |unsafe )*partial class (\w+)")] private static partial Regex ClassPattern();
-    [GeneratedRegex(@" (?:\{ return default!; \}|\{ \}|\{ get; \}|\{ get => default!; \}|\{ get => \[\]; \})\s*$")] private static partial Regex Idle();
+    [GeneratedRegex(@" (?:\{ return default!; \}|\{ \}|\{ get; (?:set; )?\}|\{ get => default!; \}|\{ get => \[\]; \})\s*$")] private static partial Regex Idle();
 }

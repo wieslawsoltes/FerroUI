@@ -10,10 +10,6 @@ using Avalonia.Platform;
 using Avalonia.Rendering;
 using Avalonia.Threading;
 
-namespace Avalonia.VisualTree
-{
-}
-
 namespace Avalonia
 {
     public partial class Visual
@@ -49,7 +45,6 @@ namespace Avalonia
             return new Point(point.X, point.Y);
         }
     }
-
 }
 
 namespace Avalonia.Rendering.Composition

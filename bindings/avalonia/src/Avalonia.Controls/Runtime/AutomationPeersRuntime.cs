@@ -224,7 +224,6 @@ namespace Avalonia.Automation.Peers
             }
             return null;
         }
-
     }
 
     public partial class ButtonAutomationPeer
@@ -402,7 +401,6 @@ namespace Avalonia.Automation.Peers
             }
             return (double)v;
         }
-
     }
 
     public partial class AutoCompleteBoxAutomationPeer
@@ -829,11 +827,6 @@ namespace Avalonia.Controls
         protected virtual global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer()
             => new global::Avalonia.Automation.Peers.ControlAutomationPeer(this);
     }
-
-}
-
-namespace Avalonia.Controls.Primitives
-{
 }
 
 namespace Avalonia.Automation

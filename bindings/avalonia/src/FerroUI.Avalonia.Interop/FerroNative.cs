@@ -323,9 +323,6 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<int, void> PointerRelease;
     public delegate* unmanaged[Cdecl]<ulong, int, int, byte> InputFocus;
     public delegate* unmanaged[Cdecl]<ulong, int, void*> FocusFind;
-    public delegate* unmanaged[Cdecl]<ulong, int*, int, int, int, int> SelectionSet;
-    public delegate* unmanaged[Cdecl]<ulong, int, int, int> SelectionUpdate;
-    public delegate* unmanaged[Cdecl]<ulong, int, byte, byte, byte> SelectionMove;
     public delegate* unmanaged[Cdecl]<byte*, long, byte*, long, int, byte, int> Listen;
     public delegate* unmanaged[Cdecl]<ulong, int, int> Member;
     public delegate* unmanaged[Cdecl]<ulong, byte, int> Command;

@@ -45,8 +45,12 @@ public partial interface IFerroElement
     /// <summary>An event of the input, for the handlers of the object or for the member it overrides.</summary>
     void ElementInput(ref FerroInputEvent input) { }
 
-    /// <summary>The selection of an items control: pairs of a first and a last index.</summary>
-    void ElementSelectionChanged(ReadOnlySpan<int> ranges, int selectedIndex, int anchor) { }
+    /// <summary>Items joined the selection of an items control, and others left it: their indexes, and how many each are. One that leaves
+    /// the items too has the index -1 - n, as the n-th that leaves.</summary>
+    void ElementSelectionChanged(ReadOnlySpan<int> indexes, int added, int removed) { }
+
+    /// <summary>The same for a tree: the objects of the controls that have the items, and for each item the number of its control and its index.</summary>
+    void ElementTreeSelectionChanged(ReadOnlySpan<nint> owners, ReadOnlySpan<int> places, int added, int removed) { }
 
     /// <summary>A pseudo class of an element whose classes are watched.</summary>
     void ElementClassChanged(string name, bool has) { }
@@ -105,7 +109,7 @@ public static unsafe partial class FerroElementBridge
 
     private static IFerroElement? OfHandle(ulong handle) => Of(FerroNative.Api->ManagedData(handle));
 
-    private static void Failed(Exception e)
+    internal static void Failed(Exception e)
     {
         if (s_calls > 0)
         {
@@ -123,6 +127,14 @@ public static unsafe partial class FerroElementBridge
     {
         FerroSharedRing.FlushIfPending();
         s_calls++;
+    }
+
+    /// <summary>Makes a call that may run code of .NET, and throws what that threw.</summary>
+    internal static void Call(Func<int> call)
+    {
+        Enter();
+        try { FerroNative.Check(call()); }
+        finally { Leave(); }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -193,9 +205,22 @@ public static unsafe partial class FerroElementBridge
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnSelectionChanged(void* data, int* ranges, int count, int selectedIndex, int anchor)
+    private static void OnSelectionChanged(void* data, int* indexes, int added, int removed)
     {
-        try { Of(data)?.ElementSelectionChanged(new ReadOnlySpan<int>(ranges, count * 2), selectedIndex, anchor); }
+        try { Of(data)?.ElementSelectionChanged(new ReadOnlySpan<int>(indexes, added + removed), added, removed); }
+        catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnTreeSelectionChanged(void* data, void* owners, int* places, int added, int removed)
+    {
+        try
+        {
+            var all = new ReadOnlySpan<int>(places, (added + removed) * 2);
+            int controls = 0;
+            for (int i = 0; i < all.Length; i += 2) controls = Math.Max(controls, all[i] + 1);
+            Of(data)?.ElementTreeSelectionChanged(new ReadOnlySpan<nint>(owners, controls), all, added, removed);
+        }
         catch (Exception e) { Failed(e); }
     }
 
@@ -389,11 +414,9 @@ public static unsafe partial class FerroElementBridge
         fixed (byte* text = utf8) FerroNative.Api->ScopeRegister(scope, text, utf8.Length, element);
     }
 
-    public static void ItemsAdded(ulong handle, int index, int count) => ItemsChanged(handle, 0, index, count, 0);
-    public static void ItemsRemoved(ulong handle, int index, int count) => ItemsChanged(handle, 1, index, count, 0);
-    public static void ItemsReplaced(ulong handle, int index, int count) => ItemsChanged(handle, 2, index, count, 0);
-    public static void ItemsMoved(ulong handle, int index, int count, int target) => ItemsChanged(handle, 3, index, count, target);
     public static void ItemsReset(ulong handle, int count) => ItemsChanged(handle, 4, 0, count, 0);
+
+    public static void ItemsChanged(ulong handle, FerroItemsChange change) => ItemsChanged(handle, change.What, change.Index, change.Count, change.Target);
 
     private static void ItemsChanged(ulong handle, int change, int index, int count, int target)
     {
@@ -628,29 +651,6 @@ public static unsafe partial class FerroElementBridge
         FerroSharedRing.FlushIfPending();
         double* point = stackalloc double[2];
         return FerroNative.Api->PointFromRoot(handle, x, y, point) >= 0 ? (point[0], point[1]) : (x, y);
-    }
-
-    /// <summary>Selects the items of <paramref name="ranges"/>, pairs of a first and a last index.</summary>
-    public static void SetSelection(ulong handle, ReadOnlySpan<int> ranges, int selectedIndex, int anchor)
-    {
-        Enter();
-        try { fixed (int* pairs = ranges) FerroNative.Check(FerroNative.Api->SelectionSet(handle, pairs, ranges.Length / 2, selectedIndex, anchor)); }
-        finally { Leave(); }
-    }
-
-    /// <summary>Selects an item as the user does.</summary>
-    public static void UpdateSelection(ulong handle, int index, bool select, bool range, bool toggle, bool rightButton, bool fromFocus)
-    {
-        Enter();
-        try { FerroNative.Api->SelectionUpdate(handle, index, (select ? 1 : 0) | (range ? 2 : 0) | (toggle ? 4 : 0) | (rightButton ? 8 : 0) | (fromFocus ? 16 : 0)); }
-        finally { Leave(); }
-    }
-
-    public static bool MoveSelection(ulong handle, int direction, bool wrap, bool range)
-    {
-        Enter();
-        try { return FerroNative.Api->SelectionMove(handle, direction, wrap ? (byte)1 : (byte)0, range ? (byte)1 : (byte)0) != 0; }
-        finally { Leave(); }
     }
 
     public static bool GetBool(ulong handle, long property, bool otherwise)

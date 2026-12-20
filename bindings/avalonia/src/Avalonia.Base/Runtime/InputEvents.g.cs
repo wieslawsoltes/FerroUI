@@ -131,6 +131,7 @@ namespace Avalonia
     {
         public static string[]? Of(string type) => type switch
         {
+            "SelectingItemsControl" => ["SelectedIndex"],
             "ScrollViewer" => ["IsExpanded", "SmallChange", "LargeChange", "ScrollBarMaximum"],
             "MaskedTextBox" => ["MaskCompleted", "MaskFull"],
             "NavigationPage" => ["CanGoBack", "EffectiveBarHeight", "IsBackButtonEffectivelyVisible", "IsNavigating"],

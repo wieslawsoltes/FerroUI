@@ -7,7 +7,6 @@ using Avalonia.Interactivity;
 
 namespace Avalonia.Input
 {
-
     public partial class PointerEventArgs
     {
         private readonly Visual? _rootVisual;

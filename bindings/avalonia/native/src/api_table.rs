@@ -31,7 +31,6 @@ use crate::managed_events::InputEvent;
 use crate::managed_input::*;
 use crate::managed_popups::*;
 use crate::managed_reports::{ferro_avalonia_report, ferro_avalonia_report_value, ferro_avalonia_watch_classes};
-use crate::managed_selection::*;
 use crate::managed_scroll::ferro_avalonia_scroll_invalidated;
 use crate::ring::{ferro_avalonia_ring_flush, ferro_avalonia_ring_init, FerroAvaloniaRing};
 use crate::{
@@ -278,9 +277,6 @@ pub struct FerroAvaloniaApiTable {
     pub pointer_release: extern "C" fn(i32),
     pub input_focus: extern "C" fn(FerroHandle, i32, i32) -> bool,
     pub focus_find: extern "C" fn(FerroHandle, i32) -> *mut c_void,
-    pub selection_set: unsafe extern "C" fn(FerroHandle, *const i32, i32, i32, i32) -> FerroStatus,
-    pub selection_update: extern "C" fn(FerroHandle, i32, i32) -> FerroStatus,
-    pub selection_move: extern "C" fn(FerroHandle, i32, bool, bool) -> bool,
     pub listen: unsafe extern "C" fn(*const u8, i64, *const u8, i64, i32, bool) -> FerroStatus,
     pub member: extern "C" fn(FerroHandle, i32) -> FerroStatus,
     pub command: extern "C" fn(FerroHandle, bool) -> FerroStatus,
@@ -482,9 +478,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     pointer_release: ferro_avalonia_pointer_release,
     input_focus: ferro_avalonia_focus,
     focus_find: ferro_avalonia_focus_find,
-    selection_set: ferro_avalonia_selection_set,
-    selection_update: ferro_avalonia_selection_update,
-    selection_move: ferro_avalonia_selection_move,
     listen: ferro_avalonia_listen,
     member: ferro_avalonia_member,
     command: ferro_avalonia_command,

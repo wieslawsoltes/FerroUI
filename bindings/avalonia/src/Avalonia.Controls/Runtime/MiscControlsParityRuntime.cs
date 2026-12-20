@@ -88,7 +88,6 @@ namespace Avalonia.Controls
                 w.PlatformImpl?.TryGetFeature<IWaylandOptionsToplevelImplFeature>()?.SetAppId(appId!);
             });
         }
-
     }
 
     /// <summary>FerroUI makes room for the input pane.</summary>

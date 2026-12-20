@@ -967,25 +967,13 @@ namespace Avalonia.Controls
             var h = FerroHandle;
             if (h == 0 || !FerroNative.IsAvailable) return;
             if (e.Action != NotifyCollectionChangedAction.Move) ParentItems(e.OldItems, e.Action == NotifyCollectionChangedAction.Reset ? ItemsView : e.NewItems);
-            switch (e.Action)
+            var change = FerroItemsChange.Of(e, ItemsView.Count);
+            LeavingItems.Tell(e.OldItems, () =>
             {
-                case NotifyCollectionChangedAction.Add when e.NewStartingIndex >= 0:
-                    FerroElementBridge.ItemsAdded(h, e.NewStartingIndex, e.NewItems!.Count);
-                    break;
-                case NotifyCollectionChangedAction.Remove when e.OldStartingIndex >= 0:
-                    FerroElementBridge.ItemsRemoved(h, e.OldStartingIndex, e.OldItems!.Count);
-                    break;
-                case NotifyCollectionChangedAction.Replace when e.NewStartingIndex >= 0 && e.OldItems!.Count == e.NewItems!.Count:
-                    FerroElementBridge.ItemsReplaced(h, e.NewStartingIndex, e.NewItems.Count);
-                    break;
-                case NotifyCollectionChangedAction.Move when e.OldStartingIndex >= 0 && e.NewStartingIndex >= 0:
-                    FerroElementBridge.ItemsMoved(h, e.OldStartingIndex, e.OldItems!.Count, e.NewStartingIndex);
-                    if (ItemsPanelRoot is { } panel and not VirtualizingPanel) panel.SortContainers(this);
-                    break;
-                default:
-                    ResetItems(h);
-                    break;
-            }
+                if (change.What == 4) ResetItems(h);
+                else FerroElementBridge.ItemsChanged(h, change);
+            });
+            if (change.What == 3 && ItemsPanelRoot is { } panel and not VirtualizingPanel) panel.SortContainers(this);
             RaisePropertyChanged(ItemCountProperty, -1, ItemsView.Count);
         }
 
@@ -1192,34 +1180,6 @@ namespace Avalonia.Controls
         public Control? ContainerFromItem(object item) => ContainerFromIndex(ItemsView.IndexOf(item));
 
         public object? ItemFromContainer(Control container) => ItemAt(IndexFromContainer(container));
-    }
-
-    /// <summary>The items of a control: its own ones, or those of its source, which are changed there only.</summary>
-    public partial class ItemCollection
-    {
-        private readonly AvaloniaList<object?> _own = new();
-        private bool _hasSource;
-
-        internal ItemCollection() => SetSource(_own);
-
-        internal void SetItemsSource(IEnumerable? source)
-        {
-            if (source != null && !_hasSource && _own.Count > 0) throw new InvalidOperationException("Items collection must be empty before using ItemsSource.");
-            _hasSource = source != null;
-            SetSource(source ?? _own);
-            RaiseReset();
-        }
-
-        private AvaloniaList<object?> Own => !_hasSource ? _own
-            : throw new InvalidOperationException("Operation is not valid while ItemsSource is in use. Access and modify elements with ItemsControl.ItemsSource instead.");
-
-        public new object? this[int index] { get => base[index]; set => Own[index] = value; }
-        public bool IsReadOnly => _hasSource;
-        public int Add(object? value) { Own.Add(value); return _own.Count - 1; }
-        public void Clear() => Own.Clear();
-        public void Insert(int index, object? value) => Own.Insert(index, value);
-        public bool Remove(object? value) => Own.Remove(value);
-        public void RemoveAt(int index) => Own.RemoveAt(index);
     }
 
     public partial class TopLevel : Avalonia.Layout.ILayoutRoot

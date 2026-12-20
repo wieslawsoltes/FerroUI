@@ -251,7 +251,8 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, FerroValue*, void*, void> PropertyChanged;
     public delegate* unmanaged[Cdecl]<void*, int, int, int, void*, void> ValueChanged;
     public delegate* unmanaged[Cdecl]<void*, int, void*, void> Coerce;
-    public delegate* unmanaged[Cdecl]<void*, int*, int, int, int, void> SelectionChanged;
+    public delegate* unmanaged[Cdecl]<void*, int*, int, int, void> SelectionChanged;
+    public delegate* unmanaged[Cdecl]<void*, void*, int*, int, int, void> TreeSelectionChanged;
     public delegate* unmanaged[Cdecl]<void*, byte*, int, byte, void> ClassChanged;
     public delegate* unmanaged[Cdecl]<void*, int, void> Made;
     public delegate* unmanaged[Cdecl]<void*, ulong*, int, void> FindElement;
@@ -291,6 +292,7 @@ public static unsafe partial class FerroElementBridge
         ValueChanged = &OnValueChanged,
         Coerce = &OnCoerce,
         SelectionChanged = &OnSelectionChanged,
+        TreeSelectionChanged = &OnTreeSelectionChanged,
         ClassChanged = &OnClassChanged,
         Made = &OnMade,
         FindElement = &OnFindElement,

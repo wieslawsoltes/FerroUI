@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 659] = [
+static TABLE: [Bound; 681] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_auto_complete_box_automation_peer_collapse as *const ()),
@@ -190,6 +190,22 @@ static TABLE: [Bound; 659] = [
     Bound(ferroui_capi_base::ferro_hsv_color_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_hsv_color_to_string_format as *const ()),
     Bound(ferroui_capi_base::ferro_hsv_color_try_parse as *const ()),
+    Bound(ferroui_capi_controls::ferro_i_selection_model_anchor_index as *const ()),
+    Bound(ferroui_capi_controls::ferro_i_selection_model_begin_batch_update as *const ()),
+    Bound(ferroui_capi_controls::ferro_i_selection_model_clear as *const ()),
+    Bound(ferroui_capi_controls::ferro_i_selection_model_count as *const ()),
+    Bound(ferroui_capi_controls::ferro_i_selection_model_deselect as *const ()),
+    Bound(ferroui_capi_controls::ferro_i_selection_model_deselect_range as *const ()),
+    Bound(ferroui_capi_controls::ferro_i_selection_model_end_batch_update as *const ()),
+    Bound(ferroui_capi_controls::ferro_i_selection_model_is_selected as *const ()),
+    Bound(ferroui_capi_controls::ferro_i_selection_model_select as *const ()),
+    Bound(ferroui_capi_controls::ferro_i_selection_model_select_all as *const ()),
+    Bound(ferroui_capi_controls::ferro_i_selection_model_select_range as *const ()),
+    Bound(ferroui_capi_controls::ferro_i_selection_model_selected_index as *const ()),
+    Bound(ferroui_capi_controls::ferro_i_selection_model_set_anchor_index as *const ()),
+    Bound(ferroui_capi_controls::ferro_i_selection_model_set_selected_index as *const ()),
+    Bound(ferroui_capi_controls::ferro_i_selection_model_set_single_select as *const ()),
+    Bound(ferroui_capi_controls::ferro_i_selection_model_single_select as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_automation_peer_horizontal_scroll_percent as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_automation_peer_horizontal_view_size as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_automation_peer_horizontally_scrollable as *const ()),
@@ -592,8 +608,14 @@ static TABLE: [Bound; 659] = [
     Bound(ferroui_capi_base::ferro_transformed_bounds_contains as *const ()),
     Bound(ferroui_capi_base::ferro_transformed_bounds_to_string as *const ()),
     Bound(ferroui_capi_controls::ferro_tray_icon_dispose as *const ()),
+    Bound(ferroui_capi_controls::ferro_tree_view_collapse_sub_tree as *const ()),
+    Bound(ferroui_capi_controls::ferro_tree_view_expand_sub_tree as *const ()),
+    Bound(ferroui_capi_controls::ferro_tree_view_get_realized_tree_containers as *const ()),
     Bound(ferroui_capi_controls::ferro_tree_view_item_automation_peer_is_selected as *const ()),
     Bound(ferroui_capi_controls::ferro_tree_view_item_automation_peer_select as *const ()),
+    Bound(ferroui_capi_controls::ferro_tree_view_select_all as *const ()),
+    Bound(ferroui_capi_controls::ferro_tree_view_unselect_all as *const ()),
+    Bound(ferroui_capi_controls::ferro_tree_view_update_selection_from_container as *const ()),
     Bound(ferroui_capi_base::ferro_unicode_range_from_segments_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_unicode_range_is_in_range as *const ()),
     Bound(ferroui_capi_base::ferro_unicode_range_new as *const ()),
@@ -673,7 +695,7 @@ static TABLE: [Bound; 659] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 6927992500245473424 {
+    if fingerprint == 17836210500008622808 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

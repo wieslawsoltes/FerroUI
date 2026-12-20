@@ -111,6 +111,9 @@
       "ferro_control_automation_peer_create_peer_for_element"
     ]
   },
+  "through": {
+    "Avalonia.Controls.Selection.SelectionModel`1": "Avalonia.Controls.Selection.ISelectionModel"
+  },
   "idle": [
     "Avalonia.Controls.TextBox.CopyGesture",
     "Avalonia.Controls.TextBox.CutGesture",

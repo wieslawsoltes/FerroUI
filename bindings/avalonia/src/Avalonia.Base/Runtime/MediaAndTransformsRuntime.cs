@@ -14,14 +14,8 @@ using Avalonia.Platform;
 using Avalonia.Rendering;
 using FerroUI.Avalonia.Interop;
 
-namespace Avalonia
-{
-
-}
-
 namespace Avalonia.Media
 {
-
     public abstract partial class TextTrimming
     {
         internal int FerroMode { get; }
@@ -147,7 +141,6 @@ namespace Avalonia.Media.Immutable
     {
         public bool Equals(IDashStyle? other)
             => other != null && (ReferenceEquals(this, other) || Offset == other.Offset && (Dashes ?? []).SequenceEqual(other.Dashes ?? []));
-
     }
 
     public partial class ImmutablePen
@@ -155,7 +148,6 @@ namespace Avalonia.Media.Immutable
         public bool Equals(IPen? other) => other != null && Equals(Brush, other.Brush) && Thickness == other.Thickness && Equals(DashStyle, other.DashStyle)
             && LineCap == other.LineCap && LineJoin == other.LineJoin && MiterLimit == other.MiterLimit;
     }
-
 }
 
 namespace Avalonia

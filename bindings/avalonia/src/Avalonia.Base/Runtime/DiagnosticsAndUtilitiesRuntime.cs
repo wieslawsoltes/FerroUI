@@ -26,7 +26,3 @@ namespace Avalonia.Diagnostics
     }
 }
 
-namespace Avalonia.Animation
-{
-}
-

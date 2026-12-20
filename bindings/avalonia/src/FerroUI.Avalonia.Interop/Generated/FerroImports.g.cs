@@ -603,6 +603,46 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_elements")]
     public static partial int WatchElements(ulong control);
 
+    /// <summary>Makes a model of its own for an object of .NET, <c>data</c>, which hears of it through
+    /// <c>event</c>. A handle .NET releases with <c>ferro_opaque_release</c>. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_new")]
+    public static partial int ModelNew(void* data, delegate* unmanaged[Cdecl]<void*, int, int*, int, void> @event, ulong* model);
+
+    /// <summary>The model of a control, for an object of .NET as in <c>ferro_avalonia_model_new</c>. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_of")]
+    public static partial int ModelOf(ulong control, void* data, delegate* unmanaged[Cdecl]<void*, int, int*, int, void> @event, ulong* model);
+
+    /// <summary>Ends what an object of .NET hears of its model. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_forget")]
+    public static partial void ModelForget(void* data);
+
+    /// <summary>Gives a model of an application its items: how many there are, or -1 for none. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_source")]
+    public static partial int ModelSource(ulong model, int count);
+
+    /// <summary>Tells a model of an application how its items changed, as
+    /// <c>ferro_avalonia_items_changed</c>(crate::managed::ferro_avalonia_items_changed). UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_items")]
+    public static partial int ModelItems(ulong model, int change, int index, int count, int target);
+
+    /// <summary>The ranges of the selected indexes of a model, pairs of a first and a last one: how many,
+    /// which are written where there is room for them. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_ranges")]
+    public static partial int ModelRanges(ulong model, int* ranges, int capacity);
+
+    /// <summary>Gives a control the model of an application, with what is selected in it: its items are now
+    /// those of the control. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_give")]
+    public static partial int ModelGive(ulong control, ulong model);
+
+    /// <summary>Gives a model the selection of another one: ranges of indexes, the selected index and the
+    /// anchor. Nothing happens where it has them. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_set")]
+    public static partial int ModelSet(ulong model, int* ranges, int count, int selectedIndex, int anchor);
+
     /// <summary>Has FerroUI write and read numbers and dates as a culture of .NET does, and take the
     /// language of another: <c>text</c> (UTF-8) has the names of the two, the conventions for numbers and,
     /// for the Gregorian calendar, those for dates. The thread that is or will be the UI thread only, best
