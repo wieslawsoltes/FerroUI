@@ -19,10 +19,10 @@ What a user waits for, by what is lost against the best that is known. A step is
 | [The patchwork: pictures, text and a chat](#the-patchwork-pictures-text-and-a-chat) | 23.0 ms | 16.0 ms | 30 % | 1 % | render thread | runs of glyphs that are kept for the renderer, not replayed, plain boxes as records for the renderer (step 6), the number of bands follows what a frame costs |
 | [A page of many rows opens](#a-page-of-many-rows-opens) | 296 ms | 213 ms | 28 % | 90 % | application | a shorter start of the platform, the renderer and the theme, memory of elements in the order of the tree |
 | [The patchwork (.NET)](#the-patchwork-net) | 31.0 ms | 23.0 ms | 25 % | no counts yet | render thread | runs of glyphs that are kept for the renderer, not replayed, plain boxes as records for the renderer (step 6), the number of bands follows what a frame costs |
-| [A grid of rows and cells is made (.NET)](#a-grid-of-rows-and-cells-is-made-net) | 2820 us | 2242 us | 20 % | no counts yet | boundary (supposed) | .NET writes slots, nobody is told what nobody hears (done, but not in the packages that were measured), islands: one .NET object for a tree (step 3), one engine for styles, blocks of new elements (step 4) |
+| [A grid of rows and cells is made (.NET)](#a-grid-of-rows-and-cells-is-made-net) | 2822 us | 2243 us | 20 % | 80 % | boundary | one engine for styles, islands: one .NET object for a tree (step 3), blocks of new elements (step 4) |
 | [A window of controls appears](#a-window-of-controls-appears) | 199 ms | 165 ms | 17 % | 27 % | application | a shorter start of the platform, the renderer and the theme |
-| [The widths of columns are found (.NET)](#the-widths-of-columns-are-found-net) | 1290 us | 1103 us | 14 % | no counts yet | measure and arrange (supposed) | measures that are held over more sizes (#802) |
-| [A grid is scrolled (.NET)](#a-grid-is-scrolled-net) | 182 us | 168 us | 7 % | no counts yet | measure and arrange (supposed) | .NET writes slots, nobody is told what nobody hears (done, but not in the packages that were measured), measures that are held over more sizes (#802) |
+| [The widths of columns are found (.NET)](#the-widths-of-columns-are-found-net) | 1288 us | 1083 us | 15 % | 100 % | measure and arrange | layout of closed kinds in columns (step 5) |
+| [A grid is scrolled by a column (.NET)](#a-grid-is-scrolled-by-a-column-net) | 183 us | 168 us | 8 % | no counts yet | measure and arrange |  |
 | [A panel lays out its children](#a-panel-lays-out-its-children) | 89.0 us | 11.0 us | 87 % | no counts yet | measure and arrange | layout of closed kinds in columns (step 5) |
 | [A border with five values is made (.NET)](#a-border-with-five-values-is-made-net) | 359.7 ns | 119.0 ns | 66 % | 86 % | collector | islands: one .NET object for a tree (step 3), blocks of new elements (step 4) |
 | [An element with a style is attached and taken away (.NET)](#an-element-with-a-style-is-attached-and-taken-away-net) | 9.3 us | 1.0 us | 89 % | 10 % | styles (supposed) | one engine for styles |
@@ -31,16 +31,16 @@ What a user waits for, by what is lost against the best that is known. A step is
 
 | Remedy | Shortens what limits | Worth doing now |
 | --- | --- | --- |
-| .NET writes slots, nobody is told what nobody hears (done, but not in the packages that were measured) | The wall of tiles appears (.NET), A grid of rows and cells is made (.NET), A grid is scrolled (.NET) | yes |
+| .NET writes slots, nobody is told what nobody hears (done, but not in the packages that were measured) | The wall of tiles appears (.NET) | yes |
 | sets of changes alone (step 2) |  | no: nothing here names it |
 | islands: one .NET object for a tree (step 3) | The wall of tiles appears (.NET), A grid of rows and cells is made (.NET) | yes |
 | blocks of new elements (step 4) | The wall of tiles appears (.NET), A grid of rows and cells is made (.NET) | yes |
-| layout of closed kinds in columns (step 5) | The wall of tiles appears | yes |
+| layout of closed kinds in columns (step 5) | The wall of tiles appears, The widths of columns are found (.NET) | yes |
 | plain boxes as records for the renderer (step 6) | The patchwork: pictures, text and a chat, The patchwork (.NET) | yes |
 | one engine for styles | The wall of tiles appears (.NET), A grid of rows and cells is made (.NET) | yes |
 | one property for a value that is an object |  | no: nothing here names it |
 | a collector that does not run beside the program while a window is built | The wall of tiles appears (.NET) | yes |
-| measures that are held over more sizes (#802) | The widths of columns are found (.NET), A grid is scrolled (.NET) | yes |
+| measures that are held over more sizes (#802) |  | no: nothing here names it |
 | a shorter commit: fewer visuals and objects sent for a frame |  | no: nothing here names it |
 | runs of glyphs that are kept for the renderer, not replayed | The patchwork: pictures, text and a chat, The patchwork (.NET) | yes |
 | the number of bands follows what a frame costs | The patchwork: pictures, text and a chat, The patchwork (.NET) | yes |
@@ -62,6 +62,42 @@ The gate checks that the instructions of a step grow no faster than the size. Th
 | a resource changed | 3.9 times | 9.3 times | grows faster than its work |
 | rows of effects leave | 4.0 times | 3.9 times |  |
 | a list scrolled | 1.0 times | 0.9 times |  |
+
+## The Grid of Rows and Cells
+
+TreeDataGrid, its own benchmarks, compiled once and run on both sets of packages. It costs what is in view: a window of 500 pixels shows 21 rows with 9 cells, 236 elements, whatever the source has. One element that comes into view takes 5.7 us here and 4.0 us with the official packages, and that is most of what is lost; what does not depend on the elements is faster here. The reason is the work FerroUI does for an element that comes and goes, and not the collector, the calls or the values.
+
+| Step of the grid | Elements that come into view | FerroUI.Avalonia | The official packages |  |
+| --- | --- | --- | --- | --- |
+| made, shown and closed, 21 rows with 9 cells | 236 | 2822 us | 2243 us | 25 % slower |
+| first layout of 21 rows with 6 cells | 173 | 1288 us | 1083 us | 18 % slower |
+| the same with 42 rows | 341 | 2260 us | 1755 us | 28 % slower |
+| scrolled by a column: 21 cells go, 21 come | 21 | 183 us | 168 us | 8 % slower |
+| scrolled by 100 pixels: 4 rows take other items | 44 | 106 us | 100 us | 6 % slower |
+| scrolled by a row | 11 | 17.0 us | 34.0 us | 2.0 times as fast |
+| scrolled by a pixel |  | 3.0 us | 19.0 us | 6.3 times as fast |
+| laid out without a change |  | 1.5 us | 4.6 us | 2.9 times as fast |
+| a row inserted and removed | 22 | 56.0 us | 49.0 us | 14 % slower |
+| a row moved there and back |  | 16.0 us | 21.0 us | 1.3 times as fast |
+| detached and attached |  | 488 us | 909 us | 1.8 times as fast |
+
+| Where a run goes that makes a grid | FerroUI.Avalonia | The official packages |
+| --- | --- | --- |
+| collections and handles | 611 us | 734 us |
+| memory given out by .NET | 108 us | 90.5 us |
+| FerroUI | 469 us | 0.0 ns |
+| memory of FerroUI, copies | 116 us | 22.2 us |
+| C# of the packages | 158 us | 235 us |
+| C# of the grid | 75.0 us | 84.2 us |
+| C# of the runtime's library | 235 us | 266 us |
+| calls, casts, not named | 310 us | 155 us |
+
+| What the design takes away | Of a run | From | State |
+| --- | --- | --- | --- |
+| blocks of new elements (step 4) | 6.4 % | elements made 64 with a call, with their record: 96 for the handle, the call and the defaults, of which about a third stays | done, not measured here |
+| one engine for styles | 3.3 % | the styles of 21 rows matched in FerroUI, their frame shared | supposed |
+| islands: one .NET object for a tree (step 3) | 6.8 % | no finalizer and no release for each element: 40 for finalizers, half of 56 for the releases | supposed |
+| .NET writes slots, nobody is told what nobody hears (done, but not in the packages that were measured) | 0.5 % | values written without a call: a cell sets none, a row two | done, not measured here |
 
 ## Workloads
 
@@ -218,6 +254,58 @@ The gate checks that the instructions of a step grow no faster than the size. Th
 - **What decides:** nothing of size: the model explains the reading.
 - **Benchmarks:** benchmarks/gui-bench: app with 30, 300, 1,000 and 3,000 rows, open and the steps; gate: layout_subsystem::SizeChange, Visibility.
 
+### A grid of rows and cells is made (.NET)
+
+236 elements in view. Compared with: made, shown and closed, 2822 us.
+
+| Phase | Predicted |  |
+| --- | --- | --- |
+| application | 439 us | █████ |
+| boundary | 302 us | ███ |
+| measure and arrange | 1365 us | ███████████████ |
+| collector | 158 us | ██ |
+| **not explained** | 557 us | ██████ |
+
+- **Counts and weights:** the window, its first layout, the grid without rows: 1 at 287 us; elements that come into view: made, attached, measured, arranged: 236 at 5.7 us; the expressions of 12 columns: 1 at 152 us; the window closes, its elements detach: 1 at 302 us; releases: 1 at 158 us.
+- **Measured:** the official packages: 2243 us; in Rust: 634 us.
+- **Limited by:** boundary, as measured.
+- **Best:** the official packages, 2243 us.
+- **Remedies:** one engine for styles; islands: one .NET object for a tree (step 3); blocks of new elements (step 4).
+- **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
+- **What decides:** FerroUI's own instructions for one element that comes into view and goes (22 % of the samples, in many small functions: set_logical_parent, attached and detached, notifications, resources looked up), and its calls by name. A run of the benchmark with the counting library of FerroUI.Avalonia.Budgets gives the second.
+- **Benchmarks:** bindings/avalonia: TreeDataGrid CreateAndLayoutGrid with both kinds of source.
+
+### The widths of columns are found (.NET)
+
+173 elements in view. Compared with: first layout of 21 rows with 6 cells, 1288 us.
+
+| Phase | Predicted |  |
+| --- | --- | --- |
+| application | 287 us | ███████ |
+| measure and arrange | 1000 us | ███████████████████████ |
+| **not explained** | 0.0 ns |  |
+
+- **Counts and weights:** the window, its first layout, the grid without rows: 1 at 287 us; elements that come into view: 173 at 5.7 us.
+- **Measured:** the official packages: 1083 us; the same with 42 rows: 2260 us; the official packages: 1755 us.
+- **Limited by:** measure and arrange, as measured.
+- **Best:** the official packages, 1083 us.
+- **Remedies:** layout of closed kinds in columns (step 5).
+- **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
+- **What decides:** the same counter as for the grid that is made: it is the same work, and the kind of column (fixed, automatic, star) makes no difference of more than 4 %.
+- **Benchmarks:** bindings/avalonia: TreeDataGrid LegacyNaturalWidthProbe, ResolvedWidthConstraint; IncrementalWidthCommits and BatchedWidthCommit with no element at all.
+
+### A grid is scrolled by a column (.NET)
+
+21 cells that go and come. No counts yet, so nothing is predicted.
+
+- **Measured:** 21 cells go, 21 come: 183 us; the official packages: 168 us; 4 rows take other items, 36 cells: 106 us; the official packages: 100 us; a row: 17.0 us; the official packages: 34.0 us.
+- **Limited by:** measure and arrange, as measured.
+- **Best:** the official packages, 168 us.
+- **Remedies:** none is worth doing for this now.
+- **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
+- **What decides:** what hiding, keeping and showing a cell costs in FerroUI: 8.7 us for a cell that goes into the pool and comes back, against 2.9 for one that stays in its row. The grid itself allocates 7.4 of the 7.6 KB for each.
+- **Benchmarks:** bindings/avalonia: TreeDataGrid HorizontalColumnScrolls, HorizontalFarColumnScrolls, VerticalJitterScrolls, VerticalRowScrolls, VerticalSmallScrolls.
+
 ### A border with five values is made (.NET)
 
 1 border. Compared with: made, 359.7 ns.
@@ -256,42 +344,6 @@ The gate checks that the instructions of a step grow no faster than the size. Th
 - **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
 - **What decides:** the names of the 23 calls, which the budgets print, and a profile of the nine tenths the model does not know. The 1,824 bytes it allocates are those of the attachment, twice.
 - **Benchmarks:** bindings/avalonia/benchmarks: FerroUI.Avalonia.Budgets micro.
-
-### A grid of rows and cells is made (.NET)
-
-1 grid. No counts yet, so nothing is predicted.
-
-- **Measured:** made and laid out: 2820 us; the official packages: 2242 us; in Rust: 634 us.
-- **Limited by:** boundary, supposed until it is measured.
-- **Best:** the official packages, 2242 us.
-- **Remedies:** .NET writes slots, nobody is told what nobody hears (done, but not in the packages that were measured); islands: one .NET object for a tree (step 3); one engine for styles; blocks of new elements (step 4).
-- **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
-- **What decides:** for one grid: the elements made, the calls by name, the values of styles, and the bytes .NET allocates. With the weights of the map they say which of the four remedies comes first.
-- **Benchmarks:** bindings/avalonia: TreeDataGrid create_and_layout_grid with both kinds of source.
-
-### The widths of columns are found (.NET)
-
-1 pass. No counts yet, so nothing is predicted.
-
-- **Measured:** columns of fixed width: 1290 us; the official packages: 1103 us; in Rust: 390 us.
-- **Limited by:** measure and arrange, supposed until it is measured.
-- **Best:** the official packages, 1103 us.
-- **Remedies:** measures that are held over more sizes (#802).
-- **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
-- **What decides:** calls of ElementMeasure and of MeasureOverride for a pass, and how many of them have the size of the one before.
-- **Benchmarks:** bindings/avalonia: TreeDataGrid legacy_natural_width_probe, resolved_width_constraint, width commits.
-
-### A grid is scrolled (.NET)
-
-1 step. No counts yet, so nothing is predicted.
-
-- **Measured:** by a whole column: 182 us; the official packages: 168 us; a small step: 2.8 us; a small step, the official packages: 19.0 us.
-- **Limited by:** measure and arrange, supposed until it is measured.
-- **Best:** by a whole column, the official packages, 168 us.
-- **Remedies:** .NET writes slots, nobody is told what nobody hears (done, but not in the packages that were measured); measures that are held over more sizes (#802).
-- **Would not be seen here:** runs of glyphs that are kept for the renderer, not replayed; the number of bands follows what a frame costs.
-- **What decides:** cells that come into view for a step by a column, with their crossings.
-- **Benchmarks:** bindings/avalonia: TreeDataGrid scroll benchmarks.
 
 ### A grid of rows and cells is made
 

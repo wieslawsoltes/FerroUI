@@ -1,4 +1,5 @@
 import FerroLean.Performance.WorkloadCatalogPart02
+import FerroLean.Performance.WorkloadCatalogPart03
 
 /-!
   # FerroLean.Performance.WorkloadRanking
@@ -9,8 +10,9 @@ import FerroLean.Performance.WorkloadCatalogPart02
 
 namespace FerroLean.Performance.WorkloadRanking
 open FerroLean.Performance.WorkloadModel FerroLean.Performance.WorkloadCatalogPart01 FerroLean.Performance.WorkloadCatalogPart02
+open FerroLean.Performance.WorkloadCatalogPart03 (grids gridCreateNet gridColumnsNet gridScrollNet)
 
-def all : List Workload := scenes ++ rest
+def all : List Workload := scenes ++ grids ++ rest
 
 /-- The order to attack in: what a user waits for. -/
 def attack : List Workload :=
