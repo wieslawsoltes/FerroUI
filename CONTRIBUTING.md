@@ -132,6 +132,9 @@ Changes under `bindings/avalonia` follow the mandatory rules of
 no hacks in C# to pass tests, nothing that bypasses the C ABI, memory is shared and not copied, and
 performance is part of the work. What the ABI lacks is added to its generator.
 
+C# written by hand only becomes less: `python3 scripts/avalonia_handwritten.py --check` fails in a pull request that adds lines,
+functions of the library declared by hand, or places with `unsafe` outside of generated code. Record less with `--write`.
+
 [docs/avalonia-boundary-map.md](docs/avalonia-boundary-map.md) shows every place where .NET and FerroUI meet. It is written
 from the model in `formal/FerroLean/Bindings/Avalonia`: a change of a boundary changes the model, the code and the page in one
 commit (`cd formal && lake exe export_conformance --avalonia ..`), and `python3 formal/tools/verify.py` checks all three.
