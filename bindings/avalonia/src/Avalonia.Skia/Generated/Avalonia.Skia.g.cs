@@ -9,13 +9,6 @@ namespace Avalonia
     public static unsafe partial class SkiaApplicationExtensions
     {
     }
-    public partial class SkiaOptions
-    {
-        public SkiaOptions() { }
-        public global::System.Nullable<long> MaxGpuResourceSizeBytes { get; set; } = 29491200L;
-        public bool UseOpacitySaveLayer { get; set; }
-        public global::System.Nullable<bool> UseStencilBuffers { get; set; }
-    }
 }
 
 namespace Avalonia.Skia
@@ -34,12 +27,6 @@ namespace Avalonia.Skia
     public partial interface ISkiaGpuRenderSessionWithPartialPresentation : global::Avalonia.Skia.ISkiaGpuRenderSession, global::System.IDisposable
     {
          global::Avalonia.Platform.IPartialPresentationFeature PartialPresentation { get; }
-    }
-    public partial interface ISkiaGpuRenderTarget : global::System.IDisposable
-    {
-         global::Avalonia.Platform.RenderTargetProperties Properties { get; }
-         global::Avalonia.Platform.PlatformRenderTargetState State { get; }
-         global::Avalonia.Skia.ISkiaGpuRenderSession BeginRenderingSession(global::Avalonia.Platform.IRenderTarget.RenderTargetSceneInfo sceneInfo);
     }
     public partial interface ISkiaSharpApiLease : global::System.IDisposable
     {
@@ -67,9 +54,6 @@ namespace Avalonia.Skia
     {
         public static void Initialize() { global::Avalonia.Skia.SkiaPlatform.Initialize(new global::Avalonia.SkiaOptions()); }
     }
-    public static unsafe partial class SkiaSharpExtensions
-    {
-    }
 }
 
 namespace Avalonia.Skia.Helpers
@@ -77,16 +61,6 @@ namespace Avalonia.Skia.Helpers
     public static unsafe partial class DrawingContextHelper
     {
         public static global::System.Threading.Tasks.Task RenderAsync(global::SkiaSharp.SKCanvas canvas, global::Avalonia.Visual visual) => global::Avalonia.Skia.Helpers.DrawingContextHelper.RenderAsync(canvas, visual, visual.Bounds, global::Avalonia.Skia.SkiaPlatform.DefaultDpi);
-    }
-    public static unsafe partial class ImageSavingHelper
-    {
-        public static void SaveImage(global::SkiaSharp.SKImage image, string fileName, global::System.Nullable<int> quality = default) { global::Avalonia.Skia.Helpers.ImageSavingHelper.SaveImage(image, fileName, global::Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); }
-        public static void SaveImage(global::SkiaSharp.SKImage image, string fileName, global::Avalonia.Media.Imaging.BitmapEncoderOptions options) { }
-        public static void SaveImage(global::SkiaSharp.SKImage image, global::System.IO.Stream stream, global::System.Nullable<int> quality = default) { global::Avalonia.Skia.Helpers.ImageSavingHelper.SaveImage(image, stream, global::Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); }
-        public static void SaveImage(global::SkiaSharp.SKImage image, global::System.IO.Stream stream, global::Avalonia.Media.Imaging.BitmapEncoderOptions options) { }
-    }
-    public static unsafe partial class PixelFormatHelper
-    {
     }
 }
 

@@ -672,6 +672,9 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         return values;
     }
 
+    /// <summary>Whether the members of an enumeration have the same values in FerroUI.</summary>
+    public bool Same(Type t) => ValuesOf(t) is { } values && t.GetFields(BindingFlags.Public | BindingFlags.Static).All(f => values[f.Name] == ValueOf(f));
+
     private static string Plainly(string name) => name.Replace("_", "", StringComparison.Ordinal);
     private static long ValueOf(FieldInfo f) => Convert.ToInt64(f.GetRawConstantValue(), System.Globalization.CultureInfo.InvariantCulture);
 

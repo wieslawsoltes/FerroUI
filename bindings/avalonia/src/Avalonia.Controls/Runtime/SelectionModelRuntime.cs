@@ -15,19 +15,6 @@ using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Controls
 {
-    public partial class SelectionChangedEventArgs
-    {
-        public SelectionChangedEventArgs(RoutedEvent routedEvent, IList removedItems, IList addedItems)
-            : base(routedEvent)
-        {
-            RemovedItems = removedItems;
-            AddedItems = addedItems;
-        }
-        protected internal SelectionChangedEventArgs() { }
-        public IList AddedItems { get; } = Array.Empty<object>();
-        public IList RemovedItems { get; } = Array.Empty<object>();
-    }
-
     public partial class ItemsSourceView
     {
         private IList _source = Array.Empty<object?>();
@@ -190,24 +177,11 @@ namespace Avalonia.Controls
         {
             base.OnKeyDown(e);
         }
-
     }
 }
 
 namespace Avalonia.Controls.Selection
 {
-    public partial class SelectionModelIndexesChangedEventArgs
-    {
-        public SelectionModelIndexesChangedEventArgs(int startIndex, int delta)
-        {
-            StartIndex = startIndex;
-            Delta = delta;
-        }
-        protected internal SelectionModelIndexesChangedEventArgs() { }
-        public int StartIndex { get; }
-        public int Delta { get; }
-    }
-
     public abstract partial class SelectionModelSelectionChangedEventArgs
     {
         public IReadOnlyList<object?> DeselectedItems => GetUntypedDeselectedItems();

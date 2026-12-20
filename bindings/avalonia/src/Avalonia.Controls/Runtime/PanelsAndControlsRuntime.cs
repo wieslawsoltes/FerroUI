@@ -18,117 +18,6 @@ using Avalonia.VisualTree;
 
 namespace Avalonia.Controls
 {
-    public partial class ModalPoppedEventArgs
-    {
-        public ModalPoppedEventArgs(Page modal) => Modal = modal;
-        protected internal ModalPoppedEventArgs() { }
-        public Page Modal { get; } = null!;
-    }
-
-    public partial class ModalPushedEventArgs
-    {
-        public ModalPushedEventArgs(Page modal) => Modal = modal;
-        protected internal ModalPushedEventArgs() { }
-        public Page Modal { get; } = null!;
-    }
-
-    public partial class NavigatedFromEventArgs
-    {
-        public NavigatedFromEventArgs(Page? destinationPage, NavigationType navigationType)
-            : this(destinationPage, navigationType, null) { }
-        public NavigatedFromEventArgs(Page? destinationPage, NavigationType navigationType, object? parameter)
-        {
-            DestinationPage = destinationPage!;
-            NavigationType = navigationType;
-            Parameter = parameter!;
-        }
-        protected internal NavigatedFromEventArgs() { }
-        public Page DestinationPage { get; } = null!;
-        public NavigationType NavigationType { get; }
-        public object Parameter { get; } = null!;
-    }
-
-    public partial class NavigatedToEventArgs
-    {
-        public NavigatedToEventArgs(Page? previousPage, NavigationType navigationType)
-            : this(previousPage, navigationType, null) { }
-        public NavigatedToEventArgs(Page? previousPage, NavigationType navigationType, object? parameter)
-        {
-            PreviousPage = previousPage!;
-            NavigationType = navigationType;
-            Parameter = parameter!;
-        }
-        protected internal NavigatedToEventArgs() { }
-        public Page PreviousPage { get; } = null!;
-        public NavigationType NavigationType { get; }
-        public object Parameter { get; } = null!;
-    }
-
-    public partial class NavigatingFromEventArgs
-    {
-        public NavigatingFromEventArgs(Page? destinationPage, NavigationType navigationType)
-            : this(destinationPage, navigationType, null) { }
-        public NavigatingFromEventArgs(Page? destinationPage, NavigationType navigationType, object? parameter)
-        {
-            DestinationPage = destinationPage!;
-            NavigationType = navigationType;
-            Parameter = parameter!;
-        }
-        protected internal NavigatingFromEventArgs() { }
-        public Page DestinationPage { get; } = null!;
-        public NavigationType NavigationType { get; }
-        public object Parameter { get; } = null!;
-    }
-
-    public partial class NavigationEventArgs
-    {
-        public NavigationEventArgs(Page page, NavigationType navigationType)
-            : this(page, navigationType, null) { }
-        public NavigationEventArgs(Page page, NavigationType navigationType, object? parameter)
-        {
-            Page = page;
-            NavigationType = navigationType;
-            Parameter = parameter!;
-        }
-        protected internal NavigationEventArgs() { }
-        public Page Page { get; } = null!;
-        public NavigationType NavigationType { get; }
-        public object Parameter { get; } = null!;
-    }
-
-    public partial class PageSelectionChangedEventArgs
-    {
-        public PageSelectionChangedEventArgs(RoutedEvent routedEvent, Page? previousPage, Page? currentPage)
-            : base(routedEvent)
-        {
-            PreviousPage = previousPage!;
-            CurrentPage = currentPage!;
-        }
-        protected internal PageSelectionChangedEventArgs() { }
-        public Page PreviousPage { get; } = null!;
-        public Page CurrentPage { get; } = null!;
-    }
-
-    public partial class PipsPagerSelectedIndexChangedEventArgs
-    {
-        public PipsPagerSelectedIndexChangedEventArgs(int oldIndex, int newIndex)
-            : base(PipsPager.SelectedIndexChangedEvent)
-        {
-            OldIndex = oldIndex;
-            NewIndex = newIndex;
-        }
-        protected internal PipsPagerSelectedIndexChangedEventArgs() { }
-        public int OldIndex { get; }
-        public int NewIndex { get; }
-    }
-
-    public partial class PixelPointEventArgs
-    {
-        public PixelPointEventArgs(PixelPoint point) => Point = point;
-        protected internal PixelPointEventArgs() { }
-        public PixelPoint Point { get; }
-    }
-
     public static partial class Design
     {
         private sealed class DesignAttachment
@@ -276,9 +165,5 @@ namespace Avalonia.Controls
 
         private void OnTransformChanged(object? sender, EventArgs e) => SyncPropertyToFerro(LayoutTransformProperty, null, LayoutTransform);
     }
-
 }
 
-namespace Avalonia.Controls.Primitives
-{
-}

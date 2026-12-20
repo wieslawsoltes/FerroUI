@@ -1,329 +1,237 @@
 #nullable enable
-// What await, tasks and loops inside a loop do on the thread of the user interface.
+// The dispatcher of .NET on that of FerroUI. The objects, the waits and the awaits are those of Avalonia, linked; the order, the
+// loops and the clock are FerroUI's: each job has a place among FerroUI's own, by its priority.
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using System.Runtime.ExceptionServices;
 using System.Threading;
-using System.Threading.Tasks;
-using Avalonia.Platform;
 using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Threading
 {
-    /// <summary>Brings what follows an await back to the thread of a dispatcher.</summary>
-    public partial class AvaloniaSynchronizationContext
+    /// <summary>The jobs of one priority, in their order. One that is taken back keeps the place it has in FerroUI until its turn.</summary>
+    internal sealed class PriorityChain(DispatcherPriority priority)
     {
-        private readonly Dispatcher _dispatcher;
-        private readonly DispatcherPriority _priority;
+        public DispatcherPriority Priority => priority;
+        public int Count { get; set; }
+        public DispatcherOperation? First { get; private set; }
+        private DispatcherOperation? _last;
 
-        public AvaloniaSynchronizationContext() : this(DispatcherPriority.Default) { }
-        public AvaloniaSynchronizationContext(DispatcherPriority priority) : this(Dispatcher.CurrentDispatcher, priority) { }
-        public AvaloniaSynchronizationContext(Dispatcher dispatcher, DispatcherPriority priority) => (_dispatcher, _priority) = (dispatcher, priority);
+        public void Add(DispatcherOperation job) => Add(job, _last);
 
-        public static void InstallIfNeeded()
+        /// <summary>Adds a job behind another one of the chain, or as the first.</summary>
+        public void Add(DispatcherOperation job, DispatcherOperation? before)
         {
-            if (AutoInstall && Current is not AvaloniaSynchronizationContext) SetSynchronizationContext(new AvaloniaSynchronizationContext(Dispatcher.UIThread, DispatcherPriority.Default));
+            job.PriorityPrev = before;
+            job.PriorityNext = before is null ? First : before.PriorityNext;
+            if (job.PriorityNext is { } after) after.PriorityPrev = job;
+            else _last = job;
+            if (before is null) First = job;
+            else before.PriorityNext = job;
         }
 
-        public override void Post(SendOrPostCallback d, object? state) => _dispatcher.Post(d, state, _priority);
-
-        public override void Send(SendOrPostCallback d, object? state)
+        public void Remove(DispatcherOperation job)
         {
-            if (_dispatcher.CheckAccess()) d(state);
-            else _dispatcher.Invoke(() => d(state), DispatcherPriority.Send);
+            if (job.PriorityPrev is { } before) before.PriorityNext = job.PriorityNext;
+            else First = job.PriorityNext;
+            if (job.PriorityNext is { } after) after.PriorityPrev = job.PriorityPrev;
+            else _last = job.PriorityPrev;
+            job.PriorityPrev = job.PriorityNext = null;
         }
+    }
 
-        public override SynchronizationContext CreateCopy() => new AvaloniaSynchronizationContext(_dispatcher, _priority);
-        public TaskScheduler ToTaskScheduler() => _dispatcher.ToTaskScheduler(_priority);
+    /// <summary>The jobs of a dispatcher by priority. On the thread of FerroUI each has its place there, and what comes next is FerroUI's
+    /// to say. Every member is called with the lock of the dispatcher.</summary>
+    internal sealed class DispatcherPriorityQueue
+    {
+        private readonly PriorityChain?[] _chains = new PriorityChain?[DispatcherPriority.MaxValue - DispatcherPriority.Inactive + 1];
+        private DispatcherOperation? _taken, _newest;
+        private bool _hasUnplaced;
 
-        public static RestoreContext Ensure(DispatcherPriority priority) => Ensure(Dispatcher.CurrentDispatcher, priority);
+        /// <summary>The turns of FerroUI, on its thread.</summary>
+        public FerroTurns? Turns { get; set; }
 
-        public static RestoreContext Ensure(Dispatcher dispatcher, DispatcherPriority priority)
+        public DispatcherPriority MaxPriority
         {
-            if (Current is AvaloniaSynchronizationContext known && known._priority == priority && ReferenceEquals(known._dispatcher, dispatcher)) return default;
-            var before = Current;
-            SetSynchronizationContext(new AvaloniaSynchronizationContext(dispatcher, priority));
-            return new RestoreContext(before);
-        }
-
-        public partial struct RestoreContext
-        {
-            private readonly SynchronizationContext? _before;
-            private bool _isNeeded;
-
-            internal RestoreContext(SynchronizationContext? before) => (_before, _isNeeded) = (before, true);
-
-            public void Dispose()
+            get
             {
-                if (!_isNeeded) return;
-                SetSynchronizationContext(_before);
-                _isNeeded = false;
+                for (int i = _chains.Length - 1; i >= 0; i--) if (_chains[i] is { Count: > 0 } chain) return chain.Priority;
+                return DispatcherPriority.Invalid;
             }
         }
+
+        public void Enqueue(DispatcherPriority priority, DispatcherOperation job)
+        {
+            job.SequentialPrev = _newest;
+            if (_newest != null) _newest.SequentialNext = job;
+            _newest = job;
+            Enqueue(ChainOf(priority), priority, job, null);
+        }
+
+        private PriorityChain ChainOf(DispatcherPriority priority) => _chains[priority - DispatcherPriority.Inactive] ??= new PriorityChain(priority);
+
+        private void Enqueue(PriorityChain chain, DispatcherPriority priority, DispatcherOperation job, DispatcherOperation? older)
+        {
+            if (job == _newest) chain.Add(job);
+            else chain.Add(job, older);
+            chain.Count++;
+            job.Chain = chain;
+            if (Turns != null && priority >= DispatcherPriority.MinimumActiveValue && !FerroJobs.Place(priority.Value)) _hasUnplaced = true;
+        }
+
+        public void RemoveItem(DispatcherOperation job)
+        {
+            if (job.Chain is null) return;
+            if (job.SequentialPrev is { } older) older.SequentialNext = job.SequentialNext;
+            if (job.SequentialNext is { } newer) newer.SequentialPrev = job.SequentialPrev;
+            else _newest = job.SequentialPrev;
+            job.SequentialPrev = job.SequentialNext = null;
+            LeaveChain(job);
+        }
+
+        private void LeaveChain(DispatcherOperation job)
+        {
+            var chain = job.Chain!;
+            job.Chain = null;
+            chain.Count--;
+            if (Turns is null || ReferenceEquals(job, _taken) || chain.Priority < DispatcherPriority.MinimumActiveValue) chain.Remove(job);
+        }
+
+        /// <summary>A job keeps its place among the others by the time it came.</summary>
+        public void ChangeItemPriority(DispatcherOperation job, DispatcherPriority priority)
+        {
+            // Another one keeps the place it had, for the turn that comes.
+            if (Turns != null && job.Chain is { } old && old.Priority >= DispatcherPriority.MinimumActiveValue) old.Add(new FerroTurns(job.Dispatcher), job);
+            _taken = job;
+            LeaveChain(job);
+            var chain = ChainOf(priority);
+            var older = job.SequentialPrev;
+            while (older != null && older.Chain != chain) older = older.SequentialPrev;
+            Enqueue(chain, priority, job, older);
+        }
+
+        /// <summary>The job whose turn has come: the first of its priority. Null: it was taken back.</summary>
+        public DispatcherOperation? Take(int priority)
+        {
+            if (_chains[priority - DispatcherPriority.Inactive] is not { First: { } job } chain) return null;
+            _taken = job;
+            if (job.Chain != null) return job;
+            chain.Remove(job);
+            return null;
+        }
+
+        /// <summary>What runs next: the turns of FerroUI while it has jobs, its own and those with a place there.</summary>
+        public DispatcherOperation? Peek()
+        {
+            if (Turns?.Next() is { } turns) return turns;
+            for (int i = _chains.Length - 1; i >= 0; i--)
+                if (_chains[i] is { Count: > 0 } chain)
+                    while (chain.First is { } job)
+                    {
+                        _taken = job;
+                        if (job.Chain != null) return job;
+                        chain.Remove(job);
+                    }
+            return null;
+        }
+
+        /// <summary>Gives the jobs from before FerroUI ran any their places.</summary>
+        public void PlaceAll(bool all)
+        {
+            if (!all && !_hasUnplaced) return;
+            _hasUnplaced = false;
+            foreach (var job in PeekAll())
+                if (job.Priority >= DispatcherPriority.MinimumActiveValue && !FerroJobs.Place(job.Priority.Value)) _hasUnplaced = true;
+        }
+
+        public List<DispatcherOperation> PeekAll()
+        {
+            var jobs = new List<DispatcherOperation>();
+            for (int i = _chains.Length - 1; i >= 0; i--)
+                for (var job = _chains[i]?.First; job != null; job = job.PriorityNext)
+                    if (job.Chain != null) jobs.Add(job);
+            return jobs;
+        }
+
+        public void Clear()
+        {
+            foreach (var job in PeekAll()) RemoveItem(job);
+        }
+    }
+
+    /// <summary>The jobs of FerroUI of the highest priority that waits, as one job of .NET: for who runs the jobs of the dispatcher.</summary>
+    internal sealed class FerroTurns(Dispatcher dispatcher) : DispatcherOperation(dispatcher, DispatcherPriority.Inactive, true, false)
+    {
+        public FerroTurns? Next()
+        {
+            if (Dispatcher.HasShutdownStarted || !FerroNative.IsUiThread || FerroJobs.Next() is not (>= FerroJobs.Lowest and var priority)) return null;
+            Priority = priority;
+            Status = DispatcherOperationStatus.Pending;
+            return this;
+        }
+
+        protected override void InvokeCore()
+        {
+            Status = DispatcherOperationStatus.Completed;
+            FerroJobs.Run(Priority.Value);
+        }
+    }
+
+    /// <summary>The platform of the dispatcher: FerroUI wakes the thread, and keeps the time.</summary>
+    internal class FerroDispatcherImpl : IDispatcherImplWithPendingInput
+    {
+        public bool CurrentThreadIsLoopThread => FerroNative.IsUiThread;
+        public long Now => Environment.TickCount64;
+
+        // A job has its place in FerroUI already, which puts input first.
+        public void Signal() { }
+        public event Action? Signaled { add { } remove { } }
+        public bool CanQueryPendingInput => true;
+        public bool HasPendingInput => false;
+
+        public event Action? Timer { add => FerroJobs.Timer += value; remove => FerroJobs.Timer -= value; }
+        public void UpdateTimer(long? dueTimeInMs) => FerroJobs.SetTimer(dueTimeInMs is { } due ? Math.Max(0, due - Now) : -1);
+    }
+
+    internal sealed class FerroLoopDispatcherImpl : FerroDispatcherImpl, IControlledDispatcherImpl
+    {
+        public void RunLoop(CancellationToken token) => FerroJobs.RunLoop(token);
     }
 
     public partial class Dispatcher
     {
-        private static long s_frames;
-        private static int s_drivers;
-        private static Action? s_endLoop;
-        private static System.Runtime.ExceptionServices.ExceptionDispatchInfo? s_failure;
-        private readonly List<DispatcherFrame> _frames = new();
-        private int _disabled;
+        /// <summary>Whether access from another thread is an error: always, as in Avalonia.</summary>
+        internal bool HasStrictThreadAffinity => true;
 
-        public bool SupportsRunLoops => IsNative;
-        public IDispatcherImpl? PlatformImpl => null;
-        private bool IsNative => ReferenceEquals(this, s_ui) && FerroNative.IsAvailable && FerroNative.IsUiThread;
-
-        /// <summary>Gives a job its place among those of FerroUI, which runs it in its turn: one of .NET waits for what FerroUI has of a
-        /// higher priority, and FerroUI for .NET.</summary>
-        private static unsafe void Place(int priority)
+#pragma warning disable CA2255 // the dispatcher has to hear of FerroUI before an application calls anything
+        [ModuleInitializer]
+        internal static void Listen()
         {
-            if (FerroNative.IsAvailable) FerroImports.PostJob(priority, &RunPlaced);
+            FerroNative.WhenStarted(UseFerro);
         }
+#pragma warning restore CA2255
 
-        /// <summary>FerroUI begins: what was queued before gets its place.</summary>
-        internal void PlaceAll()
+        /// <summary>FerroUI runs on this thread: the dispatcher of the thread is its.</summary>
+        private static void UseFerro()
         {
-            int[] waiting;
-            lock (_queueLock) waiting = _queue.ConvertAll(static job => job.Priority).ToArray();
-            foreach (int priority in waiting) Place(priority);
-        }
-
-        [System.Runtime.InteropServices.UnmanagedCallersOnly(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
-        private static void RunPlaced(int priority)
-        {
-            // Nothing runs after a job that failed until who runs the jobs has heard of it.
-            if (s_failure is not null) return;
-            try
+            var dispatcher = UIThread;
+            if (!dispatcher.CheckAccess() || dispatcher._initialized && dispatcher._impl is not FerroDispatcherImpl) return;
+            bool hasLoops = FerroJobs.HasLoops, isNew = dispatcher._queue.Turns is null;
+            if (isNew)
             {
-                if (s_ui.TryDequeueJob(priority) is not { } job) return;
-                s_ui.Run(job);
-                FerroCulture.Send();
+                dispatcher._queue.Turns = new FerroTurns(dispatcher);
+                FerroJobs.Turn = dispatcher.RunTurn;
             }
-            catch (Exception e)
-            {
-                if (s_drivers == 0) { Console.Error.WriteLine($"FerroUI.Avalonia: a job failed: {e}"); return; }
-                s_failure = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e);
-                s_endLoop?.Invoke();
-            }
+            if (dispatcher._impl is not FerroDispatcherImpl || hasLoops != dispatcher.SupportsRunLoops)
+                dispatcher.ReplaceImplementation(hasLoops ? new FerroLoopDispatcherImpl() : new FerroDispatcherImpl());
+            lock (dispatcher.InstanceLock) dispatcher._queue.PlaceAll(isNew);
         }
 
-        /// <summary>Has FerroUI run jobs, and throws what one of .NET threw where the caller can catch it.</summary>
-        private void Drive(Action run, Action? end)
+        private void RunTurn(int priority)
         {
-            var outer = s_endLoop;
-            s_endLoop = end;
-            s_drivers++;
-            try { run(); }
-            finally
-            {
-                s_drivers--;
-                s_endLoop = outer;
-            }
-            if (s_failure is not { } failure) return;
-            s_failure = null;
-            PlaceAll();
-            failure.Throw();
-        }
-
-        private void RunNativeJobs(int least)
-        {
-            FerroSharedRing.FlushIfPending();
-            FerroHandleRegistry.DrainPendingReleases();
-            FerroCulture.Send();
-            Drive(() => FerroImports.RunJobsTo(least), null);
-        }
-
-        /// <summary>Runs the loop of the platform until the frame ends. False where it has none inside its own.</summary>
-        private bool PushNativeFrame(DispatcherFrame frame)
-        {
-            if (!IsNative) return false;
-            long number = Interlocked.Increment(ref s_frames);
-            frame.Ended = () => Post(() => FerroImports.EndFrame(number), DispatcherPriority.Send);
-            _frames.Add(frame);
-            try
-            {
-                int status = 0;
-                Drive(() => status = FerroImports.PushFrame(number), () => FerroImports.EndFrame(number));
-                return status == 0;
-            }
-            finally
-            {
-                _frames.Remove(frame);
-                frame.Ended = null;
-            }
-        }
-
-        public void MainLoop(CancellationToken cancellationToken)
-        {
-            if (cancellationToken.IsCancellationRequested) return;
-            var frame = new DispatcherFrame();
-            using (cancellationToken.Register(() => frame.Continue = false)) PushFrame(frame);
-        }
-
-        public void ExitAllFrames()
-        {
-            VerifyAccess();
-            foreach (var frame in _frames.ToArray()) if (frame.ExitWhenRequested) frame.Continue = false;
-        }
-
-        public void InvokeShutdown() => Invoke(ExitAllFrames, DispatcherPriority.Send);
-        public void BeginInvokeShutdown(DispatcherPriority priority) => Post(InvokeShutdown, priority);
-
-        public bool HasJobsWithPriority(DispatcherPriority priority)
-        {
-            lock (_queueLock) return _queue.Exists(job => job.Priority >= priority.Value);
-        }
-
-        public static Dispatcher? FromThread(Thread thread)
-        {
-            ArgumentNullException.ThrowIfNull(thread);
-            return ReferenceEquals(thread, Thread.CurrentThread) ? CurrentDispatcher : null;
-        }
-
-        public void Invoke(Action callback, DispatcherPriority priority, CancellationToken cancellationToken) => Invoke(callback, priority, cancellationToken, Timeout.InfiniteTimeSpan);
-
-        public void Invoke(Action callback, DispatcherPriority priority, CancellationToken cancellationToken, TimeSpan timeout)
-            => Invoke(() => { callback(); return true; }, priority, cancellationToken, timeout);
-
-        public TResult Invoke<TResult>(Func<TResult> callback, DispatcherPriority priority, CancellationToken cancellationToken) => Invoke(callback, priority, cancellationToken, Timeout.InfiniteTimeSpan);
-
-        public TResult Invoke<TResult>(Func<TResult> callback, DispatcherPriority priority, CancellationToken cancellationToken, TimeSpan timeout)
-        {
-            ArgumentNullException.ThrowIfNull(callback);
-            cancellationToken.ThrowIfCancellationRequested();
-            if (CheckAccess() && priority == DispatcherPriority.Send) return callback();
-            var operation = InvokeAsync(callback, priority, cancellationToken);
-            operation.Wait(timeout);
-            if (operation.Status is not (DispatcherOperationStatus.Completed or DispatcherOperationStatus.Aborted))
-            {
-                operation.Abort();
-                throw new TimeoutException();
-            }
-            return operation.GetTask().GetAwaiter().GetResult();
-        }
-
-        /// <summary>Asks the application about an exception of a job. False: nobody handled it.</summary>
-        private bool Handle(Exception e)
-        {
-            var filter = new DispatcherUnhandledExceptionFilterEventArgs(this, e);
-            UnhandledExceptionFilter?.Invoke(this, filter);
-            if (!filter.RequestCatch) return false;
-            var args = new DispatcherUnhandledExceptionEventArgs(this, e);
-            UnhandledException?.Invoke(this, args);
-            return args.Handled;
-        }
-
-        private void Run(QueuedJob job)
-        {
-            if (UnhandledException is null && UnhandledExceptionFilter is null)
-            {
-                InvokeWithLiveUiCulture(job.Work, job.Context);
-                return;
-            }
-            try { InvokeWithLiveUiCulture(job.Work, job.Context); }
-            catch (Exception e) when (Handle(e)) { }
-        }
-
-        /// <summary>Nothing runs inside a wait while this is held.</summary>
-        public DispatcherProcessingDisabled DisableProcessing()
-        {
-            VerifyAccess();
-            _disabled++;
-            return new DispatcherProcessingDisabled(this);
-        }
-
-        public partial struct DispatcherProcessingDisabled
-        {
-            private Dispatcher? _of;
-            internal DispatcherProcessingDisabled(Dispatcher of) => _of = of;
-
-            public void Dispose()
-            {
-                if (_of is { } of) of._disabled--;
-                _of = null;
-            }
-        }
-
-        public DispatcherPriorityAwaitable Resume() => Resume(DispatcherPriority.Background);
-        public DispatcherPriorityAwaitable Resume(DispatcherPriority priority) => new(this, null, priority);
-        public static DispatcherPriorityAwaitable Yield() => Yield(DispatcherPriority.Background);
-
-        public static DispatcherPriorityAwaitable Yield(DispatcherPriority priority)
-            => CurrentDispatcher is { } current && current.CheckAccess() ? current.Resume(priority) : throw new InvalidOperationException("The current thread has no dispatcher to yield to.");
-
-        public DispatcherPriorityAwaitable AwaitWithPriority(Task task, DispatcherPriority priority) => new(this, task, priority);
-        public DispatcherPriorityAwaitable<T> AwaitWithPriority<T>(Task<T> task, DispatcherPriority priority) => new(this, task, priority);
-
-        public TaskScheduler ToTaskScheduler() => ToTaskScheduler(DispatcherPriority.Default);
-        public TaskScheduler ToTaskScheduler(DispatcherPriority priority) => new Scheduler(this, priority);
-
-        private sealed class Scheduler(Dispatcher dispatcher, DispatcherPriority priority) : TaskScheduler
-        {
-            public override int MaximumConcurrencyLevel => 1;
-            protected override void QueueTask(Task task) => dispatcher.Post(() => TryExecuteTask(task), priority);
-            protected override bool TryExecuteTaskInline(Task task, bool taskWasPreviouslyQueued) => dispatcher.CheckAccess() && TryExecuteTask(task);
-            protected override IEnumerable<Task>? GetScheduledTasks() => null;
+            DispatcherOperation? job;
+            lock (InstanceLock) job = _queue.Take(priority);
+            if (job != null) ExecuteJob(job);
         }
     }
-
-    public partial class DispatcherFrame
-    {
-        internal Action? Ended { get; set; }
-    }
-
-    public partial class DispatcherEventArgs
-    {
-        private protected DispatcherEventArgs(Dispatcher dispatcher) => Dispatcher = dispatcher;
-        public Dispatcher? Dispatcher { get; }
-    }
-
-    public sealed partial class DispatcherUnhandledExceptionEventArgs
-    {
-        internal DispatcherUnhandledExceptionEventArgs(Dispatcher dispatcher, Exception exception) : base(dispatcher) => Exception = exception;
-        public Exception Exception { get; } = null!;
-    }
-
-    public sealed partial class DispatcherUnhandledExceptionFilterEventArgs
-    {
-        internal DispatcherUnhandledExceptionFilterEventArgs(Dispatcher dispatcher, Exception exception) : base(dispatcher) => (Exception, RequestCatch) = (exception, true);
-        public Exception Exception { get; } = null!;
-        public bool RequestCatch { get; set; }
-    }
-
-    public partial struct DispatcherPriorityAwaitable(Dispatcher dispatcher, Task? task, DispatcherPriority priority)
-    {
-        public DispatcherPriorityAwaiter GetAwaiter() => new(dispatcher, task, priority);
-    }
-
-    public partial struct DispatcherPriorityAwaitable<T>(Dispatcher dispatcher, Task<T> task, DispatcherPriority priority)
-    {
-        public DispatcherPriorityAwaiter<T> GetAwaiter() => new(dispatcher, task, priority);
-    }
-
-    public partial struct DispatcherPriorityAwaiter(Dispatcher dispatcher, Task? task, DispatcherPriority priority)
-    {
-        public bool IsCompleted => false;
-        public void GetResult() => task?.GetAwaiter().GetResult();
-        public void OnCompleted(Action continuation) => Continue(dispatcher, task, priority, continuation);
-
-        internal static void Continue(Dispatcher dispatcher, Task? task, DispatcherPriority priority, Action continuation)
-        {
-            if (task is null || task.IsCompleted) dispatcher.Post(continuation, priority);
-            else task.ConfigureAwait(false).GetAwaiter().OnCompleted(() => dispatcher.Post(continuation, priority));
-        }
-    }
-
-    public partial struct DispatcherPriorityAwaiter<T>(Dispatcher dispatcher, Task<T> task, DispatcherPriority priority)
-    {
-        public bool IsCompleted => false;
-        public T GetResult() => task.GetAwaiter().GetResult();
-        public void OnCompleted(Action continuation) => DispatcherPriorityAwaiter.Continue(dispatcher, task, priority, continuation);
-    }
-}
-
-namespace Avalonia
-{
 }

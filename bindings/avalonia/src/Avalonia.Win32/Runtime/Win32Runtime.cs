@@ -5,10 +5,6 @@ namespace Avalonia
 {
     public static partial class Win32ApplicationExtensions
     {
-        public static AppBuilder UseWin32(this AppBuilder builder)
-        {
-            FerroBackendHost.ConfiguredWindowing = FerroWindowingBackend.Win32;
-            return builder.UseWindowingSubsystem(() => FerroBackendHost.Initialize(FerroWindowingBackend.Win32), "FerroUI.Win32");
-        }
+        public static AppBuilder UseWin32(this AppBuilder builder) => builder.UseFerroWindowing(FerroWindowingBackend.Win32, "FerroUI.Win32");
     }
 }

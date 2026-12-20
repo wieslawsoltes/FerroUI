@@ -76,6 +76,14 @@
 #define FERRO_IOS_KEYBOARD_EASING_SINE_EASE_OUT 2
 #define FERRO_IOS_KEYBOARD_EASING_SINE_EASE_IN_OUT 3
 
+/* `ferroui_ios::platform_settings::SystemAccessibility` as a C struct. */
+typedef struct FerroIosSystemAccessibility {
+    bool bold_text;
+    bool darker_system_colors;
+    bool reduce_motion;
+    bool reduce_transparency;
+} FerroIosSystemAccessibility;
+
 /* `ferroui_ios::text_input_responder::TextRangeIndices` as a C struct. */
 typedef struct FerroIosTextRangeIndices {
     int32_t start_index;
@@ -360,6 +368,27 @@ FerroStatus ferro_ios_ios_changed(int64_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ios_failed(int64_t* out);
 
+// Over this velocity toward the far edge, in points per second, a released
+// swipe goes back whatever its progress; under its opposite it springs
+// back. A FerroUI choice: UIKit does not publish the threshold of its
+// interactive pop. Any thread.
+//
+// Calls `ferroui_ios::ios_back_gesture::COMPLETE_VELOCITY`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_complete_velocity(double* out);
+
+// Calls `ferroui_ios::ios_back_gesture::leading_edge`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_leading_edge(double start_x, double width, bool right_to_left, int32_t* out, bool* present);
+
+// Calls `ferroui_ios::ios_back_gesture::progress`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_progress(double translation_x, double width, int32_t edge, double* out);
+
+// Calls `ferroui_ios::ios_back_gesture::completes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_completes(double progress, double velocity_x, int32_t edge, bool* out);
+
 // Calls `ferroui_ios::native_control_host_impl::hidden_frame`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_hidden_frame(FerroBaseSize size, FerroBaseRect* out);
@@ -447,6 +476,18 @@ FerroStatus ferro_ios_face_down(int64_t* out);
 // Calls `ferroui_ios::platform_settings::ISystemSettings::colors`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_system_settings_colors(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_ios::platform_settings::ISystemSettings::accessibility`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_system_settings_accessibility(FerroHandle this, FerroIosSystemAccessibility* out);
+
+// The default size of the body text style of iOS (at
+// `UIContentSizeCategoryLarge`): the text scale factor is the scale of
+// this size. Any thread.
+//
+// Calls `ferroui_ios::platform_settings::BODY_TEXT_SIZE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_body_text_size(double* out);
 
 // Calls `ferroui_ios::platform_settings::color_values`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -752,6 +793,34 @@ FerroStatus ferro_momentum_scrolling_start_inertia(FerroHandle this, FerroBasePo
 // ferro_last_error(). Any thread.
 FerroStatus ferro_momentum_scrolling_stop(FerroHandle this);
 
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_new(FerroHandle* out);
+
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::is_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_is_enabled(FerroHandle this, bool* out);
+
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::is_running`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_is_running(FerroHandle this, bool* out);
+
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::begin`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_begin(FerroHandle this, FerroBasePoint position, int32_t edge, bool* out);
+
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::edge`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_edge(FerroHandle this, int32_t* out, bool* present);
+
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::update`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_update(FerroHandle this, double progress, FerroBasePoint position);
+
+// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::end`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_system_navigation_manager_end(FerroHandle this, bool complete);
+
 // Calls `ferroui_ios::insets_manager::InsetsManager::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_insets_manager_new(FerroHandle* out);
@@ -763,6 +832,30 @@ FerroStatus ferro_insets_manager_display_edge_to_edge_changed(FerroHandle this, 
 // Calls `ferroui_ios::IosRenderingMode::to_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ios_rendering_mode_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_ios::platform_settings::TextScaleCurve::is_identity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_scale_curve_is_identity(FerroHandle this, bool* out);
+
+// Calls `ferroui_ios::platform_settings::TextScaleCurve::scale`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_scale_curve_scale(FerroHandle this, double font_size, double* out);
+
+// Calls `ferroui_ios::platform_settings::TextScaleCurve::factor`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_scale_curve_factor(FerroHandle this, double* out);
+
+// Calls `ferroui_ios::platform_settings::PlatformSettings::content_size_category_did_change`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_settings_content_size_category_did_change(FerroHandle this);
+
+// Calls `ferroui_ios::platform_settings::PlatformSettings::bold_text_status_did_change`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_settings_bold_text_status_did_change(FerroHandle this);
+
+// Calls `ferroui_ios::platform_settings::PlatformSettings::accessibility_status_did_change`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_settings_accessibility_status_did_change(FerroHandle this);
 
 // Calls `ferroui_ios::platform_settings::PlatformSettings::trait_collection_did_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

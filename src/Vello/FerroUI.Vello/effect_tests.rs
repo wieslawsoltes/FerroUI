@@ -412,20 +412,20 @@ mod box_shadows {
     }
 
     #[test]
-    fn the_offset_of_a_shadow_is_not_transformed() {
-        // The transform of the context is followed by the offset, as in
-        // the original: a shadow of a box drawn at twice the size is moved
-        // by the offset, not by twice the offset.
+    fn the_offset_of_a_shadow_follows_the_transform() {
+        // The offset is in the space of the box, like its blur and its spread (#2427): the shadow
+        // of a box drawn at twice the size is moved by twice the offset, to 40..80.
         let target = Target::new();
-        let shadows = shadow(20.0, 0.0, 0.0, 0.0, Colors::BLUE, false);
+        let shadows = shadow(10.0, 0.0, 0.0, 0.0, Colors::BLUE, false);
         target.draw(|context| {
             context.set_transform(Matrix::create_scale(2.0, 2.0));
             context.draw_rectangle(Some(&solid(Colors::RED)), None, rect(10.0, 10.0, 20.0, 20.0), &shadows);
         });
 
         assert_eq!(RED, target.pixel(40, 40));
-        assert_eq!(BLUE, target.pixel(70, 40));
-        assert_eq!(TRANSPARENT, target.pixel(90, 40));
+        assert_eq!(BLUE, target.pixel(65, 40));
+        assert_eq!(BLUE, target.pixel(75, 40));
+        assert_eq!(TRANSPARENT, target.pixel(85, 40));
     }
 
     #[test]

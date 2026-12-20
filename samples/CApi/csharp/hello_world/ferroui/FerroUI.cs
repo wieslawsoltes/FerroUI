@@ -1395,8 +1395,8 @@ namespace FerroUI.Bindings
     {
         internal const int AbiVersion = 1;
         internal const int BufferTooSmall = -14;
-        internal const long ApiFingerprint = -7130281976017107715L;
-        internal const long SelectionFingerprint = 8285071186314461271L;
+        internal const long ApiFingerprint = 1250064495861740355L;
+        internal const long SelectionFingerprint = -6184018157278866722L;
 
         [global::System.Runtime.InteropServices.LibraryImport(Library)] private static partial long ferro_type_button();
         [global::System.Runtime.InteropServices.LibraryImport(Library)] private static partial long ferro_type_stack_panel();
@@ -2268,6 +2268,11 @@ namespace FerroUI.Bindings
         public static string Foreground<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 333);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Foreground<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 333, value); return self; }
+        /// <summary>Reads IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text settings of the system (WinUI's `Control.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and with the class where the build looks properties up by name.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsTextScaleFactorEnabled<T>(this T self) where T : struct, ITemplatedControl => Native.GetBool(self.Handle, 1162);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T IsTextScaleFactorEnabled<T>(this T self, bool value) where T : struct, ITemplatedControl { Native.SetBool(self.Handle, 1162, value); return self; }
         /// <summary>Reads LetterSpacing. Defines the `LetterSpacing` property.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static double LetterSpacing<T>(this T self) where T : struct, ITemplatedControl => Native.GetF64(self.Handle, 568);
@@ -2564,6 +2569,11 @@ namespace FerroUI.Bindings
         public static string Inlines<T>(this T self) where T : struct, ITextBlock => Native.GetString(self.Handle, 415);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Inlines<T>(this T self, string value) where T : struct, ITextBlock { Native.SetString(self.Handle, 415, value); return self; }
+        /// <summary>Reads IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text settings of the system (WinUI's `TextBlock.IsTextScaleFactorEnabled`, [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and with the class where the build looks properties up by name.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsTextScaleFactorEnabled<T>(this T self) where T : struct, ITextBlock => Native.GetBool(self.Handle, 1162);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T IsTextScaleFactorEnabled<T>(this T self, bool value) where T : struct, ITextBlock { Native.SetBool(self.Handle, 1162, value); return self; }
         /// <summary>Reads IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the text, read only.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static bool IsTextTrimmed<T>(this T self) where T : struct, ITextBlock => Native.GetBool(self.Handle, 503);
@@ -2639,6 +2649,18 @@ namespace FerroUI.Bindings
         public static string TransparencyLevelHint<T>(this T self) where T : struct, ITopLevel => Native.GetString(self.Handle, 1041);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T TransparencyLevelHint<T>(this T self, string value) where T : struct, ITopLevel { Native.SetString(self.Handle, 1041, value); return self; }
+        /// <summary>BackGestureCancelled: the sender is valid for the call. Defines the `BackGestureCancelled` event: a running back gesture is cancelled.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static Subscription OnBackGestureCancelled<T>(this T self, global::System.Action<T> handler) where T : struct, ITopLevel =>
+            Native.Subscribe(self.Handle, 105, sender => handler(Native.Wrap<T>(sender)));
+        /// <summary>BackGestureProgressed: the sender is valid for the call. Defines the `BackGestureProgressed` event: a running back gesture moves.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static Subscription OnBackGestureProgressed<T>(this T self, global::System.Action<T> handler) where T : struct, ITopLevel =>
+            Native.Subscribe(self.Handle, 106, sender => handler(Native.Wrap<T>(sender)));
+        /// <summary>BackGestureStarted: the sender is valid for the call. Defines the `BackGestureStarted` event: a back gesture of the platform starts.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static Subscription OnBackGestureStarted<T>(this T self, global::System.Action<T> handler) where T : struct, ITopLevel =>
+            Native.Subscribe(self.Handle, 107, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>BackRequested: the sender is valid for the call. Defines the `BackRequested` event.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnBackRequested<T>(this T self, global::System.Action<T> handler) where T : struct, ITopLevel =>

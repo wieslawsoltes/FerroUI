@@ -13,6 +13,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
+using Avalonia.Platform.Storage.FileIO;
 using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Platform
@@ -34,7 +35,7 @@ namespace Avalonia.Platform
                 if (status < 0) throw new InvalidOperationException(Error(operation));
                 var items = new byte[Math.Max(0, FerroImports.OperationCount(operation))][];
                 for (int i = 0; i < items.Length; i++) items[i] = Item(operation, i);
-                return (items.Length == 0 ? FerroImports.OperationValue(operation) : 0, items);
+                return (FerroImports.OperationValue(operation), items);
             }
             finally
             {
@@ -73,7 +74,6 @@ namespace Avalonia.Platform
     internal sealed class FerroData(IReadOnlyList<DataFormat> formats, Func<DataFormat, Task<object?>> read, IReadOnlyList<IStorageItem> files)
         : IDataTransfer, IAsyncDataTransfer
     {
-        private const int Application = 1, Platform = 2, Universal = 3;
         /// <summary>The name the platform has for a picture as PNG.</summary>
         private static readonly string s_picture = OperatingSystem.IsMacOS() || OperatingSystem.IsIOS() ? "public.png" : OperatingSystem.IsWindows() ? "PNG" : "image/png";
         private Item[]? _items;
@@ -108,24 +108,21 @@ namespace Avalonia.Platform
             : format is DataFormat<Bitmap> ? new Bitmap(new MemoryStream(bytes))
             : bytes;
 
-        private static (int Kind, string Name) NameOf(DataFormat format) => format.Kind switch
-        {
-            DataFormatKind.Application => (Application, format.Identifier),
-            DataFormatKind.Platform => (Platform, format.Identifier),
-            _ => format.Equals(DataFormat.Bitmap) ? (Platform, s_picture) : (Universal, format.Identifier),
-        };
+        /// <summary>The kind of a format, which has the number FerroUI has for it, and its name.</summary>
+        private static (DataFormatKind Kind, string Name) NameOf(DataFormat format)
+            => format.Equals(DataFormat.Bitmap) ? (DataFormatKind.Platform, s_picture) : (format.Kind, format.Identifier);
 
         /// <summary>The formats FerroUI names, and that of a picture where it has one.</summary>
-        private static List<DataFormat> FormatsOf(IEnumerable<(int Kind, string Name)> names)
+        private static List<DataFormat> FormatsOf(IEnumerable<(DataFormatKind Kind, string Name)> names)
         {
             var found = new List<DataFormat>();
             foreach (var (kind, name) in names)
             {
                 DataFormat? format = kind switch
                 {
-                    Universal => name switch { "Text" => DataFormat.Text, "File" => DataFormat.File, "Bitmap" => DataFormat.Bitmap, _ => null },
-                    Application => DataFormat.CreateBytesApplicationFormat(name),
-                    Platform => DataFormat.CreateBytesPlatformFormat(name),
+                    DataFormatKind.Universal => name switch { "Text" => DataFormat.Text, "File" => DataFormat.File, "Bitmap" => DataFormat.Bitmap, _ => null },
+                    DataFormatKind.Application => DataFormat.CreateBytesApplicationFormat(name),
+                    DataFormatKind.Platform => DataFormat.CreateBytesPlatformFormat(name),
                     _ => null,
                 };
                 if (format != null && !found.Contains(format)) found.Add(format);
@@ -138,10 +135,12 @@ namespace Avalonia.Platform
         internal static unsafe FerroData Of(long data)
         {
             var formats = FormatsOf(Enumerable.Range(0, (int)Math.Max(0, FerroImports.DataFormatCount(data)))
-                .Select(i => ((int)FerroImports.DataFormatKind(data, i), Text(FerroImports.DataFormat(data, i)))));
-            var files = Enumerable.Range(0, (int)Math.Max(0, FerroImports.DataFileCount(data))).Select(i => StorageItem.Of(Text(FerroImports.DataFile(data, i)))).ToArray();
+                .Select(i => ((DataFormatKind)FerroImports.DataFormatKind(data, i), Text(FerroImports.DataFormat(data, i)))));
+            var files = Enumerable.Range(0, (int)Math.Max(0, FerroImports.DataFileCount(data))).Select(i => ItemOf(Text(FerroImports.DataFile(data, i)))).ToArray();
             return new FerroData(formats, format => Task.FromResult(ValueOf(format, Bytes(data, format))), files);
         }
+
+        private static IStorageItem ItemOf(string path) => StorageProviderHelpers.TryCreateBclStorageItem(path) ?? new BclStorageFile(new(path));
 
         private static unsafe string Text(byte* text) => Marshal.PtrToStringUTF8((nint)text) ?? "";
 
@@ -152,19 +151,18 @@ namespace Avalonia.Platform
             byte* bytes = null;
             long length = 0;
             fixed (byte* text = known)
-                return FerroImports.DataBytes(data, kind, text, known.Length, &bytes, &length) == 0 && bytes != null ? new ReadOnlySpan<byte>(bytes, (int)length).ToArray() : null;
+                return FerroImports.DataBytes(data, (long)kind, text, known.Length, &bytes, &length) == 0 && bytes != null ? new ReadOnlySpan<byte>(bytes, (int)length).ToArray() : null;
         }
 
         /// <summary>What is on the clipboard of the window of an element, or null for nothing.</summary>
         internal static async Task<FerroData?> OfClipboard(ulong element)
         {
-            // The clipboard says names without their kinds: those of an application have no separators of a platform.
-            var names = await FerroOperation.Texts(FerroImports.ClipboardGetFormats(element));
-            var formats = FormatsOf(names.Select(name => name is "Text" or "File" or "Bitmap" ? (Universal, name)
-                : DataFormat.IsKnownApplicationFormat(name) ? (Application, name) : (Platform, name)));
+            var (applications, names) = await FerroOperation.Run(FerroImports.ClipboardGetFormats(element));
+            var formats = FormatsOf(names.Select(Encoding.UTF8.GetString).Select((name, i) => name is "Text" or "File" or "Bitmap" ? (DataFormatKind.Universal, name)
+                : i < 63 && (applications >> i & 1) != 0 ? (DataFormatKind.Application, name) : (DataFormatKind.Platform, name)));
             if (formats.Count == 0) return null;
             var files = formats.Contains(DataFormat.File) ? await FerroOperation.Texts(FerroImports.ClipboardGetFiles(element)) : [];
-            return new FerroData(formats, async format => ValueOf(format, await ClipboardBytes(element, format)), Array.ConvertAll(files, StorageItem.Of));
+            return new FerroData(formats, async format => ValueOf(format, await ClipboardBytes(element, format)), Array.ConvertAll(files, ItemOf));
         }
 
         private static async Task<byte[]?> ClipboardBytes(ulong element, DataFormat format)
@@ -175,7 +173,7 @@ namespace Avalonia.Platform
             if (format.Equals(DataFormat.Text)) return FerroImports.ClipboardGetText(element);
             var (kind, name) = NameOf(format);
             var known = Encoding.UTF8.GetBytes(name);
-            fixed (byte* text = known) return FerroImports.ClipboardGetBytes(element, kind, text, known.Length);
+            fixed (byte* text = known) return FerroImports.ClipboardGetBytes(element, (long)kind, text, known.Length);
         }
 
         /// <summary>A data object of FerroUI with what .NET has, which only takes values of the process where they have a form outside of it.</summary>
@@ -216,7 +214,7 @@ namespace Avalonia.Platform
                 {
                     var (kind, name) = NameOf(format);
                     var known = Encoding.UTF8.GetBytes(name);
-                    fixed (byte* text = known) FerroImports.DataAddBytes(data, kind, text, known.Length, content, bytes.Length);
+                    fixed (byte* text = known) FerroImports.DataAddBytes(data, (long)kind, text, known.Length, content, bytes.Length);
                 }
             }
         }
@@ -263,7 +261,7 @@ namespace Avalonia.Platform
         {
             var name = Encoding.UTF8.GetBytes(s_mark.Identifier);
             byte one = 1;
-            fixed (byte* text = name) FerroImports.DataAddBytes(data, 1, text, name.Length, &one, 1);
+            fixed (byte* text = name) FerroImports.DataAddBytes(data, (long)s_mark.Kind, text, name.Length, &one, 1);
         }
 
         private static void Forget()
@@ -303,31 +301,30 @@ namespace Avalonia.Platform
     }
 
     /// <summary>The pickers of the window of an element.</summary>
-    internal sealed class FerroStorageProvider(Func<ulong> element) : IStorageProvider
+    internal sealed class FerroStorageProvider(Func<ulong> element) : BclStorageProvider
     {
         private const int Open = 0, Save = 1, Folder = 2;
 
-        public bool CanOpen => FerroImports.CanPick(element(), Open);
-        public bool CanSave => FerroImports.CanPick(element(), Save);
-        public bool CanPickFolder => FerroImports.CanPick(element(), Folder);
+        public override bool CanOpen => FerroImports.CanPick(element(), Open);
+        public override bool CanSave => FerroImports.CanPick(element(), Save);
+        public override bool CanPickFolder => FerroImports.CanPick(element(), Folder);
 
-        public async Task<IReadOnlyList<IStorageFile>> OpenFilePickerAsync(FilePickerOpenOptions options)
-            => Array.ConvertAll(await FerroOperation.Texts(Pick(Open, options, options.FileTypeFilter, options.SuggestedFileType, null, options.AllowMultiple ? 1 : 0)), path => (IStorageFile)new StorageFile(path));
+        public override async Task<OpenFilePickerResult> OpenFilePickerWithResultAsync(FilePickerOpenOptions options)
+            => new() { Files = Array.ConvertAll(await FerroOperation.Texts(Pick(Open, options, options.FileTypeFilter, options.SuggestedFileType, null, options.AllowMultiple ? 1 : 0)), static path => (IStorageFile)new BclStorageFile(new(path))) };
 
-        public async Task<OpenFilePickerResult> OpenFilePickerWithResultAsync(FilePickerOpenOptions options)
-            => new() { Files = await OpenFilePickerAsync(options) };
-
-        public async Task<IStorageFile?> SaveFilePickerAsync(FilePickerSaveOptions options)
+        public override async Task<SaveFilePickerResult> SaveFilePickerWithResultAsync(FilePickerSaveOptions options)
         {
             int flags = options.ShowOverwritePrompt is { } prompt ? 2 | (prompt ? 4 : 0) : 0;
-            return await FerroOperation.Texts(Pick(Save, options, options.FileTypeChoices, options.SuggestedFileType, options.DefaultExtension, flags)) is [var path, ..] ? new StorageFile(path) : null;
+            return new() { File = await FerroOperation.Texts(Pick(Save, options, options.FileTypeChoices, options.SuggestedFileType, options.DefaultExtension, flags)) is [var path, ..] ? new BclStorageFile(new(path)) : null };
         }
 
-        public async Task<SaveFilePickerResult> SaveFilePickerWithResultAsync(FilePickerSaveOptions options)
-            => new() { File = await SaveFilePickerAsync(options) };
+        public override async Task<IReadOnlyList<IStorageFolder>> OpenFolderPickerAsync(FolderPickerOpenOptions options)
+            => Array.ConvertAll(await FerroOperation.Texts(Pick(Folder, options, null, null, null, options.AllowMultiple ? 1 : 0)), static path => (IStorageFolder)new BclStorageFolder(new(path)));
 
-        public async Task<IReadOnlyList<IStorageFolder>> OpenFolderPickerAsync(FolderPickerOpenOptions options)
-            => Array.ConvertAll(await FerroOperation.Texts(Pick(Folder, options, null, null, null, options.AllowMultiple ? 1 : 0)), path => (IStorageFolder)new StorageFolder(path));
+        /// <summary>The base class knows no path of the downloads that the file system has, except on Windows.</summary>
+        public override Task<IStorageFolder?> TryGetWellKnownFolderAsync(WellKnownFolder wellKnownFolder)
+            => wellKnownFolder == WellKnownFolder.Downloads && !OperatingSystem.IsWindows()
+                ? TryGetFolderFromPathAsync(new Uri(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"))) : base.TryGetWellKnownFolderAsync(wellKnownFolder);
 
         private unsafe long Pick(int kind, PickerOptions options, IReadOnlyList<FilePickerFileType>? types, FilePickerFileType? suggested, string? extension, int flags)
         {
@@ -343,213 +340,11 @@ namespace Avalonia.Platform
         }
 
         private static byte[] Bytes(string? text) => Encoding.UTF8.GetBytes(text ?? "");
-
-        public Task<IStorageBookmarkFile?> OpenFileBookmarkAsync(string bookmark)
-            => Task.FromResult<IStorageBookmarkFile?>(StorageItem.PathOf(bookmark) is { } path && File.Exists(path) ? new StorageFile(path) : null);
-
-        public Task<IStorageBookmarkFolder?> OpenFolderBookmarkAsync(string bookmark)
-            => Task.FromResult<IStorageBookmarkFolder?>(StorageItem.PathOf(bookmark) is { } path && Directory.Exists(path) ? new StorageFolder(path) : null);
-
-        public Task<IStorageFile?> TryGetFileFromPathAsync(Uri filePath)
-            => Task.FromResult<IStorageFile?>(filePath is { IsAbsoluteUri: true, IsFile: true } && File.Exists(filePath.LocalPath) ? new StorageFile(filePath.LocalPath) : null);
-
-        public Task<IStorageFolder?> TryGetFolderFromPathAsync(Uri folderPath)
-            => Task.FromResult<IStorageFolder?>(folderPath is { IsAbsoluteUri: true, IsFile: true } && Directory.Exists(folderPath.LocalPath) ? new StorageFolder(folderPath.LocalPath) : null);
-
-        public Task<IStorageFolder?> TryGetWellKnownFolderAsync(WellKnownFolder wellKnownFolder)
-        {
-            var path = wellKnownFolder switch
-            {
-                WellKnownFolder.Desktop => Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
-                WellKnownFolder.Documents => Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-                WellKnownFolder.Downloads => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"),
-                WellKnownFolder.Music => Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),
-                WellKnownFolder.Pictures => Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
-                WellKnownFolder.Videos => Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),
-                _ => throw new ArgumentOutOfRangeException(nameof(wellKnownFolder), wellKnownFolder, null),
-            };
-            return Task.FromResult<IStorageFolder?>(Directory.Exists(path) ? new StorageFolder(path) : null);
-        }
-    }
-
-    /// <summary>A file or a folder by its path.</summary>
-    internal abstract class StorageItem(FileSystemInfo info) : IStorageBookmarkItem
-    {
-        private const string BookmarkStart = "ferroui.file.";
-
-        public FileSystemInfo Info { get; private set; } = info;
-        public string Name => Info.Name;
-        public bool CanBookmark => true;
-        public Uri Path => new UriBuilder(Uri.UriSchemeFile, string.Empty) { Path = Info.FullName.Replace("%", "%25") }.Uri;
-
-        internal static IStorageItem Of(string path) => Directory.Exists(path) ? new StorageFolder(path) : new StorageFile(path);
-        internal static string? PathOf(string bookmark) => bookmark.StartsWith(BookmarkStart, StringComparison.Ordinal)
-            ? Encoding.UTF8.GetString(Convert.FromBase64String(bookmark[BookmarkStart.Length..])) : null;
-
-        public Task<string?> SaveBookmarkAsync() => Task.FromResult<string?>(BookmarkStart + Convert.ToBase64String(Encoding.UTF8.GetBytes(Info.FullName)));
-        public Task ReleaseBookmarkAsync() => Task.CompletedTask;
-
-        public Task DeleteAsync()
-        {
-            if (Info is DirectoryInfo folder) folder.Delete(recursive: true);
-            else Info.Delete();
-            return Task.CompletedTask;
-        }
-
-        public Task<StorageItemProperties> GetBasicPropertiesAsync()
-        {
-            Info.Refresh();
-            return Task.FromResult(Info.Exists ? new StorageItemProperties(Info is FileInfo file ? (ulong)file.Length : 0, Info.CreationTimeUtc, Info.LastAccessTimeUtc) : new StorageItemProperties());
-        }
-
-        public Task<IStorageFolder?> GetParentAsync()
-            => Task.FromResult<IStorageFolder?>(((Info as FileInfo)?.Directory ?? (Info as DirectoryInfo)?.Parent) is { } parent ? new StorageFolder(parent.FullName) : null);
-
-        public Task<IStorageItem?> MoveAsync(IStorageFolder destination)
-        {
-            if (destination.TryGetLocalPath() is not { } folder) return Task.FromResult<IStorageItem?>(null);
-            var target = System.IO.Path.Combine(folder, Info.Name);
-            if (Info is DirectoryInfo moved) moved.MoveTo(target);
-            else ((FileInfo)Info).MoveTo(target);
-            return Task.FromResult<IStorageItem?>(Of(target));
-        }
-
-        public void Dispose() { }
-        public override string ToString() => Info.FullName;
-    }
-
-    internal sealed class StorageFile(string path) : StorageItem(new FileInfo(path)), IStorageBookmarkFile
-    {
-        public Task<Stream> OpenReadAsync() => Task.FromResult<Stream>(((FileInfo)Info).OpenRead());
-        public Task<Stream> OpenWriteAsync() => Task.FromResult<Stream>(new FileStream(Info.FullName, FileMode.Create, FileAccess.Write, FileShare.Write));
-    }
-
-    internal sealed class StorageFolder(string path) : StorageItem(new DirectoryInfo(path)), IStorageBookmarkFolder
-    {
-        private string At(string name) => System.IO.Path.Combine(Info.FullName, name);
-
-        public async Task<IStorageFile?> CreateFileAsync(string name)
-        {
-            await using (File.Create(At(name))) { }
-            return new StorageFile(At(name));
-        }
-
-        public Task<IStorageFolder?> CreateFolderAsync(string name)
-        {
-            Directory.CreateDirectory(At(name));
-            return Task.FromResult<IStorageFolder?>(new StorageFolder(At(name)));
-        }
-
-        public Task<IStorageFile?> GetFileAsync(string name) => Task.FromResult<IStorageFile?>(File.Exists(At(name)) ? new StorageFile(At(name)) : null);
-        public Task<IStorageFolder?> GetFolderAsync(string name) => Task.FromResult<IStorageFolder?>(Directory.Exists(At(name)) ? new StorageFolder(At(name)) : null);
-
-        public async IAsyncEnumerable<IStorageItem> GetItemsAsync()
-        {
-            await Task.CompletedTask;
-            foreach (var item in ((DirectoryInfo)Info).EnumerateFileSystemInfos()) yield return Of(item.FullName);
-        }
-    }
-}
-
-namespace Avalonia.Platform.Storage
-{
-    public static partial class StorageProviderExtensions
-    {
-        public static Task<IStorageFile?> TryGetFileFromPathAsync(this IStorageProvider provider, string filePath)
-            => UriOf(filePath) is { } uri ? provider.TryGetFileFromPathAsync(uri) : Task.FromResult<IStorageFile?>(null);
-
-        public static Task<IStorageFolder?> TryGetFolderFromPathAsync(this IStorageProvider provider, string folderPath)
-            => UriOf(folderPath) is { } uri ? provider.TryGetFolderFromPathAsync(uri) : Task.FromResult<IStorageFolder?>(null);
-
-        public static string? TryGetLocalPath(this IStorageItem item) => item switch
-        {
-            StorageItem known => known.Info.FullName,
-            { Path: { IsAbsoluteUri: true, IsFile: true } path } => path.LocalPath,
-            _ => null,
-        };
-
-        private static Uri? UriOf(string path) => Uri.TryCreate(path, UriKind.Absolute, out var uri) ? uri
-            : string.IsNullOrEmpty(path) ? null : new Uri(Path.GetFullPath(path));
-    }
-}
-
-namespace Avalonia.Input.Platform
-{
-    public static partial class ClipboardExtensions
-    {
-        public static async Task<IReadOnlyList<DataFormat>> GetDataFormatsAsync(this IClipboard clipboard)
-        {
-            using var data = await clipboard.TryGetDataAsync();
-            return data?.Formats ?? [];
-        }
-
-        public static async Task<T?> TryGetValueAsync<T>(this IClipboard clipboard, DataFormat<T> format) where T : class
-        {
-            using var data = await clipboard.TryGetDataAsync();
-            return data is null ? null : await data.TryGetValueAsync(format);
-        }
-
-        public static async Task<T[]?> TryGetValuesAsync<T>(this IClipboard clipboard, DataFormat<T> format) where T : class
-        {
-            using var data = await clipboard.TryGetDataAsync();
-            return data is null ? null : await data.TryGetValuesAsync(format);
-        }
-
-        public static Task SetValueAsync<T>(this IClipboard clipboard, DataFormat<T> format, T? value) where T : class
-            => clipboard.SetValuesAsync(format, value is null ? null : [value]);
-
-        public static Task SetValuesAsync<T>(this IClipboard clipboard, DataFormat<T> format, IEnumerable<T>? values) where T : class
-        {
-            var data = new DataTransfer();
-            foreach (var value in values ?? []) data.Add(DataTransferItem.Create(format, value));
-            return data.Items.Count == 0 ? clipboard.ClearAsync() : clipboard.SetDataAsync(data);
-        }
-
-        public static Task<string?> TryGetTextAsync(this IClipboard clipboard) => clipboard.TryGetValueAsync(DataFormat.Text);
-        public static Task<IStorageItem?> TryGetFileAsync(this IClipboard clipboard) => clipboard.TryGetValueAsync(DataFormat.File);
-        public static Task<IStorageItem[]?> TryGetFilesAsync(this IClipboard clipboard) => clipboard.TryGetValuesAsync(DataFormat.File);
-        public static Task<Bitmap?> TryGetBitmapAsync(this IClipboard clipboard) => clipboard.TryGetValueAsync(DataFormat.Bitmap);
-        public static Task SetTextAsync(this IClipboard clipboard, string? text) => clipboard.SetValueAsync(DataFormat.Text, text);
-        public static Task SetFileAsync(this IClipboard clipboard, IStorageItem? file) => clipboard.SetValueAsync(DataFormat.File, file);
-        public static Task SetFilesAsync(this IClipboard clipboard, IEnumerable<IStorageItem>? files) => clipboard.SetValuesAsync(DataFormat.File, files);
-        public static Task SetBitmapAsync(this IClipboard clipboard, Bitmap? bitmap) => clipboard.SetValueAsync(DataFormat.Bitmap, bitmap);
     }
 }
 
 namespace Avalonia.Input
 {
-    public static partial class AsyncDataTransferExtensions
-    {
-        public static bool Contains(this IAsyncDataTransfer dataTransfer, DataFormat format) => dataTransfer.Formats.Contains(format);
-        public static IEnumerable<IAsyncDataTransferItem> GetItems(this IAsyncDataTransfer dataTransfer, DataFormat format) => dataTransfer.Items.Where(item => item.Contains(format));
-
-        public static async Task<T?> TryGetValueAsync<T>(this IAsyncDataTransfer dataTransfer, DataFormat<T> format) where T : class
-            => dataTransfer.GetItems(format).FirstOrDefault() is { } item ? await item.TryGetValueAsync(format) : null;
-
-        public static async Task<T[]?> TryGetValuesAsync<T>(this IAsyncDataTransfer dataTransfer, DataFormat<T> format) where T : class
-        {
-            List<T>? values = null;
-            foreach (var item in dataTransfer.GetItems(format))
-                if (await item.TryGetValueAsync(format) is { } value) (values ??= []).Add(value);
-            return values?.ToArray();
-        }
-
-        public static Task<string?> TryGetTextAsync(this IAsyncDataTransfer dataTransfer) => dataTransfer.TryGetValueAsync(DataFormat.Text);
-        public static Task<Bitmap?> TryGetBitmapAsync(this IAsyncDataTransfer dataTransfer) => dataTransfer.TryGetValueAsync(DataFormat.Bitmap);
-        public static Task<IStorageItem?> TryGetFileAsync(this IAsyncDataTransfer dataTransfer) => dataTransfer.TryGetValueAsync(DataFormat.File);
-        public static Task<IStorageItem[]?> TryGetFilesAsync(this IAsyncDataTransfer dataTransfer) => dataTransfer.TryGetValuesAsync(DataFormat.File);
-    }
-
-    public static partial class AsyncDataTransferItemExtensions
-    {
-        public static bool Contains(this IAsyncDataTransferItem dataTransferItem, DataFormat format) => dataTransferItem.Formats.Contains(format);
-        public static async Task<T?> TryGetValueAsync<T>(this IAsyncDataTransferItem dataTransferItem, DataFormat<T> format) where T : class
-            => await dataTransferItem.TryGetRawAsync(format) as T;
-        public static Task<string?> TryGetTextAsync(this IAsyncDataTransferItem dataTransferItem) => dataTransferItem.TryGetValueAsync(DataFormat.Text);
-        public static Task<Bitmap?> TryGetBitmapAsync(this IAsyncDataTransferItem dataTransferItem) => dataTransferItem.TryGetValueAsync(DataFormat.Bitmap);
-        public static Task<IStorageItem?> TryGetFileAsync(this IAsyncDataTransferItem dataTransferItem) => dataTransferItem.TryGetValueAsync(DataFormat.File);
-    }
-
     public partial class DragEventArgs
     {
         private readonly Interactivity.Interactive? _target;

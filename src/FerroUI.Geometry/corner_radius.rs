@@ -9,6 +9,7 @@ use crate::utilities::{FormatError, SpanStringTokenizer};
 
 /// Represents the radii of a rectangle's corners.
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
+#[repr(C)]
 pub struct CornerRadius {
     /// Radius of the top left corner.
     pub top_left: f64,

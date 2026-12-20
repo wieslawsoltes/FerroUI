@@ -11,7 +11,7 @@ public enum FerroPropKind : byte { Bool = 1, Number = 2, Integer = 3, String = 4
 public static class FerroIds
 {
     public const int AbiVersion = 1;
-    public const long Fingerprint = -7130281976017107715L;
+    public const long Fingerprint = 1250064495861740355L;
 
     public static class Types
     {
@@ -1723,6 +1723,9 @@ public static class FerroIds
         public const long ScrollViewer_ScrollPhysics = 1159L;
         public const long IsTitleBarAutoPaddingEnabled = 1160L;
         public const long ShoulderNavigationEnabled = 1161L;
+        public const long IsTextScaleFactorEnabled = 1162L;
+        public const long TextElement_IsTextScaleFactorEnabled = 1163L;
+        public const long SystemNavigationManager_IsBackGestureEnabled = 1164L;
     }
 
     public static class Events
@@ -1831,6 +1834,9 @@ public static class FerroIds
         public const long WindowClosed = 102L;
         public const long WindowOpened = 103L;
         public const long TextInputMethodClientRequeryRequested = 104L;
+        public const long BackGestureCancelled = 105L;
+        public const long BackGestureProgressed = 106L;
+        public const long BackGestureStarted = 107L;
     }
 
     public static readonly Dictionary<string, long> TypeIdByName = new(global::System.StringComparer.Ordinal)
@@ -2883,6 +2889,7 @@ public static class FerroIds
         ["IsTabStop"] = (498L, FerroPropKind.Bool),
         ["IsTextCompletionEnabled"] = (499L, FerroPropKind.Bool),
         ["IsTextPredictionEnabled"] = (500L, FerroPropKind.Bool),
+        ["IsTextScaleFactorEnabled"] = (1162L, FerroPropKind.Bool),
         ["IsTextSearchEnabled"] = (501L, FerroPropKind.Bool),
         ["IsTextSelectionEnabled"] = (502L, FerroPropKind.Bool),
         ["IsTextTrimmed"] = (503L, FerroPropKind.Bool),
@@ -3306,6 +3313,7 @@ public static class FerroIds
         ["SweepDirection"] = (917L, FerroPropKind.Enum),
         ["Symbol"] = (918L, FerroPropKind.Enum),
         ["SystemBackdrop"] = (919L, FerroPropKind.Unsupported),
+        ["SystemNavigationManager.IsBackGestureEnabled"] = (1164L, FerroPropKind.Bool),
         ["TabGeometry"] = (920L, FerroPropKind.Object),
         ["TabIndex"] = (921L, FerroPropKind.Integer),
         ["TabItemTemplate"] = (922L, FerroPropKind.Unsupported),
@@ -3353,6 +3361,7 @@ public static class FerroIds
         ["TextElement.FontStyle"] = (964L, FerroPropKind.Enum),
         ["TextElement.FontWeight"] = (965L, FerroPropKind.Parsed),
         ["TextElement.Foreground"] = (966L, FerroPropKind.Parsed),
+        ["TextElement.IsTextScaleFactorEnabled"] = (1163L, FerroPropKind.Bool),
         ["TextElement.Language"] = (967L, FerroPropKind.Parsed),
         ["TextElement.LetterSpacing"] = (968L, FerroPropKind.Number),
         ["TextFilter"] = (969L, FerroPropKind.Unsupported),
@@ -3549,6 +3558,9 @@ public static class FerroIds
     {
         ["AccessKey"] = 1L,
         ["AccessKeyPressed"] = 2L,
+        ["BackGestureCancelled"] = 105L,
+        ["BackGestureProgressed"] = 106L,
+        ["BackGestureStarted"] = 107L,
         ["BackRequested"] = 3L,
         ["BeginningEdit"] = 4L,
         ["CellEditEnding"] = 5L,

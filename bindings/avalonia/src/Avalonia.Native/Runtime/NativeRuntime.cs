@@ -5,10 +5,6 @@ namespace Avalonia
 {
     public static partial class AvaloniaNativePlatformExtensions
     {
-        public static AppBuilder UseAvaloniaNative(this AppBuilder builder)
-        {
-            FerroBackendHost.ConfiguredWindowing = FerroWindowingBackend.MacOSNative;
-            return builder.UseWindowingSubsystem(() => FerroBackendHost.Initialize(FerroWindowingBackend.MacOSNative), "FerroUI.MacOSNative");
-        }
+        public static AppBuilder UseAvaloniaNative(this AppBuilder builder) => builder.UseFerroWindowing(FerroWindowingBackend.MacOSNative, "FerroUI.MacOSNative");
     }
 }

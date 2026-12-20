@@ -34,7 +34,7 @@ public static class FerroBackendAppBuilderExtensions
         FerroBackendHost.ConfiguredTheme = opts.Theme;
 
         return builder
-            .UseWindowingSubsystem(() =>
+            .UseRenderingSubsystem(() =>
             {
                 FerroBackendHost.Initialize(opts.Windowing, opts.Renderer, opts.Theme);
                 if (FerroNative.IsAvailable)
@@ -42,9 +42,8 @@ public static class FerroBackendAppBuilderExtensions
                     FerroSharedSignals.GetOrInit(opts.SignalTableCapacity);
                     FerroSharedRing.GetOrInit(opts.CommandRingCapacityBytes);
                 }
-            }, $"FerroUI.{opts.Windowing}")
-            .UseRenderingSubsystem(() => { }, $"FerroUI.{opts.Renderer}")
-            .UseStandardRuntimePlatformSubsystem();
+            }, $"FerroUI.{opts.Renderer}")
+            .UseFerroWindowing(opts.Windowing, $"FerroUI.{opts.Windowing}");
     }
 
     public static AppBuilder UseFerroVelloCpu(this AppBuilder builder) => SetRenderer(builder, FerroRenderingBackend.VelloCpu);
@@ -83,9 +82,5 @@ public static class FerroBackendAppBuilderExtensions
         return builder.UseRenderingSubsystem(() => FerroBackendHost.Initialize(renderer: renderer), $"FerroUI.{renderer}");
     }
 
-    private static AppBuilder SetWindowing(AppBuilder builder, FerroWindowingBackend windowing)
-    {
-        FerroBackendHost.ConfiguredWindowing = windowing;
-        return builder.UseWindowingSubsystem(() => FerroBackendHost.Initialize(windowing: windowing), $"FerroUI.{windowing}");
-    }
+    private static AppBuilder SetWindowing(AppBuilder builder, FerroWindowingBackend windowing) => builder.UseFerroWindowing(windowing, $"FerroUI.{windowing}");
 }

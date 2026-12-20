@@ -701,7 +701,7 @@ namespace Avalonia
         internal void ReadBack(AvaloniaObject target) => FerroElementBridge.ReportValue(target.FerroHandle, FerroPropertyId, s_reported.IndexOf(this));
 
         /// <summary>Gives an object the value FerroUI gave its element.</summary>
-        internal abstract void Adopt(AvaloniaObject target, in FerroValue value);
+        internal abstract void Adopt(AvaloniaObject target, in FerroValue value, nint old);
 
         /// <summary>A value of FerroUI as one of .NET; false where it has none of this type.</summary>
         private protected static bool TryRead<T>(in FerroValue value, out T result)
@@ -752,8 +752,14 @@ namespace Avalonia
 
     public partial class StyledProperty<TValue>
     {
-        internal override void Adopt(AvaloniaObject target, in FerroValue value)
+        internal override unsafe void Adopt(AvaloniaObject target, in FerroValue value, nint old)
         {
+            if (target.IsInSlot(this))
+            {
+                // It is the value already: what is told is the change, also one that .NET makes itself.
+                if (old != 0) target.RaiseTold(this, Unsafe.ReadUnaligned<TValue>((void*)old), Unsafe.ReadUnaligned<TValue>((void*)(old + 32)));
+                return;
+            }
             if (target.IsWriting(this) || !TryRead<TValue>(in value, out var result) || EqualityComparer<TValue>.Default.Equals(target.GetValue(this), result)) return;
             using (target.Adopting(this)) target.SetCurrentValue(this, result);
         }
@@ -761,7 +767,7 @@ namespace Avalonia
 
     public abstract partial class DirectPropertyBase<TValue>
     {
-        internal override void Adopt(AvaloniaObject target, in FerroValue value)
+        internal override void Adopt(AvaloniaObject target, in FerroValue value, nint old)
         {
             if (!TryRead<TValue>(in value, out var result)) return;
             if (result is bool state && target.AdoptState(this, state)) return;

@@ -63,10 +63,18 @@
   "kernel": [
     "ferro_culture_info_get_culture_info",
     "ferro_culture_info_current_formatting",
-    "ferro_opaque_release",
-    "ferro_release_any",
-    "ferro_uri_ref_parse",
-    "ferro_uri_ref_to_string",
-    "ferro_slice_release"
+      "ferro_dispatcher_frame_set_continue",
+      "ferro_dispatcher_frame_with_exit_when_requested",
+      "ferro_dispatcher_has_jobs_with_priority",
+      "ferro_dispatcher_priority_from_value",
+      "ferro_dispatcher_push_frame",
+      "ferro_dispatcher_run_jobs",
+      "ferro_dispatcher_supports_run_loops",
+      "ferro_dispatcher_ui_thread",
+      "ferro_opaque_release",
+      "ferro_release_any",
+      "ferro_slice_release",
+      "ferro_uri_ref_parse",
+      "ferro_uri_ref_to_string"
   ]
 }

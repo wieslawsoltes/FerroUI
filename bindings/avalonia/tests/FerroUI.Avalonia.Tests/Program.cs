@@ -88,8 +88,12 @@ internal static partial class Program
         return _failed == 0 ? 0 : 1;
     }
 
+    /// <summary>The tests to run, by the start of their names (<c>ONLY=31,37</c>); all without it.</summary>
+    private static readonly string[]? s_only = Environment.GetEnvironmentVariable("ONLY")?.Split(',');
+
     private static void Run(string name, Action test)
     {
+        if (s_only != null && !s_only.Any(only => name.StartsWith(only + ".", StringComparison.Ordinal))) return;
         try
         {
             test();

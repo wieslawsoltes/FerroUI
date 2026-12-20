@@ -18,6 +18,7 @@ const BYTE_TO_DOUBLE: f64 = 1.0 / 255.0;
 
 /// An ARGB color.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
+#[repr(C)]
 pub struct Color {
     /// The Alpha component of the color.
     pub a: u8,

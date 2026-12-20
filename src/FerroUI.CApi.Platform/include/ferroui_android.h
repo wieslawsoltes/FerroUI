@@ -23,6 +23,11 @@
 
 #if defined(__ANDROID__)
 
+/* The members of `ferroui_android::AndroidBackGesturePhase`. */
+#define FERRO_ANDROID_ANDROID_BACK_GESTURE_PHASE_STARTED 0
+#define FERRO_ANDROID_ANDROID_BACK_GESTURE_PHASE_PROGRESSED 1
+#define FERRO_ANDROID_ANDROID_BACK_GESTURE_PHASE_CANCELLED 2
+
 /* The members of `ferroui_android::AndroidRenderingMode`. */
 #define FERRO_ANDROID_ANDROID_RENDERING_MODE_SOFTWARE 1
 #define FERRO_ANDROID_ANDROID_RENDERING_MODE_EGL 2
@@ -35,6 +40,14 @@
 #define FERRO_ANDROID_LOG_PRIORITY_WARN 5
 #define FERRO_ANDROID_LOG_PRIORITY_ERROR 6
 #define FERRO_ANDROID_LOG_PRIORITY_FATAL 7
+
+/* `ferroui_android::AndroidBackEvent` as a C struct. */
+typedef struct FerroAndroidAndroidBackEvent {
+    float progress;
+    float touch_x;
+    float touch_y;
+    int32_t swipe_edge;
+} FerroAndroidAndroidBackEvent;
 
 /* `ferroui_android::automation::RangeInfo` as a C struct. */
 typedef struct FerroAndroidRangeInfo {
@@ -109,6 +122,14 @@ FerroStatus ferro_android_permission_granted(int32_t* out);
 // Calls `ferroui_android::PERMISSION_DENIED`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_android_permission_denied(int32_t* out);
+
+// Calls `ferroui_android::IActivityNavigationService::set_takes_back`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_activity_navigation_service_set_takes_back(FerroHandle this, bool takes_back);
+
+// Calls `ferroui_android::IActivityNavigationService::set_follows_back_gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_activity_navigation_service_set_follows_back_gesture(FerroHandle this, bool follows);
 
 // Calls `ferroui_android::IFerroActivity::content`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -213,6 +234,24 @@ FerroStatus ferro_android_back_requested_event_args_handled(FerroHandle this, bo
 // Calls `ferroui_android::AndroidBackRequestedEventArgs::set_handled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_android_back_requested_event_args_set_handled(FerroHandle this, bool value);
+
+// `BackEvent.EDGE_LEFT`. Any thread.
+//
+// Calls `ferroui_android::AndroidBackEvent::EDGE_LEFT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_back_event_edge_left(int32_t* out);
+
+// `BackEvent.EDGE_RIGHT`. Any thread.
+//
+// Calls `ferroui_android::AndroidBackEvent::EDGE_RIGHT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_back_event_edge_right(int32_t* out);
+
+// `BackEvent.EDGE_NONE` (API 36): a back button that reports its progress. Any thread.
+//
+// Calls `ferroui_android::AndroidBackEvent::EDGE_NONE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_back_event_edge_none(int32_t* out);
 
 #ifdef __cplusplus
 }

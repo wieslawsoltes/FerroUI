@@ -16,6 +16,8 @@ namespace FerroUI.Avalonia.Generator;
 internal sealed class RuntimeKernelIndex
 {
     public HashSet<string> DeclaredTypes { get; } = new(StringComparer.Ordinal);
+    /// <summary>The types of linked upstream files: they are whole, and nothing is generated for them.</summary>
+    public HashSet<string> LinkedTypes { get; } = new(StringComparer.Ordinal);
     public HashSet<string> ExplicitMembers { get; } = new(StringComparer.Ordinal);
     public HashSet<string> TypesWithCtorParamCounts { get; } = new(StringComparer.Ordinal);
 
@@ -25,18 +27,12 @@ internal sealed class RuntimeKernelIndex
         if (!Directory.Exists(runtimeDir))
             return idx;
 
-        var parseOpts = preprocessorSymbols.Length > 0
-            ? new CSharpParseOptions(preprocessorSymbols: preprocessorSymbols)
-            : CSharpParseOptions.Default;
-
-        foreach (var file in Directory.GetFiles(runtimeDir, "*.cs", SearchOption.AllDirectories))
-        {
-            var tree = CSharpSyntaxTree.ParseText(File.ReadAllText(file), parseOpts);
-            var root = tree.GetCompilationUnitRoot();
-            WalkNode(root, "", idx);
-        }
+        foreach (var file in Directory.GetFiles(runtimeDir, "*.cs", SearchOption.AllDirectories)) idx.Add(file, preprocessorSymbols);
         return idx;
     }
+
+    public void Add(string file, params string[] preprocessorSymbols)
+        => WalkNode(CSharpSyntaxTree.ParseText(File.ReadAllText(file), new CSharpParseOptions(preprocessorSymbols: preprocessorSymbols)).GetCompilationUnitRoot(), "", this);
 
     private static void WalkNode(SyntaxNode node, string ns, RuntimeKernelIndex idx)
     {

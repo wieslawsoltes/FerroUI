@@ -99,8 +99,8 @@ public partial interface IFerroElement
     /// <summary>An element whose place only FerroUI knows came into the tree of <c>root</c>, or left it.</summary>
     void ElementAttached(ulong root, bool isAttached) { }
 
-    /// <summary>FerroUI gave a property another value (<c>reports</c>); the number is the one .NET gave the property.</summary>
-    void ElementPropertyChanged(int property, in FerroValue value) { }
+    /// <summary>FerroUI gave a property another value (<c>reports</c>); the number is the one .NET gave the property, and old is the value before, and 32 bytes after it the new one, where .NET reads the property in memory (<c>slots.rs</c>), else NULL.</summary>
+    void ElementPropertyChanged(int property, in FerroValue value, nint old) { }
 
     /// <summary>FerroUI changed the children of a panel it fills itself (0) the values a template reads of the control (1) or a list it fills of elements that are no children (4).</summary>
     void ElementMade(int what) { }
@@ -242,7 +242,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, byte, byte> Command;
     public delegate* unmanaged[Cdecl]<void*, int, byte> PopupEvent;
     public delegate* unmanaged[Cdecl]<void*, ulong, byte, void> Attached;
-    public delegate* unmanaged[Cdecl]<void*, int, FerroValue*, void> PropertyChanged;
+    public delegate* unmanaged[Cdecl]<void*, int, FerroValue*, void*, void> PropertyChanged;
     public delegate* unmanaged[Cdecl]<void*, int*, int, int, int, void> SelectionChanged;
     public delegate* unmanaged[Cdecl]<void*, byte*, int, byte, void> ClassChanged;
     public delegate* unmanaged[Cdecl]<void*, int, void> Made;
@@ -446,9 +446,9 @@ public static unsafe partial class FerroElementBridge
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnPropertyChanged(void* data, int property, FerroValue* value)
+    private static void OnPropertyChanged(void* data, int property, FerroValue* value, void* old)
     {
-        try { Of(data)?.ElementPropertyChanged(property, in *value); }
+        try { Of(data)?.ElementPropertyChanged(property, in *value, (nint)old); }
         catch (Exception e) { Failed(e); }
     }
 

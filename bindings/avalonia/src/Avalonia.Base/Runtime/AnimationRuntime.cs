@@ -11,10 +11,6 @@ using Avalonia.Data;
 using Avalonia.Media;
 using Avalonia.Styling;
 
-namespace Avalonia.Platform
-{
-}
-
 namespace Avalonia.Animation
 {
     public readonly partial struct Cue

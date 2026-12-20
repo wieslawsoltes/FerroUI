@@ -984,7 +984,8 @@ impl FerroProperty {
     /// The members of the value type, when it is an enumeration kept as an
     /// [`EnumValue`](crate::EnumValue).
     #[inline]
-    pub(crate) fn members(&self) -> Option<&'static EnumMembers> {
+    #[doc(hidden)]
+    pub fn members(&self) -> Option<&'static EnumMembers> {
         self.members
     }
 

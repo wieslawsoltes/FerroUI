@@ -12,72 +12,6 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using FerroUI.Avalonia.Interop;
 
-namespace Avalonia.Input.Platform
-{
-    public sealed partial class PlatformHotkeyConfiguration
-    {
-        public PlatformHotkeyConfiguration(KeyModifiers commandModifiers, KeyModifiers selectionModifiers = KeyModifiers.Shift, KeyModifiers wholeWordTextActionModifiers = KeyModifiers.Control)
-        {
-            (CommandModifiers, SelectionModifiers, WholeWordTextActionModifiers) = (commandModifiers, selectionModifiers, wholeWordTextActionModifiers);
-            static List<KeyGesture> Keys(params (Key Key, KeyModifiers Modifiers)[] all) => all.Select(one => new KeyGesture(one.Key, one.Modifiers)).ToList();
-            var (command, selection, none) = (commandModifiers, selectionModifiers, KeyModifiers.None);
-            Copy = Keys((Key.C, command), (Key.Insert, KeyModifiers.Control));
-            Cut = Keys((Key.X, command));
-            Paste = Keys((Key.V, command), (Key.Insert, KeyModifiers.Shift));
-            Undo = Keys((Key.Z, command));
-            Redo = Keys((Key.Y, command), (Key.Z, command | selection));
-            SelectAll = Keys((Key.A, command));
-            MoveCursorToTheStartOfLine = Keys((Key.Home, none));
-            MoveCursorToTheEndOfLine = Keys((Key.End, none));
-            MoveCursorToTheStartOfDocument = Keys((Key.Home, command));
-            MoveCursorToTheEndOfDocument = Keys((Key.End, command));
-            MoveCursorToTheStartOfLineWithSelection = Keys((Key.Home, selection));
-            MoveCursorToTheEndOfLineWithSelection = Keys((Key.End, selection));
-            MoveCursorToTheStartOfDocumentWithSelection = Keys((Key.Home, command | selection));
-            MoveCursorToTheEndOfDocumentWithSelection = Keys((Key.End, command | selection));
-            OpenContextMenu = Keys((Key.Apps, none));
-            Back = Keys((Key.Left, KeyModifiers.Alt));
-            PageLeft = Keys((Key.PageUp, KeyModifiers.Shift));
-            PageRight = Keys((Key.PageDown, KeyModifiers.Shift));
-            PageUp = Keys((Key.PageUp, none));
-            PageDown = Keys((Key.PageDown, none));
-        }
-
-        /// <summary>The gestures of the platform, by the lines FerroUI gives.</summary>
-        internal PlatformHotkeyConfiguration(in FerroPlatformSettings settings, IEnumerable<string> lines)
-            : this((KeyModifiers)settings.CommandModifiers, (KeyModifiers)settings.SelectionModifiers, (KeyModifiers)settings.WordModifiers)
-        {
-            foreach (var line in lines)
-            {
-                var (name, gestures) = (line[..line.IndexOf('=')], line[(line.IndexOf('=') + 1)..].Split(',', StringSplitOptions.RemoveEmptyEntries).Select(KeyGesture.Parse).ToList());
-                switch (name)
-                {
-                    case nameof(Copy): Copy = gestures; break;
-                    case nameof(Cut): Cut = gestures; break;
-                    case nameof(Paste): Paste = gestures; break;
-                    case nameof(Undo): Undo = gestures; break;
-                    case nameof(Redo): Redo = gestures; break;
-                    case nameof(SelectAll): SelectAll = gestures; break;
-                    case nameof(MoveCursorToTheStartOfLine): MoveCursorToTheStartOfLine = gestures; break;
-                    case nameof(MoveCursorToTheEndOfLine): MoveCursorToTheEndOfLine = gestures; break;
-                    case nameof(MoveCursorToTheStartOfDocument): MoveCursorToTheStartOfDocument = gestures; break;
-                    case nameof(MoveCursorToTheEndOfDocument): MoveCursorToTheEndOfDocument = gestures; break;
-                    case nameof(MoveCursorToTheStartOfLineWithSelection): MoveCursorToTheStartOfLineWithSelection = gestures; break;
-                    case nameof(MoveCursorToTheEndOfLineWithSelection): MoveCursorToTheEndOfLineWithSelection = gestures; break;
-                    case nameof(MoveCursorToTheStartOfDocumentWithSelection): MoveCursorToTheStartOfDocumentWithSelection = gestures; break;
-                    case nameof(MoveCursorToTheEndOfDocumentWithSelection): MoveCursorToTheEndOfDocumentWithSelection = gestures; break;
-                    case nameof(OpenContextMenu): OpenContextMenu = gestures; break;
-                    case nameof(Back): Back = gestures; break;
-                    case nameof(PageUp): PageUp = gestures; break;
-                    case nameof(PageDown): PageDown = gestures; break;
-                    case nameof(PageLeft): PageLeft = gestures; break;
-                    case nameof(PageRight): PageRight = gestures; break;
-                }
-            }
-        }
-    }
-}
-
 namespace Avalonia.Platform
 {
     /// <summary>The settings of the platform as FerroUI has them; a class of an application says what it overrides.</summary>
@@ -124,12 +58,47 @@ namespace Avalonia.Platform
             if (Current is DefaultPlatformSettings own) Dispatcher.UIThread.Post(() => own.OnColorValuesChanged(own.GetColorValues()));
         }
 
+        /// <summary>The gestures of the platform, by the lines FerroUI gives.</summary>
+        private static PlatformHotkeyConfiguration Hotkeys(in FerroPlatformSettings settings, IEnumerable<string> lines)
+        {
+            var keys = new PlatformHotkeyConfiguration((KeyModifiers)settings.CommandModifiers, (KeyModifiers)settings.SelectionModifiers, (KeyModifiers)settings.WordModifiers);
+            foreach (var line in lines)
+            {
+                var (name, gestures) = (line[..line.IndexOf('=')], line[(line.IndexOf('=') + 1)..].Split(',', StringSplitOptions.RemoveEmptyEntries).Select(KeyGesture.Parse).ToList());
+                switch (name)
+                {
+                    case nameof(keys.Copy): keys.Copy = gestures; break;
+                    case nameof(keys.Cut): keys.Cut = gestures; break;
+                    case nameof(keys.Paste): keys.Paste = gestures; break;
+                    case nameof(keys.Undo): keys.Undo = gestures; break;
+                    case nameof(keys.Redo): keys.Redo = gestures; break;
+                    case nameof(keys.SelectAll): keys.SelectAll = gestures; break;
+                    case nameof(keys.MoveCursorToTheStartOfLine): keys.MoveCursorToTheStartOfLine = gestures; break;
+                    case nameof(keys.MoveCursorToTheEndOfLine): keys.MoveCursorToTheEndOfLine = gestures; break;
+                    case nameof(keys.MoveCursorToTheStartOfDocument): keys.MoveCursorToTheStartOfDocument = gestures; break;
+                    case nameof(keys.MoveCursorToTheEndOfDocument): keys.MoveCursorToTheEndOfDocument = gestures; break;
+                    case nameof(keys.MoveCursorToTheStartOfLineWithSelection): keys.MoveCursorToTheStartOfLineWithSelection = gestures; break;
+                    case nameof(keys.MoveCursorToTheEndOfLineWithSelection): keys.MoveCursorToTheEndOfLineWithSelection = gestures; break;
+                    case nameof(keys.MoveCursorToTheStartOfDocumentWithSelection): keys.MoveCursorToTheStartOfDocumentWithSelection = gestures; break;
+                    case nameof(keys.MoveCursorToTheEndOfDocumentWithSelection): keys.MoveCursorToTheEndOfDocumentWithSelection = gestures; break;
+                    case nameof(keys.OpenContextMenu): keys.OpenContextMenu = gestures; break;
+                    case nameof(keys.Back): keys.Back = gestures; break;
+                    case nameof(keys.PageUp): keys.PageUp = gestures; break;
+                    case nameof(keys.PageDown): keys.PageDown = gestures; break;
+                    case nameof(keys.PageLeft): keys.PageLeft = gestures; break;
+                    case nameof(keys.PageRight): keys.PageRight = gestures; break;
+                }
+            }
+            return keys;
+        }
+
         private static bool IsTouch(PointerType type) => type is PointerType.Touch or PointerType.Pen;
         public virtual Size GetTapSize(PointerType type) => IsTouch(type) ? new(Values.TouchTapWidth, Values.TouchTapHeight) : new(Values.TapWidth, Values.TapHeight);
         public virtual Size GetDoubleTapSize(PointerType type) => IsTouch(type) ? new(Values.TouchDoubleTapWidth, Values.TouchDoubleTapHeight) : new(Values.DoubleTapWidth, Values.DoubleTapHeight);
         public virtual TimeSpan GetDoubleTapTime(PointerType type) => TimeSpan.FromMilliseconds(IsTouch(type) ? Values.TouchDoubleTapTime : Values.DoubleTapTime);
         public virtual TimeSpan HoldWaitDuration => TimeSpan.FromMilliseconds(Values.HoldTime);
-        public PlatformHotkeyConfiguration HotkeyConfiguration => AvaloniaLocator.Current.GetService<PlatformHotkeyConfiguration>() ?? (s_hotkeys ??= new PlatformHotkeyConfiguration(Values, s_lines.Skip(1)));
+        public PlatformHotkeyConfiguration HotkeyConfiguration => AvaloniaLocator.Current.GetService<PlatformHotkeyConfiguration>() ?? (s_hotkeys ??= Hotkeys(Values, s_lines.Skip(1)));
+        public virtual string PreferredApplicationLanguage => Values.HoldTime > 0 && s_lines is [{ Length: > 0 } language, ..] ? language : System.Globalization.CultureInfo.InstalledUICulture.Name;
 
         public virtual PlatformColorValues GetColorValues()
         {

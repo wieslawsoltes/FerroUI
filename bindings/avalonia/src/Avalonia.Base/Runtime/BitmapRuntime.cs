@@ -257,16 +257,3 @@ namespace Avalonia.Media.Imaging
     }
 }
 
-namespace Avalonia.Platform
-{
-    /// <summary>The pixels of a bitmap while it is locked.</summary>
-    public partial class LockedFramebuffer
-    {
-        private Action? _onDispose;
-
-        public LockedFramebuffer(nint address, PixelSize size, int rowBytes, Vector dpi, PixelFormat format, AlphaFormat alphaFormat, Action onDispose)
-            => (Address, Size, RowBytes, Dpi, Format, AlphaFormat, _onDispose) = (address, size, rowBytes, dpi, format, alphaFormat, onDispose);
-
-        public void Dispose() => System.Threading.Interlocked.Exchange(ref _onDispose, null)?.Invoke();
-    }
-}

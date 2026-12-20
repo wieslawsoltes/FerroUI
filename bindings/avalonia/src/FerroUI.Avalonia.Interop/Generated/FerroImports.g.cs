@@ -535,25 +535,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_handle")]
     public static partial void* PlatformHandle(ulong element, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
 
-    /// <summary>Runs the events and the work of the platform until <c>ferro_avalonia_end_frame</c> is called
-    /// with the same <c>number</c>, as for a dialog its caller waits for. <c>FERRO_NOT_SUPPORTED</c> where
-    /// the platform has no loops inside its own. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_push_frame")]
-    public static partial int PushFrame(long number);
-
     /// <summary>Gives a job of .NET its place among those of FerroUI: <c>run</c> is called with
     /// <c>priority</c> when the jobs of this priority queued before are done. Any thread. Nothing is queued
     /// before there is a UI thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_post_job")]
     public static partial int PostJob(int priority, delegate* unmanaged[Cdecl]<int, void> run);
-
-    /// <summary>Runs the jobs of FerroUI and of .NET down to a priority. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_run_jobs_to")]
-    public static partial int RunJobsTo(int priority);
-
-    /// <summary>Ends a loop <c>ferro_avalonia_push_frame</c> runs. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_end_frame")]
-    public static partial void EndFrame(long number);
 
     /// <summary>Starts a drag of the data object <c>data</c> with the effects it allows, for the press
     /// <c>event</c> of <c>element</c>: the operation of <c>ferro_drag_start</c>, or a negative status.
@@ -715,6 +701,21 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_operation_bytes")]
     public static partial int OperationBytes(long operation, long index, byte** data, long* length);
 
+    /// <summary>Starts a timer on the UI thread: <c>function(token, elapsed)</c> is called every
+    /// <c>interval</c> milliseconds (at least 1), on the UI thread, with the time since the previous tick
+    /// (or since the start, for the first) in microseconds as <c>elapsed</c>. It returns <c>0</c> to go on
+    /// ticking; any other result stops the timer. Returns a positive timer ID for <c>ferro_timer_stop</c>,
+    /// or a negative status. Timers tick while the main loop of <c>ferro_app_run</c>(crate::ferro_app_run)
+    /// runs, or in <c>ferro_run_jobs</c>(crate::ferro_run_jobs) once they are due. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_timer_start")]
+    public static partial long TimerStart(long interval, delegate* unmanaged[Cdecl]<long, long, long> function, long token);
+
+    /// <summary>Stops the timer <c>timer</c> (<c>ferro_timer_start</c>): its function is not called again.
+    /// <c>FERRO_NOT_FOUND</c> for an ID that is not a running timer (one that stopped itself is gone after
+    /// its last tick). It may be called from the function of the timer itself. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_timer_stop")]
+    public static partial int TimerStop(long timer);
+
     /// <summary>Opens <c>uri</c> (UTF-8, <c>length</c> bytes, negative for NUL-terminated; an absolute URI:
     /// <c>https:</c>, <c>mailto:</c>, a scheme of an application) with the application the platform
     /// associates with it, from the window of <c>element</c>: an asynchronous operation whose integer result
@@ -826,8 +827,9 @@ public static unsafe partial class FerroImports
 
     /// <summary>Reads the formats on the clipboard of the window of <c>element</c>: an asynchronous
     /// operation whose result is one text item per format, its identifier (<c>Text</c>, <c>File</c>, an
-    /// identifier of an application, a name of the platform). A negative status at once for an element that
-    /// is not in a window. UI thread only.</summary>
+    /// identifier of an application, a name of the platform), and whose value has the bit <c>1 &lt;&lt;
+    /// i</c> for a format <c>i</c> of an application (<c>i</c> below 63). A negative status at once for an
+    /// element that is not in a window. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_clipboard_get_formats")]
     public static partial long ClipboardGetFormats(ulong element);
 

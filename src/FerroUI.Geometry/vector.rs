@@ -11,6 +11,7 @@ use crate::Point;
 
 /// Defines a vector.
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
+#[repr(C)]
 pub struct Vector {
     /// The X component.
     pub x: f64,

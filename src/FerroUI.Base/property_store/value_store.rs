@@ -179,6 +179,42 @@ pub(crate) struct ValueStore {
 ))]
 const _: () = assert!(std::mem::size_of::<ValueStore>() == 144);
 
+/// Where an object keeps the property values a language binding reads in its memory
+/// (docs/c-abi.md): offsets in bytes from the address of the object, and the number of slots.
+///
+/// A property whose bit (`id % 64`) is not in the presence mask has no value of its own. The slot
+/// of one is where its ID is in the IDs; the payload is the value, or its address when the meta
+/// word has the bit of the arena. A property with its bit but no slot is asked for by a call when
+/// the address at `rare` is not null; else the bit is another property's.
+#[doc(hidden)]
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct StoreLayout {
+    pub payloads: u32,
+    pub ids: u32,
+    pub meta: u32,
+    pub presence: u32,
+    pub generation: u32,
+    pub slots: u32,
+    pub arena_bit: u32,
+    pub rare: u32,
+}
+
+impl StoreLayout {
+    pub(crate) const fn at(store: usize) -> Self {
+        Self {
+            payloads: (store + std::mem::offset_of!(ValueStore, inline_payloads)) as u32,
+            ids: (store + std::mem::offset_of!(ValueStore, inline_ids)) as u32,
+            meta: (store + std::mem::offset_of!(ValueStore, inline_meta)) as u32,
+            presence: (store + std::mem::offset_of!(ValueStore, bloom_mask)) as u32,
+            generation: (store + std::mem::offset_of!(ValueStore, value_generation)) as u32,
+            slots: super::compact_store::INLINE_SLOTS as u32,
+            arena_bit: super::compact_store::META_IN_ARENA as u32,
+            rare: (store + std::mem::offset_of!(ValueStore, rare)) as u32,
+        }
+    }
+}
+
 impl ValueStore {
     pub fn new() -> Self {
         Self {

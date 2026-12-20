@@ -33,11 +33,11 @@ namespace FerroUI.Avalonia.Tests;
 
 internal static partial class Program
 {
-    /// <summary>What a task gives, with the work of the dispatcher it waits for.</summary>
+    /// <summary>What a task gives, with the work of the dispatcher and of the thread pool it waits for.</summary>
     private static T Wait<T>(Task<T> task)
     {
-        for (int i = 0; i < 200 && !task.IsCompleted; i++) Dispatcher.UIThread.RunJobs();
-        Assert(task.IsCompleted, "The task has not ended");
+        bool ended = SpinWait.SpinUntil(() => { Dispatcher.UIThread.RunJobs(); return task.IsCompleted; }, TimeSpan.FromSeconds(10));
+        Assert(ended, "The task has not ended");
         return task.GetAwaiter().GetResult();
     }
 
@@ -249,7 +249,14 @@ internal static partial class Program
         var cards = window.GetVisualDescendants().OfType<NotificationCard>().ToList();
         Assert(cards.Count == 1 && cards[0].NotificationType == NotificationType.Success && cards[0].Bounds.Width > 20, $"The card is in the window: {cards.Count}, {cards.FirstOrDefault()?.Bounds}, {manager.Parent}, {manager.Bounds}, {manager.Template}, {Application.Current?.Styles.Count}, {string.Join(" ", manager.GetVisualDescendants())}");
         manager.Close(first);
-        for (int i = 0; i < 800 && closed == 0; i++) { Thread.Sleep(5); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); Dispatcher.UIThread.RunJobs(); }
+        // A loop, as an application has: running the jobs alone starts no timer that is due, and the last frame of an animation may
+        // come from one.
+        for (int i = 0; i < 800 && closed == 0; i++)
+        {
+            using var stop = new CancellationTokenSource(5);
+            Dispatcher.UIThread.MainLoop(stop.Token);
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        }
         Assert(closed == 1, $"It is closed: {closed}, closing {cards[0].IsClosing}, closed {cards[0].IsClosed}, opacity {cards[0].Opacity}");
         window.Close();
 
@@ -535,10 +542,21 @@ internal static partial class Program
                 _ => "open 2, open 1, exit 7",
             };
             Assert(string.Join(", ", seen).Equals(expected) && code == (mode == ShutdownMode.OnExplicitShutdown ? 7 : 0), $"{mode}: {string.Join(", ", seen)}, code {code}");
-            ui.RunJobs();
+            // The dispatcher ends with the application. The next one has its own.
+            ResetDispatcher(null);
+            UseFerro(null);
+            SynchronizationContext.SetSynchronizationContext(null);
+            AvaloniaSynchronizationContext.InstallIfNeeded();
+            Dispatcher.UIThread.RunJobs();
         }
         Environment.ExitCode = 0;
     }
+
+    [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = "ResetForUnitTests")]
+    private static extern void ResetDispatcher(Dispatcher? ofType);
+
+    [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = "UseFerro")]
+    private static extern void UseFerro(Dispatcher? ofType);
 
     private static Color PixelAt(Window window, int x, int y)
     {

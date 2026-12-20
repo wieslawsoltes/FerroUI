@@ -90,14 +90,3 @@ namespace Avalonia.Input
     }
 }
 
-namespace Avalonia.Platform
-{
-    public partial class PlatformHandle
-    {
-        protected internal PlatformHandle() { }
-
-        public override string ToString() => $"{HandleDescriptor}: 0x{Handle:X}";
-        public static bool operator ==(PlatformHandle? left, PlatformHandle? right) => Equals(left, right);
-        public static bool operator !=(PlatformHandle? left, PlatformHandle? right) => !Equals(left, right);
-    }
-}

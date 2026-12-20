@@ -47,9 +47,9 @@ Rules 4 to 7 in detail. A change on a hot path (property access, layout, input, 
 
 | Technique | Use it for | State |
 |---|---|---|
-| Read the slots of the object: compare the eight property numbers of its value store with one vector instruction, then read the value where it lies | Every property read | Next |
-| Read larger values (`Thickness`, `Rect`, `Matrix`) through the pointer in their slot | The same | Next |
-| Answer from the presence filter and the recorded default when a property is not set | Reads of unset properties, which are the most | Next |
+| Read the slots of the object: compare the eight property numbers of its value store with one vector instruction, then read the value where it lies (`FerroSlots`) | Every property read | In use: numbers, states, enumerations, structs |
+| Read larger values (`Thickness`, `Rect`, `CornerRadius`) through the pointer in their slot | The same | In use |
+| Answer from the presence filter and the recorded default when a property is not set | Reads of unset properties, which are the most | In use |
 | Structs with the C layout: a field is a field | `Point.X`, `Rect.Width`, `Color.A` | In use |
 | Views of sequences that FerroUI keeps (`FerroSlice`, `Span<T>`) | Lists of numbers and points, pixels, glyphs | ABI has them |
 
@@ -79,7 +79,7 @@ Where this starts (20 December 2026, the comparison's screens with the objects o
 
 | Technique | Use it for | State |
 |---|---|---|
-| One store: FerroUI has the value, .NET has none | Properties, children, selection, scroll position | Partly |
+| One store: FerroUI has the value, .NET has none | Properties, children, selection, scroll position | Partly: plain values of properties, scroll position |
 | Nothing is boxed and nothing allocated on a hot path; typed access per property | Property access, events, layout | Partly |
 | The .NET object of an element is found through a pointer the element keeps, not in a dictionary | Results that are objects | Partly |
 | A small object owns the handle and has the finalizer, not the control | Every owner of a handle | In use |
@@ -197,7 +197,7 @@ FerroUI is the engine. The .NET side has the public types, the property system, 
 2. **FerroUI calls .NET only where a class overrides something.** A class that overrides `MeasureOverride`, `Render` or a member of the input asks for its *hook*. Elements without hooks are laid out, drawn and hit by FerroUI alone.
 3. **A value has one owner.** .NET sends the values applications, styles and bindings set. Properties FerroUI changes itself (`reports` in the bridge table) are sent back, without an echo. A state FerroUI refuses, as a pane whose closing is canceled, stays in .NET too, and nobody hears of a change.
 4. **What FerroUI makes gets an object on demand.** For the days of a calendar or the window around a popup, .NET makes the object when somebody can see it: in the tree, in a style or in an event.
-5. **One queue of jobs.** A job of `Dispatcher.UIThread` gets its place in the dispatcher of FerroUI at its own priority, and runs when its turn comes. `RunJobs`, nested frames and the main loop run the jobs of both sides. An exception of a job ends the loop and is thrown where the caller of the loop can catch it.
+5. **One queue of jobs.** A job of `Dispatcher.UIThread` gets its place in the dispatcher of FerroUI at its own priority, and runs when its turn comes. `RunJobs`, nested frames and the main loop run the jobs of both sides. An exception of a job ends the loop and is thrown where the caller of the loop can catch it. `Dispatcher`, its operations, frames, timers, awaiters and the synchronization context are those of Avalonia, linked (section 4.5). Two parts are ours: the queue, where a job of .NET waits for its turn among FerroUI's (`ThreadingRuntime.cs`), and the calls of the C ABI for places, loops and the timer (`FerroJobs.cs`). A job that is taken back, or gets another priority, leaves its place empty until its turn, so the order of the others stays. On a thread or platform without FerroUI, the same classes work with the dispatcher of Avalonia.
 6. **The culture is that of .NET.** FerroUI has the conventions for numbers and dates of `CultureInfo.CurrentCulture`, changes of the user included, before the first control is used.
 
 ### 3.4 Drawing Stays on the GPU
@@ -308,6 +308,22 @@ The finalizer of a `FerroOwned` releases the handle on a thread of its own, so a
 ### 4.5 Recorded Facts
 
 Metadata does not say what a default value is, which values a property refuses, whether it is inherited or how an event is routed. The generator runs the official assemblies once (`--facts`) and records this in `bindings/avalonia/model/avalonia-properties.json`, which the generated code is written from. Prefer a new fact or a new rule of the generator to handwritten code: a class needs a file in `Runtime/` only for behaviour that is of .NET.
+
+### 4.5 Linked Upstream Source
+
+What exists in .NET only (rule 8) is not generated and not written again: the projects compile the upstream file as it is, from the submodule `third_party/Avalonia`, which is the release the packages replace. These are collections of .NET objects, observables, weak events, logging, converters, the dispatcher, data and file transfer, assets, the desktop lifetime, the headless session, attributes, options and arguments of events, the remote protocol, and the interfaces of OpenGL and Vulkan.
+
+- `bindings/avalonia/links.props` is the one list: a group for each project, a `Linked` item for each file, with its path below `third_party/Avalonia/src`. A `LinkedResource` is embedded under its `LogicalName`.
+- `Directory.Build.targets` adds the files to the compilation of the project. When the submodule is not there, the build stops and says the command: `git submodule update --init --checkout third_party/Avalonia`.
+- The generator (`LinkedSource.cs`) reads the same list. A type that a linked file declares counts as a whole, and nothing is generated for it. `Runtime/` may add members to a linked type that is `partial`, as to `Dispatcher`; the compiler reports anything declared twice.
+- Files that need a source generator of Avalonia (`GetProcAddress`) get it from `tools/FerroUI.Avalonia.SourceGenerators`, which compiles that generator from the submodule too. It is not part of a package.
+
+To link a file: add its line to the group of the project, delete the handwritten declarations of its types, run the generator, and build. If the compiler misses an internal helper, link the file of the helper too. If it misses an internal member of a type that FerroUI implements (`Compositor`, `TopLevel`, `SelectionModel`), do not link the file and do not add the member for it. The files are never edited, and these are not linked:
+
+- What FerroUI does in Rust: properties, styles, layout, input, rendering, text, animation and the behaviour of controls. A file that registers an `AvaloniaProperty` belongs here.
+- Files under another license than MIT or BSD. The notices of the others are in `NOTICE.md`, which every package with managed assemblies carries as `THIRD-PARTY-NOTICES.txt`.
+
+An interface with members that have a body has to be linked: the metadata gives the generator the member, not its body.
 
 ---
 

@@ -90,27 +90,6 @@ namespace Avalonia.Animation.Easings
     }
 }
 
-namespace Avalonia.Collections
-{
-    public partial class AvaloniaListConverter<T>
-    {
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => TextConverter.IsText(sourceType);
-
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
-            => TextConverter.From(value, static text => new AvaloniaList<T>(text.Split(',').Select(static part
-                => FerroTypeConverter.Convert(part.Trim(), typeof(T)) is T item ? item : throw new InvalidCastException($"Could not convert '{part}' to {typeof(T)}."))));
-    }
-}
-
-namespace Avalonia.Data
-{
-    public partial class CultureInfoIetfLanguageTagConverter
-    {
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => TextConverter.IsText(sourceType);
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value) => TextConverter.From(value, CultureInfo.GetCultureInfoByIetfLanguageTag);
-    }
-}
-
 namespace Avalonia.Media
 {
     public abstract partial class Transform
@@ -133,25 +112,6 @@ namespace Avalonia.Media
             return new ImmutableDropShadowEffect(Number(0), Number(1), parts.Length > 2 ? Number(2) : 0, parts.Length > 3 ? Color.Parse(parts[3]) : Colors.Black, 1);
         }
     }
-}
-
-namespace Avalonia.Styling
-{
-    public partial class ThemeVariantTypeConverter
-    {
-        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => TextConverter.IsText(sourceType);
-        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value) => value switch
-        {
-            nameof(ThemeVariant.Default) => ThemeVariant.Default,
-            nameof(ThemeVariant.Light) => ThemeVariant.Light,
-            nameof(ThemeVariant.Dark) => ThemeVariant.Dark,
-            _ => throw new NotSupportedException("ThemeVariant type converter supports only build in variants. For custom variants please use x:Static markup extension."),
-        };
-    }
-}
-
-namespace Avalonia
-{
 }
 
 namespace Avalonia.Input

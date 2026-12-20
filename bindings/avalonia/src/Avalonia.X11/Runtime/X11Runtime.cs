@@ -5,10 +5,6 @@ namespace Avalonia
 {
     public static partial class AvaloniaX11PlatformExtensions
     {
-        public static AppBuilder UseX11(this AppBuilder builder)
-        {
-            FerroBackendHost.ConfiguredWindowing = FerroWindowingBackend.X11;
-            return builder.UseWindowingSubsystem(() => FerroBackendHost.Initialize(FerroWindowingBackend.X11), "FerroUI.X11");
-        }
+        public static AppBuilder UseX11(this AppBuilder builder) => builder.UseFerroWindowing(FerroWindowingBackend.X11, "FerroUI.X11");
     }
 }

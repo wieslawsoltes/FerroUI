@@ -93,20 +93,3 @@ namespace Avalonia.Controls.Notifications
     }
 }
 
-namespace Avalonia.Controls.Selection
-{
-    public static partial class SelectionModelExtensions
-    {
-        public partial struct BatchUpdateOperation
-        {
-            private ISelectionModel? _owner;
-            public BatchUpdateOperation(ISelectionModel owner) => (_owner = owner).BeginBatchUpdate();
-
-            public void Dispose()
-            {
-                _owner?.EndBatchUpdate();
-                _owner = null;
-            }
-        }
-    }
-}

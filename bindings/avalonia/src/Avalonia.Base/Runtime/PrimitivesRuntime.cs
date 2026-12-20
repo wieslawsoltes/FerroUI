@@ -7,112 +7,13 @@ using System.Runtime.CompilerServices;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 
-namespace Avalonia.Data
-{
-    public readonly partial struct Optional<T>
-    {
-        private readonly T _value;
-
-        public Optional(T value)
-        {
-            _value = value;
-            HasValue = true;
-        }
-
-        public static Optional<T> Empty => default;
-        public T Value => HasValue ? _value : throw new InvalidOperationException("Optional has no value.");
-
-        public T GetValueOrDefault() => HasValue ? _value : default!;
-        public T GetValueOrDefault(T defaultValue) => HasValue ? _value : defaultValue;
-        public TResult GetValueOrDefault<TResult>() => HasValue && _value is TResult r ? r : default!;
-        public TResult GetValueOrDefault<TResult>(TResult defaultValue) => HasValue && _value is TResult r ? r : defaultValue;
-        public Optional<object?> ToObject() => HasValue ? new Optional<object?>(_value) : default;
-        public bool Equals(Optional<T> other) => HasValue == other.HasValue && (!HasValue || EqualityComparer<T>.Default.Equals(_value, other._value));
-        public override bool Equals(object? obj) => obj is Optional<T> o && Equals(o);
-        public override string ToString() => HasValue ? (_value?.ToString() ?? "(null)") : "(empty)";
-
-        public static implicit operator Optional<T>(T value) => new(value);
-        public static bool operator ==(Optional<T> x, Optional<T> y) => x.Equals(y);
-        public static bool operator !=(Optional<T> x, Optional<T> y) => !x.Equals(y);
-        public override int GetHashCode() => HasValue ? HashCode.Combine(true, _value) : 0;
-    }
-
-    public readonly partial struct BindingValue<T>
-    {
-        private readonly T _value;
-
-        public BindingValue(T value)
-        {
-            _value = value;
-            Type = BindingValueType.Value;
-        }
-
-        private BindingValue(BindingValueType type, T value, Exception? error)
-        {
-            Type = type;
-            _value = value;
-            Error = error;
-        }
-
-        public static BindingValue<T> Unset => new(BindingValueType.UnsetValue, default!, null);
-        public static BindingValue<T> DoNothing => new(BindingValueType.DoNothing, default!, null);
-
-        public bool HasValue => Type.HasFlag(BindingValueType.HasValue);
-        public bool HasError => Type.HasFlag(BindingValueType.HasError);
-        public T Value => HasValue ? _value : throw new InvalidOperationException("BindingValue has no value.");
-
-        public static BindingValue<T> BindingError(Exception e) => new(BindingValueType.BindingError, default!, e);
-        public static BindingValue<T> BindingError(Exception e, T fallbackValue) => new(BindingValueType.BindingErrorWithFallback, fallbackValue, e);
-        public static BindingValue<T> BindingError(Exception e, Optional<T> fallbackValue) => fallbackValue.HasValue ? BindingError(e, fallbackValue.Value) : BindingError(e);
-        public static BindingValue<T> DataValidationError(Exception e) => new(BindingValueType.DataValidationError, default!, e);
-        public static BindingValue<T> DataValidationError(Exception e, T fallbackValue) => new(BindingValueType.DataValidationErrorWithFallback, fallbackValue, e);
-        public static BindingValue<T> DataValidationError(Exception e, Optional<T> fallbackValue) => fallbackValue.HasValue ? DataValidationError(e, fallbackValue.Value) : DataValidationError(e);
-
-        public static BindingValue<T> FromUntyped(object? value) => FromUntyped(value, typeof(T));
-        public static BindingValue<T> FromUntyped(object? value, Type targetType)
-        {
-            if (ReferenceEquals(value, AvaloniaProperty.UnsetValue)) return Unset;
-            if (ReferenceEquals(value, BindingOperations.DoNothing)) return DoNothing;
-            if (value is T tv) return new BindingValue<T>(tv);
-            if (value is null && (!typeof(T).IsValueType || Nullable.GetUnderlyingType(typeof(T)) != null))
-                return new BindingValue<T>(default!);
-            try
-            {
-                var conv = FerroTypeConverter.Convert(value, typeof(T));
-                if (conv is T tc) return new BindingValue<T>(tc);
-            }
-            catch (Exception ex)
-            {
-                return BindingError(ex);
-            }
-            return Unset;
-        }
-
-        public T GetValueOrDefault() => HasValue ? _value : default!;
-        public T GetValueOrDefault(T defaultValue) => HasValue ? _value : defaultValue;
-        public TResult GetValueOrDefault<TResult>() => HasValue && _value is TResult r ? r : default!;
-        public TResult GetValueOrDefault<TResult>(TResult defaultValue) => HasValue && _value is TResult r ? r : defaultValue;
-        public Optional<T> ToOptional() => HasValue ? new Optional<T>(_value) : default;
-        public object? ToUntyped() => Type == BindingValueType.UnsetValue ? AvaloniaProperty.UnsetValue : Type == BindingValueType.DoNothing ? BindingOperations.DoNothing : _value;
-        public BindingValue<T> WithValue(T value) => new(Type | BindingValueType.HasValue, value, Error);
-        public bool Equals(BindingValue<T> other) => Type == other.Type && EqualityComparer<T>.Default.Equals(_value, other._value) && Equals(Error, other.Error);
-        public override bool Equals(object? obj) => obj is BindingValue<T> o && Equals(o);
-        public override int GetHashCode() => HashCode.Combine(Type, _value, Error);
-        public override string ToString() => HasValue ? (_value?.ToString() ?? "(null)") : Type.ToString();
-
-        public static implicit operator BindingValue<T>(T value) => new(value);
-        public static bool operator ==(BindingValue<T> left, BindingValue<T> right) => left.Equals(right);
-        public static bool operator !=(BindingValue<T> left, BindingValue<T> right) => !left.Equals(right);
-    }
-}
-
 namespace Avalonia
 {
+    public sealed partial class UnsetValueType { internal static readonly UnsetValueType Instance = new(); }
 }
 
 namespace Avalonia.Media
 {
-
     public sealed partial class Colors
     {
         private static Dictionary<uint, string>? s_byArgb;
@@ -158,7 +59,6 @@ namespace Avalonia.Media
             }
         }
     }
-
 }
 
 namespace Avalonia.Media.Immutable
@@ -183,7 +83,6 @@ namespace Avalonia.Media.Immutable
 
 namespace Avalonia
 {
-    public sealed partial class UnsetValueType { internal static readonly UnsetValueType Instance = new(); }
 
     internal static class FerroTypeConverter
     {

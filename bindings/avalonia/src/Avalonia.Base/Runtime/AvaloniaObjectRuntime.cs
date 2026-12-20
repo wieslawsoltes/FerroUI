@@ -21,11 +21,18 @@ namespace Avalonia
     /// - Zero-overhead sync over FerroSharedSignals / FerroSharedRing / direct UTF-16 & scalar C ABI
     /// - Real data binding & observable support
     /// </summary>
-    public partial class AvaloniaObject
+    public partial class AvaloniaObject : IFerroHolder
     {
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, long> s_typeIdCache = new();
 
+        static AvaloniaObject() => FerroClasses.IsOwn = OwnAssemblies.Contains;
+
         private ulong _ferroHandle;
+        /// <summary>The address of the object in FerroUI, where its values are.</summary>
+        private nint _address;
+        /// <summary>The properties with a value of a style, a binding or an animation of .NET: their values are kept here, by their
+        /// numbers modulo 64.</summary>
+        private ulong _layered;
         private bool _handleInitialized;
         private ulong _ownInheritedMask;
         internal ulong _effectiveInheritedMask;
@@ -108,6 +115,8 @@ namespace Avalonia
         {
             if (!FerroNative.IsAvailable) return 0;
             FerroNative.EnsureUiInitialized();
+            // A class of an application is a type of its own in FerroUI.
+            if (!OwnAssemblies.Contains(GetType()) && FerroClasses.Make(GetType(), out _address) is not 0 and var made) return made;
             var typeId = FerroTypeId;
             if (typeId == 0)
             {
@@ -166,6 +175,7 @@ namespace Avalonia
                 {
                     _ferroHandle = h;
                     _native = new NativeElement(h);
+                    if (_address == 0) _address = FerroSlots.AddressOf(h);
                     OnNativeObjectCreated(h);
                     OnNativeHandleCreated(h);
                     return;
@@ -497,6 +507,118 @@ namespace Avalonia
             _directStore[prop.Id] = value;
         }
 
+        // ---- Values in the memory of FerroUI ----------------------------------------------------------------------------
+
+        /// <summary>Whether FerroUI has the value of a property, and .NET no copy.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool IsInSlot(AvaloniaProperty property) => _address != 0 && property.Slot.Kind != 0 && (_layered & 1UL << (property.Id & 63)) == 0;
+
+        /// <summary>From now on the values of a property are kept here: it has one that FerroUI has no place for.</summary>
+        private void Layer(AvaloniaProperty property)
+        {
+            if (!IsInSlot(property)) return;
+            var value = property.ReadSlot(this, out bool isOwn);
+            _layered |= 1UL << (property.Id & 63);
+            if (isOwn) (_localValues ??= new Dictionary<int, object?>(4))[property.Id] = value;
+            // Others with the same number modulo 64 that are in slots come along.
+            CollectSlots(property);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal unsafe T ReadSlot<T>(StyledProperty<T> property, out bool isOwn)
+        {
+            ref readonly var slot = ref property.Slot;
+            byte* value = FerroSlots.Find(_address, slot.Id, out bool elsewhere);
+            isOwn = value != null;
+            return isOwn ? StyledProperty<T>.HasObjects ? (T)_held.Read(*(ulong*)value, Holder)! : Unsafe.ReadUnaligned<T>(value) : elsewhere ? ReadElsewhere(property, out isOwn) : property.GetDefaultValue(this);
+        }
+
+        /// <summary>A value that is in no slot: of a style or an animation of FerroUI, or one too many.</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private unsafe T ReadElsewhere<T>(StyledProperty<T> property, out bool isOwn)
+        {
+            ulong* room = stackalloc ulong[4];
+            isOwn = FerroSlots.Read(_address, property.Slot.Address, property.Slot.Kind, room) == 2;
+            return isOwn ? StyledProperty<T>.HasObjects ? (T)_held.Read(*room, Holder)! : Unsafe.ReadUnaligned<T>(room) : property.GetDefaultValue(this);
+        }
+
+        /// <summary>The objects that are values of this one: FerroUI has their places.</summary>
+        private FerroHeld _held;
+        ref FerroHeld IFerroHolder.Held => ref _held;
+        /// <summary>The weak handle FerroUI knows this object by, 0 before it has one.</summary>
+        private protected virtual nint Holder => 0;
+
+        /// <summary>The place of the object that is the value of a property, 0 for one this object does not keep.</summary>
+        private unsafe int PlaceOf(AvaloniaProperty property)
+        {
+            ref readonly var slot = ref property.Slot;
+            if (slot.Kind != FerroSlots.Object) return 0;
+            byte* value = FerroSlots.Find(_address, slot.Id, out bool elsewhere);
+            if (value != null) return FerroHeld.OwnPlace(*(ulong*)value, Holder);
+            ulong* room = stackalloc ulong[4];
+            return elsewhere && FerroSlots.Read(_address, slot.Address, slot.Kind, room) == 2 ? FerroHeld.OwnPlace(*room, Holder) : 0;
+        }
+
+        /// <summary>Gives FerroUI a value. What it has afterwards is the value: it may refuse one, or coerce it.</summary>
+        internal unsafe void WriteSlot<T>(StyledProperty<T> property, T value, bool current)
+        {
+            var old = ReadSlot(property, out bool isOwn);
+            ref readonly var slot = ref property.Slot;
+            if (StyledProperty<T>.HasObjects && isOwn && EqualityComparer<T>.Default.Equals(old, value)) return;
+            int unused = PlaceOf(property), place = StyledProperty<T>.HasObjects ? _held.Keep(value) : 0;
+            // What waits in a batch may be about the same element.
+            if (property.ReportedBy is not null) FerroSharedRing.FlushIfPending();
+            var before = s_writing;
+            s_writing = (this, property);
+            try
+            {
+                ulong* room = stackalloc ulong[4];
+                *room = FerroHeld.Number(Holder, place);
+                int status = FerroSlots.Write(_address, slot.Address, slot.Kind, place != 0 ? room : StyledProperty<T>.ToSlot(value, slot.Kind, room), current);
+                // It keeps the value it had.
+                if (status != FerroNative.FerroOk) unused = place;
+                FerroNative.Check(status);
+            }
+            finally
+            {
+                s_writing = before;
+                if (unused != 0) _held.Free(unused);
+            }
+            if (ReferenceEquals(s_told, property)) { s_told = null; return; }
+            var now = ReadSlot(property, out _);
+            if (!EqualityComparer<T>.Default.Equals(old, now)) RaiseTold(property, old, now);
+            s_told = null;
+        }
+
+        /// <summary>The property whose changes FerroUI told while it was written.</summary>
+        private static AvaloniaProperty? s_told;
+
+        internal unsafe void ClearSlot(AvaloniaProperty property)
+        {
+            var before = s_writing;
+            s_writing = (this, property);
+            int place = PlaceOf(property);
+            try { FerroNative.Check(FerroSlots.Clear(_address, property.Slot.Address)); }
+            finally { s_writing = before; }
+            if (place != 0) _held.Free(place);
+        }
+
+        /// <summary>Tells a change of a value FerroUI has.</summary>
+        internal void RaiseTold<T>(StyledProperty<T> property, T old, T value)
+        {
+            ReadSlot(property, out bool isOwn);
+            RaiseChanged(property, new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(old), new BindingValue<T>(value), isOwn ? BindingPriority.LocalValue : BindingPriority.Unset));
+            s_told = property;
+        }
+
+        /// <summary>The slots whose properties share the place of <paramref name="property"/> in the mask.</summary>
+        private void CollectSlots(AvaloniaProperty property)
+        {
+            foreach (var other in AvaloniaProperty.InSlots)
+                if (!ReferenceEquals(other, property) && (other.Id & 63) == (property.Id & 63) && other.ReadSlot(this, out bool isOwn) is var value && isOwn)
+                    (_localValues ??= new Dictionary<int, object?>(4))[other.Id] = value;
+        }
+
         private bool HasOwnValue(int propId)
         {
             if (_overriddenCurrentValues != null && _overriddenCurrentValues.ContainsKey(propId)) return true;
@@ -518,6 +640,7 @@ namespace Avalonia
             VerifyAccessIfStrict();
             if (property is null) return false;
             if (property.IsDirect) return _directStore != null && _directStore.ContainsKey(property.Id);
+            if (IsInSlot(property)) { property.ReadSlot(this, out bool isOwn); return isOwn; }
             return HasOwnValue(property.Id) || Coercing is var (instance, coerced) && ReferenceEquals(instance, this) && ReferenceEquals(coerced, property);
         }
 
@@ -649,6 +772,7 @@ namespace Avalonia
 
         internal BindingPriority GetEffectivePriority(AvaloniaProperty property)
         {
+            if (IsInSlot(property)) { property.ReadSlot(this, out bool isOwn); return isOwn ? BindingPriority.LocalValue : BindingPriority.Unset; }
             if (TryGetEffectiveSlot(property.Id, out _, out var prio))
                 return prio;
             if (property.Inherits && HasInheritedValueFromAncestor(property, out _))
@@ -667,6 +791,8 @@ namespace Avalonia
                     return dv;
                 return property.GetDefaultValueUntyped(GetType());
             }
+
+            if (IsInSlot(property)) return property.ReadSlot(this, out _);
 
             if (TryGetEffectiveStoredValue(property.Id, out var found))
                 return found;
@@ -691,6 +817,7 @@ namespace Avalonia
         {
             VerifyAccessIfStrict();
             if (property is null) throw new ArgumentNullException(nameof(property));
+            if (IsInSlot(property)) return ReadSlot(property, out _);
             if (TryGetEffectiveStoredValue(property.Id, out var raw))
             {
                 if (raw is T tv) return tv;
@@ -717,6 +844,7 @@ namespace Avalonia
         /// <summary>The value below the animations, or <see cref="AvaloniaProperty.UnsetValue"/>.</summary>
         internal object? GetBaseValueBoxed(AvaloniaProperty property)
         {
+            if (IsInSlot(property)) { var own = property.ReadSlot(this, out bool isOwn); return isOwn ? own : AvaloniaProperty.UnsetValue; }
             if (_localValues != null && _localValues.TryGetValue(property.Id, out var local) && !ReferenceEquals(local, AvaloniaProperty.UnsetValue)) return local;
             if (_priorityValues != null && _priorityValues.TryGetValue(property.Id, out var slots))
                 foreach (var slot in slots)
@@ -727,6 +855,7 @@ namespace Avalonia
         public Optional<T> GetBaseValue<T>(StyledProperty<T> property)
         {
             VerifyAccessIfStrict();
+            if (IsInSlot(property)) { var own = ReadSlot(property, out bool isOwn); return isOwn ? new Optional<T>(own) : default; }
             if (_localValues != null && _localValues.TryGetValue(property.Id, out var lv) && !ReferenceEquals(lv, AvaloniaProperty.UnsetValue))
                 return lv is T ltv ? new Optional<T>(ltv) : default;
             if (_priorityValues != null && _priorityValues.TryGetValue(property.Id, out var slots))
@@ -883,6 +1012,9 @@ namespace Avalonia
             }
 
             value = property.CoerceAndValidateUntyped(this, value, isSet: true);
+            if (property.IsCoercedFor(this)) Layer(property);
+            if (priority == BindingPriority.LocalValue && IsInSlot(property) && !IsAdopted(property)) { property.WriteSlot(this, value, current: false); return null; }
+            Layer(property);
 
             bool hadLocal = priority == BindingPriority.LocalValue
                 && _localValues != null && _localValues.ContainsKey(property.Id);
@@ -931,6 +1063,10 @@ namespace Avalonia
             var coerced = property.CoerceValue(this, value);
             if (property.ValidateValue != null && !property.ValidateValue(coerced))
                 throw new ArgumentException($"Invalid value '{coerced}' for property {property.Name}.");
+
+            if (property.IsCoercedFor(this)) Layer(property);
+            if (priority == BindingPriority.LocalValue && IsInSlot(property)) { WriteSlot(property, coerced, current: false); return null; }
+            Layer(property);
 
             // Fast path: LocalValue with no higher/style/override slots (99% of calls!)
             if (priority == BindingPriority.LocalValue && _priorityValues == null && _overriddenCurrentValues == null && _styleValues == null)
@@ -1048,6 +1184,8 @@ namespace Avalonia
             }
             var uncoerced = value;
             var coerced = property.CoerceAndValidateUntyped(this, value, isSet: true);
+            if (property.IsCoercedFor(this)) Layer(property);
+            if (IsInSlot(property)) { property.WriteSlot(this, coerced, current: true); return; }
             var oldValue = GetValueInternal(property);
             var prio = TryGetEffectiveSlot(property.Id, out _, out var sp) ? sp : BindingPriority.Unset;
             _overriddenCurrentValues ??= new Dictionary<int, (object?, object?, BindingPriority)>(2);
@@ -1075,6 +1213,8 @@ namespace Avalonia
             var coerced = property.CoerceValue(this, value);
             if (property.ValidateValue != null && !property.ValidateValue(coerced))
                 throw new ArgumentException($"Invalid value '{coerced}' for property {property.Name}.");
+            if (property.IsCoercedFor(this)) Layer(property);
+            if (IsInSlot(property)) { WriteSlot(property, coerced, current: true); return; }
             var oldValue = GetValue(property);
             var prio = TryGetEffectiveSlot(property.Id, out _, out var sp) ? sp : BindingPriority.Unset;
             _overriddenCurrentValues ??= new Dictionary<int, (object?, object?, BindingPriority)>(2);
@@ -1098,6 +1238,13 @@ namespace Avalonia
             var oldValue = GetValueInternal(property);
             if (_bindings != null && _bindings.Remove(property.Id, out var sub))
                 sub.Dispose();
+            if (IsInSlot(property))
+            {
+                ClearSlot(property);
+                var now = GetValueInternal(property);
+                if (!Equals(oldValue, now)) RaiseUntypedChanged(property, oldValue, now, GetEffectivePriority(property));
+                return;
+            }
             _overriddenCurrentValues?.Remove(property.Id);
             _coercedDefaultValues?.Remove(property.Id);
             _localValues?.Remove(property.Id);
@@ -1144,6 +1291,12 @@ namespace Avalonia
             VerifyAccessIfStrict();
             if (property is null || property.IsDirect) return;
             var oldValue = GetValueInternal(property);
+            if (IsInSlot(property))
+            {
+                // FerroUI coerces its own values.
+                if (!property.IsCoercedFor(this)) return;
+                Layer(property);
+            }
             (object? UncoercedValue, object? CoercedValue, BindingPriority AttachedPriority) curOv = default;
             bool hasOverride = _overriddenCurrentValues != null && _overriddenCurrentValues.TryGetValue(property.Id, out curOv);
             bool hasSlot = TryGetEffectiveSlot(property.Id, out var slotVal, out var sp);
@@ -1197,6 +1350,7 @@ namespace Avalonia
 
         private void ReleasePriorityLease(AvaloniaProperty property, BindingPriority priority, PriorityLease lease)
         {
+            Layer(property);
             var oldValue = GetValueInternal(property);
             if (_priorityValues != null && _priorityValues.TryGetValue(property.Id, out var slots)
                 && slots.TryGetValue((int)priority, out var list))
@@ -1230,6 +1384,15 @@ namespace Avalonia
 
         private void ClearPriority(AvaloniaProperty property, BindingPriority priority)
         {
+            if (IsInSlot(property))
+            {
+                if (priority != BindingPriority.LocalValue) return;
+                var had = GetValueInternal(property);
+                ClearSlot(property);
+                var now = GetValueInternal(property);
+                if (!Equals(had, now)) RaiseUntypedChanged(property, had, now, GetEffectivePriority(property));
+                return;
+            }
             var oldValue = GetValueInternal(property);
             if (priority == BindingPriority.LocalValue)
                 _localValues?.Remove(property.Id);
@@ -1319,6 +1482,7 @@ namespace Avalonia
             // Deactivate outgoing binding entry BEFORE applying incoming value so outgoing TwoWay bindings
             // never write back the incoming style's value and immediately drop INPC subscriptions!
             prevEntry?.Deactivate();
+            Layer(property);
 
             if (bestEntry is null || bestFrame is null)
             {
@@ -1497,6 +1661,7 @@ namespace Avalonia
                 : typeof(T) == typeof(bool) ? FerroSignalKind.Bool
                 : typeof(T) == typeof(int) || typeof(T) == typeof(long) || typeof(T).IsEnum ? FerroSignalKind.I64
                 : FerroSignalKind.Handle;
+            Layer(property);
             var signals = FerroSharedSignals.GetOrInit();
             var slot = signals.AllocSlot(kind);
             var bindId = signals.BindProperty(slot, handle, property.FerroPropertyId);
@@ -1642,7 +1807,11 @@ namespace Avalonia
         }
 
         /// <summary>Gives FerroUI the default an application has for its class.</summary>
-        internal virtual void SendDefault(AvaloniaProperty property, object? value) => SyncPropertyToFerro(property, null, value);
+        internal virtual void SendDefault(AvaloniaProperty property, object? value)
+        {
+            Layer(property);
+            SyncPropertyToFerro(property, null, value);
+        }
 
         /// <summary>FerroUI has a new value already, or gets it in another way.</summary>
         private protected bool IsSyncSuspended;

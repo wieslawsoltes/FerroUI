@@ -24,31 +24,7 @@ namespace Avalonia.Headless
         public bool UseLogicalDesktopCoordinates { get; set; }
         public global::System.Nullable<bool> UseSharedMouseDevice { get; set; }
     }
-    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)1, AllowMultiple = false)]
-    public sealed partial class AvaloniaTestApplicationAttribute : global::System.Attribute
-    {
-        public AvaloniaTestApplicationAttribute(global::System.Type appBuilderEntryPointType) : base() { this.AppBuilderEntryPointType = appBuilderEntryPointType; }
-        public global::System.Type AppBuilderEntryPointType { get; }
-    }
-    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)1)]
-    public sealed partial class AvaloniaTestIsolationAttribute : global::System.Attribute
-    {
-        public AvaloniaTestIsolationAttribute(global::Avalonia.Headless.AvaloniaTestIsolationLevel isolationLevel) : base() { this.IsolationLevel = isolationLevel; }
-        public global::Avalonia.Headless.AvaloniaTestIsolationLevel IsolationLevel { get; }
-    }
-    public enum AvaloniaTestIsolationLevel : int
-    {
-        PerAssembly = unchecked((int)0),
-        PerTest = unchecked((int)1),
-    }
-    public sealed partial class HeadlessUnitTestSession : global::System.IDisposable, global::System.IAsyncDisposable
-    {
-        public static global::Avalonia.Headless.HeadlessUnitTestSession StartNew(global::System.Type entryPointType) => global::Avalonia.Headless.HeadlessUnitTestSession.StartNew(entryPointType, (global::Avalonia.Headless.AvaloniaTestIsolationLevel)1);
-    }
     public static unsafe partial class HeadlessWindowExtensions
-    {
-    }
-    public partial interface IHeadlessTouchPointer : global::System.IDisposable
     {
     }
 }
