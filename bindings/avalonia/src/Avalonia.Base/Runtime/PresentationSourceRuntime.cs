@@ -29,7 +29,7 @@ namespace Avalonia
 
 namespace Avalonia.Rendering
 {
-    internal sealed class FerroPresentationSource(Visual root) : IPresentationSource, IHitTester
+    internal sealed unsafe class FerroPresentationSource(Visual root) : IPresentationSource, IHitTester
     {
         public Visual? RootVisual => root;
         public double RenderScaling => (root as ILayoutRoot)?.LayoutScaling ?? 1;
@@ -42,10 +42,7 @@ namespace Avalonia.Rendering
         PixelPoint? IPresentationSource.PointToScreen(Point point) => root.PointToScreen(point);
         Point? IPresentationSource.PointToClient(PixelPoint point) => root.PointToClient(point);
 
-        public IEnumerable<Visual> HitTest(Point p, Visual root, Func<Visual, bool>? filter)
-        {
-            foreach (var hit in Test(root, p, null, isFirst: false, filter)) yield return hit.VisualHit;
-        }
+        public IEnumerable<Visual> HitTest(Point p, Visual root, Func<Visual, bool>? filter) => Test(root, p, null, isFirst: false, filter).ConvertAll(static hit => hit.VisualHit);
 
         public IEnumerable<GeometryHitTestResult> HitTest(Geometry geometry, Visual root, Func<Visual, bool> filter) => Test(root, default, geometry, isFirst: false, filter);
         public Visual? HitTestFirst(Point p, Visual root, Func<Visual, bool>? filter) => Test(root, p, null, isFirst: true, filter) is [var hit, ..] ? hit.VisualHit : null;
@@ -57,7 +54,7 @@ namespace Avalonia.Rendering
             public readonly List<GeometryHitTestResult> Found = [];
         }
 
-        private static unsafe List<GeometryHitTestResult> Test(Visual visual, Point p, Geometry? geometry, bool isFirst, Func<Visual, bool>? filter)
+        private static List<GeometryHitTestResult> Test(Visual visual, Point p, Geometry? geometry, bool isFirst, Func<Visual, bool>? filter)
         {
             var hits = new Hits(filter);
             FerroSharedRing.FlushIfPending();
@@ -67,10 +64,10 @@ namespace Avalonia.Rendering
             return hits.Found;
         }
 
-        private static unsafe Hits At(void* state) => (Hits)GCHandle.FromIntPtr((nint)state).Target!;
+        private static Hits At(void* state) => (Hits)GCHandle.FromIntPtr((nint)state).Target!;
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static unsafe int Counts(void* state, void* element)
+        private static int Counts(void* state, void* element)
         {
             try { return At(state).Filter is not { } filter || FerroElementBridge.ElementOfData((nint)element) is not Visual visual || filter(visual) ? 1 : 0; }
             catch (Exception e)
@@ -81,7 +78,7 @@ namespace Avalonia.Rendering
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static unsafe void OnFound(void* state, void* element, int how)
+        private static void OnFound(void* state, void* element, int how)
         {
             // The parts of an element that only FerroUI knows are the element.
             var found = At(state).Found;
