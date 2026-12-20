@@ -2,6 +2,7 @@ import FerroLean.Bindings.Avalonia.BoundaryMap
 import FerroLean.Bindings.Avalonia.BareHandles
 import FerroLean.Bindings.Avalonia.ChangeNotes
 import FerroLean.Bindings.Avalonia.DirectWrite
+import FerroLean.Bindings.Avalonia.Islands
 import FerroLean.Bindings.Avalonia.ObjectPlaceResults
 import FerroLean.Bindings.Avalonia.RecordOwner
 import FerroLean.Bindings.Avalonia.SlotReading
@@ -144,7 +145,9 @@ def placesOf : Area → Places
       code := [native "records" "Record", native "records" "take_record", interop "FerroChanges" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make",
         base "AvaloniaObject" "InitializeNativeHandle"]
       tests := ["TestBuiltPartsLive"]
-      laws := [``RecordOwner.a_late_release_takes_the_record_of_the_next_object, ``RecordOwner.the_last_object_keeps_its_record]
+      laws := [``RecordOwner.a_late_release_takes_the_record_of_the_next_object, ``RecordOwner.the_last_object_keeps_its_record,
+        ``Islands.islands_keep_what_the_official_packages_keep, ``Islands.every_tree_has_its_islands, ``Islands.smaller_islands_lose_objects,
+        ``Islands.a_reference_must_not_join, ``Islands.names_by_record_survive_a_move]
       costs := [``OperationLaws.kept_memory_of_elements, ``OperationLaws.collector_work_for_elements]
       contracts := ["found_by_number", "record_goes_with_any_release", "weak_handle", "finalizer"] }
   | .startUp => {
