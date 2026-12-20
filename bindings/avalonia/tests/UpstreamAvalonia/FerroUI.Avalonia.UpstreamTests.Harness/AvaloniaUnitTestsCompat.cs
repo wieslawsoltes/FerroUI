@@ -182,7 +182,6 @@ namespace Avalonia.UnitTests
 
     public class UnitTestApplication : Application
     {
-        private static UnitTestApplication? s_currentUnitTestApp;
         private readonly TestServices _services;
 
         public UnitTestApplication() : this(null) { }
@@ -190,7 +189,6 @@ namespace Avalonia.UnitTests
         public UnitTestApplication(TestServices? services)
         {
             _services = services ?? new TestServices();
-            s_currentUnitTestApp = this;
             AvaloniaLocator.CurrentMutable.BindToSelf<Application>(this);
             if (FerroNative.IsAvailable)
                 FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.Simple);
@@ -200,13 +198,12 @@ namespace Avalonia.UnitTests
                 Styles.Add(theme);
         }
 
-        public static new UnitTestApplication Current => s_currentUnitTestApp ?? new UnitTestApplication();
+        public static new UnitTestApplication Current => (UnitTestApplication)Application.Current!;
 
         public TestServices Services => _services;
 
         public static IDisposable Start(TestServices? services = null)
         {
-            var prev = s_currentUnitTestApp;
             var locatorScope = AvaloniaLocator.EnterScope();
             var app = new UnitTestApplication(services);
             if (app.Services.GlobalClock is IObservable<TimeSpan> clockObs)
@@ -219,7 +216,6 @@ namespace Avalonia.UnitTests
                 if (FerroNative.IsAvailable)
                     FerroHandleRegistry.DrainPendingReleases();
                 locatorScope.Dispose();
-                s_currentUnitTestApp = prev;
             });
         }
     }
