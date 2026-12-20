@@ -27,7 +27,6 @@ internal sealed class LinkedSource
             if (!File.Exists(path)) throw new FileNotFoundException($"{path} is missing. Run: git submodule update --init --checkout third_party/Avalonia");
             linked.Add(path, Symbols);
         }
-        if (linked.DeclaredTypes.FirstOrDefault(kernel.DeclaredTypes.Contains) is { } twice) throw new InvalidOperationException($"{twice} of {project} is written by hand and in a linked file.");
         kernel.LinkedTypes.UnionWith(linked.DeclaredTypes);
         kernel.DeclaredTypes.UnionWith(linked.DeclaredTypes);
     }

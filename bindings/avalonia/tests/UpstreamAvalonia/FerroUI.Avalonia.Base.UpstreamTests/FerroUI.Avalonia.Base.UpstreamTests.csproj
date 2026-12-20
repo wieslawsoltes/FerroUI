@@ -77,9 +77,6 @@
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/TypedBindingExpressionTests.Compatibility.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Data/Core/TypedBindingExpressionTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/DirectPropertyTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/DispatcherTests.Exception.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/DispatcherTests.ManagedWakeup.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/DispatcherTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/AccessKeyHandlerTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/GesturesTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Input/InputElement_Focus.cs" />

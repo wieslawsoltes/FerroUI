@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 330] = [
+static TABLE: [Bound; 339] = [
     Bound(ferroui_capi_base::ferro_box_shadow_parse as *const ()),
     Bound(ferroui_capi_base::ferro_box_shadow_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_box_shadow_transform_bounds as *const ()),
@@ -31,6 +31,14 @@ static TABLE: [Bound; 330] = [
     Bound(ferroui_capi_base::ferro_corner_radius_uniform as *const ()),
     Bound(ferroui_capi_base::ferro_culture_info_current_formatting as *const ()),
     Bound(ferroui_capi_base::ferro_culture_info_get_culture_info as *const ()),
+    Bound(ferroui_capi_base::ferro_dispatcher_frame_set_continue as *const ()),
+    Bound(ferroui_capi_base::ferro_dispatcher_frame_with_exit_when_requested as *const ()),
+    Bound(ferroui_capi_base::ferro_dispatcher_has_jobs_with_priority as *const ()),
+    Bound(ferroui_capi_base::ferro_dispatcher_priority_from_value as *const ()),
+    Bound(ferroui_capi_base::ferro_dispatcher_push_frame as *const ()),
+    Bound(ferroui_capi_base::ferro_dispatcher_run_jobs as *const ()),
+    Bound(ferroui_capi_base::ferro_dispatcher_supports_run_loops as *const ()),
+    Bound(ferroui_capi_base::ferro_dispatcher_ui_thread as *const ()),
     Bound(ferroui_capi_base::ferro_font_metrics_line_spacing as *const ()),
     Bound(ferroui_capi_base::ferro_hsl_color_from_ahsl as *const ()),
     Bound(ferroui_capi_base::ferro_hsl_color_from_color as *const ()),
@@ -87,6 +95,7 @@ static TABLE: [Bound; 330] = [
     Bound(ferroui_capi_base::ferro_matrix_transform as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_try_decompose_transform as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_try_invert as *const ()),
+    Bound(ferroui_capi_base::ferro_opaque_release as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_point_from_point as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_point_from_point_vector as *const ()),
     Bound(ferroui_capi_base::ferro_pixel_point_from_point_with_dpi as *const ()),
@@ -344,7 +353,7 @@ static TABLE: [Bound; 330] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 9906971093719003564 {
+    if fingerprint == 15879134954345904243 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

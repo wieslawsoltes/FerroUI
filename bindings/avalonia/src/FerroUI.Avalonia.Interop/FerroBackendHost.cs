@@ -128,6 +128,7 @@ public static unsafe class FerroBackendHost
             flags));
         System.Threading.Volatile.Write(ref s_initialized, 1);
         FerroDispatcher.EnsureInstalled();
+        FerroNative.Start();
     }
 
     public static void RunDesktopLoop(ulong windowHandle) => FerroNative.RunLoop(windowHandle);
@@ -217,24 +218,6 @@ public static unsafe class FerroBackendHost
     {
         if (!FerroNative.IsAvailable || string.IsNullOrEmpty(filePath)) return false;
         return FerroNative.WithUtf8(filePath, 0, &SaveLastPngCore) == 0;
-    }
-
-    public static void HeadlessMouse(ulong windowHandle, int kind, double x, double y, int button = 1, uint modifiers = 0)
-    {
-        if (windowHandle != 0 && FerroNative.IsAvailable)
-        {
-            FerroSharedRing.FlushIfPending();
-            FerroNative.Check(FerroNative.Api->HeadlessMouse(windowHandle, kind, x, y, button, modifiers));
-        }
-    }
-
-    private static int HeadlessTextInputCore(byte* ptr, int len, ulong win) => FerroNative.Api->HeadlessTextInput(win, ptr, len);
-
-    public static void HeadlessTextInput(ulong windowHandle, string text)
-    {
-        if (windowHandle == 0 || string.IsNullOrEmpty(text) || !FerroNative.IsAvailable) return;
-        FerroSharedRing.FlushIfPending();
-        FerroNative.Check(FerroNative.WithUtf8(text, windowHandle, &HeadlessTextInputCore));
     }
 
     public static void HeadlessTick(int count = 1)

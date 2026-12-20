@@ -542,10 +542,21 @@ internal static partial class Program
                 _ => "open 2, open 1, exit 7",
             };
             Assert(string.Join(", ", seen).Equals(expected) && code == (mode == ShutdownMode.OnExplicitShutdown ? 7 : 0), $"{mode}: {string.Join(", ", seen)}, code {code}");
-            ui.RunJobs();
+            // The dispatcher ends with the application. The next one has its own.
+            ResetDispatcher(null);
+            UseFerro(null);
+            SynchronizationContext.SetSynchronizationContext(null);
+            AvaloniaSynchronizationContext.InstallIfNeeded();
+            Dispatcher.UIThread.RunJobs();
         }
         Environment.ExitCode = 0;
     }
+
+    [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = "ResetForUnitTests")]
+    private static extern void ResetDispatcher(Dispatcher? ofType);
+
+    [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.StaticMethod, Name = "UseFerro")]
+    private static extern void UseFerro(Dispatcher? ofType);
 
     private static Color PixelAt(Window window, int x, int y)
     {

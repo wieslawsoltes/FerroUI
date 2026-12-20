@@ -535,7 +535,9 @@ pub(crate) fn read_formats(clipboard: Rc<dyn IClipboard>) -> Result<i64> {
     let read = clipboard.get_data_formats_async();
     operation::spawn(async move {
         let formats = read.await.map_err(clipboard_error)?;
-        Ok(Outcome::items(formats.iter().map(|format| Item::text(format.identifier())).collect()))
+        let of_applications = formats.iter().take(63).enumerate().filter(|(_, format)| format.kind() == DataFormatKind::Application);
+        let value = of_applications.fold(0, |bits, (index, _)| bits | 1 << index);
+        Ok(Outcome { value, items: formats.iter().map(|format| Item::text(format.identifier())).collect() })
     })
 }
 
@@ -601,7 +603,8 @@ pub extern "C" fn ferro_clipboard_get_files(element: FerroHandle) -> i64 {
 
 /// Reads the formats on the clipboard of the window of `element`: an asynchronous operation whose
 /// result is one text item per format, its identifier (`Text`, `File`, an identifier of an
-/// application, a name of the platform). A negative status at once for an element that is not in a
+/// application, a name of the platform), and whose value has the bit `1 << i` for a format `i` of
+/// an application (`i` below 63). A negative status at once for an element that is not in a
 /// window. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_clipboard_get_formats(element: FerroHandle) -> i64 {

@@ -293,6 +293,9 @@ public sealed unsafe class FerroSharedRing
         }
     }
 
+    /// <summary>Whether records wait for FerroUI.</summary>
+    public static bool IsPending => Volatile.Read(ref _instance) is { _pos: not 0 };
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void FlushIfPending()
     {

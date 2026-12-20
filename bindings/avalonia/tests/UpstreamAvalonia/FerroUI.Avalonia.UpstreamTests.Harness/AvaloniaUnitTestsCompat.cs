@@ -42,11 +42,21 @@ using Xunit.v3;
 
 namespace Avalonia.UnitTests
 {
+    /// <summary>On tests that bring the platform of the dispatcher themselves: they start without one, as all do in Avalonia.</summary>
+    [AttributeUsage(AttributeTargets.Class)]
+    public sealed class OwnDispatcherAttribute : Attribute;
+
     [Collection("Scoped Not Parallel")]
     public class ScopedTestBase : IDisposable
     {
         public ScopedTestBase()
         {
+            if (GetType().IsDefined(typeof(OwnDispatcherAttribute)))
+            {
+                Dispatcher.ResetBeforeUnitTests();
+                SynchronizationContext.SetSynchronizationContext(null);
+                return;
+            }
             if (FerroNative.IsAvailable)
                 FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.Simple);
         }
@@ -195,7 +205,6 @@ namespace Avalonia.UnitTests
 
         public static IDisposable Start(TestServices? services = null)
         {
-            var prevThread = Dispatcher.UIThread.SetUiThreadForTest(Thread.CurrentThread);
             var prev = s_currentUnitTestApp;
             var locatorScope = AvaloniaLocator.EnterScope();
             var app = new UnitTestApplication(services);
@@ -210,7 +219,6 @@ namespace Avalonia.UnitTests
                     FerroHandleRegistry.DrainPendingReleases();
                 locatorScope.Dispose();
                 s_currentUnitTestApp = prev;
-                Dispatcher.UIThread.SetUiThreadForTest(prevThread);
             });
         }
     }

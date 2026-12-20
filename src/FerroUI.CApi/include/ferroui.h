@@ -6514,7 +6514,8 @@ int64_t ferro_clipboard_get_files(FerroHandle element);
 
 // Reads the formats on the clipboard of the window of `element`: an asynchronous operation whose
 // result is one text item per format, its identifier (`Text`, `File`, an identifier of an
-// application, a name of the platform). A negative status at once for an element that is not in a
+// application, a name of the platform), and whose value has the bit `1 << i` for a format `i` of
+// an application (`i` below 63). A negative status at once for an element that is not in a
 // window. UI thread only.
 int64_t ferro_clipboard_get_formats(FerroHandle element);
 
