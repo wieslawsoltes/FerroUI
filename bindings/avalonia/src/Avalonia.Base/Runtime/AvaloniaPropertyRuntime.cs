@@ -603,7 +603,7 @@ namespace Avalonia
             *room = 0;
             // FerroUI knows no default that is an object: .NET has it.
             // The one beside a property of FerroUI has a name of its own: handlers of FerroUI go by the name, too.
-            return FerroSlots.Register(FerroPropertyId > 0 ? $"{_ownerType.FullName}.{_name}" : _name, FerroPropertyId > 0 ? 0 : FerroClasses.Of(_ownerType), KindOfValues, HasObjects ? room : ToSlot(GetDefaultValue(_ownerType), KindOfValues, room), _inherits);
+            return FerroSlots.Register(FerroPropertyId > 0 ? $"{_name} ({_ownerType.Name})" : _name, FerroPropertyId > 0 ? 0 : FerroClasses.Of(_ownerType), KindOfValues, HasObjects ? room : ToSlot(GetDefaultValue(_ownerType), KindOfValues, room), _inherits);
         }
 
         private protected override void SendCoercion(Type type)
