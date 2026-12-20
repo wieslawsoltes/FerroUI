@@ -853,6 +853,8 @@ pub mod enums {
             100025 => Ok(::ferroui_base::input::Key::MediaSubtitle),
             100026 => Ok(::ferroui_base::input::Key::MediaTvGuide),
             100027 => Ok(::ferroui_base::input::Key::MediaPreviousChannel),
+            200000 => Ok(::ferroui_base::input::Key::GamepadLeftShoulder),
+            200001 => Ok(::ferroui_base::input::Key::GamepadRightShoulder),
             _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
         }
     }
@@ -1054,6 +1056,8 @@ pub mod enums {
             ::ferroui_base::input::Key::MediaSubtitle => 100025,
             ::ferroui_base::input::Key::MediaTvGuide => 100026,
             ::ferroui_base::input::Key::MediaPreviousChannel => 100027,
+            ::ferroui_base::input::Key::GamepadLeftShoulder => 200000,
+            ::ferroui_base::input::Key::GamepadRightShoulder => 200001,
         }
     }
 
