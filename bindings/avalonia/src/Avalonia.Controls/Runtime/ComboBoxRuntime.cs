@@ -1,9 +1,7 @@
 #nullable enable
-using System;
 using Avalonia.Controls.Shapes;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
-using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 

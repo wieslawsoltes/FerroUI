@@ -3,12 +3,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Avalonia.Controls.Primitives;
-using Avalonia.Layout;
 using Avalonia.Platform;
 using FerroUI.Avalonia.Interop;
 using FerroAbi = global::FerroUI.Abi.Avalonia_Controls.FerroAbi;
-using Avalonia.VisualTree;
 
 namespace Avalonia.Controls
 {

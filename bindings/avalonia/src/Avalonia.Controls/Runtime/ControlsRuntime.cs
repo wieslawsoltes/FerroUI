@@ -1,23 +1,17 @@
 #nullable enable
 using System;
 using System.Collections;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Specialized;
-using System.Globalization;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
-using System.Windows.Input;
 using Avalonia.Collections;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
-using Avalonia.Data;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
-using Avalonia.Media;
 using Avalonia.VisualTree;
 using FerroUI.Avalonia.Interop;
 
@@ -155,10 +149,6 @@ namespace Avalonia.Controls
             base.OnOwnPropertyChanged(change);
             if (change.Property == ChildProperty) ChangeChild(change);
         }
-    }
-
-    public partial class Border
-    {
     }
 
     public partial class Viewbox
@@ -308,12 +298,6 @@ namespace Avalonia.Controls
             // The data templates are those of the ancestors.
             BuildContent();
         }
-    }
-
-    public partial class Controls
-    {
-        public Controls() => ResetBehavior = ResetBehavior.Remove;
-        public Controls(IEnumerable<Control> items) : base(items) => ResetBehavior = ResetBehavior.Remove;
     }
 
     public partial class Panel
@@ -515,6 +499,14 @@ namespace Avalonia.Controls
         }
     }
 
+    public abstract partial class DefinitionBase
+    {
+        internal int Index { get; set; }
+        internal Grid? Parent { get; set; }
+        internal void OnEnterParentTree() { }
+        internal void OnExitParentTree() { }
+    }
+
     public partial class ColumnDefinition
     {
         public ColumnDefinition(double value, GridUnitType type) { Width = new GridLength(value, type); }
@@ -523,22 +515,6 @@ namespace Avalonia.Controls
     public partial class RowDefinition
     {
         public RowDefinition(double value, GridUnitType type) { Height = new GridLength(value, type); }
-    }
-
-    public partial class ColumnDefinitions
-    {
-        public ColumnDefinitions() => ResetBehavior = ResetBehavior.Remove;
-        public ColumnDefinitions(string s) : this() { AddRange(GridLength.ParseLengths(s).Select(gl => new ColumnDefinition(gl))); }
-        public static ColumnDefinitions Parse(string s) => new(s);
-        public override string ToString() => string.Join(",", this.Select(c => c.Width.ToString()));
-    }
-
-    public partial class RowDefinitions
-    {
-        public RowDefinitions() => ResetBehavior = ResetBehavior.Remove;
-        public RowDefinitions(string s) : this() { AddRange(GridLength.ParseLengths(s).Select(gl => new RowDefinition(gl))); }
-        public static RowDefinitions Parse(string s) => new(s);
-        public override string ToString() => string.Join(",", this.Select(r => r.Height.ToString()));
     }
 
     public partial class Grid
@@ -616,22 +592,6 @@ namespace Avalonia.Controls
             int rows = FerroImports.GridSizes(FerroHandle, true, sizes, units, 64);
             for (int i = 0; i < rows && i < _rows?.Count; i++) _rows[i].SetCurrentValue(RowDefinition.HeightProperty, new GridLength(sizes[i], (GridUnitType)units[i]));
         }
-    }
-
-    public partial class DockPanel
-    {
-        static DockPanel()
-        {
-            DockProperty.Changed.AddClassHandler<Control>(static (c, _) =>
-            {
-                if (c.VisualParent is DockPanel dp) dp.InvalidateMeasure();
-                else if (c.Parent is DockPanel dp2) dp2.InvalidateMeasure();
-            });
-        }
-    }
-
-    public partial class Canvas
-    {
     }
 
     public partial class Button
@@ -906,7 +866,6 @@ namespace Avalonia.Controls
         {
             if (!container.IsSet(property)) container.SetCurrentValue(property, value);
         }
-
 
         protected internal virtual void ClearContainerForItemOverride(Control container)
         {
@@ -1198,7 +1157,6 @@ namespace Avalonia.Controls
         public void BeginMoveDrag(Avalonia.Input.PointerPressedEventArgs e) => FerroImports.WindowDrag(FerroHandle, -1);
         public void BeginResizeDrag(WindowEdge edge, Avalonia.Input.PointerPressedEventArgs e) => FerroImports.WindowDrag(FerroHandle, (int)edge);
 
-
         protected override void OnNativeHandleCreated(ulong handle)
         {
             base.OnNativeHandleCreated(handle);
@@ -1315,10 +1273,6 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls.Documents
 {
-    public abstract partial class TextElement
-    {
-    }
-
     /// <summary>What a text block or a span has: FerroUI gets the inlines, .NET keeps them as children of it.</summary>
     public partial class InlineCollection
     {
@@ -1382,10 +1336,6 @@ namespace Avalonia.Controls.Documents
         }
     }
 
-    public partial class Run
-    {
-    }
-
     public partial class Span
     {
         public Span() => Inlines = new InlineCollection();
@@ -1401,13 +1351,6 @@ namespace Avalonia.Controls.Documents
         void Avalonia.Metadata.IAddChild<Inline>.AddChild(Inline child) => Inlines.Add(child);
         void Avalonia.Metadata.IAddChild<Control>.AddChild(Control child) => Inlines.Add(child);
         void Avalonia.Metadata.IAddChild<string>.AddChild(string child) => Inlines.Add(child);
-    }
-}
-
-namespace Avalonia.Controls.Shapes
-{
-    public partial class Path
-    {
     }
 }
 

@@ -3,12 +3,9 @@ using System;
 using System.Collections.Specialized;
 using System.Collections.Generic;
 using System.Globalization;
-using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Input;
-using Avalonia.Interactivity;
-using Avalonia.Layout;
 using Avalonia.Media;
 using FerroUI.Avalonia.Interop;
 

@@ -755,9 +755,6 @@ namespace Avalonia.Controls
         public double MinWidth { get => GetValue(MinWidthProperty); set => SetValue(MinWidthProperty, value); }
         public global::Avalonia.Controls.GridLength Width { get => GetValue(WidthProperty); set => SetValue(WidthProperty, value); }
     }
-    public partial class ColumnDefinitions : global::Avalonia.Controls.DefinitionList<global::Avalonia.Controls.ColumnDefinition>
-    {
-    }
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_Popup", typeof(global::Avalonia.Controls.Primitives.Popup), IsRequired = true)]
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_EditableTextBox", typeof(global::Avalonia.Controls.TextBox), IsRequired = false)]
     [global::Avalonia.Controls.Metadata.PseudoClassesAttribute(new string[] { ":dropdownopen", ":pressed" })]
@@ -1015,9 +1012,6 @@ namespace Avalonia.Controls
         public static void BringIntoView(this global::Avalonia.Controls.Control control, global::Avalonia.Rect rect) { ulong __object0 = FerroBound.NotNull(control).FerroHandle; global::FerroUI.Avalonia.Interop.FerroSharedRing.FlushIfPending(); FerroAbi.Check(FerroAbi.ferro_control_bring_into_view_rect(__object0, rect)); }
         public static global::System.IDisposable Set(this global::Avalonia.Controls.IPseudoClasses classes, string name, global::System.IObservable<bool> trigger) { global::System.ArgumentNullException.ThrowIfNull(classes); return trigger.Subscribe(new global::Avalonia.AvaloniaObject.AnonymousObserver<bool>(value => classes.Set(name, value))); }
     }
-    public partial class Controls : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Controls.Control>
-    {
-    }
     [global::Avalonia.Controls.Metadata.PseudoClassesAttribute(new string[] { ":error" })]
     public partial class DataValidationErrors : global::Avalonia.Controls.ContentControl
     {
@@ -1135,11 +1129,6 @@ namespace Avalonia.Controls
         protected DefinitionBase() { }
         public string SharedSizeGroup { get => GetValue(SharedSizeGroupProperty); set => SetValue(SharedSizeGroupProperty, value); }
         protected static void AffectsParentMeasure(params global::Avalonia.AvaloniaProperty[] properties) { }
-    }
-    [global::Avalonia.Metadata.AvaloniaListAttribute(Separators = new string[] { ",", " " })]
-    public abstract partial class DefinitionList<T> : global::Avalonia.Collections.AvaloniaList<T> where T : global::Avalonia.Controls.DefinitionBase
-    {
-        public DefinitionList() { }
     }
     public enum Dock : int
     {
@@ -2429,9 +2418,6 @@ namespace Avalonia.Controls
         public global::Avalonia.Controls.GridLength Height { get => GetValue(HeightProperty); set => SetValue(HeightProperty, value); }
         public double MaxHeight { get => GetValue(MaxHeightProperty); set => SetValue(MaxHeightProperty, value); }
         public double MinHeight { get => GetValue(MinHeightProperty); set => SetValue(MinHeightProperty, value); }
-    }
-    public partial class RowDefinitions : global::Avalonia.Controls.DefinitionList<global::Avalonia.Controls.RowDefinition>
-    {
     }
     public partial class Screens
     {
