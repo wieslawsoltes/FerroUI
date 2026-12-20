@@ -13,18 +13,43 @@ public readonly struct FerroRect
     public readonly double X, Y, Width, Height;
 }
 
-/// <summary>What the layout knows of an element.</summary>
-[StructLayout(LayoutKind.Sequential)]
-public struct FerroLayoutInfo
+/// <summary>What the layout of FerroUI knows of an element, where it is (<c>LayoutPlaces</c>): reading it takes no call.</summary>
+public static unsafe partial class FerroLayout
 {
-    public double DesiredWidth, DesiredHeight;
-    public FerroRect Bounds;
-    public double PreviousMeasureWidth, PreviousMeasureHeight;
-    public FerroRect PreviousArrange;
-    public int Flags;
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Places { public uint Bounds, DesiredSize, PreviousMeasure, PreviousArrange, Flags, MeasureValid, ArrangeValid; }
 
-    public readonly bool IsMeasureValid => (Flags & 1) != 0;
-    public readonly bool IsArrangeValid => (Flags & 2) != 0;
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_layout_places")] private static partial Places LayoutPlaces();
+    private static readonly Places s_places = Load();
+
+    private static Places Load()
+    {
+        FerroNative.EnsureLoaded();
+        return LayoutPlaces();
+    }
+
+    /// <summary>The place in an element, after what .NET wrote has had its effects.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void* At(nint element, uint place)
+    {
+        FerroSharedRing.FlushIfPending();
+        return (byte*)element + place;
+    }
+
+    /// <summary>The width is not a number where the element was never arranged.</summary>
+    public static FerroRect PreviousArrange(nint element) => *(FerroRect*)At(element, s_places.PreviousArrange);
+    public static FerroRect Bounds(nint element) => *(FerroRect*)At(element, s_places.Bounds);
+    public static (double Width, double Height) DesiredSize(nint element) => Size(element, s_places.DesiredSize);
+    /// <summary>The width is not a number where the element was never measured.</summary>
+    public static (double Width, double Height) PreviousMeasure(nint element) => Size(element, s_places.PreviousMeasure);
+
+    private static (double Width, double Height) Size(nint element, uint place)
+    {
+        var size = (double*)At(element, place);
+        return (size[0], size[1]);
+    }
+    public static bool IsMeasureValid(nint element) => (*(byte*)At(element, s_places.Flags) & s_places.MeasureValid) != 0;
+    public static bool IsArrangeValid(nint element) => (*(byte*)At(element, s_places.Flags) & s_places.ArrangeValid) != 0;
 }
 
 /// <summary>The members whose receivers are written by hand; the others are generated (<c>bridge.json</c>).</summary>
@@ -311,15 +336,6 @@ public static unsafe partial class FerroElementBridge
         try { FerroNative.Check(FerroNative.Api->BaseArrange(handle, width, height, size)); }
         finally { Leave(); }
         return (size[0], size[1]);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static FerroLayoutInfo LayoutInfo(ulong handle)
-    {
-        FerroSharedRing.FlushIfPending();
-        FerroLayoutInfo info;
-        if (FerroNative.Api->LayoutInfo(handle, &info) != 0) info = default;
-        return info;
     }
 
     public static void SetEffectiveViewportEvents(ulong handle, bool on) => LayoutEvents(handle, 1, on);

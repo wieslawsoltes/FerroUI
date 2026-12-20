@@ -439,7 +439,7 @@ API_TABLE = ROOT / "bindings/avalonia/native/src/api_table.rs"
 CSHARP_TABLE = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroApiTable.g.cs"
 # What the table has by another name in C#; a callback is an address.
 TABLE_TYPES = {
-    "FerroSignalTable": "FerroSignalTableNative", "FerroAvaloniaRing": "FerroAvaloniaRingNative", "LayoutInfo": "FerroLayoutInfo",
+    "FerroSignalTable": "FerroSignalTableNative", "FerroAvaloniaRing": "FerroAvaloniaRingNative",
     "FerroAvaloniaFramebuffer": "FerroAvaloniaFramebufferNative", "ManagedCallbacks": "FerroManagedCallbacks", "bool": "byte",
 }
 

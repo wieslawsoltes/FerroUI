@@ -1211,9 +1211,7 @@ namespace Avalonia
         {
             get
             {
-                var h = FerroHandle;
-                if (h == 0 || !FerroNative.IsAvailable) return default;
-                var b = FerroElementBridge.LayoutInfo(h).Bounds;
+                var b = FerroLayout.Bounds(Address);
                 return new Rect(b.X, b.Y, b.Width, b.Height);
             }
             // The layout places an element: what an override of ArrangeCore sets is not kept.

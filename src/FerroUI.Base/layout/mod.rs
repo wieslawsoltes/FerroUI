@@ -25,6 +25,8 @@ pub use layout_extensions::LayoutExtensions;
 pub use layout_helper::LayoutHelper;
 pub use layout_information::LayoutInformation;
 pub use layout_manager::LayoutManager;
+#[cfg(feature = "language-binding")]
+pub use layoutable::LayoutPlaces;
 pub use layoutable::{
     HorizontalAlignment, Layoutable, LayoutableImpl, LayoutableImplExt, LayoutableVTable, VerticalAlignment,
 };

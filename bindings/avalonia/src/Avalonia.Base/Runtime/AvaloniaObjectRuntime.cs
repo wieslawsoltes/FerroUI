@@ -162,7 +162,7 @@ namespace Avalonia
         }
 
         /// <summary>The address for a call: without an object of FerroUI there are no values.</summary>
-        private nint Address => _address != 0 ? _address : throw new InvalidOperationException($"FerroUI is not there, so {GetType()} has no values.");
+        private protected nint Address => _address != 0 ? _address : throw new InvalidOperationException($"FerroUI is not there, so {GetType()} has no values.");
 
         protected virtual void OnNativeHandleCreated(ulong handle) { }
 
