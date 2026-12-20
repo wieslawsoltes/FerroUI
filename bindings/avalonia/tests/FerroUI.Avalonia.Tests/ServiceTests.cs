@@ -798,7 +798,8 @@ internal static partial class Program
         try { Of(Control.TagProperty, "a", "b").RunAsync(target); Assert(false, "An object has no values between two"); } catch (InvalidOperationException) { }
 
         target.Classes.Add("wide");
-        var styled = Of(Layoutable.MinWidthProperty, new Binding("Width") { Source = new Border { Width = 5 } }, 40.0);
+        var styled = Of(Layoutable.MinWidthProperty, new Binding("Width") { Source = new Border { Width = 5 } }, 40.0, FillMode.None);
+        styled.Duration = TimeSpan.FromMinutes(1); // It is at the last key frame after 60 milliseconds.
         target.Styles.Add(new Style(x => x.OfType<Border>().Class("wide")) { Animations = { styled } });
         Assert(Until(() => target.MinWidth == 40), $"The animation of a style runs: {target.MinWidth}");
         target.Classes.Remove("wide");
